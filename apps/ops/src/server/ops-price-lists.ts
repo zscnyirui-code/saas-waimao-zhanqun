@@ -268,6 +268,20 @@ export async function writePriceList({ db, staff, body }: OpsWriteContext) {
         if (from && Number.isNaN(from.getTime())) throw new OpsWriteError('invalid_input')
         const items = await tx.query('SELECT 1 FROM price_item WHERE price_list_id = $1::uuid LIMIT 1', [listId])
         if (items.rows.length === 0) throw new OpsWriteError('conflict', 'NO_ITEMS')
+        // Publishing cannot be undone, so the draft must still hold what the publisher was shown. The list row is locked above,
+        // which also holds back add_item and remove_item
+        if (body.listed !== undefined) {
+          const held = await tx.query<{ line: string }>(
+            `SELECT concat_ws('|', id::text, coalesce(input_price_per_mtok_micros::text, ''), coalesce(output_price_per_mtok_micros::text, ''),
+                              coalesce(cached_price_per_mtok_micros::text, ''), coalesce(unit_price_micros::text, '')) AS line
+               FROM price_item WHERE price_list_id = $1::uuid`,
+            [listId],
+          )
+          const sorted = (lines: readonly unknown[]) => JSON.stringify(lines.map(String).sort())
+          if (!Array.isArray(body.listed) || sorted(body.listed) !== sorted(held.rows.map((row) => row.line))) {
+            throw new OpsWriteError('conflict', 'DRAFT_CHANGED')
+          }
+        }
         const done = await tx.query<{ effective_from: Date | string; contains_increase: boolean }>(
           `UPDATE price_list SET status = 'PUBLISHED', published_by = $2::uuid, effective_from = coalesce($3::timestamptz, now())
             WHERE id = $1::uuid RETURNING effective_from, contains_increase`,

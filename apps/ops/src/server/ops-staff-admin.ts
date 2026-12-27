@@ -20,7 +20,7 @@ const EMAIL_RE = /^[^\s@+]+(\+[^\s@]*)?@[^\s@]+\.[^\s@]{2,}$/
 const mailbox = (email: string) => email.toLowerCase().replace(/\+[^@]*@/, '@')
 
 /** Shares the sign-in lock window: wrong and replayed codes count, five in 15 minutes lock */
-async function freshCode({ db, staff, body }: OpsWriteContext): Promise<void> {
+export async function freshCode({ db, staff, body }: OpsWriteContext): Promise<void> {
   const code = typeof body.totpCode === 'string' ? body.totpCode.trim() : ''
   if (!/^\d{6}$/.test(code)) throw new OpsWriteError('invalid_input', 'INVALID_TOTP_FORMAT')
   const failure = { staffId: staff.staffId, email: staff.email, event: 'MFA_FAILED', method: 'TOTP' } as const
@@ -45,6 +45,17 @@ async function lockStaffChanges(tx: Tx, actorId: string): Promise<void> {
   await tx.query("SELECT pg_advisory_xact_lock(hashtext('create-first-staff'))")
   const actor = await tx.query("SELECT 1 FROM staff_account WHERE user_id = $1::uuid AND role = 'PLATFORM_ADMIN'", [actorId])
   if (actor.rows.length === 0) throw new OpsWriteError('forbidden')
+}
+
+/** Deactivated here before: a key still stored for them is a leftover, not a merchant's */
+async function wasDeactivated(tx: Tx, userId: string): Promise<boolean> {
+  const last = await tx.query<{ action: string }>(
+    `SELECT action FROM audit_log
+      WHERE target_type = 'staff_account' AND target_id = $1::uuid AND action IN ('staff_account.created', 'staff_account.deactivated')
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [userId],
+  )
+  return last.rows[0]?.action === 'staff_account.deactivated'
 }
 
 /** Throws when the address already belongs to a staff member, directly or through a +suffix */
@@ -72,10 +83,12 @@ async function addStaff(context: OpsWriteContext) {
   let userId = found.rows[0]?.id
   if (userId) {
     // A merchant's account, or one with its own authenticator, is never taken over: its key would be shown here
-    const merchant = await db.asPlatform(platform, (tx) => tx.query('SELECT 1 FROM membership WHERE user_id = $1::uuid LIMIT 1', [userId]))
-    if (merchant.rows.length > 0 || userId === SYSTEM_STAFF_ID || (await getOpsStaffTotpFactorStatusInDb(db, { staffId: userId })).hasTotpFactor) {
-      throw new OpsWriteError('conflict', 'MERCHANT_ACCOUNT')
-    }
+    const known = await db.asPlatform(platform, async (tx) => ({
+      merchant: (await tx.query('SELECT 1 FROM membership WHERE user_id = $1::uuid LIMIT 1', [userId])).rows.length > 0,
+      formerStaff: await wasDeactivated(tx, userId as string),
+    }))
+    const hasKey = userId !== SYSTEM_STAFF_ID && (await getOpsStaffTotpFactorStatusInDb(db, { staffId: userId })).hasTotpFactor
+    if (known.merchant || userId === SYSTEM_STAFF_ID || (hasKey && !known.formerStaff)) throw new OpsWriteError('conflict', 'MERCHANT_ACCOUNT')
   } else {
     const created = await db.asAuth({ lookup: { email } }, (tx) =>
       tx.query<{ id: string }>('INSERT INTO user_account (email, display_name, email_verified_at) VALUES ($1, $2, now()) RETURNING id::text AS id', [
@@ -108,7 +121,18 @@ async function addStaff(context: OpsWriteContext) {
     await enrollOpsStaffTotpFactorInDb(db, { staffId: id, base32Key: bundle.base32Key })
   } catch (error) {
     // without a key the account could never sign in; take it back so that adding can be retried
-    await db.asPlatform(platform, (tx) => tx.query('DELETE FROM staff_account WHERE user_id = $1::uuid', [id]))
+    await db.asPlatform(platform, async (tx) => {
+      await tx.query('DELETE FROM staff_account WHERE user_id = $1::uuid', [id])
+      await appendOpsAudit(tx, {
+        tenantId: null,
+        staffId: staff.staffId,
+        action: 'staff_account.creation_reverted',
+        targetType: 'staff_account',
+        targetId: id,
+        reason,
+        metadata: { role, because: 'authenticator key not stored' },
+      })
+    })
     throw error
   }
   // shown this once: only the encrypted seed is stored
@@ -122,29 +146,37 @@ async function deactivateStaff(context: OpsWriteContext) {
   if (target === staff.staffId || target === SYSTEM_STAFF_ID) throw new OpsWriteError('forbidden', 'SELF_DEACTIVATION')
   await freshCode(context)
 
+  // Read before the transaction: tells a retry of a half-finished deactivation from a finished one
+  const hadKey = (await getOpsStaffTotpFactorStatusInDb(db, { staffId: target })).hasTotpFactor
   const merchant = await db.asPlatform({ staffId: staff.staffId, reason: REASON }, async (tx) => {
     await lockStaffChanges(tx, staff.staffId)
     const removed = await tx.query<{ role: string }>('DELETE FROM staff_account WHERE user_id = $1::uuid AND NOT is_system RETURNING role', [target])
     const previous = removed.rows[0]
-    if (!previous) throw new OpsWriteError('not_found')
-    await appendOpsAudit(tx, {
-      tenantId: null,
-      staffId: staff.staffId,
-      action: 'staff_account.deactivated',
-      targetType: 'staff_account',
-      targetId: target,
-      reason,
-      metadata: { previousRole: previous.role },
-    })
-    return (await tx.query('SELECT 1 FROM membership WHERE user_id = $1::uuid LIMIT 1', [target])).rows.length > 0
-  })
-  await db.asAuth({ userId: target }, async (tx) => {
+    if (previous) {
+      await appendOpsAudit(tx, {
+        tenantId: null,
+        staffId: staff.staffId,
+        action: 'staff_account.deactivated',
+        targetType: 'staff_account',
+        targetId: target,
+        reason,
+        metadata: { previousRole: previous.role },
+      })
+    } else if (
+      !hadKey ||
+      !(await wasDeactivated(tx, target)) ||
+      (await tx.query('SELECT 1 FROM staff_account WHERE user_id = $1::uuid', [target])).rows.length
+    ) {
+      throw new OpsWriteError('not_found')
+    }
     await tx.query(`UPDATE session SET revoked_at = now(), revoked_reason = 'SECURITY' WHERE user_id = $1::uuid AND app = 'OPS' AND revoked_at IS NULL`, [
       target,
     ])
-    // the first administrator may have been made from a merchant account, whose own authenticator stays
-    if (!merchant) await tx.query("DELETE FROM auth_factor WHERE user_id = $1::uuid AND kind = 'TOTP'", [target])
+    return (await tx.query('SELECT 1 FROM membership WHERE user_id = $1::uuid LIMIT 1', [target])).rows.length > 0
   })
+  // Keys are only reachable by the sign-in role, so this is a second step; repeating the request finishes it.
+  // The first administrator may have been made from a merchant account, whose own authenticator stays
+  if (!merchant) await db.asAuth({ userId: target }, (tx) => tx.query("DELETE FROM auth_factor WHERE user_id = $1::uuid AND kind = 'TOTP'", [target]))
   return { body: { deactivated: true } }
 }
 

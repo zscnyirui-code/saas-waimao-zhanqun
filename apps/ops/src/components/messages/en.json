@@ -765,9 +765,9 @@
       },
       "emptyRow": "No staff directory records match the current filters (staff identity & RBAC source pending connection).",
       "drawer": {
-        "title": "Dual-Review Policy for Staff Role Changes",
-        "subtitle": "Role grants, privilege elevations, and offboarding revocations enforce least privilege:",
-        "body": "Granting independent-reviewer or high-risk operational roles requires an admin request plus confirmation by a second reviewer, emitting separate request and execution audit events. Staff identity (Logto) is pending connection."
+        "title": "Policy for Staff Role Changes",
+        "subtitle": "Only a platform administrator changes roles or adds and removes staff:",
+        "body": "Each change needs a reason and a new code from the administrator's authenticator app, takes effect at once without a second approval, and is written to the audit log. Administrators cannot change their own role."
       }
     },
     "tenantDetail": {

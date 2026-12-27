@@ -88,7 +88,8 @@ describe('price list drafts', () => {
     vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
       if (!init?.method || init.method === 'GET') return GET()
       posted.push(JSON.parse(String(init.body)))
-      return Response.json((await post(JSON.parse(String(init.body)))).body)
+      const result = await post(JSON.parse(String(init.body)))
+      return Response.json(result.body, { status: result.status })
     })
     host = document.createElement('div')
     document.body.append(host)
@@ -117,5 +118,33 @@ describe('price list drafts', () => {
     await settle()
     expect(posted).toMatchObject([{ action: 'publish', priceListId: id, reason: 'supplier raised' }])
     expect((await lists()).find((l) => l.id === id).status).toBe('PUBLISHED')
+  })
+
+  it('publishes only what the dialog listed', async () => {
+    const id = (await post({ action: 'create', markupBps: 3000, note: 'edited meanwhile', copyFromInForce: true })).body.id as string
+    await act(async () => root.unmount())
+    host.remove()
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    await act(async () => root.render(h(PriceListPanel, { locale: 'en' })))
+    await settle()
+    const draft = () => [...host.querySelectorAll('article')].find((a) => a.textContent?.includes('edited meanwhile'))!
+    const form = draft().querySelector<HTMLFormElement>('form[aria-label="Publish version"]')!
+    form.querySelector<HTMLInputElement>('input[name="reason"]')!.value = 'monthly prices'
+    await act(async () => form.requestSubmit())
+    await settle()
+
+    // another administrator adds a price while the dialog is open
+    expect((await post({ action: 'add_item', priceListId: id, kind: 'THIRD_PARTY', feeType: 'SMS', code: 'sms:sg', unitCost: '9' })).status).toBe(201)
+    posted.length = 0
+    const confirm = [...host.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Publish now') as HTMLButtonElement
+    await act(async () => confirm.click())
+    await settle()
+
+    expect(posted).toHaveLength(1)
+    expect((await lists()).find((l) => l.id === id).status).toBe('DRAFT')
+    expect(draft().textContent).toContain('sms:sg')
+    expect(draft().textContent).toContain('changed while you were reviewing')
   })
 })

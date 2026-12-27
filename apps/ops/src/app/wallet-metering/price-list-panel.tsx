@@ -78,6 +78,7 @@ const COPY = {
       NO_ITEMS: 'Add at least one price before publishing.',
       INCREASE_NEEDS_30_DAYS: 'This version raises a price, so it can take effect no sooner than 30 days from now.',
       EFFECTIVE_IN_PAST: 'The effective time cannot be in the past.',
+      DRAFT_CHANGED: 'This draft changed while you were reviewing it, so nothing was published. Check the prices and publish again.',
       ALREADY_PUBLISHED: 'This version is already published.',
       other: 'The change was not saved. Check the fields and try again.',
     },
@@ -149,6 +150,7 @@ const COPY = {
       NO_ITEMS: '发布前至少要添加一条价目。',
       INCREASE_NEEDS_30_DAYS: '这一版有涨价，最早只能从现在起 30 天后生效。',
       EFFECTIVE_IN_PAST: '生效时间不能早于现在。',
+      DRAFT_CHANGED: '查看期间这份草稿被改过，因此没有发布。请核对价格后重新发布。',
       ALREADY_PUBLISHED: '这一版已经发布。',
       other: '没有保存。请检查填写内容后再试。',
     },
@@ -305,10 +307,12 @@ function PublishForm({
   async function publish() {
     if (saving || !pending) return
     setSaving(true)
-    const result = await postOpsJson(URL_PATH, { action: 'publish', priceListId: list.id, ...pending })
+    // what the dialog lists: the server refuses to publish anything else
+    const listed = list.items.map((i) => [i.id, i.inputPrice, i.outputPrice, i.cachedPrice, i.unitPrice].map((v) => v ?? '').join('|'))
+    const result = await postOpsJson(URL_PATH, { action: 'publish', priceListId: list.id, ...pending, listed })
     setPending(null)
-    if (result.ok) await onDone()
-    else setError(copy.errors[result.detailCode as keyof Copy['errors']] ?? copy.errors.other)
+    if (result.ok || result.detailCode === 'DRAFT_CHANGED') await onDone()
+    if (!result.ok) setError(copy.errors[result.detailCode as keyof Copy['errors']] ?? copy.errors.other)
     setSaving(false)
   }
 

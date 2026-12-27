@@ -11,9 +11,10 @@ import {
   computeOpsStaffTotpCodeAt,
   enrollOpsStaffTotpFactorInDb,
   generateOpsStaffTotpProvisioningBundle,
+  updateOpsStaffRoleInDb,
 } from '../../../packages/db-repositories/src/ops-staff-auth-factor-repo.ts'
 import { POST } from '../src/app/api/ops/staff/members/route'
-import { GET as directory } from '../src/app/api/ops/staff/route'
+import { POST as changeRoute, GET as directory } from '../src/app/api/ops/staff/route'
 import enOps from '../src/components/messages/en.json'
 import zhOps from '../src/components/messages/zh-CN.json'
 import { StaffWorkbench } from '../src/components/workbench/platform-ops'
@@ -38,13 +39,24 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), red
 
 let tdb: TestDb
 let adminKey = ''
+let database: ReturnType<typeof createEntryDb>
 let clock = Date.now()
 
-const rows = <T>(text: string, role: 'app_platform' | 'app_auth' = 'app_platform') =>
+const rows = <T>(text: string, role = 'app_platform') =>
   tdb.admin.transaction(async (tx) => {
     await tx.query(`SET LOCAL ROLE ${role}`)
     return (await tx.query<T>(text)).rows as T[]
   })
+
+/** Row security shows the sign-in role only its own user's rows */
+const own = (userId: string, sql: string) =>
+  tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_auth')
+    await tx.query("SELECT set_config('app.user_id', $1, true)", [userId])
+    return (await tx.query(sql, [userId])).rows
+  })
+const factors = (userId: string) => own(userId, "SELECT 1 FROM auth_factor WHERE user_id = $1::uuid AND kind = 'TOTP'")
+const openSessions = (userId: string) => own(userId, 'SELECT 1 FROM session WHERE user_id = $1::uuid AND revoked_at IS NULL')
 
 /** A code the replay guard has not seen */
 function freshCode() {
@@ -66,6 +78,29 @@ async function post(body: Record<string, unknown>) {
   const res = await POST(request)
   return { status: res.status, body: (await res.json()) as Record<string, any> }
 }
+async function changeRole(body: Record<string, unknown>) {
+  const request = new Request(`${ORIGIN}/api/ops/staff`, { method: 'POST', body: JSON.stringify(body) })
+  Object.defineProperty(request, 'headers', { value: new Headers({ origin: ORIGIN, 'content-type': 'application/json' }) })
+  const res = await changeRoute(request)
+  return { status: res.status, body: (await res.json()) as Record<string, any> }
+}
+
+/** Removing or replacing anyone else's key fails, as a dropped connection would; reads still work */
+function breakKeyWrites() {
+  getOpsDbMock.mockResolvedValue({
+    ...database,
+    roles: database.roles,
+    asAuth: (context: { userId?: string }, run: (tx: any) => Promise<unknown>) =>
+      database.asAuth(context as never, (tx) =>
+        run({
+          ...tx,
+          query: (text: string, params?: unknown[]) =>
+            context.userId !== ADMIN && text.includes('DELETE FROM auth_factor') ? Promise.reject(new Error('connection lost')) : tx.query(text, params),
+        }),
+      ),
+  })
+}
+
 const add = (patch: Record<string, unknown> = {}) =>
   post({
     action: 'add',
@@ -82,6 +117,7 @@ beforeAll(async () => {
   vi.stubEnv('OPS_SESSION_SECRET', SECRET)
   tdb = await createTestDb({ engine: 'pglite' })
   const db = createEntryDb(tdb.appDriver, 'ops')
+  database = db
   getOpsDbMock.mockResolvedValue(db)
   await tdb.admin.exec(`
     SET ROLE app_platform;
@@ -153,13 +189,75 @@ describe('/api/ops/staff/members', () => {
     await asAdmin()
     const off = (targetStaffId: string) => post({ action: 'deactivate', targetStaffId, reason: 'left the company', totpCode: freshCode() })
     expect((await off(ADMIN)).status).toBe(403)
+    expect(await openSessions(secondId)).not.toEqual([])
     expect((await off(secondId)).status).toBe(200)
     expect(await rows(`SELECT 1 FROM staff_account WHERE user_id = '${secondId}'`)).toEqual([])
-    expect(await rows(`SELECT 1 FROM session WHERE user_id = '${secondId}' AND revoked_at IS NULL`, 'app_auth')).toEqual([])
-    expect(await rows(`SELECT 1 FROM auth_factor WHERE user_id = '${secondId}'`, 'app_auth')).toEqual([])
+    expect(await openSessions(secondId)).toEqual([])
+    expect(await factors(secondId)).toEqual([])
     expect(await rows(`SELECT 1 FROM audit_log WHERE action = 'staff_account.deactivated' AND target_id = '${secondId}'`)).toHaveLength(1)
     expect((await off(secondId)).status).toBe(404)
     expect((await add()).status).toBe(201)
+  })
+})
+
+describe('half-finished changes', () => {
+  const created = (action: string, id: string) => rows(`SELECT 1 FROM audit_log WHERE action = '${action}' AND target_id = '${id}'`)
+
+  it('a failed add leaves a reversal in the audit log and can be retried', async () => {
+    await asAdmin()
+    breakKeyWrites()
+    expect((await add({ email: 'third@platform.test' })).status).toBeGreaterThanOrEqual(500)
+    getOpsDbMock.mockResolvedValue(database)
+    const [{ id }] = (await rows<{ id: string }>(`SELECT id::text AS id FROM user_account WHERE email = 'third@platform.test'`)) as [{ id: string }]
+    expect(await rows(`SELECT 1 FROM staff_account WHERE user_id = '${id}'`)).toEqual([])
+    expect(await created('staff_account.created', id)).toHaveLength(1)
+    expect(await created('staff_account.creation_reverted', id)).toHaveLength(1)
+    expect((await add({ email: 'third@platform.test' })).status).toBe(201)
+  })
+
+  it('a deactivation whose second step failed can be finished by retrying, and the address can be added again', async () => {
+    await asAdmin()
+    const fourth = (await add({ email: 'fourth@platform.test' })).body.member.staffId as string
+    const off = () => post({ action: 'deactivate', targetStaffId: fourth, reason: 'left the company', totpCode: freshCode() })
+    breakKeyWrites()
+    expect((await off()).status).toBeGreaterThanOrEqual(500)
+    getOpsDbMock.mockResolvedValue(database)
+    expect(await created('staff_account.deactivated', fourth)).toHaveLength(1)
+    expect(await factors(fourth)).toHaveLength(1)
+    expect((await off()).status).toBe(200)
+    expect(await factors(fourth)).toEqual([])
+    expect(await created('staff_account.deactivated', fourth)).toHaveLength(1)
+
+    // left over again: adding the same person back must not call them a merchant
+    const again = (await add({ email: 'fourth@platform.test' })).body.member.staffId as string
+    breakKeyWrites()
+    await post({ action: 'deactivate', targetStaffId: again, reason: 'left the company', totpCode: freshCode() })
+    expect(await factors(again)).toHaveLength(1)
+    getOpsDbMock.mockResolvedValue(database)
+    expect((await add({ email: 'fourth@platform.test' })).status).toBe(201)
+  })
+})
+
+describe('role changes', () => {
+  it('need the administrator\u2019s authenticator code', async () => {
+    await asAdmin()
+    const change = { targetStaffId: OPS, nextRole: 'SUPPORT', reason: 'moved to support' }
+    expect((await changeRole(change)).body.detailCode).toBe('INVALID_TOTP_FORMAT')
+    expect((await changeRole({ ...change, totpCode: '000000' })).body.detailCode).toBe('TOTP_MISMATCH')
+    expect(await rows(`SELECT role FROM staff_account WHERE user_id = '${OPS}'`)).toEqual([{ role: 'OPERATIONS' }])
+    expect((await changeRole({ ...change, totpCode: freshCode() })).status).toBe(200)
+    expect((await changeRole({ ...change, nextRole: 'OPERATIONS', totpCode: freshCode() })).status).toBe(200)
+  })
+
+  it('cannot leave the platform without an administrator when two demote each other at once', async () => {
+    await rows(`UPDATE staff_account SET role = 'PLATFORM_ADMIN' WHERE user_id = '${OPS}'`)
+    const demote = (actorStaffId: string, targetStaffId: string) =>
+      updateOpsStaffRoleInDb(database, { actorStaffId, targetStaffId, nextRole: 'SUPPORT', reason: 'at the same moment' })
+    const done = await Promise.allSettled([demote(ADMIN, OPS), demote(OPS, ADMIN)])
+    expect(done.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(await rows(`SELECT 1 FROM staff_account WHERE role = 'PLATFORM_ADMIN' AND NOT is_system`)).toHaveLength(1)
+    await rows(`UPDATE staff_account SET role = CASE user_id WHEN '${ADMIN}' THEN 'PLATFORM_ADMIN' ELSE 'OPERATIONS' END
+                 WHERE user_id IN ('${ADMIN}', '${OPS}')`)
   })
 })
 
@@ -183,5 +281,13 @@ describe('/staff screen', () => {
     expect(await render('zh-CN')).toContain('添加员工')
     await signIn(OPS, 'ops@platform.test', 'OPS_RISK' as OpsStaffRole)
     expect(await render('en')).not.toContain('data-staff-admin')
+  })
+
+  it('asks for the code when changing a role and describes the rule that exists', async () => {
+    await asAdmin()
+    const en = await render('en')
+    expect(en).toMatch(/data-ops-drawer="staff-role-mutation"[\s\S]*name="totpCode"/)
+    expect(en).not.toContain('second reviewer')
+    expect(await render('zh-CN')).not.toContain('第二位复核人确认')
   })
 })
