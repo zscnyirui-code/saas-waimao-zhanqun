@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2250 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2254 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 447 |
+| 就绪（ready） | 451 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 447
+## 就绪（ready）· 451
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -44,6 +44,7 @@
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SAYS-WHERE-TO-PAY | 充值页写明打款去向，到账发通知 | feature | P0 |  | A5 |  |  |  |
 | A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE | 用量扣费只按本项价格，核验免费不扣费 | feature | P0 |  | A5 |  |  |  |
+| A5-WALLET-AND-SLIP-FACTS-SHOWN | The wallet shows the real receiving account and warning line, and Ops can open the transfer slip | feature | P0 |  | A5 |  |  |  |
 | A6-ASSIGNEE-AND-UNREAD-NOTICES | Assignment notices, honest reminders and home count | feature | P0 |  | A6 |  |  |  |
 | A6-CATALOGUE-EVENT-NOTICES | Notices for the remaining catalogue events | feature | P0 |  | A6-03 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
@@ -232,6 +233,7 @@
 | B4-CONTENT-VERSION-RESTORE | Restore an earlier version of product content (B4-13) | feature | P0 |  | B4 |  |  |  |
 | B4-GO-LIVE-EXPLAINED | Saving a product that cannot go live yet says what happened and where to fix it | feature | P0 |  | B4 |  |  |  |
 | B4-NO-SPECS-NOT-LISTED | A product with no confirmed specs cannot go live | feature | P0 |  | B4 |  |  |  |
+| B4-TRADE-VALUES-AWAIT-CONFIRMATION | Changed MOQ, carton and weight say they await confirmation | feature | P0 |  | B4 |  |  |  |
 | B4-UNCONFIRMED-SPECS-NOT-LISTED | A product with unconfirmed specs cannot be put live from any page | feature | P0 |  | B4 |  |  |  |
 | B4-VARIANTS-OWN-PRODUCTS-ONLY | Variants page shows only the workspace's own products | feature | P0 |  | B4 |  |  |  |
 | B5-ASSET-LIMITS-AND-FOLDER-FILTER | Asset library shows its limits and filters by folder | feature | P0 |  | B5 |  |  |  |
@@ -254,6 +256,7 @@
 | D1-QUARANTINE-IS-NOT-SPAM | A quarantined inquiry is not filed as spam and is not deleted after 30 days | feature | P0 |  | D1 |  |  |  |
 | D1-REPLY-SENDER-NAME-CONSISTENT | Replies use the sender name the buyer already saw | feature | P0 |  | D3 |  |  |  |
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
+| D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS | Reply drafts quote only the products the buyer named, and the first inbox view is complete | feature | P0 |  | D2 |  |  |  |
 | D2-INBOX-PHONE-AND-ERASED | Inbox loads on the phone, erased buyers get no reply controls | feature | P0 |  | D2 |  |  |  |
 | D2-INBOX-SAYS-WHAT-IS-STORED | Inbox, studio and recovery show stored states and respect inquiry access | feature | P0 |  | D2 |  |  |  |
 | D2-INQUIRY-WON-ON-ACCEPT-OR-PAID | An inquiry becomes Won when the buyer accepts the quote or the money arrives | feature | P0 |  | D2 |  |  |  |
@@ -268,6 +271,7 @@
 | D5-WEB-CHAT-REAL | Website chat stored and handled by the merchant | feature | P0 |  | D5 |  |  |  |
 | D6-F7-FOLLOWUP-AND-LIST-FILE | Mark followed-up leads and read own-list files as spreadsheets write them | feature | P0 |  | D6 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
+| E1-QUOTE-AND-PAYMENT-STATES-TRUE | Quote and payment lists show the real state | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-LEGAL-SELLER-NAME | Quotes show the saved company legal name as seller | feature | P0 |  | E1 |  |  |  |
 | E2-BUYER-SEES-RECEIVED-AND-REJECTED | Buyer quote page shows money received, still due and a rejected slip | feature | P0 |  | E2 |  |  |  |
 | E2-MERCHANT-PAYOUT-ACCOUNT | Merchant bank account for bank transfer payments | feature | P0 |  | E2 |  |  |  |

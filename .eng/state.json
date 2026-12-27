@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "650d507fa3196924afb086c694c831be1caa4de43b20de5a482a0ec89c11605f",
+  "head": "f8d17b005da09f85e8a4a523872ae9b59fbf6e522bc039895600667d16295e42",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13231,
+  "seq": 13239,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25452,6 +25452,28 @@
       "status": "ready",
       "title": "用量扣费只按本项价格，核验免费不扣费",
       "updated_at": "2026-12-27T05:34:32.472Z"
+    },
+    "A5-WALLET-AND-SLIP-FACTS-SHOWN": {
+      "accept": "The transfer page shows the saved account and percentage, an inbox entry is claimed only when it exists, finance staff open the slip of a top-up with an audit row, and the company check queue shows real totals",
+      "attempts": 0,
+      "created_at": "2026-12-27T15:02:07.926Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-WALLET-AND-SLIP-FACTS-SHOWN",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T15:02:08.277Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The wallet shows the real receiving account and warning line, and Ops can open the transfer slip",
+      "updated_at": "2026-12-27T15:02:08.277Z"
     },
     "A5-ZERO-INBOX-RPC-DOT5": {
       "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
@@ -47341,6 +47363,28 @@
       "title": "验收同页两款灯具的 SKU 功率选项与重发切换",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B4-TRADE-VALUES-AWAIT-CONFIRMATION": {
+      "accept": "After a save the merchant sees which values wait for confirmation; the public page shows only confirmed values with readable labels",
+      "attempts": 0,
+      "created_at": "2026-12-27T15:02:13.761Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-TRADE-VALUES-AWAIT-CONFIRMATION",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T15:02:14.113Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Changed MOQ, carton and weight say they await confirmation",
+      "updated_at": "2026-12-27T15:02:14.113Z"
+    },
     "B4-UNCONFIRMED-SPECS-NOT-LISTED": {
       "accept": "Every page that puts a product live is refused by the server, with the names of the specs, while a spec of that product is still unconfirmed",
       "attempts": 0,
@@ -59830,6 +59874,28 @@
       "title": "锁定老买家再次询盘时销售从联系人历史找回原单协作记录",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS": {
+      "accept": "A generated draft holds company facts and facts of the named products only; the server-rendered inbox equals the inbox API",
+      "attempts": 0,
+      "created_at": "2026-12-27T15:02:19.469Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T15:02:19.823Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reply drafts quote only the products the buyer named, and the first inbox view is complete",
+      "updated_at": "2026-12-27T15:02:19.823Z"
+    },
     "D2-E1-ASSIGNED-RECEIPTS-DOT5": {
       "accept": "D2-01/02/09、E1-01/04：全迁移合成库中，同店两位销售各自从本人分单和原文动作取回一单，用不同操作键经后台 POST 各建空白草稿。逆序各自原键重试，核对回执、关联、币种和审计，原文及未首响状态保持。无编号、签发、外发、支付或真实数据，不声称页面已接通。",
       "attempts": 0,
@@ -65350,6 +65416,28 @@
       "status_reason": "主线已合入交付（commit 37f0e1b02）",
       "title": "E1 形式发票生成时核对行项目小计之和与报价总额",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "E1-QUOTE-AND-PAYMENT-STATES-TRUE": {
+      "accept": "A viewer sees access restricted, a deposit reads as part paid, a waiting transfer proof is in review, and only the account of the quote is offered",
+      "attempts": 0,
+      "created_at": "2026-12-27T15:02:25.250Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-AND-PAYMENT-STATES-TRUE",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T15:02:25.595Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote and payment lists show the real state",
+      "updated_at": "2026-12-27T15:02:25.595Z"
     },
     "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY": {
       "accept": "仅修改 packages/trade-payments/src/payout-and-quotes.ts 的 approveAndSendQuote。与 0610 约束和 quoteMachine 对齐：在本租户有 quote.send 权限、关联账户有效的普通草稿上，截止 T 前 1 毫秒可人工批准为 SENT 并记录批准人及一次原有 quote.sent 审计；T 当刻和 T 后拒绝为 invalid_state，保持草稿 DRAFT、原批准人字段、版本和其余内容不变，不写成功审计，不将草稿改为 EXPIRED。独立锁测使用合成租户和注入时钟，限本地领域流转；不改其他生命周期、买家链接、Worker、API、迁移、旧锁或金额规则，不触发邮件、支付、部署等外部操作。",
