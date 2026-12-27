@@ -11,6 +11,8 @@ const { sessionRef, getDbMock } = vi.hoisted(() => ({ sessionRef: { current: nul
 vi.mock('@/server/db', () => ({ getDb: getDbMock }))
 vi.mock('@/server/session', () => ({ currentSession: async () => sessionRef.current, requireSession: async () => sessionRef.current }))
 
+import { POST as writeOffSlip } from '@/app/api/finance/bank-slips/route'
+import { toShortFinanceRef } from '@/app/finance/disputes/dispute-bankslip-model'
 import { POST as sendQuote } from '../src/app/api/merchant/quotes/[quoteId]/send/route'
 import { POST as createQuote, GET as listQuotes } from '../src/app/api/merchant/quotes/route'
 import { GET as listReturns } from '../src/app/api/payment-requests/[requestId]/bank-returns/route'
@@ -268,6 +270,18 @@ describe('batch 29 asking again after a full return', () => {
       )
     const refused = await review({ status: 'ACCEPTED', confirmOverpayment: true })
     expect([refused.status, ((await refused.json()) as { reason?: string }).reason]).toEqual([409, 'request_refunded'])
+    // the finance desk's write-off gives the same reason, which its page explains
+    const writeOff = { slipRef: toShortFinanceRef(slipId, 'SLP'), amountMinor: '17500', currency: 'USD', note: 'Bank statement line 2' }
+    const desk = await as(A, () =>
+      writeOffSlip(
+        new Request(`${ORIGIN}/api/finance/bank-slips`, {
+          method: 'POST',
+          headers: { origin: ORIGIN, 'content-type': 'application/json' },
+          body: JSON.stringify(writeOff),
+        }),
+      ),
+    )
+    expect([desk.status, ((await desk.json()) as { reason?: string }).reason]).toEqual([409, 'request_refunded'])
     expect((await platform(`SELECT status FROM bank_transfer_claim WHERE id = '${slipId}'`))[0]?.status).toBe('SUBMITTED')
     expect((await review({ status: 'REJECTED', reviewNote: 'booking it on a new request' })).status).toBe(200)
 
