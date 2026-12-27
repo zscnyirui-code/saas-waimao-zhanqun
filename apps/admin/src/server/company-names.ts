@@ -92,7 +92,6 @@ const headlineOf = (block: PageData['content'][number]) => (block.type === 'Hero
  * Returns how many headings and title templates changed.
  */
 export async function refreshCompanyNameInDrafts(tx: Tx, session: AdminSession, before: CompanyNameSource, after: CompanyNameSource): Promise<number> {
-  if (after.field_visibility?.companyName === 'private') return 0
   const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'page.edit', 'write') AS allowed`)
   if (!can.rows[0]?.allowed) return 0
   const old = namesOf(before)

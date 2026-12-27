@@ -97,7 +97,7 @@ const headline = async (s: Seller, route: string) =>
     )
   )[0]?.h
 
-const saveNames = (s: Seller, legalName: string, displayName: string) =>
+const saveNames = (s: Seller, legalName: string, displayName: string, visibility: Record<string, 'public' | 'private'> = {}) =>
   saveBrandProfile(db, owner(s), {
     locale: 'en',
     profile: {
@@ -111,7 +111,7 @@ const saveNames = (s: Seller, legalName: string, displayName: string) =>
       onPrimaryColor: '#ffffff',
       fonts: { heading: 'system-ui', body: 'system-ui' } as never,
     },
-    visibility: {},
+    visibility,
     expectedStoryRevision: null,
   })
 
@@ -211,6 +211,19 @@ describe('company name on a Chinese-registered company', () => {
       expect(page.title, at).toContain(LEGAL_EN)
       expect(page.header, at).toContain(LEGAL_EN)
       expect(page.title, at).not.toContain(CHINESE)
+    }
+  }, 120_000)
+
+  it('a name made private leaves the headings and titles it was written into', async () => {
+    const s = await seller('b29-private')
+    await saveNames(s, LEGAL_EN, BRAND)
+    expect((await publishedHome(s)).h1).toContain(BRAND)
+    expect((await saveNames(s, LEGAL_EN, BRAND, { companyName: 'private' })).updatedDraftTexts).toBeGreaterThan(0)
+    await publishedHome(s)
+    for (const at of ['/', '/company']) {
+      const html = await (await worker.fetch(new Request(`https://${s.host}${at}`))).text()
+      expect(html, at).not.toContain(BRAND)
+      expect(html, at).not.toContain(LEGAL_EN)
     }
   }, 120_000)
 

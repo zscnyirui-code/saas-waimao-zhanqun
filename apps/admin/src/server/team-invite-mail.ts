@@ -8,6 +8,8 @@ import { mailLocale } from './mail-locale'
 import type { AdminSession } from './session'
 import { isVerificationMailConfigured } from './verification-mail'
 
+const WEB_ADDRESS = /:\/\/|www\.|[a-z0-9-]\.(?!(?:ltd|limited|inc|llc|corp|co)\b)[a-z]{2,}/i
+
 const oneLine = (value: string): string =>
   value
     .replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ')
@@ -25,7 +27,9 @@ export async function inviteMailContent(
     tx.query<{ legal_name: string | null; display_name_zh: string | null }>('SELECT legal_name, display_name_zh FROM tenant WHERE id = app_tenant_id()'),
   )
   const names = locale === 'en' ? [rows[0]?.legal_name, rows[0]?.display_name_zh] : [rows[0]?.display_name_zh, rows[0]?.legal_name]
-  const company = oneLine(names.find((name) => name?.trim()) ?? '')
+  const named = oneLine(names.find((name) => name?.trim()) ?? '')
+  // The name is the merchant's own text in a mail from the platform: one that reads as a web address is left out
+  const company = WEB_ADDRESS.test(named) ? '' : named
   const role = (locale === 'en' ? en : zhCN).roles[invite.dbRole]
   if (locale === 'zh-CN') {
     const who = company || '一家商户'

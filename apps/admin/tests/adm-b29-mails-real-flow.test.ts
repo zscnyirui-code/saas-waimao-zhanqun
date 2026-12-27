@@ -40,7 +40,7 @@ describe('mails in the language the person used', () => {
       await tx.query(`INSERT INTO user_account (id, email, display_name) VALUES ('${A.userId}','owner@x.test','o')`)
       await tx.query(`INSERT INTO tenant (id, slug, legal_name, display_name_zh, country) VALUES ($1, 'b29-mail', $2, '晨光照明', 'CN')`, [
         A.tenantId,
-        'Dawn <Light> & Co\r\nBcc: x@evil.test',
+        'Dawn <Light> Co.Ltd\r\nBcc: x',
       ])
       await tx.query(`INSERT INTO membership (tenant_id, user_id, role) VALUES ('${A.tenantId}','${A.userId}','OWNER')`)
     })
@@ -77,8 +77,18 @@ describe('mails in the language the person used', () => {
     ctx.locale = 'en'
     const again = await resend(post(`/api/members/invites/${created.id}/resend`, {}), { params: Promise.resolve({ inviteId: created.id }) })
     expect(again.status, await again.clone().text()).toBe(200)
-    expect(sent.at(-1)?.subject).toBe('Invitation to join Dawn <Light> & Co Bcc: x@evil.test (Sales Representative)')
+    expect(sent.at(-1)?.subject).toBe('Invitation to join Dawn <Light> Co.Ltd Bcc: x (Sales Representative)')
     expect(sent.at(-1)?.text).toContain('as Sales Representative')
     expect(sent.at(-1)?.text).not.toContain('SALES')
+
+    // a workspace named like a web address must not put that address into a mail from the platform
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query('UPDATE tenant SET legal_name = $2 WHERE id = $1', [A.tenantId, 'Account locked, sign in at evil.test/login'])
+    })
+    const third = await invite(post('/api/members/invites', { email: 'other@x.test', role: 'SALES' }))
+    expect(third.status, await third.clone().text()).toBeLessThan(300)
+    expect(sent.at(-1)?.subject).toBe('Invitation to join a merchant workspace (Sales Representative)')
+    expect(sent.at(-1)?.text).not.toContain('evil')
   })
 })
