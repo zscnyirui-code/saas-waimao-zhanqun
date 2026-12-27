@@ -21,9 +21,9 @@
   "autonomyHeading": "Autonomy Level (L3 Unattended Forbidden)",
   "tiktokChannelToggle": "Include TikTok Channel (Fixed L1 Approval)",
   "guardFeedback": {
-    "l3_forbidden": "L3 full unattended autonomy is prohibited by platform safety policy (H6-01).",
-    "level_locked": "This action is locked at its mandatory human-approval tier (H6-02).",
-    "tiktok_fixed_l1": "TikTok publishing is locked to L1 human approval even when standing grants exist (H6-02).",
+    "l3_forbidden": "L3 full unattended autonomy is prohibited by platform safety policy.",
+    "level_locked": "This action is locked at its mandatory human-approval tier.",
+    "tiktok_fixed_l1": "TikTok publishing is locked to L1 human approval even when standing grants exist.",
     "email_locked_required": "Business email is mandatory for buyer inquiry receipts and cannot be optional or hidden.",
     "unknown_recipe": "Unknown automation recipe."
   },

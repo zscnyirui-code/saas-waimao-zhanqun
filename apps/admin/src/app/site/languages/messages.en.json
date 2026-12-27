@@ -17,5 +17,8 @@
   "missing": "Some texts are still empty. Fill in every field on the page.",
   "done": { "language": "Site language updated.", "saved": "Translation saved.", "published": "Both languages are published." },
   "formLabels": "These inquiry form labels are only in Simplified Chinese. Traditional Chinese pages show the built-in label until you write yours in the form designer.",
-  "openFormDesigner": "Open the form designer"
+  "openFormDesigner": "Open the form designer",
+  "ownTexts": "Other texts you wrote",
+  "ownTextsNote": "Menu labels, specification names and inquiry form wording you wrote yourself. An empty field shows the built-in or original wording. Publish afterwards.",
+  "saveOwnTexts": "Save these texts"
 }

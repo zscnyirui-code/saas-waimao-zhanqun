@@ -215,8 +215,8 @@ export default async function AgencyPage({ searchParams }: { searchParams?: Prom
           </div>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">
             {isEn
-              ? 'Client workspace owners and admins can record your target agency white-label hostname on their Agency access (/partners) grant in PostgreSQL. Custom CNAME reverse-proxy routing, automated TLS issuance, and white-label sign-in branding are not connected yet; access client workspaces from this standard Agency workspace.'
-              : '客户工作区的所有者或管理员可在“代理商授权”（/partners）页面将你的目标白标域名登记至 PostgreSQL 授权记录；但自定义 CNAME 管理台反向代理、自动 TLS 证书签发与白标登录品牌壳层尚未接入，请继续通过本标准代理商工作台切换进入客户工作区。'}
+              ? 'Client workspace owners and admins can record your target agency white-label hostname on their Agency access (/partners) grant. Custom CNAME reverse-proxy routing, automated TLS issuance, and white-label sign-in branding are not connected yet; access client workspaces from this standard Agency workspace.'
+              : '客户工作区的所有者或管理员可在“代理商授权”（/partners）页面将你的目标白标域名登记到授权记录；但自定义 CNAME 管理台反向代理、自动 TLS 证书签发与白标登录品牌壳层尚未接入，请继续通过本标准代理商工作台切换进入客户工作区。'}
           </p>
         </section>
       </div>

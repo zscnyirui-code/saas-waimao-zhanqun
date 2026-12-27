@@ -75,7 +75,10 @@ const COPY = {
 
 type Status = 'loading' | 'none' | 'saved' | 'stopped' | 'forbidden' | 'unknown'
 type Note = 'saved' | 'failed' | 'invalid' | null
-type Product = { id: string; nameZh: string; status: string }
+type Product = { id: string; nameZh: string; status: string; enCopy?: { title?: string | null } | null }
+
+/** The English screen uses the product's English name where there is one. */
+export const planProductName = (p: Pick<Product, 'nameZh' | 'enCopy'>, locale: EnabledAdminLocale) => (locale === 'en' && p.enCopy?.title?.trim()) || p.nameZh
 
 export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
   const t = locale === 'en' ? COPY.en : COPY['zh-CN']
@@ -232,7 +235,7 @@ export function PlanSettings({ locale }: { locale: EnabledAdminLocale }) {
                         setFocus((prev) => (on ? [...prev, p.id] : prev.filter((id) => id !== p.id)))
                       }}
                     />
-                    <span className="min-w-0 wrap-anywhere">{p.nameZh}</span>
+                    <span className="min-w-0 wrap-anywhere">{planProductName(p, locale)}</span>
                   </label>
                 </li>
               ))}

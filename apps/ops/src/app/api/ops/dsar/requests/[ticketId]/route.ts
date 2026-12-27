@@ -17,6 +17,9 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
     if (isAppError(error) && error.message.startsWith('erasure is blocked by a legal hold')) {
       return opsJsonFailure('conflict', undefined, { reason: 'legal_hold' })
     }
+    if (isAppError(error) && error.message === 'workspace export too large') {
+      return opsJsonFailure('conflict', undefined, { reason: 'export_too_large' })
+    }
     return mapOpsRouteError(error)
   }
 }

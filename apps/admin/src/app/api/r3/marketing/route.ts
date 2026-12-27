@@ -3,6 +3,7 @@ import { AppError, isAppError, type SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
+import { publishBlockedParams } from '@/app/marketing/publish-blocked-params'
 import { toPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
 import { createSitePageInTx, deleteSitePage, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
@@ -71,6 +72,8 @@ function blockedCampaignClaims(texts: readonly string[], facts: Parameters<typeo
 const INBOX_ACTIONS = new Set(['create_interaction', 'convert_to_inquiry', 'approve_reply', 'create_rule', 'toggle_rule'])
 const PAGE_EDIT_ACTIONS = new Set([
   'create_article',
+  'update_article_draft',
+  'delete_article_draft',
   'repurpose_article_to_posts',
   'update_article_social_post',
   'create_campaign',
@@ -436,6 +439,8 @@ export async function POST(request: Request): Promise<Response> {
       target.searchParams.set('error', String(body.code ?? 'action_failed'))
       // the page names the wording that stopped the article
       for (const claim of Array.isArray(body.claims) ? body.claims.slice(0, 8) : []) target.searchParams.append('claim', String(claim).slice(0, 120))
+      const pub = body.publishResult as Awaited<ReturnType<typeof runPublishRelease>> | undefined
+      for (const [key, value] of Object.entries(pub ? publishBlockedParams(pub) : {})) target.searchParams.set(key, value)
       return NextResponse.redirect(target, 303)
     }
     return NextResponse.json(body, { status })
@@ -782,6 +787,53 @@ export async function POST(request: Request): Promise<Response> {
       if (updatedPolicy.publishedThisMonthCount >= updatedPolicy.monthlyCap) {
         await detachCapHeldDraftArticlePagesInTx(tx)
       }
+    } else if (action === 'update_article_draft' || action === 'delete_article_draft') {
+      // A draft the merchant has not put on the site: change its wording, or drop it with its unpublished page.
+      const articleId = String(form.get('articleId') ?? '').trim()
+      const row = UUID_RE.test(articleId) ? await lockArticle(tx, session.tenantId, articleId) : null
+      if (!row) {
+        errorResp = { status: 404, body: { code: 'article_not_found' } }
+        return
+      }
+      if (row.status !== 'DRAFT' || (row.site_page_id && (await findLiveReleasePage(tx, session.tenantId, row.site_page_id)))) {
+        errorResp = { status: 409, body: { code: 'article_published' } }
+        return
+      }
+      if (action === 'delete_article_draft') {
+        await detachUnliveArticlePageInTx(tx, articleId, row.site_page_id)
+        await tx.query('DELETE FROM content_hub_article WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, articleId])
+        return
+      }
+      const title = String(form.get('title') ?? '').trim()
+      const summary = String(form.get('summary') ?? '').trim()
+      if (title.length < 3 || title.length > 200 || summary.length < 5 || summary.length > 2000) {
+        errorResp = { status: 400, body: { code: 'invalid_article_input' } }
+        return
+      }
+      const bodyMarkdown = String(form.get('bodyMarkdown') ?? '').trim() || summary
+      const article: ArticleContent = { ...articleContentOf(row), title, summary, bodyMarkdown }
+      const contentSha = articleContentSha256(article)
+      const twin = await tx.query('SELECT 1 FROM content_hub_article WHERE tenant_id = $1::uuid AND content_sha256 = $2 AND id <> $3::uuid', [
+        session.tenantId,
+        contentSha,
+        articleId,
+      ])
+      if (twin.rows.length > 0) {
+        errorResp = { status: 409, body: { code: 'duplicate_article' } }
+        return
+      }
+      const shingles = computeArticleShingles(article)
+      const similarity = await checkArticleUniqueness(tx, session.tenantId, shingles)
+      // the old page and its translations carry the old wording, and the review was of the old text
+      await detachUnliveArticlePageInTx(tx, articleId, row.site_page_id)
+      await tx.query(
+        `UPDATE content_hub_article
+            SET title = $3, summary = $4, body_markdown = $5, content_sha256 = $6, shingles = $7::text[], uniqueness_similarity = $8,
+                fact_verified = false, fact_verified_at = NULL, fact_verified_by = NULL, reviewed_content_sha256 = NULL,
+                auto_publish_blocked_reason = NULL, updated_at = now()
+          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+        [session.tenantId, articleId, title, summary, bodyMarkdown, contentSha, shingles, similarity],
+      )
     } else if (action === 'create_article') {
       const title = String(form.get('title') ?? '').trim()
       const contentKind = String(form.get('contentKind') ?? 'TECHNICAL_ARTICLE')
@@ -1847,15 +1899,17 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     if (!pub.ok) {
+      const untranslated = pub.code === 'validation_failed' && Boolean(pub.untranslated?.length)
       if (job.kind === 'article') {
         await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-          await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
+          // the merchant asked for this publish: the page stays as a draft, so it is listed for translation
+          if (!untranslated || job.holdAsDraftOnFailure) await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
           if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article
                   SET auto_publish_blocked_reason = $3, updated_at = now()
                 WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-              [session.tenantId, job.articleId, `site_publish_${pub.code}`],
+              [session.tenantId, job.articleId, untranslated ? 'translation_missing' : `site_publish_${pub.code}`],
             )
           }
         })
@@ -1868,7 +1922,12 @@ export async function POST(request: Request): Promise<Response> {
         return NextResponse.redirect(target, 303)
       }
       return respondError(409, {
-        code: pub.code === 'legal_reconsent_required' || pub.code === 'live_site_required' ? pub.code : 'site_publish_failed',
+        code:
+          pub.code === 'legal_reconsent_required' || pub.code === 'live_site_required'
+            ? pub.code
+            : untranslated
+              ? 'translation_missing'
+              : 'site_publish_failed',
         publishResult: pub,
       })
     }

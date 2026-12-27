@@ -34,3 +34,4 @@ export function createStaticSiteRenderer(): StaticSiteRenderer {
     auditCompiledReleasePerformance,
   }
 }
+export { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'

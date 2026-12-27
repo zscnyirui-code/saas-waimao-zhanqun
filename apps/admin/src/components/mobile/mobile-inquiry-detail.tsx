@@ -3,6 +3,8 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
+import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
@@ -75,13 +77,6 @@ export interface MobileInquiryDetailProps {
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
-const LANGUAGE_OPTIONS = [
-  { value: 'en', label: 'English (en)' },
-  { value: 'es', label: 'Español (es)' },
-  { value: 'de', label: 'Deutsch (de)' },
-  { value: 'fr', label: 'Français (fr)' },
-  { value: 'ar', label: 'العربية (ar)' },
-] as const
 
 function formatTimestamp(iso: string): string {
   return iso.length >= 16 ? iso.slice(0, 16).replace('T', ' ') : iso
@@ -133,6 +128,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
   const subjectRef = useRef<HTMLInputElement | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
+  // where the cursor was when the body was last left, for a template inserted afterwards
+  const caretRef = useRef<number | null>(null)
   const reqSeqRef = useRef(0)
 
   const loadDetail = useCallback(async () => {
@@ -195,6 +192,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       } else {
         setDraftId(null)
         setDraftStatus(null)
+        setReplyLang(replyLanguageFor(data.inquiry.message, data.inquiry.insight?.language))
         setDraftSubject('')
         setDraftBody('')
         setDraftTranslation('')
@@ -321,6 +319,35 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       }
       setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'SPAM' } } : prev))
       setStatusMessage(en ? 'Marked as spam and saved.' : '已标为垃圾询盘并保存。')
+    } catch {
+      setSpamError(failed)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  /** Takes it out of spam (or out of the review box) without assigning it; the earlier status comes back. */
+  async function handleNotSpam() {
+    if (!detail || busyAction) return
+    const quarantined = detail.inquiry.status === 'QUARANTINED'
+    setBusyAction('not-spam')
+    setStatusMessage(null)
+    setSpamError(null)
+    const failed = locale === 'en' ? 'Not restored. Check your permission or try again.' : '未恢复，请核对当前成员权限或稍后再试。'
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/${quarantined ? 'release' : 'spam/undo'}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox', restore: true } : { restore: true }),
+      })
+      if (!res.ok) {
+        setSpamError(failed)
+        return
+      }
+      await loadDetail()
+      setStatusMessage(locale === 'en' ? 'Restored. It is no longer marked as spam.' : '已恢复，不再标记为垃圾询盘。')
     } catch {
       setSpamError(failed)
     } finally {
@@ -695,6 +722,18 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             </p>
           ) : null}
 
+          {canMutate && (detail.inquiry.status === 'SPAM' || detail.inquiry.status === 'QUARANTINED') ? (
+            <button
+              type="button"
+              className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+              data-action="not-spam"
+              disabled={Boolean(busyAction)}
+              onClick={() => void handleNotSpam()}
+            >
+              {locale === 'en' ? 'Not spam' : '不是垃圾询盘'}
+            </button>
+          ) : null}
+
           {statusMessage ? (
             <p role="status" className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink">
               {statusMessage}
@@ -834,9 +873,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     onChange={(e) => setReplyLang(e.target.value)}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
-                    {LANGUAGE_OPTIONS.map((opt) => (
+                    {REPLY_LANGUAGES.map((opt) => (
                       <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {locale !== 'en' && 'zhLabel' in opt ? opt.zhLabel : opt.label}
                       </option>
                     ))}
                   </select>
@@ -863,12 +902,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                 />
               </div>
 
+              <TemplatePicker
+                locale={locale === 'en' ? 'en' : 'zh-CN'}
+                buyerName={detail.inquiry.buyerName}
+                buyerCompany={detail.inquiry.buyerCompany}
+                onInsert={(subject, body) => {
+                  if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
+                  setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
+                  setInvalidField(null)
+                }}
+              />
+
               <div className="space-y-1.5">
                 <label htmlFor="m-reply-body" className="block text-sm font-medium text-ink">
                   {copy.bodyLabel}
                 </label>
                 <textarea
                   ref={bodyRef}
+                  onBlur={(e) => {
+                    caretRef.current = e.target.selectionStart
+                  }}
                   id="m-reply-body"
                   name="body"
                   rows={5}

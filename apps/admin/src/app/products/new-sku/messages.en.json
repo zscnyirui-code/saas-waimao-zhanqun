@@ -52,6 +52,8 @@
     "namePlaceholder": "e.g. 200W Warehouse High Bay Luminaire",
     "skuLabel": "SKU Code",
     "skuPlaceholder": "e.g. HB-200W-PRO",
+    "categoryLabel": "Category",
+    "noCategory": "No category",
     "modelNoLabel": "Model Number (Optional)",
     "modelNoPlaceholder": "e.g. UFO-200",
     "slugLabel": "Public Route Slug",
@@ -153,6 +155,8 @@
     "anomalies": {
       "missing_sku": "Missing SKU code",
       "duplicate_sku": "Duplicate SKU code in batch",
+      "sku_exists": "A product with this SKU already exists",
+      "slug_exists": "A product with this slug already exists",
       "missing_name": "Missing product name",
       "invalid_slug": "Invalid route slug format",
       "duplicate_slug": "Duplicate route slug in batch",
@@ -176,6 +180,10 @@
     "batchReceiptPrefix": "Qualified batch saved as drafts. Batch reference: ",
     "batchReceiptCount": "Qualified SKUs saved: ",
     "batchDegradedNotice": "Batch publish endpoint is not connected yet (404/501); held items remain isolated and qualified staging preview is preserved.",
+    "fileLabel": "Or choose a .csv file",
+    "categoryLabel": "Category for this batch",
+    "noCategory": "No category",
+    "refusedExisting": "Nothing was saved. These rows already exist; save again to add the other rows: ",
     "batchErrorNotice": "Batch submission failed. Check network connectivity and retry."
   },
   "copy": {

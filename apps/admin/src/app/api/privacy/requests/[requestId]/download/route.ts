@@ -23,8 +23,9 @@ export async function POST(request: Request, context: { params: Promise<{ reques
     if (step === 'factor_not_enrolled') return Response.json({ code: 'two_factor_required' }, { status: 409, headers: PRIVATE_HEADERS })
     if (step !== 'ok') return ticketFailure('unauthenticated', step === 'locked' ? 429 : 401)
     const file = await downloadPrivacyExport(db, session, requestId)
+    const [type, name] = file.startsWith('{') ? ['application/json', 'my-data.json'] : ['text/csv', 'my-data.csv']
     return new Response(file, {
-      headers: { ...PRIVATE_HEADERS, 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="my-data.json"' },
+      headers: { ...PRIVATE_HEADERS, 'content-type': `${type}; charset=utf-8`, 'content-disposition': `attachment; filename="${name}"` },
     })
   } catch (error) {
     return ticketError(error)

@@ -8,6 +8,7 @@
 import { AppError, type FactValue, formatFactValue, isFactUsable, type Role, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
+import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
@@ -374,7 +375,7 @@ export async function generateMerchantInquiryBilingualDraft(
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
 
-    const targetLanguage = (input.language ?? inq.language ?? 'en').trim() || 'en'
+    const targetLanguage = input.language?.trim() || replyLanguageFor(inq.message, inq.language)
     const buyerSiteLocale = toSiteLocale(targetLanguage)
     const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
     const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'

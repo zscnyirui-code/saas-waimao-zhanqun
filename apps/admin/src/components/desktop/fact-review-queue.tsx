@@ -349,6 +349,7 @@ export function FactReviewQueue({
                         {riskBadgeText(item.riskLevel)}
                       </span>
                     </div>
+                    {item.subjectProduct ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{item.subjectProduct}</p> : null}
                     <p className="type-body text-ink [overflow-wrap:anywhere]">{item.valueDisplay}</p>
                     <div className="flex flex-wrap items-center gap-2 type-caption text-ink-muted">
                       <span>{copy.expiryLabels[exp]}</span>
@@ -367,6 +368,7 @@ export function FactReviewQueue({
                 <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                   <p className="font-mono type-caption text-ink-muted">{specNames[selected.attributeKey] ?? selected.attributeKey}</p>
                   <p className="type-body-strong text-ink">{selected.valueDisplay}</p>
+                  {selected.subjectProduct ? <p className="type-caption text-ink-muted">{selected.subjectProduct}</p> : null}
                 </div>
                 {canWrite ? (
                   <div className="flex flex-wrap items-center gap-2">

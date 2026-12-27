@@ -64,6 +64,8 @@ export const createFactDraftSchema = z.strictObject({
   attributeKey: z.string().regex(ATTRIBUTE_KEY_RE),
   value: factValueSchema,
   validUntil: z.string().regex(ISO_DATE_RE).nullable().optional(),
+  /** a reference the member typed; kept as the fact's source note, it is not evidence */
+  evidenceRef: z.string().trim().min(1).max(200).optional(),
 })
 
 function extractRawFactInputString(val: unknown): string | null {
@@ -614,6 +616,7 @@ interface FactSqlRow {
   utc_today: string
   source_file_name?: string | null
   source_page?: number | null
+  subject_model?: string | null
   source_quote?: string | null
   has_passed_evidence?: boolean
   evidence_count: number
@@ -638,6 +641,8 @@ function classifyFactRow(
     subjectType: row.subject_type,
     subjectId: row.subject_id,
     subjectLabel: row.subject_label,
+    // which product: many carry the same spec with the same value
+    ...(row.subject_label && row.subject_model ? { subjectProduct: `${row.subject_model} · ${row.subject_label}` } : {}),
     attributeKey: row.attribute_key,
     valueDisplay: displayFactValue(row.value, locale),
     riskLevel: row.risk_level,
@@ -661,7 +666,10 @@ function classifyFactRow(
           // a quoted line is not the checked proof a high-risk claim needs
           ...(row.risk_level === 'HIGH' && !row.has_passed_evidence ? { evidenceStatus: 'insufficient' as const } : {}),
         }
-      : {}),
+      : // no file: the reference a member typed for it, which is not evidence
+        row.source_quote
+        ? { sourceReference: row.source_quote }
+        : {}),
   }
 }
 
@@ -670,6 +678,7 @@ const FACT_ROW_QUERY = `
          f.subject_type,
          f.subject_id,
          p.name_zh AS subject_label,
+         coalesce(nullif(p.model_no, ''), nullif(p.sku, '')) AS subject_model,
          f.attribute_key,
          f.value,
          f.risk_level,
@@ -780,6 +789,7 @@ export async function createMerchantDraftFact(
     attributeKey: input.attributeKey,
     value: input.value,
     origin: 'OWNER_INPUT',
+    sourceQuote: input.evidenceRef ?? null,
     validUntil: input.validUntil ?? null,
   })
 

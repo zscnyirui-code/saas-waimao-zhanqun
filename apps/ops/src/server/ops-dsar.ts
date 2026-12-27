@@ -6,6 +6,7 @@ import { AppError, type StaffRole } from '@platform/core'
 import { scrubDsarRawUuids, toDsarShortRef } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { getOpsDb } from '@/server/db'
 import { type BuyerRef, buildBuyerExport, buyerRefForAddress, eraseBuyer, erasureReceipt } from '@/server/dsar-buyer-data'
+import { EXPORT_MAX_CHARS, EXPORT_TOO_LARGE, readWorkspaceData, toCsvBundle, workspaceTooLarge } from '@/server/dsar-workspace-data'
 import { notifyTicketAnswer } from '@/server/ops-notify'
 import { loadLegalHoldsByTenant } from '@/server/ops-tenant-offboard'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
@@ -18,7 +19,7 @@ export const DSAR_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERAT
 
 export type OpsDsarKind = 'ACCESS' | 'RECTIFICATION' | 'ERASURE' | 'PORTABILITY'
 
-const SHORT_CSR_RE = /^CSR-[2-9A-Z]{6}$/i
+const SHORT_CSR_RE = /^(?:CSR-[2-9A-Z]{6}|DSR-[0-9A-F]{8})$/i
 
 export interface OpsDsarCase {
   /** 工单编号；买家端提交、没有工单的请求用请求自己的编号 */
@@ -372,6 +373,13 @@ async function withCase<T>(
 }
 
 /** 删除请求结束时附在回复末尾：没有删任何数据，以及法定最低保留期 */
+async function tooLargeNote(tx: OpsTx, readerId: string): Promise<string> {
+  const reader = (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [readerId])).rows[0]
+  return reader?.preferred_locale.startsWith('zh')
+    ? '\n\n本工作区的记录过大，放不进一个下载文件，因此没有生成文件。请回复本请求，另行安排交付方式。'
+    : '\n\nThe records of this workspace are too large for one download file, so no file was made. Reply to this request to arrange another way.'
+}
+
 async function nothingDeletedNote(tx: OpsTx, readerId: string | null): Promise<string> {
   const locale = readerId
     ? (await tx.query<{ preferred_locale: string }>(`SELECT preferred_locale FROM user_account WHERE id = $1::uuid`, [readerId])).rows[0]
@@ -523,11 +531,11 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
   return finish(reply, 'REJECTED')
 }
 
-async function storeExportFile(tx: OpsTx, tenantId: string, ticketId: string, userId: string, file: string) {
+async function storeExportFile(tx: OpsTx, tenantId: string, ticketId: string, userId: string, file: string, holdsWorkspace = false) {
   await tx.query(
-    `INSERT INTO dsar_export_file (tenant_id, ticket_id, user_id, content, expires_at)
-     VALUES ($1::uuid, $2::uuid, $3::uuid, $4, now() + make_interval(days => $5::int))`,
-    [tenantId, ticketId, userId, file, DSAR_FILE_DAYS],
+    `INSERT INTO dsar_export_file (tenant_id, ticket_id, user_id, content, expires_at, holds_workspace)
+     VALUES ($1::uuid, $2::uuid, $3::uuid, $4, now() + make_interval(days => $5::int), $6)`,
+    [tenantId, ticketId, userId, file, DSAR_FILE_DAYS, holdsWorkspace],
   )
 }
 
@@ -612,6 +620,9 @@ export async function mutateOpsDsarInDb(
     }
 
     if (request.request_type === 'ERASURE') reply += await nothingDeletedNote(tx, found.openedBy)
+    // the member is told why there is no file
+    if (outcome === 'REJECTED' && (await ownsRequestedWorkspace(tx, tenantId, found.openedBy, request.request_type)) && (await workspaceTooLarge(tx, tenantId)))
+      reply += await tooLargeNote(tx, found.openedBy)
 
     await answer(tx, tenantId, ticketId, staffId, reply)
     await tx.query(`UPDATE data_subject_request SET status = $2, outcome_note = $3, handled_by = $4::uuid WHERE id = $1::uuid`, [
@@ -620,21 +631,27 @@ export async function mutateOpsDsarInDb(
       reply,
       staffId,
     ])
+    let stored: { holdsWorkspace: boolean; records: Record<string, number> } | undefined
     if (outcome === 'COMPLETED' && (request.request_type === 'ACCESS' || request.request_type === 'PORTABILITY')) {
-      const { file } = await buildMemberExport(tx, { tenantId, userId: found.openedBy, ticketId, requestType: request.request_type })
-      await storeExportFile(tx, tenantId, ticketId, found.openedBy, file)
+      const format = found.context.exportFormat
+      const built = await buildMemberExport(tx, { tenantId, userId: found.openedBy, ticketId, requestType: request.request_type, format })
+      await storeExportFile(tx, tenantId, ticketId, found.openedBy, built.file, built.holdsWorkspace)
+      stored = { holdsWorkspace: built.holdsWorkspace, records: built.records }
     }
     if (found.ticketStatus === 'OPEN' || found.ticketStatus === 'WAITING_CUSTOMER') {
       await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
     }
-    await audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome })
+    await audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome, ...stored })
   })
 }
 
 /** 成员数据文件保留天数：办结后本人可以在后台下载这么久，之后删除 */
 export const DSAR_FILE_DAYS = 7
 
-async function buildMemberExport(tx: OpsTx, input: { tenantId: string; userId: string; ticketId: string; requestType: unknown }) {
+async function buildMemberExport(
+  tx: OpsTx,
+  input: { tenantId: string; userId: string; ticketId: string; requestType: unknown; format?: unknown; staffCopy?: boolean },
+) {
   const { tenantId, userId: openedBy, ticketId } = input
   const q = async (sql: string, params: readonly unknown[]) => (await tx.query<Row>(sql, [...params])).rows
   const both = [tenantId, openedBy]
@@ -680,19 +697,36 @@ async function buildMemberExport(tx: OpsTx, input: { tenantId: string; userId: s
       both,
     ),
   }
-  const file = JSON.stringify(
-    {
-      requestId: toDsarShortRef(ticketId, 'CSR'),
-      requestType: input.requestType,
-      generatedAt: new Date().toISOString(),
-      scope:
-        'Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from. Credentials and session tokens are never included.',
-      data,
-    },
-    null,
-    2,
-  )
-  return { file, records: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.length])) }
+  // The workspace's own records are its owner's to take; anyone else gets what is about themselves. Staff handling the
+  // request do not need them: their copy is built without, after the size was checked for the member's file
+  const owner = await ownsRequestedWorkspace(tx, tenantId, openedBy, input.requestType)
+  if (owner && (await workspaceTooLarge(tx, tenantId))) throw new AppError('precondition_failed', EXPORT_TOO_LARGE)
+  const holdsWorkspace = owner && !input.staffCopy
+  const all: Record<string, Row[]> = holdsWorkspace ? { ...data, ...(await readWorkspaceData(tx, tenantId)) } : data
+  const about = {
+    requestId: toDsarShortRef(ticketId, 'CSR'),
+    requestType: input.requestType,
+    generatedAt: new Date().toISOString(),
+    scope: `Personal account, sessions and sign-in events of this member, plus the records tied to this member in the workspace the request was filed from.${
+      holdsWorkspace
+        ? ' Requested by the owner: also the company, product, fact, site, customer, inquiry, mail, quote and payment records of that workspace. Uploaded files are listed, not included.'
+        : ''
+    }${
+      owner && input.staffCopy ? ' The workspace records the owner asked for are not in this copy; they go only into the file the owner downloads.' : ''
+    } Credentials and session tokens are never included.`,
+  }
+  const file = input.format === 'csv' ? toCsvBundle(about, all) : JSON.stringify({ ...about, data: all }, null, 2)
+  if (file.length > EXPORT_MAX_CHARS) throw new AppError('precondition_failed', EXPORT_TOO_LARGE)
+  return { file, holdsWorkspace, records: Object.fromEntries(Object.entries(all).map(([key, value]) => [key, value.length])) }
+}
+
+async function ownsRequestedWorkspace(tx: OpsTx, tenantId: string, userId: string, requestType: unknown): Promise<boolean> {
+  if (requestType !== 'PORTABILITY') return false
+  const found = await tx.query(`SELECT 1 FROM membership WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND role = 'OWNER' AND status = 'ACTIVE'`, [
+    tenantId,
+    userId,
+  ])
+  return found.rows.length > 0
 }
 
 /**
@@ -714,7 +748,8 @@ export async function exportOpsDsarDataFromDb(
       throw new AppError('precondition_failed', 'no data file for this request type')
     }
 
-    const { file, records } = await buildMemberExport(tx, { tenantId, userId: openedBy, ticketId, requestType: request.request_type })
+    const format = found.context.exportFormat
+    const { file, records } = await buildMemberExport(tx, { staffCopy: true, tenantId, userId: openedBy, ticketId, requestType: request.request_type, format })
     await audit(tx, tenantId, staffId, 'export', 'ticket', ticketId, reason, {
       sha256: createHash('sha256').update(file).digest('hex'),
       records,

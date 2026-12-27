@@ -1,6 +1,18 @@
 // What a preview or release needs from the saved inquiry form settings (C3-09).
 import { extractPersistedInquiryFormFromSiteSettings } from '@platform/db-repositories/c3-inquiry-settings'
 import { createDefaultInquiryDesignerFields } from '@/app/editor/form-designer/form-designer-model'
+import { ownTextTranslation } from './site-own-texts.ts'
+
+/** The built-in field labels on Arabic pages. */
+const BUILTIN_AR: Readonly<Record<string, string>> = {
+  name: 'اسم جهة الاتصال',
+  email: 'البريد الإلكتروني للعمل',
+  company: 'اسم الشركة',
+  country: 'البلد أو المنطقة',
+  phone: 'الهاتف أو تطبيق المراسلة',
+  quantity: 'الكمية المطلوبة',
+  message: 'تفاصيل الاستفسار والمواصفات',
+}
 
 /** Drops fields the merchant hid from the block's own extraFields, which the compiler would otherwise still render. */
 export function withoutHiddenFields<T>(node: T, settings: unknown): T {
@@ -32,7 +44,12 @@ export function savedInquiryForm(settings: unknown) {
   const builtin = createDefaultInquiryDesignerFields()
   const saved = designerFields(settings)
   const zhTw = (key: string) => saved.find((f) => f.key === key)?.labels?.['zh-TW']?.trim() || builtin.find((f) => f.key === key)?.labels['zh-TW']
-  return { ...form, fields: form.fields.map((f) => ({ ...f, labelZhTw: zhTw(f.key) })) }
+  const ar = (text: string) => ownTextTranslation(settings, 'ar', text)
+  return {
+    ...form,
+    fields: form.fields.map((f) => ({ ...f, labelZhTw: zhTw(f.key), labelAr: ar(f.labelEn) ?? BUILTIN_AR[f.key] })),
+    postSubmitMessageAr: ar(form.postSubmitMessageEn),
+  }
 }
 
 /** Shown labels the merchant wrote in Simplified and has not yet written in Traditional. */
@@ -43,4 +60,21 @@ export function formLabelsWithoutTraditional(settings: unknown): string[] {
     const [cn, tw] = [f.labels?.['zh-CN']?.trim(), f.labels?.['zh-TW']?.trim()]
     return f.visibility !== 'hidden' && cn && cn !== defaults?.['zh-CN'] && (!tw || tw === defaults?.['zh-TW']) ? [cn] : []
   })
+}
+
+/** Wording of the shown fields, and the thank-you text, that the merchant wrote: each with the text it is filed under. */
+export function ownFormTexts(settings: unknown, defaultLocale: string): { key: string; source: string }[] {
+  const builtin = createDefaultInquiryDesignerFields()
+  const own = designerFields(settings).flatMap((f) => {
+    const labels = f.labels as Partial<Record<string, string>> | undefined
+    const defaults = builtin.find((b) => b.key === f.key)?.labels as Partial<Record<string, string>> | undefined
+    const changed = (l: string) => Boolean(labels?.[l]?.trim()) && labels?.[l]?.trim() !== defaults?.[l]
+    const key = labels?.en?.trim()
+    return f.visibility !== 'hidden' && key && (changed('en') || changed('zh-CN')) ? [{ key, source: labels?.[defaultLocale]?.trim() || key }] : []
+  })
+  const form = extractPersistedInquiryFormFromSiteSettings(settings)
+  const thanks = form?.postSubmitMessageEn?.trim()
+  if (thanks && thanks !== 'Thank you. We will reply by email.')
+    own.push({ key: thanks, source: (defaultLocale.startsWith('zh') && form?.postSubmitMessageZh?.trim()) || thanks })
+  return own
 }

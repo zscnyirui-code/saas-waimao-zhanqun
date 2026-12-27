@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import { loadSiteTranslation, TRANSLATABLE_LOCALES } from '@/server/site-translation'
-import { publishLanguagesAction, saveTranslationAction, setLanguageAction } from './actions'
+import { publishLanguagesAction, saveOwnTextsAction, saveTranslationAction, setLanguageAction } from './actions'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 
@@ -105,6 +105,41 @@ export default async function SiteLanguagesPage(props: Props) {
                   {copy.openFormDesigner}
                 </Link>
               </div>
+            ) : null}
+
+            {second && state.ownTexts.length > 0 ? (
+              <details className={CARD} data-own-texts="">
+                <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+                  <span>{copy.ownTexts}</span>
+                  <span className={left(state.ownTexts) > 0 ? 'text-warn' : 'text-ok'}>
+                    {left(state.ownTexts) > 0 ? copy.untranslated.replace('{count}', String(left(state.ownTexts))) : copy.translated}
+                  </span>
+                </summary>
+                <form action={saveOwnTextsAction} className="mt-3 space-y-4">
+                  <p className="text-sm text-ink-muted">{copy.ownTextsNote}</p>
+                  {state.ownTexts.map((s) => (
+                    <label key={s.key} className="flex flex-col gap-1 text-sm">
+                      <span dir="auto" className="break-words text-ink-muted">
+                        {s.source}
+                      </span>
+                      <input
+                        name={`o:${s.key}`}
+                        defaultValue={s.target}
+                        readOnly={!state.canEdit}
+                        maxLength={300}
+                        lang={second}
+                        dir={isRtl(second) ? 'rtl' : 'ltr'}
+                        className={INPUT}
+                      />
+                    </label>
+                  ))}
+                  {state.canEdit ? (
+                    <Button type="submit" className="min-h-11">
+                      {copy.saveOwnTexts}
+                    </Button>
+                  ) : null}
+                </form>
+              </details>
             ) : null}
 
             {second && state.pages.length > 0 ? (

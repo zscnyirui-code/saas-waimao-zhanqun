@@ -424,6 +424,9 @@ export interface WebhookDeliveryItem {
   readonly deliveredAt: string | null
   readonly payloadSummary: string
   readonly createdAt: string
+  /** Sends so far, and when the next automatic one is due (null: none) */
+  readonly attempts: number
+  readonly nextAttemptAt: string | null
 }
 
 export interface OpenApiWorkspaceData {
@@ -1053,7 +1056,7 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
       )
       const deliveries = await tx.query<Record<string, unknown>>(
         `SELECT d.id, d.webhook_id, w.target_url, d.event_type, d.signature_header, d.delivery_status,
-                d.http_status_code, d.response_excerpt, d.delivered_at, d.payload, d.created_at
+                d.http_status_code, d.response_excerpt, d.delivered_at, d.payload, d.created_at, d.attempts, d.next_attempt_at
            FROM tenant_webhook_delivery d
            JOIN tenant_webhook_endpoint w ON w.tenant_id = d.tenant_id AND w.id = d.webhook_id
           WHERE d.tenant_id = $1::uuid
@@ -1111,6 +1114,8 @@ export async function loadG6OpenApiWorkspace(session: AdminSession): Promise<Ope
             deliveredAt: r.delivered_at instanceof Date ? r.delivered_at.toISOString() : typeof r.delivered_at === 'string' ? r.delivered_at : null,
             payloadSummary: summary,
             createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at ?? ''),
+            attempts: Number(r.attempts),
+            nextAttemptAt: r.next_attempt_at instanceof Date ? r.next_attempt_at.toISOString() : null,
           }
         }),
       }

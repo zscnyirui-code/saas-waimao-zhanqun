@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type FormEvent, type MouseEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AddCustomerForm } from '@/app/customers/add-customer'
+import { CustomerTimeline } from '@/app/customers/customer-timeline'
 import {
   buildCrmLiveSnapshot,
   buildPrivacyEraseAuditReceipt,
@@ -902,7 +903,11 @@ export function SalesCustomersDesktop({
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-5">
               <h3 className="type-h3 text-ink">{t.detail.timelineTitle}</h3>
-              <p className="type-body text-ink-muted">{t.detail.timelineEmpty}</p>
+              {privacyTenantId && detailTarget?.id ? (
+                <CustomerTimeline contactId={detailTarget.id} locale={locale} empty={t.detail.timelineEmpty} />
+              ) : (
+                <p className="type-body text-ink-muted">{t.detail.timelineEmpty}</p>
+              )}
               <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-sm">
                 <p className="font-medium text-ink">{lc.drawerLinks.liveSummaryHeading}</p>
                 {crmSnapshot ? (

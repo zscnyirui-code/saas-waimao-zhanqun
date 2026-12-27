@@ -5,6 +5,7 @@ import type { Db, Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { toPuckData } from '@/editor/puck-data'
 import { visibleInquirySql } from '@/server/own-inquiry-sql'
+import { publishBlockedParams } from '../app/marketing/publish-blocked-params'
 import { isCardImage, isGoogleVisionConfigured, readCardLinesWithVision } from './card-ocr'
 import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
@@ -777,6 +778,8 @@ export interface LiveShowPublishOutcome {
   readonly releaseId: string | null
   readonly blockedCode: string | null
   readonly issues: readonly string[]
+  /** Why it did not go live, for the page the form returns to */
+  readonly params?: Readonly<Record<string, string>>
 }
 
 /**
@@ -821,6 +824,7 @@ export async function publishSyncedShowToLiveStorefront(
       releaseId: null,
       blockedCode: published.code,
       issues: 'issues' in published ? published.issues : [published.message],
+      params: publishBlockedParams(published),
     }
   }
 

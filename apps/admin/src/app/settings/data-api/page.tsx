@@ -492,6 +492,17 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           {d.responseExcerpt ? ` · ${d.responseExcerpt}` : ''}
                         </p>
                         <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
+                        {d.deliveryStatus === 'FAILED' ? (
+                          <p data-delivery-retry="" className="text-ink-muted">
+                            {d.nextAttemptAt
+                              ? isEn
+                                ? `Attempts: ${d.attempts}. Sent again automatically after ${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC.`
+                                : `已发送 ${d.attempts} 次，${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC 之后自动重发。`
+                              : isEn
+                                ? `Attempts: ${d.attempts}. No further automatic attempts.`
+                                : `已发送 ${d.attempts} 次，不再自动重发。`}
+                          </p>
+                        ) : null}
                         {d.deliveryStatus === 'FAILED' && apiData.canManage ? (
                           <form method="POST" action="/api/r3r4/growth">
                             <input type="hidden" name="action" value="retry_webhook_delivery" />
@@ -501,7 +512,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                               type="submit"
                               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                             >
-                              {isEn ? 'Retry delivery' : '重新投递'}
+                              {isEn ? 'Send again' : '重新发送'}
                             </button>
                           </form>
                         ) : null}

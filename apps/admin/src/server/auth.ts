@@ -265,6 +265,8 @@ export async function completeEmailLogin(
     readonly userAgent?: string | null
     readonly ip?: string | null
     readonly invite?: string | null
+    /** Language of the sign-in page; a new invited account keeps it for its mails */
+    readonly locale?: string
     /** Told why a CORRECT code still signs nobody in. Never called for a wrong or spent code. */
     readonly onRefused?: (
       refusal: { reason: 'noAccount' } | { reason: 'suspended'; category: string } | { reason: 'locked'; lockedUntil: string | null },
@@ -295,7 +297,7 @@ export async function completeEmailLogin(
 
     // An invited email joins the inviting workspace; it never gets a workspace of its own on the way in
     if (matched && !merchant && client.invite) {
-      if (await joinInvitedWorkspace(pgBackend.db, rec.email, client.invite)) {
+      if (await joinInvitedWorkspace(pgBackend.db, rec.email, client.invite, client.locale)) {
         merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: rec.email })
       }
     } else if (matched && !merchant && isLocalProfile() && process.env.ADMIN_AUTO_PROVISION_ON_LOGIN === '1') {

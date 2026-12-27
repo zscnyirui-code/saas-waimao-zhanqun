@@ -1309,7 +1309,7 @@ export async function POST(request: Request): Promise<Response> {
       ...(livePub.publishedLive ? {} : { notice: 'publish_gate_blocked', publishBlockedCode: livePub.blockedCode, publishIssues: livePub.issues }),
     }
     if (!livePub.publishedLive && pubReq.draftOutcome.draftSaved) {
-      redirectParams = { notice: 'publish_gate_blocked' }
+      redirectParams = { notice: livePub.params?.languages ? 'translation_missing' : 'publish_gate_blocked', ...livePub.params }
     }
   }
 
