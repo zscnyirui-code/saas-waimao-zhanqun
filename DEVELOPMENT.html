@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：Fix UB-3 D-33, D-63, D-60, D-62, D-98, and D-106 across CRM deals, mobile workbench, and Track 6 white-label &amp; outside connectors（ADM-DEALS-MOBILE-TRACK6-CONNECTORS）</h3>
+      <p>Enriched open deals and reschedule views with joined buyer/company/inquiry/quote context (D-33); eliminated self-contradictions across period/channel filters and empty-filter banners on /mobile/analytics/funnel (D-63); added buyer identity and quote reference to mobile quote approval cards (D-60); resolved inquiry.buyer_company and stripped em-dash sentinels on /mobile/lists contacts (D-62); wired PostgreSQL white_label_domain persistence with honest DNS/TLS proxy not-connected notices (D-98) and added Outside Connectors directory with live Open API v1 / Standard Webhooks counts and Trigger.dev / n8n OSS integration guidance (D-106).</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · gemini：UB3 Wave 3 lane4: analytics pageviews live+rollup merge, human weekly recipients, honest approvals pause scope, and dashboard-summary filtered queue panel</h3>
       <p>Fixed D-19 (merged analytics_daily rollups with live analytics_event PAGE_VIEW rows across overview, daily series, weekly analytics SSR, and traffic sources), D-83 (replaced raw UUID entry with active workspace member picker and case-insensitive email resolution), D-59 (accurately scoped /automation/approvals emergency pause copy to active autopilot grants and queued automated social tasks), and D-84 (aligned /dashboard-summary card counts and added inline pre-filtered queue panel on card click).</p>
     </article>

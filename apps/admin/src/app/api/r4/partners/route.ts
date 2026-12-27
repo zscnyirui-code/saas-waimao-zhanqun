@@ -124,6 +124,32 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
       await tx.query('SELECT a2_agency_revoke($1::uuid)', [linkId])
+    } else if (action === 'update_white_label') {
+      const linkId = String(form.get('linkId') ?? '').trim()
+      const rawWhiteLabel = String(form.get('whiteLabelDomain') ?? '')
+        .trim()
+        .toLowerCase()
+      if (!UUID_RE.test(linkId)) {
+        errorResp = { status: 400, body: { code: 'invalid_partner_link_id' } }
+        return
+      }
+      if (rawWhiteLabel && (!HOSTNAME_RE.test(rawWhiteLabel) || rawWhiteLabel === 'localhost' || rawWhiteLabel.endsWith('.localhost'))) {
+        errorResp = { status: 400, body: { code: 'invalid_white_label_domain' } }
+        return
+      }
+      const updated = await tx.query<{ id: string }>(
+        `UPDATE partner_agency_link
+            SET white_label_domain = $3
+          WHERE tenant_id = $1::uuid
+            AND id = $2::uuid
+            AND status <> 'REVOKED'
+          RETURNING id`,
+        [session.tenantId, linkId, rawWhiteLabel || null],
+      )
+      if (updated.rows.length === 0) {
+        errorResp = { status: 404, body: { code: 'partner_link_not_found' } }
+        return
+      }
     } else if (action === 'add_brand') {
       const brandName = String(form.get('brandName') ?? '').trim()
       const tone = String(form.get('tone') ?? 'TECHNICAL')

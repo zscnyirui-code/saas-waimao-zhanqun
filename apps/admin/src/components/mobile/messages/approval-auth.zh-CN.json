@@ -41,6 +41,8 @@
       "PROFORMA": "形式发票",
       "SAMPLE": "样品报价"
     },
+    "buyerLabel": "买家与公司",
+    "buyerUnlinked": "暂未关联买家",
     "amountLabel": "合计金额",
     "linesCountLabel": "明细行数",
     "incotermLabel": "贸易术语",

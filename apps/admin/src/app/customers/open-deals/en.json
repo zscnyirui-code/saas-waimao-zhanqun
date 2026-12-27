@@ -14,9 +14,18 @@
   "forbidden": "You don’t have permission to view these deals.",
   "failed": "Open deals are temporarily unavailable. Refresh from the first page to try again.",
   "deal": "Deal ID:",
+  "buyer": "Buyer:",
+  "quote": "Quote:",
+  "unlinkedBuyer": "No linked buyer yet",
   "day": "Next follow-up:",
   "amount": "Forecast (minor units):",
   "unset": "Not set",
+  "stages": {
+    "NEW": "New",
+    "IN_PROGRESS": "In progress",
+    "QUOTED": "Quoted",
+    "NEGOTIATING": "Negotiating"
+  },
   "create": {
     "open": "Add deal",
     "name": "Deal name",

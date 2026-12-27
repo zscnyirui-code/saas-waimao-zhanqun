@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { memberRole } from '@/server/member-may'
 import { DATASET_ALLOWED_ROLES, loadG6OpenApiWorkspace } from '@/server/r3r4-growth-store'
+import { OUTSIDE_CONNECTOR_CATALOG } from '@/server/r4-partner-extensions-store'
 import { requireSession } from '@/server/session'
 import { decodeOneTimeWebhookReceiptCookie, ONE_TIME_WEBHOOK_RECEIPT_COOKIE } from '@/server/tenant-webhooks'
 import { ShownOnce } from './shown-once'
@@ -516,6 +517,53 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
             {isEn ? 'Only a workspace owner or admin can manage API keys and webhooks.' : '只有工作区所有者或管理员可以管理接口密钥和 Webhook。'}
           </p>
         )}
+
+        <section data-outside-connectors-section="" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 className="text-base font-semibold text-ink">{isEn ? 'Outside CRM, ERP & Workflow Connectors' : '外部 CRM、ERP 与自动化连接器状态'}</h2>
+          <p className="mt-1 text-xs text-ink-muted">
+            {isEn
+              ? 'Read-Only Open API v1 (X-API-Key) and Standard Webhooks HMAC-SHA256 event delivery above are live. Native third-party OAuth CRM/ERP connectors are not connected; run governed OSS Trigger.dev (Apache-2.0) jobs or self-hosted n8n workflows against these endpoints.'
+              : '上方的只读 Open API v1（X-API-Key）与 Standard Webhooks（HMAC-SHA256）事件推送已真实接通；平台内置第三方 OAuth CRM/ERP 连接器尚未接入，建议使用受治理开源运行时 Trigger.dev（Apache-2.0）或自托管 n8n 对接。'}
+          </p>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {OUTSIDE_CONNECTOR_CATALOG.map((item) => {
+              const activeCount =
+                !manages || !apiData.canManage
+                  ? null
+                  : item.countKind === 'open_api_keys'
+                    ? apiData.keys.filter((k) => k.active).length
+                    : item.countKind === 'webhooks'
+                      ? apiData.webhooks.filter((w) => w.active).length
+                      : null
+              return (
+                <article
+                  key={item.code}
+                  data-connector-code={item.code}
+                  data-connector-status={item.connected ? 'connected' : 'not-connected'}
+                  className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-ink">{isEn ? item.enName : item.zhName}</span>
+                    {item.connected ? (
+                      <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">
+                        {activeCount !== null
+                          ? isEn
+                            ? `Connected (${activeCount} active)`
+                            : `已接通（${activeCount} 个生效中）`
+                          : isEn
+                            ? 'Connected'
+                            : '已接通'}
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-muted">{isEn ? 'Not connected' : '未接入'}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-ink-muted">{isEn ? item.enDesc : item.zhDesc}</p>
+                </article>
+              )
+            })}
+          </div>
+        </section>
       </div>
     </AppShell>
   )
