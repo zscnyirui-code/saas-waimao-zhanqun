@@ -34,6 +34,7 @@ import {
 } from '@platform/sitespec'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
@@ -2320,7 +2321,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: resolveLocalizedName(f.custom_names, loc, humanizeAttributeKey(f.attribute_key), 80),
+                  label: resolveLocalizedName(f.custom_names, loc, knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key), 80),
                   value: { $fact: f.id },
                 })),
               },
@@ -3024,6 +3025,20 @@ function withSiteEventsScript<F extends { readonly content: string | Uint8Array;
   )
 }
 
+function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
+  const isAllGrid = (block: { type: string; props: unknown }) =>
+    block.type === 'ProductGrid' && (block.props as { source?: { kind?: unknown } }).source?.kind === 'all'
+  return {
+    ...site,
+    pages: site.pages.map((page) => {
+      const document = page.document as { locales?: Record<string, PageData> }
+      if (!document.locales) return page
+      const locales = Object.entries(document.locales).map(([loc, data]) => [loc, { ...data, content: data.content.filter((b) => !isAllGrid(b)) }])
+      return { ...page, document: { ...document, locales: Object.fromEntries(locales) } }
+    }),
+  }
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3041,7 +3056,9 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
-  const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  // With nothing on sale an "all products" grid would be a heading over an empty space
+  const site = assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown)
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 
@@ -3058,6 +3075,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       confirmedFacts,
       assets: assembled.assets,
       omitMissingImages: true,
+      factEnumLabels: PACK_ENUM_LABELS,
       buyerPages: assembled.buyerPages,
       inquiryForm: assembled.inquiryForm,
       enableStorefrontChat: assembled.enableStorefrontChat,

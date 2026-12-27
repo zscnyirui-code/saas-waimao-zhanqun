@@ -171,17 +171,21 @@ export function SiteReleasesConsole({
   initialSnapshot = null,
   canPublish = true,
   initialSchedule = null,
+  outdatedNotice = null,
 }: {
   readonly locale: string
   readonly canPublish?: boolean
   readonly initialSnapshot?: SiteReleasesSnapshotView | null
   /** null: no database behind this page, so only the clearly labelled local preview is offered */
   readonly initialSchedule?: ScheduledPublishView | null
+  /** shown until this page publishes or rolls back: the live pages use older templates */
+  readonly outdatedNotice?: string | null
 }) {
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const t = COPY[lang]
 
   const [snapshot, setSnapshot] = useState<SiteReleasesSnapshotView | null>(initialSnapshot)
+  const [outdated, setOutdated] = useState(outdatedNotice)
   const [busy, setBusy] = useState(false)
   const [reconciling, setReconciling] = useState(false)
   const [reconcileState, setReconcileState] = useState<{
@@ -201,6 +205,7 @@ export function SiteReleasesConsole({
 
   function applyPromotedRelease(promoted: SiteReleaseRowView) {
     setReconcileState(null)
+    setOutdated(null)
     setSnapshot((prev) => {
       const prevReleases = prev?.releases ?? []
       const updated = [promoted, ...prevReleases.filter((r) => r.id !== promoted.id).map((r) => (r.status === 'LIVE' ? { ...r, status: 'SUPERSEDED' } : r))]
@@ -339,6 +344,11 @@ export function SiteReleasesConsole({
 
   return (
     <div data-site-releases-console="" className="space-y-5">
+      {outdated ? (
+        <p data-outdated-templates="" role="status" className="rounded-[var(--radius-card)] border border-line bg-warn-soft p-4 text-sm text-warn">
+          {outdated}
+        </p>
+      ) : null}
       <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
