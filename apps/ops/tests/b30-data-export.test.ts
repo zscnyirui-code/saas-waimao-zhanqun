@@ -40,7 +40,11 @@ beforeAll(async () => {
       [tenant, slug],
     )
     await sql(`INSERT INTO product(tenant_id, sku, name_zh, slug) VALUES ($1, $2::text, '=1+1', $2::text)`, [tenant, `${mark}-SKU`.toLowerCase()])
-    await sql(`INSERT INTO contact(tenant_id, name, email, source) VALUES ($1, $2::text, $3, 'MANUAL')`, [tenant, `${mark} buyer`, `${mark.toLowerCase()}@buyer.test`])
+    await sql(`INSERT INTO contact(tenant_id, name, email, source) VALUES ($1, $2::text, $3, 'MANUAL')`, [
+      tenant,
+      `${mark} buyer`,
+      `${mark.toLowerCase()}@buyer.test`,
+    ])
   }
   await sql(`INSERT INTO membership(tenant_id, user_id, role) VALUES ($1,$2,'OWNER'), ($1,$3,'ADMIN')`, [TENANT, OWNER, COLLEAGUE])
   for (const [ticket, by, context] of [
