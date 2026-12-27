@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY",
+      "title": "Fix UB3 D-19 pageviews live+rollup merge, D-83 weekly report human member selection, D-59 approvals pause scope copy, and D-84 summary cards count parity & filtered queue panel",
+      "priority": "P1",
+      "deps": []
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY",
+      "text": "Resolved UB3 Wave 3 lane4 MEDIUM items D-19, D-83, D-59, and D-84. D-19 merges rolled-up analytics_daily and live analytics_event PAGE_VIEW rows via GREATEST per UTC day across readOverviewFigures, readDailyPageviews, /analytics/weekly SSR, and /api/analytics/traffic-sources. D-83 eliminates raw 36-char UUID recipient prompts by populating active workspace members from membership JOIN user_account and resolving member email or userId in POST /api/reports/weekly/recipients. D-59 removes overpromises on /automation/approvals and states accurately that the pause switch freezes active autopilot grants and holds queued automated social tasks only. D-84 aligns /dashboard-summary card labels & fallback counts with filtered queue endpoints and opens an inline pre-filtered queue panel on card click."
+    },
+    {
+      "op": "changelog",
+      "taskId": "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY",
+      "title": "UB3 Wave 3 lane4: analytics pageviews live+rollup merge, human weekly recipients, honest approvals pause scope, and dashboard-summary filtered queue panel",
+      "summary": "Fixed D-19 (merged analytics_daily rollups with live analytics_event PAGE_VIEW rows across overview, daily series, weekly analytics SSR, and traffic sources), D-83 (replaced raw UUID entry with active workspace member picker and case-insensitive email resolution), D-59 (accurately scoped /automation/approvals emergency pause copy to active autopilot grants and queued automated social tasks), and D-84 (aligned /dashboard-summary card counts and added inline pre-filtered queue panel on card click)."
+    }
+  ]
+}
