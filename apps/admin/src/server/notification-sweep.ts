@@ -29,6 +29,7 @@ interface Due {
     currency?: string
     amountMicros?: string
     balanceMicros?: string
+    sandbox?: boolean
   }
 }
 
@@ -37,7 +38,7 @@ function title(mail: Due): string {
   const copy = mail.locale.startsWith('zh') ? zh : en
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
-    return topupCreditedText(copy.topupCreditedTitle, { currency, amountMicros, balanceMicros })
+    return topupCreditedText(copy, { currency, amountMicros, balanceMicros, sandbox: mail.payload.sandbox === true })
   }
   if (mail.payload.kind === 'scheduled_publish') {
     const why = copy.publishFailed as Record<string, string>

@@ -26,7 +26,7 @@ export interface RawNotificationItem {
   readAt: string | null
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
-  topup?: { currency: string; amountMicros: string; balanceMicros: string }
+  topup?: { currency: string; amountMicros: string; balanceMicros: string; sandbox?: boolean }
   notice?: { title: Record<string, string>; body: Record<string, string> }
 }
 
@@ -66,6 +66,7 @@ export interface NotificationDrawerMessages {
   fallbackEventTitle: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
+  topupSandboxTitle: string
   bankAccountAddedTitle: string
   bankAccountActivatedTitle: string
   loading: string
@@ -115,7 +116,14 @@ const rawNotificationItemSchema = z.object({
   bankAccount: z
     .object({ event: z.enum(['added', 'activated']), bankName: z.string(), accountLast4: z.string().length(4), currency: z.string().length(3) })
     .optional(),
-  topup: z.object({ currency: z.string().length(3), amountMicros: z.string().regex(/^\d+$/), balanceMicros: z.string().regex(/^-?\d+$/) }).optional(),
+  topup: z
+    .object({
+      currency: z.string().length(3),
+      amountMicros: z.string().regex(/^\d+$/),
+      balanceMicros: z.string().regex(/^-?\d+$/),
+      sandbox: z.boolean().optional(),
+    })
+    .optional(),
   notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 
@@ -235,7 +243,7 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
               .replace('{tail}', raw.bankAccount.accountLast4)
               .replace('{currency}', raw.bankAccount.currency)
           : raw.topup
-            ? topupCreditedText(copy.topupCreditedTitle, raw.topup)
+            ? topupCreditedText(copy, raw.topup)
             : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       body: pickNoticeText(raw.notice?.body, locale),
       createdAt: raw.createdAt,

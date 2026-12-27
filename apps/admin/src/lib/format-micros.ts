@@ -13,9 +13,12 @@ export interface TopupCredit {
   readonly currency: string
   readonly amountMicros: string
   readonly balanceMicros: string
+  /** Play money from a sandbox payment; it is worded as such, never as money received. */
+  readonly sandbox?: boolean
 }
 
-export function topupCreditedText(template: string, credit: TopupCredit): string {
+export function topupCreditedText(copy: { readonly topupCreditedTitle: string; readonly topupSandboxTitle: string }, credit: TopupCredit): string {
+  const template = credit.sandbox ? copy.topupSandboxTitle : copy.topupCreditedTitle
   const money = (micros: string) => `${credit.currency} ${plainAmountFromMicros(micros, credit.currency)}`
   return template.replace('{amount}', money(credit.amountMicros)).replace('{balance}', money(credit.balanceMicros))
 }

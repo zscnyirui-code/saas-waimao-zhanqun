@@ -22,6 +22,7 @@ type InboxRow = {
     kind?: string
     amountMicros?: string
     balanceMicros?: string
+    sandbox?: boolean
     event?: string
     bankName?: string
     accountLast4?: string
@@ -64,7 +65,14 @@ export async function GET(): Promise<Response> {
       readAt: row.read_at?.toISOString() ?? null,
       // A5: what a credited top-up brought; only those who manage the wallet receive this notification.
       ...(row.event_type === 'wallet.topped_up' && row.payload?.currency && row.payload.amountMicros && row.payload.balanceMicros
-        ? { topup: { currency: row.payload.currency, amountMicros: row.payload.amountMicros, balanceMicros: row.payload.balanceMicros } }
+        ? {
+            topup: {
+              currency: row.payload.currency,
+              amountMicros: row.payload.amountMicros,
+              balanceMicros: row.payload.balanceMicros,
+              sandbox: row.payload.sandbox === true,
+            },
+          }
         : {}),
       // E2-08: a receiving bank account was added or turned on; masked tail only.
       ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency

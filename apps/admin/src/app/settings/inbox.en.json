@@ -11,6 +11,7 @@
   "forbidden": "You don’t have permission to view this inbox.",
   "unavailable": "Your inbox is temporarily unavailable.",
   "retry": "Retry",
+  "sandboxTopup": "SANDBOX test top-up, no real money",
   "events": {
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",

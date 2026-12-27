@@ -64,3 +64,15 @@ it('charges the task that has one, and replays it', async () => {
   expect((await charge('social.aggregator_publish', 'own-publish')).status).toBe(201)
   expect((await charge('social.aggregator_publish', 'own-publish')).status).toBe(200)
 })
+
+it('does not charge a model task at another model’s price', async () => {
+  const [endpoint] = await platform(`INSERT INTO model_endpoint (key, provider, model, base_url, hosting, data_region)
+    VALUES ('big', 'neutral', 'big-text', 'https://model.example.test/v1', 'VENDOR', 'SG') RETURNING id::text AS id`)
+  const [next] = await platform('INSERT INTO price_list (version, effective_from) VALUES (2, now()) RETURNING id::text AS id')
+  await platform(`INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, model_endpoint_id, provider, model, data_region,
+      input_cost_per_mtok_micros, output_cost_per_mtok_micros, input_price_per_mtok_micros, output_price_per_mtok_micros)
+    VALUES ('${next?.id}', 3000, 'MODEL', 'big-v1', 'TOKEN', '${endpoint?.id}', 'neutral', 'big-text', 'SG', 100000000, 200000000, 130000000, 260000000)`)
+  await platform(`UPDATE price_list SET status = 'PUBLISHED', effective_from = now(), published_by = '${STAFF}' WHERE id = '${next?.id}'`)
+  expect(await charge('inquiry.ai_reply_draft', 'own-big')).toEqual({ status: 409, code: 'tariff_unavailable' })
+  expect(await platform("SELECT 1 FROM usage_charge WHERE idempotency_key = 'own-big'")).toEqual([])
+})

@@ -7,6 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GET as notifications } from '@/app/api/notifications/route'
 import { GET as summary } from '@/app/api/wallet/summary/route'
+import { readInbox } from '@/app/settings/inbox'
+import inboxEn from '@/app/settings/inbox.en.json'
+import inboxZh from '@/app/settings/inbox.zh-CN.json'
 import { parseWalletSummaryApiResponse } from '@/app/wallet/topup/wallet-topup-model'
 import { WalletTopupWorkbench } from '@/app/wallet/topup/wallet-topup-workbench'
 import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
@@ -15,6 +18,7 @@ import zhCN from '@/components/ui/notification-drawer-messages.zh-CN.json'
 import { parseNotificationsPayload, toNotificationViewItems } from '@/components/ui/notification-drawer-model'
 import { sweepNotifications } from '@/server/notification-sweep'
 import { loadWalletOverview } from '@/server/wallet-overview'
+import { readPublishedRateVersions } from '@/server/wallet-rates'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 
@@ -94,15 +98,49 @@ describe('a credited top-up', () => {
   })
 })
 
+describe('a sandbox credit', () => {
+  it('is never announced as money received', async () => {
+    const id = uid(32)
+    await platform(`INSERT INTO topup (id, tenant_id, currency, method, amount_minor, provider, provider_payment_id)
+      VALUES ('${id}', '${A.tenantId}', 'USD', 'ONLINE', 10000, 'sandbox', 'sbx-1')`)
+    await platform(`UPDATE topup SET status = 'CREDITED' WHERE id = '${id}'`)
+    const body = await (await notifications()).json()
+    const items = parseNotificationsPayload(body)?.items ?? []
+    const titles = (messages: unknown, locale: 'en' | 'zh-CN') => toNotificationViewItems(items, messages as never, locale).map((i) => i.title)
+    expect(titles(en, 'en')).toContain('SANDBOX test top-up, no real money: USD 100.00. Balance: USD 223.45')
+    expect(titles(zhCN, 'zh-CN')).toContain('沙盒测试充值，非真实款项：USD 100.00，当前余额 USD 223.45')
+
+    vi.stubGlobal('fetch', async () => Response.json(body))
+    for (const [messages, title] of [
+      [inboxEn, 'SANDBOX test top-up, no real money'],
+      [inboxZh, '沙盒测试充值，非真实款项'],
+    ] as const) {
+      const inbox = await readInbox(messages, new AbortController().signal)
+      expect((inbox as { title: string }[]).map((r) => r.title).sort()).toEqual([title, messages.events['wallet.topped_up']].sort())
+    }
+    vi.unstubAllGlobals()
+    vi.stubEnv('DATABASE_URL', 'postgres://configured')
+
+    sendResendMail.mockReset().mockResolvedValue({ messageId: 'm-2' })
+    await sweepNotifications(createEntryDb(fx.appDriver, 'worker'))
+    expect(sendResendMail.mock.calls.map((c) => (c[1] as { subject: string }).subject)).toEqual(['沙盒测试充值，非真实款项：USD 100.00，当前余额 USD 223.45'])
+  })
+})
+
 describe('published prices', () => {
   it('lists every price of the list in force', async () => {
     const [list] = await platform('INSERT INTO price_list (version, effective_from) VALUES (1, now()) RETURNING id::text AS id')
     await platform(`INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros) VALUES
       ('${list?.id}', 3000, 'THIRD_PARTY', 'x_post', 'COUNT', 'X_POST', 10000, 13000),
-      ('${list?.id}', 3000, 'THIRD_PARTY', 'sms:my', 'COUNT', 'SMS', 100000, 130000)`)
+      ('${list?.id}', 3000, 'THIRD_PARTY', 'sms:my', 'COUNT', 'SMS', 100000, 130000),
+      ('${list?.id}', 3000, 'THIRD_PARTY', 'kyb_check', 'COUNT', 'KYB_CHECK', 500000, 650000)`)
     await platform(`UPDATE price_list SET status = 'PUBLISHED', effective_from = now(), published_by = '${STAFF}' WHERE id = '${list?.id}'`)
     const overview = await loadWalletOverview(A)
     expect(overview?.publishedPrices?.map((p) => p.code).sort()).toEqual(['sms:my', 'x_post'])
+    const rates = await createEntryDb(fx.appDriver, 'admin').asTenant({ ...A, actor: 'MEMBER' }, (tx) => readPublishedRateVersions(tx))
+    const names = rates.flatMap((v) => v.items.map((i) => i.titleEn))
+    expect(names).toHaveLength(2)
+    expect(names.join()).not.toMatch(/verification/i)
     for (const locale of ['en', 'zh-CN'] as const) {
       const html = renderToStaticMarkup(
         h(NextIntlClientProvider, { locale, messages: MESSAGES[locale], timeZone: 'UTC' }, h(OpsWalletWorkbench, { locale, overview: overview ?? undefined })),

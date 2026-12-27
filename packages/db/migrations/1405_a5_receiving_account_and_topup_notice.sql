@@ -22,7 +22,10 @@ CREATE FUNCTION a6_on_wallet_topup() RETURNS trigger LANGUAGE plpgsql SECURITY D
 BEGIN
   PERFORM a6_emit(NEW.tenant_id, 'wallet.topped_up', 'wallet.topped_up:' || NEW.topup_id,
                   jsonb_build_object('currency', NEW.currency, 'amountMicros', NEW.amount_micros::text,
-                                     'balanceMicros', NEW.balance_after_micros::text),
+                                     'balanceMicros', NEW.balance_after_micros::text,
+                                     -- play money is never announced as money received
+                                     'sandbox', EXISTS (SELECT 1 FROM topup t WHERE t.tenant_id = NEW.tenant_id AND t.id = NEW.topup_id
+                                                                                AND t.provider IN ('sandbox', 'airwallex_sandbox'))),
                   ARRAY['wallet.manage']);
   RETURN NULL;
 END $$;
@@ -205,8 +208,8 @@ BEGIN
     FROM price_item i
    WHERE i.price_list_id = v_list_id
      AND i.kind = v_charge_kind
-     AND ((v_charge_kind = 'MODEL' AND i.unit = 'TOKEN')
-       -- a third-party call is charged only at its own price, never at another fee's
+     -- a task is charged only at its own price: its model code, or its third-party code or fee
+     AND ((v_charge_kind = 'MODEL' AND i.unit = 'TOKEN' AND i.code = v_pref_code)
        OR (v_charge_kind = 'THIRD_PARTY' AND i.unit = 'COUNT' AND (i.code = v_pref_code OR i.fee_type = upper(v_pref_code))))
    ORDER BY (i.code = v_pref_code) DESC, i.created_at ASC
    LIMIT 1;
