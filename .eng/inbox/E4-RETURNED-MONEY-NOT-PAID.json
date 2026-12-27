@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E4-RETURNED-MONEY-NOT-PAID",
+      "title": "Money sent back no longer counts as paid",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "Orders, quotes, payments and the buyer page count received minus returned money; a full return reads Refunded"
+    },
+    {
+      "op": "task_note",
+      "id": "E4-RETURNED-MONEY-NOT-PAID",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "E4-RETURNED-MONEY-NOT-PAID",
+      "title": "Money sent back no longer counts as paid",
+      "summary": "Returned money no longer counts as paid."
+    }
+  ]
+}
