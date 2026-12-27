@@ -17,7 +17,7 @@ import { isValidUuid } from '@/server/api-http'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
-import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
+import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -745,6 +745,18 @@ export async function approveAndSendMerchantInquiryReply(
       await tx.query(`SELECT set_config('app.inbound_mail_domain', $1, true)`, [inboundDomain])
     }
 
+    // The newest identical mail failed without saying it was refused: queue this one as its resend, so the provider gets the
+    // first mail's key again and does not deliver it twice.
+    const lost = await tx.query<{ id: string }>(
+      `SELECT id FROM (
+         SELECT id, status, failure_reason FROM outbound_message
+          WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY' AND to_email = $2 AND subject = $3 AND body_text = $4
+          ORDER BY created_at DESC, id DESC LIMIT 1) last
+        WHERE status = 'FAILED' AND failure_reason ~ $5`,
+      [inquiryId, buyerEmail, subject, draft.body, MAYBE_ACCEPTED],
+    )
+    const idempotencyKey = lost.rows[0] ? `resend:${lost.rows[0].id}` : input.idempotencyKey
+
     // 注意：0540 对 app_user 的 outbound_message 仅授予指定列 INSERT（不含 status），由数据库 DEFAULT 'QUEUED' 与触发器盖章
     let outboundId = ''
     try {
@@ -756,7 +768,7 @@ export async function approveAndSendMerchantInquiryReply(
            app_tenant_id(), $1::uuid, $2::uuid, 'REPLY', $3, $4, $5,
            $6, $7, $8, app_user_id(), now(), $9
          ) RETURNING id`,
-        [inquiryId, draft.id, sender.fromEmail, fromName.slice(0, 120), buyerEmail, subject, draft.body, input.idempotencyKey, sender.replyToEmail],
+        [inquiryId, draft.id, sender.fromEmail, fromName.slice(0, 120), buyerEmail, subject, draft.body, idempotencyKey, sender.replyToEmail],
       )
       outboundId = outIns.rows[0]?.id ?? ''
     } catch (err) {

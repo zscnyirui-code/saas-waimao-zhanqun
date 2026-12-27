@@ -85,6 +85,12 @@ async function safeReadJsonObject(res: Response): Promise<Record<string, unknown
   return null
 }
 
+/** For a reply with no subject yet: the buyer's own subject, else a plain one in the reply's language. */
+function replySubject(subject: string | null, language: string): string {
+  if (subject) return /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.slice(0, 500)
+  return language.startsWith('zh') ? 'Re: 您的询盘' : 'Re: Your inquiry'
+}
+
 function substateBadgeStyle(state: InquiryStudioState): string {
   switch (state) {
     case 'spam':
@@ -473,8 +479,6 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     if (!selectedInquiry || !canMutateSelected || sendingReply) return
     setActiveOverlayState(null)
     setSendingReply(true)
-    attemptSeqRef.current += 1
-    const seq = attemptSeqRef.current
 
     try {
       // A draft whose send failed cannot be sent again; 'draft-1' is the placeholder for no id.
@@ -482,7 +486,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       let effectiveDraftId = knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
       if (!effectiveDraftId) {
         const draftValidation = validateReplyDraftInput({
-          subject: draftSubject || `Re: ${selectedInquiry.buyerCompany}`,
+          subject: draftSubject || replySubject(selectedInquiry.subject, 'en'),
           body: draftBody,
           translation: draftTranslation,
           tone: draftTone,
@@ -515,7 +519,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
           draftId: effectiveDraftId,
-          idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, seq),
+          // one key per draft: it survives a reload, and the same draft can never be queued twice
+          idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, effectiveDraftId.replace(/-/g, '').slice(-24)),
         }),
       })
       const payload = await safeReadJsonObject(res)

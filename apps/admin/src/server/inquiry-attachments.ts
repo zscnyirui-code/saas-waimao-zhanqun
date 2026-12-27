@@ -34,7 +34,7 @@ export async function readMerchantInquiryAttachment(db: Db, session: AdminSessio
   })
   const scan = await inspectForViruses(file.content)
   if (scan.status === 'unscannable') throw new UncheckableFile()
-  if (scan.status === 'infected') throw new AppError('forbidden', 'the file did not pass the virus check')
+  if (scan.status === 'infected') throw new AppError('forbidden', 'the file did not pass the virus check', { reason: 'infected' })
   if (scan.status === 'unavailable') throw new AppError('external_unavailable', 'the virus scanner is not available, try again later')
   return file
 }

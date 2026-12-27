@@ -224,6 +224,8 @@ export interface InquiryStudioItemInput {
   readonly status?: string | null
   readonly isMine?: boolean
   readonly assigneeDisplay?: string | null
+  /** The subject the buyer wrote, when there is one. */
+  readonly subject?: string | null
   readonly message?: string | null
   readonly receivedAtIso?: string | null
   readonly piiRedacted?: boolean
@@ -248,6 +250,7 @@ export interface NormalizedInquiryStudioItem {
   readonly status: string
   readonly isMine: boolean
   readonly assigneeDisplay: string | null
+  readonly subject: string | null
   readonly message: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
@@ -452,6 +455,7 @@ export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index 
     status: redactRawUuids(String(input.status ?? '').trim() || 'NEW', 'INQ'),
     isMine: Boolean(input.isMine),
     assigneeDisplay: input.assigneeDisplay ? redactRawUuids(String(input.assigneeDisplay).trim(), 'MBR') : null,
+    subject: redactRawUuids(String(input.subject ?? '').trim(), 'INQ') || null,
     message: redactRawUuids(String(input.message ?? '').trim(), 'INQ'),
     receivedAtIso: redactRawUuids(String(input.receivedAtIso ?? '').trim(), 'INQ'),
     piiRedacted: Boolean(input.piiRedacted),
