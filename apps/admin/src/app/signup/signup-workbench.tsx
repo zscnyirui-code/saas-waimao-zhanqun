@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -329,6 +330,7 @@ function SignupWorkbenchInner({
           ...(handoff?.handoffToken ? { handoffToken: handoff.handoffToken } : {}),
           ...(handoff?.inviteCode ? { inviteCode: handoff.inviteCode } : {}),
           ...(normalizedReferralCode ? { referralCode: normalizedReferralCode } : {}),
+          ...(handoff?.industry ? { industry: handoff.industry } : {}),
         }),
       })
 
@@ -830,24 +832,18 @@ function SignupWorkbenchInner({
                 <p id="signup-code-hint" className="mt-0.5 text-xs text-ink-muted">
                   {copy.emailStep.codeHint}
                 </p>
-                <input
+                <OneTimeCodeInput
                   ref={codeRef}
                   id="signup-code"
                   name="code"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="\d{6}"
-                  maxLength={6}
+                  minLength={6}
                   required
                   autoComplete="one-time-code"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
                   enterKeyHint="next"
                   placeholder={copy.emailStep.codePlaceholder}
                   value={code}
-                  onChange={(e) => {
-                    setCode(e.target.value)
+                  onChange={(next) => {
+                    setCode(next)
                     setCodeError(null)
                   }}
                   onBlur={() => {
@@ -857,7 +853,6 @@ function SignupWorkbenchInner({
                   }}
                   aria-invalid={codeError || codeExpired ? 'true' : 'false'}
                   aria-describedby={codeError ? 'signup-code-hint signup-code-error' : 'signup-code-hint'}
-                  className={`font-mono tracking-widest ${INPUT_CLASS}`}
                 />
                 {codeError ? (
                   <p id="signup-code-error" role="alert" className="mt-1.5 text-xs font-medium text-danger">
@@ -1068,6 +1063,9 @@ function SignupWorkbenchInner({
                               ? doc.documentUrl
                               : `${doc.documentUrl}${doc.documentUrl.includes('?') ? '&' : '?'}version=${encodeURIComponent(doc.version)}`
                           }
+                          // The form lives only in this page: leaving it would drop every field and the sent code
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong"
                         >
                           {copy.agreements.viewDocumentLink}

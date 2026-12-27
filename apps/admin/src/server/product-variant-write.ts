@@ -21,6 +21,13 @@ async function requireWritableProduct(tx: Tx, productId: string): Promise<void> 
   if (!product.rows.length) throw new AppError('not_found', 'product not found')
 }
 
+const audit = (tx: Tx, action: 'create' | 'update' | 'delete', productId: string, variantId: string) =>
+  tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES (app_tenant_id(), 'USER', app_user_id(), $1, 'PRODUCT', $2::uuid, jsonb_build_object('variantId', $3::text))`,
+    [`product.variant.${action}`, productId, variantId],
+  )
+
 export async function createMerchantProductVariant(db: Db, session: AdminSession, productId: string, input: VariantInput) {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await requireWritableProduct(tx, productId)
@@ -31,7 +38,9 @@ export async function createMerchantProductVariant(db: Db, session: AdminSession
        RETURNING id`,
       [productId, input.modelNo, input.sku, JSON.stringify(input.optionValues)],
     )
-    return { id: res.rows[0]?.id ?? '' }
+    const id = res.rows[0]?.id ?? ''
+    await audit(tx, 'create', productId, id)
+    return { id }
   })
 }
 
@@ -44,6 +53,7 @@ export async function updateMerchantProductVariant(db: Db, session: AdminSession
       [productId, variantId, input.modelNo, input.sku, JSON.stringify(input.optionValues)],
     )
     if (!res.rows.length) throw new AppError('not_found', 'variant not found')
+    await audit(tx, 'update', productId, variantId)
   })
 }
 
@@ -55,5 +65,6 @@ export async function deleteMerchantProductVariant(db: Db, session: AdminSession
       variantId,
     ])
     if (!res.rows.length) throw new AppError('not_found', 'variant not found')
+    await audit(tx, 'delete', productId, variantId)
   })
 }

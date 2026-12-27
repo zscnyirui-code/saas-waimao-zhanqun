@@ -365,12 +365,12 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
     assets: {
       title: '素材库',
       subtitlePrefix: '已用',
-      subtitleRest: '。上传时自动去除照片的 GPS 等隐私信息；AI 生成的图会打标，不能冒充实拍。',
+      subtitleRest: '。文件按原样保存；AI 生成的图会打标，不能冒充实拍。',
       newFolder: '新建文件夹',
       uploadAsset: '上传素材',
       dropTitle: '拖入图片或 PDF 证书，或点击选择文件',
       dropHint: '文件按原样保存（含相机位置信息），AI 素材保留来源标签',
-      selectedHint: '已选择待上传素材，准备执行隐私剥离与规格入库',
+      selectedHint: '已选择待上传素材',
       toolbarLabel: '素材筛选与视图切换',
       viewModeLabel: '素材视图模式',
       viewModes: {
@@ -582,7 +582,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       uploadAsset: 'Upload assets',
       dropTitle: 'Drop photos or PDF certificates here, or browse files',
       dropHint: 'Files are kept unchanged, including camera location data; AI assets keep their provenance labels',
-      selectedHint: 'Files selected for privacy scrubbing and catalog staging',
+      selectedHint: 'Files selected for upload',
       toolbarLabel: 'Asset filters and view mode',
       viewModeLabel: 'Asset layout mode',
       viewModes: {

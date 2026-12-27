@@ -146,5 +146,47 @@
     },
     "isolationNotFound": "Ticket was not found or belongs to another member, and has been removed from this view.",
     "isolationForbidden": "Your account does not have permission to inspect this ticket, and it has been removed from this view."
+  },
+  "taskGuides": {
+    "title": "Task guides",
+    "intro": "Screenshots come from our own pages with example data.",
+    "open": "Open this page",
+    "guides": [
+      {
+        "key": "domain",
+        "href": "/site/domains",
+        "title": "Bind your own domain",
+        "alt": "Domains page showing the trust tier, platform subdomain and custom domain status",
+        "steps": [
+          "Open Website, then Domains. The page shows your platform subdomain and whether a custom domain is connected.",
+          "A custom domain needs business verification (tier T1). Use Open Business Verification and submit your company documents.",
+          "At T1, enter the host name, submit, and add the TXT and CNAME records at your DNS provider. Keep your existing email records.",
+          "HTTPS certificates cannot be issued until the platform operator connects a certificate service, so a custom domain cannot go live yet."
+        ]
+      },
+      {
+        "key": "social",
+        "href": "/marketing/accounts",
+        "title": "Connect a social account",
+        "alt": "Social accounts page saying no publishing provider is configured yet",
+        "steps": [
+          "Open Marketing, then Accounts.",
+          "Connecting is not possible until the platform operator configures a publishing provider. The page says so at the top.",
+          "Until an account is connected, nothing is posted."
+        ]
+      },
+      {
+        "key": "payments",
+        "href": "/settings/payments",
+        "title": "Set up receiving payments",
+        "alt": "Payment settings page with the receiving bank account section",
+        "steps": [
+          "Open Settings, then Payments.",
+          "Under Receiving bank account, enter the account and your two-factor code. A new account can be turned on after 24 hours.",
+          "A buyer sees the account only on a quote with an open bank transfer payment request. The platform never holds your money.",
+          "Online card and wallet channels need your own account with the payment provider; the page shows which are not open yet."
+        ]
+      }
+    ]
   }
 }

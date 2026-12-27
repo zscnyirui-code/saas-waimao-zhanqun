@@ -15,11 +15,13 @@ if (profile !== 'local') {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3300
+// 运营台要读商户上传的企业验证文件（密文），与商户后台同一个存储目录；解密密钥由 buildAppEnv 从 secrets.json 注入
+const staticRoot = (process.env.STOREFRONT_STATIC_ROOT || '/srv/waimao/storefront-static').trim()
 const def = {
   name: 'ops',
   port: PORT,
   db: 'ops',
-  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', OPS_OVERVIEW_PUBLIC_AGGREGATES: '1' },
+  env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', OPS_OVERVIEW_PUBLIC_AGGREGATES: '1', STOREFRONT_STATIC_ROOT: staticRoot },
 }
 
 let secrets

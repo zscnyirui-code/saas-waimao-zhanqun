@@ -1,8 +1,10 @@
 // 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、DSAR、邮件订阅、水单凭证、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { AppError } from '@platform/core'
+import { isIP } from 'node:net'
+import { AppError, isSiteLocale } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
+import { STOREFRONT_CHAT_REPLIES } from '@platform/crm-inquiries/storefront-chat'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
 import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
@@ -18,6 +20,7 @@ import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, 
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
+import { handleWireSlipUpload, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
 
 const CHAT_LEAD_TOKEN_TTL_MS = 30 * 60 * 1000
 const runtimeHmacKeys = new WeakMap<PlatformBackendRuntime, Buffer>()
@@ -298,15 +301,122 @@ function optionalStringField(body: Record<string, unknown>, field: string): stri
   return trimmed.length > 0 ? trimmed : undefined
 }
 
-function extractClientIpForRateLimit(request: Request): string {
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim()
-  if (cfIp) return cfIp
-  const xff = request.headers.get('x-forwarded-for')
-  if (xff) {
-    const first = xff.split(',')[0]?.trim()
-    if (first) return first
+const PG_INQUIRY_IP_RATE_WINDOW_MS = 10 * 60 * 1000
+const PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS = 5
+const PG_INQUIRY_RATE_MAX_BUCKETS = 4096
+
+interface PgInquiryRateBucket {
+  timestamps: number[]
+  seenIdempotencyKeys: Map<string, number>
+}
+
+const runtimePgInquiryRateBuckets = new WeakMap<PlatformBackendRuntime, Map<string, PgInquiryRateBucket>>()
+
+function normalizeRateLimitIpLiteral(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  let candidate = raw.trim()
+  if (!candidate) return null
+  if (candidate.startsWith('[') && candidate.endsWith(']')) {
+    candidate = candidate.slice(1, -1).trim()
   }
-  return '0.0.0.0'
+  if (/^::ffff:/i.test(candidate)) {
+    const mappedV4 = candidate.slice(7)
+    if (isIP(mappedV4) === 4) {
+      return mappedV4
+    }
+  }
+  const kind = isIP(candidate)
+  if (kind === 4) return candidate
+  if (kind === 6) return candidate.toLowerCase()
+  return null
+}
+
+function extractClientIpForRateLimit(request: Request): string {
+  // Trust only authoritative cf-connecting-ip (stamped by Cloudflare Workers runtime or by toLiveFetchRequest / toFetchRequest
+  // after stripping client headers). Never fall back to client-forgeable X-Forwarded-For / X-Real-IP / Forwarded headers.
+  const cfIp = normalizeRateLimitIpLiteral(request.headers.get('cf-connecting-ip'))
+  return cfIp ?? '0.0.0.0'
+}
+
+function rateLimitedInquiryResponse(retryAfterSec: number): Response {
+  const safeSeconds = Math.max(1, Math.ceil(retryAfterSec))
+  const headers = buildSafeResponseHeaders(
+    { 'retry-after': String(safeSeconds) },
+    {
+      contentType: 'application/json; charset=utf-8',
+      noindex: true,
+      cacheControl: 'no-store',
+    },
+  )
+  return new Response(
+    JSON.stringify({
+      code: 'rate_limited',
+      message: 'Too many inquiry submissions; please retry later',
+      retryAfterSeconds: safeSeconds,
+    }),
+    { status: 429, headers },
+  )
+}
+
+function checkPgPublicInquiryRateLimit(
+  runtime: PlatformBackendRuntime,
+  tenantId: string,
+  request: Request,
+  idempotencyKey: string,
+  nowMs: number,
+): Response | null {
+  let buckets = runtimePgInquiryRateBuckets.get(runtime)
+  if (!buckets) {
+    buckets = new Map<string, PgInquiryRateBucket>()
+    runtimePgInquiryRateBuckets.set(runtime, buckets)
+  }
+
+  const clientIp = extractClientIpForRateLimit(request)
+  const bucketKey = createHmac('sha256', getRuntimeHmacKey(runtime))
+    .update(`waimao:pg-inquiry-rl:v1:${tenantId.toLowerCase()}:${clientIp}`, 'utf8')
+    .digest('hex')
+
+  const cutoff = nowMs - PG_INQUIRY_IP_RATE_WINDOW_MS
+  if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS && !buckets.has(bucketKey)) {
+    for (const [k, b] of buckets.entries()) {
+      b.timestamps = b.timestamps.filter((ts) => ts > cutoff)
+      if (b.timestamps.length === 0) {
+        buckets.delete(k)
+      }
+    }
+    if (buckets.size >= PG_INQUIRY_RATE_MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value
+      if (oldestKey !== undefined) buckets.delete(oldestKey)
+    }
+  }
+
+  let bucket = buckets.get(bucketKey)
+  if (!bucket) {
+    bucket = { timestamps: [], seenIdempotencyKeys: new Map<string, number>() }
+    buckets.set(bucketKey, bucket)
+  }
+
+  bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff)
+  for (const [k, ts] of bucket.seenIdempotencyKeys.entries()) {
+    if (ts <= cutoff) {
+      bucket.seenIdempotencyKeys.delete(k)
+    }
+  }
+
+  // D1-06: an idempotent replay of an already-admitted submission within the window does not consume a new slot
+  if (bucket.seenIdempotencyKeys.has(idempotencyKey)) {
+    return null
+  }
+
+  if (bucket.timestamps.length >= PG_INQUIRY_IP_RATE_MAX_SUBMISSIONS) {
+    const oldestTs = bucket.timestamps[0] ?? nowMs
+    const retryAfterSec = Math.max(1, Math.ceil((oldestTs + PG_INQUIRY_IP_RATE_WINDOW_MS - nowMs) / 1000))
+    return rateLimitedInquiryResponse(retryAfterSec)
+  }
+
+  bucket.timestamps.push(nowMs)
+  bucket.seenIdempotencyKeys.set(idempotencyKey, nowMs)
+  return null
 }
 
 function extractCountryCode(request: Request): string | null {
@@ -406,6 +516,12 @@ async function resolvePublishedSiteByHost(
     releaseId: resolved.releaseId,
     canonicalSiteUrl: resolved.canonicalSiteUrl || defaultTarget.canonicalSiteUrl,
   }
+}
+
+/** C5: the buyer's language is the language prefix of the page they wrote from (/zh-TW/contact); default-language pages have none. */
+function pageLanguage(landingPath: string | undefined): string | null {
+  const prefix = landingPath?.split(/[/?]/)[1]
+  return isSiteLocale(prefix) ? prefix : null
 }
 
 function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string | undefined {
@@ -663,6 +779,7 @@ async function handleFormInquiry(
   runtime: PlatformBackendRuntime,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
+  nowMs: number,
   pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
 ): Promise<Response> {
   const fields = await parseFormFields(request, mediaType, maxBytes)
@@ -723,6 +840,10 @@ async function handleFormInquiry(
       companyName,
       subject,
     })
+    const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, pgTarget.site.tenantId, request, idempotencyKey, nowMs)
+    if (rateLimitFailure) {
+      return rateLimitFailure
+    }
   }
 
   // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
@@ -775,6 +896,7 @@ async function handleFormInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
       ...(resolvedViewedProductIds ? { viewedProductIds: resolvedViewedProductIds } : {}),
@@ -794,6 +916,7 @@ async function handleFormInquiry(
     )
     void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     if (stored) {
+      pgTarget.pgEdge.onInquiryStored?.(request)
       void dispatchTenantWebhooksForEvent({
         db: pgTarget.pgEdge.edgeDb,
         actorMode: 'public',
@@ -870,6 +993,7 @@ async function handleInquiry(
       runtime,
       mediaType,
       maxJsonBodyBytes,
+      nowMs,
       pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined,
     )
   }
@@ -952,9 +1076,6 @@ async function handleInquiry(
   const subject = optionalStringField(body, 'subject')
 
   const verifyChatHandoffOrTurnstile = async (): Promise<Response | null> => {
-    if (hasCfTurnstileField || hasTurnstileTokenField) {
-      return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
-    }
     if (body.leadHandoffToken !== undefined) {
       if (entryKind !== 'AI_CHAT_HANDOFF') {
         return jsonResponse(
@@ -982,7 +1103,25 @@ async function handleInquiry(
           { noindex: true },
         )
       }
+      if (pgEdge) {
+        const keyHash = chatKeyHash(sessionId)
+        const allowed =
+          keyHash !== null &&
+          (await pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+            const res = await tx.query<{ allowed: boolean }>('SELECT d5_chat_lead_allowed($1) AS allowed', [keyHash])
+            return res.rows[0]?.allowed === true
+          }))
+        if (!allowed) return jsonResponse(429, { code: 'rate_limited', message: 'This chat cannot send another inquiry now' }, { noindex: true })
+      }
+      // The hand-off token only says that someone sent a chat message, so it is no bot check: outside sandbox
+      // Cloudflare must pass the form's own Turnstile token as well.
+      if (runtime.adapters?.turnstile?.sandbox !== true || hasCfTurnstileField || hasTurnstileTokenField) {
+        return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
+      }
       return verifyServerTurnstileToken(runtime, tenantId, handoffProof, 'chat_lead_handoff')
+    }
+    if (hasCfTurnstileField || hasTurnstileTokenField) {
+      return verifyServerTurnstileToken(runtime, tenantId, turnstileChallenge)
     }
     return null
   }
@@ -999,6 +1138,11 @@ async function handleInquiry(
       subject,
     })
 
+    const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, resolvedSite.tenantId, request, idempotencyKey, nowMs)
+    if (rateLimitFailure) {
+      return rateLimitFailure
+    }
+
     // D1-04：公开真库入口只信任服务端 Turnstile 或服务端签名客服留资交接令牌核验结果，绝不采信客户端 turnstileVerified 自述
     if (!hasCfTurnstileField && !hasTurnstileTokenField && body.leadHandoffToken === undefined) {
       return jsonResponse(
@@ -1009,6 +1153,13 @@ async function handleInquiry(
         },
         { noindex: true },
       )
+    }
+    // A chat lead comes only out of a stored conversation, and the hand-off token is what names it
+    if (entryKind === 'AI_CHAT_HANDOFF') {
+      if (!chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
+      if (body.leadHandoffToken === undefined) {
+        return jsonResponse(403, { code: 'forbidden', message: 'Start a chat before sending a chat inquiry' }, { noindex: true })
+      }
     }
     const turnstileFailure = await verifyChatHandoffOrTurnstile()
     if (turnstileFailure) {
@@ -1055,6 +1206,7 @@ async function handleInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
       viewedProductIds: effectiveProductIds,
@@ -1069,8 +1221,13 @@ async function handleInquiry(
     const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
       stored = true
     })
+    const chatKey = entryKind === 'AI_CHAT_HANDOFF' ? chatKeyHash(optionalStringField(body, 'sessionId')) : null
+    if (chatKey) {
+      await pgEdge.edgeDb.asPublic({ tenantId: resolvedSite.tenantId }, (tx) => tx.query('SELECT d5_chat_link_inquiry($1, $2)', [chatKey, idempotencyKey]))
+    }
     void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
     if (stored) {
+      pgEdge.onInquiryStored?.(request)
       void dispatchTenantWebhooksForEvent({
         db: pgEdge.edgeDb,
         actorMode: 'public',
@@ -1559,6 +1716,9 @@ async function handleWireSlipSubmission(
     if (pgCode === '23505') {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
+    if (pgCode === 'E3003') {
+      return jsonResponse(409, { code: 'slip_limit', message: 'Three slips are already waiting for the seller to check' }, { noindex: true })
+    }
     if (pgCode === '42501') {
       return jsonResponse(
         403,
@@ -1640,6 +1800,49 @@ async function handlePageview(
   )
 }
 
+const sha256Hex = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex')
+
+/** The visitor's random key from the widget; only its hash is stored. */
+const chatKeyHash = (sessionId: string | undefined) => (sessionId && sessionId.length >= 16 && sessionId.length <= 200 ? sha256Hex(sessionId) : null)
+
+/** The stored chat opens only with both Turnstile keys: the secret (a live verifier) and the site key (the widget). */
+const chatBotCheckReady = (runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig) =>
+  runtime.adapters?.turnstile?.sandbox === false && Boolean(pgEdge.turnstileSiteKey)
+
+const CHAT_CLOSED = { code: 'service_unavailable', message: 'Chat is not available on this site' }
+
+/**
+ * Facts the automatic answer may quote, read from the published page the buyer is on. The browser's own copy is not
+ * trusted once the exchange is stored: the merchant reads it as what their site said.
+ */
+async function publishedPageFacts(runtime: PlatformBackendRuntime, hostname: string, pagePath: string): Promise<readonly string[]> {
+  const pointer = await runtime.adapters.edgeKv.resolveHost(normalizeHostname(hostname))
+  if (!pointer?.storagePrefix) return []
+  const prefix = pointer.storagePrefix.replace(/\/+$/, '')
+  const dir = /^\/(?:[A-Za-z0-9_-]+\/)*$/.test(pagePath) ? pagePath : '/'
+  const page = await runtime.adapters.storage.getObject({ tenantId: pointer.tenantId, path: `${prefix}${dir}index.html` })
+  if (!page) return []
+  const attr = /data-published-facts="([^"]*)"/.exec(Buffer.from(page.body).toString('utf8'))?.[1]
+  if (!attr) return []
+  const json = attr
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+  const parsed: unknown = JSON.parse(json)
+  return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+}
+
+async function readChatHistory(pgEdge: StorefrontPgEdgeConfig, tenantId: string, keyHash: string) {
+  return pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+    const res = await tx.query<{ id: string; sender_type: string; body: string }>('SELECT id::text AS id, sender_type, body FROM d5_chat_visitor_history($1)', [
+      keyHash,
+    ])
+    return res.rows.map((row) => ({ id: row.id, from: row.sender_type === 'BUYER' ? 'visitor' : row.sender_type === 'AI' ? 'ai' : 'team', text: row.body }))
+  })
+}
+
 async function handleChat(
   request: Request,
   url: URL,
@@ -1647,8 +1850,10 @@ async function handleChat(
   runtime: PlatformBackendRuntime,
   maxJsonBodyBytes: number,
   nowMs: number,
+  pgEdge?: StorefrontPgEdgeConfig,
 ): Promise<Response> {
-  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const site = pgEdge ? await resolvePublishedSiteByHost(runtime, hostname, pgEdge) : null
+  const tenantId = site ? site.tenantId : await resolveTenantIdByHost(runtime, hostname)
   if (!verifySameOriginRequest(request, url, hostname)) {
     return jsonResponse(
       403,
@@ -1662,6 +1867,14 @@ async function handleChat(
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
   const sessionId = requireStringField(body, 'sessionId')
+  const keyHash = chatKeyHash(sessionId)
+
+  // The widget asks for new messages (the team's replies) with the same key it chats with
+  if (body.action === 'history') {
+    const messages = pgEdge && keyHash ? await readChatHistory(pgEdge, tenantId, keyHash) : []
+    return jsonResponse(200, { messages }, { noindex: true })
+  }
+
   const visitorMessage = requireStringField(body, 'visitorMessage')
 
   let publishedFactsSummary: readonly string[] = []
@@ -1676,25 +1889,62 @@ async function handleChat(
     throw new AppError('invalid_input', 'dailyChatBudgetExhausted must be a boolean')
   }
 
+  const pagePath = optionalStringField(body, 'pagePath') ?? '/'
+  if (pgEdge) {
+    if (!chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
+    // A new conversation takes a bot check: otherwise made-up visitor keys fill the workspace's hourly allowance
+    if (keyHash && (await readChatHistory(pgEdge, tenantId, keyHash)).length === 0) {
+      const answer = optionalStringField(body, 'cf-turnstile-response')
+      const failure = await verifyServerTurnstileToken(runtime, tenantId, answer, 'chat_start')
+      if (failure) return failure
+    }
+    publishedFactsSummary = await publishedPageFacts(runtime, hostname, pagePath)
+  }
+
+  const lang = /^\/zh-(cn|tw)\//i.test(pagePath) || /^zh-(cn|tw)$/i.test(optionalStringField(body, 'locale') ?? '') ? 'zh' : 'en'
+
   const reply = await runtime.crmInquiries.handleStorefrontChatTurn({
     tenantId,
     sessionId,
     visitorMessage,
     publishedFactsSummary,
     dailyChatBudgetExhausted: body.dailyChatBudgetExhausted,
+    locale: lang,
   })
 
-  if (reply.mode === 'LEAD_CAPTURE_PROMPT' || reply.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE') {
+  let answer: Record<string, unknown> = { ...reply }
+  if (pgEdge && keyHash) {
+    const outcome = await pgEdge.edgeDb.asPublic({ tenantId }, async (tx) => {
+      const res = await tx.query<{ outcome: string }>('SELECT d5_chat_visitor_say($1::uuid, $2, $3, $4, $5, $6) AS outcome', [
+        site?.siteId ?? null,
+        keyHash,
+        visitorMessage,
+        reply.replyText,
+        STOREFRONT_CHAT_REPLIES[lang].disclosure,
+        lang,
+      ])
+      return res.rows[0]?.outcome
+    })
+    if (outcome === 'LIMIT') {
+      return jsonResponse(429, { code: 'rate_limited', message: 'Too many chat messages, try again later' }, { noindex: true })
+    }
+    // A person has taken the conversation over: stored, and no automatic answer
+    if (outcome === 'HUMAN') answer = { ...reply, mode: 'HANDOFF_TO_COLLEAGUE', replyText: '' }
+    if (outcome !== 'OFF') answer.stored = true
+  }
+
+  // No stored conversation (chat switched off), no hand-off token
+  if ((!pgEdge || answer.stored === true) && (answer.mode === 'LEAD_CAPTURE_PROMPT' || answer.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE')) {
     const handoffProof = issueChatLeadHandoffToken(runtime, {
       tenantId,
       hostname,
       sessionId,
       nowMs,
     })
-    return jsonResponse(200, { ...reply, leadHandoffToken: handoffProof }, { noindex: true })
+    return jsonResponse(200, { ...answer, leadHandoffToken: handoffProof }, { noindex: true })
   }
 
-  return jsonResponse(200, reply, { noindex: true })
+  return jsonResponse(200, answer, { noindex: true })
 }
 
 async function resolveQuoteSite(hostname: string, runtime: PlatformBackendRuntime, pgEdge: StorefrontPgEdgeConfig) {
@@ -1876,6 +2126,15 @@ export async function handleApiRequest(ctx: {
     return handleSubscribe(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
   }
 
+  if (pathname === WIRE_SLIP_FILE_PATH) {
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    if (!pgEdge) return jsonResponse(503, { code: 'service_unavailable' }, { noindex: true })
+    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+    return handleWireSlipUpload(request, pgEdge.edgeDb, site.tenantId)
+  }
+
   if (pathname === '/_api/payments/wire-slip') {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
@@ -1905,7 +2164,7 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleChat(request, url, hostname, runtime, maxJsonBodyBytes, currentNowMs)
+    return handleChat(request, url, hostname, runtime, maxJsonBodyBytes, currentNowMs, pgEdge)
   }
 
   if (pathname.startsWith('/_api/quote/')) {

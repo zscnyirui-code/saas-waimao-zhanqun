@@ -1,0 +1,9 @@
+[Unit]
+Description=waimao: daily deletion of expired business verification files
+
+[Timer]
+OnCalendar=*-*-* 03:40:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

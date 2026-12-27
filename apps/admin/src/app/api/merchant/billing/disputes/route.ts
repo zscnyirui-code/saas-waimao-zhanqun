@@ -33,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
     const { usageRef, reasonCode, detail } = parsed.data
     const db = await getDb()
     const found = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      await requireActiveWalletMemberRole(tx, session)
+      await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
       return tx.query<{ id: string }>(
         `SELECT id::text AS id FROM usage_charge
           WHERE tenant_id = $1::uuid AND upper(left(id::text, 4) || right(id::text, 4)) = $2 LIMIT 2`,

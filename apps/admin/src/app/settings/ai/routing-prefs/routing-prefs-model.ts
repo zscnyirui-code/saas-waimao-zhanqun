@@ -91,6 +91,8 @@ export interface AiRoutingWorkbenchSnapshot {
   readonly walletOpened?: boolean | undefined
   /** This role may not see wallet figures, so no caps or spend were read */
   readonly budgetsHidden?: boolean | undefined
+  /** This role reads budgets but may not change them */
+  readonly budgetsReadOnly?: boolean | undefined
 }
 
 export interface AiTaskRouteDraft {
@@ -615,6 +617,7 @@ export function mergeRemoteRoutingAndBudgets(
     tasks,
     currency: typeof money.currency === 'string' || money.currency === null ? money.currency : base.currency,
     walletOpened: typeof money.walletOpened === 'boolean' ? money.walletOpened : base.walletOpened,
+    budgetsReadOnly: base.budgetsReadOnly,
   }
 }
 

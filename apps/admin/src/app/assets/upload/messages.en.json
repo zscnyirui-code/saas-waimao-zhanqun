@@ -74,7 +74,8 @@
       "OVERSIZE": "File exceeds the 20 MB single-file limit.",
       "UNAUTHORIZED": "Your session expired. Sign in again before retrying transfer.",
       "FORBIDDEN": "Your account lacks asset write permission; transfer halted.",
-      "TRANSFER_FAILED": "Presigned direct transfer failed. Check network or storage health and retry this item."
+      "TRANSFER_FAILED": "Presigned direct transfer failed. Check network or storage health and retry this item.",
+      "VIRUS_FOUND": "This file was refused: the virus scanner found malware in it. Nothing was stored."
     }
   },
   "folders": {

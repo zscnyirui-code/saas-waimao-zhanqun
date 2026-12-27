@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { DsarActionDialog } from './dsar-action-dialog'
 import {
   buildDsarCasesSnapshotUrl,
@@ -1585,23 +1586,19 @@ export function DsarWorkflowWorkbench({
             <label htmlFor={totpInputId} className="block type-caption font-medium text-ink">
               {copy.dialog.totpCodeLabel}
             </label>
-            <input
+            <OneTimeCodeInput
               id={totpInputId}
               ref={totpCodeEl}
-              type="text"
               name="totpCode"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
               value={totpCode}
               aria-invalid={dialogInvalidField === 'totpCode' ? 'true' : 'false'}
               aria-describedby={dialogInvalidField === 'totpCode' && dialogError ? dialogAlertId : undefined}
-              onChange={(e) => {
-                setTotpCode(e.target.value)
+              onChange={(next) => {
+                setTotpCode(next)
                 if (dialogInvalidField === 'totpCode') setDialogInvalidField(null)
               }}
               placeholder={copy.dialog.totpCodePlaceholder}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
             />
           </div>
 

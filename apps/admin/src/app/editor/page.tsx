@@ -7,7 +7,7 @@ import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
-import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
+import { displayFactValue, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
 import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from './content-language'
@@ -17,6 +17,7 @@ import { EditorClient } from './editor-client'
 import { FormInventory } from './form-inventory'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { editorPhotosAction } from './photo-actions'
 import { SavedVersions } from './saved-versions'
 
 export const dynamic = 'force-dynamic'
@@ -27,18 +28,6 @@ const USABLE_FACT = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_unti
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 type EditorPageProps = {
   searchParams?: Promise<{ pageId?: string | string[]; locale?: string | string[] }>
-}
-
-function formatFactValue(value: unknown): string {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return JSON.stringify(value)
-  const v = value as Record<string, unknown>
-  if (typeof v.text === 'string') return v.text
-  if (typeof v.n === 'number') return typeof v.unit === 'string' && v.unit !== '' ? `${v.n} ${v.unit}` : String(v.n)
-  if (typeof v.min === 'number' && typeof v.max === 'number') {
-    return `${v.min}–${v.max}${typeof v.unit === 'string' && v.unit !== '' ? ` ${v.unit}` : ''}`
-  }
-  if (Array.isArray(v.items)) return v.items.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')
-  return JSON.stringify(value)
 }
 
 async function loadPageDraftById(
@@ -56,8 +45,10 @@ async function loadPageDraftById(
       draft_data: PageDoc
       site_settings?: unknown
       site_default_locale?: EditorLocale
+      can_edit?: boolean
     }>(
       `SELECT id, site_id, route, draft_version, draft_data,
+              app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
               (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale
          FROM page
@@ -76,7 +67,7 @@ async function loadPageDraftById(
           `SELECT id, value FROM fact WHERE tenant_id = $1 AND ${USABLE_FACT} AND id = ANY($2::uuid[])`,
           [session.tenantId, ids],
         )
-        for (const f of facts.rows) factValues[f.id] = formatFactValue(f.value)
+        for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value, locale)
       }
     }
     const out = {
@@ -89,6 +80,7 @@ async function loadPageDraftById(
       factBindings: [],
       factValues,
       ...(main ? { defaultLocale: main } : {}),
+      ...(row.can_edit === false ? { canEdit: false as const } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
     return out
@@ -146,13 +138,16 @@ export default async function EditorPage(props?: EditorPageProps) {
     loaded = null
   }
 
+  const canEdit = !(loaded && 'canEdit' in loaded && loaded.canEdit === false)
+
   let body: React.ReactNode
   let note: string
   if (loaded?.status === 'missing') {
     note = (uiLocale === 'en' ? en : zhCN).missing
     body = null
   } else if (loaded?.status === 'ok' && loaded.page) {
-    note = t('dbMode')
+    // 只有首页沿用“首页草稿”的说法；其他页面按路径点名
+    note = loaded.route === '/' ? t('dbMode') : (uiLocale === 'en' ? en : zhCN).editingPage.replace('{route}', () => loaded.route)
     body = (
       <EditorClient
         initialPage={loaded.page}
@@ -168,16 +163,27 @@ export default async function EditorPage(props?: EditorPageProps) {
             }
           : {})}
         requiredBlockIds={requiredBlockIdsOf(loaded.page)}
-        persisted={{ siteId: loaded.siteId, pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
+        persisted={{
+          siteId: loaded.siteId,
+          pageId: loaded.pageId,
+          draftVersion: loaded.draftVersion,
+          ...(requestedPageId ? { openedById: true } : {}),
+        }}
         currentRoute={loaded.route}
         initialPages={initialPages}
         factValues={loaded.factValues}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
+        canEdit={canEdit}
+        loadPhotos={editorPhotosAction}
       />
     )
   } else if (loaded?.status === 'no_page') {
     note = t('dbMode')
-    body = <CreateHome siteId={loaded.siteId} locale={locale} />
+    body = canEdit ? (
+      <CreateHome siteId={loaded.siteId} locale={locale} />
+    ) : (
+      <p className="mt-6 text-sm">{locale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。'}</p>
+    )
   } else if (loaded?.status === 'ok') {
     // 首页存在但还没有这门语言：不凭空造内容，提示去别的语言或联系支持
     note = t('dbMode')

@@ -89,6 +89,12 @@ describe('payment sandbox activation for a synthetic QA workspace', () => {
 
   it('gives each role only the sandbox controls the server accepts from it', async () => {
     expect(await controls(OWNER)).toEqual({ notice: true, charge: true, report: true, topup: true })
+    // Spec 00 "钱包、充值与预算": sales gets no wallet page at all; admin reads it without any control
+    await expect(controls(SALES)).rejects.toMatchObject({ code: 'forbidden' })
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query("UPDATE membership SET role = 'ADMIN' WHERE user_id = $1", [SALES.userId])
+    })
     expect(await controls(SALES)).toEqual({ notice: true, charge: false, report: false, topup: false })
   })
 })

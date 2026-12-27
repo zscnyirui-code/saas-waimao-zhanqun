@@ -66,6 +66,7 @@ interface DirectUploadQueueItem {
   /** 服务器说这份内容早已在库里 */
   readonly duplicate?: 'kept' | 'marked_ai'
   readonly inUseConflict?: boolean
+  readonly virusFound?: boolean
 }
 
 type SlotGuardBannerState =
@@ -280,7 +281,7 @@ export function AssetDirectUploadWorkbench({
         return false
       }
 
-      updateQueueItem(item.queueId, { status: 'uploading', progress: 25, duplicate: undefined, inUseConflict: false })
+      updateQueueItem(item.queueId, { status: 'uploading', progress: 25, duplicate: undefined, inUseConflict: false, virusFound: false })
       let duplicate: DirectUploadQueueItem['duplicate']
 
       try {
@@ -333,7 +334,13 @@ export function AssetDirectUploadWorkbench({
             body: item.file,
           })
           if (!putRes.ok) {
-            updateQueueItem(item.queueId, { status: 'failed', progress: 0, inUseConflict: putRes.status === 409 })
+            const refused = (await safeReadJson(putRes)) as { reason?: unknown } | null
+            updateQueueItem(item.queueId, {
+              status: 'failed',
+              progress: 0,
+              inUseConflict: putRes.status === 409,
+              virusFound: refused?.reason === 'virus_found',
+            })
             return false
           }
           const stored = (await safeReadJson(putRes)) as { duplicate?: boolean; markedAi?: boolean } | null
@@ -794,7 +801,9 @@ export function AssetDirectUploadWorkbench({
                           ) : null}
 
                           {entry.status === 'failed' ? (
-                            <p className="text-xs text-danger">{entry.inUseConflict ? copy.queue.inUseConflict : copy.queue.failedReason}</p>
+                            <p className="text-xs text-danger">
+                              {entry.virusFound ? copy.queue.virusFound : entry.inUseConflict ? copy.queue.inUseConflict : copy.queue.failedReason}
+                            </p>
                           ) : null}
 
                           {entry.status === 'rejected' && entry.preflightError ? (

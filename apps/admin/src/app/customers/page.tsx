@@ -6,6 +6,7 @@ import { parseDesktopViewState } from '@/components/desktop/sales-view-state'
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { getDb } from '@/server/db'
+import { mayImportContacts, memberMay } from '@/server/member-may'
 import { canCreateQuote } from '@/server/quote-buyer'
 import { requireSession } from '@/server/session'
 import cardEn from './card-scan/en.json'
@@ -34,6 +35,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const followUpsLabel = (locale === 'en' ? followEn : followZhCN).title
   const throughOn = typeof params.throughOn === 'string' ? params.throughOn : undefined
 
+  const [canAdd, mayAddOne] = await Promise.all([mayImportContacts(session), memberMay(session, 'inquiry.reply')])
+
   return (
     <AppShell current="/customers" title={title}>
       {/* The mobile block only says there are no customers yet */}
@@ -45,7 +48,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
       <nav className="mb-3 flex flex-wrap gap-2">
         {[
-          { href: '/customers/card-scan', label: (locale === 'en' ? cardEn : cardZhCN).title },
+          ...(mayAddOne ? [{ href: '/customers/card-scan', label: (locale === 'en' ? cardEn : cardZhCN).title }] : []),
           { href: '/customers/directory', label: locale === 'en' ? 'Contacts' : '联系人' },
         ].map((link) => (
           <Link
@@ -79,6 +82,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         throughOn={throughOn}
         privacyTenantId={session.tenantId}
         canQuote={canQuote}
+        canAdd={canAdd}
+        canFollowUp={mayAddOne}
       />
     </AppShell>
   )

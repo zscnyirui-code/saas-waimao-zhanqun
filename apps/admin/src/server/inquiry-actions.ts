@@ -62,20 +62,20 @@ function onInquiry<T>(
   db: Db,
   session: AdminSession,
   inquiryId: string,
-  work: (tx: Tx, inquiry: { status: string; email: string | null }) => Promise<T>,
+  work: (tx: Tx, inquiry: { status: string; held: boolean; email: string | null }) => Promise<T>,
 ): Promise<T> {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const ctx = await viewer(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to update inquiry')
     const row = (
-      await tx.query<{ status: string; buyer_email: string | null; assignee_id: string | null }>(
-        `SELECT status, buyer_email, assignee_id FROM inquiry
+      await tx.query<{ status: string; held_for_review: boolean; buyer_email: string | null; assignee_id: string | null }>(
+        `SELECT status, held_for_review, buyer_email, assignee_id FROM inquiry
           WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
         [inquiryId],
       )
     ).rows[0]
     if (!row || (ctx.ownOnly && row.assignee_id !== session.userId)) throw new AppError('not_found', 'inquiry not found')
-    return work(tx, { status: row.status, email: row.buyer_email?.trim().toLowerCase() || null })
+    return work(tx, { status: row.status, held: row.held_for_review, email: row.buyer_email?.trim().toLowerCase() || null })
   })
 }
 
@@ -124,6 +124,16 @@ async function suppress(tx: Tx, email: string): Promise<string | null> {
 }
 
 // ---------------------------------------------------------------- quarantine
+
+/**
+ * The status the pages show. An inquiry held for review is stored as SPAM (nothing goes out, reports leave it out), but it
+ * is not spam until a member confirms that, and the database keeps its normal deletion date until then.
+ */
+export const SHOWN_STATUS_SQL = `CASE WHEN inquiry.held_for_review THEN 'QUARANTINED' ELSE inquiry.status END`
+
+/** Ends the review: from here on it is spam. */
+const confirmAsSpam = (tx: Tx, inquiryId: string) =>
+  tx.query('UPDATE inquiry SET held_for_review = false WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [inquiryId])
 
 const HIT_REASONS: Readonly<Record<string, string>> = {
   honeypot_triggered: 'HONEYPOT_TRIGGERED',
@@ -220,6 +230,7 @@ export function confirmQuarantinedSpam(db: Db, session: AdminSession, inquiryId:
   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not in quarantine')
     const suppressionId = addToSuppression && inquiry.email ? await suppress(tx, inquiry.email) : null
+    if (inquiry.held) await confirmAsSpam(tx, inquiryId)
     await addEvent(tx, inquiryId, 'RISK_FLAG', { kind: 'inquiry.spam_confirmed', ...(suppressionId ? { suppressionId } : {}) })
     await audit(tx, inquiryId, 'inquiry.spam_confirmed', { addToSuppression })
     const entry =
@@ -287,7 +298,11 @@ export function markSpam(
       ...(suppressionId ? { suppressionId } : {}),
     }
     let id: string
-    if (inquiry.status === 'SPAM') {
+    if (inquiry.held) {
+      await confirmAsSpam(tx, inquiryId)
+      await audit(tx, inquiryId, 'inquiry.status_changed', { from: 'QUARANTINED', to: 'SPAM' })
+      id = await addEvent(tx, inquiryId, 'STATUS_CHANGE', { from: 'QUARANTINED', to: 'SPAM', ...details })
+    } else if (inquiry.status === 'SPAM') {
       const mark = (await spamMark(tx, inquiryId))?.id ?? null
       id = mark ?? inquiryId
       if (block) {
@@ -441,7 +456,7 @@ async function requeueAlert(tx: Tx, inquiryId: string, deliveryId: string, fallb
   const failed = (
     await tx.query<{ notification_id: string; channel: string; status: string; stuck: boolean; created_at: Date }>(
       `SELECT d.notification_id, d.channel, d.status, d.created_at,
-              (d.status = 'QUEUED' AND d.updated_at < now() - interval '2 minutes') AS stuck
+              (d.status = 'QUEUED' AND d.provider_message_id IS NULL AND d.updated_at < now() - interval '2 minutes') AS stuck
          FROM notification_delivery d
          JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
         WHERE d.tenant_id = app_tenant_id() AND d.id = $2::uuid AND n.user_id = app_user_id()

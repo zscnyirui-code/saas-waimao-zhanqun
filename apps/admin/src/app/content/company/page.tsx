@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
 import { requireSession } from '@/server/session'
 import type { CompanyWorkbenchLocale } from './company-story-tradeterms-model'
 import { CompanyStoryTradeTermsWorkbench } from './company-workbench'
@@ -17,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContentCompanyStoryTradeTermsPage() {
   const session = await requireSession()
+  const blocked = await roleGate(session, 'facts', '/content')
+  if (blocked) return blocked
   const rawLocale = await getLocale()
   const uiLocale: CompanyWorkbenchLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? enMessages : zhMessages

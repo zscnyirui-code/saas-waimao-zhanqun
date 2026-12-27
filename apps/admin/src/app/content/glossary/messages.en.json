@@ -24,6 +24,7 @@
     "ko": "Korean (ko)"
   },
   "glossary": {
+    "readOnlyNote": "Only a workspace owner, admin or editor can add or unlock terms.",
     "heading": "Do-Not-Translate Glossary Manager",
     "description": "Lock brand names, product model SKUs, and international certification identifiers by ordered language pair so translation pipelines preserve them verbatim.",
     "pairLegend": "Select source and target language pair",

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { memberMay } from '@/server/member-may'
 import { listLibraryAssets } from '@/server/merchant-assets'
 import { requireSession } from '@/server/session'
 import { AssetsDesktopLive } from './assets-desktop-live'
@@ -37,6 +38,8 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         .catch(() => [])
     : []
 
+  const canUpload = await memberMay(session, 'product.manage')
+
   return (
     <AppShell current="/assets" title={title}>
       <Link href="/assets/find" className="mr-4 mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
@@ -46,7 +49,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         {(locale === 'en' ? originalsEn : originalsZhCN).title}
       </Link>
       <div className="md:hidden">
-        {stored.length > 0 ? (
+        {canUpload && stored.length > 0 ? (
           <Button asChild className="mb-3 min-h-11 w-full">
             <Link href="/assets/direct-upload">{CATALOG_COPY[locale === 'en' ? 'en' : 'zh-CN'].assets.uploadAsset}</Link>
           </Button>
@@ -80,6 +83,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
           usageTitle={usageTitle}
           initialState={parseCatalogViewState(params.state)}
           liveStorage={liveStorage}
+          canUpload={canUpload}
           maxFileSizeBytes={DEFAULT_DIRECT_UPLOAD_MAX_BYTES}
           stored={stored}
         />

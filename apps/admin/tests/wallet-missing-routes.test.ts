@@ -19,6 +19,8 @@ vi.mock('@/server/api-http', async () => {
   }
 })
 
+vi.mock('@/server/session', () => ({ currentSession: vi.fn(async () => mockSession) }))
+
 vi.mock('@/server/db', () => ({
   getDb: vi.fn(async () => mockDb),
 }))
@@ -120,7 +122,7 @@ describe('missing live wallet API routes', () => {
     const resApprove = await postHoldDecision(
       new Request('https://admin.example.com/api/wallet/holds/HLD-CCCCDDDD/decision', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { origin: 'https://admin.example.com', 'content-type': 'application/json' },
         body: JSON.stringify({ decision: 'approve', requestedNewCapMinor: 250 }),
       }),
       { params: Promise.resolve({ holdId: 'HLD-CCCCDDDD' }) },
@@ -150,7 +152,7 @@ describe('missing live wallet API routes', () => {
     const resStop = await postHoldDecision(
       new Request('https://admin.example.com/api/wallet/holds/HLD-CCCCDDDD/decision', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { origin: 'https://admin.example.com', 'content-type': 'application/json' },
         body: JSON.stringify({ decision: 'stop' }),
       }),
       { params: Promise.resolve({ holdId: 'HLD-CCCCDDDD' }) },
@@ -178,7 +180,7 @@ describe('missing live wallet API routes', () => {
     const res = await postHoldDecision(
       new Request('https://admin.example.com/api/wallet/holds/HLD-EEEEFFFF/decision', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { origin: 'https://admin.example.com', 'content-type': 'application/json' },
         body: JSON.stringify({ decision: 'stop' }),
       }),
       { params: Promise.resolve({ holdId: 'HLD-EEEEFFFF' }) },

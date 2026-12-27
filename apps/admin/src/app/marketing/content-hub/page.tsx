@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { roleGate } from '@/components/role-gate'
+import { platformName } from '@/lib/platform-names'
 import { CROSS_SITE_SIMILARITY_LIMIT } from '@/server/marketing-evidence'
+import { memberMay } from '@/server/member-may'
 import { loadF6ContentHubWorkspace } from '@/server/r3-marketing-store'
 import { requireSession } from '@/server/session'
 
@@ -26,8 +29,12 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     en: 'Select at least one confirmed merchant fact or Industry Knowledge Base entry before reviewing or publishing.',
   },
   unsupported_claims: {
-    zh: '文章包含尚未被所选商户事实或知识库支撑的认证或数值声明，请补充对应已确认事实或调整措辞。',
-    en: 'The article contains certification or numeric claims not backed by the selected merchant facts or Industry KB entries.',
+    zh: '文章里有些说法没有所选事实支撑（认证、数值、除菌或净化等功效、“第一”“最好”之类的说法，或拿其他品牌作比较）。请改掉这些话，或先确认一条写明同样内容的事实并勾选它。',
+    en: 'The article has certification or numeric claims, germ-killing or purification claims, “best” or “number one” wording, or comparisons with other brands that the selected facts do not back. Change the wording, or first confirm a fact that says the same thing and select it.',
+  },
+  unsafe_link: {
+    zh: '文章里有不允许的链接（只能用 http、https、mailto、tel 或本站的相对路径），因此没有自动发布。买家页面上这个链接只会显示为普通文字。',
+    en: 'The article has a link that is not allowed (only http, https, mailto, tel or a path on your own site), so it was not published automatically. The buyer page shows that link as plain text only.',
   },
   cross_site_uniqueness_failed: {
     zh: '独特性检查未通过（与平台内其他站点或本站已发布文章相似度 ≥ 70%），请补充独有工程细节后再发布，只换关键词的页面不会上线。',
@@ -83,9 +90,12 @@ type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>
 
 export default async function ContentHubPage(props?: { readonly searchParams?: SearchParamsInput }) {
   const session = await requireSession()
-  const [locale, workspace, resolvedSearch] = await Promise.all([
-    getLocale(),
-    loadF6ContentHubWorkspace(session),
+  const blocked = await roleGate(session, 'content', '/marketing')
+  if (blocked) return blocked
+  const canPublish = await memberMay(session, 'site.publish')
+  const locale = await getLocale()
+  const [workspace, resolvedSearch] = await Promise.all([
+    loadF6ContentHubWorkspace(session, locale),
     props?.searchParams ? props.searchParams : Promise.resolve({} as Record<string, string | string[] | undefined>),
   ])
   const { articles, facts, kbCatalog, policy, siteDefaultLocale, enabledContentLocales } = workspace
@@ -99,6 +109,12 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
         en: `Action could not be completed (code: ${errorCode}). Check your inputs or site settings and try again.`,
       })
     : null
+  // the wording that stopped the article, passed on by the route that refused it
+  const rawClaims = errorCode === 'unsupported_claims' ? (resolvedSearch?.claim ?? []) : []
+  const refusedPhrases = [rawClaims]
+    .flat()
+    .slice(0, 8)
+    .map((phrase) => phrase.slice(0, 120))
   const defaultContentLocale: 'en' | 'zh-CN' =
     siteDefaultLocale === 'zh-CN' && enabledContentLocales.includes('zh-CN') ? 'zh-CN' : (enabledContentLocales[0] ?? 'en')
 
@@ -136,6 +152,12 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
         {errorBanner ? (
           <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
             {isEn ? errorBanner.en : errorBanner.zh}
+            {refusedPhrases.length > 0 ? (
+              <p className="mt-1 font-semibold wrap-anywhere">
+                {isEn ? 'Wording to fix: ' : '需要处理的说法：'}
+                {refusedPhrases.map((phrase) => `“${phrase}”`).join(isEn ? ', ' : '、')}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -166,73 +188,79 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
             </span>
           </div>
 
-          <form
-            method="POST"
-            action="/api/r3/marketing"
-            aria-labelledby="f6-policy-heading"
-            className="mt-4 grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
-          >
-            <input type="hidden" name="action" value="update_content_policy" />
-            <input type="hidden" name="returnTo" value="/marketing/content-hub" />
-            <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
-              <legend className="px-1 text-xs font-medium text-ink">{isEn ? 'Choose Publish Workflow' : '选择文章发布方式'}</legend>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
-                  <input
-                    type="radio"
-                    name="publishMode"
-                    value="ONE_CLICK_CONFIRM"
-                    defaultChecked={policy.publishMode === 'ONE_CLICK_CONFIRM'}
-                    className="size-4"
-                  />
+          {canPublish ? (
+            <form
+              method="POST"
+              action="/api/r3/marketing"
+              aria-labelledby="f6-policy-heading"
+              className="mt-4 grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
+            >
+              <input type="hidden" name="action" value="update_content_policy" />
+              <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+              <fieldset className="space-y-2 rounded-[var(--radius-control)] border border-line p-3">
+                <legend className="px-1 text-xs font-medium text-ink">{isEn ? 'Choose Publish Workflow' : '选择文章发布方式'}</legend>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
+                    <input
+                      type="radio"
+                      name="publishMode"
+                      value="ONE_CLICK_CONFIRM"
+                      defaultChecked={policy.publishMode === 'ONE_CLICK_CONFIRM'}
+                      className="size-4"
+                    />
+                    <span>
+                      <strong>{isEn ? 'One-Click Confirm (Recommended)' : '一键确认（默认预选）'}</strong>
+                      {isEn ? ' — Draft first, publish live in 1 click' : ' — 生成草稿后人工看过点一键发布'}
+                    </span>
+                  </label>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
+                    <input type="radio" name="publishMode" value="FULL_AUTO" defaultChecked={policy.publishMode === 'FULL_AUTO'} className="size-4" />
+                    <span>
+                      <strong>{isEn ? 'Full-Auto' : '全自动'}</strong>
+                      {isEn ? ' — Auto-publishes after 4 confirmed + standing grant' : ' — 前 4 篇确认后按授权自动发，查重不过不发'}
+                    </span>
+                  </label>
+                </div>
+                <label className="flex min-h-11 items-center gap-2 border-t border-line pt-2 text-xs text-ink">
+                  <input type="checkbox" name="standingGrantActive" value="true" defaultChecked={policy.standingGrantActive} className="size-4" />
                   <span>
-                    <strong>{isEn ? 'One-Click Confirm (Recommended)' : '一键确认（默认预选）'}</strong>
-                    {isEn ? ' — Draft first, publish live in 1 click' : ' — 生成草稿后人工看过点一键发布'}
+                    {isEn
+                      ? 'Authorize standing grant for Full-Auto publishing once 4 articles are manually confirmed'
+                      : '授予全自动常设发布授权（满 4 篇人工确认且跨站独特性检查通过时自动上线）'}
                   </span>
                 </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink">
-                  <input type="radio" name="publishMode" value="FULL_AUTO" defaultChecked={policy.publishMode === 'FULL_AUTO'} className="size-4" />
-                  <span>
-                    <strong>{isEn ? 'Full-Auto' : '全自动'}</strong>
-                    {isEn ? ' — Auto-publishes after 4 confirmed + standing grant' : ' — 前 4 篇确认后按授权自动发，查重不过不发'}
-                  </span>
+              </fieldset>
+
+              <div className="flex flex-col justify-center rounded-[var(--radius-control)] border border-line p-3">
+                <label htmlFor="f6-monthly-cap" className="block text-xs font-medium text-ink">
+                  {isEn ? 'Monthly Publish Cap (1–20)' : '每月发布上限（1–20 篇，默认 4）'}
                 </label>
+                <input
+                  id="f6-monthly-cap"
+                  name="monthlyCap"
+                  type="number"
+                  min={1}
+                  max={20}
+                  required
+                  defaultValue={policy.monthlyCap}
+                  className="mt-1.5 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                />
               </div>
-              <label className="flex min-h-11 items-center gap-2 border-t border-line pt-2 text-xs text-ink">
-                <input type="checkbox" name="standingGrantActive" value="true" defaultChecked={policy.standingGrantActive} className="size-4" />
-                <span>
-                  {isEn
-                    ? 'Authorize standing grant for Full-Auto publishing once 4 articles are manually confirmed'
-                    : '授予全自动常设发布授权（满 4 篇人工确认且跨站独特性检查通过时自动上线）'}
-                </span>
-              </label>
-            </fieldset>
 
-            <div className="flex flex-col justify-center rounded-[var(--radius-control)] border border-line p-3">
-              <label htmlFor="f6-monthly-cap" className="block text-xs font-medium text-ink">
-                {isEn ? 'Monthly Publish Cap (1–20)' : '每月发布上限（1–20 篇，默认 4）'}
-              </label>
-              <input
-                id="f6-monthly-cap"
-                name="monthlyCap"
-                type="number"
-                min={1}
-                max={20}
-                required
-                defaultValue={policy.monthlyCap}
-                className="mt-1.5 block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-              />
-            </div>
-
-            <div className="flex items-end">
-              <button
-                type="submit"
-                className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover md:w-auto"
-              >
-                {isEn ? 'Save Policy' : '保存发布策略'}
-              </button>
-            </div>
-          </form>
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-hover md:w-auto"
+                >
+                  {isEn ? 'Save Policy' : '保存发布策略'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p data-role-note="" className="text-xs text-ink-muted">
+              {isEn ? 'Only an owner, an admin or an editor with publishing permission can do this.' : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+            </p>
+          )}
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -307,8 +335,8 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       {a.autoPublishBlockedReason ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
                           {isEn
-                            ? `Full-Auto held as DRAFT: ${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.en ?? a.autoPublishBlockedReason} (Warmup ${warmupProgress}/4 confirmed)`
-                            : `全自动模式暂留草稿（原因：${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.zh ?? a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）`}
+                            ? `Full-Auto held as DRAFT: ${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.en ?? a.autoPublishBlockedReason} ${a.autoPublishBlockedReason === 'unsupported_claims' ? ' Press “One-Click Confirm & Publish Live” to see the exact wording.' : ''} (Warmup ${warmupProgress}/4 confirmed)`
+                            : `全自动模式暂留草稿（原因：${CONTENT_ERROR_MESSAGES[a.autoPublishBlockedReason]?.zh ?? a.autoPublishBlockedReason} · 当前人工确认预热 ${warmupProgress}/4 篇）${a.autoPublishBlockedReason === 'unsupported_claims' ? '点“一键确认并发布上线”可看到具体是哪句话。' : ''}`}
                         </p>
                       ) : null}
 
@@ -339,39 +367,55 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         {a.status !== 'PUBLISHED' && (a.factVerified || hasExistingCitations) ? (
                           <>
-                            <form method="POST" action="/api/r3/marketing">
-                              <input type="hidden" name="action" value="one_click_publish_article" />
-                              <input type="hidden" name="articleId" value={a.id} />
-                              <input type="hidden" name="returnTo" value="/marketing/content-hub" />
-                              {a.factVerified ? null : (
-                                <>
-                                  {a.citedFacts.map((f) => (
-                                    <input key={f.factId} type="hidden" name="factIds" value={f.factId} />
-                                  ))}
-                                  {a.citedKbEntries.map((kb) => (
-                                    <input key={kb.kbEntryId} type="hidden" name="kbEntryIds" value={kb.kbEntryId} />
-                                  ))}
-                                </>
-                              )}
-                              <button
-                                type="submit"
-                                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
-                              >
-                                {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
-                              </button>
-                            </form>
-                            {!a.factVerified ? null : a.inLiveRelease ? (
+                            {canPublish ? (
                               <form method="POST" action="/api/r3/marketing">
-                                <input type="hidden" name="action" value="review_publish_article" />
+                                <input type="hidden" name="action" value="one_click_publish_article" />
                                 <input type="hidden" name="articleId" value={a.id} />
                                 <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                {a.factVerified ? null : (
+                                  <>
+                                    {a.citedFacts.map((f) => (
+                                      <input key={f.factId} type="hidden" name="factIds" value={f.factId} />
+                                    ))}
+                                    {a.citedKbEntries.map((kb) => (
+                                      <input key={kb.kbEntryId} type="hidden" name="kbEntryIds" value={kb.kbEntryId} />
+                                    ))}
+                                  </>
+                                )}
                                 <button
                                   type="submit"
-                                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                                  className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-3.5 text-xs font-medium text-on-brand hover:bg-brand-strong"
                                 >
-                                  {isEn ? 'Mark as Published' : '标为已发布'}
+                                  {isEn ? 'One-Click Confirm & Publish Live' : '一键确认并发布上线'}
                                 </button>
                               </form>
+                            ) : (
+                              <p data-role-note="" className="text-xs text-ink-muted">
+                                {isEn
+                                  ? 'Only an owner, an admin or an editor with publishing permission can do this.'
+                                  : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+                              </p>
+                            )}
+                            {!a.factVerified ? null : a.inLiveRelease ? (
+                              canPublish ? (
+                                <form method="POST" action="/api/r3/marketing">
+                                  <input type="hidden" name="action" value="review_publish_article" />
+                                  <input type="hidden" name="articleId" value={a.id} />
+                                  <input type="hidden" name="returnTo" value="/marketing/content-hub" />
+                                  <button
+                                    type="submit"
+                                    className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                                  >
+                                    {isEn ? 'Mark as Published' : '标为已发布'}
+                                  </button>
+                                </form>
+                              ) : (
+                                <p data-role-note="" className="text-xs text-ink-muted">
+                                  {isEn
+                                    ? 'Only an owner, an admin or an editor with publishing permission can do this.'
+                                    : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
+                                </p>
+                              )
                             ) : (
                               <Link
                                 href={a.sitePageId ? `/editor?pageId=${a.sitePageId}&locale=${a.locale}` : '/editor'}
@@ -405,7 +449,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                             {a.socialPosts.map((sp) => (
                               <div key={sp.id} className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs">
                                 <div className="flex items-center justify-between gap-1 font-semibold text-brand-strong">
-                                  <span>{sp.platform}</span>
+                                  <span>{platformName(sp.platform)}</span>
                                   <span className="text-[11px] font-normal text-ink-muted">
                                     {sp.status === 'QUEUED' ? (isEn ? 'Queued' : '待发布') : isEn ? 'Draft' : '草稿'}
                                   </span>

@@ -236,7 +236,11 @@
         "receiptNote": "Lifecycle timeline and finance audit log have been updated.",
         "errorTitle": "Failed to record offline payment",
         "errorConflict": "Not recorded: this bank reference is already counted on this request, or the request is no longer pending. Reload to see what is stored.",
-        "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged."
+        "errorDefault": "The offline reconciliation endpoint is unconnected or returned an error. Status remains unchanged.",
+        "errorOverDue": "This amount is more than is still due. Check it, then tick the box below to record it.",
+        "overConfirm": "I received more than is due; record the full amount.",
+        "errorDuplicate": "An amount like this is already recorded on this request. Check your bank statement: one transfer must only be counted once.",
+        "duplicateConfirm": "This is a second transfer; record it too."
       },
       "cancel": {
         "trigger": "Cancel",
@@ -289,5 +293,43 @@
       "FORBIDDEN": "Only the workspace owner or finance can record a return.",
       "GENERIC": "Not saved. Check the fields and try again."
     }
+  },
+  "bankSlips": {
+    "title": "Bank slips and receipts",
+    "loadFailed": "The slips could not be loaded.",
+    "retry": "Try again",
+    "download": "Download the buyer's file",
+    "overpaid": "Received {amount} more than was requested.",
+    "reviewHint": "A slip that is waiting counts as paid only after you check it against your bank account and confirm it here.",
+    "status": {
+      "SUBMITTED": "Waiting for your check",
+      "ACCEPTED": "Confirmed",
+      "REJECTED": "Rejected"
+    },
+    "source": {
+      "BUYER": "Sent by the buyer",
+      "MERCHANT": "Recorded by your team"
+    },
+    "confirm": "Confirm received",
+    "reject": "Reject",
+    "confirmTitle": "Confirm this money arrived?",
+    "confirmBody": "Check your bank account first. This books the amount below on this request and cannot be undone.",
+    "amountLabel": "Amount",
+    "extraWarning": "This request is no longer waiting for money. Confirm only if this is a second, separate payment.",
+    "partHint": "This is less than is still due. The request stays open for the rest.",
+    "reasonLabel": "Why are you rejecting it?",
+    "reasonRequired": "Write the reason before rejecting.",
+    "rejectSubmit": "Reject slip",
+    "rejecting": "Rejecting…",
+    "close": "Keep it waiting",
+    "forbidden": "Only the owner or finance can confirm or reject a slip.",
+    "overDue": "This request is already paid. Reload the page and check before you confirm.",
+    "reviewFailed": "It was not saved. Reload the page and try again.",
+    "possibleDuplicate": "This looks like a transfer you already counted (same reference, or same amount on the same day). Nothing was saved.",
+    "duplicateWarning": "Compare with your bank statement. Confirm only if the bank shows two separate transfers.",
+    "confirmSecond": "Confirm as a second transfer",
+    "overWarning": "This is {amount} more than is still due. The amount is what the buyer typed: check it on your bank statement before you confirm.",
+    "confirmOver": "Confirm the larger amount",
+    "rejectedReason": "Reason: {reason}"
   }
 }

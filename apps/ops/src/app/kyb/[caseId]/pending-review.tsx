@@ -5,6 +5,8 @@
 import { type FormEvent, useId, useState } from 'react'
 import type { OpsPendingKybReview } from '@/server/ops-kyb-processing-api'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
+import en from '../messages.en.json'
+import zh from '../messages.zh-CN.json'
 
 const COPY = {
   en: {
@@ -12,6 +14,10 @@ const COPY = {
     decisions: { APPROVED: 'Approve', NEEDS_INFO: 'Request more information', REJECTED: 'Reject' },
     requestedBy: 'Proposed by',
     reason: 'Their reason',
+    merchantMessage: 'The merchant will see this message',
+    noMerchantMessage: 'No message was written for the merchant.',
+    level: 'Risk level',
+    levels: { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' },
     waiting: 'It takes effect only after a different staff member with review rights confirms it here.',
     note: 'Your review note (4-2000 characters)',
     confirm: 'Confirm and apply',
@@ -25,6 +31,10 @@ const COPY = {
     decisions: { APPROVED: '通过', NEEDS_INFO: '要求补充材料', REJECTED: '驳回' },
     requestedBy: '发起人',
     reason: '发起理由',
+    merchantMessage: '商户将看到这段内容',
+    noMerchantMessage: '没有给商户写留言。',
+    level: '风险等级',
+    levels: { LOW: '低', MEDIUM: '中', HIGH: '高' },
     waiting: '要由另一位有复核权限的员工在这里确认后才生效。',
     note: '你的复核意见（4 到 2000 字）',
     confirm: '确认并生效',
@@ -37,6 +47,7 @@ const COPY = {
 
 export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & { readonly locale: string }) {
   const c = COPY[locale === 'en' ? 'en' : 'zh-CN']
+  const itemLabels: Readonly<Record<string, string>> = (locale === 'en' ? en : zh).decisions.supplementItems
   const titleId = useId()
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -72,9 +83,23 @@ export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & {
       <p>
         {c.requestedBy} {pending.requestedByName} · {formatOpsMalaysiaDateTime(pending.requestedAtIso)}
       </p>
+      {pending.riskLevel ? (
+        <p>
+          {c.level}: {c.levels[pending.riskLevel as keyof typeof c.levels]}
+        </p>
+      ) : null}
       <p className="whitespace-pre-wrap">
         {c.reason}: {pending.reason}
       </p>
+      {pending.decision === 'APPROVED' ? null : (
+        <div data-kyb-pending-merchant-message="">
+          <p className="font-medium">{c.merchantMessage}</p>
+          {pending.merchantRequest?.items.map((code) => (
+            <p key={code}>{itemLabels[code] ?? code}</p>
+          ))}
+          <p className="whitespace-pre-wrap">{pending.merchantRequest?.note || c.noMerchantMessage}</p>
+        </div>
+      )}
       {pending.canConfirm ? (
         <form onSubmit={onSubmit} className="space-y-3">
           <label className="block space-y-1 text-xs font-medium text-ink-muted">

@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { TenantOffboardDialog } from './tenant-offboard-dialog'
@@ -1217,23 +1218,18 @@ export function TenantOffboardWorkbench({
               <label htmlFor={otpInputId} className="block text-xs font-medium text-ink">
                 {copy.dialog.otpLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 ref={otpInputRef}
                 id={otpInputId}
-                type="text"
                 name="otpCode"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
                 value={draftOtp}
                 aria-invalid={fieldError?.field === 'otpCode' ? 'true' : 'false'}
                 aria-describedby={fieldError?.field === 'otpCode' ? otpErrorId : undefined}
-                onChange={(e) => {
-                  setDraftOtp(e.target.value)
+                onChange={(next) => {
+                  setDraftOtp(next)
                   if (fieldError?.field === 'otpCode') setFieldError(null)
                 }}
-                placeholder={copy.dialog.otpPlaceholder}
-                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-sm tracking-widest text-ink placeholder:font-sans placeholder:tracking-normal placeholder:text-ink-subtle"
               />
               {fieldError?.field === 'otpCode' ? (
                 <p id={otpErrorId} role="alert" className="text-xs text-danger">

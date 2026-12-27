@@ -1,5 +1,6 @@
 // POST /api/ops/dsar/requests/:ticketId  接手、核验身份、记录步骤、办结个人数据请求。
-import { mapOpsRouteError, opsJsonOk, requireOpsJsonMutation } from '@/server/ops-api-http'
+import { isAppError } from '@platform/core'
+import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsJsonMutation } from '@/server/ops-api-http'
 import { mutateOpsDsarInDb } from '@/server/ops-dsar'
 
 export const dynamic = 'force-dynamic'
@@ -12,6 +13,10 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
     await mutateOpsDsarInDb(auth.db, { staffId: auth.staff.staffId, email: auth.staff.email, ticketId, body: auth.body })
     return opsJsonOk({ ok: true })
   } catch (error) {
+    // 法律保全要单独说清楚，页面不能只提示“请求已变化”
+    if (isAppError(error) && error.message.startsWith('erasure is blocked by a legal hold')) {
+      return opsJsonFailure('conflict', undefined, { reason: 'legal_hold' })
+    }
     return mapOpsRouteError(error)
   }
 }

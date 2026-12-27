@@ -2,6 +2,8 @@
 
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { type OpsPausedSender, readPausedSendersInTx } from '@/server/ops-mail-sending'
+import { notifyMerchantMembers } from '@/server/ops-notify'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -13,6 +15,7 @@ export const ENFORCEMENT_REVIEW_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN',
 const POLICY_CODES = ['COUNTERFEIT', 'PROHIBITED_GOODS', 'EXPORT_CONTROLLED', 'FRAUD', 'COPYRIGHT', 'TRADEMARK', 'IMPERSONATION', 'OTHER']
 
 export interface OpsEnforcementView {
+  readonly pausedSenders: readonly OpsPausedSender[]
   readonly tenants: readonly { readonly id: string; readonly name: string; readonly siteStatus: string }[]
   readonly reports: readonly {
     readonly id: string
@@ -77,6 +80,7 @@ export async function readOpsEnforcementFromDb(
         ORDER BY e.decided_at DESC LIMIT 100`,
     )
     return {
+      pausedSenders: await readPausedSendersInTx(tx),
       tenants: tenants.rows.map((r) => ({ id: String(r.id), name: String(r.name), siteStatus: String(r.site_status) })),
       reports: reports.rows.map((r) => ({
         id: String(r.id),
@@ -126,6 +130,17 @@ function text(value: unknown, min: number, max: number): string {
 function uuid(value: unknown): string {
   if (typeof value !== 'string' || !isValidOpsUuid(value)) throw new AppError('invalid_input', 'Invalid id')
   return value.toLowerCase()
+}
+
+// 商户所有者与管理员收到站内消息，才能看到处置并申诉
+function notifyIssued(tx: OpsTx, tenantId: string, actionId: string) {
+  return notifyMerchantMembers(tx, {
+    tenantIds: [tenantId],
+    roles: ['OWNER', 'ADMIN'],
+    eventType: 'enforcement.issued',
+    payload: { enforcementId: actionId },
+    dedupeKey: `enforcement.issued:${actionId}`,
+  })
 }
 
 async function audit(tx: OpsTx, tenantId: string, staffId: string, action: string, targetId: string, reason: string) {
@@ -195,6 +210,7 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
         [tenantId, policyCode, reportId, staffActionId, merchantNotice, actor],
       )
       await audit(tx, tenantId, actor, 'enforcement.warning_issued', action.rows[0]?.id as string, reason)
+      await notifyIssued(tx, tenantId, action.rows[0]?.id as string)
     })
     return
   }
@@ -230,6 +246,7 @@ export async function mutateOpsEnforcementInDb(db: OpsDb, staffId: string, body:
         [pending.tenant_id, pending.params.policyCode, pending.params.reportId, staffActionId, pending.params.merchantNotice, pending.staff_id],
       )
       await audit(tx, pending.tenant_id, actor, 'enforcement.site_frozen', action.rows[0]?.id as string, reason)
+      await notifyIssued(tx, pending.tenant_id, action.rows[0]?.id as string)
     })
     return
   }

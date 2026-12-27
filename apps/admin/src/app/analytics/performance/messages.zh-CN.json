@@ -105,5 +105,47 @@
       "later": "超过 3 天",
       "none": "尚未回复"
     }
+  },
+  "breakdown": {
+    "title": "询盘来源拆分",
+    "scope": "近 90 天收到的询盘，不含测试与垃圾询盘；每张表最多 20 行。暂不按社媒帖子拆分。目前不记录国家：还没有配置地理位置来源。",
+    "notRecorded": "未记录",
+    "empty": "近 90 天没有收到询盘。",
+    "inquiriesColumn": "询盘数",
+    "wonColumn": "成交",
+    "by": {
+      "channel": "渠道",
+      "country": "国家",
+      "landing": "落地页"
+    },
+    "channels": {
+      "WEB_FORM": "网站表单",
+      "WEB_CHAT": "网站对话",
+      "EMAIL": "邮件",
+      "WHATSAPP": "WhatsApp",
+      "TELEGRAM": "Telegram",
+      "ZALO": "Zalo",
+      "TRADE_SHOW": "展会",
+      "MANUAL": "手工录入"
+    }
+  },
+  "actions": {
+    "title": "买家动作",
+    "scope": "近 90 天。产品浏览按页面访问计数；其余动作只统计在您网站上同意了访问统计的访客。",
+    "actionColumn": "动作",
+    "countColumn": "次数",
+    "fileColumn": "下载的文件",
+    "downloadsColumn": "下载次数",
+    "unknownFile": "资料库里已没有这个文件",
+    "types": {
+      "PRODUCT_VIEW": "产品浏览",
+      "FILE_DOWNLOAD": "文件下载",
+      "FORM_START": "开始填写询盘表单",
+      "FORM_SUBMIT": "提交询盘表单",
+      "WHATSAPP_CLICK": "点击 WhatsApp",
+      "EMAIL_CLICK": "点击邮箱",
+      "PHONE_CLICK": "点击电话",
+      "LOCALE_SWITCH": "切换语言"
+    }
   }
 }

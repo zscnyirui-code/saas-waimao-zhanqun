@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { ModelPresetEditor, type PresetData } from './model-preset-editor'
 
 const COPY = {
   en: {
@@ -23,7 +24,7 @@ const COPY = {
   },
 } as const
 
-interface Snapshot {
+interface Snapshot extends PresetData {
   canRegister: boolean
   provider: string | null
   dataRegion: string | null
@@ -79,6 +80,7 @@ export function PlatformModelsPanel({ locale }: { readonly locale: string }) {
           {copy.failed}
         </p>
       ) : null}
+      {data?.presets ? <ModelPresetEditor locale={locale} data={data} canWrite={data.canRegister} onSaved={() => load()} /> : null}
     </section>
   )
 }

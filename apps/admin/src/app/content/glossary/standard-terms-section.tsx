@@ -19,7 +19,7 @@ function errorKind(status: number): ErrorKind {
 
 const control = 'ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink'
 
-export function StandardTermsSection({ copy }: { readonly copy: Messages }) {
+export function StandardTermsSection({ copy, canWrite = true }: { readonly copy: Messages; readonly canWrite?: boolean }) {
   const uid = useId()
   const text = copy.standardTerms
   const localeNames = copy.localeNames as Record<string, string>
@@ -159,13 +159,15 @@ export function StandardTermsSection({ copy }: { readonly copy: Messages }) {
       </div>
       {samePair ? <p className="type-body text-ink-muted">{copy.glossary.sameLocaleNotice}</p> : null}
 
-      <form data-glossary-form="standard-term" onSubmit={save} className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-        {termInput('sourceTerm', text.sourceTermLabel, sourceTerm, setSourceTerm)}
-        {termInput('target', text.targetLabel, target, setTarget)}
-        <Button type="submit" disabled={saving || samePair}>
-          {saving ? text.saving : text.save}
-        </Button>
-      </form>
+      {canWrite ? (
+        <form data-glossary-form="standard-term" onSubmit={save} className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+          {termInput('sourceTerm', text.sourceTermLabel, sourceTerm, setSourceTerm)}
+          {termInput('target', text.targetLabel, target, setTarget)}
+          <Button type="submit" disabled={saving || samePair}>
+            {saving ? text.saving : text.save}
+          </Button>
+        </form>
+      ) : null}
 
       {error ? (
         <p role="alert" className="type-body text-danger">

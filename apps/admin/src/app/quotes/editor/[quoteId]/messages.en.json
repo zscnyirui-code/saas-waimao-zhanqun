@@ -35,7 +35,7 @@
     "approvalRequiredTitle": "This account cannot issue the quote directly",
     "approvalAmountReason": "The total exceeds your self-issue limit. Save the draft and ask a permitted member to send it.",
     "approvalDiscountReason": "The discount exceeds your self-issue threshold. Save the draft and ask a permitted member to send it.",
-    "approvalRoleReason": "This account has no permission to send quotes. Save the draft and ask an owner or admin to open this quote and send it. There is no online approval queue.",
+    "approvalRoleReason": "This account has no permission to send quotes. Save the draft and submit it for approval.",
     "approverLabel": "Designated Approver"
   },
   "header": {
@@ -113,7 +113,12 @@
     "shareLinkLabel": "Secure Portal Share Link",
     "approvalUnavailableNotice": "Nothing was submitted: there is no online approval queue. Save the draft and ask an owner or admin to send it.",
     "saveBeforeSend": "There are unsaved changes. Sending and PDFs use the saved quote, so save the draft first.",
-    "sendFailedNotice": "Sending failed and the quote was not issued. Check every unit price and the valid-until date (must be after today), then retry."
+    "sendFailedNotice": "Sending failed and the quote was not issued. Check every unit price and the valid-until date (must be after today), then retry.",
+    "approvalHint": "Submit the saved draft and a member who may send quotes will approve or reject it.",
+    "approvalPending": "Waiting for approval. Saving a change withdraws the request.",
+    "approvalRejected": "Rejected: ",
+    "approvalSaveFirst": "Save the draft before submitting it.",
+    "approvalSubmitFailed": "The request was not submitted. Check that every line is priced, then try again."
   },
   "pdf": {
     "sectionTitle": "Dual PDF Document Preview & Download",

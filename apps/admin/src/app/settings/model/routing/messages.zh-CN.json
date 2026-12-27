@@ -160,10 +160,33 @@
       "forbidden": "未保存。只有所有者或管理员可以更改模型。",
       "invalid_input": "未保存。备用模型不能与主模型相同。",
       "unauthenticated": "未保存。请重新登录。",
-      "generic": "未保存。服务器没有确认本次更改，请重试。"
+      "generic": "未保存。服务器没有确认本次更改，请重试。",
+      "preset_unavailable": "未套用。平台还没有为这个预设配置可调用的模型。"
     },
     "usedByEditor": "编辑器的 AI 改站使用这一项。主模型调用失败时改用备用模型。",
     "scope": "需要同意书或使用资格的模型，只在本企业持有时才会被调用。",
     "noKey": "本平台尚未配置模型 API 密钥，因此没有可选择或可调用的模型。"
+  },
+  "presets": {
+    "title": "预设",
+    "intro": "点一下即把各任务设为下列模型；预设没有列出的任务按平台标准。新工作区默认使用“标准”。",
+    "names": {
+      "STANDARD": "标准",
+      "HIGH_QUALITY": "高质量"
+    },
+    "apply": "套用",
+    "inUse": "使用中",
+    "unavailable": "尚未就绪：平台管理员还没有为这个预设选定可调用的模型。",
+    "categories": {
+      "SITE_WRITING": "建站与写作",
+      "SITE_EDIT_ASSISTANT": "对话改站与助手",
+      "REPLY_DRAFT": "回复草稿",
+      "SITE_CHAT": "站点客服",
+      "IMAGE": "图片",
+      "VIDEO": "视频",
+      "CHECK_CLAIM_SCAN": "宣称扫描",
+      "CHECK_GATE": "发布闸门检查",
+      "CHECK_SPAM_FILTER": "垃圾过滤"
+    }
   }
 }

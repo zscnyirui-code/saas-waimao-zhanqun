@@ -22,12 +22,13 @@ import {
 type ParseFilterKey = 'all' | ParseJobDisplayStatus
 
 export interface ParseJobsSectionProps {
+  readonly canWrite?: boolean
   readonly copy: GlossaryWorkbenchMessages
   readonly initialJobs?: readonly ParseJobRecord[]
   readonly parserConfigured?: boolean
 }
 
-export function ParseJobsSection({ copy, initialJobs = [], parserConfigured = false }: ParseJobsSectionProps) {
+export function ParseJobsSection({ canWrite = true, copy, initialJobs = [], parserConfigured = false }: ParseJobsSectionProps) {
   const uid = useId()
   const headingId = `${uid}-parse-heading`
 
@@ -337,7 +338,7 @@ export function ParseJobsSection({ copy, initialJobs = [], parserConfigured = fa
                     </div>
                   </div>
 
-                  {isFailedOrPartial ? (
+                  {canWrite && isFailedOrPartial ? (
                     <Button
                       type="button"
                       variant="outline"

@@ -4,8 +4,8 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { SkeletonLine } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { type StepUpIntent, TwoFactorRecoveryCodesDialog, TwoFactorStepUpDialog } from './two-factor-dialogs'
@@ -820,29 +820,19 @@ export function TwoFactorWorkbench({ locale, accountSummary, initialStatus = nul
                   <p id={confirmHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                     {copy.enroll.codeHint}
                   </p>
-                  <input
+                  <OneTimeCodeInput
                     ref={confirmInputRef}
                     id={confirmInputId}
                     name="totpCode"
-                    type="text"
-                    inputMode="numeric"
                     autoComplete="one-time-code"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    pattern="\d{6}"
-                    maxLength={6}
+                    minLength={6}
                     required
                     disabled={confirmBusy || confirmLocked}
                     placeholder={copy.enroll.codePlaceholder}
                     value={confirmCode}
                     aria-invalid={hasConfirmError ? 'true' : 'false'}
                     aria-describedby={hasConfirmError ? `${confirmHintId} ${confirmErrorId}` : confirmHintId}
-                    onChange={(e) => handleConfirmInputChange(e.target.value)}
-                    className={cn(
-                      'min-h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3.5 py-2 font-mono text-base tracking-[0.28em] text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60',
-                      hasConfirmError ? 'border-danger' : 'border-line-strong',
-                    )}
+                    onChange={handleConfirmInputChange}
                   />
                 </div>
 

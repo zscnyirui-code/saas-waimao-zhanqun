@@ -43,7 +43,7 @@ export async function loadMobileAnalytics(session: AdminSession): Promise<Mobile
   })
 }
 
-// 最近 30 天按来源渠道的浏览量，与浏览最多的三个产品。与上面的数字一样只给所有者。
+// 最近 30 天按来源渠道、国家的浏览量，与浏览最多的三个产品。与上面的数字一样只给所有者。
 export async function loadMobileSlices(session: AdminSession): Promise<MobileSlices | null> {
   const db = await getDb()
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -62,6 +62,11 @@ export async function loadMobileSlices(session: AdminSession): Promise<MobileSli
         WHERE e.tenant_id = app_tenant_id() AND e.event_type = 'PRODUCT_VIEW' AND e.occurred_at >= now() - interval '30 days'
         GROUP BY p.id, p.name_zh ORDER BY 2 DESC, 1 LIMIT 3`,
     )
-    return { channel: channel.rows, product: product.rows }
+    const country = await tx.query<{ code: string; views: number }>(
+      `SELECT country AS code, count(*)::int AS views FROM analytics_event
+        WHERE tenant_id = app_tenant_id() AND event_type = 'PAGE_VIEW' AND country IS NOT NULL AND occurred_at >= now() - interval '30 days'
+        GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5`,
+    )
+    return { channel: channel.rows, product: product.rows, country: country.rows }
   })
 }

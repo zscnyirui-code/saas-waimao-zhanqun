@@ -48,6 +48,8 @@ export interface WalletRefundDisputeWorkbenchProps {
   readonly autoFetch?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly initialSnapshot?: WalletRefundDisputeSnapshotInput
+  /** False for a role that reads the wallet but does not decide about it (admin) */
+  readonly canDecide?: boolean
 }
 
 interface ValidatedRefundDraft {
@@ -73,6 +75,9 @@ function chargeStatusBadgeClass(status: UsageChargeStatus): string {
   }
 }
 
+/** The dialog scrolls on a phone: an error below the fold would look like nothing happened */
+const reveal = (node: HTMLElement | null) => node?.scrollIntoView?.({ block: 'nearest' })
+
 function overageStatusBadgeClass(status: OverageHoldStatus): string {
   switch (status) {
     case 'PENDING_AUTH':
@@ -85,7 +90,7 @@ function overageStatusBadgeClass(status: OverageHoldStatus): string {
 }
 
 export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbenchProps) {
-  const { locale, autoFetch, viewportMode = 'auto', initialSnapshot } = props
+  const { locale, autoFetch, viewportMode = 'auto', initialSnapshot, canDecide = true } = props
   const copy = locale === 'en' ? enMessages : zhMessages
   const baseId = useId()
   const shouldAutoFetch = autoFetch ?? initialSnapshot === undefined
@@ -436,22 +441,13 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
         }),
       })
 
-      let serverReceiptRef: string | undefined
-      let serverActedAt = '2026-12-16T10:30:00Z'
-
-      if (res.status === 404 || res.status === 501 || res.status === 503) {
-        serverActedAt = '2026-12-16T10:30:00Z'
-      } else if (!res.ok) {
-        setOverageSubmitError(copy.overageOverlay.submitFailedError)
+      const answer = (await res.json().catch(() => null)) as Record<string, unknown> | null
+      // A receipt only for a decision the server recorded; anything else leaves the item open
+      if (!res.ok || typeof answer?.receiptRef !== 'string' || typeof answer.actedAt !== 'string') {
+        const running = res.status === 409 && answer?.code === 'hold_running'
+        const failed = running ? copy.overageOverlay.holdRunningError : copy.overageOverlay.submitFailedError
+        setOverageSubmitError(res.status === 403 ? copy.overageSection.ownerOrFinance : failed)
         return
-      } else {
-        const rawJson = (await res.json().catch(() => null)) as Record<string, unknown> | null
-        if (typeof rawJson?.receiptRef === 'string') {
-          serverReceiptRef = rawJson.receiptRef
-        }
-        if (typeof rawJson?.actedAt === 'string') {
-          serverActedAt = rawJson.actedAt
-        }
       }
 
       const applied = applyOverageDecisionToState({
@@ -459,8 +455,8 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
         balance: snapshot.balance,
         action,
         authorizedCapMinor: validatedCapMinor,
-        actedAt: serverActedAt,
-        receiptRef: serverReceiptRef,
+        actedAt: answer.actedAt,
+        receiptRef: answer.receiptRef,
         pspConnected: snapshot.pspConnected,
       })
 
@@ -902,6 +898,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             {copy.overageSection.title}
           </h2>
           <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.overageSection.subtitle}</p>
+          {canDecide ? null : <p className="type-body font-medium text-ink [overflow-wrap:anywhere]">{copy.overageSection.ownerOrFinance}</p>}
         </div>
 
         {snapshot.overageHolds.length === 0 ? (
@@ -951,7 +948,13 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
 
                 {hold.status === 'PENDING_AUTH' ? (
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Button type="button" data-action="open-overage-overlay" onClick={() => handleOpenOverageOverlay(hold)} className="min-h-11">
+                    <Button
+                      type="button"
+                      data-action="open-overage-overlay"
+                      disabled={!canDecide}
+                      onClick={() => handleOpenOverageOverlay(hold)}
+                      className="min-h-11"
+                    >
                       {copy.overageSection.reviewOverageBtn}
                     </Button>
                   </div>
@@ -1307,6 +1310,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             {overageSubmitError ? (
               <div
                 data-overage-submit-error=""
+                ref={reveal}
                 role="alert"
                 className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 type-caption text-danger"
               >

@@ -66,14 +66,22 @@
       "nextReviewFallback": "待审核队列排期分配"
     },
     "kybmore": {
+      "noNote": "审核人员没有给您留言。请重新提交资料，或联系客服。",
       "badge": "需补充材料",
       "title": "请按审核意见补充或修正核验材料",
       "desc": "合规审核员要求补充以下证明项，请逐条核对并在下方表单重新上传与提交：",
       "itemsHeading": "待补件项目清单",
+      "items": {
+        "BUSINESS_REGISTRATION_PROOF": "最新企业注册登记证明核验件",
+        "BENEFICIAL_OWNER_DECLARATION": "最终受益所有人签章穿透声明",
+        "ADDRESS_UTILITY_STATEMENT": "近三个月实际经营场所水电或物业账单",
+        "AUTHORIZED_SIGNATORY_LETTER": "法定代表人或授权签署人授权委托书"
+      },
       "defaultItem": "请核对最新营业执照原件扫描件、注册地址及最终受益人持股证明是否清晰完整。",
       "reviewerNoteLabel": "审核补件说明"
     },
     "kybdeny": {
+      "noNote": "审核人员没有给您留言。如需了解详情，请联系客服。",
       "badge": "核验未通过",
       "title": "本次企业验证申请未获通过",
       "desc": "请查看下方拒绝原因类别。每轮审核仅提供一次补件申诉复核机会。",
@@ -321,7 +329,11 @@
       "endpointUnreadyTitle": "企业验证材料提交接口暂未就绪",
       "endpointUnreadyDesc": "当前环境尚未接通企业验证档案正式写入与上传签名接口，已完整保留你录入的主体与受益人信息，系统绝不会伪造自动通过结论。",
       "submitFailedTitle": "企业验证材料提交失败",
-      "submitFailedDesc": "提交请求暂时未能完成处理，已保留当前表单填写内容，请稍后重试。"
+      "submitFailedDesc": "提交请求暂时未能完成处理，已保留当前表单填写内容，请稍后重试。",
+      "topupRequired": "提交企业验证前需要先有一笔已入账的钱包充值。请充值后再提交；停留在本页时已填内容会保留。",
+      "encryptionNotConfigured": "服务器尚未配置文件加密，本次没有提交，也没有保存任何内容。请联系客服；停留在本页时已填内容会保留。",
+      "controllerRequired": "没有持股达到 25% 的受益人。请把实际控制公司的人勾选为实际控制人。",
+      "goWallet": "前往钱包"
     }
   }
 }

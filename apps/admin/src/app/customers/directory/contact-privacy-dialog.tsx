@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import {
   CRM_DIRECTORY_ENDPOINTS,
   isValidSixDigitCode,
@@ -234,24 +235,20 @@ export function ContactPrivacyDialog({ open, activeTenantId, action, contact, co
               <label htmlFor={codeInputId} className="block text-sm font-medium text-ink">
                 {copy.codeLabel}
               </label>
-              <input
+              <OneTimeCodeInput
                 id={codeInputId}
                 name="verificationCode"
-                type="text"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
+                minLength={6}
                 disabled={busy}
                 placeholder={copy.codePlaceholder}
                 value={code}
                 aria-invalid={error ? 'true' : undefined}
                 aria-describedby={codeHintId}
-                onChange={(e) => {
-                  setCode(e.target.value)
+                onChange={(next) => {
+                  setCode(next)
                   if (error) setError(null)
                 }}
-                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm tracking-widest text-ink"
               />
               <p id={codeHintId} className="text-xs text-ink-muted">
                 {copy.codeHint}

@@ -72,7 +72,7 @@ export function syncFollowUps(db: Db, session: AdminSession): Promise<FollowUpSn
                 CASE WHEN l.sent_at <= now() - interval '14 days' THEN 14 WHEN l.sent_at <= now() - interval '7 days' THEN 7 ELSE 3 END AS stage
            FROM last l
            JOIN inquiry i ON i.tenant_id = app_tenant_id() AND i.id = l.inquiry_id
-          WHERE l.sent_at <= now() - interval '3 days' AND coalesce(l.mail_status, '') <> 'QUEUED'
+          WHERE l.sent_at <= now() - interval '3 days' AND coalesce(l.mail_status, '') NOT IN ('QUEUED', 'COMPLAINED')
             AND i.is_test = false AND i.status NOT IN ('WON', 'LOST', 'SPAM')
             AND (NOT $1::boolean OR i.assignee_id = app_user_id())
             AND NOT EXISTS (SELECT 1 FROM task k WHERE k.tenant_id = i.tenant_id AND k.status = 'DONE'

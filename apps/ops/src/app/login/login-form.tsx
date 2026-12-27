@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useActionState, useEffect, useId, useRef, useState } from 'react'
+import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { type OpsLoginFormState, signInOpsStaffAction } from './actions'
 
@@ -170,22 +171,17 @@ export function OpsLoginForm({ locale, nextPath, localDevTotpHint }: { locale: s
           <label htmlFor={totpId} className="block text-sm font-medium text-ink">
             {c.totpLabel}
           </label>
-          <input
+          <OneTimeCodeInput
             ref={totpRef}
             id={totpId}
             name="totp"
-            type="text"
-            inputMode="numeric"
             autoComplete="one-time-code"
-            autoCorrect="off"
-            spellCheck={false}
             enterKeyHint="done"
-            pattern="[0-9]{6}"
-            maxLength={6}
+            minLength={6}
             required
             value={totp}
-            onChange={(e) => {
-              setTotp(e.target.value)
+            onChange={(next) => {
+              setTotp(next)
               if (totpInvalid) {
                 setClientError(null)
                 setDismissedServerState(state)
@@ -193,7 +189,6 @@ export function OpsLoginForm({ locale, nextPath, localDevTotpHint }: { locale: s
             }}
             aria-invalid={totpInvalid ? 'true' : 'false'}
             aria-describedby={totpInvalid ? `${totpHintId} ${errorId}` : totpHintId}
-            className="ui-interactive w-full min-h-11 rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm tracking-widest text-ink"
           />
           <p id={totpHintId} className="text-xs text-ink-muted">
             {c.totpHint}

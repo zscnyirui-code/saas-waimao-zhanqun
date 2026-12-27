@@ -25,13 +25,13 @@ export interface FactReviewDetails {
 type StoredValue = Record<string, unknown>
 
 /** The stored value as a person types it (no unit). */
-export function editableText(v: StoredValue): string | null {
+export function editableText(v: StoredValue, locale = 'en'): string | null {
   if (v.t === 'text') return String(v.text)
   if (v.t === 'number') return String(v.n)
   if (v.t === 'date') return String(v.date)
   if (v.t === 'range') return `${v.min ?? ''}–${v.max ?? ''}`
   if (v.t === 'list') return (v.items as unknown[]).join(', ')
-  if (v.t === 'boolean') return v.b ? 'Yes' : 'No'
+  if (v.t === 'boolean') return displayFactValue(v, locale)
   if (v.t === 'enum') return String(v.code)
   return null
 }
@@ -63,7 +63,7 @@ function retype(current: StoredValue, text: string): unknown {
   return { ...current, text }
 }
 
-export async function readFactReviewDetails(db: Db, session: AdminSession): Promise<FactReviewDetails> {
+export async function readFactReviewDetails(db: Db, session: AdminSession, locale = 'en'): Promise<FactReviewDetails> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to read fact ledger')
@@ -107,7 +107,7 @@ export async function readFactReviewDetails(db: Db, session: AdminSession): Prom
             hasVerifiedEvidence: r.verified,
             reviewedBy: r.reviewer,
             reviewedAtIso: r.confirmed_at?.toISOString() ?? null,
-            editableText: r.editable ? editableText(r.value) : null,
+            editableText: r.editable ? editableText(r.value, locale) : null,
           },
         ]),
       ),
@@ -127,6 +127,7 @@ export async function updateMerchantDraftFact(
   session: AdminSession,
   factId: string,
   input: z.infer<typeof editFactDraftSchema>,
+  locale = 'en',
 ): Promise<{ valueDisplay: string; editableText: string | null }> {
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
@@ -156,6 +157,6 @@ export async function updateMerchantDraftFact(
        VALUES (app_tenant_id(), 'USER', app_user_id(), 'fact.edit', 'fact', $1::uuid, $2::jsonb)`,
       [factId, JSON.stringify({ from: draft.value, to: value })],
     )
-    return { valueDisplay: displayFactValue(value), editableText: editableText(value) }
+    return { valueDisplay: displayFactValue(value, locale), editableText: editableText(value, locale) }
   })
 }

@@ -180,7 +180,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
       setLoaded(true)
       setSnapshot((prev) => {
         const read = mergeRemoteRoutingAndBudgets(routesJson, budgetsJson ?? routesJson, prev)
-        const merged = budgetsHidden ? { ...read, walletOpened: false, budgetsHidden } : read
+        const merged = budgetsHidden ? { ...read, walletOpened: false, budgetsHidden } : { ...read, budgetsReadOnly: budgetsJson?.canEditBudgets === false }
         setDrafts(createDraftsFromSnapshot(merged))
         setConnectionState(merged.canManageRoutes ? 'ready' : 'forbidden')
         return merged
@@ -841,7 +841,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
                                 data-field="monthly-cap"
                                 data-task={row.taskKey}
                                 value={draft.monthlyCapInput}
-                                disabled={controlsDisabled}
+                                disabled={controlsDisabled || snapshot.budgetsReadOnly}
                                 aria-invalid={showCapError ? 'true' : undefined}
                                 aria-describedby={showCapError ? `${capUsageId} ${capErrorId}` : capUsageId}
                                 onChange={(event) =>
@@ -894,7 +894,7 @@ export function RoutingPrefsWorkbench({ locale, workspaceSummary, initialSnapsho
                                 data-field="over-cap-action"
                                 data-task={row.taskKey}
                                 value={row.allowHardBlock ? draft.overCapAction : 'downgrade'}
-                                disabled={controlsDisabled || !row.allowHardBlock}
+                                disabled={controlsDisabled || snapshot.budgetsReadOnly || !row.allowHardBlock}
                                 onChange={(event) =>
                                   updateDraft(row.taskKey, {
                                     overCapAction: event.target.value as AiOverCapAction,

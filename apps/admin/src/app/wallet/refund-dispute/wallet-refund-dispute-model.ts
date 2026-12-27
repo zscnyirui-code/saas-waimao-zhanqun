@@ -79,6 +79,8 @@ export interface UsageChargeItemInput {
   readonly currency?: WalletCurrency
   readonly status?: UsageChargeStatus
   readonly staffReply?: string
+  /** false when the signed-in member may not file a dispute */
+  readonly canDispute?: boolean
 }
 
 export interface NormalizedUsageChargeItem {
@@ -378,7 +380,7 @@ export function normalizeUsageChargeItem(input: UsageChargeItemInput, fallbackCu
     amountMinor,
     currency,
     status,
-    canDispute: status === 'SETTLED',
+    canDispute: status === 'SETTLED' && input.canDispute !== false,
     staffReply: input.staffReply,
   }
 }
@@ -744,6 +746,7 @@ export function parseRefundDisputeApiResponse(raw: unknown): NormalizedWalletRef
         currency: typeof c.currency === 'string' ? normalizeWalletCurrency(c.currency) : undefined,
         status: c.status === 'PENDING_HOLD' || c.status === 'DISPUTED' || c.status === 'DECLINED' || c.status === 'REFUNDED' ? c.status : 'SETTLED',
         staffReply: typeof c.staffReply === 'string' ? c.staffReply : undefined,
+        canDispute: c.canDispute === false ? false : undefined,
       }))
     : []
 

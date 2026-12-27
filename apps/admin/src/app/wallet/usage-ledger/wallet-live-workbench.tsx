@@ -245,6 +245,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
   )
 
   const effectiveCanWrite = !forbidden403 && wallet.canWrite
+  const effectiveCanDispute = effectiveCanWrite && wallet.canDispute !== false
 
   const selectedUsageItem = useMemo(
     () => (selectedUsageShortId ? (usagePage.items.find((item) => item.shortId === selectedUsageShortId) ?? null) : null),
@@ -384,7 +385,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
   }
 
   const handleOpenDisputeDialog = (item: NormalizedUsageLedgerItem) => {
-    if (!effectiveCanWrite || !item.canDispute) return
+    if (!effectiveCanDispute || !item.canDispute) return
     setDisputeTargetShortId(item.shortId)
     setDisputeReason('FAILED_TASK_CHARGED')
     setDisputeDetail('')
@@ -871,7 +872,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
               </div>
             </dl>
 
-            {effectiveCanWrite && selectedUsageItem.canDispute ? (
+            {effectiveCanDispute && selectedUsageItem.canDispute ? (
               <div className="flex flex-wrap items-center justify-end pt-1">
                 <Button
                   type="button"
