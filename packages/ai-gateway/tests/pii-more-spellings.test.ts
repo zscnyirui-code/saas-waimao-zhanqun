@@ -419,6 +419,8 @@ describe('hostile texts of 10,000 characters finish in time', () => {
     ['a list of Chinese names', `联系人：${fill('张三、')}`],
     ['a list of names with slashes', `Contact: ${fill('Ann / ')}`],
     ['joined phone numbers', `Tel: ${fill('62345678 / ')}`],
+    ['a number, spaces and a digit', `Tel: 6234567${fill(' ').repeat(8)}8`],
+    ['a number, tabs and a digit', `Tel: 6234567${fill('\t').repeat(8)}8`],
     ['numbers joined by dashes', `Tel: ${fill('62345678 - ')}`],
     ['a labelled digit run', `Zalo: ${fill('912 ')}`],
     ['an account label and spaces', `Zalo${fill(' ')}`],
@@ -439,5 +441,24 @@ describe('hostile texts of 10,000 characters finish in time', () => {
       expect(restored).toEqual(payload)
     }
     expect(best).toBeLessThan(LIMIT_MS)
+  })
+})
+
+describe('a value ends where the next contact detail begins', () => {
+  it.each<[string, string[]]>([
+    ['QQ: 123456789.Tel: 62345678', ['123456789', '62345678']],
+    ['QQ:123456789-Tel:62345678', ['123456789', '62345678']],
+    ['Skype: ann.Contact: Hans Becker', ['ann', 'Hans Becker']],
+    ['WeChat: ann.name.88', ['ann.name.88']],
+    ['WeChat: mobile.88', ['mobile.88']],
+  ])('%s', (text, secrets) => {
+    expectHidden(text, secrets)
+  })
+
+  it('an at sign before an address leaves no part of the address readable', () => {
+    const payload = { message: 'Contact me @ ann.lee@smith.com' }
+    const { sanitized, map } = redactPiiPayload(payload)
+    expect(sanitized.message).not.toMatch(/ann|lee|smith/)
+    expect(restorePiiPayload(sanitized, map)).toEqual(payload)
   })
 })

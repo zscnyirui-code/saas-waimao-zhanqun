@@ -17,7 +17,7 @@ const FULL_PLACEHOLDER_RE = /^\[\[PII_(?:EMAIL|PHONE|WECHAT|PERSON)_\d+\]\]$/
 const MAIL_CHAR = '\\p{Script=Latin}\\p{M}0-9'
 // "a@b.com" or "a @ b.com". Marks behind the address go with it
 const EMAIL_RE = new RegExp(
-  `(?<![${MAIL_CHAR}._%+-])[${MAIL_CHAR}._%+-]+(?:@|[ \\t]@[ \\t])[${MAIL_CHAR}-]+(?:\\.[${MAIL_CHAR}-]+)*\\.\\p{Script=Latin}{2,}\\p{M}*(?![${MAIL_CHAR}-])`,
+  `(?<![${MAIL_CHAR}._%+-])[${MAIL_CHAR}._%+-]+(?:@|[ \\t]@[ \\t])[${MAIL_CHAR}-]+(?:\\.[${MAIL_CHAR}-]+)*\\.\\p{Script=Latin}{2,}\\p{M}*(?![${MAIL_CHAR}-])(?![${MAIL_CHAR}._%+-]{0,64}@)`,
   'gu',
 )
 // The plain form in any surroundings, for what the wider one leaves
@@ -32,7 +32,7 @@ const DIGIT_RUN = '[+＋(]?[ \\t]?\\p{Nd}[\\p{Nd} \\t\\u00a0\\u202f()./+＋\\u20
 const DIGIT_RUN_RE = new RegExp(DIGIT_RUN, 'yu')
 // The label of the next field behind an empty one is not its value
 const FIELD_LABEL_RE =
-  /(?:tel(?:ephone|efon|[eé]fono)?|phone|mobile|cell|fax|whatsapp|wechat|weixin|vx|qq|zalo|telegram|skype|line(?= id)|e-?mail|contact|contacto|kontakt|attn|(?:(?:full|first|last|buyer|customer|person)[ \t]+)?name|nama|nombre|vorname|nachname|company|country|address|website|联系人|聯絡人|收货人|收件人|姓名|电话|手机|邮箱|微信号?|公司|地址)(?:[ \t]+(?:id|name|person|number|no\.?))?(?:[ \t]*[:：]|[ \t.]+[+(]?\d)/iy
+  /(?:tel(?:ephone|efon|[eé]fono)?|phone|mobile|cell|fax|whatsapp|wechat|weixin|vx|qq|zalo|telegram|skype|line(?= id)|e-?mail|contact|contacto|kontakt|attn|(?:(?:full|first|last|buyer|customer|person)[ \t]+)?name|nama|nombre|vorname|nachname|company|country|address|website|联系人|聯絡人|收货人|收件人|姓名|电话|手机|邮箱|微信号?|公司|地址)(?:[ \t]+(?:id|name|person|number|no\.?))?(?:[ \t]*[:：]|\.?[ \t]+[+(]?\d)/iy
 // Spaces (also non-breaking), dots, hyphens, dashes and the slash (with or without spaces) between the parts of a number
 const PHONE_SEP = '(?:[ \\t\\u00a0\\u202f]/[ \\t\\u00a0\\u202f]|[ \\t\\u00a0\\u202f./\\u2010-\\u2014-])'
 // "+60", "+ 60", "(+60) 12" or "0060 "; without a plus it must not start inside a part number or a figure.
@@ -240,7 +240,7 @@ const isPhoneRun = (run: string) => digitCount(run) >= 7 && !ISO_DATE_RE.test(ru
 
 /** One placeholder for each number of "612 345 678 / 612 345 679"; a part too short to be a number stays with the one before it */
 function maskPhoneRun(run: string, session: RedactionSession): string {
-  const parts = run.split(/([ \t]+[/\u2010-\u2014-]{1,2}[ \t]+|\/(?=[+＋]))/)
+  const parts = run.split(/((?<![ \t])[ \t]+[/\u2010-\u2014-]{1,2}[ \t]+|\/(?=[+＋]))/)
   let left = digitCount(run)
   let out = ''
   let number = ''
@@ -269,6 +269,11 @@ function redactLabeledAccounts(text: string, session: RedactionSession): string 
     const start = label.index + label[0].length
     if (start < done || matchAt(FIELD_LABEL_RE, text, start) !== undefined) continue
     let value = matchAt(ACCOUNT_RE, text, start) ?? ''
+    for (const joint of value.matchAll(/[.-](?=[A-Za-z])/g)) {
+      if (matchAt(FIELD_LABEL_RE, text, start + joint.index + 1) === undefined) continue
+      value = value.slice(0, joint.index)
+      break
+    }
     const run = matchAt(DIGIT_RUN_RE, text, start) ?? ''
     if (run.length > value.length && isPhoneRun(run)) value = run
     // "VX: 200 pump": short figures are no account
@@ -288,7 +293,7 @@ function maskIntlPhone(candidate: string, session: RedactionSession): string {
   return isValidPhoneDigits(candidate) ? allocatePlaceholder(session, 'phone', candidate) : candidate
 }
 
-/** 对单段文本按固定/** 对单段文本按固定安全顺序脱敏：邮箱 -> 微信标签 -> 电话 -> 联系人姓名标签 */
+/** 对单段文本按固定安全顺序脱敏：邮箱 -> 微信标签 -> 电话 -> 联系人姓名标签 */
 function redactStringContent(text: string, session: RedactionSession, codeField = false): string {
   if (text.length === 0) return text
 
