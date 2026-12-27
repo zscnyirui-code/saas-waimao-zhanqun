@@ -45,14 +45,7 @@ export function handOffContact(db: Db, session: AdminSession, contactId: string,
     ).rows[0]
     if (!contactRow) return 'not_found' as const
 
-    await tx.query(
-      `UPDATE inquiry
-          SET assignee_id = $3::uuid
-        WHERE tenant_id = $1::uuid
-          AND contact_id = $2::uuid
-          AND status NOT IN ('WON', 'LOST', 'SPAM')`,
-      [session.tenantId, contactId, targetMember.user_id],
-    )
+    await tx.query('SELECT d4_hand_off_inquiries($1::uuid, $2::uuid)', [contactId, targetMember.user_id])
 
     await tx.query(
       `UPDATE deal

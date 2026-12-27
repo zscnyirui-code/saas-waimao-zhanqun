@@ -8,7 +8,7 @@
 
 import { AppError, inquiryMachine, type Role } from '@platform/core'
 import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
@@ -593,6 +593,12 @@ export async function assignMerchantInquiry(
   })
 }
 
+/** The database does not show a restricted member a colleague's inquiry, so ask whether there is one. */
+async function isHiddenInquiry(tx: Tx, inquiryId: string): Promise<boolean> {
+  const res = await tx.query<{ found: boolean }>('SELECT d4_inquiry_is_in_workspace($1::uuid) AS found', [inquiryId])
+  return res.rows[0]?.found === true
+}
+
 export async function saveMerchantInquiryReplyDraft(
   db: Db,
   session: AdminSession,
@@ -623,10 +629,10 @@ export async function saveMerchantInquiryReplyDraft(
       [inquiryId],
     )
     const inq = inqRes.rows[0]
-    if (!inq) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.ownOnly && inq.assignee_id !== session.userId) {
+    if (ctx.ownOnly && (inq ? inq.assignee_id !== session.userId : await isHiddenInquiry(tx, inquiryId))) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
     const existingDraft = await tx.query<{ id: string }>(
@@ -721,10 +727,10 @@ export async function approveAndSendMerchantInquiryReply(
       [inquiryId],
     )
     const inq = inqRes.rows[0]
-    if (!inq) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.ownOnly && inq.assignee_id !== session.userId) {
+    if (ctx.ownOnly && (inq ? inq.assignee_id !== session.userId : await isHiddenInquiry(tx, inquiryId))) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
     const buyerEmail = inq.buyer_email?.trim().toLowerCase() ?? ''
     if (!buyerEmail || !/^[^@\s]+@[^@\s]+$/.test(buyerEmail)) {

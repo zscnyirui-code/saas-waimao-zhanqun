@@ -658,8 +658,9 @@ export async function POST(request: Request): Promise<Response> {
       if (lead.rows.length === 0) return
       await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
       await tx.query(
-        `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message)
-         VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.')`,
+        `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message, assignee_id)
+         VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.',
+                 CASE WHEN app_own_inquiries_only() THEN app_user_id() END)`,
         [session.tenantId, buyerName, buyerEmail, companyVal, verifiedCountry],
       )
     } else if (action === 'create_sequence') {

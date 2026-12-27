@@ -431,9 +431,9 @@ export async function POST(request: Request): Promise<Response> {
         await tx.query(
           `INSERT INTO inquiry (
              tenant_id, channel, external_ref, landing_url, buyer_name, buyer_email,
-             buyer_company, buyer_country, subject, message, contact_id
+             buyer_company, buyer_country, subject, message, contact_id, assignee_id
            )
-           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid)`,
+           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, $6, $7, $8, $9, $10::uuid, CASE WHEN app_own_inquiries_only() THEN app_user_id() END)`,
           [
             session.tenantId,
             `show:${showId}:lead:${leadId}`,
@@ -554,9 +554,9 @@ export async function POST(request: Request): Promise<Response> {
         await tx.query(
           `INSERT INTO inquiry (
              tenant_id, channel, external_ref, landing_url, contact_id, buyer_name, buyer_email,
-             buyer_phone, buyer_company, buyer_country, subject, message
+             buyer_phone, buyer_company, buyer_country, subject, message, assignee_id
            )
-           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4::uuid, $5, $6, $7, $8, $9, $10, $11)`,
+           VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4::uuid, $5, $6, $7, $8, $9, $10, $11, CASE WHEN app_own_inquiries_only() THEN app_user_id() END)`,
           [
             session.tenantId,
             `show:${showId}:lead:${leadId}`,

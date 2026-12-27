@@ -169,7 +169,7 @@ const zhCN = {
     },
     kpi: {
       pendingView: '待买家查看',
-      pendingViewSub: '暂无有效报价',
+      pendingViewSub: '已发出、买家还没打开',
       pendingPay: '待收款',
       pendingPaySub: '待连接支付机构',
       receivedMonth: '本月已收',
@@ -414,7 +414,7 @@ const en = {
     },
     kpi: {
       pendingView: 'Awaiting buyer view',
-      pendingViewSub: 'No active quotes yet',
+      pendingViewSub: 'Sent, not opened by the buyer yet',
       pendingPay: 'Pending payment',
       pendingPaySub: 'Connect a payment provider',
       receivedMonth: 'Received this month',

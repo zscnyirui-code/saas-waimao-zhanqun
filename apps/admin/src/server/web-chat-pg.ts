@@ -45,8 +45,7 @@ const visibleChatSql = (alias: string) =>
                   AND vt.sales_sees_own_inquiries_only
                   AND (NOT EXISTS (SELECT 1 FROM inquiry a WHERE a.tenant_id = vm.tenant_id AND a.conversation_id = ${alias}.id
                                     AND a.assignee_id = vm.user_id)
-                       OR EXISTS (SELECT 1 FROM inquiry o WHERE o.tenant_id = vm.tenant_id AND o.conversation_id = ${alias}.id
-                                   AND o.assignee_id <> vm.user_id)))`
+                       OR d5_chat_has_colleague_lead(${alias}.id)))`
 
 /** §5.5 chat retention: a website chat goes, with its messages, once its purge date passed and it has been quiet. */
 export async function purgeExpiredChats(db: Db): Promise<number> {

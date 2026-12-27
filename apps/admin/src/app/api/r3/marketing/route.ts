@@ -1226,8 +1226,8 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const inqRes = await tx.query<{ id: string }>(
-        `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, subject, message)
-         VALUES ($1::uuid, 'WEB_FORM', $2, $3, $4, $5, $6)
+        `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, subject, message, assignee_id)
+         VALUES ($1::uuid, 'WEB_FORM', $2, $3, $4, $5, $6, CASE WHEN app_own_inquiries_only() THEN app_user_id() END)
          RETURNING id::text AS id`,
         [
           session.tenantId,
