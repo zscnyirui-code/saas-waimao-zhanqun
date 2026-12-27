@@ -127,9 +127,14 @@ describe('buyer pages of a new merchant', () => {
     for (const text of ['IQC', 'IPQC', 'OQC']) expect(factory).not.toContain(text)
     expect(files['downloads/index.html']?.content).toContain('Seven days')
     expect(files['oem-odm/index.html']).toBeUndefined()
-    const basket = menu(files['inquiry-basket/index.html']?.content ?? '')
-    expect(basket.slice(0, menu(files['index.html']?.content ?? '').length)).toEqual(menu(files['index.html']?.content ?? ''))
-    expect(basket.map((entry) => entry.split(' ').at(-1))).toEqual(expect.arrayContaining(['/factory', '/downloads']))
+    // one menu on every published page, leading to the pages that exist
+    for (const prefix of ['', 'zh-CN/']) {
+      const home = menu(files[`${prefix}index.html`]?.content ?? '')
+      const at = prefix ? '/zh-CN' : ''
+      expect(home.map((entry) => entry.split(' ').at(-1))).toEqual(expect.arrayContaining([`${at}/factory`, `${at}/downloads`]))
+      for (const page of ['company', 'contact', 'privacy', 'factory', 'downloads', 'inquiry-basket', 'quote'])
+        expect(menu(files[`${prefix}${page}/index.html`]?.content ?? ''), `${prefix}${page}`).toEqual(home)
+    }
     expect(files['zh-CN/index.html']?.content).toContain('发送询盘')
     expect(files['zh-CN/index.html']?.content).not.toContain('Company information')
   }, 60_000)
