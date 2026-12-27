@@ -42,8 +42,8 @@
       "languages": { "title": "网站语言", "desc": "添加第二语言（含从右到左的阿拉伯语）并录入译文。", "cta": "管理语言" },
       "pages": {
         "title": "页面管理",
-        "desc": "查看首页、产品中心等六类常见页面的参考路径。",
-        "cta": "查看示例"
+        "desc": "查看当前站点数据库中已保存的真实页面、语种覆盖与发布状态，并一键进入编辑器修改。",
+        "cta": "管理页面"
       },
       "theme": {
         "title": "主题与整站样式",
@@ -64,21 +64,29 @@
   },
   "pages": {
     "title": "页面管理",
-    "subtitle": "以下六个页面名称和路径仅供参考，未读取本站实际页面、语种或发布状态。请在编辑器中选择要编辑的页面。",
+    "subtitle": "展示当前工作区站点数据库中已保存的真实页面。点击任意页面可直接进入可视化编辑器修改区块、译文或元信息。",
     "openEditor": "进入可视化编辑器",
     "openSeo": "前往 SEO 工作台",
-    "openLive": "查看本站实际页面",
+    "openLive": "页面设置与维护",
     "openFacts": "核对事实账本",
-    "tableCaption": "独立站页面名称与路径示例",
-    "cols": { "page": "页面名称", "route": "参考路径" },
-    "rows": {
-      "home": { "name": "首页", "route": "/" },
-      "products": { "name": "产品中心", "route": "/products" },
-      "factory": { "name": "工厂与产能", "route": "/factory" },
-      "quality": { "name": "认证与质检", "route": "/quality" },
-      "about": { "name": "关于我们", "route": "/about" },
-      "contact": { "name": "联系与询盘", "route": "/contact" }
-    }
+    "startOnboarding": "前往建站开通向导",
+    "emptyTitle": "当前站点尚未创建任何页面",
+    "emptyBody": "您的工作区站点数据库中暂无已保存的页面。可通过开通向导生成首版草稿，或直接打开可视化编辑器创建页面。",
+    "tableCaption": "当前站点真实页面、路由路径、语种与发布状态表",
+    "cols": {
+      "page": "页面标题",
+      "route": "路由路径",
+      "locales": "已存语种",
+      "status": "发布状态",
+      "actions": "操作"
+    },
+    "status": {
+      "published": "已发布",
+      "modified": "有未发布改动",
+      "draft": "草稿"
+    },
+    "noLocales": "—",
+    "editPage": "进入编辑"
   },
   "theme": {
     "title": "主题与整站样式",

@@ -6,7 +6,7 @@ import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { z } from 'zod'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
-import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/components/desktop/catalog-products'
+import type { MerchantProductRowView, MerchantProductsSnapshotView, MerchantProductTradePackagingView } from '@/components/desktop/catalog-products'
 import { isValidUuid } from '@/server/api-http'
 import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
@@ -15,6 +15,12 @@ import type { AdminSession } from '@/server/session'
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const ATTRIBUTE_KEY_RE = /^[a-z][a-z0-9_]{1,63}$/
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const POSITIVE_DECIMAL_RE = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
+
+const optionalTradeScalarSchema = z
+  .union([z.string().max(120), z.number().finite()])
+  .nullable()
+  .optional()
 
 export const createProductSchema = z.strictObject({
   nameZh: z.string().trim().min(1).max(200),
@@ -24,6 +30,10 @@ export const createProductSchema = z.strictObject({
   categoryId: z.string().refine(isValidUuid).nullable().optional(),
   status: z.enum(['DRAFT', 'ACTIVE']).optional(),
   priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
+  moq: optionalTradeScalarSchema,
+  cartonDimensionsMm: z.string().max(120).nullable().optional(),
+  grossWeightKg: optionalTradeScalarSchema,
+  unitsPerCarton: optionalTradeScalarSchema,
 })
 
 export const patchProductBasicSchema = z.strictObject({
@@ -42,6 +52,10 @@ export const patchProductBasicSchema = z.strictObject({
     .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length)
     .optional(),
   draftNote: z.string().max(500).optional(),
+  moq: optionalTradeScalarSchema,
+  cartonDimensionsMm: z.string().max(120).nullable().optional(),
+  grossWeightKg: optionalTradeScalarSchema,
+  unitsPerCarton: optionalTradeScalarSchema,
 })
 
 export const createFactDraftSchema = z.strictObject({
@@ -51,6 +65,134 @@ export const createFactDraftSchema = z.strictObject({
   value: factValueSchema,
   validUntil: z.string().regex(ISO_DATE_RE).nullable().optional(),
 })
+
+function extractRawFactInputString(val: unknown): string | null {
+  if (!val || typeof val !== 'object') return null
+  const rec = val as Record<string, unknown>
+  if (rec.t === 'number' && typeof rec.n === 'number' && Number.isFinite(rec.n)) {
+    return String(rec.n)
+  }
+  if (rec.t === 'text') {
+    if (typeof rec.text === 'string') return rec.text.trim() || null
+    if (rec.v && typeof rec.v === 'object') {
+      const map = rec.v as Record<string, unknown>
+      const picked = typeof map.en === 'string' ? map.en : typeof map['zh-CN'] === 'string' ? map['zh-CN'] : null
+      if (picked) return picked.trim() || null
+    }
+  }
+  const fallback = displayFactValue(val, 'en').trim()
+  return fallback && fallback !== '—' ? fallback : null
+}
+
+function toTradePackagingView(raw: Record<string, unknown> | null | undefined): MerchantProductTradePackagingView {
+  const bag = raw && typeof raw === 'object' ? raw : {}
+  return {
+    moq: extractRawFactInputString(bag.moq),
+    cartonDimensionsMm: extractRawFactInputString(bag.carton_dimensions_mm),
+    grossWeightKg: extractRawFactInputString(bag.gross_weight_kg),
+    unitsPerCarton: extractRawFactInputString(bag.units_per_carton),
+    originCountry: extractRawFactInputString(bag.country_of_origin),
+  }
+}
+
+interface TradePackagingWriteInput {
+  readonly moq?: string | number | null
+  readonly cartonDimensionsMm?: string | null
+  readonly grossWeightKg?: string | number | null
+  readonly unitsPerCarton?: string | number | null
+}
+
+function collectTouchedTradePackagingFields(
+  input: TradePackagingWriteInput,
+): ReadonlyArray<readonly [string, string | number | null | undefined, string | undefined]> {
+  const fields: ReadonlyArray<readonly [string, string | number | null | undefined, string | undefined]> = [
+    ['moq', input.moq, 'pcs'],
+    ['carton_dimensions_mm', input.cartonDimensionsMm, undefined],
+    ['gross_weight_kg', input.grossWeightKg, 'kg'],
+    ['units_per_carton', input.unitsPerCarton, 'pcs'],
+  ]
+  return fields.filter(([, raw]) => raw !== undefined)
+}
+
+async function syncProductTradePackagingFacts(db: Db, session: AdminSession, productId: string, input: TradePackagingWriteInput): Promise<void> {
+  const touched = collectTouchedTradePackagingFields(input)
+  if (touched.length === 0) return
+
+  const pendingCreates: Array<{
+    readonly attributeKey: string
+    readonly factValue: { readonly t: 'number'; readonly n: number; readonly unit: string } | { readonly t: 'text'; readonly text: string }
+  }> = []
+
+  await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to write product specifications')
+
+    for (const [attributeKey, rawField, unit] of touched) {
+      const trimmed = rawField === null || rawField === undefined ? '' : String(rawField).trim()
+      if (!trimmed) {
+        await tx.query(
+          `UPDATE fact SET status = 'REJECTED'
+            WHERE tenant_id = app_tenant_id()
+              AND subject_type = 'PRODUCT'
+              AND subject_id = $1::uuid
+              AND attribute_key = $2
+              AND status = 'DRAFT'`,
+          [productId, attributeKey],
+        )
+        continue
+      }
+
+      const latest = await tx.query<{ value: unknown }>(
+        `SELECT value FROM fact
+          WHERE tenant_id = app_tenant_id()
+            AND subject_type = 'PRODUCT'
+            AND subject_id = $1::uuid
+            AND attribute_key = $2
+            AND (
+              status = 'DRAFT'
+              OR (status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date))
+            )
+          ORDER BY updated_at DESC, created_at DESC
+          LIMIT 1`,
+        [productId, attributeKey],
+      )
+      if (extractRawFactInputString(latest.rows[0]?.value) === trimmed) continue
+
+      await tx.query(
+        `UPDATE fact SET status = 'REJECTED'
+          WHERE tenant_id = app_tenant_id()
+            AND subject_type = 'PRODUCT'
+            AND subject_id = $1::uuid
+            AND attribute_key = $2
+            AND status = 'DRAFT'`,
+        [productId, attributeKey],
+      )
+
+      const factValue =
+        unit && POSITIVE_DECIMAL_RE.test(trimmed) && Number(trimmed) > 0
+          ? { t: 'number' as const, n: Number(trimmed), unit }
+          : { t: 'text' as const, text: trimmed }
+
+      pendingCreates.push({ attributeKey, factValue })
+    }
+  })
+
+  if (pendingCreates.length > 0) {
+    const repos = createPgDatabaseRepositories(db)
+    for (const item of pendingCreates) {
+      await repos.createDraftFactInDb({
+        tenantId: session.tenantId,
+        userId: session.userId,
+        subjectType: 'PRODUCT',
+        subjectId: productId,
+        attributeKey: item.attributeKey,
+        value: item.factValue,
+        origin: 'OWNER_INPUT',
+        validUntil: null,
+      })
+    }
+  }
+}
 
 interface ProductSqlRow {
   id: string
@@ -67,6 +209,7 @@ interface ProductSqlRow {
   main_asset_id: string | null
   locales_with_copy: string[] | null
   en_copy: MerchantProductRowView['enCopy']
+  trade_packaging_raw: Record<string, unknown> | null
   revision_count: number
   updated_at: Date
 }
@@ -87,6 +230,7 @@ function toProductRowView(row: ProductSqlRow): MerchantProductRowView {
     mainAssetId: row.main_asset_id,
     localesWithCopy: row.locales_with_copy ?? [],
     enCopy: row.en_copy ?? null,
+    tradePackaging: toTradePackagingView(row.trade_packaging_raw),
     revisionCount: Number(row.revision_count ?? 0),
     updatedAtIso: row.updated_at.toISOString(),
   }
@@ -133,6 +277,22 @@ const PRODUCT_ROW_QUERY = `
              FROM product_copy pc
             WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id AND pc.locale = 'en'
          ) AS en_copy,
+         (
+           SELECT coalesce(jsonb_object_agg(sub.attribute_key, sub.value), '{}'::jsonb)
+             FROM (
+               SELECT DISTINCT ON (f.attribute_key) f.attribute_key, f.value
+                 FROM fact f
+                WHERE f.tenant_id = p.tenant_id
+                  AND f.subject_type = 'PRODUCT'
+                  AND f.subject_id = p.id
+                  AND f.attribute_key IN ('moq', 'carton_dimensions_mm', 'gross_weight_kg', 'units_per_carton', 'country_of_origin')
+                  AND (
+                    f.status = 'DRAFT'
+                    OR (f.status = 'CONFIRMED' AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date))
+                  )
+                ORDER BY f.attribute_key, f.updated_at DESC, f.created_at DESC
+             ) sub
+         ) AS trade_packaging_raw,
          coalesce((
            SELECT count(*)::int FROM product_revision pr
            WHERE pr.tenant_id = p.tenant_id AND pr.product_id = p.id
@@ -177,7 +337,7 @@ export async function listMerchantProductsSnapshot(db: Db, session: AdminSession
 }
 
 export async function createMerchantProduct(db: Db, session: AdminSession, input: z.infer<typeof createProductSchema>): Promise<MerchantProductRowView> {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const createdId = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create product')
 
@@ -224,7 +384,13 @@ export async function createMerchantProduct(db: Db, session: AdminSession, input
       [productId, input.slug],
     )
 
-    const readback = await tx.query<ProductSqlRow>(`${PRODUCT_ROW_QUERY} WHERE p.tenant_id = app_tenant_id() AND p.id = $1::uuid`, [productId])
+    return productId
+  })
+
+  await syncProductTradePackagingFacts(db, session, createdId, input)
+
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const readback = await tx.query<ProductSqlRow>(`${PRODUCT_ROW_QUERY} WHERE p.tenant_id = app_tenant_id() AND p.id = $1::uuid`, [createdId])
     const row = readback.rows[0]
     if (!row) throw new AppError('not_found', 'product not found after create')
     return toProductRowView(row)
@@ -237,6 +403,17 @@ export async function updateMerchantProductBasic(
   productId: string,
   input: z.infer<typeof patchProductBasicSchema>,
 ): Promise<MerchantProductRowView> {
+  if (collectTouchedTradePackagingFields(input).length > 0) {
+    await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
+      if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to update product')
+      const exists = await tx.query<{ status: string }>(`SELECT status FROM product WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [productId])
+      const cur = exists.rows[0]
+      if (!cur) throw new AppError('not_found', 'product not found')
+    })
+    await syncProductTradePackagingFacts(db, session, productId, input)
+  }
+
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to update product')
@@ -379,6 +556,41 @@ export async function updateMerchantProductBasic(
   })
 }
 
+export async function deleteMerchantProduct(db: Db, session: AdminSession, productId: string): Promise<{ readonly deleted: true; readonly productId: string }> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to delete product')
+
+    const existingRes = await tx.query<{ id: string; slug: string; sku: string | null; status: string }>(
+      `SELECT id, slug, sku, status
+         FROM product
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+        FOR UPDATE`,
+      [productId],
+    )
+    const cur = existingRes.rows[0]
+    if (!cur) throw new AppError('not_found', 'product not found')
+
+    await tx.query(`DELETE FROM product WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [productId])
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (
+         app_tenant_id(),
+         'USER',
+         app_user_id(),
+         'product.delete',
+         'PRODUCT',
+         $1::uuid,
+         jsonb_build_object('slug', $2::text, 'sku', $3::text, 'previousStatus', $4::text)
+       )`,
+      [productId, cur.slug, cur.sku, cur.status],
+    )
+
+    return { deleted: true, productId }
+  })
+}
+
 interface FactSqlRow {
   id: string
   subject_type: string
@@ -397,9 +609,13 @@ interface FactSqlRow {
   has_passed_evidence?: boolean
   evidence_count: number
   rejection_reason?: string | null
+  is_deferred?: boolean
 }
 
-function classifyFactRow(row: FactSqlRow, locale: string): MerchantFactRowView & { readonly evidenceCount: number; readonly rejectionReason?: string } {
+function classifyFactRow(
+  row: FactSqlRow,
+  locale: string,
+): MerchantFactRowView & { readonly evidenceCount: number; readonly rejectionReason?: string; readonly deferred?: boolean } {
   const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
   let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
   if (row.status === 'DRAFT') effectiveStatus = 'pending'
@@ -422,6 +638,7 @@ function classifyFactRow(row: FactSqlRow, locale: string): MerchantFactRowView &
     validUntil: row.valid_until,
     evidenceCount: row.evidence_count,
     ...(row.rejection_reason ? { rejectionReason: row.rejection_reason } : {}),
+    ...(row.is_deferred ? { deferred: true } : {}),
     updatedAtIso: row.updated_at.toISOString(),
     ...(row.status === 'DRAFT' ? { editableText: editableText(row.value as Record<string, unknown>, locale) } : {}),
     ...(row.source_file_name
@@ -462,7 +679,24 @@ const FACT_ROW_QUERY = `
          CASE WHEN f.status = 'REJECTED' THEN (
            SELECT a.metadata ->> 'reason' FROM audit_log a
             WHERE a.tenant_id = f.tenant_id AND a.action = 'fact.rejected' AND a.target_id = f.id
-            ORDER BY a.created_at DESC LIMIT 1) END AS rejection_reason
+            ORDER BY a.created_at DESC LIMIT 1) END AS rejection_reason,
+         (
+           f.status IN ('DRAFT', 'CONFIRMED', 'EXPIRED')
+           AND EXISTS (
+             SELECT 1 FROM audit_log a
+              WHERE a.tenant_id = f.tenant_id
+                AND a.action = 'fact.deferred'
+                AND a.target_id = f.id
+                AND a.created_at >= f.updated_at
+                AND NOT EXISTS (
+                  SELECT 1 FROM audit_log r
+                   WHERE r.tenant_id = f.tenant_id
+                     AND r.target_id = f.id
+                     AND r.action IN ('fact.confirmed', 'fact.rejected')
+                     AND r.created_at >= a.created_at
+                )
+           )
+         ) AS is_deferred
     FROM fact f
     LEFT JOIN source_file sf ON sf.tenant_id = f.tenant_id AND sf.id = f.source_file_id
     LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id
@@ -564,6 +798,26 @@ export async function rejectMerchantDraftFact(db: Db, session: AdminSession, fac
     if ((error as { code?: string }).code === '42501') throw new AppError('forbidden', 'insufficient permission to reject fact')
     throw error
   }
+}
+
+export async function deferMerchantFact(db: Db, session: AdminSession, factId: string): Promise<{ readonly deferred: true; readonly factId: string }> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to defer fact verification')
+
+    const found = await tx.query<{ id: string }>(
+      `SELECT id FROM fact WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status IN ('DRAFT', 'CONFIRMED', 'EXPIRED')`,
+      [factId],
+    )
+    if (!found.rows.length) throw new AppError('not_found', 'fact not found')
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (app_tenant_id(), 'USER', $1::uuid, 'fact.deferred', 'fact', $2::uuid, jsonb_build_object('deferred', true))`,
+      [session.userId, factId],
+    )
+    return { deferred: true, factId }
+  })
 }
 
 export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string, locale = 'en'): Promise<MerchantFactRowView> {

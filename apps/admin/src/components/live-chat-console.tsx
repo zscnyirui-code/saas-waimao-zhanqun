@@ -13,6 +13,8 @@ import zhCN from './live-chat-console.zh-CN.json'
 
 interface State {
   enabled: boolean
+  chatwootConnected?: boolean
+  visitorGateReady?: boolean
   canReply: boolean
   canManage: boolean
   conversations: LiveChatConversation[]
@@ -78,6 +80,7 @@ export function LiveChatConsole({ locale }: { locale: string }) {
   const name = (c: LiveChatConversation) => c.buyerName ?? `${copy.visitor} ${c.id.slice(0, 4).toUpperCase()}`
   const card = 'rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]'
   const from = { BUYER: copy.fromBuyer, AI: copy.fromAi, USER: copy.fromTeam, SYSTEM: copy.fromAi } as const
+  const isUnconnected = Boolean(state && (state.chatwootConnected === false || state.visitorGateReady === false))
 
   return (
     <div className="space-y-4" data-live-chat="">
@@ -94,6 +97,17 @@ export function LiveChatConsole({ locale }: { locale: string }) {
         )
       ) : (
         <>
+          {isUnconnected ? (
+            <div
+              role="status"
+              data-live-chat-connection="not-connected"
+              className="space-y-1 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft px-4 py-3 text-xs text-warn"
+            >
+              <p className="font-semibold">{copy.notConnectedTitle}</p>
+              <p className="text-ink-muted">{copy.notConnectedBody}</p>
+            </div>
+          ) : null}
+
           <section className={`${card} space-y-1 p-4`}>
             <Switch
               data-chat-enabled=""
@@ -102,7 +116,7 @@ export function LiveChatConsole({ locale }: { locale: string }) {
               disabled={busy || !state.canManage}
               onCheckedChange={(enabled) => void send('/api/live-chat', 'PUT', { enabled })}
             />
-            <p className="text-xs text-ink-muted">{state.enabled ? copy.switchOn : copy.switchOff}</p>
+            <p className="text-xs text-ink-muted">{state.enabled ? (isUnconnected ? copy.switchOnUnconnected : copy.switchOn) : copy.switchOff}</p>
             <p className="text-xs text-ink-muted">{copy.whatsapp}</p>
           </section>
 

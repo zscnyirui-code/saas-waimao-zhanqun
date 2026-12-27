@@ -7,9 +7,12 @@ import { ChangelogFeedSection, type ChangelogLoadState } from './changelog-feed-
 import {
   buildSupportTicketCreatePayload,
   classifyHelpHttpError,
+  extractTicketReferenceSuffix,
   formatTicketReferenceCode,
+  getBuiltinHelpGuides,
   type HelpGuideCategoryKey,
   type HelpWorkbenchLocale,
+  isValidTicketUuid,
   parseChangelogResponse,
   parseHelpGuidesResponse,
   parseSupportTicketListResponse,
@@ -28,6 +31,8 @@ export interface HelpChangelogSupportWorkbenchProps {
   readonly locale: HelpWorkbenchLocale
   /** 本人工单的标题等：列表接口只返回进度字段，重载后靠它认出是哪张工单 */
   readonly summaries?: Readonly<Record<string, { subject: string; category: string; priority: string }>>
+  /** 真实帮助中心页在运营尚未发布数据库指南时回退至内置真实操作指南；单测直挂组件时默认关闭以兼容空态断言 */
+  readonly useBuiltinGuidesWhenEmpty?: boolean
 }
 
 function generateIdempotencyKey(): string {
@@ -37,7 +42,7 @@ function generateIdempotencyKey(): string {
   return `help-tkt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 }
 
-export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangelogSupportWorkbenchProps) {
+export function HelpChangelogSupportWorkbench({ locale, summaries, useBuiltinGuidesWhenEmpty = false }: HelpChangelogSupportWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const mountedRef = useRef<boolean>(true)
@@ -96,14 +101,15 @@ export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangel
           setGuidesLoadState({ status: 'degraded', errorKind: 'unavailable' })
           return
         }
-        setGuidesLoadState({ status: 'ready', items: parsed.items })
+        const effectiveItems = parsed.items.length > 0 || !useBuiltinGuidesWhenEmpty ? parsed.items : getBuiltinHelpGuides(locale, categoryKey)
+        setGuidesLoadState({ status: 'ready', items: effectiveItems })
       } catch {
         if (mountedRef.current && seq === guidesSeqRef.current) {
           setGuidesLoadState({ status: 'degraded', errorKind: 'unavailable' })
         }
       }
     },
-    [locale],
+    [locale, useBuiltinGuidesWhenEmpty],
   )
 
   const loadChangelog = useCallback(async () => {
@@ -361,12 +367,40 @@ export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangel
     }
   }, [])
 
+  const trackedTicketsRef = useRef<readonly TrackedSupportTicketItem[]>([])
+  trackedTicketsRef.current = trackedTickets
+
   const handleLookupTicketById = useCallback(
-    async (ticketId: string): Promise<boolean> => {
+    async (ticketInput: string): Promise<boolean> => {
+      const trimmed = ticketInput.trim()
+      const cleanedRef = trimmed.replace(/^Ref\s+/i, '').toUpperCase()
+      const suffix = extractTicketReferenceSuffix(trimmed)
+      const matchesEntry = (id: string, refCode?: string): boolean => {
+        if (id.toLowerCase() === trimmed.toLowerCase()) return true
+        if (refCode && refCode.toUpperCase() === cleanedRef) return true
+        if (suffix) {
+          return id
+            .replace(/[^0-9a-f]/gi, '')
+            .toUpperCase()
+            .endsWith(suffix)
+        }
+        return false
+      }
+
+      const matchedLocal = trackedTicketsRef.current.find((item) => matchesEntry(item.id, item.refCode))
+      const matchedSummaryId = !matchedLocal && summaries ? Object.keys(summaries).find((key) => matchesEntry(key)) : undefined
+      const requestToken = isValidTicketUuid(trimmed)
+        ? trimmed
+        : matchedLocal && isValidTicketUuid(matchedLocal.id)
+          ? matchedLocal.id
+          : matchedSummaryId && isValidTicketUuid(matchedSummaryId)
+            ? matchedSummaryId
+            : cleanedRef
+
       setLookupBusy(true)
       setIsolationAlert(null)
       try {
-        const res = await fetch(`/api/support/tickets/${encodeURIComponent(ticketId)}/status`, {
+        const res = await fetch(`/api/support/tickets/${encodeURIComponent(requestToken)}/status`, {
           method: 'GET',
           mode: 'same-origin',
           cache: 'no-store',
@@ -374,7 +408,7 @@ export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangel
         if (!mountedRef.current) return false
 
         if (res.status === 404 || res.status === 403) {
-          setTrackedTickets((prev) => prev.filter((item) => item.id !== ticketId))
+          setTrackedTickets((prev) => prev.filter((item) => !matchesEntry(item.id, item.refCode)))
           setIsolationAlert({ kind: res.status === 404 ? 'not_found' : 'forbidden' })
           return false
         }
@@ -397,20 +431,23 @@ export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangel
         }
 
         setTrackedTickets((prev) => {
-          const existing = prev.find((item) => item.id === ticketId)
+          const existing = prev.find((item) => matchesEntry(item.id, item.refCode))
+          const canonicalId = existing?.id ?? matchedSummaryId ?? requestToken
+          const summary = summaries?.[canonicalId]
           const ordinal = existing?.ordinal ?? ++ticketOrdinalRef.current
+          const resolvedRefCode = existing?.refCode ?? (isValidTicketUuid(canonicalId) ? formatTicketReferenceCode(canonicalId, ordinal) : cleanedRef)
           const nextItem: TrackedSupportTicketItem = {
-            id: ticketId,
+            id: canonicalId,
             ordinal,
-            refCode: existing?.refCode ?? formatTicketReferenceCode(ticketId, ordinal),
-            subject: existing?.subject ?? copy.support.lookupDefaultSubject,
-            category: existing?.category,
-            priority: existing?.priority,
+            refCode: resolvedRefCode,
+            subject: existing?.subject ?? (summary?.subject ? stripInternalUuids(summary.subject) : copy.support.lookupDefaultSubject),
+            category: existing?.category ?? (summary?.category as SupportTicketCategory | undefined),
+            priority: existing?.priority ?? (summary?.priority as SupportTicketPriority | undefined),
             status: parsed.status,
             firstResponseDueAt: parsed.firstResponseDueAt,
             firstRespondedAt: parsed.firstRespondedAt,
           }
-          return [nextItem, ...prev.filter((item) => item.id !== ticketId)]
+          return [nextItem, ...prev.filter((item) => !matchesEntry(item.id, item.refCode) && item.id !== canonicalId)]
         })
         return true
       } catch {
@@ -424,7 +461,7 @@ export function HelpChangelogSupportWorkbench({ locale, summaries }: HelpChangel
         }
       }
     },
-    [copy.support.lookupDefaultSubject],
+    [copy.support.lookupDefaultSubject, summaries],
   )
 
   const handleRefreshAll = useCallback(() => {

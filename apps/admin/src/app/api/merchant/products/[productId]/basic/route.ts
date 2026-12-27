@@ -1,7 +1,8 @@
 import { isAppError } from '@platform/core'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
-import { patchProductBasicSchema, updateMerchantProductBasic } from '@/server/merchant-catalog-ledger'
+import { deleteMerchantProduct, patchProductBasicSchema, updateMerchantProductBasic } from '@/server/merchant-catalog-ledger'
+import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +19,30 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pr
   } catch (error) {
     const specs = isAppError(error) ? (error.details as { unconfirmedSpecs?: string[] } | undefined)?.unconfirmedSpecs : undefined
     if (specs) return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs })
+    return mapRouteError(error)
+  }
+}
+
+export async function DELETE(request: Request, { params }: { params: Promise<{ productId: string }> }): Promise<Response> {
+  try {
+    const url = new URL(request.url)
+    if (url.search) return jsonFailure('invalid_input')
+    const origin = request.headers.get('origin')
+    if (origin && origin !== url.origin) {
+      const fwdHost = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+      const fwdProto = request.headers.get('x-forwarded-proto') ?? url.protocol.replace(':', '')
+      const publicOrigin = fwdHost ? `${fwdProto}://${fwdHost}` : url.origin
+      if (origin !== publicOrigin) return jsonFailure('forbidden')
+    }
+    const session = await currentSession()
+    if (!session || !isValidUuid(session.tenantId) || !isValidUuid(session.userId)) {
+      return jsonFailure('unauthenticated')
+    }
+    const { productId } = await params
+    if (!isValidUuid(productId)) return jsonFailure('not_found')
+    const result = await deleteMerchantProduct(await getDb(), session, productId)
+    return jsonOk(result)
+  } catch (error) {
     return mapRouteError(error)
   }
 }

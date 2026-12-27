@@ -236,6 +236,7 @@
     },
     "problemsTitle": "待处理",
     "noProblems": "所有页面都有长度合适的标题与描述，且允许搜索引擎收录。",
+    "noProblemsSiteBlocked": "所有页面均有长度合适的标题与描述，但整站当前受站点级规则限制，尚未向搜索引擎开放收录。",
     "problems": {
       "noTitle": "缺少标题",
       "longTitle": "标题超过 60 个字符",
@@ -247,6 +248,32 @@
     "pagesTitle": "本站页面",
     "indexed": "允许收录",
     "notIndexed": "不收录",
+    "siteBlocking": {
+      "unpublished": {
+        "title": "站点尚未发布 — 搜索引擎暂无法抓取收录",
+        "body": "页面标题与描述草稿已保存，但在首次发布上线前，搜索引擎无法访问或收录任何页面。",
+        "pageTag": "尚未发布（暂不收录）",
+        "cta": "前往发布站点"
+      },
+      "subdomain_noindex": {
+        "title": "平台预览子域默认禁止搜索引擎收录（noindex）",
+        "body": "处于 T0 预览阶段的平台子域会自动输出 noindex 响应头与 robots.txt 禁爬规则；完成企业核验（T1）并启用正式自定义域名后方可开放收录。",
+        "pageTag": "预览子域默认禁收（noindex）",
+        "cta": "配置自定义域名"
+      },
+      "frozen": {
+        "title": "站点已冻结 — 已暂停搜索引擎收录",
+        "body": "当前工作区站点的对外访问处于冻结状态，搜索引擎爬虫无法正常抓取或收录页面。",
+        "pageTag": "站点已冻结（停止收录）",
+        "cta": "查看站点总览"
+      },
+      "site_noindex": {
+        "title": "整站禁止收录（noindex）已开启",
+        "body": "当前站点级设置已开启整站禁止收录，所有页面均不会被搜索引擎索引。",
+        "pageTag": "整站禁收（noindex）",
+        "cta": "检查 SEO 设置"
+      }
+    },
     "empty": "还没有站点页面。建立站点后，页面会显示在这里。",
     "startSite": "建立站点",
     "denied": "当前角色无权查看 SEO 设置。"
