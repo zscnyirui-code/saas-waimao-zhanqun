@@ -812,7 +812,9 @@ export function SalesInquiriesDesktop({
           [selected.id]: { status, lost: kept === 'LOST', quarantined: false, mine: true, owner: assignedOwner },
         }))
         setLiveItems((prev) =>
-          prev ? prev.map((r) => (r.id === selected.id ? { ...r, status, lost: kept === 'LOST', quarantined: false, mine: true, owner: assignedOwner } : r)) : prev,
+          prev
+            ? prev.map((r) => (r.id === selected.id ? { ...r, status, lost: kept === 'LOST', quarantined: false, mine: true, owner: assignedOwner } : r))
+            : prev,
         )
         setFollowupReceipt({ kind: 'persisted', text: kept ? lt.statusKept[kept] : lt.persistedProcessing })
         onInquiryStatusChange?.({ inquiryId: selected.id, status, source: 'api_assign' })
@@ -1539,7 +1541,14 @@ export function SalesInquiriesDesktop({
                       {lt.markProcessing}
                     </Button>
                     {liveEnabled && UUID_RE.test(selected.id) && (selected.status === 'spam' || selected.quarantined) ? (
-                      <Button type="button" variant="default" size="sm" className="min-h-11" data-inquiry-followup-action="not-spam" onClick={() => void handleNotSpam()}>
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        className="min-h-11"
+                        data-inquiry-followup-action="not-spam"
+                        onClick={() => void handleNotSpam()}
+                      >
                         {lt.notSpam}
                       </Button>
                     ) : null}
@@ -1614,7 +1623,14 @@ export function SalesInquiriesDesktop({
                         className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                       />
                     </label>
-                    <Button type="button" variant="outline" size="sm" className="min-h-11" data-inquiry-followup-action="status-lost" onClick={() => void handleMarkLost()}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11"
+                      data-inquiry-followup-action="status-lost"
+                      onClick={() => void handleMarkLost()}
+                    >
                       {lt.markLost}
                     </Button>
                   </div>

@@ -12,8 +12,9 @@ vi.mock('@/server/session', () => ({ currentSession: async () => ({ ...ctx.sessi
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {}, replace() {} }), usePathname: () => '/customers' }))
 
 import { GET as readTimeline } from '@/app/api/customers/[contactId]/timeline/route'
-import { POST as undo } from '@/app/api/merchant/inquiries/[inquiryId]/spam/undo/route'
 import { PATCH as patch, GET as readDetail } from '@/app/api/merchant/inquiries/[inquiryId]/route'
+import { POST as undo } from '@/app/api/merchant/inquiries/[inquiryId]/spam/undo/route'
+import { GET as inbox } from '@/app/api/merchant/inquiries/route'
 import { CustomerTimeline } from '@/app/customers/customer-timeline'
 import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
@@ -175,13 +176,11 @@ describe('batch 30 inquiries and customers', () => {
     vi.unstubAllGlobals()
   }, 60_000)
 
-
   it('3. a template is added to the typed reply on the detail page, never over it', async () => {
     ctx.session = { tenantId: TENANT, userId: OWNER }
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('fetch', async (url: string) => {
-      if (url === `/api/merchant/inquiries/${MINE}`)
-        return readDetail(new Request(`http://admin.test${url}`), { params: Promise.resolve({ inquiryId: MINE }) })
+      if (url === `/api/merchant/inquiries/${MINE}`) return readDetail(new Request(`http://admin.test${url}`), { params: Promise.resolve({ inquiryId: MINE }) })
       if (url === '/api/replies/templates') return Response.json({ items: [{ id: 't1', name: 'Price', language: 'en' }], nextCursor: null })
       if (url === '/api/replies/templates/t1') return Response.json({ subject: 'Template subject', body: '[price terms]' })
       return Response.json({ code: 'not_found' }, { status: 404 })
@@ -223,16 +222,13 @@ describe('batch 30 inquiries and customers', () => {
     vi.unstubAllGlobals()
   }, 60_000)
 
-
   it('4. an Arabic inquiry opens with Arabic as the buyer language, and Chinese is listed', async () => {
     ctx.session = { tenantId: TENANT, userId: OWNER }
     const id = uid(40)
     await seed(async (q) =>
-      q(`INSERT INTO inquiry (id, tenant_id, channel, message, status) VALUES ($1, $2, 'WEB_FORM', $3, 'NEW')`, [
-        id,
-        TENANT,
-        'مرحبا، نحتاج إلى عرض سعر',
-      ]).then(() => {}),
+      q(`INSERT INTO inquiry (id, tenant_id, channel, message, status) VALUES ($1, $2, 'WEB_FORM', $3, 'NEW')`, [id, TENANT, 'مرحبا، نحتاج إلى عرض سعر']).then(
+        () => {},
+      ),
     )
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('fetch', async (url: string) => readDetail(new Request(`http://admin.test${url}`), { params: Promise.resolve({ inquiryId: id }) }))
@@ -250,7 +246,6 @@ describe('batch 30 inquiries and customers', () => {
     vi.unstubAllGlobals()
   }, 60_000)
 
-
   it('5. "Mark lost" closes the inquiry and keeps the reason as an internal note', async () => {
     ctx.session = { tenantId: TENANT, userId: OWNER }
     const id = uid(50)
@@ -262,7 +257,22 @@ describe('batch 30 inquiries and customers', () => {
       if (init?.method !== 'PATCH') return Response.json({ code: 'not_found' }, { status: 404 })
       return patch(post(url, JSON.parse(String(init.body)), 'PATCH'), { params: Promise.resolve({ inquiryId: id }) })
     })
-    const row = { id, status: 'quoted', mine: true, buyerName: 'B', company: 'C', country: 'NO', summary: 'm', receivedLabel: 'x', channel: 'FORM', email: 'b@b.test', phone: '—', source: 'FORM', history: '—', owner: '—' } as const
+    const row = {
+      id,
+      status: 'quoted',
+      mine: true,
+      buyerName: 'B',
+      company: 'C',
+      country: 'NO',
+      summary: 'm',
+      receivedLabel: 'x',
+      channel: 'FORM',
+      email: 'b@b.test',
+      phone: '—',
+      source: 'FORM',
+      history: '—',
+      owner: '—',
+    } as const
     const host = document.createElement('div')
     document.body.append(host)
     const root = createRoot(host)
@@ -291,4 +301,25 @@ describe('batch 30 inquiries and customers', () => {
     vi.unstubAllGlobals()
   }, 60_000)
 
+  it('6. search finds an inquiry by its tags and by the reply thread, within the member visibility', async () => {
+    await seed(async (q) => {
+      await q(`UPDATE inquiry SET tags = ARRAY['vip-distributor'] WHERE id = $1`, [MINE])
+      await q(`UPDATE inquiry SET tags = ARRAY['other-tag'] WHERE id = $1`, [THEIRS])
+    })
+    const search = async (userId: string, term: string) => {
+      ctx.session = { tenantId: TENANT, userId }
+      const res = await inbox(new Request(`http://admin.test/api/merchant/inquiries?q=${encodeURIComponent(term)}`))
+      const body = (await res.json()) as { items: { id: string }[] }
+      expect(res.status, JSON.stringify(body)).toBe(200)
+      return body.items.map((r) => r.id)
+    }
+    expect(await search(OWNER, 'vip-distrib')).toEqual([MINE])
+    expect(await search(SALES, 'other-tag')).toEqual([])
+    // a mail the buyer sent afterwards, seeded on the other member's inquiry
+    await seed(async (q) => {
+      await q(`UPDATE inbound_message SET body_text = 'please ship by sea freight' WHERE tenant_id = $1 AND provider_email_id = 'p-1'`, [TENANT])
+    })
+    expect(await search(OWNER, 'sea freight')).toEqual([THEIRS])
+    expect(await search(SALES, 'sea freight')).toEqual([])
+  }, 60_000)
 })

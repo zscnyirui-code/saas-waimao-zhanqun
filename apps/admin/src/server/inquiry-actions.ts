@@ -1,7 +1,7 @@
 // D1-04 / D2-03 / D2-09 / D3-10: quarantine review, spam marking and undo, and re-queueing failed deliveries.
 // Everything runs as the signed-in member (DB_ENTRY=admin), so RLS, column grants and the mail triggers apply.
 import { createHash } from 'node:crypto'
-import { AppError, inquiryMachine, type Role } from '@platform/core'
+import { AppError, type inquiryMachine, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatch'
