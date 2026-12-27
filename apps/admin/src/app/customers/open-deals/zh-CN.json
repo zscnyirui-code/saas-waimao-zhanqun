@@ -14,9 +14,18 @@
   "forbidden": "你无权查看这些商机。",
   "failed": "暂时无法读取商机，请从第一页刷新。",
   "deal": "商机 ID：",
+  "buyer": "买家与公司：",
+  "quote": "关联报价：",
+  "unlinkedBuyer": "暂未关联买家",
   "day": "下次跟进：",
   "amount": "预计金额（最小货币单位）：",
   "unset": "未设置",
+  "stages": {
+    "NEW": "新建",
+    "IN_PROGRESS": "跟进中",
+    "QUOTED": "已报价",
+    "NEGOTIATING": "洽谈中"
+  },
   "create": {
     "open": "新增商机",
     "name": "商机名称",
