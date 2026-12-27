@@ -11,6 +11,7 @@ import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
+import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -76,13 +77,6 @@ export interface MobileInquiryDetailProps {
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
-const LANGUAGE_OPTIONS = [
-  { value: 'en', label: 'English (en)' },
-  { value: 'es', label: 'Español (es)' },
-  { value: 'de', label: 'Deutsch (de)' },
-  { value: 'fr', label: 'Français (fr)' },
-  { value: 'ar', label: 'العربية (ar)' },
-] as const
 
 function formatTimestamp(iso: string): string {
   return iso.length >= 16 ? iso.slice(0, 16).replace('T', ' ') : iso
@@ -198,6 +192,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       } else {
         setDraftId(null)
         setDraftStatus(null)
+        setReplyLang(replyLanguageFor(data.inquiry.message, data.inquiry.insight?.language))
         setDraftSubject('')
         setDraftBody('')
         setDraftTranslation('')
@@ -878,9 +873,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     onChange={(e) => setReplyLang(e.target.value)}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
-                    {LANGUAGE_OPTIONS.map((opt) => (
+                    {REPLY_LANGUAGES.map((opt) => (
                       <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {locale !== 'en' && 'zhLabel' in opt ? opt.zhLabel : opt.label}
                       </option>
                     ))}
                   </select>

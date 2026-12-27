@@ -5,6 +5,7 @@
 //   并按商户当前界面语种（en / zh-CN）生成无残留的双语核对译文；
 // - 严守 L1 人工确认铁律：未确认的价格与交期一律记入 pending_fields，以 author_type = 'AI' 持久化至 reply_draft 并写审计日志。
 
+import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import { AppError, type FactValue, formatFactValue, isFactUsable, type Role, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
@@ -374,7 +375,7 @@ export async function generateMerchantInquiryBilingualDraft(
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
 
-    const targetLanguage = (input.language ?? inq.language ?? 'en').trim() || 'en'
+    const targetLanguage = input.language?.trim() || replyLanguageFor(inq.message, inq.language)
     const buyerSiteLocale = toSiteLocale(targetLanguage)
     const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
     const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'

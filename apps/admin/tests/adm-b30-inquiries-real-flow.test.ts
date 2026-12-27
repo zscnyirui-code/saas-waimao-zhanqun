@@ -222,4 +222,31 @@ describe('batch 30 inquiries and customers', () => {
     vi.unstubAllGlobals()
   }, 60_000)
 
+
+  it('4. an Arabic inquiry opens with Arabic as the buyer language, and Chinese is listed', async () => {
+    ctx.session = { tenantId: TENANT, userId: OWNER }
+    const id = uid(40)
+    await seed(async (q) =>
+      q(`INSERT INTO inquiry (id, tenant_id, channel, message, status) VALUES ($1, $2, 'WEB_FORM', $3, 'NEW')`, [
+        id,
+        TENANT,
+        'مرحبا، نحتاج إلى عرض سعر',
+      ]).then(() => {}),
+    )
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async (url: string) => readDetail(new Request(`http://admin.test${url}`), { params: Promise.resolve({ inquiryId: id }) }))
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () => root.render(createElement(MobileInquiryDetail, { inquiryId: id, locale: 'en' })))
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      expect(host.querySelector<HTMLSelectElement>('#m-reply-lang')?.value).toBe('ar')
+    }, 10_000)
+    expect([...host.querySelectorAll('#m-reply-lang option')].map((o) => o.getAttribute('value'))).toEqual(['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'ar'])
+    await act(async () => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }, 60_000)
+
 })
