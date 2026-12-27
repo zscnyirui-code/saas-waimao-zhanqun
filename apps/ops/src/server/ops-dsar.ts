@@ -6,6 +6,7 @@ import { AppError, type StaffRole } from '@platform/core'
 import { scrubDsarRawUuids, toDsarShortRef } from '@/app/dsar-workflow/dsar-workflow-model'
 import type { getOpsDb } from '@/server/db'
 import { buildBuyerExport, eraseBuyer, erasureReceipt } from '@/server/dsar-buyer-data'
+import { notifyTicketAnswer } from '@/server/ops-notify'
 import { loadLegalHoldsByTenant } from '@/server/ops-tenant-offboard'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -37,6 +38,8 @@ export interface OpsDsarCase {
   readonly receivedAt: string
   readonly dueAt: string
   readonly identityVerifiedAt: string | null
+  /** When a buyer's public request was announced in the merchant's dashboard */
+  readonly merchantNotifiedAt: string | null
   readonly handlerName: string | null
   readonly outcomeNote: string | null
   readonly exportedAt: string | null
@@ -99,7 +102,8 @@ export async function readOpsDsarFromDb(
           WHERE NOT EXISTS (SELECT 1 FROM ticket k WHERE k.id = d.ticket_id AND k.context ?| array['kind', 'privacyContactId'])
        )
        SELECT f.*, d.request_type, d.status, d.identity_verified_at, d.due_at, d.outcome_note, d.details, d.requester_email,
-              d.requester_name, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name, c.name AS buyer_name, c.email AS buyer_email
+              d.requester_name, (SELECT min(n.created_at) FROM notification n WHERE n.tenant_id = f.tenant_id
+                 AND n.event_type = 'privacy.request_received' AND n.dedupe_key = 'privacy.request_received:' || f.request_id) AS merchant_notified_at, u.email, u.display_name, h.display_name AS handler_name, ${TENANT_NAME} AS tenant_name, c.name AS buyer_name, c.email AS buyer_email
          FROM filed f
          JOIN tenant t ON t.id = f.tenant_id
          LEFT JOIN data_subject_request d ON d.id = f.request_id
@@ -147,6 +151,7 @@ export async function readOpsDsarFromDb(
         receivedAt: iso(r.filed_at) as string,
         dueAt: iso(r.due_at ?? r.resolution_due_at) ?? new Date(Date.parse(iso(r.filed_at) as string) + 30 * DAY_MS).toISOString(),
         identityVerifiedAt: iso(r.identity_verified_at ?? mine.find((s) => s.action === 'privacy.request.verify')?.created_at),
+        merchantNotifiedAt: iso(r.merchant_notified_at),
         handlerName: (r.handler_name as string | null) ?? null,
         outcomeNote: rawOutcome,
         exportedAt: iso(mine.findLast((s) => s.action === 'privacy.request.export')?.created_at),
@@ -335,6 +340,15 @@ function text(value: unknown, min: number, max: number): string {
   return out
 }
 
+/** A staff answer on a data request ticket, announced to the member who filed it */
+async function answer(tx: OpsTx, tenantId: string, ticketId: string, staffId: string, openedBy: string, reply: string) {
+  const { rows } = await tx.query<{ id: string }>(
+    `INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4) RETURNING id`,
+    [tenantId, ticketId, staffId, reply],
+  )
+  await notifyTicketAnswer(tx, { tenantId, category: 'DATA_SUBJECT_REQUEST', openedBy, event: 'ticket.replied', key: String(rows[0]?.id) })
+}
+
 async function withCase<T>(
   db: OpsDb,
   staffId: string,
@@ -407,6 +421,7 @@ async function handleBuyerSite(tx: OpsTx, found: OpenBuyerSiteCase, staffId: str
       WHERE id = $1::uuid`,
     [requestId, reply, staffId],
   )
+  await notifyTicketAnswer(tx, { tenantId, category: 'DATA_SUBJECT_REQUEST', openedBy: null, event: 'ticket.closed', key: requestId })
   return audit(tx, tenantId, staffId, 'close', 'data_subject_request', requestId, reason, { outcome: 'REJECTED' })
 }
 
@@ -436,15 +451,17 @@ async function handleBuyerFiled(tx: OpsTx, found: OpenTicketCase, staffId: strin
   }
   if (body.action === 'verify') {
     if (verified) throw new AppError('conflict', 'identity already verified')
+    // the buyer's own request, when this ticket answers one
+    await tx.query(`UPDATE data_subject_request SET identity_verified_at = now() WHERE ticket_id = $1::uuid AND identity_verified_at IS NULL`, [ticketId])
     return audit(tx, tenantId, staffId, 'verify', 'ticket', ticketId, reason)
   }
   const finish = async (reply: string, outcome: 'COMPLETED' | 'REJECTED') => {
-    await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
-      tenantId,
-      ticketId,
-      staffId,
-      reply,
-    ])
+    await answer(tx, tenantId, ticketId, staffId, openedBy, reply)
+    await tx.query(
+      `UPDATE data_subject_request SET status = $2, outcome_note = left($3, 4000), handled_by = $4::uuid
+        WHERE ticket_id = $1::uuid AND status NOT IN ('COMPLETED', 'REJECTED')`,
+      [ticketId, outcome, reply, staffId],
+    )
     await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = $2::uuid WHERE id = $1::uuid`, [ticketId, staffId])
     return audit(tx, tenantId, staffId, 'close', 'ticket', ticketId, reason, { outcome })
   }
@@ -584,12 +601,7 @@ export async function mutateOpsDsarInDb(
 
     if (request.request_type === 'ERASURE') reply += await nothingDeletedNote(tx, found.openedBy)
 
-    await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1::uuid, $2::uuid, 'STAFF', $3::uuid, $4)`, [
-      tenantId,
-      ticketId,
-      staffId,
-      reply,
-    ])
+    await answer(tx, tenantId, ticketId, staffId, found.openedBy, reply)
     await tx.query(`UPDATE data_subject_request SET status = $2, outcome_note = $3, handled_by = $4::uuid WHERE id = $1::uuid`, [
       request.id,
       outcome,

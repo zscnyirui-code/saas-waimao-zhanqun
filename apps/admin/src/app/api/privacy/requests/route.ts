@@ -1,5 +1,6 @@
 // I5-04：本人的数据主体请求列表与提交；导出和删除要先用验证器动态码核实身份。
 import { z } from 'zod'
+import { listBuyerRequests } from '@/server/buyer-privacy'
 import { getDb } from '@/server/db'
 import { createPrivacyRequest, listPrivacyRequests, verifyRequesterCode } from '@/server/privacy-requests'
 import { currentSession } from '@/server/session'
@@ -20,7 +21,9 @@ export async function GET(): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return ticketFailure('unauthenticated')
-    return Response.json(await listPrivacyRequests(await getDb(), session), { headers: PRIVATE_HEADERS })
+    const db = await getDb()
+    const own = await listPrivacyRequests(db, session)
+    return Response.json({ ...own, buyerRequests: await listBuyerRequests(db, session) }, { headers: PRIVATE_HEADERS })
   } catch (error) {
     return ticketError(error)
   }

@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { AppError, type StaffRole } from '@platform/core'
 import type { getOpsDb } from '@/server/db'
+import { notifyTicketAnswer } from '@/server/ops-notify'
 import { listSupportAccess, type OpsSupportAccess } from '@/server/ops-support-access'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -134,12 +135,15 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
   const reason = ACTION_REASONS[input.action]
   const staff = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: OPS_TICKET_WRITE_ROLES })
   await db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
-    const found = await tx.query<{ tenant_id: string; status: string; assignee_id: string | null }>(
-      'SELECT tenant_id, status, assignee_id FROM ticket WHERE id = $1::uuid FOR UPDATE',
+    const found = await tx.query<{ tenant_id: string; status: string; assignee_id: string | null; category: string; opened_by: string | null }>(
+      'SELECT tenant_id, status, assignee_id, category, opened_by FROM ticket WHERE id = $1::uuid FOR UPDATE',
       [ticketId],
     )
     const ticket = found.rows[0]
     if (!ticket) throw new AppError('not_found', 'Ticket not found')
+
+    const tell = (event: 'ticket.replied' | 'ticket.closed', key: string) =>
+      notifyTicketAnswer(tx, { tenantId: ticket.tenant_id, category: ticket.category, openedBy: ticket.opened_by, event, key })
 
     const audit = (action: string) =>
       tx.query(
@@ -161,6 +165,7 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       if (ticket.status === 'CLOSED') throw new AppError('conflict', 'Ticket is closed')
       await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
       await audit('support.ticket.resolve')
+      await tell('ticket.closed', ticketId)
       return
     }
 
@@ -168,11 +173,12 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       if (ticket.status === 'CLOSED') return
       await tx.query(`UPDATE ticket SET status = 'CLOSED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
       await audit('support.ticket.close')
+      await tell('ticket.closed', ticketId)
       return
     }
 
     if (ticket.status === 'CLOSED') throw new AppError('conflict', 'Ticket is closed')
-    const inserted = await tx.query(
+    const inserted = await tx.query<{ id: string }>(
       `INSERT INTO ticket_message (id, tenant_id, ticket_id, author_type, author_id, body)
        VALUES ($1::uuid, $2::uuid, $3::uuid, 'STAFF', $4::uuid, $5)
        ON CONFLICT (id) DO NOTHING
@@ -182,5 +188,6 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
     if (inserted.rows.length === 0) return
     if (ticket.status === 'OPEN') await tx.query(`UPDATE ticket SET status = 'WAITING_CUSTOMER' WHERE id = $1::uuid`, [ticketId])
     await audit('support.ticket.reply')
+    await tell('ticket.replied', String(inserted.rows[0]?.id))
   })
 }

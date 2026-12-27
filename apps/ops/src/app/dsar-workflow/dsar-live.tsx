@@ -138,6 +138,7 @@ function Case({
         {fact(c.due, `${formatOpsMalaysiaDateTime(item.dueAt)}${overdue ? ` · ${c.overdue}` : ''}`)}
         {fact(c.handler, item.handlerName ?? '—')}
         {member || buyerFiled ? fact(c.verified, item.identityVerifiedAt ? formatOpsMalaysiaDateTime(item.identityVerifiedAt) : c.notVerified) : null}
+        {item.merchantNotifiedAt ? fact(c.merchantNotified, formatOpsMalaysiaDateTime(item.merchantNotifiedAt)) : null}
         {item.buyer ? fact(c.buyerConcerned, item.buyer) : null}
         {item.note ? fact(c.note, item.note) : null}
         {item.exportFormat ? fact(c.format, item.exportFormat.toUpperCase()) : null}

@@ -17,6 +17,7 @@ import {
   recordPublicStorefrontPageviewInDb,
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
+import { sendDsarAck } from './dsar-ack.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
@@ -1471,6 +1472,7 @@ async function handleDsarRequest(
       throw err
     }
   }
+  void sendDsarAck(pgEdge.edgeDb, site.tenantId, idempotencyKey, request.headers.get('accept-language'))
 
   return jsonResponse(202, { accepted: true }, { noindex: true })
 }

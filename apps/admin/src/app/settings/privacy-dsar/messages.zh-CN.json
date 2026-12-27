@@ -260,5 +260,58 @@
     "submittedPortability": "已完成本人二次验证并提交可携带导出请求。",
     "submittedRectification": "资料更正请求已提交至合规核验队列。",
     "submittedErasure": "已完成本人二次验证并提交删除请求，现已进入 90 天冷静恢复期。"
+  },
+  "buyers": {
+    "outcome": "处理结果",
+    "noteLabel": "您做了什么（必填，至少 8 个字）",
+    "answered": "我已答复买家，并按请求的需要核实了对方身份。提交后请求即告完结，不能再改。",
+    "markAnswered": "标记为已答复",
+    "answerFailed": "未保存。请刷新页面后重试。",
+    "heading": "买家提交的请求",
+    "intro": "来自您网站上的个人数据请求表单。您是数据控制者，请在期限前逐一答复。任何人都能在表单里填任何邮箱，导出或删除前请先确认确实是买家本人。",
+    "from": "提交人",
+    "received": "收到时间",
+    "due": "答复期限",
+    "overdue": "已逾期",
+    "note": "对方的说明",
+    "withheld": "您的角色看不到联系方式",
+    "reply": "用邮件答复",
+    "statuses": {
+      "RECEIVED": "新请求",
+      "IN_PROGRESS": "处理中",
+      "FORWARDED": "已转给您",
+      "COMPLETED": "已完成",
+      "REJECTED": "未执行结束"
+    },
+    "eraseFiled": "已提交删除。",
+    "exportFiled": "已提交数据导出。",
+    "stepWaiting": "平台同事核实身份后执行。",
+    "stepClosed": "平台同事已回复：",
+    "rectify": "请在“客户”里更正资料，再告知买家改了什么。",
+    "noRecord": "本工作区没有使用此邮箱的客户资料。请回复买家说明。",
+    "eraseHint": "向平台提交删除这位买家客户资料的申请。执行后无法撤销。",
+    "exportHint": "向平台提交这位买家的数据导出申请。之后可下载文件并发给买家。",
+    "identity": "我已确认本请求来自买家本人",
+    "codeLabel": "6 位验证器动态码（必填）",
+    "fileErase": "提交删除",
+    "fileExport": "提交数据导出",
+    "wrongCode": "动态码未通过。",
+    "twoFactor": "请先开启两步验证。",
+    "forbidden": "您的角色不能提交此步骤。",
+    "failed": "未提交。请刷新页面后重试。",
+    "file": {
+      "codeLabel": "下载数据文件的验证器动态码",
+      "button": "下载数据文件",
+      "wrongCode": "动态码未通过。",
+      "gone": "文件已过期。",
+      "failed": "下载失败，请重试。",
+      "done": "已下载。"
+    },
+    "kinds": {
+      "lookup": "查阅数据",
+      "portability": "带走数据",
+      "rectification": "更正",
+      "erasure": "删除"
+    }
   }
 }
