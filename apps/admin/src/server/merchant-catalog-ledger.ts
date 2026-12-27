@@ -210,6 +210,7 @@ interface ProductSqlRow {
   locales_with_copy: string[] | null
   en_copy: MerchantProductRowView['enCopy']
   trade_packaging_raw: Record<string, unknown> | null
+  trade_confirmed_raw: Record<string, unknown> | null
   revision_count: number
   updated_at: Date
 }
@@ -231,6 +232,8 @@ function toProductRowView(row: ProductSqlRow): MerchantProductRowView {
     localesWithCopy: row.locales_with_copy ?? [],
     enCopy: row.en_copy ?? null,
     tradePackaging: toTradePackagingView(row.trade_packaging_raw),
+    // what buyers may see; a tradePackaging value that differs from it is waiting for confirmation
+    tradeConfirmed: toTradePackagingView(row.trade_confirmed_raw),
     revisionCount: Number(row.revision_count ?? 0),
     updatedAtIso: row.updated_at.toISOString(),
   }
@@ -293,6 +296,12 @@ const PRODUCT_ROW_QUERY = `
                 ORDER BY f.attribute_key, f.updated_at DESC, f.created_at DESC
              ) sub
          ) AS trade_packaging_raw,
+         (
+           SELECT jsonb_object_agg(f.attribute_key, f.value) FROM fact f
+            WHERE f.tenant_id = p.tenant_id AND f.subject_type = 'PRODUCT' AND f.subject_id = p.id
+              AND f.attribute_key IN ('moq', 'carton_dimensions_mm', 'gross_weight_kg')
+              AND f.status = 'CONFIRMED' AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+         ) AS trade_confirmed_raw,
          coalesce((
            SELECT count(*)::int FROM product_revision pr
            WHERE pr.tenant_id = p.tenant_id AND pr.product_id = p.id
