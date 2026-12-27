@@ -32,8 +32,10 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
+import { type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
+import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { readLogoImage } from './brand-store.ts'
@@ -626,6 +628,8 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** Content hub articles whose pages buyers may find from the site. */
+  readonly articles?: readonly PublishedArticle[]
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1665,6 +1669,11 @@ function livePageRows(
   return [...rows.values()]
 }
 
+const NOT_ON_CARDS: ReadonlySet<string> = new Set([
+  ...['carton_dimensions_mm', 'gross_weight_kg', 'units_per_carton', 'country_of_origin', 'origin_country'],
+  ...['packaging_spec', 'dimensions', 'weight', 'model_number'],
+])
+
 export async function assembleMerchantSiteSpecFromDb(params: {
   readonly db: Db
   readonly session: AdminSession
@@ -2043,8 +2052,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           ).rows
         : []
 
+    // published ones, and the one this publish is putting live
+    const articleRows = await tx.query<{ pageId: string; summary: string }>(
+      `SELECT site_page_id::text AS "pageId", summary FROM content_hub_article
+        WHERE tenant_id = $1::uuid AND site_page_id IS NOT NULL AND (status = 'PUBLISHED' OR site_page_id = $2::uuid)
+        ORDER BY published_at DESC NULLS FIRST, id`,
+      [session.tenantId, params.activePage?.pageId ?? null],
+    )
+
     const siteRow = siteRes.rows[0] ?? null
     return {
+      articles: articleRows.rows,
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRow && params.live ? { ...siteRow, settings: params.live.settings, locales: [...params.live.locales] } : siteRow,
@@ -2426,7 +2444,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
               source: {
                 kind: 'rows',
                 rows: productFacts.map((f) => ({
-                  label: resolveLocalizedName(f.custom_names, loc, knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key), 80),
+                  label: resolveLocalizedName(
+                    withOwnNameTranslation(f.custom_names, loc, snapshot.site?.settings),
+                    loc,
+                    knownSpecName(f.attribute_key, loc) ?? humanizeAttributeKey(f.attribute_key),
+                    80,
+                  ),
                   value: { $fact: f.id },
                 })),
               },
@@ -2471,7 +2494,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const buildCatalogItemsForLocale = (loc: SiteLocale) =>
       snapshot.products.slice(0, 48).map((product) => {
         const productFacts = factsByProduct.get(product.id) ?? []
-        const primaryFact = productFacts[0]
+        // A card shows a bare value, so not one that says nothing without its name (carton size, a count, an own key).
+        const primaryFact = productFacts.find((f) => !f.attribute_key.startsWith('x_') && !NOT_ON_CARDS.has(f.attribute_key))
         const desc = productDescFor(product, loc)
         const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
         const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]
@@ -2593,7 +2617,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ? [{ label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
     ...(aboutPage
-      ? [{ label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : 'Company')), link: pageLink(aboutPage.id) }]
+      ? [
+          {
+            label: buildLocalizedMap(locales, (l) => (l === 'zh-TW' ? '公司介紹' : l.startsWith('zh') ? '公司介绍' : l === 'ar' ? 'الشركة' : 'Company')),
+            link: pageLink(aboutPage.id),
+          },
+        ]
       : []),
     { label: buildLocalizedMap(locales, (l) => siteChrome(l).contact), link: { kind: 'page', pageId: contactPage.id } },
   ]
@@ -2611,7 +2640,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       const kept = builtin && item.label.en?.toLowerCase() === builtin.label.en?.toLowerCase()
       const label = kept ? { ...builtin.label, ...item.label } : item.label
       const traditional = oldZhTw[label['zh-TW'] ?? '']
-      return { ...item, label: traditional ? { ...label, 'zh-TW': traditional } : label }
+      const next = traditional ? { ...label, 'zh-TW': traditional } : { ...label }
+      // Menu labels the merchant wrote are translated in the languages page; built-in ones keep the built-in wording.
+      for (const l of locales) {
+        const own = ownTextTranslation(snapshot.site?.settings, l, item.label.en ?? item.label['zh-CN'])
+        if (own && !item.label[l]) next[l] = own
+        else if (kept && l === 'ar' && next.ar === next.en) next.ar = builtin.label.ar ?? next.ar
+      }
+      return { ...item, label: next }
     })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
   if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
@@ -3150,6 +3186,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     },
     certificateFacts,
     hiddenFactIds,
+    articles: snapshot.articles,
   }
 }
 
@@ -3216,6 +3253,19 @@ function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']):
   }
 }
 
+// The merchant excludes a page on its default-language version: every other language of that page follows.
+function excludedInEveryLanguage(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
+  return {
+    ...site,
+    pages: site.pages.map((page) => {
+      const document = page.document as { locales?: Record<string, PageData> }
+      if (document.locales?.[site.settings.defaultLocale]?.root.props.noindex !== true) return page
+      const locales = Object.entries(document.locales).map(([loc, data]) => [loc, { ...data, root: { props: { ...data.root.props, noindex: true } } }])
+      return { ...page, document: { ...document, locales: Object.fromEntries(locales) } }
+    }),
+  }
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3235,7 +3285,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
   const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
   // With nothing on sale an "all products" grid would be a heading over an empty space
-  const site = assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown)
+  const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown))
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 
@@ -3247,7 +3297,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       trustLevel: assembled.trustLevel,
       servingState: assembled.servingState,
       today,
-      site,
+      site: withPublishedArticles(site, assembled.articles ?? [], confirmedFacts),
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,

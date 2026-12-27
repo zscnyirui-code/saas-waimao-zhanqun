@@ -6,7 +6,7 @@ import { executeEditorAtomicPublish } from '@/app/editor/static-root-publish'
 import { getDb } from '@/server/db'
 import { loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
-import { loadSiteTranslation, savePageTranslation, setSecondLocale } from '@/server/site-translation'
+import { loadSiteTranslation, saveOwnTexts, savePageTranslation, setSecondLocale } from '@/server/site-translation'
 
 const back = (query: Record<string, string>): never => redirect(`/site/languages?${new URLSearchParams(query)}`)
 
@@ -31,6 +31,17 @@ export async function saveTranslationAction(form: FormData): Promise<void> {
     issues: [toAppError(e).message],
   }))
   back(result.ok ? { done: 'saved' } : { page: pageKey, error: result.issues.join('; ') || 'missing' })
+}
+
+export async function saveOwnTextsAction(form: FormData): Promise<void> {
+  const session = await requireSession()
+  const values: Record<string, string> = {}
+  for (const [name, value] of form) if (name.startsWith('o:') && typeof value === 'string') values[name.slice(2)] = value
+  const failed = await saveOwnTexts(await getDb(), session, values).then(
+    () => null,
+    (e: unknown) => toAppError(e).message,
+  )
+  back(failed ? { error: failed } : { done: 'saved' })
 }
 
 export async function publishLanguagesAction(): Promise<void> {

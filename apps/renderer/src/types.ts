@@ -59,6 +59,8 @@ export interface CompileInquiryFormFieldConfig {
   readonly labelEn: string
   /** Used on zh-TW pages instead of the Simplified labelZh. */
   readonly labelZhTw?: string
+  /** Used on Arabic pages; without it they show the built-in Arabic label. */
+  readonly labelAr?: string
   readonly required: boolean
 }
 
@@ -66,6 +68,7 @@ export interface CompileInquiryFormSettings {
   readonly fields: readonly CompileInquiryFormFieldConfig[]
   readonly postSubmitMessageZh: string
   readonly postSubmitMessageEn: string
+  readonly postSubmitMessageAr?: string
 }
 
 export interface CompilePublicProductItem {
