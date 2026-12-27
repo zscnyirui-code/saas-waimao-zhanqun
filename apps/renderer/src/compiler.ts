@@ -31,7 +31,7 @@ import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, pub
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
-import { basketCopy } from './buyer-pages-templates.ts'
+import { basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
@@ -44,6 +44,7 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { localizeSystemLabels } from './system-labels.ts'
 import type {
   CompiledReleaseArtifact,
   CompileInquiryFormFieldConfig,
@@ -95,6 +96,8 @@ interface CompileContext {
   readonly settings: SiteSettings
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
+  /** menu entries for the generated pages, after the saved menu */
+  readonly generatedNav: readonly NavEntry[]
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly omitMissingImages?: boolean
@@ -1408,6 +1411,12 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }`,
     `.nav-list { list-style: none; display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; }`,
     `.nav-list a { color: var(--color-text); text-decoration: none; font-weight: 500; }`,
+    // Company name and language links sit on the header surface: theme text colour, never the browser's link blue
+    `.brand-link, .lang-switcher a { color: var(--color-text); text-decoration: none; text-underline-offset: 0.2em; }`,
+    `.brand-link { font-weight: 700; }`,
+    `.lang-switcher a[aria-current="page"] { font-weight: 700; }`,
+    `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
+    `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
     `.site-main > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
     `.btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
     `.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }`,
@@ -2177,7 +2186,7 @@ export const SITE_CHROME = {
     productConsent: 'Used solely to reply to this product inquiry.',
     productSuccess: 'Thank you. Our sales engineer will contact you shortly.',
     catalogTitle: 'Product Catalog',
-    catalogDescription: 'Browse confirmed export products and verified specifications.',
+    catalogDescription: 'Browse our export products.',
     name: 'Name',
     email: 'Email',
     message: 'Message',
@@ -2201,7 +2210,7 @@ export const SITE_CHROME = {
     productConsent: '仅用于回复本次产品询盘。',
     productSuccess: '感谢询盘，我们将尽快联系您。',
     catalogTitle: '产品目录',
-    catalogDescription: '浏览已确认上架产品与规格参数。',
+    catalogDescription: '浏览我们的出口产品。',
     name: '姓名',
     email: '邮箱',
     message: '留言',
@@ -2225,7 +2234,7 @@ export const SITE_CHROME = {
     productConsent: '僅用於回覆本次產品詢價。',
     productSuccess: '感謝您的詢價，我們將盡快與您聯絡。',
     catalogTitle: '產品目錄',
-    catalogDescription: '瀏覽已確認上架產品與規格。',
+    catalogDescription: '瀏覽我們的出口產品。',
     name: '姓名',
     email: '電子郵件',
     message: '留言',
@@ -2249,7 +2258,7 @@ export const SITE_CHROME = {
     productConsent: 'تُستخدم هذه البيانات للرد على استفسارك عن المنتج فقط.',
     productSuccess: 'شكرًا لك. سيتواصل معك مهندس المبيعات قريبًا.',
     catalogTitle: 'دليل المنتجات',
-    catalogDescription: 'تصفّح منتجات التصدير المعتمدة ومواصفاتها الموثقة.',
+    catalogDescription: 'تصفّح منتجاتنا المعدّة للتصدير.',
     name: 'الاسم',
     email: 'البريد الإلكتروني',
     message: 'الرسالة',
@@ -2521,6 +2530,51 @@ function resolveLinkHrefForLocale(
   }
 }
 
+interface NavEntry {
+  readonly label: string
+  readonly href: string
+}
+
+/** The saved header menu with its links resolved for one language. */
+function resolveSiteNav(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>): readonly NavEntry[] {
+  const { defaultLocale } = settings
+  return settings.header.nav.map((item) => ({
+    label: localizeText(item.label, locale, defaultLocale, 'Link'),
+    href: resolveLinkHrefForLocale(item.link, locale, defaultLocale, pagesById).href,
+  }))
+}
+
+/**
+ * The factory, OEM and downloads pages generated from the merchant's content are not site pages, so the saved menu
+ * cannot name them. Returns those this release has and the menu does not already link; the saved menu is not changed.
+ */
+function generatedNavEntries(
+  input: CompileInput,
+  settings: SiteSettings,
+  locale: SiteLocale,
+  baseUrl: string,
+  pagesById: ReadonlyMap<string, SitePageInput>,
+): readonly NavEntry[] {
+  const buyerPages = input.buyerPages
+  if (!buyerPages?.siteNavigation) return []
+  const { defaultLocale } = settings
+  const address = (href: string) => normalizeCatalogRoutePath(href.startsWith(`${baseUrl}/`) ? href.slice(baseUrl.length) : href)
+  const linked = new Set(resolveSiteNav(settings, locale, pagesById).map((entry) => address(entry.href)))
+  const labels = generatedPageNavLabels(locale)
+  return (
+    [
+      ['/factory', buyerPages.factory, labels.factory],
+      ['/oem-odm', buyerPages.oemOdm, labels.oem],
+      ['/downloads', buyerPages.downloadsFaq, labels.downloads],
+    ] as const
+  ).flatMap(([route, content, label]) => {
+    const href = localizedRoute(route, locale, defaultLocale)
+    // the merchant's own page at that address is linked only if their menu links it
+    const taken = input.site.pages.some((page) => page.route === route)
+    return content && !taken && !linked.has(address(href)) && !linked.has(route) ? [{ label, href }] : []
+  })
+}
+
 function collectCatalogBlockItems(blocks: readonly unknown[], out: Record<string, unknown>[]): void {
   for (const raw of blocks) {
     if (!raw || typeof raw !== 'object') continue
@@ -2711,13 +2765,11 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     : `<span>${escapeHtml(localizeText(settings.header.name, locale, defLoc, HOME_LINK_LABEL[locale]))}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
   const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
-  const navHtml = settings.header.nav
-    .map((item) => {
-      const label = localizeText(item.label, locale, defLoc, 'Link')
-      const { href } = resolveLinkHref(item.link, ctx)
-      return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
-    })
-    .join('')
+  const saved = settings.header.nav.map((item) => ({
+    label: localizeText(item.label, locale, defLoc, 'Link'),
+    href: resolveLinkHref(item.link, ctx).href,
+  }))
+  const navHtml = [...saved, ...ctx.generatedNav].map((entry) => `<li><a href="${escapeHtml(entry.href)}">${escapeHtml(entry.label)}</a></li>`).join('')
 
   let langHtml = ''
   if (settings.header.languageSwitcher && settings.locales.length > 1) {
@@ -3098,13 +3150,15 @@ export function compileSinglePageForLocale(
   const doc = asRecord(page.document)
   const localesMap = asRecord(doc.locales)
   const pageDataFor = (loc: SiteLocale) => (localesMap[loc] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
-  const rawPageData = pageDataFor(locale)
-  if (!rawPageData) return null
+  const sourcePageData = pageDataFor(locale)
+  if (!sourcePageData) return null
+  const rawPageData = localizeSystemLabels(sourcePageData, page.type, locale)
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
   const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${route}`
   const ctx: CompileContext = {
+    generatedNav: generatedNavEntries(input, resolvedSettings, locale, plan.baseUrl, plan.pagesById),
     settings: resolvedSettings,
     breadcrumbScope: plan.siteNoindex || !plan.breadcrumbScopes.get(locale)?.pageIds.has(page.id) ? undefined : plan.breadcrumbScopes.get(locale),
     locale,
@@ -3294,6 +3348,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const canonicalUrl = `${plan.baseUrl}${locRoute}`
   const shellHasInquiryAnchor = /\bid="inquiry"(?:\s|>)/.test(mainHtml)
   const ctx: CompileContext = {
+    generatedNav: generatedNavEntries(input, resolvedSettings, locale, plan.baseUrl, plan.pagesById),
     settings: resolvedSettings,
     breadcrumbScope: undefined,
     locale,
@@ -3406,6 +3461,16 @@ export function appendBuyerPagesToRelease(
     siteNoindex: plan.siteNoindex,
     files,
     sitemapRoutes,
+    // Buyer template pages have no inline form, so an inquiry link goes to /inquiry
+    siteNav: new Map(
+      plan.validatedSettings.locales.map((locale) => [
+        locale,
+        [
+          ...resolveSiteNav(plan.validatedSettings, locale, plan.pagesById),
+          ...generatedNavEntries(input, plan.validatedSettings, locale, plan.baseUrl, plan.pagesById),
+        ].flatMap((entry) => (entry.href === '#' ? [] : [entry.href === '#inquiry' ? { ...entry, href: '/inquiry' } : entry])),
+      ]),
+    ),
   })
 }
 
