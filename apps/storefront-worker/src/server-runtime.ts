@@ -740,7 +740,7 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     }
   }
 
-  const readSiteState = createSiteStateReader(pgEdge?.edgeDb, runtime.adapters.edgeKv)
+  const readSiteState = createSiteStateReader(pgEdge?.edgeDb, () => runtime.adapters.edgeKv)
   const handleSiteEvents = async (request: Request, visitorSeed: string): Promise<Response> => {
     const pathname = new URL(request.url).pathname
     if (pathname === SITE_EVENTS_SCRIPT_PATH) {

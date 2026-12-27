@@ -9,12 +9,12 @@ export type StoredSiteState = 'SERVING' | 'FROZEN' | 'OFFLINE'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Null when there is nothing to ask: no database, or a hostname that belongs to no stored tenant. */
-export function createSiteStateReader(edgeDb: Db | undefined, edgeKv: EdgeKvAdapter): (hostname: string) => Promise<StoredSiteState | null> {
+export function createSiteStateReader(edgeDb: Db | undefined, edgeKv: () => EdgeKvAdapter): (hostname: string) => Promise<StoredSiteState | null> {
   // a site last seen as blocked stays blocked while the database cannot answer
   const lastSeen = new Map<string, StoredSiteState>()
   return async (hostname) => {
     if (!edgeDb) return null
-    const tenantId = (await edgeKv.resolveHost(hostname))?.tenantId?.toLowerCase()
+    const tenantId = (await edgeKv().resolveHost(hostname))?.tenantId?.toLowerCase()
     if (!tenantId || !UUID_RE.test(tenantId)) return null
     try {
       const res = await edgeDb.asPublic({ tenantId }, (tx) => tx.query<{ state: StoredSiteState | null }>('SELECT c7_public_site_state() AS state'))

@@ -41,7 +41,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
       ? Math.floor(config.maxJsonBodyBytes)
       : DEFAULT_MAX_JSON_BODY_BYTES
   const nowMs = config.nowMs ?? (() => Date.now())
-  const readSiteState = createSiteStateReader(config.pgEdge?.edgeDb, config.runtime.adapters.edgeKv)
+  const readSiteState = createSiteStateReader(config.pgEdge?.edgeDb, () => config.runtime.adapters.edgeKv)
 
   return {
     async fetch(request: Request): Promise<Response> {
