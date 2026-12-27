@@ -2732,9 +2732,17 @@ function buildPublicProductsByLocale(
       collectCatalogBlockItems(asArray(resolvedPage.content), catalogItems)
       for (const item of catalogItems) {
         const id = asString(item.id).trim()
-        if (!id || blockedIds.has(id) || byId.has(id)) continue
+        const known = byId.get(id)
+        if (!id || blockedIds.has(id) || known?.image) continue
         if ((typeof item.status === 'string' && item.status !== 'ACTIVE') || item.publicVisible === false) {
-          blockedIds.add(id)
+          if (!known) blockedIds.add(id)
+          continue
+        }
+        const imgRec = asRecord(item.image)
+        const image = asString(imgRec.assetId).trim() ? { assetId: asString(imgRec.assetId).trim(), alt: asString(imgRec.alt) } : null
+        // the card from the product records has no photo of its own: the catalogue list's one is its photo
+        if (known) {
+          if (image) byId.set(id, { ...known, image })
           continue
         }
         if (!item.link || typeof item.link !== 'object') continue
@@ -2751,8 +2759,6 @@ function buildPublicProductsByLocale(
         ]
           .filter(Boolean)
           .join(' · ')
-        const imgRec = asRecord(item.image)
-        const image = asString(imgRec.assetId).trim() ? { assetId: asString(imgRec.assetId).trim(), alt: asString(imgRec.alt) } : null
         byId.set(id, { id, sku: '', name, summary, image, detailHref })
       }
     }
