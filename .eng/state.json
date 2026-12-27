@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "1c7bbb9ce69f3e6e231c08d596b183d0d343fa22b754bb25126f4bb0dabf4524",
+  "head": "345fa806f4ee24e41468e254ac425d1c564271a835d2235c4c4739f59e528e7b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13207,
+  "seq": 13209,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28158,6 +28158,26 @@
       "status_reason": "主线已合入交付（commit 3421e2df0）",
       "title": "商户后台：展示已记录的流量来源和浏览量",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY": {
+      "attempts": 0,
+      "created_at": "2026-12-27T10:48:33.394Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ANALYTICS-WEEKLY-APPROVALS-SUMMARY",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "Resolved UB3 Wave 3 lane4 MEDIUM items D-19, D-83, D-59, and D-84. D-19 merges rolled-up analytics_daily and live analytics_event PAGE_VIEW rows via GREATEST per UTC day across readOverviewFigures, readDailyPageviews, /analytics/weekly SSR, and /api/analytics/traffic-sources. D-83 eliminates raw 36-char UUID recipient prompts by populating active workspace members from membership JOIN user_account and resolving member email or userId in POST /api/reports/weekly/recipients. D-59 removes overpromises on /automation/approvals and states accurately that the pause switch freezes active autopilot grants and holds queued automated social tasks only. D-84 aligns /dashboard-summary card labels & fallback counts with filtered queue endpoints and opens an inline pre-filtered queue panel on card click.",
+          "ts": "2026-12-27T10:48:33.829Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Fix UB3 D-19 pageviews live+rollup merge, D-83 weekly report human member selection, D-59 approvals pause scope copy, and D-84 summary cards count parity & filtered queue panel",
+      "updated_at": "2026-12-27T10:48:33.829Z"
     },
     "ADM-ANALYTICS-WEEKLY-UI": {
       "accept": "新增 /analytics/weekly 独立工作台直连 GET /api/analytics/pageviews、GET /api/analytics/top-products 与 GET/POST/DELETE /api/reports/weekly/recipients，overview-panel 增加 /analytics/weekly 纯深链并严格兼容既有锁测，遵循 Tokens v2、min-h-11 与中英双语对称。",
