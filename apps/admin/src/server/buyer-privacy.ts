@@ -44,7 +44,21 @@ const CONTACT_MATCH = `SELECT c.id FROM contact c WHERE c.tenant_id = $1::uuid A
     OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND lower(i.buyer_email) = lower($2)))
   ORDER BY (lower(c.email) = lower($2)) DESC NULLS LAST, c.created_at LIMIT 1`
 
-export function listBuyerRequests(db: Db, session: AdminSession) {
+export const BUYER_PAGE_SIZE = 50
+
+/** How many requests there are to page through; 0 for a member who sees none. */
+export function countBuyerRequests(db: Db, session: AdminSession) {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    if (!(await access(tx, session))) return 0
+    const { rows } = await tx.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM data_subject_request WHERE tenant_id = $1::uuid AND subject_kind = 'BUYER'`,
+      [session.tenantId],
+    )
+    return rows[0]?.n ?? 0
+  })
+}
+
+export function listBuyerRequests(db: Db, session: AdminSession, page = 1) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const may = await access(tx, session)
     if (!may) return []
@@ -54,14 +68,12 @@ export function listBuyerRequests(db: Db, session: AdminSession) {
               ARRAY(SELECT m.body FROM ticket_message m WHERE m.tenant_id = d.tenant_id AND m.ticket_id = d.ticket_id AND m.author_type = 'STAFF'
                     ORDER BY m.created_at, m.id) AS replies,
               (SELECT f.expires_at FROM dsar_export_file f WHERE f.tenant_id = d.tenant_id AND f.ticket_id = d.ticket_id) AS file_until,
-              EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = d.tenant_id AND (lower(c.email) = lower(d.requester_email)
-                       OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id
-                                     AND lower(i.buyer_email) = lower(d.requester_email)))) AS has_record
+              i5_address_held(d.requester_email) AS has_record
          FROM data_subject_request d
          LEFT JOIN ticket k ON k.tenant_id = d.tenant_id AND k.id = d.ticket_id
         WHERE d.tenant_id = $1::uuid AND d.subject_kind = 'BUYER'
-        ORDER BY d.status IN ('COMPLETED', 'REJECTED'), d.due_at, d.id LIMIT 100`,
-      [session.tenantId],
+        ORDER BY d.status IN ('COMPLETED', 'REJECTED'), d.due_at, d.id LIMIT $2::int OFFSET $3::int`,
+      [session.tenantId, BUYER_PAGE_SIZE, (page - 1) * BUYER_PAGE_SIZE],
     )
     return rows.map((r) => ({
       id: r.id,
@@ -103,9 +115,17 @@ async function stepTarget(tx: Queryable, session: AdminSession, requestId: strin
   if (request.request_type === 'RECTIFICATION') return 'precondition_failed' as const
   const action: PrivacyAction = request.request_type === 'ERASURE' ? 'erase' : 'export'
   const contact = (await tx.query<{ id: string }>(CONTACT_MATCH, [session.tenantId, request.requester_email])).rows[0]
-  if (!contact) return 'precondition_failed' as const
-  const allowed = await contactPrivacyAccess(tx, session, contact.id, action, true)
-  return allowed === 'ok' ? { action, contactId: contact.id } : allowed
+  if (contact) {
+    const allowed = await contactPrivacyAccess(tx, session, contact.id, action, true)
+    return allowed === 'ok' ? { action, contactId: contact.id } : allowed
+  }
+  // no contact: the address may still be on inquiries, lists and leads; the step then names the request instead
+  const held = await tx.query<{ held: boolean; active: boolean }>(
+    `SELECT i5_address_held($2) AS held, EXISTS (SELECT 1 FROM tenant t WHERE t.id = $1::uuid AND t.status IN ('ONBOARDING', 'ACTIVE')) AS active`,
+    [session.tenantId, request.requester_email],
+  )
+  if (!held.rows[0]?.held) return 'precondition_failed' as const
+  return held.rows[0].active ? { action, contactId: null } : ('forbidden' as const)
 }
 
 /** What stands in the way of filing the step, checked before an authenticator code is used; 'ok' when nothing does. */
@@ -121,7 +141,8 @@ export function fileBuyerRequestStep(db: Db, session: AdminSession, requestId: s
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const target = await stepTarget(tx, session, requestId)
     if (typeof target === 'string') return target
-    const filed = await fileContactPrivacyInTx(tx, session, target.contactId, target.action)
+    const subject = target.contactId ? { contactId: target.contactId } : { requestId }
+    const filed = await fileContactPrivacyInTx(tx, session, subject, target.action)
     const linked = await tx.query<{ ok: boolean }>('SELECT i5_link_buyer_request($1::uuid, $2::uuid) AS ok', [requestId, filed.receiptId])
     // someone else filed it meanwhile: the ticket just written is rolled back with it
     if (!linked.rows[0]?.ok) throw new AppError('conflict', 'This request already has a step')

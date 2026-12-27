@@ -1451,6 +1451,10 @@ async function handleDsarRequest(
     throw new AppError('validation_failed', 'details exceeds 5000 characters')
   }
 
+  // I5-04: the form mails the address typed into it, so it is limited like the inquiry form, on a counter of its own
+  const rateLimited = checkPgPublicInquiryRateLimit(runtime, `dsar:${site.tenantId}`, request, idempotencyKey, Date.now())
+  if (rateLimited) return rateLimited
+
   try {
     await pgEdge.edgeDb.asPublic({ tenantId: site.tenantId }, async (tx) => {
       await tx.query(

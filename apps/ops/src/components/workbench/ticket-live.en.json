@@ -54,6 +54,7 @@
       "EXPIRED": "Expired"
     }
   },
+  "dsarWorkflow": "Data requests are finished in the data request workflow",
   "resolve": "Mark resolved",
   "close": "Close ticket",
   "list": {

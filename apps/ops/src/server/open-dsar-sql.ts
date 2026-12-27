@@ -10,6 +10,6 @@ export const OPEN_DSAR_SQL = `
            WHEN 'lookup' THEN 'ACCESS' ELSE 'PORTABILITY' END,
          NULL, 'RECEIVED', k.created_at, coalesce(k.resolution_due_at, k.created_at + interval '30 days')
     FROM ticket k
-   WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId']
+   WHERE k.category = 'DATA_SUBJECT_REQUEST' AND k.context ?| array['kind', 'privacyContactId', 'privacyRequestId']
      AND k.status NOT IN ('RESOLVED', 'CLOSED')
      AND NOT EXISTS (SELECT 1 FROM data_subject_request d WHERE d.tenant_id = k.tenant_id AND d.ticket_id = k.id)`

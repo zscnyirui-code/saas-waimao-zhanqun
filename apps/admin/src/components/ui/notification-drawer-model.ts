@@ -13,6 +13,8 @@ export type NotificationDestinationHref =
   | '/facts'
   | '/marketing'
   | '/wallet'
+  | '/wallet/refund-dispute'
+  | '/customers'
   | '/settings'
   | '/settings/enforcement'
   | '/settings/tickets'
@@ -182,6 +184,12 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
   }
   if (eventType.startsWith('ticket.')) {
     return { category: 'system', targetHref: '/settings/tickets' }
+  }
+  if (eventType === 'wallet.dispute_answered') {
+    return { category: 'system', targetHref: '/wallet/refund-dispute' }
+  }
+  if (eventType === 'contact.privacy_answered') {
+    return { category: 'system', targetHref: '/customers' }
   }
   if (eventType.startsWith('privacy.')) {
     return { category: 'system', targetHref: '/settings/privacy-dsar' }

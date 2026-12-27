@@ -4,8 +4,11 @@
 --  * the buyer gets one acknowledgement through the outbound mail table
 --  * the merchant ties the request to the existing export / erasure ticket
 
+-- Migrations run as app_owner under FORCE RLS, which sees no tenant rows: changes to existing data run as app_platform.
+SET LOCAL ROLE app_platform;
 DELETE FROM notification n USING announcement a
  WHERE a.status = 'WITHDRAWN' AND n.event_type = 'announcement.published' AND n.dedupe_key = 'announcement:' || a.id;
+RESET ROLE;
 
 CREATE FUNCTION i5_buyer_request_due() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -14,12 +17,28 @@ BEGIN
 END $$;
 CREATE TRIGGER data_subject_request_buyer_due BEFORE INSERT ON data_subject_request
   FOR EACH ROW WHEN (NEW.subject_kind = 'BUYER') EXECUTE FUNCTION i5_buyer_request_due();
+SET LOCAL ROLE app_platform;
 UPDATE data_subject_request SET due_at = received_at + interval '30 days'
  WHERE subject_kind = 'BUYER' AND due_at IS NULL AND status NOT IN ('COMPLETED', 'REJECTED');
+RESET ROLE;
+
+-- A bell per request; a mail only when the member got none about buyer requests in the last hour.
+CREATE FUNCTION i5_announce_buyer_request(p_tenant uuid, p_request uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('i5_announce:' || p_tenant::text, 0));
+  PERFORM a6_emit(p_tenant, 'privacy.request_received', 'privacy.request_received:' || p_request, '{}'::jsonb, ARRAY['member.manage']);
+  DELETE FROM notification_delivery d USING notification n
+   WHERE d.tenant_id = p_tenant AND d.channel = 'EMAIL' AND n.tenant_id = d.tenant_id AND n.id = d.notification_id
+     AND n.dedupe_key = 'privacy.request_received:' || p_request
+     AND EXISTS (SELECT 1 FROM notification o JOIN notification_delivery e ON e.tenant_id = o.tenant_id AND e.notification_id = o.id
+                  WHERE o.tenant_id = p_tenant AND o.user_id = n.user_id AND o.id <> n.id AND o.event_type = 'privacy.request_received'
+                    AND e.channel = 'EMAIL' AND e.created_at > now() - interval '1 hour');
+END $$;
 
 CREATE FUNCTION i5_on_buyer_request() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
-  PERFORM a6_emit(NEW.tenant_id, 'privacy.request_received', 'privacy.request_received:' || NEW.id, '{}'::jsonb, ARRAY['member.manage']);
+  PERFORM i5_announce_buyer_request(NEW.tenant_id, NEW.id);
   RETURN NULL;
 END $$;
 CREATE TRIGGER data_subject_request_buyer_notify AFTER INSERT ON data_subject_request
@@ -32,7 +51,8 @@ ALTER TABLE outbound_message ADD CONSTRAINT outbound_message_kind_check CHECK (k
 ALTER TABLE outbound_message ADD CONSTRAINT outbound_message_inquiry_shape CHECK ((inquiry_id IS NULL) = (kind = 'DSAR_ACK'));
 
 -- Nothing the buyer typed goes into the mail; '{{company}}' is the merchant's own name. One per address, request type and
--- day, so a repeated or replayed form sends nothing more. Returns a row only when this call queued it.
+-- day, so a repeated or replayed form sends nothing more, and at most 50 a day per merchant (the public form names any
+-- address; kept apart from the merchant's own reply limit). Returns a row only when this call queued one that may be sent.
 CREATE FUNCTION i5_queue_dsar_ack(p_request_key text, p_from_email text, p_subject text, p_body text, p_chinese boolean, p_provider text)
 RETURNS SETOF outbound_message LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -43,6 +63,12 @@ BEGIN
   SELECT * INTO v_request FROM data_subject_request d
    WHERE d.tenant_id = app_tenant_id() AND d.idempotency_key = p_request_key AND d.subject_kind = 'BUYER';
   IF NOT FOUND OR EXISTS (SELECT 1 FROM inquiry_setting s WHERE s.tenant_id = v_request.tenant_id AND s.sending_paused_at IS NOT NULL) THEN
+    RETURN;
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('i5_dsar_ack:' || v_request.tenant_id::text, 0));
+  IF (SELECT count(*) FROM outbound_message o
+       WHERE o.tenant_id = v_request.tenant_id AND o.kind = 'DSAR_ACK' AND o.status NOT IN ('FAILED', 'SUPPRESSED')
+         AND o.created_at >= date_trunc('day', now(), 'UTC')) >= 50 THEN
     RETURN;
   END IF;
   SELECT left(btrim(CASE WHEN p_chinese THEN coalesce(t.display_name_zh, t.legal_name) ELSE coalesce(t.legal_name, t.display_name_zh) END), 200)
@@ -61,7 +87,7 @@ BEGIN
       ON CONFLICT DO NOTHING
       RETURNING *
     )
-    SELECT * FROM queued;
+    SELECT * FROM queued WHERE queued.status = 'QUEUED';
 END $$;
 
 CREATE FUNCTION i5_record_dsar_ack(p_id uuid, p_provider_message_id text, p_failure text) RETURNS void
@@ -73,8 +99,20 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
    WHERE tenant_id = app_tenant_id() AND id = p_id AND kind = 'DSAR_ACK' AND status = 'QUEUED' AND provider IS NOT NULL
 $$;
 
+-- Whether this workspace holds data under the address: a contact, or records that have no contact (the same places the
+-- erasure ticket clears).
+CREATE FUNCTION i5_address_held(p_email text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = app_tenant_id() AND lower(c.email) = lower(p_email))
+      OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = app_tenant_id() AND lower(i.buyer_email) = lower(p_email))
+      OR EXISTS (SELECT 1 FROM outreach_declared_contact o WHERE o.tenant_id = app_tenant_id() AND o.buyer_email_norm = lower(p_email))
+      OR EXISTS (SELECT 1 FROM trade_show_lead l WHERE l.tenant_id = app_tenant_id() AND lower(l.buyer_email) = lower(p_email))
+      OR EXISTS (SELECT 1 FROM content_gated_lead_capture g WHERE g.tenant_id = app_tenant_id() AND g.buyer_email_norm = lower(p_email))
+$$;
+
 -- The member who filed the export / erasure ticket ties the buyer's request to it: only an open request of this workspace,
--- and only a ticket of theirs about a contact with the requester's address. false = nothing was tied.
+-- and only a ticket of theirs about this request's address (a contact, or the request itself when there is none).
+-- false = nothing was tied.
 CREATE FUNCTION i5_link_buyer_request(p_request uuid, p_ticket uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -85,17 +123,19 @@ BEGIN
    WHERE d.tenant_id = app_tenant_id() AND d.id = p_request AND d.subject_kind = 'BUYER' AND d.ticket_id IS NULL
      AND d.status IN ('RECEIVED', 'FORWARDED') AND app_member_can(d.tenant_id, 'inquiry.view', 'read')
      AND EXISTS (
-       SELECT 1 FROM ticket k JOIN contact c ON c.tenant_id = k.tenant_id AND c.id::text = k.context ->> 'privacyContactId'
+       SELECT 1 FROM ticket k
         WHERE k.tenant_id = d.tenant_id AND k.id = p_ticket AND k.category = 'DATA_SUBJECT_REQUEST' AND k.opened_by = app_user_id()
-          AND (lower(c.email) = lower(d.requester_email)
-               OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id
-                             AND lower(i.buyer_email) = lower(d.requester_email))));
+          AND (k.context ->> 'privacyRequestId' = d.id::text
+               OR EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = k.tenant_id AND c.id::text = k.context ->> 'privacyContactId'
+                            AND (lower(c.email) = lower(d.requester_email)
+                                 OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id
+                                               AND lower(i.buyer_email) = lower(d.requester_email))))));
   RETURN FOUND;
 END $$;
 
 -- A request that needs no ticket (a correction, a question answered by mail, no record of the address) is finished by the
 -- merchant, who confirms having answered the buyer. Never while a ticket is filed, and never an erasure for an address the
--- workspace holds a contact for: that one goes through the erasure ticket. false = nothing was changed.
+-- workspace holds data under: that one goes through the erasure ticket. false = nothing was changed.
 CREATE FUNCTION i5_answer_buyer_request(p_request uuid, p_note text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -107,28 +147,28 @@ BEGIN
      AND d.status NOT IN ('COMPLETED', 'REJECTED') AND app_member_can(d.tenant_id, 'inquiry.view', 'read')
      AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = d.tenant_id AND m.user_id = app_user_id()
                     AND m.status = 'ACTIVE' AND m.role <> 'VIEWER')
-     AND (d.request_type <> 'ERASURE' OR NOT EXISTS (
-       SELECT 1 FROM contact c WHERE c.tenant_id = d.tenant_id AND (lower(c.email) = lower(d.requester_email)
-          OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id
-                        AND lower(i.buyer_email) = lower(d.requester_email)))));
+     AND (d.request_type <> 'ERASURE' OR NOT i5_address_held(d.requester_email));
   RETURN FOUND;
 END $$;
 
-REVOKE ALL ON FUNCTION i5_answer_buyer_request(uuid, text), i5_buyer_request_due(), i5_on_buyer_request(), i5_queue_dsar_ack(text, text, text, text, boolean, text),
+REVOKE ALL ON FUNCTION i5_announce_buyer_request(uuid, uuid), i5_address_held(text), i5_answer_buyer_request(uuid, text), i5_buyer_request_due(), i5_on_buyer_request(), i5_queue_dsar_ack(text, text, text, text, boolean, text),
   i5_record_dsar_ack(uuid, text, text), i5_link_buyer_request(uuid, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION i5_queue_dsar_ack(text, text, text, text, boolean, text), i5_record_dsar_ack(uuid, text, text) TO app_public;
-GRANT EXECUTE ON FUNCTION i5_link_buyer_request(uuid, uuid), i5_answer_buyer_request(uuid, text) TO app_user;
+GRANT EXECUTE ON FUNCTION i5_link_buyer_request(uuid, uuid), i5_answer_buyer_request(uuid, text), i5_address_held(text) TO app_user;
+GRANT EXECUTE ON FUNCTION i5_announce_buyer_request(uuid, uuid) TO app_platform;
 GRANT CREATE ON SCHEMA public TO app_platform;
 ALTER FUNCTION i5_on_buyer_request() OWNER TO app_platform;
+ALTER FUNCTION i5_announce_buyer_request(uuid, uuid) OWNER TO app_platform;
+ALTER FUNCTION i5_address_held(text) OWNER TO app_platform;
 ALTER FUNCTION i5_queue_dsar_ack(text, text, text, text, boolean, text) OWNER TO app_platform;
 ALTER FUNCTION i5_record_dsar_ack(uuid, text, text) OWNER TO app_platform;
 ALTER FUNCTION i5_link_buyer_request(uuid, uuid) OWNER TO app_platform;
 ALTER FUNCTION i5_answer_buyer_request(uuid, text) OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
 
--- requests that are still open and were never announced
+-- requests that are still open and were never announced; suspended and closed workspaces are not mailed about old ones
 SET LOCAL ROLE app_platform;
-SELECT a6_emit(d.tenant_id, 'privacy.request_received', 'privacy.request_received:' || d.id, '{}'::jsonb, ARRAY['member.manage'])
-  FROM data_subject_request d
- WHERE d.subject_kind = 'BUYER' AND d.ticket_id IS NULL AND d.status IN ('RECEIVED', 'FORWARDED');
+SELECT i5_announce_buyer_request(d.tenant_id, d.id)
+  FROM data_subject_request d JOIN tenant t ON t.id = d.tenant_id
+ WHERE d.subject_kind = 'BUYER' AND d.ticket_id IS NULL AND d.status IN ('RECEIVED', 'FORWARDED') AND t.status IN ('ONBOARDING', 'ACTIVE');
 RESET ROLE;

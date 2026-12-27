@@ -61,6 +61,8 @@
     "/wallet": "Open wallet",
     "/settings": "Open settings",
     "/settings/tickets": "Open support tickets",
+    "/wallet/refund-dispute": "Open charge disputes",
+    "/customers": "Open customers",
     "/settings/privacy-dsar": "Open data requests",
     "/settings/enforcement": "Open platform actions"
   },
@@ -99,6 +101,8 @@
     "post.failed": "Post publishing failed",
     "ticket.replied": "New reply to a support ticket",
     "ticket.closed": "A support ticket was closed",
+    "wallet.dispute_answered": "Support answered a charge dispute",
+    "contact.privacy_answered": "Support answered a customer data request",
     "privacy.request_received": "A buyer sent a personal data request",
     "privacy.request_answered": "Support answered a personal data request",
     "support_access.requested": "Staff requested access to your dashboard",

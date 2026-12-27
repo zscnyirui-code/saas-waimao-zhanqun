@@ -262,6 +262,10 @@
     "submittedErasure": "Identity verified and workspace erasure request submitted under the 90-day cooling-off recovery window."
   },
   "buyers": {
+    "pagination": "Buyer request pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "pageStatus": "Page {page} of {pages} · {total} requests",
     "outcome": "What was done",
     "noteLabel": "What you did (required, at least 8 characters)",
     "answered": "I have answered the buyer and checked who they are as far as the request needs. The request is then finished for good.",
