@@ -44,12 +44,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT EXISTS (SELECT 1 FROM inquiry WHERE tenant_id = app_tenant_id() AND id = p_inquiry AND is_test = false)
 $$;
 
--- The customer page's own rule: the member added them, holds one of their inquiries, or was the last they were handed to.
-CREATE FUNCTION d4_contact_is_mine(p_contact uuid) RETURNS boolean
+-- A quote without an inquiry goes with its customer: the member added them or was the last they were handed to. Holding one
+-- of the customer's inquiries is enough only for a quote no other sales member made, as two of them can share a customer.
+CREATE FUNCTION d4_customer_quote_is_mine(p_contact uuid, p_maker uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = app_tenant_id() AND c.id = p_contact
     AND (c.created_by = app_user_id()
-         OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND i.assignee_id = app_user_id())
+         OR (EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = c.tenant_id AND i.contact_id = c.id AND i.assignee_id = app_user_id())
+             AND NOT EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = c.tenant_id AND m.user_id = p_maker AND m.role = 'SALES'))
          OR (SELECT al.metadata->>'toMemberId' FROM audit_log al
               WHERE al.tenant_id = c.tenant_id AND al.action = 'contact.handoff' AND al.target_id = c.id
               ORDER BY al.created_at DESC, al.id DESC LIMIT 1) = app_user_id()::text))
@@ -73,8 +75,8 @@ GRANT EXECUTE ON FUNCTION app_own_inquiries_only() TO app_user;
 GRANT EXECUTE ON FUNCTION e1_next_quote_number(uuid, text, smallint) TO app_user, app_platform;
 GRANT EXECUTE ON FUNCTION d5_chat_has_colleague_lead(uuid), d4_hand_off_inquiries(uuid, uuid),
   d4_inquiry_is_in_workspace(uuid) TO app_user;
-REVOKE ALL ON FUNCTION d4_contact_is_mine(uuid), e1_quote_revises_mine(uuid), e_tenant_can_collect(uuid), c7_public_site_state() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION d4_contact_is_mine(uuid), e1_quote_revises_mine(uuid) TO app_user;
+REVOKE ALL ON FUNCTION d4_customer_quote_is_mine(uuid, uuid), e1_quote_revises_mine(uuid), e_tenant_can_collect(uuid), c7_public_site_state() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION d4_customer_quote_is_mine(uuid, uuid), e1_quote_revises_mine(uuid) TO app_user;
 GRANT EXECUTE ON FUNCTION e_tenant_can_collect(uuid) TO app_public, app_user, app_platform;
 GRANT EXECUTE ON FUNCTION c7_public_site_state() TO app_public;
 
@@ -101,7 +103,7 @@ CREATE POLICY own_only_read ON quote AS RESTRICTIVE FOR SELECT TO app_user
   USING (NOT (SELECT app_own_inquiries_only()) OR created_by = app_user_id()
          OR EXISTS (SELECT 1 FROM inquiry i WHERE i.tenant_id = quote.tenant_id AND i.id = quote.inquiry_id)
          OR (revises_quote_id IS NOT NULL AND e1_quote_revises_mine(revises_quote_id))
-         OR (inquiry_id IS NULL AND contact_id IS NOT NULL AND d4_contact_is_mine(contact_id)));
+         OR (inquiry_id IS NULL AND contact_id IS NOT NULL AND d4_customer_quote_is_mine(contact_id, created_by)));
 
 CREATE POLICY own_only_read ON payment_request AS RESTRICTIVE FOR SELECT TO app_user
   USING (tenant_id = app_tenant_id() AND (NOT (SELECT app_own_inquiries_only())

@@ -439,11 +439,29 @@ describe('b30 a sales member sees their own only', () => {
     expect((await reach(f.sales, forOther))[0]).toBe(404)
   })
 
+  it('a customer shared by two sales members does not open one’s quotes without an inquiry to the other', async () => {
+    const f = await workspace(true)
+    const colleague = await member(f.tenantId, 'SALES')
+    const shared = await contact(f.tenantId, 'Sheila', colleague.userId)
+    const theirs = await quote(colleague)
+    const byOwner = await quote(f.owner)
+    await sql('UPDATE quote SET contact_id = $1 WHERE id = ANY($2::uuid[])', [shared, [theirs, byOwner]])
+    const lead = await inquiry(f.tenantId, 'Sheila', f.sales.userId)
+    await sql('UPDATE inquiry SET contact_id = $1 WHERE id = $2', [shared, lead])
+    expect((await reach(f.sales, theirs))[0]).toBe(404)
+    expect((await reach(f.sales, byOwner))[0]).toBe(200)
+    expect((await listed(f.sales)).ids).toEqual([byOwner])
+    expect((await reach(colleague, theirs))[0]).toBe(200)
+    // once the customer is handed over, their quotes go with them
+    expect(typeof (await handOffContact(await ctx.getDb(), f.owner, shared, f.sales.userId, 'yours now'))).not.toBe('string')
+    expect((await reach(f.sales, theirs))[0]).toBe(200)
+  })
+
   it('only the application roles that need the new functions may run them', async () => {
     const rows = await sql<{ name: string }>(
       `SELECT p.proname AS name FROM pg_proc p
         WHERE p.proname IN ('app_own_inquiries_only', 'e1_next_quote_number', 'd5_chat_has_colleague_lead', 'd4_hand_off_inquiries',
-                            'd4_inquiry_is_in_workspace', 'e_tenant_can_collect', 'c7_public_site_state')
+                            'd4_inquiry_is_in_workspace', 'd4_customer_quote_is_mine', 'e1_quote_revises_mine', 'e_tenant_can_collect', 'c7_public_site_state')
           AND (has_function_privilege('public', p.oid, 'execute')
                OR (p.proname LIKE 'd%' AND has_function_privilege('app_public', p.oid, 'execute')))`,
     )
