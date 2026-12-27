@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
+import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, replySenderInTx } from '@/server/reply-dispatch'
@@ -195,18 +196,21 @@ export const INQUIRY_GROUPS = {
   negotiating: ['NEGOTIATING'],
   won: ['WON'],
   spam: ['SPAM'],
-  /** Everything the desktop calls processing: not one of the five above */
-  processing: ['IN_PROGRESS', 'LOST'],
+  /** Everything the desktop calls processing: not one of the five above. An inquiry held for review stays here, not in spam */
+  processing: ['IN_PROGRESS', 'LOST', 'QUARANTINED'],
   /** The phone's "in progress" tab */
-  open: ['IN_PROGRESS', 'QUOTED', 'NEGOTIATING'],
+  open: ['IN_PROGRESS', 'QUOTED', 'NEGOTIATING', 'QUARANTINED'],
 } as const
 
 /** A tab group, or one stored status by itself; null (every status) for anything else */
 function statusesOf(group: string | undefined): string[] | null {
   if (!group) return null
   if (Object.hasOwn(INQUIRY_GROUPS, group)) return [...INQUIRY_GROUPS[group as keyof typeof INQUIRY_GROUPS]]
-  return (inquiryMachine.states as readonly string[]).includes(group) ? [group] : null
+  return [...inquiryMachine.states, 'QUARANTINED'].includes(group) ? [group] : null
 }
+
+/** What the pages show and filter by: an inquiry held for review is not spam */
+const SHOWN_STATUS = SHOWN_STATUS_SQL
 
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
 const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2
@@ -261,7 +265,7 @@ export async function listMerchantInboxInquiries(
               buyer_email,
               buyer_phone,
               channel,
-              status,
+              ${SHOWN_STATUS} AS status,
               assignee_id,
               message,
               received_at,
@@ -281,7 +285,7 @@ export async function listMerchantInboxInquiries(
           AND is_test = false
           AND ($1::boolean = false OR assignee_id = app_user_id())
           AND ${INQUIRY_MATCHES}
-          AND ($4::text[] IS NULL OR status = ANY($4))
+          AND ($4::text[] IS NULL OR ${SHOWN_STATUS} = ANY($4))
         ORDER BY received_at DESC, id DESC
         LIMIT $5 OFFSET $6`,
       [ctx.ownOnly, ...matching, groupStatuses, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
@@ -307,13 +311,13 @@ export async function listMerchantInboxInquiries(
       SPAM: number
     }>(
       `SELECT count(*)::int AS total,
-              (count(*) FILTER (WHERE $4::text[] IS NULL OR status = ANY($4)))::int AS matched,
+              (count(*) FILTER (WHERE $4::text[] IS NULL OR ${SHOWN_STATUS} = ANY($4)))::int AS matched,
               (count(*) FILTER (WHERE received_at >= now() - interval '7 days'))::int AS recent,
               (count(*) FILTER (WHERE status = 'NEW'))::int AS "NEW",
               (count(*) FILTER (WHERE status = 'QUOTED'))::int AS "QUOTED",
               (count(*) FILTER (WHERE status = 'NEGOTIATING'))::int AS "NEGOTIATING",
               (count(*) FILTER (WHERE status = 'WON'))::int AS "WON",
-              (count(*) FILTER (WHERE status = 'SPAM'))::int AS "SPAM"
+              (count(*) FILTER (WHERE ${SHOWN_STATUS} = 'SPAM'))::int AS "SPAM"
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
           AND ${INQUIRY_MATCHES}`,
@@ -381,7 +385,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               buyer_email,
               buyer_phone,
               channel,
-              status,
+              ${SHOWN_STATUS} AS status,
               assignee_id,
               contact_id,
               message,

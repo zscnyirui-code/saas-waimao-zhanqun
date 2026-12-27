@@ -30,6 +30,12 @@ const TEXT = {
     clear: '清除',
     addImage: '设置图片',
     samplePreset: '使用示例图片',
+    library: '从素材库选择',
+    libraryEmpty: '素材库里还没有照片。',
+    libraryUpload: '去上传 →',
+    notPublic: '买家暂时看不到',
+    notPublicDetail: '这张照片还没有公开，或还在等病毒扫描。发布后网站会先略去它。',
+    notPublicFix: '打开照片页处理 →',
     linkKind: '链接目标',
     kindInquiry: '跳转询盘表单',
     kindUrl: '外部链接 (https/mailto/tel)',
@@ -79,6 +85,12 @@ const TEXT = {
     clear: 'Clear',
     addImage: 'Add image',
     samplePreset: 'Use example image',
+    library: 'Choose from your photos',
+    libraryEmpty: 'There are no photos in your library yet.',
+    libraryUpload: 'Upload photos →',
+    notPublic: 'Not visible to buyers yet',
+    notPublicDetail: 'This photo is not public yet, or is still waiting for the virus scan. The published site leaves it out until then.',
+    notPublicFix: 'Open the photo page →',
     linkKind: 'Link target',
     kindInquiry: 'Jump to inquiry form',
     kindUrl: 'External URL (https/mailto/tel)',
@@ -375,6 +387,75 @@ function ImageEditorBody({
     onChange({ assetId: nextId, alt })
   }
 
+  const photoList = !mediaAssets ? null : mediaAssets.length === 0 ? (
+    <div style={{ fontSize: 12, color: 'var(--color-ink-muted)' }}>
+      {t.libraryEmpty}{' '}
+      <a href="/assets" style={{ color: 'var(--color-brand)', textDecoration: 'underline' }}>
+        {t.libraryUpload}
+      </a>
+    </div>
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 260, overflowY: 'auto' }}>
+      {mediaAssets.map((asset) => {
+        const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'desktop' })
+        const blocked = !decision.allowed
+        const badgeText = blocked ? guardCopy.blockedBadge : guardCopy.allowedBadge
+        const notPublic = !blocked && asset.publicReady === false
+        const sourceLabel = notPublic ? t.notPublic : isAiOrigin(asset.origin) ? guardCopy.blockedLabel : guardCopy.allowedLabel
+        return (
+          <button
+            key={asset.assetId}
+            type="button"
+            disabled={readOnly}
+            data-asset-option={asset.assetId}
+            data-asset-origin={asset.origin}
+            data-asset-blocked={blocked ? 'true' : 'false'}
+            aria-disabled={blocked ? 'true' : undefined}
+            onClick={() => selectAsset(asset)}
+            style={{
+              ...btnStyle,
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              textAlign: 'left',
+              padding: '6px 8px',
+              borderColor: blocked ? 'var(--color-danger-soft)' : asset.assetId === assetId ? 'var(--color-info)' : 'var(--color-line-strong)',
+              background: blocked ? 'var(--color-danger-soft)' : 'var(--color-surface)',
+            }}
+          >
+            {asset.thumbnailUrl ? (
+              // biome-ignore lint/performance/noImgElement: a signed-in, per-tenant file the image optimizer cannot read
+              <img src={asset.thumbnailUrl} alt="" loading="lazy" style={{ width: 40, height: 30, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />
+            ) : null}
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span
+                style={{ display: 'block', fontWeight: 500, color: 'var(--color-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+              >
+                {asset.label || asset.alt || asset.assetId.slice(0, 13)}
+              </span>
+              <span style={{ display: 'block', fontSize: 11, color: 'var(--color-ink-muted)' }}>{sourceLabel}</span>
+            </span>
+            <span
+              style={{
+                flexShrink: 0,
+                padding: '2px 6px',
+                borderRadius: 999,
+                fontSize: 11,
+                fontWeight: 600,
+                background: blocked ? 'var(--color-danger-soft)' : 'var(--color-ok-soft)',
+                color: blocked ? 'var(--color-danger)' : 'var(--color-ok)',
+              }}
+            >
+              {badgeText}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+
   const guardPanel = factualPhotoSlot ? (
     <div
       data-edit-guard="true"
@@ -390,69 +471,30 @@ function ImageEditorBody({
     >
       <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--color-ink)' }}>{guardCopy.title}</div>
       <div style={{ fontSize: 12, color: 'var(--color-ink-muted)' }}>{guardCopy.description}</div>
-      {mediaAssets && mediaAssets.length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {mediaAssets.map((asset) => {
-            const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'desktop' })
-            const blocked = !decision.allowed
-            const badgeText = blocked ? guardCopy.blockedBadge : guardCopy.allowedBadge
-            const sourceLabel = isAiOrigin(asset.origin) ? guardCopy.blockedLabel : guardCopy.allowedLabel
-            return (
-              <button
-                key={asset.assetId}
-                type="button"
-                disabled={readOnly}
-                data-asset-option={asset.assetId}
-                data-asset-origin={asset.origin}
-                data-asset-blocked={blocked ? 'true' : 'false'}
-                aria-disabled={blocked ? 'true' : undefined}
-                onClick={() => selectAsset(asset)}
-                style={{
-                  ...btnStyle,
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  textAlign: 'left',
-                  padding: '6px 8px',
-                  borderColor: blocked ? 'var(--color-danger-soft)' : asset.assetId === assetId ? 'var(--color-info)' : 'var(--color-line-strong)',
-                  background: blocked ? 'var(--color-danger-soft)' : 'var(--color-surface)',
-                }}
-              >
-                <span style={{ minWidth: 0, flex: 1 }}>
-                  <span
-                    style={{ display: 'block', fontWeight: 500, color: 'var(--color-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                  >
-                    {asset.label || asset.alt || asset.assetId.slice(0, 13)}
-                  </span>
-                  <span style={{ display: 'block', fontSize: 11, color: 'var(--color-ink-muted)' }}>{sourceLabel}</span>
-                </span>
-                <span
-                  style={{
-                    flexShrink: 0,
-                    padding: '2px 6px',
-                    borderRadius: 999,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    background: blocked ? 'var(--color-danger-soft)' : 'var(--color-ok-soft)',
-                    color: blocked ? 'var(--color-danger)' : 'var(--color-ok)',
-                  }}
-                >
-                  {badgeText}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
+      {photoList}
       {guardError ? (
         <span id={`${idPrefix}-guard-error`} role="alert" aria-live="assertive" style={{ color: 'var(--color-danger)', fontSize: 12, fontWeight: 500 }}>
           {guardError}
         </span>
       ) : null}
     </div>
+  ) : photoList ? (
+    <div data-photo-library="true" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--color-ink)' }}>{t.library}</div>
+      {photoList}
+    </div>
   ) : null
+
+  const chosen = mediaAssets?.find((asset) => asset.assetId === assetId)
+  const notPublicNote =
+    chosen?.publicReady === false ? (
+      <p role="status" data-photo-not-public="true" style={{ margin: 0, color: 'var(--color-warn)', fontSize: 12 }}>
+        {t.notPublicDetail}{' '}
+        <a href={`/assets/photo/${assetId.replaceAll('-', '')}`} style={{ color: 'var(--color-brand)', textDecoration: 'underline' }}>
+          {t.notPublicFix}
+        </a>
+      </p>
+    ) : null
 
   if (!img) {
     return (
@@ -485,9 +527,15 @@ function ImageEditorBody({
             color: 'var(--color-brand)',
             fontSize: 12,
             flexShrink: 0,
+            overflow: 'hidden',
           }}
         >
-          IMG
+          {chosen?.thumbnailUrl ? (
+            // biome-ignore lint/performance/noImgElement: a signed-in, per-tenant file the image optimizer cannot read
+            <img src={chosen.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            'IMG'
+          )}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alt || t.image}</div>
@@ -504,6 +552,7 @@ function ImageEditorBody({
           </button>
         ) : null}
       </div>
+      {notPublicNote}
       <label htmlFor={`${idPrefix}-asset`} style={labelStyle}>
         <span>{t.assetId}</span>
         <input
@@ -929,15 +978,9 @@ export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlo
   }
 }
 
+/** Keyed by position, never by content: a key made from the text changes on every keystroke and drops the focused input. */
 function stableListEntries<T>(items: readonly T[], prefix: string): { item: T; key: string; pos: number }[] {
-  const counts = new Map<string, number>()
-  return items.map((item, pos) => {
-    const sig = typeof item === 'string' ? item : JSON.stringify(item).slice(0, 64)
-    const base = `${prefix}:${sig}`
-    const seen = (counts.get(base) ?? 0) + 1
-    counts.set(base, seen)
-    return { item, key: `${base}#${seen}`, pos }
-  })
+  return items.map((item, pos) => ({ item, key: `${prefix}:${pos}`, pos }))
 }
 
 // ---------------------------------------------------------------- 枚举多选列表（如 InquiryForm.extraFields）

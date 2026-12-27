@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B5-PAGE-PHOTO-PICK-AND-PUBLISH",
+      "title": "Uploaded photos can be chosen in the page editor and are served on the site",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B5",
+      "deps": [],
+      "accept": "The image field lists the merchant's own photos; a photo cleared for buyers is served on the published page, one that is not cleared is marked in the editor and left out of the page instead of giving a 404"
+    },
+    {
+      "op": "task_note",
+      "id": "B5-PAGE-PHOTO-PICK-AND-PUBLISH",
+      "text": "Causes: the editor page never passed the photo library to the image field, and publishing gave every library photo an address while putting only product photos into the release. Page photos now follow the same rule as product photos (confirmed public, virus scan clean, rights in order) and their file goes into the release. Test: b5-07-photo-publication-real-flow."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "B5-PAGE-PHOTO-PICK-AND-PUBLISH",
+      "title": "Choose an uploaded photo in the page editor",
+      "summary": "The image field lists your own photos with thumbnails and says when buyers cannot see one yet. A published page serves the photo; a photo that is not public or not scanned yet is left out instead of showing a broken image."
+    }
+  ]
+}

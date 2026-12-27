@@ -1,7 +1,8 @@
 // B5 素材库：按本租户读取已存素材、取文件内容、保存图片描述。上传在 /api/merchant/assets/uploads。
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
-import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
+import type { AssetOriginKind, EditorMediaAsset } from '@/editor/factual-photo-guard'
+import { getDefaultStorefrontPublishBundle, PUBLIC_PHOTO_SQL } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
@@ -49,6 +50,40 @@ export async function listLibraryAssets(db: Db, session: AdminSession) {
     createdAtIso: new Date(row.created_at).toISOString(),
     // 页面会把地址里的带横线 UUID 换成短码，所以缩略图地址用不带横线的写法
     thumbnailUrl: row.mime_type.startsWith('image/') ? `/api/merchant/assets/${row.id.replaceAll('-', '')}/content` : null,
+  }))
+}
+
+/** C3-03: the photos the page editor offers, newest first, each with whether buyers may see it. */
+export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tenantId' | 'userId'>, locale: string): Promise<EditorMediaAsset[]> {
+  const rows = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{
+      id: string
+      file_name: string | null
+      storage_key: string
+      origin: AssetOriginKind
+      alt: string | null
+      public_ready: boolean
+    }>(
+      `SELECT p.id, s.file_name, p.storage_key, p.origin, p.alt_text->>$2 AS alt,
+              EXISTS (SELECT 1 FROM asset a
+                        JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+                        JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+                       WHERE a.tenant_id = p.tenant_id AND a.id = p.id AND ${PUBLIC_PHOTO_SQL}) AS public_ready
+         FROM asset p LEFT JOIN source_file s ON s.tenant_id = p.tenant_id AND s.id = p.source_file_id
+        WHERE p.tenant_id = $1::uuid AND p.kind = 'IMAGE'
+        ORDER BY p.created_at DESC, p.id
+        LIMIT 200`,
+      [session.tenantId, locale],
+    )
+    return res.rows
+  })
+  return rows.map((row) => ({
+    assetId: row.id,
+    label: fileName(row),
+    origin: row.origin,
+    ...(row.alt?.trim() ? { alt: row.alt.trim() } : {}),
+    thumbnailUrl: `/api/merchant/assets/${row.id.replaceAll('-', '')}/content`,
+    publicReady: row.public_ready,
   }))
 }
 

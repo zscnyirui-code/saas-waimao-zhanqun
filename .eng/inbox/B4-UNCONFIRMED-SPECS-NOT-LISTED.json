@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-UNCONFIRMED-SPECS-NOT-LISTED",
+      "title": "A product with unconfirmed specs cannot be put live from any page",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "B4",
+      "deps": [],
+      "accept": "Every page that puts a product live is refused by the server, with the names of the specs, while a spec of that product is still unconfirmed"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-UNCONFIRMED-SPECS-NOT-LISTED",
+      "text": "Cause: the check for unconfirmed specs ran only in one form in the browser. The server now refuses the change with 409 specs_unconfirmed and each page names the specs. Products that are already live are not taken offline, and a product with no specs at all can still be put live. Test: products-real-data."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "B4-UNCONFIRMED-SPECS-NOT-LISTED",
+      "title": "Unconfirmed specs stop a product from going live",
+      "summary": "Whichever page you use, a product with specs that nobody has confirmed stays offline, and the page names the specs to confirm."
+    }
+  ]
+}

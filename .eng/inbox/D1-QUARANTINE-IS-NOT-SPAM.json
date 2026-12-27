@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-QUARANTINE-IS-NOT-SPAM",
+      "title": "A quarantined inquiry is not filed as spam and is not deleted after 30 days",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D1",
+      "deps": [],
+      "accept": "A quarantined inquiry still reads Quarantined after a reload, keeps its normal deletion date, and becomes spam (deleted after 30 days) only when a member confirms it"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-QUARANTINE-IS-NOT-SPAM",
+      "text": "Cause: quarantine was stored as plain SPAM, and the database gives anything stored as SPAM 30 days. Migration 1403 adds inquiry.held_for_review: the inquiry stays stored as SPAM so nothing is sent, but keeps its deletion date until a member confirms the spam. Inquiries quarantined before this cannot be told apart from spam and are not changed. Test: adm-inquiry-quarantine-review-real-flow."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "D1-QUARANTINE-IS-NOT-SPAM",
+      "title": "Quarantined inquiries are kept",
+      "summary": "An inquiry you quarantine stays marked Quarantined and is kept like any other lead. It is deleted after 30 days only once someone confirms that it is spam."
+    }
+  ]
+}

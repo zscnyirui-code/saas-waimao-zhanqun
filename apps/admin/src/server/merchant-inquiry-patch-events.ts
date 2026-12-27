@@ -55,6 +55,8 @@ const rawPatchSchema = z.strictObject({
 export interface NormalizedPatchInquiryInput {
   readonly status: CanonicalInquiryStatus | null
   readonly noteBody: string | null
+  /** Hold for review: stored as SPAM so that nothing goes out, but shown as quarantined and never deleted as spam */
+  readonly quarantine?: true
 }
 
 export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchInquiryInput | null {
@@ -91,6 +93,7 @@ export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchIn
   return {
     status: normalizedStatus,
     noteBody,
+    ...(status?.trim().toLowerCase() === 'quarantine' ? { quarantine: true as const } : {}),
   }
 }
 
@@ -219,8 +222,9 @@ export async function patchMerchantInquiry(
       status: CanonicalInquiryStatus
       assignee_id: string | null
       updated_at: Date | string
+      held_for_review: boolean
     }>(
-      `SELECT id, status, assignee_id, updated_at
+      `SELECT id, status, assignee_id, updated_at, held_for_review
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND id = $1::uuid
@@ -241,18 +245,22 @@ export async function patchMerchantInquiry(
     let updatedAtIso = new Date(cur.updated_at).toISOString()
     let statusEventId: string | null = null
 
-    if (input.status !== null && input.status !== prevStatus) {
-      if (!canTransition(inquiryMachine, prevStatus, input.status, 'human')) {
+    const held = cur.held_for_review
+    // "Mark as spam" on an inquiry held for review confirms it; holding one that is already spam takes it back for review
+    const reviewed = input.status === 'SPAM' && prevStatus === 'SPAM' && held !== (input.quarantine === true)
+
+    if (input.status !== null && (input.status !== prevStatus || reviewed)) {
+      if (!reviewed && !canTransition(inquiryMachine, prevStatus, input.status, 'human')) {
         throw new AppError('conflict', `inquiry status cannot transition from ${prevStatus} to ${input.status}`)
       }
 
       const updRes = await tx.query<{ status: CanonicalInquiryStatus; updated_at: Date | string }>(
         `UPDATE inquiry
-            SET status = $2
+            SET status = $2, held_for_review = $3
           WHERE tenant_id = app_tenant_id()
             AND id = $1::uuid
           RETURNING status, updated_at`,
-        [inquiryId, input.status],
+        [inquiryId, input.status, input.quarantine === true],
       )
       const updatedRow = updRes.rows[0]
       if (updatedRow) {
@@ -268,10 +276,10 @@ export async function patchMerchantInquiry(
            'USER',
            app_user_id(),
            'STATUS_CHANGE',
-           jsonb_build_object('from', $2::text, 'to', $3::text)
+           jsonb_build_object('from', $2::text, 'to', $3::text) || CASE WHEN $4::boolean THEN '{"quarantine": true}'::jsonb ELSE '{}'::jsonb END
          )
          RETURNING id`,
-        [inquiryId, prevStatus, nextStatus],
+        [inquiryId, held ? 'QUARANTINED' : prevStatus, nextStatus, input.quarantine === true],
       )
       statusEventId = evRes.rows[0]?.id ?? null
 
@@ -286,7 +294,7 @@ export async function patchMerchantInquiry(
            $1::uuid,
            jsonb_build_object('from', $2::text, 'to', $3::text)
          )`,
-        [inquiryId, prevStatus, nextStatus],
+        [inquiryId, held ? 'QUARANTINED' : prevStatus, input.quarantine ? 'QUARANTINED' : nextStatus],
       )
     }
 
@@ -736,7 +744,8 @@ export async function listMerchantInquiryEvents(db: Db, session: AdminSession, i
         id: e.id,
         kind: e.type,
         actorDisplay: e.actorType === 'USER' ? 'Member' : e.actorType,
-        summary: e.noteBody ?? (typeof e.payload.to === 'string' ? `${e.payload.from} > ${e.payload.to}` : null),
+        summary:
+          e.noteBody ?? (typeof e.payload.to === 'string' ? `${e.payload.from} > ${e.payload.quarantine === true ? 'QUARANTINED' : e.payload.to}` : null),
         occurredAtIso: e.createdAtIso,
       })),
     }

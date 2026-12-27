@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A1-SIGNUP-AGREEMENT-NEW-TAB",
+      "title": "Opening an agreement keeps the sign-up form",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A1",
+      "deps": [],
+      "accept": "Opening any agreement from the sign-up form leaves what was typed, and the code already sent, in place"
+    },
+    {
+      "op": "task_note",
+      "id": "A1-SIGNUP-AGREEMENT-NEW-TAB",
+      "text": "Cause: the agreement links replaced the page that holds the form. They now open in a new tab and say so. Test: signup-legal-links."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "A1-SIGNUP-AGREEMENT-NEW-TAB",
+      "title": "Reading an agreement no longer clears the sign-up form",
+      "summary": "The agreements open in a new tab, so the form and the code already sent stay as they were."
+    }
+  ]
+}
