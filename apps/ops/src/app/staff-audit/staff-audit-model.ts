@@ -15,6 +15,7 @@ export const MAX_STAFF_REASON_LENGTH = 2000
 
 export const STAFF_AUDIT_ACTION_TYPES = [
   'TENANT_FREEZE',
+  'SITE_FREEZE',
   'EMERGENCY_OFFLINE',
   'TENANT_DELETE',
   'AUTOMATION_GLOBAL_PAUSE',
@@ -78,6 +79,8 @@ export interface SanitizedStaffAuditItem {
   readonly occurredAtIso: string
   readonly occurredAtMalaysia: string
   readonly operatorShortRef: string
+  /** Name, or work e-mail, as the staff directory shows it */
+  readonly operatorName?: string
   readonly tenantShortRef: string | null
   readonly targetType: string
   readonly targetShortRef: string

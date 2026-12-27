@@ -4,8 +4,9 @@
 // 严格遵循 DB_ENTRY=ops（仅开放 app_platform / app_auth）、强制 UUID staffId 校验与 R-044 / R-047 / R-108 / R-142 数据库约束。
 
 import { createHash, randomBytes } from 'node:crypto'
-import { AppError, STAFF_ROLES, type StaffRole } from '@platform/core'
+import { AppError, STAFF_ROLES, type StaffRole, TENANT_GOVERNANCE_ROLES } from '@platform/core'
 import { connectFromEnv, type Db, SYSTEM_STAFF_ID, type Tx } from '@platform/db'
+import { defaultPlatformSubdomainForTenant, resolvePlatformRootDomain } from './site-domain-rollback.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -79,6 +80,8 @@ export interface OpsAuditLogRecord {
   readonly requestId: string | null
   readonly metadata: Readonly<Record<string, unknown>>
   readonly createdAt: string
+  /** Display name, or work e-mail, of the staff member; audit log search only */
+  readonly staffName?: string
 }
 
 export interface OpsTenantDetailSnapshot {
@@ -443,6 +446,7 @@ interface SqlTenantRow {
   readonly industry_pack: string | null
   readonly industry_pack_version: string | null
   readonly primary_domain: string | null
+  readonly has_live_release?: boolean
   readonly inquiries_30d_count: number | string
   readonly open_abuse_report_count: number | string
   readonly created_at: Date | string
@@ -461,7 +465,7 @@ function mapSqlTenantRow(row: SqlTenantRow): OpsTenantRecord {
     siteStatus: row.site_status,
     industryPack: row.industry_pack,
     industryPackVersion: row.industry_pack_version,
-    primaryDomain: row.primary_domain,
+    primaryDomain: row.primary_domain ?? (row.has_live_release ? defaultPlatformSubdomainForTenant(row.slug, row.id, resolvePlatformRootDomain()) : null),
     inquiries30dCount: Number(row.inquiries_30d_count),
     openAbuseReportCount: Number(row.open_abuse_report_count),
     createdAt: toIsoString(row.created_at),
@@ -485,9 +489,10 @@ async function querySingleTenantRecord(tx: Tx, tenantId: string): Promise<OpsTen
        (
          SELECT sd.hostname
          FROM site_domain sd
-         WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status <> 'REMOVED'
+         WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status = 'ACTIVE'
          LIMIT 1
        ) AS primary_domain,
+       EXISTS (SELECT 1 FROM site_release r WHERE r.tenant_id = t.id AND r.status = 'LIVE') AS has_live_release,
        (
          SELECT count(*)::int
          FROM inquiry i
@@ -556,6 +561,8 @@ interface SqlAuditLogRow {
   readonly request_id: string | null
   readonly metadata: unknown
   readonly created_at: Date | string
+  /** Only selected by the audit log search */
+  readonly staff_name?: string | null
 }
 
 function mapSqlAuditLogRow(row: SqlAuditLogRow): OpsAuditLogRecord {
@@ -572,6 +579,7 @@ function mapSqlAuditLogRow(row: SqlAuditLogRow): OpsAuditLogRecord {
     requestId: row.request_id,
     metadata: parseJsonObject(row.metadata),
     createdAt: toIsoString(row.created_at),
+    ...(row.staff_name ? { staffName: row.staff_name } : {}),
   }
 }
 
@@ -679,9 +687,10 @@ export async function listOpsTenantsFromDb(
          (
            SELECT sd.hostname
            FROM site_domain sd
-           WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status <> 'REMOVED'
+           WHERE sd.tenant_id = t.id AND sd.is_primary = true AND sd.status = 'ACTIVE'
            LIMIT 1
          ) AS primary_domain,
+         EXISTS (SELECT 1 FROM site_release r WHERE r.tenant_id = t.id AND r.status = 'LIVE') AS has_live_release,
          (
            SELECT count(*)::int
            FROM inquiry i
@@ -791,7 +800,7 @@ export async function mutateOpsTenantGovernanceInDb(db: Db, input: OpsTenantGove
   const verified = await verifyOpsPlatformStaffInDb(db, {
     staffId: input.staffId,
     reason,
-    allowedRoles: ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER'],
+    allowedRoles: TENANT_GOVERNANCE_ROLES,
   })
 
   if (input.operation === 'APPROVE_FREEZE') {
@@ -1467,6 +1476,9 @@ export async function listOpsAuditLogsFromDb(
   const scan = input.staffPage
   const timeKey = scan ? "date_trunc('milliseconds', a.created_at)" : 'a.created_at'
   if (scan) {
+    // The staff audit page lists what a staff member did: not merchants' rows, not platform jobs under the system account
+    params.push(SYSTEM_STAFF_ID)
+    clauses.push(`a.actor_type = 'STAFF' AND a.staff_id <> $${params.length}::uuid`)
     if (scan.actionType && scan.actionType.toUpperCase() !== 'ALL') {
       params.push(scan.actionType.toUpperCase())
       clauses.push(`upper(CASE
@@ -1514,8 +1526,10 @@ export async function listOpsAuditLogsFromDb(
          a.access_reason,
          a.request_id,
          a.metadata,
-         a.created_at
+         a.created_at,
+         COALESCE(NULLIF(btrim(u.display_name), ''), u.email) AS staff_name
        FROM audit_log a
+       LEFT JOIN user_account u ON u.id = a.staff_id
        ${whereSql}
        ORDER BY ${timeKey} DESC, a.id DESC
        LIMIT $${params.length}`,

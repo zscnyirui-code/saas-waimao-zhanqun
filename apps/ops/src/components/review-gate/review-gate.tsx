@@ -35,6 +35,8 @@ export interface ReviewGateProps {
   readonly externalRecords?: readonly ReviewGateRecord[]
   /** Only offer what the server stores: recorded requests and their second-person approval */
   readonly persistedOnly?: boolean
+  /** False for a role the server would refuse: the records stay readable, with no approve or revoke button */
+  readonly canDecide?: boolean
   readonly isLiveConnected?: boolean
   readonly expectedTotpCode?: string
   readonly nowProvider?: () => number
@@ -197,6 +199,7 @@ export function ReviewGate({
   externalRecords,
   isLiveConnected = false,
   persistedOnly = false,
+  canDecide = true,
   expectedTotpCode,
   nowProvider,
   onRecordSubmitted,
@@ -669,8 +672,8 @@ export function ReviewGate({
           records.map((record) => {
             const isAwaitingReview = record.status === 'PENDING_REVIEW' || record.status === 'POST_REVIEW_REQUIRED'
             const isSelfInitiated = record.initiatorStaffId === currentStaffId
-            const canApprove = canStaffApproveReview(record, currentStaffId).allowed
-            const canRevoke = !persistedOnly && (record.status === 'PENDING_REVIEW' || record.status === 'SCHEDULED_DELAYED')
+            const canApprove = canDecide && canStaffApproveReview(record, currentStaffId).allowed
+            const canRevoke = canDecide && !persistedOnly && (record.status === 'PENDING_REVIEW' || record.status === 'SCHEDULED_DELAYED')
             const countdown =
               record.status === 'SCHEDULED_DELAYED' && record.scheduledEffectiveAt ? formatRemainingCountdown(record.scheduledEffectiveAt, clockMs) : null
             const showReceipt = record.status === 'EFFECTIVE' || record.status === 'POST_REVIEW_REQUIRED'

@@ -278,6 +278,7 @@ export interface OpsPendingKybReview {
   readonly merchantRequest: { readonly items: readonly string[]; readonly note: string } | null
   /** 发起人自己不能复核，只读角色也不能 */
   readonly canConfirm: boolean
+  readonly confirmRoles: readonly StaffRole[]
 }
 
 /** 案件当前版本上最新一条等待第二人复核的判定；没有返回 null */
@@ -319,7 +320,29 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
       merchantRequest: row.merchant_request,
       expectedVersion: Number(row.version),
       canConfirm: canStaffWriteKybCases(verified.staffRole) && row.staff_id.toLowerCase() !== verified.staffId,
+      confirmRoles: KYB_CASE_DECISION_WRITE_ROLES,
     }
+  })
+}
+
+/** The merchant's appeal arrives as a support ticket: the case page links it */
+export async function readOpsKybAppealTicket(
+  db: Db,
+  input: { readonly staffId: string; readonly caseId: string },
+): Promise<{ readonly ticketId: string; readonly tenantId: string; readonly status: string } | null> {
+  const caseId = await resolveOpsKybCaseUuidInDb(db, { staffId: input.staffId, caseIdentifier: input.caseId, reason: '运营台解析企业验证案件短码' })
+  const reason = '运营台读取企业验证申诉工单'
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: KYB_CASE_DECISION_READ_ROLES })
+  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const { rows } = await tx.query<{ id: string; tenant_id: string; status: string }>(
+      `SELECT t.id, t.tenant_id, t.status FROM ticket t
+         JOIN kyb_case k ON k.id = $1::uuid AND k.tenant_id = t.tenant_id
+        WHERE t.category = 'KYB' AND t.subject = 'KYB appeal' AND t.context->>'kybCaseId' = k.id::text
+        ORDER BY t.created_at DESC LIMIT 1`,
+      [caseId],
+    )
+    const row = rows[0]
+    return row ? { ticketId: row.id, tenantId: row.tenant_id, status: row.status } : null
   })
 }
 

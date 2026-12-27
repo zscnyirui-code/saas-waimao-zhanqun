@@ -1,6 +1,6 @@
 'use client'
 
-import { currencyExponent } from '@platform/core'
+import { currencyExponent, TENANT_GOVERNANCE_ROLES } from '@platform/core'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import directoryEn from '@/app/tenant-directory/messages.en.json'
 import directoryZh from '@/app/tenant-directory/messages.zh-CN.json'
@@ -171,6 +171,10 @@ export function TenantDetailWorkbench({
     event.preventDefault()
     setRevokeNotice(td.jit.revokePendingNotice)
   }
+
+  // Only roles the server accepts are offered the governance controls; without a database there is no role to check
+  const staffRole = liveDetail?.staff?.staffRole
+  const canGovern = !staffRole || TENANT_GOVERNANCE_ROLES.includes(staffRole)
 
   // A frozen tenant can only be unfrozen and the reverse
   const activeFreezeMode = isLive ? (detail?.tenant.status === 'SUSPENDED' ? 'unfreeze' : 'freeze') : freezeMode
@@ -374,9 +378,11 @@ export function TenantDetailWorkbench({
             hint={
               isLive && detail && detail.edgeRoutes.length > 0
                 ? detail.edgeRoutes.map((route) => `${route.hostname} (${siteStatus(route.siteStatus)})`).join(', ')
-                : isLive
-                  ? td.live.noRoutesHint
-                  : td.cards.trustTier.hint
+                : isLive && detail?.tenant.primaryDomain
+                  ? `${detail.tenant.primaryDomain} (${siteStatus(detail.tenant.siteStatus)})`
+                  : isLive
+                    ? td.live.noRoutesHint
+                    : td.cards.trustTier.hint
             }
           />
           <KpiCard
@@ -465,20 +471,22 @@ export function TenantDetailWorkbench({
               </button>
             )}
 
-            <button
-              type="button"
-              data-ops-action="freeze-toggle"
-              onClick={() => {
-                setFreezeReasonError(false)
-                setFreezeNotice('')
-                setFreezeModalOpen(true)
-              }}
-              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
-            >
-              {td.actions.freezeButton}
-            </button>
+            {canGovern ? (
+              <button
+                type="button"
+                data-ops-action="freeze-toggle"
+                onClick={() => {
+                  setFreezeReasonError(false)
+                  setFreezeNotice('')
+                  setFreezeModalOpen(true)
+                }}
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+              >
+                {td.actions.freezeButton}
+              </button>
+            ) : null}
 
-            {isLive && detail ? (
+            {canGovern && isLive && detail ? (
               <button
                 type="button"
                 data-ops-action="emergency-offline-toggle"
@@ -558,6 +566,7 @@ export function TenantDetailWorkbench({
           externalRecords={liveGateRecords}
           isLiveConnected={isLive}
           persistedOnly={isLive}
+          canDecide={canGovern}
           onRecordSubmitted={handleReviewGateSubmitLive}
           onRecordApproved={handleReviewGateApproveLive}
         />
