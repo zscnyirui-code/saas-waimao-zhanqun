@@ -4,6 +4,7 @@ import { STAFF_ROLES, type StaffRole } from '@platform/core'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { OpsAccessDeniedPanel } from '../ops-access-denied'
+import { StaffAdminPanel } from '../staff/staff-admin-panel'
 import { OpsClientApiError, type OpsLiveSectionData, type OpsStaffDirectoryEntry, submitOpsStaffRoleUpdateClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
@@ -1172,6 +1173,10 @@ export function StaffWorkbench({
   return (
     <div className="space-y-5">
       <PolicyNotice tone="warn">{st.banner}</PolicyNotice>
+
+      {isLive && liveData?.staff?.staffRole === 'PLATFORM_ADMIN' ? (
+        <StaffAdminPanel locale={locale} selfId={liveData.staff.staffId} directory={rawDirectory} />
+      ) : null}
 
       <section aria-labelledby="ops-staff-matrix" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
