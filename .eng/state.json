@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "5c7f15f406de4e1b875ee821fc347deef2ade33e118c10b9a75c9d3cb2b9806d",
+  "head": "7e916c377ef3978e85428500bd8c88737d918b8014d148345d864a8ac55acddd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13203,
+  "seq": 13205,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41370,6 +41370,28 @@
       "status_reason": "主线已合入交付（commit d6fca2a16）",
       "title": "商户后台：钱包总分项预算、超额停顿二次确认续跑、任务前八态估价与自动充值工作台（P1）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP": {
+      "accept": "Saved per-category AI task budgets and daily/single-task cost caps enforce on metered charges; /wallet/cost-cap persists thresholds & hold decisions in PostgreSQL; /wallet/refund-dispute and /wallet/refund-invoice-sample return identical authoritative refundable balances; /wallet/transfer-slip uploads and verifies real slip file bytes via react-dropzone",
+      "attempts": 0,
+      "created_at": "2026-12-27T10:33:39.099Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms、accessible-error-announcement（表单标签关联、blur/submit 后无障碍错误播报与防重复提交规范）。修复 D-50（POST /api/wallet/usage/charge 按 LiteLLM 分项预算守卫与 Lago 预付账本单次超支授权核销强校验 MONTHLY/DAILY 分项预算）、D-48（新增 GET/PUT/POST /api/wallet/cost-cap 与 /wallet/cost-cap 真库读写 wallet.estimate_confirm_threshold_micros、DAILY 预算及 hold 放行/中止决断）、D-15（对齐 /api/wallet/refund-dispute 与 /api/wallet/refunds 的权威可退充值本金口径）与 D-49（接入 react-dropzone 20.2.1 上传真实回单字节并做 SHA-256 校验与对象存储落盘）。",
+          "ts": "2026-12-27T10:33:39.557Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49)",
+      "updated_at": "2026-12-27T10:33:39.557Z"
     },
     "ADM-WALLET-DISPUTE-OUTCOME": {
       "accept": "A resolved dispute shows its outcome and reply after a reload; older adjustments can be paged.",
