@@ -127,6 +127,7 @@ export interface QuoteEditorSnapshotInput {
   readonly draftRevision?: { readonly id: string; readonly version: number } | null
   /** On a new version's draft: the stored status of the version it replaces */
   readonly previousStatus?: string | null
+  readonly paymentOpen?: boolean
   readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
   readonly canDirectSend?: boolean
@@ -154,6 +155,7 @@ export interface NormalizedQuoteSnapshot {
   readonly canRevise: boolean
   readonly draftRevision: { readonly id: string; readonly version: number } | null
   readonly previousStatus: string | null
+  readonly paymentOpen: boolean
   readonly buyerMessages: readonly QuoteBuyerMessage[]
   readonly approval: QuoteApprovalState | null
   readonly actorRole: QuoteActorRole
@@ -731,6 +733,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     canRevise: raw.canRevise === true,
     draftRevision: raw.draftRevision ?? null,
     previousStatus: raw.previousStatus ?? null,
+    paymentOpen: raw.paymentOpen === true,
     buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),
     canDirectSend: raw.canDirectSend !== false,

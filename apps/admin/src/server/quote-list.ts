@@ -6,6 +6,7 @@ import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments
 import type { AdminSession } from '@/server/session'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
+import { quoteHasOpenPayment } from './quote-money'
 
 export async function listMerchantQuotesAndPaymentsWithCustomers(
   db: Db,
@@ -127,6 +128,9 @@ export async function reviseMerchantQuote(db: Db, session: AdminSession, quoteId
     await requirePermission(tx, 'quote.create')
     const quote = await lockQuote(tx, quoteId)
     if (!['SENT', 'VIEWED', 'EXPIRED'].includes(quote.status)) throw new AppError('conflict', 'this quote cannot be revised')
+    if (await quoteHasOpenPayment(tx, quoteId)) {
+      throw new AppError('conflict', 'this quote has an open or paid payment request', { reason: 'payment_open' })
+    }
     const next = (
       await tx.query<{ id: string; status: string }>(`SELECT id, status FROM quote WHERE tenant_id = app_tenant_id() AND revises_quote_id = $1::uuid`, [
         quoteId,

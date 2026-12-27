@@ -267,7 +267,8 @@ function moneyState(pr: PaymentRequestRow) {
     receivedMinor: String(kept),
     stillDueMinor: String(returned > 0n ? 0n : amount - kept),
     returnedMinor: String(returned),
-    checkoutUrl: returned > 0n ? null : pr.checkout_url,
+    // a provider's hosted page stays stored after payment; it is offered only while the request still takes money
+    checkoutUrl: returned === 0n && (pr.status === 'PENDING' || pr.status === 'PROCESSING') ? pr.checkout_url : null,
   }
 }
 

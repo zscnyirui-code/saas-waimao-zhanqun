@@ -1,10 +1,12 @@
 // /quotes/editor/[quoteId] 的读取面：在成员事务里把已存报价整理成编辑器快照。
 // 运费就是一条已定价、数量为 1 的 SHIPPING 行；库里没有税费、折扣、SKU 字段，编辑器据 storedQuote 隐藏它们。
+
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
 import { readQuoteApproval } from '@/server/quote-approval'
 import type { AdminSession } from '@/server/session'
+import { quoteHasOpenPayment } from './quote-money'
 
 /** `100.000` -> `100` */
 export const trimQuantity = (value: string): string => (value.includes('.') ? value.replace(/\.?0+$/, '') : value)
@@ -28,6 +30,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         can_create: boolean
         stored_status: string
         previous_status: string | null
+        revises_quote_id: string | null
         revision: number
         notes: string | null
         updated_at: Date
@@ -36,7 +39,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       }>(
         `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role,
                 app_member_can(app_tenant_id(), 'quote.send', 'write') AS can_send,
-                app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status,
+                app_member_can(app_tenant_id(), 'quote.create', 'write') AS can_create, q.status AS stored_status, q.revises_quote_id,
                 (SELECT p.status FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id) AS previous_status,
                 q.revision, q.notes, q.updated_at, ${quoteShownStatusSql('q')} AS status,
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
@@ -86,6 +89,10 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       )
     ).rows
 
+    // The quote a new version would replace: this one, or the previous one when this is the draft of the next version
+    const replaced = meta.stored_status === 'DRAFT' ? meta.revises_quote_id : ['SENT', 'VIEWED', 'EXPIRED'].includes(meta.stored_status) ? quoteId : null
+    const paymentOpen = replaced ? await quoteHasOpenPayment(tx, replaced) : false
+
     const shipping = detail.lines.filter((l) => l.kind === 'SHIPPING')
     const first = shipping[0]
     const freight = shipping.length === 1 && first?.unitPriceMinor != null && trimQuantity(first.quantity) === '1' ? first : null
@@ -101,6 +108,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       canRevise: meta.can_create && !newer && ['SENT', 'VIEWED', 'EXPIRED'].includes(meta.stored_status),
       draftRevision: draft ? { id: draft.id, version: draft.revision } : null,
       previousStatus: meta.previous_status,
+      paymentOpen,
       buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString() })),
       quote: {
         ...detail.quote,

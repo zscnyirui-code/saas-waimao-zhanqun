@@ -191,7 +191,8 @@
     "failed": "The new version could not be opened. The quote may have changed, a product on it may be archived, or you lack permission.",
     "draftNotice": "This is version {version}. The buyer still sees version {previous} until you send this one.",
     "previousAccepted": "The buyer accepted version {previous}, so version {version} cannot be sent. Delete this draft.",
-    "linkKept": "Sent. The link the buyer already has now shows this version."
+    "linkKept": "Sent. The link the buyer already has now shows this version.",
+    "paymentOpen": "This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."
   },
   "buyerMessages": {
     "title": "Messages from the buyer"

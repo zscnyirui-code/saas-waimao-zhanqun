@@ -191,7 +191,8 @@
     "failed": "没能打开新版本。报价状态可能已变化、其中可能有已归档的产品，或当前账号没有权限。",
     "draftNotice": "这是第 {version} 版。发送之前，买家看到的仍是第 {previous} 版。",
     "previousAccepted": "买家已接受第 {previous} 版，第 {version} 版不能再发送。请删除这份草稿。",
-    "linkKept": "已发送。买家手里的原链接现在显示这一版。"
+    "linkKept": "已发送。买家手里的原链接现在显示这一版。",
+    "paymentOpen": "这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。"
   },
   "buyerMessages": {
     "title": "买家留言"

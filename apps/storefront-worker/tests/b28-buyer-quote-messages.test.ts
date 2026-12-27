@@ -8,6 +8,7 @@ import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { acceptPublicQuoteInDb } from '../../../packages/db-repositories/src/public-quote-respond.ts'
 import { createStorefrontWorker } from '../src/index.ts'
 
 const uid = (n: number) => `b2800000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -168,6 +169,16 @@ describe('buyer messages on a quote', () => {
     })
     expect((await call(hostA, one.token, { body: 'too late' })).status).toBe(404)
     expect((await call(hostA, one.token)).status).toBe(404)
+  })
+
+  it('does not show the acceptance note as a message, and keeps what the buyer wrote', async () => {
+    ip += 1
+    const one = await sendQuote(A)
+    await call(hostA, one.token, { body: 'Before accepting' })
+    await acceptPublicQuoteInDb(edgeDb, { tenantId: A.tenantId }, one.token, { acceptedByName: 'Clara', revision: 1 })
+    // The same words typed by the buyer are a message like any other.
+    await call(hostA, one.token, { body: 'Quote v1 accepted by: me' })
+    expect(await bodies(await call(hostA, one.token))).toEqual(['Before accepting', 'Quote v1 accepted by: me'])
   })
 
   it('limits how many messages one address sends', async () => {

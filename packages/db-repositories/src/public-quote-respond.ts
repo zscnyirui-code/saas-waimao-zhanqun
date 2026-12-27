@@ -113,7 +113,10 @@ const toMessage = (row: MessageRow): PublicQuoteMessage => ({ body: row.body, cr
 export async function listPublicQuoteMessagesInDb(db: Db, target: PublicQuoteReadTarget, buyerToken: string) {
   return withBuyerQuote(db, target, buyerToken, async (tx, tenantId, quote) => {
     const res = await tx.query<MessageRow>(
-      `SELECT body, created_at FROM public.quote_comment WHERE tenant_id = $1::uuid AND quote_id = $2::uuid ORDER BY created_at, id LIMIT 200`,
+      // The acceptance note is written in the accepting transaction, so it carries the quote's accepted_at: not a message
+      `SELECT m.body, m.created_at FROM public.quote_comment m JOIN public.quote q ON q.tenant_id = m.tenant_id AND q.id = m.quote_id
+        WHERE m.tenant_id = $1::uuid AND m.quote_id = $2::uuid AND m.created_at IS DISTINCT FROM q.accepted_at
+        ORDER BY m.created_at, m.id LIMIT 200`,
       [tenantId, quote.id],
     )
     return { messages: res.rows.map(toMessage) }

@@ -228,6 +228,7 @@ const LIVE_QUOTES_COPY = {
     clearFilters: '清除筛选',
     duplicate: '复制',
     revise: '出新版本',
+    paymentOpen: '这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。',
     versionCurrent: '当前是第 {version} 版。',
     withdraw: '撤回',
     deleteDraft: '删除草稿',
@@ -382,6 +383,8 @@ const LIVE_QUOTES_COPY = {
     clearFilters: 'Clear filters',
     duplicate: 'Duplicate',
     revise: 'Revise',
+    paymentOpen:
+      'This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead.',
     versionCurrent: 'This is version {version}.',
     withdraw: 'Withdraw',
     deleteDraft: 'Delete draft',
@@ -875,8 +878,14 @@ export function SalesQuotesDesktop({
         body: JSON.stringify({}),
       })
       if (!res.ok) {
+        const reason = (
+          (await res
+            .clone()
+            .json()
+            .catch(() => null)) as { reason?: string } | null
+        )?.reason
         const refused = await archivedNames(res)
-        setListError(refused ? lt.archivedProduct + refused : lt.actionFailed)
+        setListError(reason === 'payment_open' ? lt.paymentOpen : refused ? lt.archivedProduct + refused : lt.actionFailed)
       } else if (action === 'revise') {
         window.location.assign(`/quotes/editor/${((await res.json()) as { id: string }).id}`)
         return

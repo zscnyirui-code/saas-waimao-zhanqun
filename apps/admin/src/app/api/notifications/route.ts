@@ -61,6 +61,8 @@ export async function GET(): Promise<Response> {
       ...(row.payload?.kind === 'quote_approval' && row.payload.quoteId
         ? { quoteApproval: { quoteId: row.payload.quoteId, reason: row.payload.reason ?? null } }
         : {}),
+      // E1-06: a buyer wrote on this quote; the drawer links to its editor.
+      ...(row.payload?.kind === 'quote_message' && row.payload.quoteId ? { quoteMessage: { quoteId: row.payload.quoteId } } : {}),
       // C6-10: why a scheduled publish did not go out.
       ...(row.payload?.kind === 'scheduled_publish' ? { publishFailure: { reason: row.payload.reason ?? 'unknown' } } : {}),
       readAt: row.read_at?.toISOString() ?? null,

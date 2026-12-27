@@ -23,6 +23,7 @@ export type NotificationDestinationHref =
 export interface RawNotificationItem {
   id: string
   quoteApproval?: { quoteId: string; reason: string | null }
+  quoteMessage?: { quoteId: string }
   publishFailure?: { reason: string }
   inquiryRef?: { id: string; unread: boolean }
   handover?: { count: number }
@@ -120,6 +121,7 @@ const rawNotificationItemSchema = z.object({
   id: z.guid(),
   paymentRequestId: z.guid().optional(),
   quoteApproval: z.object({ quoteId: z.guid(), reason: z.string().nullable() }).optional(),
+  quoteMessage: z.object({ quoteId: z.guid() }).optional(),
   publishFailure: z.object({ reason: z.string() }).optional(),
   inquiryRef: z.object({ id: z.guid(), unread: z.boolean() }).optional(),
   handover: z.object({ count: z.number().int().positive() }).optional(),
@@ -286,6 +288,7 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       readAt: raw.readAt,
       targetHref:
         approvalHref ??
+        (raw.quoteMessage ? (`/quotes/editor/${raw.quoteMessage.quoteId}` as const) : null) ??
         (raw.inquiryRef
           ? (`/inquiries/${raw.inquiryRef.id}` as const)
           : raw.inquiry

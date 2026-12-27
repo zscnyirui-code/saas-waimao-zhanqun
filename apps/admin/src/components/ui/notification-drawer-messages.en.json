@@ -94,6 +94,7 @@
     "quote.approval_approved": "Your quote was approved and issued",
     "quote.approval_rejected": "Your quote was rejected",
     "quote.approval_expired": "Nobody decided in time: your quote was not sent",
+    "quote.buyer_message": "A buyer sent a message on a quote",
     "quote.accepted": "Quote accepted",
     "payment.slip_uploaded": "Buyer sent a bank slip",
     "payment.succeeded": "Payment received",

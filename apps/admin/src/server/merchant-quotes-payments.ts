@@ -18,6 +18,7 @@ import type { AdminSession } from '@/server/session'
 import { KEPT, PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
+import { quoteHasOpenPayment } from './quote-money'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
@@ -773,6 +774,10 @@ export async function approveAndSendMerchantQuote(
         ).rows[0]
         if (prior?.status === 'ACCEPTED') {
           throw new AppError('conflict', 'the buyer already accepted the previous version', { reason: 'previous_accepted' })
+        }
+        // under the same lock a new payment request takes, so one created since the draft was opened is seen
+        if (await quoteHasOpenPayment(tx, cur.revises_quote_id)) {
+          throw new AppError('conflict', 'the previous version has an open or paid payment request', { reason: 'payment_open' })
         }
         if (prior?.status === 'SENT' || prior?.status === 'VIEWED') {
           await tx.query(`UPDATE quote SET status = 'REVISED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [cur.revises_quote_id])

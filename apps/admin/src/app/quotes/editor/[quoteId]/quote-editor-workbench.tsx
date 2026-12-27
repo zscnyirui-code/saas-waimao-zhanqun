@@ -144,6 +144,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
   const [expiredValidityError, setExpiredValidityError] = useState(false)
   const [revisePhase, setRevisePhase] = useState<'idle' | 'opening' | 'failed'>('idle')
   const [previousAccepted, setPreviousAccepted] = useState(false)
+  const [refusedForPayment, setRefusedForPayment] = useState(false)
 
   // 发送确认弹窗状态
   const [sendDialogOpen, setSendDialogOpen] = useState(false)
@@ -377,6 +378,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     openConflictDialogFromPayload(payload)
   }
 
+  const paymentOpen = snapshotMeta.paymentOpen || refusedForPayment
+
   /** E1-07: the server returns the existing draft when there is one, so pressing twice is harmless. */
   const handleRevise = async () => {
     setRevisePhase('opening')
@@ -387,9 +390,13 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: '{}',
       })
-      const path = response.ok ? sanitizeInternalQuotePath(((await response.json()) as { id?: string }).id ?? null) : null
+      const body = (await response.json()) as { id?: string; reason?: string }
+      const path = response.ok ? sanitizeInternalQuotePath(body.id ?? null) : null
       if (path) window.location.assign(path)
-      else setRevisePhase('failed')
+      else if (body.reason === 'payment_open') {
+        setRefusedForPayment(true)
+        setRevisePhase('idle')
+      } else setRevisePhase('failed')
     } catch {
       setRevisePhase('failed')
     }
@@ -548,6 +555,10 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           .catch(() => null)) as { reason?: string } | null | undefined
         if (refused?.reason === 'previous_accepted') {
           setPreviousAccepted(true)
+          return
+        }
+        if (refused?.reason === 'payment_open') {
+          setRefusedForPayment(true)
           return
         }
         await openConflict(response)
@@ -831,12 +842,17 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             type="button"
             variant="default"
             data-quote-action="revise"
-            disabled={revisePhase === 'opening'}
+            disabled={revisePhase === 'opening' || paymentOpen}
             onClick={() => void handleRevise()}
             className="min-h-11"
           >
             {snapshotMeta.draftRevision ? copy.revise.openDraft.replace('{version}', String(snapshotMeta.draftRevision.version)) : copy.revise.action}
           </Button>
+          {paymentOpen ? (
+            <p data-quote-payment-open="" className="type-caption text-ink [overflow-wrap:anywhere]">
+              {copy.revise.paymentOpen}
+            </p>
+          ) : null}
           {revisePhase === 'failed' ? (
             <p role="alert" className="type-caption text-danger">
               {copy.revise.failed}
@@ -852,6 +868,11 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               .replace('{version}', String(version))
               .replace('{previous}', String(version - 1))}
           </p>
+          {paymentOpen ? (
+            <p data-quote-payment-open="" role={refusedForPayment ? 'alert' : undefined} className="type-body mt-2 text-ink [overflow-wrap:anywhere]">
+              {copy.revise.paymentOpen}
+            </p>
+          ) : null}
         </section>
       ) : null}
 
