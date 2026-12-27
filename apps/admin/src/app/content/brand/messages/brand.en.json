@@ -166,6 +166,7 @@
     "pendingBody": "Your company and brand visibility updates are queued for review and will apply on the next storefront release once approved.",
     "submissionIdPrefix": "Submission ID: ",
     "savedTitle": "Brand profile saved",
+    "draftNamesUpdated": "Headings and titles in your site draft updated to the new company name: {n}. They go public at your next publish.",
     "savedBody": "Saved to your company profile. A changed company story stays an unconfirmed draft until you confirm it under Content > Company. Saving does not change your published site.",
     "receiptIdPrefix": "Receipt ID: ",
     "deniedTitle": "Brand change review declined",

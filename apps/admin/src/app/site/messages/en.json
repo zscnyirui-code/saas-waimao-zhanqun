@@ -145,6 +145,7 @@
   "domains": {
     "title": "Domains & Email Protection",
     "subtitle": "Prepare custom domain binding, and DNS verification without disrupting business email. HTTPS certificates cannot be issued yet: no certificate service is connected.",
+    "subtitleConnected": "Prepare custom domain binding, and DNS verification without disrupting business email. An HTTPS certificate is issued automatically after both DNS records are correct.",
     "statusLabel": "Connected Custom Domain",
     "statusValue": "— · No custom domain connected yet",
     "httpsLabel": "HTTPS / TLS Certificate",
@@ -160,7 +161,8 @@
       },
       "txt": {
         "title": "2. Verify ownership with a TXT record",
-        "desc": "Ownership and routing records can be checked now. The domain goes live only after a certificate service is connected to the platform."
+        "desc": "Ownership and routing records can be checked now. The domain goes live only after a certificate service is connected to the platform.",
+        "descConnected": "Add both records, then check them. The certificate is requested automatically, and the domain goes live once it is issued."
       },
       "mx": {
         "title": "3. Critical rule: keep all MX / SPF / DKIM / DMARC records",

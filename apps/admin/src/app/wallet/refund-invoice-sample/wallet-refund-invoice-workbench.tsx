@@ -6,6 +6,7 @@ import { DataRow } from '@/components/ui/data-row'
 import { Input } from '@/components/ui/input'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { walletTaskName } from '../task-name'
 import { WalletIssuedSamplePanel } from './wallet-issued-sample-panel'
 import { WalletOwnRequestsPanel } from './wallet-own-requests-panel'
 import { WalletRefundConfirmDialog } from './wallet-refund-confirm-dialog'
@@ -806,7 +807,7 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
                         <li key={item.shortRef} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="type-body-strong text-ink [overflow-wrap:anywhere]">{item.title}</span>
+                              <span className="type-body-strong text-ink [overflow-wrap:anywhere]">{walletTaskName(item.title, locale)}</span>
                               <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 type-caption text-ink-muted">
                                 {statusLabel}
                               </span>

@@ -299,6 +299,7 @@ export async function readOpsWalletMeteringSnapshotPayload(
         tenantName: r.tenant_name,
         currency: r.currency,
         balanceMinor: (available / div).toString(),
+        ...(available % div === 0n ? {} : { balanceMicros: available.toString() }),
         // biome-ignore lint/complexity/useMathMinMax: 两个操作数是 bigint，Math.min 不接受
         compensationBalanceMinor: ((compensation < available ? compensation : available) / div).toString(),
         freeQuotaCapUnits: r.free_limit_monthly_pageviews ?? '0',
@@ -325,6 +326,7 @@ export async function readOpsWalletMeteringSnapshotPayload(
         currency: r.currency,
         entryType,
         amountMinor: (absolute(micros) / div).toString(),
+        ...(micros % div === 0n ? {} : { amountMicros: absolute(micros).toString() }),
         remainingReversibleMinor: reversible ? (absolute(micros) / div).toString() : '0',
         externalReferenceId: r.bank_reference,
         originalEntryId: r.reverses_entry_id,

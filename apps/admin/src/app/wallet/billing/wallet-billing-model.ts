@@ -83,6 +83,8 @@ export interface UsageLineItemInput {
   readonly unitRateNote: string
   readonly taskId: string
   readonly amountCents: number
+  /** Hundredths with their fraction, when amountCents is a rounded figure */
+  readonly exactCents?: number
 }
 
 export interface UsageLineItem {
@@ -142,7 +144,8 @@ function fnv1aShortCode(seed: string): string {
 
 function toSafeIntCents(raw: number | undefined): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return 0
-  return Number.isSafeInteger(raw) ? raw : Math.trunc(raw)
+  // Hundredths down to one micro; this also removes floating sum noise
+  return Math.round(raw * 10_000) / 10_000
 }
 
 export function containsRawUuid(value: string): boolean {
@@ -184,15 +187,15 @@ const enIntegerFormatter = new Intl.NumberFormat('en-US', {
 })
 
 export function formatBillingCents(cents: number, locale: EnabledAdminLocale = 'zh-CN', currency = 'CNY'): string {
-  const safe = toSafeIntCents(cents)
-  const negative = safe < 0
-  const abs = Math.abs(safe)
-  const yuanWhole = Math.floor(abs / 100)
-  const remCents = abs % 100
-  const grouped = (locale === 'en' ? enIntegerFormatter : zhIntegerFormatter).format(yuanWhole)
-  const signPrefix = negative ? '-' : ''
+  const micros = Math.round(toSafeIntCents(cents) * 10_000)
+  const abs = Math.abs(micros)
+  const grouped = (locale === 'en' ? enIntegerFormatter : zhIntegerFormatter).format(Math.floor(abs / 1_000_000))
+  const fraction = String(abs % 1_000_000)
+    .padStart(6, '0')
+    .replace(/0+$/, '')
+    .padEnd(2, '0')
   const currencyPrefix = currency === 'CNY' && locale !== 'en' ? '¥ ' : `${currency} `
-  return `${currencyPrefix}${signPrefix}${grouped}.${String(remCents).padStart(2, '0')}`
+  return `${currencyPrefix}${micros < 0 ? '-' : ''}${grouped}.${fraction}`
 }
 
 export function formatIntegerCount(count: number, locale: EnabledAdminLocale = 'zh-CN'): string {
@@ -326,7 +329,7 @@ export function normalizeUsageLineItem(input: UsageLineItemInput): UsageLineItem
     tokensCount: tokens,
     unitRateNote: redactRawUuids(input.unitRateNote.trim(), 'RAT'),
     taskShortRef: toShortBillingRef(input.taskId, 'TSK'),
-    amountCents: Math.max(0, toSafeIntCents(input.amountCents)),
+    amountCents: Math.max(0, toSafeIntCents(input.exactCents ?? input.amountCents)),
   }
 }
 

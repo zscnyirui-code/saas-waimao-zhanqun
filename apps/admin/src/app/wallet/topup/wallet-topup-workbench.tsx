@@ -603,9 +603,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           amountMajor: formatMinorToPlainMajor(validation.amountMinor, activeCurrency),
           currency: activeCurrency,
           remittanceRef: validation.cleanRemittanceRef,
-          slipFileName: validation.cleanFileName,
-          slipMimeType: validation.mimeType,
-          slipSizeBytes: validation.sizeBytes,
+          ...(validation.cleanFileName
+            ? { slipFileName: validation.cleanFileName, slipMimeType: validation.mimeType, slipSizeBytes: validation.sizeBytes }
+            : {}),
           note: validation.cleanNote,
         }),
       })
@@ -1549,7 +1549,6 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   type="file"
                   id={slipInputId}
                   name="slipFile"
-                  required
                   accept="application/pdf,image/jpeg,image/png"
                   aria-invalid={slipErrMsg ? 'true' : 'false'}
                   aria-describedby={slipErrMsg ? `${slipHintId} ${slipErrorId}` : slipHintId}
@@ -1625,10 +1624,12 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   <dt className="type-caption text-ink-muted">{copy.dialog.transfer.remittanceRowLabel}</dt>
                   <dd className="font-mono type-caption text-ink [overflow-wrap:anywhere]">{transferReceipt.remittanceRef}</dd>
                 </div>
-                <div>
-                  <dt className="type-caption text-ink-muted">{copy.dialog.transfer.slipNameRowLabel}</dt>
-                  <dd className="type-caption text-ink [overflow-wrap:anywhere]">{transferReceipt.slipFileName}</dd>
-                </div>
+                {transferReceipt.slipFileName ? (
+                  <div>
+                    <dt className="type-caption text-ink-muted">{copy.dialog.transfer.slipNameRowLabel}</dt>
+                    <dd className="type-caption text-ink [overflow-wrap:anywhere]">{transferReceipt.slipFileName}</dd>
+                  </div>
+                ) : null}
                 <div className="sm:col-span-2">
                   <dt className="type-caption text-ink-muted">{copy.dialog.transfer.availableUnchangedRowLabel}</dt>
                   <dd className="font-mono type-body text-ink">{formatMinorAmount(transferReceipt.availableUnchangedMinor, locale, activeCurrency)}</dd>
