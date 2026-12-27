@@ -22,6 +22,8 @@ export interface DesktopInquiryRow {
   readonly newBuyerMessage?: boolean
   /** Held for review: neither spam nor open for replies */
   readonly quarantined?: boolean
+  /** The buyer's data was erased: nothing can be replied */
+  readonly buyerErased?: boolean
   id: string
   buyerName: string
   company: string

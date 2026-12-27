@@ -294,5 +294,6 @@
       "description": "Outbound replies and external links for {buyer} will be locked until a reviewer verifies and releases the quarantine.",
       "confirmButton": "Confirm Security Quarantine"
     }
-  }
+  },
+  "erased": { "badge": "Data erased", "notice": "The buyer's data has been erased, so this inquiry cannot be replied to." }
 }

@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
+import { BUYER_ERASED, isErasedBuyer } from '@/server/erased-inquiry'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
@@ -63,6 +64,8 @@ export interface MerchantInquiryListItem {
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
+  /** Set when the buyer's data was erased: nothing can be replied. */
+  readonly buyerErased?: boolean
   /** How this sender is blocked in this workspace, if it is. */
   readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
   readonly insight: InquiryInsight
@@ -103,6 +106,7 @@ export interface MerchantInquiryDetailView {
     readonly receivedAtIso: string
     readonly updatedAtIso: string
     readonly piiRedacted: boolean
+    readonly buyerErased?: boolean
     readonly formQuantity?: OwnInquiryFormQuantity
     readonly insight: InquiryInsight
   }
@@ -350,6 +354,7 @@ export async function listMerchantInboxInquiries(
         messagePreview: r.message.slice(0, 200),
         receivedAtIso: r.received_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        ...(isErasedBuyer(r) ? { buyerErased: true } : {}),
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
         newBuyerMessage: r.new_buyer_message,
@@ -496,6 +501,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         receivedAtIso: inq.received_at.toISOString(),
         updatedAtIso: inq.updated_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
+        ...(isErasedBuyer(inq) ? { buyerErased: true } : {}),
         ...(formQuantity ? { formQuantity } : {}),
         insight: insightOf(inq, ctx),
       },
@@ -603,8 +609,17 @@ export async function saveMerchantInquiryReplyDraft(
     const ctx = await resolveInquiryViewerContext(tx)
     if (!ctx.canReply) throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
 
-    const inqRes = await tx.query<{ id: string; assignee_id: string | null }>(
-      `SELECT id, assignee_id FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
+    const inqRes = await tx.query<{
+      id: string
+      assignee_id: string | null
+      message: string
+      buyer_name: string | null
+      buyer_company: string | null
+      buyer_email: string | null
+      buyer_phone: string | null
+    }>(
+      `SELECT id, assignee_id, message, buyer_name, buyer_company, buyer_email, buyer_phone
+         FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
       [inquiryId],
     )
     const inq = inqRes.rows[0]
@@ -612,6 +627,7 @@ export async function saveMerchantInquiryReplyDraft(
     if (ctx.ownOnly && inq.assignee_id !== session.userId) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
     const existingDraft = await tx.query<{ id: string }>(
       `SELECT id FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
@@ -693,8 +709,12 @@ export async function approveAndSendMerchantInquiryReply(
       buyer_email: string | null
       status: string
       assignee_id: string | null
+      message: string
+      buyer_name: string | null
+      buyer_company: string | null
+      buyer_phone: string | null
     }>(
-      `SELECT id, buyer_email, status, assignee_id
+      `SELECT id, buyer_email, status, assignee_id, message, buyer_name, buyer_company, buyer_phone
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false
         FOR UPDATE`,
@@ -705,6 +725,7 @@ export async function approveAndSendMerchantInquiryReply(
     if (ctx.ownOnly && inq.assignee_id !== session.userId) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
     const buyerEmail = inq.buyer_email?.trim().toLowerCase() ?? ''
     if (!buyerEmail || !/^[^@\s]+@[^@\s]+$/.test(buyerEmail)) {
       throw new AppError('precondition_failed', 'inquiry does not have a valid buyer email')
