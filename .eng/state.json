@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "595c8dee4af5cfa90330ece18eaf2044524d069080811a90711cc07f04a9b701",
+  "head": "135bca2e704f0a9f11a44acdcda7d1c97e6753da893391e40c21cab4e7877d42",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13169,
+  "seq": 13175,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45935,6 +45935,28 @@
       "title": "B4-02 商户按商品 ID 只读本租户商品主数据",
       "updated_at": "2026-12-22T04:03:07.938Z"
     },
+    "B4-NO-SPECS-NOT-LISTED": {
+      "accept": "Creating a product as ACTIVE answers 409. Switching to ACTIVE needs a confirmed spec; a title and description do not replace one. Batch rows and the sample product are stored as drafts.",
+      "attempts": 0,
+      "created_at": "2026-12-27T04:09:26.420Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-NO-SPECS-NOT-LISTED",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: the check looked only for specs still waiting for confirmation, so a product with none passed. Creating as ACTIVE is now always refused, since a new product has no confirmed spec. Switching to ACTIVE needs a confirmed spec (a price is not one). Left open: a product without specs whose buyer copy has both a description and selling points can still be put live, because the locked test launch-p0-admin-core-wiring-api requires exactly that. Batch import and the sample product now store drafts. Products already live stay live. Test: products-real-data.",
+          "ts": "2026-12-27T04:09:26.828Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A product with no confirmed specs cannot go live",
+      "updated_at": "2026-12-27T04:09:26.828Z"
+    },
     "B4-PG-SPEC-PRECISION-DOT5": {
       "accept": "B4-07、B2-03、B6-02：本地全迁移 PGlite 的合成灯具经实际事实仓储确认五位小数功率因数和跨零工作温度区间。仅修订末位，待确认不影响原值；确认后显式改绑并重发，双语买家表格和索引保持末位、温度负号与单位。不声称自动同步或真实站点。",
       "attempts": 0,
@@ -61611,6 +61633,28 @@
       "title": "锁定管理员创建及改名后销售端回复模板清单读回",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D3-STUDIO-SHOWS-QUARANTINED": {
+      "accept": "After quarantining an inquiry in the studio, the studio shows Quarantined with the step in its timeline, before and after a reload, as the inbox does. The inbox has a Quarantine button, and Mark in progress takes a quarantined or spam inquiry out through the release step.",
+      "attempts": 0,
+      "created_at": "2026-12-27T04:09:30.959Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-STUDIO-SHOWS-QUARANTINED",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: the studio page read the stored status, which is SPAM for a held inquiry, instead of the shown status that the inbox and the detail API use. The timeline was loaded once per inquiry and not again after a status change. Test: adm-inquiry-studio-quarantine-real-flow. In the inbox, Mark in progress only claimed a spam inquiry and still said it was in progress; it now releases it first. The inbox had no quarantine button. Test: adm-inquiry-inbox-status-save.",
+          "ts": "2026-12-27T04:09:31.298Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The studio and the inbox agree on quarantined inquiries, and the inbox can quarantine and restore",
+      "updated_at": "2026-12-27T04:09:31.298Z"
+    },
     "D3-TEMPLATE-REUSE-DRAFT-DOT5": {
       "accept": "D3-01/06/07：全迁移本地 PGlite 实仓录入合成询盘，销售以合法 MEMBER 事务显式保存带中英对照的未发草稿。管理员改名后以同语言旧名另建模板，销售实际 GET 清单按 ID 区分，重读草稿仍指原模板，正文、译文、待填项完整，无投递与首响。不声称界面自动套用或真实外发。",
       "attempts": 0,
@@ -68040,6 +68084,28 @@
       "status": "ready",
       "title": "Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02)",
       "updated_at": "2026-12-26T10:13:53.563Z"
+    },
+    "F8-CAMPAIGN-KEEPS-LIVE-CATALOG": {
+      "accept": "After a live product is renamed and a campaign is created, the live product pages, catalog, sitemap and stored release keep the old name until the site is published.",
+      "attempts": 0,
+      "created_at": "2026-12-27T04:09:35.543Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F8-CAMPAIGN-KEEPS-LIVE-CATALOG",
+      "kind": "feature",
+      "module": "F8",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Cause: publishing only the landing page still compiled products and company details from the database. The new release now keeps every file of the live release, adds the landing page and the assets only it uses, and stores the live catalog. When a live product page shows a spec that is no longer confirmed, the campaign stays a draft and asks for a site publish first. The landing page itself shows the company details as saved now. Test: f8-campaign-publishes-landing-only-real-flow. A site with a language that needs translations (such as Arabic) refused every campaign, because the new landing page has no text in it. The landing page now goes live in the languages it is written in and the other languages stay as they are.",
+          "ts": "2026-12-27T04:09:35.850Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A campaign publish works on multilingual sites and leaves live products and company details as they are",
+      "updated_at": "2026-12-27T04:09:35.850Z"
     },
     "F8-CAMPAIGN-PUBLISHES-LANDING-ONLY": {
       "accept": "After a campaign is created or activated, its landing page is live and every other page, the menu, the theme, the inquiry form and the SEO settings are as they were live before, whatever the drafts hold",
