@@ -7,7 +7,7 @@ type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 type OpsTx = Parameters<Parameters<OpsDb['asPlatform']>[1]>[0]
 type Row = Record<string, unknown>
 
-const SECTIONS: Readonly<Record<string, readonly [columns: string, from: string]>> = {
+const SECTIONS: Readonly<Record<string, readonly [columns: string, from: string, only?: string]>> = {
   company: ['slug, legal_name, display_name_zh, country, industry_pack, created_at', 'tenant'],
   companyProfile: [
     'business_models, target_markets, intro_zh, legal_names, short_names, registered_address, factory_address, trade_terms, contacts, story, field_visibility, updated_at',
@@ -38,6 +38,12 @@ const SECTIONS: Readonly<Record<string, readonly [columns: string, from: string]
   inquiryItems: ['id, inquiry_id, product_id, product_name, quantity, unit, note, position', 'inquiry_item'],
   conversations: ['id, channel, contact_id, status, language, last_message_at, created_at', 'conversation'],
   messages: ['id, conversation_id, sender_type, channel, body, sent_at, created_at', 'message'],
+  mailSent: [
+    "'outbound' AS direction, inquiry_id, subject, body_text AS text, status, coalesce(sent_at, created_at) AS time",
+    'outbound_message',
+    "kind = 'REPLY'",
+  ],
+  mailReceived: ["'inbound' AS direction, inquiry_id, subject, body_text AS text, received_at AS time", 'inbound_message'],
   quotes: [
     'id, kind, number, revision, status, inquiry_id, contact_id, locale, currency, total_minor, incoterm, incoterm_place, payment_terms, lead_time, valid_until, packaging, notes, terms, sent_at, accepted_at, created_at',
     'quote',
@@ -50,12 +56,28 @@ const SECTIONS: Readonly<Record<string, readonly [columns: string, from: string]
   refunds: ['id, payment_request_id, provider, currency, amount_minor, reason, status, succeeded_at', 'refund'],
 }
 
+const select = ([columns, from, only]: (typeof SECTIONS)[string]) =>
+  `SELECT ${columns} FROM ${from} WHERE ${from === 'tenant' ? 'id' : 'tenant_id'} = $1::uuid${only ? ` AND ${only}` : ''}`
+
+/** The file is held whole in memory and stored in one column (80,000,000 characters); CSV and indented JSON come out larger than the records */
+export const WORKSPACE_MAX_CHARS = 25_000_000
+export const EXPORT_MAX_CHARS = 80_000_000
+export const EXPORT_TOO_LARGE = 'workspace export too large'
+
+/** Measured in the database, before anything is read into memory */
+export async function workspaceTooLarge(tx: OpsTx, tenantId: string): Promise<boolean> {
+  let chars = 0
+  for (const section of Object.values(SECTIONS)) {
+    const { rows } = await tx.query<{ n: string }>(`SELECT coalesce(sum(length(row_to_json(r)::text)), 0)::text AS n FROM (${select(section)}) r`, [tenantId])
+    chars += Number(rows[0]?.n ?? 0)
+    if (chars > WORKSPACE_MAX_CHARS) return true
+  }
+  return false
+}
+
 export async function readWorkspaceData(tx: OpsTx, tenantId: string): Promise<Record<string, Row[]>> {
   const data: Record<string, Row[]> = {}
-  for (const [name, [columns, from]] of Object.entries(SECTIONS)) {
-    const key = from === 'tenant' ? 'id' : 'tenant_id'
-    data[name] = (await tx.query<Row>(`SELECT ${columns} FROM ${from} WHERE ${key} = $1::uuid`, [tenantId])).rows
-  }
+  for (const [name, section] of Object.entries(SECTIONS)) data[name] = (await tx.query<Row>(select(section), [tenantId])).rows
   return data
 }
 

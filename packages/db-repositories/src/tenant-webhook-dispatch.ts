@@ -204,6 +204,7 @@ async function sendWebhook(
     readonly deliveryId: string
     readonly fetchImpl?: typeof fetch
     readonly lookupImpl?: WebhookDnsLookupFn
+    readonly timeoutMs?: number
   },
 ) {
   const { deliveryId } = input
@@ -227,13 +228,20 @@ async function sendWebhook(
   let httpStatusCode: number | null = null
   let responseExcerpt: string | null = null
 
+  // one limit for the whole send: the DNS lookup counts as much as the request
+  const signal = AbortSignal.timeout(input.timeoutMs ?? 5000)
   const verified =
     secret === null
       ? ({ ok: false, reason: 'signing_secret_unavailable' } as const)
-      : await verifyWebhookTargetUrlAndDns(hook.target_url, {
-          lookupImpl: input.lookupImpl,
-          allowRfc2606WhenFetchMocked: isMockedFetch && !input.lookupImpl,
-        })
+      : await Promise.race([
+          verifyWebhookTargetUrlAndDns(hook.target_url, {
+            lookupImpl: input.lookupImpl,
+            allowRfc2606WhenFetchMocked: isMockedFetch && !input.lookupImpl,
+          }),
+          new Promise<{ readonly ok: false; readonly reason: string }>((resolve) =>
+            signal.addEventListener('abort', () => resolve({ ok: false, reason: 'dns_timeout' }), { once: true }),
+          ),
+        ])
 
   if (!verified.ok) {
     deliveryStatus = 'FAILED'
@@ -243,7 +251,7 @@ async function sendWebhook(
       const res = await fetchFn(verified.url.toString(), {
         method: 'POST',
         redirect: 'error',
-        signal: AbortSignal.timeout(5000),
+        signal,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'User-Agent': 'TradePlatform-Webhook/1.0',
@@ -255,7 +263,8 @@ async function sendWebhook(
         body: rawBody,
       })
       httpStatusCode = res.status
-      const text = (await res.text().catch(() => '')).trim()
+      // PostgreSQL text cannot hold a NUL byte: storing one would fail the whole result
+      const text = (await res.text().catch(() => '')).replaceAll('\u0000', '').trim()
       if (res.status >= 200 && res.status < 300) {
         deliveryStatus = 'DELIVERED'
         responseExcerpt = text ? text.slice(0, 240) : `HTTP ${res.status}`
@@ -341,11 +350,22 @@ export async function dispatchTenantWebhooksForEvent(params: {
  */
 export async function retryDueWebhookDeliveries(
   db: Db,
-  options: { readonly fetchImpl?: typeof fetch; readonly lookupImpl?: WebhookDnsLookupFn; readonly limit?: number } = {},
+  options: {
+    readonly fetchImpl?: typeof fetch
+    readonly lookupImpl?: WebhookDnsLookupFn
+    readonly limit?: number
+    /** one workspace's share of a run, so that its slow or failing endpoint does not take the others' turn */
+    readonly perTenant?: number
+    /** no further delivery is taken once the run has lasted this long; the rest stay due */
+    readonly budgetMs?: number
+  } = {},
 ): Promise<{ readonly delivered: number; readonly failed: number }> {
   const system = { workflowKey: 'g6.webhook.retry', runId: randomUUID() }
   const total = { delivered: 0, failed: 0 }
-  for (let i = 0; i < (options.limit ?? 50); i += 1) {
+  const taken = new Map<string, number>()
+  const started = Date.now()
+  for (let i = 0; i < (options.limit ?? 50) && Date.now() - started < (options.budgetMs ?? 20_000); i += 1) {
+    const full = [...taken].filter(([, n]) => n >= (options.perTenant ?? 5)).map(([tenantId]) => tenantId)
     const due = await db.asSystem(system, async (tx) => {
       // taken for ten minutes, so that an overlapping run leaves it alone and a crashed one does not lose it
       const { rows } = await tx.query<{
@@ -358,8 +378,10 @@ export async function retryDueWebhookDeliveries(
       }>(
         `UPDATE tenant_webhook_delivery SET next_attempt_at = now() + interval '10 minutes'
           WHERE id = (SELECT id FROM tenant_webhook_delivery WHERE delivery_status = 'FAILED' AND next_attempt_at <= now()
+                         AND NOT tenant_id = ANY ($1::uuid[])
                        ORDER BY next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED)
           RETURNING id::text, tenant_id::text, webhook_id::text, event_type, payload, attempts`,
+        [full],
       )
       const row = rows[0]
       if (!row) return null
@@ -377,33 +399,57 @@ export async function retryDueWebhookDeliveries(
     })
     if (!due) break
     const { row, hook } = due
+    taken.set(row.tenant_id, (taken.get(row.tenant_id) ?? 0) + 1)
     if (!hook) continue
 
-    const sent = await sendWebhook(hook, {
-      tenantId: row.tenant_id,
-      eventType: row.event_type,
-      data: row.payload.data,
-      deliveryId: row.payload.deliveryId ?? row.id,
-      fetchImpl: options.fetchImpl,
-      lookupImpl: options.lookupImpl,
-    })
     const attempts = row.attempts + 1
-    const pause = sent.deliveryStatus === 'FAILED' && attempts < WEBHOOK_MAX_ATTEMPTS ? (WEBHOOK_RETRY_DELAYS_SECONDS[attempts - 1] ?? null) : null
-    await db.asSystem(system, async (tx) => {
-      await tx.query(
-        `UPDATE tenant_webhook_delivery
-            SET delivery_status = $3, http_status_code = $4, response_excerpt = left($5, 500), signature_header = $6, attempts = $7,
-                delivered_at = CASE WHEN $3 = 'DELIVERED' THEN now() END, next_attempt_at = now() + make_interval(secs => $8::int)
-          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-        [row.tenant_id, row.id, sent.deliveryStatus, sent.httpStatusCode, sent.responseExcerpt, sent.signatureHeader, attempts, pause],
+    const pause = attempts < WEBHOOK_MAX_ATTEMPTS ? (WEBHOOK_RETRY_DELAYS_SECONDS[attempts - 1] ?? null) : null
+    // one row's error is its own: the attempt still counts and the run goes on
+    try {
+      const sent = await sendWebhook(hook, {
+        tenantId: row.tenant_id,
+        eventType: row.event_type,
+        data: row.payload.data,
+        deliveryId: row.payload.deliveryId ?? row.id,
+        fetchImpl: options.fetchImpl,
+        lookupImpl: options.lookupImpl,
+      })
+      await db.asSystem(system, async (tx) => {
+        // next_attempt_at is cleared when the merchant sends it again by hand meanwhile; that is not undone
+        await tx.query(
+          `UPDATE tenant_webhook_delivery
+              SET delivery_status = $3, http_status_code = $4, response_excerpt = left($5, 500), signature_header = $6, attempts = $7,
+                  delivered_at = CASE WHEN $3 = 'DELIVERED' THEN now() END, next_attempt_at = now() + make_interval(secs => $8::int)
+            WHERE tenant_id = $1::uuid AND id = $2::uuid AND next_attempt_at IS NOT NULL`,
+          [
+            row.tenant_id,
+            row.id,
+            sent.deliveryStatus,
+            sent.httpStatusCode,
+            sent.responseExcerpt,
+            sent.signatureHeader,
+            attempts,
+            sent.deliveryStatus === 'FAILED' ? pause : null,
+          ],
+        )
+        await tx.query(
+          `UPDATE tenant_webhook_endpoint SET last_status_code = coalesce($3, last_status_code), delivery_verified = delivery_verified OR $4
+            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+          [row.tenant_id, row.webhook_id, sent.httpStatusCode, sent.deliveryStatus === 'DELIVERED'],
+        )
+      })
+      total[sent.deliveryStatus === 'DELIVERED' ? 'delivered' : 'failed'] += 1
+    } catch (error) {
+      console.error(`webhook retry ${row.id} failed`, error instanceof Error ? error.message : error)
+      await db.asSystem(system, (tx) =>
+        tx.query(
+          `UPDATE tenant_webhook_delivery SET attempts = $3, next_attempt_at = now() + make_interval(secs => $4::int)
+            WHERE tenant_id = $1::uuid AND id = $2::uuid AND next_attempt_at IS NOT NULL`,
+          [row.tenant_id, row.id, attempts, pause],
+        ),
       )
-      await tx.query(
-        `UPDATE tenant_webhook_endpoint SET last_status_code = coalesce($3, last_status_code), delivery_verified = delivery_verified OR $4
-          WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-        [row.tenant_id, row.webhook_id, sent.httpStatusCode, sent.deliveryStatus === 'DELIVERED'],
-      )
-    })
-    total[sent.deliveryStatus === 'DELIVERED' ? 'delivered' : 'failed'] += 1
+      total.failed += 1
+    }
   }
   return total
 }
