@@ -3,6 +3,7 @@ import { AppError, isAppError, type SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { NextResponse } from 'next/server'
+import { publishBlockedParams } from '@/app/marketing/publish-blocked-params'
 import { toPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
 import { createSitePageInTx, deleteSitePage, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
@@ -436,6 +437,8 @@ export async function POST(request: Request): Promise<Response> {
       target.searchParams.set('error', String(body.code ?? 'action_failed'))
       // the page names the wording that stopped the article
       for (const claim of Array.isArray(body.claims) ? body.claims.slice(0, 8) : []) target.searchParams.append('claim', String(claim).slice(0, 120))
+      const pub = body.publishResult as Awaited<ReturnType<typeof runPublishRelease>> | undefined
+      for (const [key, value] of Object.entries(pub ? publishBlockedParams(pub) : {})) target.searchParams.set(key, value)
       return NextResponse.redirect(target, 303)
     }
     return NextResponse.json(body, { status })
@@ -1847,15 +1850,17 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     if (!pub.ok) {
+      const untranslated = pub.code === 'validation_failed' && Boolean(pub.untranslated?.length)
       if (job.kind === 'article') {
         await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-          await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
+          // the merchant asked for this publish: the page stays as a draft, so it is listed for translation
+          if (!untranslated || job.holdAsDraftOnFailure) await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
           if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article
                   SET auto_publish_blocked_reason = $3, updated_at = now()
                 WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-              [session.tenantId, job.articleId, `site_publish_${pub.code}`],
+              [session.tenantId, job.articleId, untranslated ? 'translation_missing' : `site_publish_${pub.code}`],
             )
           }
         })
@@ -1868,7 +1873,12 @@ export async function POST(request: Request): Promise<Response> {
         return NextResponse.redirect(target, 303)
       }
       return respondError(409, {
-        code: pub.code === 'legal_reconsent_required' || pub.code === 'live_site_required' ? pub.code : 'site_publish_failed',
+        code:
+          pub.code === 'legal_reconsent_required' || pub.code === 'live_site_required'
+            ? pub.code
+            : untranslated
+              ? 'translation_missing'
+              : 'site_publish_failed',
         publishResult: pub,
       })
     }

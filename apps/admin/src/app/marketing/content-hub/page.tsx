@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { publishReason, TranslationMissing } from '@/app/marketing/publish-blocked'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
 import { platformName } from '@/lib/platform-names'
@@ -60,6 +61,10 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
   site_publish_failed: {
     zh: '站点前置发布检查尚未就绪，草稿已保存；请完成站点基础设置后再一键发布。',
     en: 'Storefront pre-publish checks are not ready yet. Your draft is saved; complete site setup before publishing live.',
+  },
+  translation_missing: {
+    zh: '有页面还没有网站第二语言的译文。请到“网站 → 网站语言”补齐后再发布。',
+    en: 'Some pages have no translation in your second language yet. Translate them under Site → Languages, then publish.',
   },
   warmup_confirm_required: {
     zh: '全自动的前 4 篇仍需您看过后点发布。',
@@ -153,7 +158,18 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
 
         {errorBanner ? (
           <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
-            {isEn ? errorBanner.en : errorBanner.zh}
+            {errorCode === 'translation_missing' ? (
+              <TranslationMissing params={resolvedSearch} isEn={isEn} />
+            ) : errorCode === 'site_publish_failed' && publishReason(resolvedSearch) ? (
+              <p className="wrap-anywhere">
+                {isEn ? 'Not published; your draft is saved. ' : '未发布，草稿已保存。'}
+                {publishReason(resolvedSearch)}
+              </p>
+            ) : isEn ? (
+              errorBanner.en
+            ) : (
+              errorBanner.zh
+            )}
             {refusedPhrases.length > 0 ? (
               <p className="mt-1 font-semibold wrap-anywhere">
                 {isEn ? 'Wording to fix: ' : '需要处理的说法：'}

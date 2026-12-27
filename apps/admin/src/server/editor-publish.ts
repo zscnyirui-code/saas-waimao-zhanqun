@@ -80,6 +80,8 @@ export type PublishReleaseResult =
       ok: false
       code: 'validation_failed'
       issues: string[]
+      /** Set when the refusal is for pages without a translation */
+      untranslated?: readonly { locale: SiteLocale; route: string }[]
       releaseId?: string
       qaReportId?: string
     }
@@ -968,6 +970,7 @@ export async function runPublishRelease(
       return {
         ok: false,
         code: 'validation_failed',
+        untranslated,
         issues: [
           ui === 'en'
             ? `Not published: these pages have no translation yet: ${list}. Fill them in under Site → Languages, or remove that language there.`

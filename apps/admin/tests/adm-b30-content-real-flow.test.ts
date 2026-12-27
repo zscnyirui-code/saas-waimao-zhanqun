@@ -1,0 +1,217 @@
+// Batch 30, lane C: publishing an article or a trade show on a site with an untranslated second language says so and
+// keeps the work; a refused article draft can be changed or deleted. Real handlers, migrations (PGlite) and publish.
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { createTestDb, type TestDb } from '@platform/db/testing'
+import { createPgDatabaseRepositories } from '@platform/db-repositories'
+import { createElement, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Db } from '../../../packages/db/src/client.ts'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { loadMigrations } from '../../../packages/db/src/migrations.ts'
+import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
+import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
+import { POST as marketing } from '../src/app/api/r3/marketing/route'
+import { POST as operations } from '../src/app/api/r3r4/d6-f7/route'
+import TradeShowsPage from '../src/app/customers/trade-shows/page'
+import { publishReleaseAction } from '../src/app/editor/actions'
+import ContentHubPage from '../src/app/marketing/content-hub/page'
+import { publishLanguagesAction } from '../src/app/site/languages/actions'
+import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
+import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
+import { generateOnboardingDraft } from '../src/server/onboarding-generate'
+import { loadHomeDraft } from '../src/server/pages'
+import { loadSiteTranslation, savePageTranslation, setSecondLocale } from '../src/server/site-translation'
+
+const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
+vi.mock('@/server/session', () => ({ currentSession, requireSession: currentSession }))
+vi.mock('@/server/db', () => ({ getDb }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`)
+  },
+}))
+
+const ORIGIN = 'https://admin.neutral-host.test'
+type Seller = { tenantId: string; userId: string; siteId: string; host: string; factId: string }
+
+let fx: TestDb
+let db: Db
+let root = ''
+let stepMs = Date.parse('2026-12-20T10:00:00.000Z')
+let worker: ReturnType<typeof createStorefrontWorker>
+let runtime: ReturnType<typeof createPlatformBackendRuntime>
+let A: Seller
+
+const sql = <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
+  fx.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    return (await tx.query<T>(text, params)).rows
+  })
+const owner = (s: Seller) => ({ tenantId: s.tenantId, userId: s.userId })
+
+async function translateEverything(s: Seller) {
+  const state = await loadSiteTranslation(db, owner(s))
+  for (const page of state?.pages ?? []) {
+    const values = Object.fromEntries(page.strings.map((t, i) => [t.key, `ترجمة ${i}`]))
+    expect(await savePageTranslation(db, owner(s), { pageKey: page.key, values })).toEqual({ ok: true })
+  }
+}
+
+async function publishHome(s: Seller) {
+  stepMs += 60_000
+  currentSession.mockResolvedValue(owner(s))
+  const home = await loadHomeDraft(db, owner(s), 'en')
+  if (home.status !== 'ok' || !home.page) throw new Error('no home draft')
+  const receipt = await publishReleaseAction(home.page, 'en')
+  if (!receipt.ok) throw new Error(`publish failed: ${JSON.stringify(receipt)}`)
+}
+
+/** A site in English and Arabic, published once, with one confirmed product fact. */
+async function seller(slug: string): Promise<Seller> {
+  const s = { tenantId: randomUUID(), userId: randomUUID(), siteId: randomUUID(), host: '', factId: '' }
+  s.host = runtime.siteEngine.allocatePlatformSubdomain(s.tenantId, slug)
+  await sql(
+    `INSERT INTO tenant(id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+     VALUES ($1, $2, 'Birch Lighting', '樺木照明', 'MY', 'lighting', '1.0', 'ACTIVE')`,
+    [s.tenantId, slug],
+  )
+  await sql('INSERT INTO user_account(id, email, display_name) VALUES ($1, $2, $3)', [s.userId, `${s.userId}@birch.test`, 'Owner'])
+  await sql("INSERT INTO membership(tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [s.tenantId, s.userId])
+  await sql("INSERT INTO site(id, tenant_id, default_locale, locales) VALUES ($1, $2, 'en', ARRAY['en'])", [s.siteId, s.tenantId])
+  await sql("INSERT INTO edge_route(hostname, tenant_id, site_id, release_id, site_status) VALUES ($1, $2, $3, NULL, 'SUBDOMAIN_ONLY')", [
+    s.host,
+    s.tenantId,
+    s.siteId,
+  ])
+  await generateOnboardingDraft(db, owner(s), { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-studio', locale: 'en' })
+  await setSecondLocale(db, owner(s), 'ar')
+  await translateEverything(s)
+  await publishHome(s)
+  stepMs += 60_000
+  await expect(publishLanguagesAction()).rejects.toThrow('redirect:/site/languages?done=published')
+  expect((await worker.fetch(new Request(`https://${s.host}/ar`))).status).toBe(200)
+  const repos = createPgDatabaseRepositories(db)
+  const fact = await repos.createDraftFactInDb({
+    ...owner(s),
+    subjectType: 'COMPANY',
+    subjectId: null,
+    attributeKey: 'founded_year',
+    value: { t: 'text', text: '2012' },
+    origin: 'OWNER_INPUT',
+  } as never)
+  s.factId = (fact as { id: string }).id
+  await repos.confirmFactInDb({ tenantId: s.tenantId, actor: { type: 'USER', id: s.userId }, factId: s.factId })
+  return s
+}
+
+async function send(handler: typeof marketing, at: string, s: Seller, fields: Record<string, string | string[]>) {
+  stepMs += 60_000
+  currentSession.mockResolvedValue(owner(s))
+  const form = new FormData()
+  for (const [k, v] of Object.entries(fields)) for (const item of [v].flat()) form.append(k, item)
+  const res = await handler(new Request(`${ORIGIN}${at}`, { method: 'POST', headers: { origin: ORIGIN, accept: 'text/html' }, body: form }))
+  return new URL(res.headers.get('location') ?? `${ORIGIN}/?status=${res.status}`, ORIGIN)
+}
+
+const post = (s: Seller, fields: Record<string, string | string[]>) =>
+  send(marketing, '/api/r3/marketing', s, { returnTo: '/marketing/content-hub', ...fields })
+
+async function hub(s: Seller, search?: URL) {
+  currentSession.mockResolvedValue(owner(s))
+  const searchParams = Promise.resolve(Object.fromEntries(search?.searchParams ?? []))
+  return renderToStaticMarkup(createElement('div', null, await ContentHubPage({ searchParams })))
+}
+
+async function article(s: Seller, title: string, summary = 'Wiring routes for site teams.') {
+  await post(s, { action: 'create_article', contentKind: 'APPLICATION_GUIDE', locale: 'en', title, summary, factIds: [s.factId] })
+  const [row] = await sql<{ id: string }>('SELECT id FROM content_hub_article WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT 1', [s.tenantId])
+  return row?.id ?? ''
+}
+
+beforeAll(async () => {
+  root = mkdtempSync(path.join(tmpdir(), 'b30-content-'))
+  vi.stubEnv('APP_PROFILE', 'local')
+  vi.stubEnv('ADAPTER_MODE', undefined)
+  vi.stubEnv('PLATFORM_SIGNING_SECRET', undefined)
+  vi.stubEnv('STOREFRONT_STATIC_ROOT', root)
+  vi.stubEnv('DATABASE_URL', 'postgres://configured')
+  fx = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: false })
+  db = createEntryDb(fx.appDriver, 'admin')
+  getDb.mockResolvedValue(db)
+  const now = () => new Date(stepMs)
+  runtime = createPlatformBackendRuntime({ now })
+  configureStorefrontPublishTarget({
+    siteEngine: runtime.siteEngine,
+    edgeKv: runtime.adapters.edgeKv,
+    now,
+    storage: getDefaultStorefrontPublishBundle()?.storage,
+  })
+  worker = createStorefrontWorker({ runtime, nowMs: () => stepMs })
+  A = await seller('b30-content')
+}, 180_000)
+
+afterAll(async () => {
+  vi.unstubAllEnvs()
+  configureStorefrontPublishTarget(undefined as never)
+  await fx?.close()
+  if (root) rmSync(root, { recursive: true, force: true })
+})
+
+describe('publishing on a site with a second language', () => {
+  it('an article says the translation is missing, keeps its page listed there, and publishes once translated', async () => {
+    const id = await article(A, 'Wiring a warehouse')
+    const failed = await post(A, { action: 'one_click_publish_article', articleId: id, factIds: [A.factId] })
+    expect(failed.searchParams.get('error')).toBe('translation_missing')
+    const screen = await hub(A, failed)
+    expect(screen).toContain('no Arabic translation yet')
+    expect(screen).toContain('/resources/')
+    expect(screen).toContain('href="/site/languages"')
+    expect(screen).not.toContain('complete site setup')
+    const state = await loadSiteTranslation(db, owner(A))
+    const listed = state?.pages.find((p) => p.route.startsWith('/resources/'))
+    expect(listed).toBeTruthy()
+
+    await translateEverything(A)
+    await post(A, { action: 'one_click_publish_article', articleId: id })
+    const [row] = await sql<{ status: string }>('SELECT status FROM content_hub_article WHERE id = $1', [id])
+    expect(row?.status).toBe('PUBLISHED')
+    expect((await worker.fetch(new Request(`https://${A.host}/ar${listed?.route}`))).status).toBe(200)
+  }, 180_000)
+
+  it('a trade show says the same, and publishes once translated', async () => {
+    const failed = await send(operations, '/api/r3r4/d6-f7', A, {
+      action: 'create_show',
+      returnTo: '/customers/trade-shows',
+      showName: 'Light Expo',
+      cityCountry: 'Berlin, DE',
+      boothNo: 'B12',
+      startsOn: '2027-03-01',
+      endsOn: '2027-03-04',
+    })
+    currentSession.mockResolvedValue(owner(A))
+    const screen = renderToStaticMarkup(
+      createElement('div', null, await TradeShowsPage({ searchParams: Promise.resolve(Object.fromEntries(failed.searchParams)) })),
+    )
+    expect(failed.searchParams.get('notice')).toBe('translation_missing')
+    expect(screen).toContain('no Arabic translation yet')
+    expect(screen).toContain('href="/site/languages"')
+    expect(screen).not.toContain('complete company facts')
+
+    await translateEverything(A)
+    const [show] = await sql<{ id: string }>('SELECT id FROM trade_show_event WHERE tenant_id = $1', [A.tenantId])
+    const again = await send(operations, '/api/r3r4/d6-f7', A, {
+      action: 'sync_show_to_site',
+      returnTo: '/customers/trade-shows',
+      showId: String(show?.id),
+    })
+    expect(again.searchParams.get('notice')).toBeNull()
+    expect((await sql('SELECT 1 FROM trade_show_event WHERE tenant_id = $1 AND synced_to_site_at IS NOT NULL', [A.tenantId])).length).toBe(1)
+  }, 180_000)
+})

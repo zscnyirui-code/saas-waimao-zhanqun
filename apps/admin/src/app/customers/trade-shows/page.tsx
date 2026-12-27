@@ -1,4 +1,5 @@
 import { getLocale } from 'next-intl/server'
+import { publishReason, TranslationMissing } from '@/app/marketing/publish-blocked'
 import { AppShell } from '@/components/app-shell'
 import { loadD6ShowsOperationsWorkspace } from '@/server/d6-f7-operations-pg'
 import { requireSession } from '@/server/session'
@@ -15,13 +16,14 @@ function describeTradeShowNotice(
   notice: string | null,
   errorCode: string | null,
   isEn: boolean,
+  reason: string,
 ): { readonly tone: 'info' | 'warn'; readonly text: string } | null {
   if (notice === 'publish_gate_blocked') {
     return {
       tone: 'warn',
       text: isEn
-        ? 'Exhibition block and booth check-in page drafts were saved, but live storefront publishing is currently blocked by site pre-publish gates (complete company facts & site setup, then click Sync Show Block & Booth Page).'
-        : '展会区块与专属展位签到页草稿已保存，但站点尚未通过上线前发布门禁（完成企业事实确认与站点初始化后点击“同步并发布至线上站点”即可生效）。',
+        ? `The show block and booth page drafts were saved but not published. ${reason || 'Publish your site from the editor to see why, then click Sync Show Block & Booth Page.'}`
+        : `展会区块与展位签到页草稿已保存，但没有发布。${reason || '请在编辑器里发布网站查看原因，处理后点“同步并发布站点展会区块与落地页”。'}`,
     }
   }
   if (notice === 'vision_key_missing') {
@@ -74,7 +76,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
   const batchRejected = typeof resolvedParams?.batchRejected === 'string' ? Number(resolvedParams.batchRejected) : 0
   const noticeParam = typeof resolvedParams?.notice === 'string' ? resolvedParams.notice : null
   const errorParam = typeof resolvedParams?.error === 'string' ? resolvedParams.error : null
-  const banner = describeTradeShowNotice(noticeParam, errorParam, isEn)
+  const banner = describeTradeShowNotice(noticeParam, errorParam, isEn, publishReason(resolvedParams))
 
   return (
     <AppShell current="/customers" title={isEn ? 'Trade Shows & Booth Lead Capture' : '展会线下获客与名片归因'}>
@@ -92,6 +94,12 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
               : '登记展会名称、展期与展位号并同步发布至站点展会区块与专属签到落地页（独立统计展位访问与询盘），支持按展会批量识别名片入客户库并生成会后跟进提醒清单。'}
           </p>
         </header>
+
+        {noticeParam === 'translation_missing' ? (
+          <div role="alert" className="rounded-[var(--radius-control)] border border-line bg-warn-soft px-4 py-3 text-sm text-warn">
+            <TranslationMissing params={resolvedParams} isEn={isEn} />
+          </div>
+        ) : null}
 
         {banner ? (
           <div
