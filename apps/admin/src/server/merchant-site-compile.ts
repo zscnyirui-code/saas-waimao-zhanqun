@@ -1580,7 +1580,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     )
     const brandLogoRes = await tx.query<{ id: string; storage_key: string }>(
       `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
-       WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
+       WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'
+         AND NOT EXISTS (SELECT 1 FROM source_file s WHERE s.tenant_id = a.tenant_id AND s.id = a.source_file_id AND s.scan_status = 'REJECTED')`,
       [session.tenantId],
     )
     const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)

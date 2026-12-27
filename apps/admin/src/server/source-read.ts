@@ -3,13 +3,16 @@
 import { createHash } from 'node:crypto'
 import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { contentRefusal } from '@/server/content-check'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { readPdf, readXlsx, type SheetRows, UnreadableSource, zipNames } from '@/server/source-text'
+import { readPdf, readXlsx, type SheetRows, UnreadableSource } from '@/server/source-text'
 import { createDefaultIndustryRegistry } from '../../../../packages/industry-packs/src/index.ts'
 // ponytail: apps/parser is not a dependency of admin (adding one needs the lockfile), so it is imported by path
 import { readProductCsv } from '../../../parser/src/product-csv.ts'
 import { importProductTableRows, suggestTableColumnMappings } from '../../../parser/src/table-importer.ts'
+
+export { contentRefusal }
 
 const PIPELINE_VERSION = 'admin-read-1'
 const MAX_FACTS = 500
@@ -148,43 +151,6 @@ function readBytes(bytes: Buffer, fileName: string, pack: string | null, fileId:
   return readSheets([{ sheet: '', headers: csv.headers, rows: [...csv.rows()] }], map, fileId, tenantId)
 }
 
-/** The first bytes (hex) each binary type must start with; anything else is text and must not contain a NUL. */
-const FILE_HEADS: Readonly<Record<string, string>> = {
-  pdf: '255044462d',
-  xlsx: '504b0304',
-  docx: '504b0304',
-  zip: '504b0304',
-  xls: 'd0cf11e0a1b11ae1',
-  doc: 'd0cf11e0a1b11ae1',
-  jpg: 'ffd8ff',
-  jpeg: 'ffd8ff',
-  png: '89504e470d0a1a0a',
-  webp: '52494646',
-}
-
-const signatureOk = (bytes: Buffer, fileName: string) => {
-  const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
-  const head = FILE_HEADS[ext]
-  if (!head) return !bytes.includes(0)
-  return bytes.toString('hex', 0, head.length / 2) === head && (ext !== 'webp' || bytes.toString('latin1', 8, 12) === 'WEBP')
-}
-
-/** Why a file is refused before it is read, or null. */
-export function contentRefusal(bytes: Buffer, fileName: string): UnreadableSource | null {
-  const wrong = new UnreadableSource('WRONG_FORMAT', 'the content does not match the file extension')
-  if (!signatureOk(bytes, fileName)) return wrong
-  if (!/\.docx$/i.test(fileName)) return null
-  try {
-    const names = zipNames(bytes)
-    if (names.some((name) => name.toLowerCase().endsWith('vbaproject.bin'))) return new UnreadableSource('MACRO', 'the file contains macros')
-    // an Excel package has [Content_Types].xml too; only a Word one has word/ parts
-    return names.includes('[Content_Types].xml') && names.some((name) => name.startsWith('word/')) ? null : wrong
-  } catch (error) {
-    if (error instanceof UnreadableSource) return error
-    throw error
-  }
-}
-
 async function assertWriter(tx: Queryable, { tenantId, userId }: AdminSession): Promise<void> {
   const res = await tx.query<{ role: string }>(`SELECT role FROM membership WHERE tenant_id = $1 AND user_id = $2 AND status = 'ACTIVE'`, [tenantId, userId])
   const role = res.rows[0]?.role
@@ -275,7 +241,7 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
   if (!stored) return
   const bytes = Buffer.from(stored.body)
 
-  // There is no virus scanner, so a file is never marked CLEAN (CLEAN files may be offered to buyers); only refused
+  // Reading never marks a file CLEAN (that is the virus scan's job, file-scan.ts); it only refuses
   const refusal = contentRefusal(bytes, file.name)
   // a genuine file this reader does not handle stays queued, with nothing written
   if (!refusal && !READABLE.test(file.name)) return
@@ -352,8 +318,11 @@ export async function readSourceFile(db: Db, session: AdminSession, fileId: stri
       ],
     )
     await tx.query(
-      `UPDATE source_file SET scan_status = CASE WHEN $3::boolean THEN 'REJECTED' ELSE scan_status END, scan_reason = coalesce($4, scan_reason),
-              parse_status = $5, parse_error = $6 WHERE tenant_id = $1 AND id = $2`,
+      // a file already refused (by the virus scan) keeps its reason, and with it stays closed
+      `UPDATE source_file SET scan_status = CASE WHEN $3::boolean THEN 'REJECTED' ELSE scan_status END,
+              scan_reason = CASE WHEN scan_status = 'REJECTED' THEN scan_reason ELSE coalesce($4, scan_reason) END,
+              parse_status = $5, parse_error = CASE WHEN scan_status = 'REJECTED' THEN parse_error ELSE $6 END
+        WHERE tenant_id = $1 AND id = $2`,
       [session.tenantId, fileId, rejected, rejected ? (failure?.detail ?? null) : null, status, failure?.code ?? null],
     )
   })

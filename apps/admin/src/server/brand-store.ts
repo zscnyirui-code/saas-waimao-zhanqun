@@ -103,11 +103,14 @@ function toRecord(r: Record<string, unknown>): BrandRecord {
   }
 }
 
+/** An asset whose file the safety check refused is not a logo: not offered, saved or published. */
+const NOT_REFUSED = `NOT EXISTS (SELECT 1 FROM source_file s WHERE s.tenant_id = asset.tenant_id AND s.id = asset.source_file_id AND s.scan_status = 'REJECTED')`
+
 export async function listBrands(db: Db, session: AdminSession) {
   return asMember(db, session, async (tx) => {
     const brands = await tx.query<Record<string, unknown>>(`${SELECT_BRAND} WHERE tenant_id = $1::uuid ORDER BY created_at, id`, [session.tenantId])
     const images = await tx.query<{ id: string }>(
-      `SELECT id FROM asset WHERE tenant_id = $1::uuid AND kind = 'IMAGE' AND mime_type IN ('image/png', 'image/jpeg', 'image/webp')
+      `SELECT id FROM asset WHERE tenant_id = $1::uuid AND kind = 'IMAGE' AND mime_type IN ('image/png', 'image/jpeg', 'image/webp') AND ${NOT_REFUSED}
        ORDER BY created_at DESC LIMIT 24`,
       [session.tenantId],
     )
@@ -166,10 +169,10 @@ export function readLogoImage(bytes: Uint8Array): LogoImage | null {
 export async function readAssetImage(db: Db, session: AdminSession, assetId: string): Promise<LogoImage | null> {
   if (!UUID_RE.test(assetId)) return null
   const key = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ storage_key: string }>(`SELECT storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`, [
-      session.tenantId,
-      assetId,
-    ])
+    const res = await tx.query<{ storage_key: string }>(
+      `SELECT storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`,
+      [session.tenantId, assetId],
+    )
     return res.rows[0]?.storage_key
   })
   const storage = getDefaultStorefrontPublishBundle()?.storage
@@ -184,6 +187,11 @@ export async function storeLogo(tx: Queryable, session: AdminSession, file: Uint
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new BrandFailure('storage_unavailable')
   const sha256 = createHash('sha256').update(file).digest('hex')
+  const refused = await tx.query(`SELECT 1 FROM source_file WHERE tenant_id = $1::uuid AND sha256 = $2 AND scan_status = 'REJECTED'`, [
+    session.tenantId,
+    sha256,
+  ])
+  if (refused.rows.length) throw new BrandFailure('invalid_logo')
   const key = `brand-logos/${session.tenantId}/${sha256}.${image.ext}`
   await bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: file, contentType: image.mime })
   const res = await tx.query<{ id: string }>(
@@ -235,7 +243,10 @@ export async function saveBrand(db: Db, session: AdminSession, input: BrandInput
         logoAssetId = await storeLogo(tx, session, input.logoFile)
       } else if (input.logoAssetId) {
         const own = UUID_RE.test(input.logoAssetId)
-          ? await tx.query(`SELECT 1 FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`, [session.tenantId, input.logoAssetId])
+          ? await tx.query(`SELECT 1 FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`, [
+              session.tenantId,
+              input.logoAssetId,
+            ])
           : { rows: [] }
         if (!own.rows.length) throw new BrandFailure('invalid_logo')
         logoAssetId = input.logoAssetId

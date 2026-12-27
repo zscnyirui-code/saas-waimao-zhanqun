@@ -20,7 +20,38 @@ export type LiveAssetSortField = (typeof LIVE_ASSET_SORT_FIELDS)[number]
 
 export type LiveAssetOrigin = 'UPLOADED' | 'AI_GENERATED' | 'LICENSED_STOCK'
 
+export interface AssetSafety {
+  state: 'waiting' | 'unchecked' | 'passed' | 'virus' | 'disguised' | 'refused'
+  signature?: string
+}
+
+const SAFETY_TEXT: Record<CatalogLocale, Record<AssetSafety['state'], string> & { label: string }> = {
+  en: {
+    label: 'Safety check',
+    waiting: 'Waiting for the safety check',
+    unchecked: 'Could not be checked',
+    passed: 'Passed the safety check',
+    virus: 'Refused: a virus was found ({signature})',
+    disguised: 'Refused: the content does not match the file type',
+    refused: 'Refused by the safety check',
+  },
+  'zh-CN': {
+    label: '安全检查',
+    waiting: '等待安全检查',
+    unchecked: '无法完成安全检查',
+    passed: '已通过安全检查',
+    virus: '已拒绝：发现病毒（{signature}）',
+    disguised: '已拒绝：文件内容与类型不符',
+    refused: '已拒绝：未通过安全检查',
+  },
+}
+
+export const safetyLabel = (locale: CatalogLocale) => SAFETY_TEXT[locale].label
+export const safetyText = (safety: AssetSafety, locale: CatalogLocale) => SAFETY_TEXT[locale][safety.state].replace('{signature}', () => safety.signature ?? '')
+export const safetyTone = ({ state }: AssetSafety) => (state === 'waiting' || state === 'passed' ? 'text-ink-muted' : 'text-danger')
+
 export interface LiveWorkbenchAssetItem {
+  safety?: AssetSafety | null
   id: string
   name: string
   group: LiveAssetGroup

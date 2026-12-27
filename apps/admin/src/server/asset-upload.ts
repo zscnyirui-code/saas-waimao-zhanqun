@@ -85,6 +85,24 @@ async function markAsAiGenerated(tx: Queryable, sha256: string): Promise<boolean
   }
 }
 
+/** A file refused only for its name takes this upload's name and is checked again. Any other refusal stays. */
+async function reopenWrongName(tx: Queryable, sha256: string, meta: UploadMeta): Promise<void> {
+  const res = await tx.query<{ id: string }>(
+    `UPDATE source_file SET file_name = $2, mime_type = $3, kind = $4, scan_status = 'PENDING', scan_reason = NULL, scan_tried_at = NULL, scan_tries = 0,
+            parse_status = 'PENDING', parse_error = NULL
+      WHERE tenant_id = app_tenant_id() AND sha256 = $1 AND scan_status = 'REJECTED' AND scan_reason = 'the content does not match the file extension'
+      RETURNING id`,
+    [sha256, meta.fileName, meta.mimeType, meta.mimeType === 'application/pdf' ? 'PDF' : 'IMAGE'],
+  )
+  if (!res.rows[0]) return
+  await tx.query(
+    `INSERT INTO parse_job (tenant_id, source_file_id, attempt, pipeline_version)
+     SELECT tenant_id, source_file_id, max(attempt) + 1, max(pipeline_version) FROM parse_job
+      WHERE tenant_id = app_tenant_id() AND source_file_id = $1 GROUP BY tenant_id, source_file_id`,
+    [res.rows[0].id],
+  )
+}
+
 /** Stores the file once per workspace and content. Returns null when the bytes are not the declared type. */
 export async function storeUpload(
   db: Db,
@@ -108,6 +126,7 @@ export async function storeUpload(
       [sha256],
     )
     const found = existing.rows[0]
+    await reopenWrongName(tx, sha256, meta)
     // 只会把“实拍/授权”改成 AI 生成，绝不反向
     const markedAi = found && meta.originKind === 'ai_generated' ? await markAsAiGenerated(tx, sha256) : false
     if (found?.source_file_id) return { duplicate: true, markedAi }

@@ -5,12 +5,15 @@ import { AppError } from '@platform/core'
 
 const MAX_INFLATED_BYTES = 30 * 1024 * 1024
 
+type ReadCode = 'UNREADABLE' | 'NO_TEXT' | 'MACRO' | 'WRONG_FORMAT' | 'NOT_UTF8'
+
+// no parameter property: the virus scan script loads this file under plain node
 export class UnreadableSource extends AppError {
-  constructor(
-    readonly readCode: 'UNREADABLE' | 'NO_TEXT' | 'MACRO' | 'WRONG_FORMAT' | 'NOT_UTF8',
-    message: string,
-  ) {
+  readonly readCode: ReadCode
+
+  constructor(readCode: ReadCode, message: string) {
     super('invalid_input', message)
+    this.readCode = readCode
   }
 }
 

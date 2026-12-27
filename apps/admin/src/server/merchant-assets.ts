@@ -1,6 +1,7 @@
 // B5 素材库：按本租户读取已存素材、取文件内容、保存图片描述。上传在 /api/merchant/assets/uploads。
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import type { AssetSafety } from '@/app/assets/assets-live-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
@@ -19,14 +20,27 @@ interface AssetRow {
   tags: string[]
   sha256: string
   used: number
+  scan_status: string | null
+  scan_reason: string | null
+  scan_tries: number | null
   created_at: Date | string
 }
 
 // 原始文件名记在 source_file 里；没有来源文件的素材用对象键的最后一段
-const SELECT_ASSET = `SELECT a.id, s.file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.sha256,
+const SELECT_ASSET = `SELECT a.id, s.file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.sha256, s.scan_status, s.scan_reason, s.scan_tries,
          (SELECT count(*)::int FROM product_asset p WHERE p.tenant_id=a.tenant_id AND p.asset_id=a.id) AS used, a.created_at
     FROM asset a LEFT JOIN source_file s ON s.tenant_id=a.tenant_id AND s.id=a.source_file_id
    WHERE a.tenant_id=$1`
+
+/** What the page may say about the safety check: never the stored reason itself, only a virus name. */
+function safetyOf({ scan_status, scan_reason, scan_tries }: Pick<AssetRow, 'scan_status' | 'scan_reason' | 'scan_tries'>): AssetSafety | null {
+  if (!scan_status) return null
+  if (scan_status === 'CLEAN') return { state: 'passed' }
+  if (scan_status !== 'REJECTED') return { state: (scan_tries ?? 0) >= 3 ? 'unchecked' : 'waiting' }
+  const signature = /^virus found: (.+)$/.exec(scan_reason ?? '')?.[1]
+  if (signature) return { state: 'virus', signature }
+  return { state: scan_reason === 'the content does not match the file extension' ? 'disguised' : 'refused' }
+}
 
 const fileName = (row: Pick<AssetRow, 'file_name' | 'storage_key'>) => row.file_name ?? row.storage_key.split('/').at(-1) ?? row.storage_key
 
@@ -46,6 +60,7 @@ export async function listLibraryAssets(db: Db, session: AdminSession) {
     folderName: row.tags.find((tag) => tag.startsWith('folder:'))?.slice(7) ?? null,
     sha256: row.sha256,
     usedCount: row.used,
+    safety: safetyOf(row),
     createdAtIso: new Date(row.created_at).toISOString(),
     // 页面会把地址里的带横线 UUID 换成短码，所以缩略图地址用不带横线的写法
     thumbnailUrl: row.mime_type.startsWith('image/') ? `/api/merchant/assets/${row.id.replaceAll('-', '')}/content` : null,

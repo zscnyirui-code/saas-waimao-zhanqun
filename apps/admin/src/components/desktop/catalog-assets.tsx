@@ -23,6 +23,9 @@ import {
   type LiveStorageViewState,
   type LiveWorkbenchAssetItem,
   parseStorageUsagePayload,
+  safetyLabel,
+  safetyText,
+  safetyTone,
   type UploadQueueItem,
   validateAssetFilePreflight,
 } from '@/app/assets/assets-live-model'
@@ -854,6 +857,7 @@ export function AssetsDesktopWorkbench({
                         {formatStorageBytes(asset.sizeBytes)} · {formatUpdatedTimestamp(asset.updatedAt, normLocale)}
                       </p>
                       <p className="type-caption text-ink-muted">{asset.persistedToCloud === false ? lt.localStagedBadge : lt.cloudPersistedBadge}</p>
+                      {asset.safety ? <p className={`type-caption ${safetyTone(asset.safety)}`}>{safetyText(asset.safety, normLocale)}</p> : null}
                     </div>
                     <Button
                       type="button"
@@ -945,7 +949,10 @@ export function AssetsDesktopWorkbench({
                           data-asset-highlighted={highlighted ? 'true' : undefined}
                           className={highlighted ? 'border-b border-brand bg-brand-soft' : 'border-b border-line'}
                         >
-                          <td className="px-3 py-3 text-sm font-medium text-ink [overflow-wrap:anywhere]">{asset.name}</td>
+                          <td className="px-3 py-3 text-sm font-medium text-ink [overflow-wrap:anywhere]">
+                            {asset.name}
+                            {asset.safety ? <p className={`type-caption ${safetyTone(asset.safety)}`}>{safetyText(asset.safety, normLocale)}</p> : null}
+                          </td>
                           <td className="px-3 py-3 text-sm text-ink-muted">{lt.groups[asset.group]}</td>
                           <td className="px-3 py-3 text-sm text-ink-muted">{lt.origins[originKey]}</td>
                           <td className="px-3 py-3 text-sm tabular-nums text-ink-muted">{formatStorageBytes(asset.sizeBytes)}</td>
@@ -1071,6 +1078,7 @@ export function AssetsDesktopWorkbench({
                 <DataRow label={lt.detailFields.updatedAt} value={formatUpdatedTimestamp(selectedAsset.updatedAt, normLocale)} />
                 <DataRow label={lt.detailFields.folder} value={selectedAsset.folderName || lt.detailFields.noFolder} />
                 <DataRow label={lt.detailFields.persistence} value={selectedAsset.persistedToCloud === false ? lt.localStagedBadge : lt.cloudPersistedBadge} />
+                {selectedAsset.safety ? <DataRow label={safetyLabel(normLocale)} value={safetyText(selectedAsset.safety, normLocale)} /> : null}
               </>
             ) : null}
             <DataRow label={a.detailSheet.exifLabel} value={a.detailSheet.exifValue} />

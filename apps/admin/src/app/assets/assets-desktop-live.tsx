@@ -3,7 +3,7 @@
 // 素材库桌面端接上真实数据：页面读已存素材，上传走两步直传。
 import { type ComponentProps, useState } from 'react'
 import { AssetsDesktopWorkbench } from '@/components/desktop/catalog-assets'
-import type { LiveAssetGroup, LiveWorkbenchAssetItem } from './assets-live-model'
+import type { AssetSafety, LiveAssetGroup, LiveWorkbenchAssetItem } from './assets-live-model'
 
 type Props = ComponentProps<typeof AssetsDesktopWorkbench>
 
@@ -19,6 +19,7 @@ export interface StoredAsset {
   usedCount: number
   sha256: string
   thumbnailUrl: string | null
+  safety?: AssetSafety | null
 }
 
 function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
@@ -40,6 +41,7 @@ function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
     usedCount: row.usedCount,
     fingerprint: row.sha256,
     thumbnailUrl: row.thumbnailUrl,
+    safety: row.safety ?? null,
     persistedToCloud: true,
     folderName: row.folderName ?? null,
   }
