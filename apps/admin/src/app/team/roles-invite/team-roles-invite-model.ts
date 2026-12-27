@@ -3,6 +3,17 @@
 export const TEAM_ROLES = ['owner', 'admin', 'member', 'viewer'] as const
 export type TeamRole = (typeof TEAM_ROLES)[number]
 
+/** A role as it is stored and chosen. TeamRole above is the coarse group, where 'member' covers editor, sales and finance. */
+export type TeamRoleChoice = TeamRole | 'editor' | 'sales' | 'finance'
+const STORED_ROLES: readonly string[] = ['owner', 'admin', 'editor', 'sales', 'finance', 'viewer']
+
+function assignedRoleOf(raw: string | null | undefined): { readonly assignedRole?: TeamRoleChoice } {
+  const value = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+  return STORED_ROLES.includes(value) ? { assignedRole: value as TeamRoleChoice } : {}
+}
+
 export const TEAM_CAPABILITY_DOMAINS = ['site_publish', 'inquiry_quote', 'wallet_invoice', 'team_management'] as const
 export type TeamCapabilityDomain = (typeof TEAM_CAPABILITY_DOMAINS)[number]
 
@@ -115,6 +126,7 @@ export interface TeamMemberInput {
   readonly displayName: string
   readonly email: string
   readonly role: TeamRole | string
+  readonly assignedRole?: string
   readonly status?: 'active' | 'suspended' | string
   readonly version?: number
   readonly isCurrentUser?: boolean
@@ -125,6 +137,7 @@ export interface TeamInvitationInput {
   readonly id: string
   readonly email: string
   readonly role: TeamRole | string
+  readonly assignedRole?: string
   readonly status?: 'pending' | 'expired' | 'revoked' | string
   readonly expiresAtIso: string
   readonly invitedByDisplay?: string | null
@@ -147,6 +160,7 @@ export interface NormalizedTeamMember {
   readonly displayName: string
   readonly email: string
   readonly role: TeamRole
+  readonly assignedRole?: TeamRoleChoice
   readonly status: 'active' | 'suspended'
   readonly version: number
   readonly isCurrentUser: boolean
@@ -158,6 +172,7 @@ export interface NormalizedTeamInvitation {
   readonly shortRef: string
   readonly email: string
   readonly role: TeamRole
+  readonly assignedRole?: TeamRoleChoice
   readonly status: 'pending' | 'expired' | 'revoked'
   readonly expiresAtIso: string
   readonly invitedByDisplay: string | null
@@ -198,6 +213,7 @@ export function normalizeTeamMember(input: TeamMemberInput, index = 0): Normaliz
     displayName: rawName || email || shortRef,
     email,
     role: normalizeTeamRole(input.role),
+    ...assignedRoleOf(input.assignedRole),
     status: statusNorm,
     version: parsedVersion,
     isCurrentUser: Boolean(input.isCurrentUser),
@@ -224,6 +240,7 @@ export function normalizeTeamInvitation(input: TeamInvitationInput, index = 0): 
       'INV',
     ),
     role: normalizeTeamRole(input.role),
+    ...assignedRoleOf(input.assignedRole),
     status,
     expiresAtIso: String(input.expiresAtIso ?? '').trim(),
     invitedByDisplay: input.invitedByDisplay ? redactRawUuids(String(input.invitedByDisplay).trim(), 'MBR') : null,
@@ -317,6 +334,8 @@ export interface EvaluateMemberMutationParams {
   readonly targetMemberId: string
   readonly intent: 'change-role' | 'remove'
   readonly nextRole?: TeamRole
+  /** set when the choice is finer than the group: editor to sales stays 'member' but is a change */
+  readonly nextAssignedRole?: TeamRoleChoice
 }
 
 /**
@@ -333,6 +352,7 @@ export function evaluateMemberMutationGuard({
   targetMemberId,
   intent,
   nextRole,
+  nextAssignedRole,
 }: EvaluateMemberMutationParams): MemberMutationDecision {
   const access = evaluateActorWorkspaceAccess(actorRole, forbidden403)
   if (access.isReadOnlyView) {
@@ -345,7 +365,7 @@ export function evaluateMemberMutationGuard({
   }
 
   if (intent === 'change-role') {
-    if (!nextRole || nextRole === target.role) {
+    if (!nextRole || (nextRole === target.role && (nextAssignedRole ?? nextRole) === (target.assignedRole ?? target.role))) {
       return { allowed: false, requiresConfirmDialog: false, reason: 'NO_OP_SAME_ROLE' }
     }
   }
