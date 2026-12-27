@@ -35,6 +35,7 @@
   "smsResendCountdown": "{seconds} 秒后可重新发送短信验证码",
   "smsResendReady": "未收到短信？现在可以重新发送验证码。",
   "smsResendAction": "重新发送验证码",
+  "codeRequestLimited": "这个邮箱的验证码请求或输错次数过多。请 {minutes} 分钟后重新获取验证码；如果设置过通行密钥，现在可以用它登录。",
   "mailFailed": "验证码没有发送成功。请过几分钟再试；如果一直收不到，请联系客服。",
   "passkeySignIn": "使用通行密钥登录",
   "passkeyFailed": "通行密钥登录未成功，请重试或使用邮箱验证码。",

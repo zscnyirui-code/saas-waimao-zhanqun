@@ -38,6 +38,14 @@ export async function requestCode(_prev: LoginState, formData: FormData): Promis
   } catch (e) {
     if (e instanceof AppError && e.code === 'invalid_input') return { step: 'email', email, error: 'invalidEmail' }
     if (e instanceof AppError && e.code === 'forbidden') return { step: 'email', error: 'unavailable' }
+    if (e instanceof AppError && e.code === 'rate_limited') {
+      return {
+        step: 'email',
+        email,
+        error: 'limited',
+        retryAfterSec: Number((e.details as { retryAfterSec?: number } | undefined)?.retryAfterSec) || LIMITED_LOCKOUT_SEC,
+      }
+    }
     if (e instanceof AppError && e.code === 'external_unavailable') return { step: 'email', email, error: 'mailFailed' }
     throw e
   }

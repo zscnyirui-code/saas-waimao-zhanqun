@@ -428,7 +428,11 @@ function LoginFormBody({
             />
             {error ? (
               <p id="email-error" role="alert" className="mt-2 text-sm text-danger">
-                {error === 'mailFailed' || error === 'noAccount' ? loginCopy[error] : t(error)}
+                {error === 'limited'
+                  ? formatLoginMessage(loginCopy.codeRequestLimited, { minutes: Math.ceil((emailState.retryAfterSec ?? LIMITED_LOCKOUT_SEC) / 60) })
+                  : error === 'mailFailed' || error === 'noAccount'
+                    ? loginCopy[error]
+                    : t(error)}
               </p>
             ) : null}
             <button type="submit" disabled={sending} className={primaryButton}>

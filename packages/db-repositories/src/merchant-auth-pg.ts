@@ -523,6 +523,26 @@ export async function recordMerchantLoginEventInDb(
   await db.asAuth({ userId: input.userId ?? null }, (tx) => insertLoginEvent(tx, input))
 }
 
+/** A1-11: books one e-mail code for this address, or returns when the next one may be asked for. The answer is the same without an account. */
+export async function bookMerchantEmailCodeInDb(
+  db: Db,
+  input: { readonly email: string; readonly userId: string | null; readonly now?: Date | number },
+): Promise<{ readonly refusedUntil: string | null }> {
+  assertMerchantAuthDbEntry(db)
+  const email = normalizeMerchantEmail(input.email)
+  const occurredAt = toTimestampMs(input.now)
+  // One transaction: the function holds this address's lock until the booking is stored
+  return db.asAuth({ userId: input.userId }, async (tx) => {
+    const res = await tx.query<{ until: Date | string | null }>('SELECT a1_email_code_refused_until($1, $2::timestamptz) AS until', [
+      sha256Buffer(email),
+      new Date(occurredAt).toISOString(),
+    ])
+    const refusedUntil = toOptionalIso(res.rows[0]?.until ?? null)
+    if (!refusedUntil) await insertLoginEvent(tx, { userId: input.userId, email, event: 'CODE_SENT', method: 'EMAIL_CODE', occurredAt })
+    return { refusedUntil }
+  })
+}
+
 type AuthTx = Parameters<Parameters<Db['asAuth']>[1]>[0]
 
 /** A1-11: end of this person's pause, or null. Takes their lock until the transaction ends, so judge and record the attempt in it. */
@@ -581,6 +601,8 @@ export async function getMerchantLoginLockStatusInDb(
     readonly tenantId: string
     readonly userId: string
     readonly now?: Date | number
+    /** Wrong e-mail codes need no more than the address: they must not close a way in that does not use the mailbox */
+    readonly ignoreEmailCodes?: boolean
   },
 ): Promise<MerchantLoginLockStatus> {
   assertMerchantAuthDbEntry(db)
@@ -605,10 +627,11 @@ export async function getMerchantLoginLockStatusInDb(
           AND app = 'ADMIN'
           AND event IN ('LOGIN', 'RECOVERY_CODE_USED', 'LOGIN_FAILED', 'MFA_FAILED')
           AND failure_reason IS DISTINCT FROM 'locked_15m'
+          AND NOT ($3 AND event = 'LOGIN_FAILED' AND method IS NOT DISTINCT FROM 'EMAIL_CODE')
           AND created_at > $2::timestamptz
         ORDER BY created_at DESC, id DESC
         LIMIT 30`,
-      [userId, windowStartIso],
+      [userId, windowStartIso, input.ignoreEmailCodes === true],
     )
 
     const failureTimesMs: number[] = []

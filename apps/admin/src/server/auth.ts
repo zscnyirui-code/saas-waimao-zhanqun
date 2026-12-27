@@ -9,6 +9,7 @@ import { createBuiltinAuthAdapter } from '@platform/adapters/auth-storage-edge'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import {
+  bookMerchantEmailCodeInDb,
   consumeMerchantRecoveryCodeInDb,
   createMerchantSessionInDb,
   findMerchantUserByEmailInDb,
@@ -239,17 +240,29 @@ export async function startEmailLogin(email: string): Promise<{ challengeId: str
   const pgBackend = await resolveActivePgBackend()
   if (pgBackend) {
     const rt = pgRuntime()
-    const { challengeId, code } = issuePgOtpChallenge(rt, normalized)
     const merchant = await findMerchantUserByEmailInDb(pgBackend.db, { email: normalized })
-    if (pgBackend.otpDeliverer) {
-      await pgBackend.otpDeliverer({ email: normalized, code, challengeId })
+    // Booked before a code exists: a refused request leaves the code already sent working
+    const booking = { email: normalized, userId: merchant?.userId ?? null, now: Date.now() }
+    const { refusedUntil } = await bookMerchantEmailCodeInDb(pgBackend.db, booking)
+    if (refusedUntil) {
+      const retryAfterSec = Math.max(1, Math.ceil((Date.parse(refusedUntil) - Date.now()) / 1000))
+      throw new AppError('rate_limited', 'No new sign-in code for this address yet', { retryAfterSec })
     }
-    await recordMerchantLoginEventInDb(pgBackend.db, {
-      userId: merchant?.userId ?? null,
-      email: normalized,
-      event: 'CODE_SENT',
-      method: 'EMAIL_CODE',
-    })
+    const { challengeId, code } = issuePgOtpChallenge(rt, normalized)
+    try {
+      await pgBackend.otpDeliverer?.({ email: normalized, code, challengeId })
+    } catch (e) {
+      // A mail that did not go out gives its place back; same time as the booking, so the two age out together
+      await recordMerchantLoginEventInDb(pgBackend.db, {
+        userId: booking.userId,
+        email: normalized,
+        event: 'CODE_SENT',
+        method: 'EMAIL_CODE',
+        failureReason: 'mail_failed',
+        occurredAt: booking.now,
+      }).catch(() => {})
+      throw e
+    }
     return (await mayShowCodeOnPage()) ? { challengeId, devCode: code } : { challengeId }
   }
 
