@@ -30,7 +30,7 @@ function senderAddress(): string | null {
 }
 
 /** A timeout, dropped connection or provider fault does not say the mail was not accepted. */
-const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
+export const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
 
 /** A resend of such a failure reuses the first row's key, so the provider does not deliver the same mail twice. A resend to
  *  another address is a different message and keeps its own key. */

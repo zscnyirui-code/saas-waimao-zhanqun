@@ -57,6 +57,7 @@ export default async function InquiryStudioPage() {
           channel: string
           status: string
           assignee_id: string | null
+          subject: string | null
           message: string
           received_at: Date
         }>(
@@ -70,6 +71,7 @@ export default async function InquiryStudioPage() {
                   channel,
                   ${SHOWN_STATUS_SQL} AS status,
                   assignee_id,
+                  subject,
                   message,
                   received_at
              FROM inquiry
@@ -106,7 +108,7 @@ export default async function InquiryStudioPage() {
              FROM reply_draft d
              LEFT JOIN outbound_message o ON o.tenant_id = d.tenant_id AND o.reply_draft_id = d.id
             WHERE d.tenant_id = app_tenant_id() AND d.inquiry_id = ANY($1::uuid[]) AND d.status <> 'DISCARDED'
-            ORDER BY d.inquiry_id, (d.status = 'DRAFT') DESC, d.updated_at DESC`,
+            ORDER BY d.inquiry_id, d.updated_at DESC, (d.status = 'DRAFT') DESC`,
           // Read-only members cannot draft, and reply text can carry the buyer's contact details: none for them.
           [piiRedacted ? [] : inqRes.rows.map((row) => row.id)],
         )
@@ -147,6 +149,7 @@ export default async function InquiryStudioPage() {
             channel: row.channel,
             status: row.status,
             isMine: row.assignee_id === session.userId,
+            subject: piiRedacted ? null : row.subject,
             message: row.message,
             receivedAtIso: row.received_at.toISOString(),
             piiRedacted,
