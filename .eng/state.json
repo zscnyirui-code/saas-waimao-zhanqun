@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "98f42f0c6a7392854f1cb47bb8b8a984f724d2870913d3c6a1d8c3cc95b7a047",
+  "head": "595c8dee4af5cfa90330ece18eaf2044524d069080811a90711cc07f04a9b701",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13165,
+  "seq": 13169,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -49448,6 +49448,28 @@
       "title": "Fill product and certificate blocks and keep hidden company figures off published sites",
       "updated_at": "2026-12-25T09:53:47.190Z"
     },
+    "C1-BUYER-PAGES-ONLY-REAL-CONTENT": {
+      "accept": "A new merchant's published site neither publishes nor links factory, OEM or downloads pages or process steps nobody provided; buyer page menu follows the site menu; platform-written labels follow the page language (en, zh-CN, zh-TW, ar) without touching merchant wording; company name and language links use the theme text colour; the basket is emptied only on a durable receipt.",
+      "attempts": 0,
+      "created_at": "2026-12-27T03:11:14.218Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-BUYER-PAGES-ONLY-REAL-CONTENT",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T03:11:14.603Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send",
+      "updated_at": "2026-12-27T03:11:14.603Z"
+    },
     "C1-BUYER-ZHTW-COVERAGE": {
       "accept": "补齐 buyer-inquiry-flow.ts、buyer-site-themes.ts 与 buyer-pages-templates.ts 的繁体中文（zh-TW）文案覆盖，消除简体回退与硬编码英文表头/字段泄露，TDD 锁定验收测试并跑通 renderer typecheck、全量测试与 pnpm lint。",
       "attempts": 0,
@@ -65495,6 +65517,28 @@
       "status": "ready",
       "title": "Merchant bank account for bank transfer payments",
       "updated_at": "2026-12-25T06:50:08.022Z"
+    },
+    "E2-PAYMENT-LINK-REFUSAL-SAYS-WHY": {
+      "accept": "With no allowed payment link domain the option is disabled with a plain reason; a refused host is named and returns reason payment_link_host_not_allowed; phone inbox and detail show source labels in en and zh-CN; the cost-cap page no longer says AI metering is missing and still says it is an unsaved preview.",
+      "attempts": 0,
+      "created_at": "2026-12-27T03:11:20.014Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E2-PAYMENT-LINK-REFUSAL-SAYS-WHY",
+      "kind": "feature",
+      "module": "E2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-27T03:11:20.354Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Payment link refusal says why; phone inquiry sources in words; cost-cap wording",
+      "updated_at": "2026-12-27T03:11:20.354Z"
     },
     "E2-SANDBOX-EVIDENCE": {
       "attempts": 0,
