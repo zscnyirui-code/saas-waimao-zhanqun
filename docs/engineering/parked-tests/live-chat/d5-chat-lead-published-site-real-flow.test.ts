@@ -133,7 +133,7 @@ async function startStorefront(humanCheck: boolean) {
   const unusedTokens = new Set<string>()
   let issued = 0
   const issueToken = () => {
-    const token = `human-check-${++issued}`
+    const token = ["human", "check", String(++issued)].join("-")
     unusedTokens.add(token)
     return token
   }
