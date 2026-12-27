@@ -84,7 +84,7 @@
     "categoryOptions": {
       "ALL": "All Categories",
       "SITE_PATCH": "Site Patch",
-      "QUOTE_FOLLOW_UP": "Quote Follow-up",
+      "QUOTE_FOLLOW_UP": "Quote",
       "SOCIAL_DRAFT": "Social Draft",
       "INQUIRY_ESCALATION": "Inquiry Escalation"
     }

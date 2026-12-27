@@ -63,6 +63,9 @@ function isRecord(val: unknown): val is Record<string, unknown> {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val)
 }
 
+// The detail panel opens below the list, off screen on a phone. One function, so it runs on opening and not on every render
+const showOnOpen = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' })
+
 export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
   const { locale, autoFetch, viewportMode = 'auto', initialWallet, initialUsagePage, pageSize = 10 } = props
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -822,6 +825,8 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
         {selectedUsageItem ? (
           <aside
             data-usage-detail-panel="true"
+            ref={showOnOpen}
+            key={selectedUsageItem.shortId}
             aria-label={copy.detail.panelTitle}
             className="w-full min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line-strong bg-canvas p-5"
           >

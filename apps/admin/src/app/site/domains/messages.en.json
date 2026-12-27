@@ -69,6 +69,7 @@
     "empty": "No custom domains bound yet. Your storefront remains accessible over HTTPS via the platform preview subdomain.",
     "primaryBadge": "Primary",
     "statusPendingDns": "Pending DNS Verification",
+    "statusPendingCertificate": "DNS Verified · Waiting for Certificate",
     "statusPendingProbe": "Pending Live DNS Probe",
     "statusVerifying": "Waiting, not active",
     "statusActive": "Active",

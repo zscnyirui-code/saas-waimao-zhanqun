@@ -73,7 +73,7 @@ describe('products pages on real data', () => {
     const refused = await list()
     expect(refused.status).toBe(409)
     expect(await refused.clone().json()).toMatchObject({ reason: 'specs_unconfirmed', specs: expect.arrayContaining(['wattage']) })
-    expect(await unconfirmedSpecsText(refused, 'en')).toContain('wattage')
+    expect(await unconfirmedSpecsText(refused, 'en')).toContain('Rated Wattage')
     const waiting = (await loadContentSkus(db, a)).skus[0]
     expect(waiting?.lifecycleState).toBe('DRAFT_OFFLINE')
     expect(waiting?.specs).toMatchObject([{ key: 'wattage', valueEn: '18 W', sourceStatus: 'MANUAL_PENDING_EVIDENCE' }])

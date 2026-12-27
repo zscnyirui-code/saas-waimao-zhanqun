@@ -69,6 +69,7 @@
     "empty": "暂未绑定自定义域名。当前独立站仍通过平台预览子域提供 HTTPS 访问。",
     "primaryBadge": "主域名",
     "statusPendingDns": "待 DNS 校验",
+    "statusPendingCertificate": "DNS 已核验 · 待签发证书",
     "statusPendingProbe": "待实时 DNS 探测核验",
     "statusVerifying": "等待中（未生效）",
     "statusActive": "已生效",

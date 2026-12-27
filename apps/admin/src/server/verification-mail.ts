@@ -1,5 +1,5 @@
 // Verification-code email for sign-in and signup. Resend is the only sender implemented; without its key nothing can be sent.
-import { mailLocale } from './mail-locale'
+import { mailLocale } from './mail-locale.ts'
 
 export function resendConfig(): { readonly apiKey: string; readonly from: string } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim()

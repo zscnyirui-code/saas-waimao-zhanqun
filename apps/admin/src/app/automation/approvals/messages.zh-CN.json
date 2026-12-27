@@ -84,7 +84,7 @@
     "categoryOptions": {
       "ALL": "全部类别",
       "SITE_PATCH": "站点参数补丁",
-      "QUOTE_FOLLOW_UP": "报价到期跟进",
+      "QUOTE_FOLLOW_UP": "报价",
       "SOCIAL_DRAFT": "社媒排期草稿",
       "INQUIRY_ESCALATION": "询盘超时升级"
     }

@@ -41,3 +41,9 @@ export function specNames(locale: 'en' | 'zh-CN'): Record<string, string> {
   const keys = [...ATTRIBUTES.map((a) => a.key), ...Object.keys(TRADE_LABELS)]
   return Object.fromEntries(keys.map((key) => [key, knownSpecName(key, locale) ?? key]))
 }
+
+/** The names of these keys in both screen languages, for a refusal that names them. */
+export const namesOfSpecs = (keys: readonly string[]) => ({
+  en: keys.map((key) => knownSpecName(key, 'en') ?? key.replaceAll('_', ' ')),
+  'zh-CN': keys.map((key) => knownSpecName(key, 'zh-CN') ?? key.replaceAll('_', ' ')),
+})

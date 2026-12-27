@@ -131,7 +131,7 @@ describe('b29 quotes drawer', () => {
     const summary = find('[data-quote-send-summary]')?.textContent ?? ''
     expect(summary).not.toContain('sent to the buyer')
     expect(summary).toContain('The system sends no email')
-    expect(summary).toContain('ask them for it')
+    expect(summary).toContain('ask the approver')
   })
   it('opens a row from its number, for the phone width where the actions are off screen', async () => {
     await act(async () => root.render(h(SalesQuotesDesktop, { locale: 'en', title: 'Q', liveEnabled: true, initialSnapshot: snapshot() })))

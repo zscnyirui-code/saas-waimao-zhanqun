@@ -789,7 +789,8 @@ export function SiteDomainsWorkbench({
     if (apiStatus === 'VERIFYING') {
       return <span className="rounded-full bg-info-soft px-2.5 py-0.5 text-xs font-medium text-info">{c.list.statusVerifying}</span>
     }
-    return <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{c.list.statusPendingDns}</span>
+    const label = recordState(item, findings[item.hostname]) === 'right' ? c.list.statusPendingCertificate : c.list.statusPendingDns
+    return <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{label}</span>
   }
 
   const renderSslStatusBadge = (item: CustomDomainItem) => {

@@ -272,6 +272,7 @@ const LIVE_QUOTES_COPY = {
     totalPending: '待定',
     sendSummaryTitle: '发送前守卫汇总',
     sendReadySummary: '单价来源与草稿校验通过，可批准并发送。',
+    submitReadySummary: '单价来源与草稿校验通过，可提交审批。',
     sendBlockedMissingPrice: '存在单价为 null 的行项目（价格来源待定），禁止发送。',
     sendBlockedUnsaved: '草稿存在未保存修改，请先保存草稿再发送。',
     sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并发送。',
@@ -439,6 +440,7 @@ const LIVE_QUOTES_COPY = {
     totalPending: 'Pending',
     sendSummaryTitle: 'Pre-Send Guard Summary',
     sendReadySummary: 'Unit pricing and draft checks passed; ready to approve & send.',
+    submitReadySummary: 'Unit pricing and draft checks passed; ready to submit for approval.',
     sendBlockedMissingPrice: 'Line item unit price is pending (null) — cannot send until priced.',
     sendBlockedUnsaved: 'Unsaved draft edits present — save draft before sending.',
     sendBlockedNotDraft: 'Save a valid draft before approving and sending.',
@@ -456,7 +458,7 @@ const LIVE_QUOTES_COPY = {
     approvalSubmitted:
       'Submitted for approval. The workspace owner or a member allowed to send quotes approves it; the approver then holds the buyer link, so ask them for it.',
     approvalSubmitFailed: 'The request was not submitted. Check that every line is priced, then try again.',
-    issuedByApprover: 'For the buyer link, ask them for it: the approver, or anyone allowed to send, who can also create a new one.',
+    issuedByApprover: 'For the buyer link, ask the approver or anyone allowed to send quotes. They can also create a new one.',
     saveFailedNotice: 'Failed to save draft. All your inputs have been preserved.',
     expiredValidityNotice: 'Quote validity date has expired. Select a future valid-until date before saving or sending.',
     viewedQuoteReadOnlyBadge: 'Issued quote · Read-only lines',
@@ -2425,7 +2427,9 @@ export function SalesQuotesDesktop({
                               ? lt.sendBlockedUnsaved
                               : sendReadiness.blockers.includes('not_draft')
                                 ? lt.sendBlockedNotDraft
-                                : lt.sendReadySummary}
+                                : canSend
+                                  ? lt.sendReadySummary
+                                  : lt.submitReadySummary}
                     </p>
                   </div>
                 ) : null}
