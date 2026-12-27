@@ -30,6 +30,7 @@ import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
 import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
+import { MAX_INQUIRY_FORM_BYTES } from './inquiry-attachments.ts'
 import {
   analyticsOptedIn,
   downloadedFileId,
@@ -517,9 +518,11 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   }
   headers.set('cf-connecting-ip', resolveTrustedClientIpFromIncomingRequest(req))
   const rawUrl = req.url ?? '/'
-  // The buyer's bank slip file is the one larger body the gateway takes.
-  const cap = rawUrl.split('?')[0] === WIRE_SLIP_FILE_PATH ? Math.max(maxBodyBytes, MAX_SLIP_FORM_BYTES) : maxBodyBytes
-  const body = await readBoundedIncomingBody(req, cap)
+  // Buyer files are the only larger bodies the gateway takes: the bank slip and the files sent with an inquiry.
+  const path = rawUrl.split('?')[0]
+  const larger =
+    path === WIRE_SLIP_FILE_PATH ? MAX_SLIP_FORM_BYTES : path === '/_api/inquiry' && req.headers['x-inquiry-attachments'] === '1' ? MAX_INQUIRY_FORM_BYTES : 0
+  const body = await readBoundedIncomingBody(req, Math.max(maxBodyBytes, larger))
   if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
   }
