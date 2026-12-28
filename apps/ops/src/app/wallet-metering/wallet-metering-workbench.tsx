@@ -308,6 +308,12 @@ export function WalletMeteringWorkbench({
 
       <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.page.subtitle}</p>
 
+      {!firstLoadPending && (activeFilters.keyword.trim() || activeFilters.periodMonth !== 'ALL') && isSnapshotEmpty(snapshot) ? (
+        <p data-wallet-metering-no-match="" role="status" className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-sm text-ink">
+          {copy.states.noMatch}
+        </p>
+      ) : null}
+
       {firstLoadPending ? (
         <div aria-busy="true" className="flex items-center gap-3 text-xs text-ink-muted">
           <progress aria-label={copy.states.loadingTitle} className="h-2 w-28 accent-brand" />

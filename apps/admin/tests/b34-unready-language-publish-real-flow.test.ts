@@ -99,13 +99,13 @@ describe('b34 publishing with a language that is not ready', () => {
       const { files, target } = captured()
       configureStorefrontPublishTarget(target)
       const checklist = await GET(new Request('http://admin.test/api/releases?draftChecks=en'))
-      const told = ((await checklist.json()) as { draftLeftOut?: string[] }).draftLeftOut?.join('\n') ?? ''
+      const told = ((await checklist.json()) as { draftLeftOut?: { text: string }[] }).draftLeftOut?.map((n) => n.text).join('\n') ?? ''
       expect(told).toContain('German')
       expect(told).toContain('Spanish')
       for (const round of [1, 2]) {
         const result = await triggerExplicitSitePublish(db, shop, 'en')
         expect(result, `publish ${round}`).toMatchObject({ ok: true })
-        const said = result.ok ? (result.leftOut ?? []).join('\n') : ''
+        const said = result.ok ? (result.notices ?? []).map((n) => n.text).join('\n') : ''
         expect(said).toContain('German')
         expect(said).toContain('Spanish')
       }
@@ -131,6 +131,6 @@ describe('b34 publishing with a language that is not ready', () => {
       storefrontTarget: captured().target,
     })
     expect(result).toMatchObject({ ok: true })
-    expect(result.ok ? (result.leftOut ?? []).join('\n') : '').toContain('German')
+    expect(result.ok ? (result.notices ?? []).map((n) => n.text).join('\n') : '').toContain('German')
   }, 120_000)
 })

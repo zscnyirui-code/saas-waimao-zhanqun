@@ -23,6 +23,7 @@ import { listSitePages } from '@/server/editor-lifecycle'
 import { runPublishRelease } from '@/server/editor-publish'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
+import { listDraftCertificationFindings } from '@/server/site-releases'
 import { loadTemplateSnapshot, saveSiteTemplate } from '@/server/site-template-switch'
 
 type Shop = { tenantId: string; userId: string; slug: string }
@@ -156,7 +157,14 @@ describe('b34 pages in the editor', () => {
     await generate(shop)
     const [row] = await asPlatform<{ id: string }>("SELECT id FROM page WHERE tenant_id = $1 AND page_type = 'ABOUT'", [shop.tenantId])
     const html = renderToStaticMarkup(await EditorPage({ searchParams: Promise.resolve({ pageId: row?.id }) }))
-    expect(html).toContain('href="/content/company"')
+    expect(html).toContain('href="/facts"')
+    // a certification typed into that page is dealt with where its values are kept, not in the locked editor
+    await asPlatform(
+      "UPDATE page SET draft_version = draft_version + 1, draft_data = jsonb_set(draft_data, '{locales,en,root,props,description}', to_jsonb($2::text)) WHERE id = $1",
+      [row?.id, 'Our lamps are CE certified.'],
+    )
+    const findings = await listDraftCertificationFindings(db, shop, 'en')
+    expect(findings.map((f) => f.fixUrl)).toEqual(['/facts'])
     expect(html).not.toContain('Save draft')
   }, 120_000)
 })

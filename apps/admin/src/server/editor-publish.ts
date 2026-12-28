@@ -26,7 +26,7 @@ import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding
 import { deepEqual } from '@/editor/tree'
 import { loadLiveSiteContent } from '@/server/brand-publish'
 import { buildOnLiveRelease } from '@/server/campaign-release'
-import { leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
+import { type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
@@ -91,12 +91,14 @@ export type PublishReleaseResult =
       status: PgSiteReleaseSummary['status']
       storagePrefix: string | null
       /** articles this release leaves out, and why */
-      leftOut?: string[]
+      notices?: PublishNotice[]
     }
   | {
       ok: false
       code: 'validation_failed'
       issues: string[]
+      /** For each issue, the screen where it is fixed */
+      fixes?: string[]
       /** Set when the refusal is for pages without a translation */
       untranslated?: readonly { locale: SiteLocale; route: string }[]
       releaseId?: string
@@ -265,17 +267,23 @@ export async function checkSiteTranslations(db: Db, session: AdminSession, siteI
 /** A language a publish goes out without: no routes means the console cannot produce it yet. */
 export type LeftOutLanguage = { readonly locale: SiteLocale; readonly routes: readonly string[] }
 
-export function leftOutLanguageNotices(leftOut: readonly LeftOutLanguage[], ui: 'en' | 'zh-CN'): string[] {
+export function leftOutLanguageNotices(leftOut: readonly LeftOutLanguage[], ui: 'en' | 'zh-CN'): PublishNotice[] {
   const names = new Intl.DisplayNames([ui], { type: 'language' })
   return leftOut.map(({ locale, routes }) => {
     const name = names.of(locale) ?? locale
-    if (routes.length === 0)
-      return ui === 'en'
-        ? `${name} was left out: the site cannot be produced in this language yet. It can be produced in ${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join(', ')}.`
-        : `${name}本次未发布：网站暂时还不能生成这门语言。目前可以生成：${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join('、')}。`
-    return ui === 'en'
-      ? `${name} was left out: these pages have no translation yet: ${routes.join(', ')}. Translate them under Site → Languages, then publish again.`
-      : `${name}本次未发布：这些页面还没有译文：${routes.join('、')}。请到“网站 → 网站语言”补齐后再发布。`
+    if (routes.length === 0) {
+      // nothing to link to: no screen can produce this language yet
+      const text =
+        ui === 'en'
+          ? `${name} was left out: the site cannot be produced in this language yet. It can be produced in ${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join(', ')}.`
+          : `${name}本次未发布：网站暂时还不能生成这门语言。目前可以生成：${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join('、')}。`
+      return { text }
+    }
+    const text =
+      ui === 'en'
+        ? `${name} was left out: these pages have no translation yet: ${routes.join(', ')}. Translate them under Site → Languages, then publish again.`
+        : `${name}本次未发布：这些页面还没有译文：${routes.join('、')}。请到“网站 → 网站语言”补齐后再发布。`
+    return { text, href: '/site/languages' }
   })
 }
 
@@ -1222,7 +1230,8 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
 
     // C6-02: a certification in merchant text needs a checked certificate
     const claims = await releaseCertificationFindings(db, session, assembled, ui, live ? { route: activeRoute ?? '/' } : undefined)
-    if (claims.length > 0) return { ok: false, code: 'validation_failed', issues: claims.map((c) => c.message) }
+    const blockers = claims.filter((c) => c.severity === 'BLOCKER')
+    if (blockers.length > 0) return { ok: false, code: 'validation_failed', issues: blockers.map((c) => c.message), fixes: blockers.map((c) => c.fixUrl) }
 
     // 预分配候选 releaseId，使数据库 site_release.id、回执 storagePrefix、存储对象路径与边缘 KV 指针严格对齐同一目录
     const candidateReleaseId = randomUUID()
@@ -1286,7 +1295,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
 
     // a page published on top of the live site leaves its languages as they are
     const languages = live ? [] : (await checkSiteTranslations(db, session, siteId, defaultLocale)).leftOut.filter((l) => !publishLocales.includes(l.locale))
-    const leftOut = [...(assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, ui)), ...leftOutLanguageNotices(languages, ui)]
+    const notices = publishNotices(claims, assembled.omittedArticles ?? [], ui, leftOutLanguageNotices(languages, ui))
 
     return {
       ok: true,
@@ -1297,7 +1306,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       version: releaseMeta.version,
       status: summary.status,
       storagePrefix: summary.storagePrefix,
-      ...(leftOut.length ? { leftOut } : {}),
+      ...(notices.length ? { notices } : {}),
     }
   } catch (e) {
     if (isPgConflictError(e)) {

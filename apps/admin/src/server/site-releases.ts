@@ -14,10 +14,11 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { type CertificationFinding, leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
+import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
 import { checkSiteTranslations, leftOutLanguageNotices } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
+  type AssembledMerchantSitePayload,
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   loadConfirmedFactsForSiteSpec,
@@ -143,7 +144,7 @@ export type ExplicitPublishOutcome =
       readonly ok: true
       readonly release: SiteReleaseRowView
       /** articles this release leaves out, and why */
-      readonly leftOut?: readonly string[]
+      readonly notices?: readonly PublishNotice[]
     }
   | {
       readonly ok: false
@@ -248,7 +249,7 @@ async function assembleForPublish(
 }
 
 /** The languages the next publish would go out without, said before publishing. */
-export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<string[]> {
+export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<PublishNotice[]> {
   const site = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ id: string; default_locale: SiteLocale }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
     return res.rows[0] ?? null
@@ -293,7 +294,8 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
   }
 
   const claims = await releaseCertificationFindings(db, session, assembled, uiLocale)
-  if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
+  const blockers = claims.filter((claim) => claim.severity === 'BLOCKER')
+  if (blockers.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: blockers }
 
   const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
   if (!storefrontTarget) throw new AppError('precondition_failed', 'storefront publish target is not configured; the release was not published')
@@ -351,11 +353,8 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     })
     if (!row) throw new AppError('not_found', 'published release not found')
     await markLiveArticlesPublished(db, session)
-    const leftOut = [
-      ...(assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, uiLocale)),
-      ...leftOutLanguageNotices(leftOutLanguages, uiLocale),
-    ]
-    return { ok: true, release: toReleaseRowView(row), ...(leftOut.length ? { leftOut } : {}) }
+    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, leftOutLanguageNotices(leftOutLanguages, uiLocale))
+    return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)
     if (isAppError(err) && err.code === 'validation_failed') {
@@ -384,9 +383,8 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
 }
 
 /** The earlier release's pages, theme, and brand logo, assembled for the storefront before the rollback transaction opens. */
-async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
-  const target = resolveEffectiveStorefrontPublishTarget()
-  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+/** The release being restored, put together as it would go online again. A null target writes no files. */
+async function assembleRollbackSite(db: Db, session: AdminSession, targetReleaseId: string, storefrontTarget: StorefrontPublishTarget | null) {
   const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       site_id: string
@@ -418,13 +416,48 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
     session,
     siteId: row.site_id,
     activeLocale: locale,
-    storefrontTarget: target,
+    storefrontTarget,
     ...(recorded ? { live: recorded } : { publishedDocs: docs }),
     visualSnapshot,
   })
+  return assembled
+}
+
+async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
+  const target = resolveEffectiveStorefrontPublishTarget()
+  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+  const assembled = await assembleRollbackSite(db, session, targetReleaseId, target)
+  if (!assembled) return null
   const repos = createPgDatabaseRepositories(db)
   const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
   return { target, repos, assembled, confirmedFacts }
+}
+
+async function rollbackBlockers(db: Db, session: AdminSession, assembled: AssembledMerchantSitePayload, ui: 'en' | 'zh-CN') {
+  const findings = await releaseCertificationFindings(db, session, assembled, ui, undefined, { rollback: true })
+  return findings.filter((finding) => finding.severity === 'BLOCKER')
+}
+
+/**
+ * What stops an old release from going back online, for the rollback that restores its stored files. Only for a release
+ * the member may roll back to: otherwise the rollback itself says why it is refused.
+ */
+export async function rollbackCertificationBlockers(
+  db: Db,
+  session: AdminSession,
+  targetReleaseId: string,
+  ui: 'en' | 'zh-CN',
+): Promise<CertificationFinding[]> {
+  const eligible = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query(
+      `SELECT 1 FROM site_release r JOIN site s ON s.tenant_id = r.tenant_id AND s.id = r.site_id
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid AND r.status IN ('LIVE', 'SUPERSEDED')
+          AND s.current_release_id IS DISTINCT FROM r.id AND app_member_can(r.tenant_id, 'site.publish', 'write')`,
+      [targetReleaseId],
+    ),
+  )
+  const assembled = eligible.rows.length ? await assembleRollbackSite(db, session, targetReleaseId, null) : null
+  return assembled ? rollbackBlockers(db, session, assembled, ui) : []
 }
 
 export async function rollbackSiteRelease(
@@ -439,7 +472,7 @@ export async function rollbackSiteRelease(
   if (!allowed.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
   const files = await prepareRollbackFiles(db, session, targetReleaseId)
   // a claim refused since then does not go back online with an old release
-  const claims = files ? await releaseCertificationFindings(db, session, files.assembled, uiLocale) : []
+  const claims = files ? await rollbackBlockers(db, session, files.assembled, uiLocale) : []
 
   let undoRoute: (() => Promise<void>) | null = null
   const transaction = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {

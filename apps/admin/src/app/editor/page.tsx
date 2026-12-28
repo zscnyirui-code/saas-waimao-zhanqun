@@ -157,9 +157,9 @@ export default async function EditorPage(props?: EditorPageProps) {
   } else if (lockedType) {
     const copy = uiLocale === 'en' ? en : zhCN
     const locked = {
-      ARTICLE: { note: copy.articlePageLocked, href: '/content', label: copy.openContent },
-      ABOUT: { note: copy.companyPageLocked, href: '/content/company', label: copy.openCompany },
-    }[lockedType] ?? { note: copy.catalogPageLocked, href: '/products', label: copy.openProducts }
+      ARTICLE: { note: copy.articlePageLocked, href: '/marketing/content-hub', label: copy.openContent },
+      ABOUT: { note: copy.companyPageLocked, href: '/facts', label: copy.openCompany },
+    }[lockedType] ?? { note: copy.catalogPageLocked, href: '/products/catalog', label: copy.openProducts }
     note = locked.note
     body = (
       <p className="mt-6 text-sm">

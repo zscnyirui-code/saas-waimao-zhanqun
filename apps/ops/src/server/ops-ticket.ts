@@ -148,7 +148,8 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
     const ticket = found.rows[0]
     if (!ticket) throw new AppError('not_found', 'Ticket not found')
 
-    const tell = (event: 'ticket.replied' | 'ticket.closed', key: string) => notifyTicketAnswer(tx, { tenantId: ticket.tenant_id, ticketId, event, key })
+    const tell = (event: 'ticket.replied' | 'ticket.closed', key: string, status?: 'RESOLVED' | 'CLOSED') =>
+      notifyTicketAnswer(tx, { tenantId: ticket.tenant_id, ticketId, event, key, status })
 
     const audit = (action: string) =>
       tx.query(
@@ -176,7 +177,7 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       await tx.query(`UPDATE ticket SET status = 'RESOLVED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
       await audit('support.ticket.resolve')
       // one notice per closure, so a reopened ticket is announced again
-      await tell('ticket.closed', `${ticketId}:${randomUUID()}`)
+      await tell('ticket.closed', `${ticketId}:${randomUUID()}`, 'RESOLVED')
       return
     }
 
@@ -185,7 +186,7 @@ export async function mutateOpsTicketInDb(db: OpsDb, input: TicketActor & OpsTic
       await tx.query(`UPDATE ticket SET status = 'CLOSED', assignee_id = COALESCE(assignee_id, $2::uuid) WHERE id = $1::uuid`, [ticketId, staff.staffId])
       await audit('support.ticket.close')
       // closing a resolved ticket ends the same closure
-      if (ticket.status !== 'RESOLVED') await tell('ticket.closed', `${ticketId}:${randomUUID()}`)
+      if (ticket.status !== 'RESOLVED') await tell('ticket.closed', `${ticketId}:${randomUUID()}`, 'CLOSED')
       return
     }
 
