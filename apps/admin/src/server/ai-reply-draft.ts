@@ -135,9 +135,9 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
   const buyerName = loaded.inq.buyer_name?.trim() || null
   const company = loaded.inq.buyer_company?.trim() || null
   const parties: NamedParty[] = [
-    ...(buyerName ? [{ token: '[[BUYER]]', name: buyerName, person: true }] : []),
-    ...(company ? [{ token: '[[COMPANY]]', name: company }] : []),
-    ...loaded.colleagues.map((name, i) => ({ token: i === 0 ? '[[SELLER]]' : `[[SELLER${i + 1}]]`, name, person: true })),
+    ...(buyerName ? [{ mark: '[[BUYER]]', name: buyerName, person: true }] : []),
+    ...(company ? [{ mark: '[[COMPANY]]', name: company }] : []),
+    ...loaded.colleagues.map((name, i) => ({ mark: i === 0 ? '[[SELLER]]' : `[[SELLER${i + 1}]]`, name, person: true })),
   ]
   const seller = companyNameFor(loaded.ctx, loaded.buyerSiteLocale)
   const products = loaded.products.map((p) => [p.label, p.name_en].filter(Boolean).join(' '))

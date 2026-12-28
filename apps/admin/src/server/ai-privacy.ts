@@ -15,7 +15,7 @@ const HAN_SUFFIX = /(?:股份)?有限(?:责任)?公司$|股份公司$|公司$/u
 
 export interface NamedParty {
   /** the placeholder, e.g. [[BUYER]] */
-  readonly token: string
+  readonly mark: string
   readonly name: string
   /** a person's name: its single parts are masked too */
   readonly person?: boolean
@@ -27,14 +27,14 @@ function variants({ name, person }: NamedParty): string[] {
   return [full, full.replace(COMPANY_SUFFIX, ''), full.replace(HAN_SUFFIX, '')]
 }
 
-function mask(text: string, token: string, part: string): string {
+function mask(text: string, mark: string, part: string): string {
   // Han and Kana run on without spaces: there is no letter boundary to ask for
-  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(part)) return text.replaceAll(part, token)
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(part)) return text.replaceAll(part, mark)
   const ordinary = ORDINARY.has(part.toLowerCase())
   const written = ordinary
     ? `(?:${escapeRegExp(part[0]?.toUpperCase() + part.slice(1).toLowerCase())}|${escapeRegExp(part.toUpperCase())})`
     : escapeRegExp(part)
-  return text.replace(new RegExp(`(?<![\\p{L}])${written}(?![\\p{L}])`, ordinary ? 'gu' : 'giu'), token)
+  return text.replace(new RegExp(`(?<![\\p{L}])${written}(?![\\p{L}])`, ordinary ? 'gu' : 'giu'), mark)
 }
 
 export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = []): string {
@@ -43,13 +43,13 @@ export function maskPeople(text: string, parties: readonly NamedParty[], contact
   out = out.replace(EMAIL, '[removed]').replace(PHONE, '[removed]')
   // longest first, so a company that carries a person's name is taken whole
   const parts = parties
-    .flatMap((party) => variants(party).map((part) => ({ token: party.token, part: part.trim() })))
+    .flatMap((party) => variants(party).map((part) => ({ mark: party.mark, part: part.trim() })))
     .filter(({ part }) => part.length > 1)
     .sort((a, b) => b.part.length - a.part.length)
-  for (const { token, part } of parts) out = mask(out, token, part)
+  for (const { mark, part } of parts) out = mask(out, mark, part)
   return out
 }
 
 export function unmask(text: string, parties: readonly NamedParty[]): string {
-  return parties.reduce((out, party) => out.replaceAll(party.token, party.name), text)
+  return parties.reduce((out, party) => out.replaceAll(party.mark, party.name), text)
 }
