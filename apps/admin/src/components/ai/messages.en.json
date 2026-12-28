@@ -11,7 +11,6 @@
   "reasons": {
     "no_model": "No AI model is connected to this site, so there is nothing to write with.",
     "not_allowed": "The chosen model cannot be used now. Check the model choice and the data consent in settings.",
-    "no_credentials": "No AI model is connected to this site, so there is nothing to write with.",
     "model_not_allowed": "The chosen model cannot be used now. Check the model choice and the data consent in settings.",
     "no_price": "No price is published for this model yet, so it cannot be used.",
     "price_unavailable": "No price is published for this model yet, so it cannot be used.",

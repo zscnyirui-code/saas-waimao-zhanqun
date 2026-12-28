@@ -164,9 +164,9 @@ async function glossaryFor(db: Db, session: AdminSession, source: SiteLocale, ta
 const keyOf = (productId: string, task: MeteredTextTask, requestKey: string | undefined) => `${task.code}:${productId}:${requestKey ?? crypto.randomUUID()}`
 
 // one token per character is an upper bound; 1000 covers the system prompt and schema
-const worstCaseTokens = (variables: unknown, maxOutputTokens: number): Tokens => ({
+const worstCaseTokens = (variables: unknown, outputLimit: number): Tokens => ({
   inputTokens: JSON.stringify(variables).length + 1000,
-  outputTokens: maxOutputTokens,
+  outputTokens: outputLimit,
   cachedTokens: 0,
 })
 

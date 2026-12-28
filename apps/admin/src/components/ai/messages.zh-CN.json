@@ -11,7 +11,6 @@
   "reasons": {
     "no_model": "本站尚未接入 AI 模型，无法代写。",
     "not_allowed": "所选模型现在不能使用。请在设置中检查模型选择和数据同意书。",
-    "no_credentials": "本站尚未接入 AI 模型，无法代写。",
     "model_not_allowed": "所选模型现在不能使用。请在设置中检查模型选择和数据同意书。",
     "no_price": "该模型还没有公布价格，暂不能使用。",
     "price_unavailable": "该模型还没有公布价格，暂不能使用。",

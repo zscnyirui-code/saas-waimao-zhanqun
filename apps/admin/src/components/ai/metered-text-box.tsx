@@ -107,7 +107,7 @@ export function MeteredTextBox({
             </button>
           </>
         ) : refused ? (
-          <p data-ai-refused={refused.reason}>{reasons[refused.reason] ?? refused.reason}</p>
+          <p data-ai-refused={refused.reason}>{reasons[refused.reason === 'no_credentials' ? 'no_model' : refused.reason] ?? refused.reason}</p>
         ) : null}
         {removed.length > 0 ? (
           <div data-ai-removed="">
