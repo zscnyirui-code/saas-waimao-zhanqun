@@ -165,6 +165,7 @@
       "receiptRefLabel": "水单核对单号",
       "pendingAmountRowLabel": "本次登记待到账金额",
       "remittanceRowLabel": "银行流水参考号",
+      "slipKeptFirst": "已保留你第一次上传的水单，这次的新文件没有保存。如需替换，请带上回执号联系平台客服。",
       "slipNameRowLabel": "水单文件",
       "availableUnchangedRowLabel": "当前可用余额（核销前不变）",
       "submitAnotherBtn": "继续提交其他水单",
@@ -182,6 +183,7 @@
       "SLIP_REQUIRED": "请上传银行回单或水单凭证文件。",
       "SLIP_EMPTY_FILE": "所选水单文件为空（0 字节），请重新选择有效凭证文件。",
       "SLIP_INVALID_MIME": "水单格式不支持，仅允许上传 PDF、JPG 或 PNG 文件。",
+      "SLIP_VIRUS": "文件已拒收：病毒扫描发现恶意内容，未保存。请换一个文件。",
       "SLIP_TOO_LARGE": "水单文件大小不能超过 10MB。"
     }
   },

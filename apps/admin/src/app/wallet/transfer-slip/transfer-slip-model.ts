@@ -128,6 +128,8 @@ export type TransferSlipReceipt =
       readonly currency: WalletCurrency
       readonly submittedAmountMinor: bigint
       readonly originalSubmittedAtIso: string | null
+      readonly slipKeptFirst?: boolean
+      readonly amountDiffers?: boolean
     }
   | {
       readonly state: 'matched'
@@ -141,7 +143,7 @@ export type TransferSlipReceipt =
 
 export type TransferSlipSubmitOutcome =
   | { readonly ok: true; readonly receipt: TransferSlipReceipt }
-  | { readonly ok: false; readonly reason: 'FORBIDDEN' | 'UNCONNECTED' | 'SERVER_ERROR' }
+  | { readonly ok: false; readonly reason: 'FORBIDDEN' | 'UNCONNECTED' | 'SERVER_ERROR' | 'FILE_REFUSED' | 'VIRUS_FOUND' }
 
 const RAW_UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const RAW_UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
@@ -546,6 +548,12 @@ export function resolveTransferSlipReceiptFromHttp(httpStatus: number, payload: 
   }
 
   const rec = isRecord(payload) ? payload : null
+  if (rec?.reason === 'virus_found') {
+    return { ok: false, reason: 'VIRUS_FOUND' }
+  }
+  if (httpStatus === 400 || httpStatus === 413) {
+    return { ok: false, reason: 'FILE_REFUSED' }
+  }
   const rawState = typeof rec?.status === 'string' ? rec.status.trim().toLowerCase() : ''
   const rawCode = typeof rec?.code === 'string' ? rec.code.trim().toUpperCase() : ''
 
@@ -566,6 +574,8 @@ export function resolveTransferSlipReceiptFromHttp(httpStatus: number, payload: 
         currency: parseWalletCurrency(rec?.currency, submitted.currency),
         submittedAmountMinor: submitted.amountMinor,
         originalSubmittedAtIso,
+        ...(rec?.slipKeptFirst === true ? { slipKeptFirst: true } : {}),
+        ...(rec?.amountDiffers === true ? { amountDiffers: true } : {}),
       },
     }
   }
