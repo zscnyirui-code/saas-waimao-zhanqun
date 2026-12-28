@@ -17,6 +17,7 @@ import {
 import { type BuyerOutcomeAcPageInput, type BuyerOutcomeAcState, renderBuyerOutcomeAcPage } from './buyer-quote-ac-outcome.ts'
 import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
+import { certificateAttr } from './certificate-marks.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
 
 export type BuyerPageTemplateId =
@@ -107,6 +108,8 @@ export interface CatalogProductItem {
   readonly moqLabel: string
   readonly tieredPricingConfirmed?: boolean
   readonly detailHref: string
+  /** by certificate name: see certificate-marks */
+  readonly certificationMarks?: Readonly<Record<string, string>>
 }
 
 export interface CatalogSearchPageInput extends BuyerPageShellOptions {
@@ -116,6 +119,7 @@ export interface CatalogSearchPageInput extends BuyerPageShellOptions {
   readonly certificationFilters?: readonly string[]
   /** certificates someone else holds, by the name shown: the words that say so (B2-09) */
   readonly certificationHolders?: Readonly<Record<string, string>>
+  readonly certificationMarks?: Readonly<Record<string, string>>
 }
 
 export interface FactoryCapabilitiesPageInput extends BuyerPageShellOptions {
@@ -124,9 +128,11 @@ export interface FactoryCapabilitiesPageInput extends BuyerPageShellOptions {
     readonly value: string
     readonly detail: string
     readonly factRefId?: string
+    readonly mark?: string
   }[]
   readonly qcStages: readonly { readonly title: string; readonly description: string }[]
   readonly certifications: readonly {
+    readonly mark?: string
     readonly name: string
     readonly certificateNo: string
     readonly issuer: string
@@ -1741,7 +1747,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
               <h3>${escapeHtml(p.name)}</h3>
               <p class="bt-field-hint">${escapeHtml(p.categoryPath.join(' / '))}</p>
               <div class="bt-chip-row">
-                ${p.certifications.map((c) => `<span class="bt-badge">${escapeHtml(shownCert(c))}</span>`).join('')}
+                ${p.certifications.map((c) => `<span class="bt-badge"${certificateAttr(p.certificationMarks?.[c])}>${escapeHtml(shownCert(c))}</span>`).join('')}
               </div>
               <p style="font-weight:600;margin-block:0.5rem">${escapeHtml(p.moqLabel)}</p>
               <div class="bt-actions">
@@ -1766,7 +1772,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `<h2 style="font-size:1.05rem">${escapeHtml(copy.catalogCategoriesTitle)}</h2>`,
     renderCategoryTree(input.categories),
     certFilters.length > 0
-      ? `<h2 style="font-size:1.05rem;margin-block-start:1.25rem">${escapeHtml(copy.catalogCertsTitle)}</h2><div class="bt-chip-row">${certFilters.map((c) => `<button type="button" class="bt-chip" data-cert-filter="${escapeHtml(c.toLowerCase())}" aria-pressed="false">${escapeHtml(shownCert(c))}</button>`).join('')}</div>`
+      ? `<h2 style="font-size:1.05rem;margin-block-start:1.25rem">${escapeHtml(copy.catalogCertsTitle)}</h2><div class="bt-chip-row">${certFilters.map((c) => `<button type="button" class="bt-chip" data-cert-filter="${escapeHtml(c.toLowerCase())}" aria-pressed="false"${certificateAttr(input.certificationMarks?.[c])}>${escapeHtml(shownCert(c))}</button>`).join('')}</div>`
       : '',
     `</aside>`,
     `<section aria-label="${escapeHtml(copy.navProducts)}">`,
@@ -1796,7 +1802,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
   const metricsHtml = input.confirmedMetrics
     .map(
       (m) =>
-        `<article class="bt-card"${m.factRefId ? ` data-fact-ref="${escapeHtml(m.factRefId)}"` : ''}>
+        `<article class="bt-card"${m.factRefId ? ` data-fact-ref="${escapeHtml(m.factRefId)}"` : ''}${certificateAttr(m.mark)}>
           <p class="bt-kpi-value">${escapeHtml(m.value)}</p>
           <h3 style="margin-block:0 0.25rem;font-size:1rem">${escapeHtml(m.label)}</h3>
           ${m.detail ? `<p class="bt-field-hint">${escapeHtml(m.detail)}</p>` : ''}
@@ -1818,7 +1824,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
   const certRows = input.certifications
     .map(
       (c) =>
-        `<tr>
+        `<tr${certificateAttr(c.mark)}>
           <td><strong>${escapeHtml(c.name)}</strong><div class="bt-field-hint">${escapeHtml(c.scopeNote)}</div></td>
           <td class="bt-mono">${escapeHtml(c.certificateNo)}</td>
           <td>${escapeHtml(c.issuer) || '—'}</td>

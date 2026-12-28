@@ -409,6 +409,7 @@
     "aiConfirmRun": "Confirm and run",
     "aiCostCapSettings": "Cost-cap settings",
     "aiInjectionBlocked": "The instruction contains unsafe prompt-injection or script content and was blocked.",
+    "aiWorkspaceSuspended": "This workspace is suspended, so AI requests are not available. Nothing was called or charged. Contact platform support.",
     "aiLabel": "Tell the AI what to change",
     "aiPlaceholder": "For example: change the headline to Precision CNC parts",
     "aiSubmit": "Propose change",

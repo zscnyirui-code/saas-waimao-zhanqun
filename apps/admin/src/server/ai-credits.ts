@@ -116,6 +116,12 @@ export async function confirmThresholdExceeded(tx: Tx, tenantId: string, amountM
   return threshold > 0n && amountMicros > threshold ? threshold : null
 }
 
+/** A suspended workspace runs and pays no AI request until the suspension is lifted */
+export async function workspaceSuspended(tx: Tx, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ status: string }>('SELECT status FROM tenant WHERE id = $1::uuid', [tenantId])
+  return res.rows[0]?.status === 'SUSPENDED'
+}
+
 /** Whether a call of this size may start now; reads only */
 export async function checkModelCall(tx: Tx, session: PageSession, call: Call): Promise<Check> {
   const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, $2, 'write') AS allowed`, [

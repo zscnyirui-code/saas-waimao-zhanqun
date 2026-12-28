@@ -2,7 +2,7 @@
 // import from @/server/*.
 
 /** Why a model was not called for money or permission */
-export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required'
+export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required' | 'workspace_suspended'
 
 export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'output_rejected' | 'model_not_allowed' | ModelCallRefusal
 
@@ -32,7 +32,7 @@ export interface RemovedClaim {
 
 /** What the box shows before the button is pressed: the published price, or why the task cannot run */
 export interface MeteredTextStatus {
-  readonly state: 'ready' | 'no_model' | 'not_allowed' | 'no_price' | 'no_credits' | 'over_budget' | 'read_only'
+  readonly state: 'ready' | 'no_model' | 'not_allowed' | 'no_price' | 'no_credits' | 'over_budget' | 'read_only' | 'workspace_suspended'
   /** the most one request can cost, in the wallet currency */
   readonly upTo: { readonly amountMicros: string; readonly currency: string } | null
   /** published merchant price per million tokens, USD micros */

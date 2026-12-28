@@ -161,6 +161,10 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       charge: result.charge,
     }
   }
+  if (result.status === 'unavailable' && result.reason === 'workspace_suspended') {
+    const ui = input.uiLocale ?? (input.locale === 'en' ? 'en' : 'zh-CN')
+    return { ok: false, issues: [MESSAGES[ui].editor.aiWorkspaceSuspended] }
+  }
   if (result.status === 'unavailable' && result.confirm) {
     const { amountMicros, thresholdMicros, currency } = result.confirm
     const money = (micros: string) => `${currency} ${(Number(micros) / 1_000_000).toFixed(6)}`

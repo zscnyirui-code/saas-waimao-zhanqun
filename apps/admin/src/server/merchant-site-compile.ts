@@ -1038,6 +1038,18 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     })
   }
 
+  // what each element naming a certificate carries, so the storefront drops it when the certificate ends
+  const markOf = (entry: VerifiedCertificateEntry) => `${entry.cert.id}:${ISO_DAY_RE.test(entry.effectiveValidUntil) ? entry.effectiveValidUntil : ''}`
+  const marksByName = (entries: readonly VerifiedCertificateEntry[]) =>
+    Object.fromEntries(
+      entries.map((e) => [
+        e.schemeLabel,
+        entries
+          .filter((o) => o.schemeLabel === e.schemeLabel)
+          .map(markOf)
+          .join(' '),
+      ]),
+    )
   const certificationsIn = (language: SiteLocale): NonNullable<BuyerPagesCompileInput['factory']>['certifications'] =>
     verifiedCerts.map((entry) => {
       const words = CERTIFICATE_WORDS[language]
@@ -1048,6 +1060,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
         certificateNo: sanitizePlainText(cert.certNumber, 80),
         issuer: sanitizePlainText(cert.issuer?.trim() ?? '', 80),
         validUntil: effectiveValidUntil,
+        mark: markOf(entry),
         scopeNote: sanitizePlainText(certificateScopeLine(words, cert) || schemeLabel, 220),
         ...(dlHref ? { downloadHref: dlHref } : {}),
       }
@@ -1113,6 +1126,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       categoryIds: resolveCategoryIds(p.categoryId),
       ...(powerLabel ? { powerLabel } : {}),
       certifications: [...prodCertSet],
+      ...(prodCertSet.size ? { certificationMarks: marksByName(verifiedCerts.filter((vc) => vc.linkedProducts.has(p.id))) } : {}),
       moqLabel,
       ...(tieredPricingConfirmed ? { tieredPricingConfirmed: true } : {}),
       detailHref: p.detailHref,
@@ -1125,6 +1139,11 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   const certificationFilters = [...allProductCertFilterSet]
 
   // 5. 组装工厂/企业级已确认未过期核心指标（排除自定义 FAQ 问答事实与非公开联系方式键）
+  const marksOfFact = (factId: string) =>
+    verifiedCerts
+      .filter((entry) => passedEvidences.some((e) => e.certificateId === entry.cert.id && e.factId.toLowerCase() === factId.toLowerCase()))
+      .map(markOf)
+      .join(' ')
   const confirmedMetrics: NonNullable<BuyerPagesCompileInput['factory']>['confirmedMetrics'][number][] = []
   for (const f of figureFacts) {
     if (f.subjectType !== 'COMPANY' && f.subjectType !== 'FACTORY') continue
@@ -1136,6 +1155,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       value: sanitizePlainText(formattedValue, 120),
       detail: f.validUntil ? `Valid until ${f.validUntil}` : '',
       factRefId: f.id,
+      ...(marksOfFact(f.id) ? { mark: marksOfFact(f.id) } : {}),
     })
   }
 
@@ -1200,7 +1220,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
         return [l, { name: entry.schemeLabel, number, note }]
       }),
     )
-    return [{ factIds, names }]
+    return [{ factIds, mark: markOf(entry), names }]
   })
 
   return {
@@ -1215,7 +1235,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     catalog: {
       categories: categoryTree,
       products: catalogProducts,
-      ...(certificationFilters.length > 0 ? { certificationFilters } : {}),
+      ...(certificationFilters.length > 0 ? { certificationFilters, certificationMarks: marksByName(verifiedCerts) } : {}),
       ...(partnerCerts.length > 0 ? { certificationHolders: holdersIn(locale) } : {}),
     },
     factory: {

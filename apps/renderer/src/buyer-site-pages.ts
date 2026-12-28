@@ -76,6 +76,8 @@ export interface BuyerPagesCompileInput {
   /** Checked certificate records, for the editor's certificate block: the facts each stands behind and its wording */
   readonly certificateWall?: readonly {
     readonly factIds: readonly string[]
+    /** what the page carries so that the storefront can drop the certificate when it ends */
+    readonly mark?: string
     readonly names: Readonly<Partial<Record<SiteLocale, { readonly name: string; readonly number: string; readonly note: string }>>>
   }[]
   readonly localized?: Readonly<

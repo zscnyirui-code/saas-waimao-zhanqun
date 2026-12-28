@@ -419,6 +419,8 @@ const NOT_BUYER_TEXT = new Set([
   'certifications',
   'certificationFilters',
   'certificationHolders',
+  'certificationMarks',
+  'mark',
   'certificateWall',
   'quotes',
   'quoteCheckoutEntry',

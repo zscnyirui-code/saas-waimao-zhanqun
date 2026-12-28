@@ -28,6 +28,25 @@ export function createSiteStateReader(edgeDb: Db | undefined, edgeKv: () => Edge
   }
 }
 
+/**
+ * The certificates of the site behind a hostname that still hold a passed check. Null when that cannot be asked: the
+ * expiry dates written in the page then decide alone.
+ */
+export function createCertificateReader(edgeDb: Db | undefined, edgeKv: () => EdgeKvAdapter): (hostname: string) => Promise<ReadonlySet<string> | null> {
+  return async (hostname) => {
+    if (!edgeDb) return null
+    const tenantId = (await edgeKv().resolveHost(hostname))?.tenantId?.toLowerCase()
+    if (!tenantId || !UUID_RE.test(tenantId)) return null
+    try {
+      const res = await edgeDb.asPublic({ tenantId }, (tx) => tx.query<{ id: string }>('SELECT b2_public_certificates_in_force() AS id'))
+      return new Set(res.rows.map((row) => row.id))
+    } catch (err) {
+      console.error('[storefront-worker] certificate lookup failed:', err instanceof Error ? err.message : err)
+      return null
+    }
+  }
+}
+
 /** The answer of every endpoint of a site that is not being served. */
 export function siteUnavailableResponse(state: 'FROZEN' | 'OFFLINE'): Response {
   return jsonResponse(state === 'FROZEN' ? 451 : 503, { code: 'site_unavailable', message: 'This site is currently unavailable' }, { noindex: true })
