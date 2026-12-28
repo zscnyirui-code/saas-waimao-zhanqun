@@ -1,6 +1,6 @@
 {
   "pageTitle": "模型路由偏好与单任务月预算",
-  "pageSubtitle": "为各项 AI 任务选择模型、记录月预算。暂时无法保存的项目会标明。",
+  "pageSubtitle": "为各项 AI 任务选择模型并设置月预算上限。暂时无法保存的项目会标明。",
   "nav": {
     "openModelOverview": "模型路由总览",
     "openAiConsent": "数据处理授权",
@@ -23,8 +23,8 @@
     "saveErrorGeneric": "提交路由与预算配置时发生异常，您可以直接点击右侧按钮重试保存。",
     "retrySave": "重试保存",
     "loading": "正在读取你的设置…",
-    "enforcementTitle": "目前只有钱包里的总预算会生效",
-    "enforcementDesc": "单项上限和超限处理会保存，但暂时不会拦截调用，系统也不会自动降级模型。",
+    "enforcementTitle": "单任务预算上限与钱包总预算均已生效",
+    "enforcementDesc": "已保存的单任务月预算上限与超限拦截设置会与钱包总预算一同强制执行：按量任务达到上限后将暂停并拦截后续调用，除非获批单次超额放行或上调上限；系统不会在运行中自动降级模型。",
     "walletNotOpened": "设置单项预算前需要先开通钱包；模型偏好不开通钱包也能保存。",
     "openWallet": "前往钱包",
     "refused": {
@@ -52,7 +52,7 @@
       "pinned_not_callable": "你选的模型现在调用不了，请换一个模型或改用其他偏好。"
     },
     "sectionTitle": "各任务的模型偏好与月预算",
-    "sectionSubtitle": "选择偏好或指定模型，并按钱包币种记录月度上限。",
+    "sectionSubtitle": "选择偏好或指定模型，并按钱包币种设置生效的月度预算上限。",
     "tableCaption": "七项任务已保存的模型选择、月预算上限与超限处理",
     "columns": {
       "task": "业务任务与策略边界",
@@ -96,18 +96,18 @@
       "fallback_unavailable": "模型不可用回退"
     },
     "appliedActions": {
-      "blocked": "已超过上限。单项暂时不会暂停或拦截调用，只有总预算能停止消费。",
-      "autoDowngraded": "已超过上限。目前不会自动降级到经济模型，只有总预算能停止消费。",
-      "nearingCap": "接近或超过你记录的上限。该上限暂时不会强制执行。",
+      "blocked": "已达到或超过单项上限。该任务的后续按量调用已暂停并拦截，上调上限或批准单次超额放行后可恢复。",
+      "autoDowngraded": "已超过单项上限。当前设为超限继续运行（不会自动降级到经济模型），在钱包总预算额度内可继续调用。",
+      "nearingCap": "已接近该任务的月预算上限，达到上限后将按所选超限策略执行。",
       "fallbackUnavailable": "主模型不可用。只有在模型路由页设置了备用模型时才会使用备用模型。",
       "normalPlatformDefault": "当前动作：按平台默认托管通道执行；已保存的偏好与预算将在密钥开通后自动生效。",
-      "normalActive": "在你记录的上限以内。",
+      "normalActive": "在生效的月预算上限以内。",
       "noCap": "未设上限。",
       "noBudget": "该任务暂时没有单项预算。"
     },
     "overCapActions": {
       "downgrade": "超限后继续运行",
-      "block": "超限拦截（暂未生效）"
+      "block": "超限拦截"
     },
     "tasks": {
       "inquiry_reply": {
@@ -156,11 +156,11 @@
     "savingRoutes": "正在保存…"
   },
   "hardBlockDialog": {
-    "title": "记录“超限拦截”？",
-    "description": "以下任务将设为超限拦截。该选择会保存，但单项拦截暂时不会生效：",
+    "title": "启用“超限拦截”？",
+    "description": "以下任务保存后将立即启用单任务超限拦截：",
     "affectedTasksHeading": "设为拦截的任务",
-    "consequencePause": "目前这些任务超过上限后仍会继续调用，只有钱包里的总预算能停止消费。",
-    "consequenceAlternative": "如需现在就控制支出，请在钱包中设置总预算。",
+    "consequencePause": "所列任务一旦达到单任务月预算上限，即使钱包总预算仍有余额，该任务的后续按量调用也会立即暂停并拦截。",
+    "consequenceAlternative": "如需恢复调用，可随时上调该任务的月预算上限、改为超限后继续运行，或在钱包中批准单次超额放行。",
     "closeLabel": "关闭确认窗口",
     "cancel": "返回修改",
     "confirm": "确认并保存",

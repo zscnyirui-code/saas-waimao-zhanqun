@@ -7,15 +7,15 @@
     "openTransfer": "转账水单与月度预算"
   },
   "notices": {
-    "externalBillingTitle": "本页尚未接通任务计费与在线支付",
-    "externalBillingBody": "AI 改站按用量计费并从钱包扣款，但本页未接入这项计量，在线支付也尚未接入。本页只核算 1.5 倍熔断阈值：在此确认上限、暂停或中止仅为预演，不会保存、不记录任何状态，也不扣费。",
+    "externalBillingTitle": "成本上限策略已与钱包按量扣费联动生效（在线支付尚未接通）",
+    "externalBillingBody": "AI 改站按用量计费并从钱包扣款，在线银行卡支付尚未接通，充值请走线下转账水单。本页保存的成本上限阈值、每日上限、预检冻结及确认放行、暂停或中止决定均会保存至服务端并记入工作区审计日志，在按量任务扣费时强制执行；确认上限或放行决定本身不会直接扣费。",
     "externalBillingCta": "前往线下转账水单与月度预算守卫",
     "freeCoreTitle": "熔断拦截绝不影响免费建站与买家询盘接收",
     "freeCoreBody": "成本上限熔断仅作用于多语目录批量生成等按量任务；企业建站、全球托管、SSL 证书、产品目录展示与买家询盘收件箱长期免费且始终照常运行。"
   },
   "metrics": {
     "unconnectedValue": "—",
-    "unconnectedHint": "实时任务计费队列尚未接入",
+    "unconnectedHint": "当前会话尚未加载工作区冻结队列",
     "balanceLabel": "当前可用钱包余额",
     "balanceConnectedHint": "未核销水单与未接通通道不计入扣款",
     "frozenHoldLabel": "当前预估冻结总额",
@@ -43,7 +43,7 @@
   },
   "preflight": {
     "sectionTitle": "任务执行前 1.5x 成本上限预检评估",
-    "sectionSubtitle": "输入计划执行的批量按量任务原预算与预估成本，按整数分精确核算是否触发 1.5 倍熔断阈值并演练二次确认、暂停与回执。",
+    "sectionSubtitle": "输入计划执行的批量按量任务原预算与预估成本（人民币），按整数分精确核算 1.5 倍熔断阈值，登记预检冻结并执行二次确认、暂停或中止放行。",
     "taskTitleLabel": "任务摘要名称",
     "taskTitlePlaceholder": "例如：欧洲四语站点产品说明书批量生成",
     "originalBudgetLabel": "任务原定预算（人民币元）",
@@ -62,7 +62,7 @@
   "queue": {
     "sectionTitle": "按量长任务成本上限守卫队列",
     "sectionSubtitle": "实时比对每项长任务的预估消耗与原预算 1.5 倍上限；超出阈值时强拦截执行，拒绝新上限后立即中止并将冻结额置零。",
-    "unconnectedEmpty": "当前尚未接入实时长任务计费队列；您可使用上方 1.5x 成本上限预检评估表单核算任务预算并验证熔断确认流程。",
+    "unconnectedEmpty": "当前会话未连接钱包实时冻结队列；可使用上方 1.5x 成本上限预检评估表单核算任务阈值并核对确认或暂停回执。",
     "emptyQueue": "当前暂无需要守卫的按量长任务记录。",
     "jobRefPrefix": "任务编号：",
     "updatedAtPrefix": "最近更新：",
@@ -99,8 +99,8 @@
     "estimatedCostLabel": "本次预估总成本",
     "overCapDeltaLabel": "超出 1.5x 熔断线差额",
     "currentFrozenLabel": "当前预估冻结额度",
-    "honestyNoticeTitle": "外部计费未接通诚实说明",
-    "honestyNoticeBody": "这是预演。确认结果不会保存到服务器，不会启动或停止任何任务，也不扣费。",
+    "honestyNoticeTitle": "成本上限冻结与结算说明",
+    "honestyNoticeBody": "确认新上限、暂停或中止决定会将更新后的冻结与上限策略保存至服务端并记入工作区审计日志，在按量任务扣费时强制执行；确认上限本身不会直接扣费，在线银行卡支付尚未接通。",
     "adjustedCapLabel": "核定放行新预算上限（人民币元）",
     "adjustedCapHint": "新预算上限不得低于本次预估总成本，支持按需上调留出安全余量。",
     "presetMatchEstimate": "设为本次预估成本",
@@ -121,7 +121,7 @@
     "submittingBtn": "正在提交确认…"
   },
   "receipt": {
-    "title": "预演结果（未保存）",
+    "title": "成本上限处置回执",
     "receiptRefLabel": "回执参考编号",
     "jobRefLabel": "关联任务编号",
     "statusLabel": "执行后任务状态",
@@ -134,7 +134,7 @@
       "ABORT_RELEASE_HOLD": "已拒绝新上限、中止任务并释放全部冻结额",
       "RESUME_WITHIN_CAP": "已在核定成本上限内恢复任务运行"
     },
-    "honestyUnconnectedBadge": "外部计费与支付网关未接通：未发生真实钱包扣款或第三方支付结算",
-    "honestyConnectedBadge": "仅更新任务预授权冻结上限：实际结算以任务完成后权威账本分录为准"
+    "honestyUnconnectedBadge": "已更新上限与冻结状态（本次操作不直接扣费）：在线支付尚未接通，实际扣款仅在按量任务执行结算时发生",
+    "honestyConnectedBadge": "已保存至服务端并记入审计日志：预授权上限在按量扣费时强制执行，最终结算以任务完成后的权威账本分录为准"
   }
 }

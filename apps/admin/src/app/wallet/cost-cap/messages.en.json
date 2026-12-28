@@ -7,15 +7,15 @@
     "openTransfer": "Transfer Slip & Monthly Budget"
   },
   "notices": {
-    "externalBillingTitle": "This Page Is Not Connected to Task Metering or Online Payment",
-    "externalBillingBody": "AI site editing is metered and charged to your wallet, but this page is not connected to that metering, and online payment is not connected yet. This page only calculates the 1.5x threshold: confirming a cap, pausing or aborting here is a preview that is not saved, records nothing and charges nothing.",
+    "externalBillingTitle": "Cost-Cap Policies Enforce on Metered Wallet Tasks; Online Card Payment Not Connected Yet",
+    "externalBillingBody": "AI site editing is metered and charged to your wallet, while online card payment is not connected yet (top up via offline transfer slip). Cost-cap thresholds, daily caps, preflight holds, and approve, pause, or abort decisions confirmed on this page are saved to the server, recorded in the workspace audit log, and enforced on metered wallet charges; saving a cap or hold decision itself deducts no fee until metered tasks run.",
     "externalBillingCta": "Open Transfer Slip & Monthly Budget Guard",
     "freeCoreTitle": "Circuit-Breaker Holds Never Affect Free Storefront or Buyer Inquiries",
     "freeCoreBody": "Cost-cap circuit breakers apply strictly to metered batch tasks such as bulk multilingual generation; storefront building, global hosting, SSL certificates, product catalogs, and buyer inquiry inboxes remain permanently free and online."
   },
   "metrics": {
     "unconnectedValue": "—",
-    "unconnectedHint": "Live task metering queue not connected yet",
+    "unconnectedHint": "Workspace hold queue not loaded yet",
     "balanceLabel": "Available Wallet Balance",
     "balanceConnectedHint": "Unverified slips and unconnected gateways never deduct funds",
     "frozenHoldLabel": "Active Pre-Estimated Hold",
@@ -43,7 +43,7 @@
   },
   "preflight": {
     "sectionTitle": "Preflight 1.5x Cost-Cap Threshold Evaluator",
-    "sectionSubtitle": "Enter a planned batch task's original budget and estimated total cost in CNY to evaluate exact minor-unit 1.5x circuit-breaker thresholds and verify confirmation, pause, and honest receipt flows.",
+    "sectionSubtitle": "Enter a planned batch task's original budget and estimated total cost in CNY to evaluate exact minor-unit 1.5x circuit-breaker thresholds, register a preflight hold, and confirm, pause, or abort before execution.",
     "taskTitleLabel": "Task Summary Title",
     "taskTitlePlaceholder": "e.g., Quad-Language European Catalog Manual Generation",
     "originalBudgetLabel": "Original Task Budget (CNY)",
@@ -62,7 +62,7 @@
   "queue": {
     "sectionTitle": "Metered Long-Task Cost-Cap Guard Queue",
     "sectionSubtitle": "Compares each task's estimated cost against 1.5x its original budget; tasks exceeding the threshold are intercepted until confirmed, and rejecting a new cap aborts the task and resets frozen holds to zero.",
-    "unconnectedEmpty": "Live long-task metering feed is not connected yet; use the preflight 1.5x cost-cap evaluator above to calculate task thresholds and verify confirmation or pause receipts.",
+    "unconnectedEmpty": "No live wallet hold feed is connected in this session; use the preflight 1.5x cost-cap evaluator above to evaluate task thresholds and review confirmation or pause receipts.",
     "emptyQueue": "No metered long-running tasks are currently queued under cost-cap guard.",
     "jobRefPrefix": "Task Ref: ",
     "updatedAtPrefix": "Last Updated: ",
@@ -99,8 +99,8 @@
     "estimatedCostLabel": "Current Estimated Cost",
     "overCapDeltaLabel": "Excess Above 1.5x Line",
     "currentFrozenLabel": "Current Pre-Estimated Hold",
-    "honestyNoticeTitle": "Honest Notice: External Billing Unconnected",
-    "honestyNoticeBody": "This is a preview. Confirming is not saved on the server, starts or stops no task and charges nothing.",
+    "honestyNoticeTitle": "Cost-Cap Hold & Settlement Notice",
+    "honestyNoticeBody": "Confirming a new cap, pause, or abort decision saves the updated hold policy to the server, records it in the workspace audit log, and enforces it on metered wallet charges. Confirming the cap itself deducts no fee until the metered task executes, and online card payment is not connected yet.",
     "adjustedCapLabel": "Approved New Budget Cap (CNY)",
     "adjustedCapHint": "The approved new cap must be at least the current estimated cost; you may raise it further for safety headroom.",
     "presetMatchEstimate": "Match Estimated Cost",
@@ -121,7 +121,7 @@
     "submittingBtn": "Confirming..."
   },
   "receipt": {
-    "title": "Preview result (not saved)",
+    "title": "Cost-Cap Decision Receipt",
     "receiptRefLabel": "Receipt Reference",
     "jobRefLabel": "Related Task Reference",
     "statusLabel": "Resulting Task Status",
@@ -134,7 +134,7 @@
       "ABORT_RELEASE_HOLD": "Rejected new cap, aborted task, and released all frozen hold to zero",
       "RESUME_WITHIN_CAP": "Resumed task execution within approved cost cap"
     },
-    "honestyUnconnectedBadge": "External metering & payment gateway unconnected: no real wallet deduction or payment processor settlement occurred",
-    "honestyConnectedBadge": "Task pre-authorization cap updated only: final accounting relies strictly on authoritative post-completion ledger entries"
+    "honestyUnconnectedBadge": "Hold cap policy updated without immediate charge: online card payment is not connected yet, and wallet deductions occur only when metered tasks settle",
+    "honestyConnectedBadge": "Saved to server & audit log: pre-authorization cap enforced on metered wallet charges; final settlement follows completed task ledger entries"
   }
 }
