@@ -29,6 +29,12 @@ it('offers to confirm and sends the confirmed amount', async () => {
   })
   await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')?.click())
   expect(host.querySelector('a[href="/wallet/cost-cap"]')).not.toBeNull()
+  // a question, not a refusal by review
+  const box = host.querySelector('[data-ai-question]')
+  expect(box?.textContent).toContain('Confirm the cost')
+  expect(box?.className).not.toContain('danger')
+  expect(host.querySelector('[role="alert"]')).toBeNull()
+  expect(host.textContent).not.toContain(MESSAGES.en.editor.aiRejected)
   await act(async () => host.querySelector<HTMLButtonElement>('button[data-ai-confirm]')?.click())
   expect(propose.mock.calls.map((c) => c.slice(1))).toEqual([
     ['Change the headline', 'en'],

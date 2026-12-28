@@ -10,7 +10,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => who.session, re
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }))
 
-import { PUT as savePolicy } from '@/app/api/wallet/cost-cap/route'
+import { GET as readPolicy, PUT as savePolicy } from '@/app/api/wallet/cost-cap/route'
 import { aiProposeAction } from '@/app/editor/actions'
 import { demoHomePage } from '@/app/editor/demo-page'
 import { toPuckData } from '@/editor/puck-data'
@@ -161,5 +161,19 @@ describe('the editor AI and the saved cost-cap policy', () => {
     const both = await Promise.all([two(), two()])
     expect(both.map((r) => (r.ok ? r.mode : 'no')).sort()).toEqual(['gateway', 'sandbox'])
     expect(calls - before).toBe(1)
+  })
+
+  // Batch 32: the queue is what was registered on the cost-cap page; a finished AI edit is no hold waiting there
+  it('does not list AI edits, finished or running, as registered cost-cap holds', async () => {
+    who.session = people.boss ?? null
+    const read = async () => ((await (await readPolicy(new Request('https://admin.test/api/wallet/cost-cap'))).json()) as { jobs: unknown[] }).jobs
+    expect((await money('boss'))?.holds).toBeGreaterThan(0)
+    expect(await read()).toEqual([])
+    await sql(
+      `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
+       VALUES ($1::uuid, 'USD', 1000, 'site.patch', 'b32-running'), ($1::uuid, 'USD', 200000, 'cost_cap.preflight', 'b32-preflight')`,
+      [people.boss?.tenantId],
+    )
+    expect(await read()).toEqual([expect.objectContaining({ originalBudgetCents: '20', frozenHoldCents: '20' })])
   })
 })
