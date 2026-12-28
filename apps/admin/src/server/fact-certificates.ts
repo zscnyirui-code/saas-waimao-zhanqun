@@ -96,6 +96,11 @@ export async function saveFactCertificate(tx: Tx, factId: string, input: Certifi
   const columns = `cert_number, standard, issuer, applicable_models, holder_name, holder_is_self, authorization_file_id, claim_scope, valid_from, valid_until, source_file_id`
   const slots = `$1, $2, $3, $4::text[], $5, $6, $7::uuid, $8, $9::date, $10::date, $11::uuid`
   if (recorded) {
+    const changed = await tx.query(
+      `SELECT 1 FROM certificate WHERE tenant_id = app_tenant_id() AND id = $12::uuid AND (${columns}) IS DISTINCT FROM (${slots})`,
+      [...values, recorded.id],
+    )
+    if (changed.rows.length > 0) await tx.query('SELECT b2_withdraw_certificate_check($1::uuid)', [recorded.id])
     await tx.query(`UPDATE certificate SET (${columns}) = (${slots}) WHERE tenant_id = app_tenant_id() AND id = $12::uuid`, [...values, recorded.id])
   } else {
     // The same certificate recorded for another fact is one record: it is linked as it stands, never overwritten.

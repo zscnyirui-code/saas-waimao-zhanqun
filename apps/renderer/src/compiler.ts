@@ -3286,13 +3286,17 @@ function withCertificateRecords(data: PageData, input: CompileInput, locale: Sit
             const record = records.find((r) => r.factIds.includes(id))
             return record ? label(record, props.showNumber === true) : picked
           })
-        : [
-            // certificate-subject facts stay listed as before
-            ...[...input.confirmedFacts.values()]
-              .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today))
-              .map((f) => formatFactValue(f.value, locale)),
-            ...records.map((record) => label(record, props.showNumber === true)),
-          ]
+        : (() => {
+            // certificate-subject facts stay listed as before; a record one of them already stands for is not repeated
+            const own = [...input.confirmedFacts.values()].filter(
+              (f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today),
+            )
+            const listedIds = new Set(own.map((f) => f.id.toLowerCase()))
+            return [
+              ...own.map((f) => formatFactValue(f.value, locale)),
+              ...records.filter((record) => !record.factIds.some((id) => listedIds.has(id))).map((record) => label(record, props.showNumber === true)),
+            ]
+          })()
     return { ...node, props: { ...props, source: { kind: 'selected', certificates: [...new Set(listed)] } } }
   }
   return visit(data) as PageData

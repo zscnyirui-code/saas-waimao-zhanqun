@@ -436,6 +436,13 @@ describe('a certificate from the merchant to the public page', () => {
     expect(await other.res.json()).toMatchObject({ reason: 'number_in_use' })
     expect(await stateOf(shopD, first.id)).toMatchObject({ state: 'checked' })
 
+    // another workspace cannot take the check back
+    const recordId = (await sql<{ id: string }>("SELECT id FROM certificate WHERE tenant_id = $1 AND cert_number = 'SHARED-1'", [shopD.tenantId]))[0]?.id
+    await adminDb.asTenant({ tenantId: shopA.tenantId, userId: shopA.userId, actor: 'MEMBER' }, (tx) =>
+      tx.query('SELECT b2_withdraw_certificate_check($1::uuid)', [recordId]),
+    )
+    expect(await stateOf(shopD, first.id)).toMatchObject({ state: 'checked' })
+
     // a mistyped earlier date is corrected: the fact was never cut short by the unchecked change
     expect((await record(shopD, first.id, { certificate: { ...own('SHARED-1'), validUntil: day(2) } })).status).toBe(200)
     expect((await record(shopD, first.id, { certificate: own('SHARED-1') })).status).toBe(200)
