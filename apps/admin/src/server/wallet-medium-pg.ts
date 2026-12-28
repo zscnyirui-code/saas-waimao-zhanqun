@@ -721,6 +721,9 @@ export async function readCostCapWorkspaceInTx(tx: Tx, session: AdminSession): P
           LIMIT 1
        ) latest_dec ON true
       WHERE h.tenant_id = $1::uuid
+        -- the queue is for holds waiting on a decision: a finished one is in the usage ledger, and an AI edit's own
+        -- reservation is settled or given back by the edit itself
+        AND h.status <> 'SETTLED' AND h.task_key <> 'site.patch'
       ORDER BY h.created_at DESC
       LIMIT 50`,
     [session.tenantId],

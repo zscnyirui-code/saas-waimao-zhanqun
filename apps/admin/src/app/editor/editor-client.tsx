@@ -889,7 +889,7 @@ export function EditorClient({
         aria-label={zh ? '编辑器顶栏工具' : 'Editor toolbar'}
         className="flex min-h-14 flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <a
             ref={leaveTriggerRef}
             href="/site/pages"
@@ -903,7 +903,8 @@ export function EditorClient({
             {zh ? '返回站点页' : 'Back to site pages'}
           </a>
           {persisted && pages.some((p) => p.pageId === persisted.pageId) ? (
-            <div className="flex items-center">
+            /* a select is as wide as its longest option, here a page address: it may shrink instead */
+            <div className="flex min-w-0 max-w-full items-center">
               <label htmlFor={pageSelectId} className="sr-only">
                 {zh ? '切换编辑页面' : 'Select page'}
               </label>
@@ -912,7 +913,7 @@ export function EditorClient({
                 data-page-switcher="true"
                 value={persisted.pageId}
                 onChange={(e) => handleSelectPage(e.target.value)}
-                className="ui-interactive min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm font-normal text-ink"
+                className="ui-interactive min-h-9 min-w-0 max-w-full text-ellipsis rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm font-normal text-ink"
               >
                 {pages.map((p) => (
                   <option key={p.pageId} value={p.pageId}>
