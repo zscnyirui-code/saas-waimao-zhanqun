@@ -205,6 +205,7 @@ export function SiteReleasesConsole({
   const [drawerTarget, setDrawerTarget] = useState<QaReportDrawerTarget | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
+  const [leftOut, setLeftOut] = useState<readonly string[]>([])
   const [publishedVersion, setPublishedVersion] = useState<number | null>(null)
   const publishCopy = lang === 'en' ? publishEn : publishZhCN
   const qaTriggerRef = useRef<HTMLElement | null>(null)
@@ -289,6 +290,7 @@ export function SiteReleasesConsole({
     setErrorMsg(null)
     setQaBlockers([])
     setFailedBrandSites([])
+    setLeftOut([])
     setPublishedVersion(null)
     try {
       const res = await fetch('/api/releases', {
@@ -299,7 +301,7 @@ export function SiteReleasesConsole({
         body: JSON.stringify({ locale: lang }),
       })
       const payload = (await res.json().catch(() => null)) as
-        | { ok: true; release: SiteReleaseRowView; failedBrandSites?: string[] }
+        | { ok: true; release: SiteReleaseRowView; failedBrandSites?: string[]; leftOut?: string[] }
         | { ok: false; code?: string; findings?: QaBlockerFinding[] }
         | null
 
@@ -314,6 +316,7 @@ export function SiteReleasesConsole({
       applyPromotedRelease(payload.release)
       setPublishedVersion(payload.release.version)
       setFailedBrandSites(payload.failedBrandSites ?? [])
+      setLeftOut(payload.leftOut ?? [])
     } catch {
       setErrorMsg(t.errorGeneric)
     } finally {
@@ -327,6 +330,7 @@ export function SiteReleasesConsole({
     setErrorMsg(null)
     setQaBlockers([])
     setFailedBrandSites([])
+    setLeftOut([])
     setPublishedVersion(null)
     try {
       const res = await fetch(`/api/releases/${releaseId}/rollback`, {
@@ -452,6 +456,16 @@ export function SiteReleasesConsole({
             </div>
           </div>
         ) : null}
+
+        {leftOut.map((line) => (
+          <p
+            key={line}
+            role="alert"
+            className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn [overflow-wrap:anywhere]"
+          >
+            {line}
+          </p>
+        ))}
 
         {failedBrandSites.length > 0 ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn [overflow-wrap:anywhere]">

@@ -10,7 +10,7 @@ import { scanClaimsAndOutput } from '../../../../packages/guards/src/h5-guardrai
 import { CERTIFICATE_WORDS } from '../lib/certificate-words.ts'
 import { certificateName } from '../lib/fact-attributes.ts'
 import { classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
-import { factLabel, factText } from './marketing-evidence.ts'
+import { factLabel, factText, loadUsableFacts, uncheckedCertifications, unsupportedClaims } from './marketing-evidence.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import type { AdminSession } from './session'
 
@@ -250,4 +250,52 @@ export async function releaseCertificationFindings(
     }
     return certificationFindings([...settings, ...pages, ...others, ...products], await certificationBacking(tx, session.tenantId), ui)
   })
+}
+
+export interface ArticleNeedingCertificate {
+  readonly id: string
+  readonly pageId: string | null
+  readonly title: string
+  /** the certifications it names or cites that have no checked certificate */
+  readonly names: readonly string[]
+}
+
+/** Articles that may not be shown: they name or cite a certification with no checked certificate (B2-09). */
+export async function articlesNeedingCertificate(tx: Tx, tenantId: string): Promise<ArticleNeedingCertificate[]> {
+  const res = await tx.query<{ id: string; pageId: string | null; title: string; texts: unknown; cited: string[] | null; standards: string[] | null }>(
+    `SELECT a.id::text AS id, a.site_page_id::text AS "pageId", a.title,
+            jsonb_build_array(a.title, a.summary, a.body_markdown, p.draft_data->'locales') AS texts,
+            (SELECT array_agg(c.fact_id::text) FROM content_article_fact c WHERE c.tenant_id = a.tenant_id AND c.article_id = a.id) AS cited,
+            (SELECT array_agg(k.standard_code) FROM content_article_kb_citation k WHERE k.tenant_id = a.tenant_id AND k.article_id = a.id) AS standards
+       FROM content_hub_article a
+       LEFT JOIN page p ON p.tenant_id = a.tenant_id AND p.id = a.site_page_id
+      WHERE a.tenant_id = $1::uuid
+      ORDER BY a.published_at, a.id`,
+    [tenantId],
+  )
+  if (res.rows.length === 0) return []
+  const backing = await certificationBacking(tx, tenantId)
+  const facts = await loadUsableFacts(tx, tenantId, null)
+  const unchecked = new Map((await uncheckedCertifications(tx, tenantId)).map((f) => [f.id, f.name]))
+  return res.rows.flatMap((a) => {
+    // the article review's own rule: a cited standard may be explained, never claimed as held
+    const claimed = unsupportedClaims(
+      { contentKind: '', locale: '', title: '', summary: '', bodyMarkdown: stringsOf(a.texts).join('\n'), gatedDownload: false },
+      facts,
+      (a.standards ?? []).map((standardCode) => ({ kbEntryId: '', standardCode, sourceOrg: '', sourceTitle: '', claimSnapshot: standardCode })),
+    )
+    const explained = (name: string) => (a.standards ?? []).some((code) => code.includes(name)) && !claimed.some((claim) => claim.includes(name))
+    const names = new Set([
+      ...stringsOf(a.texts).flatMap((text) => certificationClaimsIn(text, backing).flatMap((claim) => (explained(claim.name) ? [] : [claim.name]))),
+      ...(a.cited ?? []).flatMap((id) => unchecked.get(id) ?? []),
+    ])
+    return names.size ? [{ id: a.id, pageId: a.pageId, title: a.title, names: [...names] }] : []
+  })
+}
+
+/** The publish result's line about an article that was left out. */
+export function leftOutArticleNotice(article: ArticleNeedingCertificate, ui: 'en' | 'zh-CN'): string {
+  return ui === 'en'
+    ? `The article "${article.title}" was left out: it names ${article.names.join(', ')}, with no checked certificate. It returns at the next publish after the check.`
+    : `文章《${article.title}》本次未发布到网站：它提到 ${article.names.join('、')}，但没有核对通过的证书。核对通过后，下次发布时会自动恢复。`
 }

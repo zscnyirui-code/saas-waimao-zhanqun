@@ -14,7 +14,7 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { releaseCertificationFindings } from '@/server/certification-claims'
+import { leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
 import { checkSiteTranslations } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
@@ -139,7 +139,12 @@ export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): P
 }
 
 export type ExplicitPublishOutcome =
-  | { readonly ok: true; readonly release: SiteReleaseRowView }
+  | {
+      readonly ok: true
+      readonly release: SiteReleaseRowView
+      /** articles this release leaves out, and why */
+      readonly leftOut?: readonly string[]
+    }
   | {
       readonly ok: false
       readonly code: 'validation_failed'
@@ -310,7 +315,8 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     })
     if (!row) throw new AppError('not_found', 'published release not found')
     await markLiveArticlesPublished(db, session)
-    return { ok: true, release: toReleaseRowView(row) }
+    const leftOut = (assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, uiLocale))
+    return { ok: true, release: toReleaseRowView(row), ...(leftOut.length ? { leftOut } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)
     if (isAppError(err) && err.code === 'validation_failed') {

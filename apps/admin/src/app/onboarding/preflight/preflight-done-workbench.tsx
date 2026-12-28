@@ -96,6 +96,7 @@ export function OnboardingPreflightDoneWorkbench({
 
   // done / L11 发布回执与待办状态
   const [publishedRelease, setPublishedRelease] = useState<ReleaseRowView | null>(null)
+  const [leftOut, setLeftOut] = useState<readonly string[]>([])
   const [viewingDonePanel, setViewingDonePanel] = useState(false)
   const [kybState, setKybState] = useState<KybLoadState>({ phase: 'loading', kybCase: null })
   const [isRefreshingTodos, setIsRefreshingTodos] = useState(false)
@@ -459,6 +460,8 @@ export function OnboardingPreflightDoneWorkbench({
 
       const outcome = parsePublishReleaseOutcome(res.status, payload)
       if (outcome.ok) {
+        const lines = (payload as { leftOut?: unknown }).leftOut
+        setLeftOut(Array.isArray(lines) ? lines.filter((line) => typeof line === 'string') : [])
         setPublishedRelease(outcome.release)
         setViewingDonePanel(true)
         setServerPublishBlockers([])
@@ -532,17 +535,28 @@ export function OnboardingPreflightDoneWorkbench({
   return (
     <div data-onboarding-preflight-root data-preflight-state={effectiveState} className="mt-5 max-w-6xl space-y-6">
       {publishedRelease !== null && viewingDonePanel ? (
-        <PostPublishDonePanel
-          copy={copy}
-          release={publishedRelease}
-          liveHostname={checklistEvaluation.activeCustomDomainHostname ?? siteHostname ?? null}
-          todos={postPublishTodos}
-          isRefreshingTodos={isRefreshingTodos}
-          onRefreshTodos={() => {
-            void loadPostPublishTodos(true)
-          }}
-          onBackToChecklist={() => setViewingDonePanel(false)}
-        />
+        <>
+          {leftOut.map((line) => (
+            <p
+              key={line}
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn [overflow-wrap:anywhere]"
+            >
+              {line}
+            </p>
+          ))}
+          <PostPublishDonePanel
+            copy={copy}
+            release={publishedRelease}
+            liveHostname={checklistEvaluation.activeCustomDomainHostname ?? siteHostname ?? null}
+            todos={postPublishTodos}
+            isRefreshingTodos={isRefreshingTodos}
+            onRefreshTodos={() => {
+              void loadPostPublishTodos(true)
+            }}
+            onBackToChecklist={() => setViewingDonePanel(false)}
+          />
+        </>
       ) : (
         <>
           <InquiryChannelSelector

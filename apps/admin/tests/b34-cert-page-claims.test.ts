@@ -10,7 +10,8 @@ vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
-import { certificationClaimsIn, listDraftCertificationFindings } from '@/server/certification-claims'
+import { POST as marketing } from '@/app/api/r3/marketing/route'
+import { articlesNeedingCertificate, certificationClaimsIn, listDraftCertificationFindings } from '@/server/certification-claims'
 import { runPublishRelease } from '@/server/editor-publish'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { loadHomeDraft } from '@/server/pages'
@@ -98,4 +99,56 @@ describe('publishing a page with such a sentence', () => {
     expect(JSON.stringify(result)).toContain('names CE, with no checked certificate')
     expect(await releases()).toBe(before)
   }, 60_000)
+
+  it('leaves a published article off the site while its certification has no standing check, and brings it back', async () => {
+    await describeHome('Lights for warehouses.')
+    const added = await env.confirmed(ws, 'cert_ce', 'CE certified')
+    const file = await env.file(ws, 'ce.pdf')
+    await env.sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, check_status, check_result, checked_at, created_by)
+       VALUES ($1, $2, 'TEST_REPORT', $3, 'PASSED', '{}', now(), $4)`,
+      [ws.OWNER.tenantId, added, file, ws.OWNER.userId],
+    )
+    expect(await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')).toMatchObject({ ok: true })
+
+    const form = async (fields: Record<string, string>) => {
+      const body = new FormData()
+      for (const [k, v] of Object.entries(fields)) body.set(k, v)
+      const origin = 'https://admin.neutral-host.test'
+      return marketing(new Request(`${origin}/api/r3/marketing`, { method: 'POST', headers: { origin, accept: 'application/json' }, body }))
+    }
+    const title = 'Choosing high bay lights'
+    await form({ action: 'create_article', title, summary: 'For warehouse buyers.', bodyMarkdown: 'Our high bay lights are CE certified.' })
+    const articleId = String((await env.sql<{ id: string }>('SELECT id FROM content_hub_article WHERE tenant_id = $1', [ws.OWNER.tenantId]))[0]?.id)
+    const published = await form({ action: 'one_click_publish_article', articleId, factIds: added })
+    expect(published.status, await published.clone().text()).toBeLessThan(400)
+    const onSite = async () =>
+      (
+        await env.sql<{ found: boolean }>(
+          `SELECT v.spec::text LIKE '%' || $2 || '%' AS found FROM site s JOIN site_release r ON r.id = s.current_release_id
+             JOIN site_spec_version v ON v.id = r.spec_version_id WHERE s.tenant_id = $1`,
+          [ws.OWNER.tenantId, title],
+        )
+      )[0]?.found
+    expect(await onSite()).toBe(true)
+    expect(await articlesNeedingCertificate_()).toEqual([])
+
+    await env.sql("UPDATE fact_evidence SET check_status = 'FAILED' WHERE fact_id = $1", [added])
+    expect(await articlesNeedingCertificate_()).toMatchObject([{ title, names: expect.arrayContaining(['CE']) }])
+    const without = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
+    expect(without).toMatchObject({ ok: true })
+    expect(without.ok && without.leftOut?.join()).toContain(`The article "${title}" was left out`)
+    expect(await onSite()).toBe(false)
+
+    await env.sql("UPDATE fact_evidence SET check_status = 'PASSED' WHERE fact_id = $1", [added])
+    const draft = await loadHomeDraft(env.db, ws.OWNER, 'en')
+    if (draft.status !== 'ok' || !draft.page) throw new Error('no home draft')
+    const again = await runPublishRelease(draft.page, 'en', {
+      target: { siteId: draft.siteId, pageId: draft.pageId, expectedDraftVersion: draft.draftVersion },
+    })
+    expect(again, JSON.stringify(again)).toMatchObject({ ok: true })
+    expect(await onSite()).toBe(true)
+  }, 120_000)
+
+  const articlesNeedingCertificate_ = () => env.db.asTenant({ ...ws.OWNER, actor: 'MEMBER' }, (tx) => articlesNeedingCertificate(tx, ws.OWNER.tenantId))
 })

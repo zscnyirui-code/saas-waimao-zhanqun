@@ -26,7 +26,7 @@ import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding
 import { deepEqual } from '@/editor/tree'
 import { loadLiveSiteContent } from '@/server/brand-publish'
 import { buildOnLiveRelease } from '@/server/campaign-release'
-import { releaseCertificationFindings } from '@/server/certification-claims'
+import { leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
@@ -90,6 +90,8 @@ export type PublishReleaseResult =
       version: number
       status: PgSiteReleaseSummary['status']
       storagePrefix: string | null
+      /** articles this release leaves out, and why */
+      leftOut?: string[]
     }
   | {
       ok: false
@@ -1267,6 +1269,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       version: releaseMeta.version,
       status: summary.status,
       storagePrefix: summary.storagePrefix,
+      ...(assembled.omittedArticles?.length ? { leftOut: assembled.omittedArticles.map((article) => leftOutArticleNotice(article, ui)) } : {}),
     }
   } catch (e) {
     if (isPgConflictError(e)) {
