@@ -5,7 +5,7 @@ import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
 import { type StoredTransferSlipObject, validateAndStoreTransferSlipBytes } from '@/server/wallet-medium-pg'
-import { attachSlipToPendingTopup, auditSlipUpload, decodeSlipBase64 } from '@/server/wallet-slip-attach'
+import { attachSlipToPendingTopup, auditSlipUpload, decodeSlipBase64, isSameSlip, screenSlip } from '@/server/wallet-slip-attach'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -66,6 +66,7 @@ export async function POST(request: Request): Promise<Response> {
     if (parsed.data.fileContentBase64 !== undefined && !slipBytes) return jsonFailure('invalid_input')
 
     const db = await getDb()
+    const scanStatus = slipBytes ? await screenSlip(db, session, slipBytes, parsed.data.slipFileName ?? '') : 'PENDING'
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
 
@@ -123,7 +124,8 @@ export async function POST(request: Request): Promise<Response> {
       let deduplicated = Boolean(record)
 
       let stored: StoredTransferSlipObject | null = null
-      if (slipBytes) {
+      // a row that has its slip keeps it, so nothing more is written to disk
+      if (slipBytes && !record?.slip_storage_key) {
         const declaredSizeBytes = parsed.data.slipSizeBytes ?? parsed.data.slipFileSize
         stored = await validateAndStoreTransferSlipBytes({
           tenantId: session.tenantId,
@@ -134,7 +136,8 @@ export async function POST(request: Request): Promise<Response> {
         })
       }
       // sent again with a file: the earlier submission without one gets it
-      if (record && stored && !record.slip_storage_key && (await attachSlipToPendingTopup(tx, session, record.id, stored))) {
+      const slipKeptFirst = Boolean(slipBytes && record?.slip_storage_key && !isSameSlip(record.slip_storage_key, slipBytes))
+      if (record && stored && (await attachSlipToPendingTopup(tx, session, record.id, stored, { scanStatus }))) {
         record = { ...record, slip_storage_key: stored.slipStorageKey }
       }
 
@@ -150,7 +153,7 @@ export async function POST(request: Request): Promise<Response> {
         )
         record = ins.rows[0]
         deduplicated = false
-        if (record && stored) await auditSlipUpload(tx, session, record.id, stored)
+        if (record && stored) await auditSlipUpload(tx, session, record.id, stored, { scanStatus })
       }
 
       if (!record) {
@@ -174,6 +177,7 @@ export async function POST(request: Request): Promise<Response> {
         statusCode: deduplicated ? 200 : 201,
         payload: {
           deduplicated,
+          ...(slipKeptFirst ? { slipKeptFirst: true } : {}),
           transfer: buildManualTransferReceipt(record),
           wallet: {
             currency: requestedCurrency,

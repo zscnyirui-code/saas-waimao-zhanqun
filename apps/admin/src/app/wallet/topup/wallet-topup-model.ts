@@ -40,6 +40,7 @@ export type TopupValidationErrorCode =
   | 'REMITTANCE_REF_REQUIRED'
   | 'REMITTANCE_REF_INVALID'
   | SlipValidationErrorCode
+  | 'SLIP_VIRUS'
 
 export interface SlipFileDescriptor {
   readonly name: string

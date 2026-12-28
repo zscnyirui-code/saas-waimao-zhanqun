@@ -72,6 +72,8 @@ interface TransferFormErrors {
   readonly payerName?: string
   readonly remittanceRef?: string
   readonly slipFile?: string
+  /** Not the merchant's input: the server could not take the submission */
+  readonly server?: string
 }
 
 interface OverrunDialogErrors {
@@ -152,6 +154,7 @@ export function WalletGovernancePanel({
   const [latestReceiptState, setLatestReceiptState] = useState<{
     readonly status: 'pending_review' | 'duplicate'
     readonly receipt: TransferSlipReceipt
+    readonly slipKeptFirst?: boolean
   } | null>(() => (liveApiEnabled && initialSlipRecords[0] ? { status: 'pending_review', receipt: initialSlipRecords[0] } : null))
   const [submittingSlip, setSubmittingSlip] = useState(false)
   const transferErrorSummaryRef = useRef<HTMLDivElement>(null)
@@ -287,26 +290,34 @@ export function WalletGovernancePanel({
           }),
         })
         if (!res.ok) {
+          const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
           // the fields were checked above, so a refused request with a file is the file
-          setTransferErrors(res.status === 400 ? { slipFile: copy.transfer.errors.fileUnsupported } : { remittanceRef: copy.transfer.errors.refInvalid })
+          setTransferErrors(
+            reason === 'virus_found'
+              ? { slipFile: copy.transfer.errors.fileVirus }
+              : res.status === 400 || res.status === 413
+                ? { slipFile: copy.transfer.errors.fileUnsupported }
+                : { server: copy.transfer.errors.serverFailed },
+          )
           queueMicrotask(() => transferErrorSummaryRef.current?.focus())
           return
         }
         const rawJson = (await res.json().catch(() => null)) as {
           deduplicated?: boolean
+          slipKeptFirst?: unknown
           transfer?: unknown
           wallet?: { remittanceCode?: unknown }
         } | null
         if (typeof rawJson?.wallet?.remittanceCode === 'string') setRemittanceCode(rawJson.wallet.remittanceCode)
         const effectiveReceipt = normalizePersistedTransferReceipt(rawJson?.transfer)
         if (!effectiveReceipt || typeof rawJson?.deduplicated !== 'boolean') {
-          setTransferErrors({ remittanceRef: copy.transfer.errors.refInvalid })
+          setTransferErrors({ server: copy.transfer.errors.serverFailed })
           queueMicrotask(() => transferErrorSummaryRef.current?.focus())
           return
         }
         const nextStatus = rawJson.deduplicated ? 'duplicate' : 'pending_review'
         setSlipRecords([effectiveReceipt, ...slipRecords.filter((item) => item.receiptId !== effectiveReceipt.receiptId)])
-        setLatestReceiptState({ status: nextStatus, receipt: effectiveReceipt })
+        setLatestReceiptState({ status: nextStatus, receipt: effectiveReceipt, slipKeptFirst: rawJson.slipKeptFirst === true })
         return
       }
 
@@ -316,6 +327,9 @@ export function WalletGovernancePanel({
       if (resolution.status === 'pending_review') {
         await onSubmitTransferSlip?.(resolution.receipt)
       }
+    } catch {
+      setTransferErrors({ server: copy.transfer.errors.serverFailed })
+      queueMicrotask(() => transferErrorSummaryRef.current?.focus())
     } finally {
       setSubmittingSlip(false)
     }
@@ -747,6 +761,11 @@ export function WalletGovernancePanel({
                 {latestReceiptState.status === 'duplicate' ? copy.transfer.receipt.duplicateTitle : copy.transfer.receipt.pendingTitle}
               </p>
               <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.transfer.receipt.honestBalancePolicy}</p>
+              {latestReceiptState.slipKeptFirst ? (
+                <p data-slip-kept-first="" className="type-body-strong text-warn [overflow-wrap:anywhere]">
+                  {copy.transfer.receipt.slipKeptFirst}
+                </p>
+              ) : null}
               <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3">
                 <DataRow label={copy.transfer.receipt.receiptIdLabel} value={latestReceiptState.receipt.receiptId} />
                 {latestReceiptState.receipt.attachmentState ? (

@@ -114,6 +114,8 @@
       "FILE_TOO_LARGE": "Receipt file exceeds the 10 MB size limit. Please upload a smaller file.",
       "SUBMIT_FORBIDDEN": "Your account is not permitted to submit transfer slips. Only owners and finance members may submit.",
       "SUBMIT_UNCONNECTED": "Transfer slip registration service is not connected yet. Your draft is preserved for retry.",
+      "SUBMIT_VIRUS_FOUND": "The file was refused: the virus scanner found malware in it. Nothing was saved; choose another file.",
+      "SUBMIT_FILE_REFUSED": "The file was refused: it is not a real PDF, PNG or JPG, or it is too large. Nothing was saved; choose another file.",
       "SUBMIT_SERVER_ERROR": "Submission temporarily failed. Your form draft is preserved intact — click submit again to retry."
     },
     "actions": {
@@ -140,6 +142,8 @@
       "badge": "Duplicate Prevented",
       "title": "This transfer slip is already registered — no duplicate credit was posted.",
       "summary": "An existing registration matches this bank slip reference number, so no duplicate ledger entry was created.",
+      "slipKeptFirst": "Your first slip was kept and this new file was not saved. To replace it, contact support with the receipt ID.",
+      "amountDiffers": "The amount you entered differs from the first submission with this reference number. The first one stands and your file was not added. Contact support to correct the amount.",
       "slipRefLabel": "Duplicate Reference No.",
       "originalRefLabel": "Original Record Ref",
       "jumpToOriginal": "View original record"

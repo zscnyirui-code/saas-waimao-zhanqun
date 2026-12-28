@@ -2,7 +2,8 @@
 // Real route handlers on PGlite with the real migrations; files on a temporary static root.
 
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { type AddressInfo, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -170,5 +171,89 @@ describe('b33 bank slip on the normal top-up route', () => {
     await expect(run('UPDATE topup SET amount_minor = 1 WHERE id = $1::uuid')).rejects.toThrow()
     await expect(run("UPDATE topup SET status = 'CREDITED' WHERE id = $1::uuid")).rejects.toThrow()
     expect((await rows(a.tenantId, 'B33-ONE'))[0]).toEqual(row)
+  })
+
+  const slips = (body: Record<string, unknown>) =>
+    postSlip(req('/api/wallet/transfer-slips', { currency: 'USD', amountMinor: '5000', fileName: 'wire.pdf', fileMimeType: 'application/pdf', ...body }))
+  const onDisk = () => readdir(path.join(root, 'objects', 'wallets', a.tenantId, 'transfer-slips'))
+  const OTHER = Buffer.from('%PDF-1.7\n% the corrected slip\n%%EOF\n', 'utf8')
+
+  it('takes a slip of the full 10 MB on both routes', async () => {
+    mocks.session.mockResolvedValue(a)
+    const big = Buffer.alloc(10 * 1024 * 1024)
+    PDF.copy(big)
+    const res = await postTransfer(req('/api/wallet/transfers', transfer('B33-BIG', file(big))))
+    expect(res.status).toBe(201)
+    const viaSlips = await slips({ slipReferenceNo: 'B33-BIG2', fileContentBase64: big.toString('base64') })
+    expect(viaSlips.status).toBe(201)
+    const [row] = await rows(a.tenantId, 'B33-BIG')
+    expect((await opsOpens(row!.id)).bytes.byteLength).toBe(big.byteLength)
+  })
+
+  it('keeps the first slip, says so and stores no second file', async () => {
+    mocks.session.mockResolvedValue(a)
+    await postTransfer(req('/api/wallet/transfers', transfer('B33-TWICE', file())))
+    const before = await onDisk()
+    const second = await (await postTransfer(req('/api/wallet/transfers', transfer('B33-TWICE', file(OTHER))))).json()
+    expect(second.slipKeptFirst).toBe(true)
+    const viaSlips = await (await slips({ slipReferenceNo: 'B33-TWICE', fileContentBase64: OTHER.toString('base64') })).json()
+    expect(viaSlips).toMatchObject({ status: 'duplicate', attachmentStored: false, slipKeptFirst: true })
+    expect((await rows(a.tenantId, 'B33-TWICE'))[0]!.slip_storage_key).toContain(PDF_SHA)
+    expect(await onDisk()).toEqual(before)
+    const same = await (await postTransfer(req('/api/wallet/transfers', transfer('B33-TWICE', file())))).json()
+    expect(same.slipKeptFirst).toBeUndefined()
+  })
+
+  it('says that the amount differs from the first submission and attaches nothing', async () => {
+    mocks.session.mockResolvedValue(a)
+    await postTransfer(req('/api/wallet/transfers', transfer('B33-AMOUNT')))
+    const res = await (await slips({ slipReferenceNo: 'B33-AMOUNT', amountMinor: '7000', fileContentBase64: PDF.toString('base64') })).json()
+    expect(res).toMatchObject({ status: 'duplicate', amountDiffers: true, originalAmountMinor: '5000', attachmentStored: false })
+    expect((await rows(a.tenantId, 'B33-AMOUNT'))[0]!.slip_storage_key).toBeNull()
+  })
+
+  it('takes only real PDF, PNG and JPEG content matching the declared type', async () => {
+    mocks.session.mockResolvedValue(a)
+    const bad: Record<string, Buffer> = {
+      zip: Buffer.from('504b0304140000000800', 'hex'),
+      text: Buffer.from('just some text'),
+      html: Buffer.from('<!-- hi --><html><body>x</body></html>'),
+      svg: Buffer.from(`${' '.repeat(300)}<svg xmlns="http://www.w3.org/2000/svg"/>`),
+      eicar: Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'),
+      png: Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'),
+    }
+    for (const [name, bytes] of Object.entries(bad)) {
+      const res = await postTransfer(req('/api/wallet/transfers', transfer(`B33-BAD-${name}`, file(bytes))))
+      expect(res.status, name).toBe(400)
+      expect(await rows(a.tenantId, `B33-BAD-${name}`), name).toHaveLength(0)
+    }
+  })
+
+  it('refuses what the virus scanner finds, on both routes, and names the reason', async () => {
+    mocks.session.mockResolvedValue(a)
+    const clamd = createServer((socket) => socket.once('data', () => socket.end('stream: Test-Signature FOUND\0')))
+    await new Promise<void>((resolve) => clamd.listen(0, '127.0.0.1', resolve))
+    vi.stubEnv('CLAMD_ADDRESS', `127.0.0.1:${(clamd.address() as AddressInfo).port}`)
+    try {
+      for (const res of [
+        await postTransfer(req('/api/wallet/transfers', transfer('B33-VIRUS', file()))),
+        await slips({ slipReferenceNo: 'B33-VIRUS', fileContentBase64: PDF.toString('base64') }),
+      ]) {
+        expect(res.status).toBe(422)
+        expect(await res.json()).toMatchObject({ reason: 'virus_found' })
+      }
+      expect(await rows(a.tenantId, 'B33-VIRUS')).toHaveLength(0)
+    } finally {
+      vi.stubEnv('CLAMD_ADDRESS', '')
+      clamd.close()
+    }
+  })
+
+  it('ignores a storage key made up by the caller', async () => {
+    mocks.session.mockResolvedValue(a)
+    const res = await slips({ slipReferenceNo: 'B33-KEY', slipStorageKey: 'wallets/x/made-up.pdf' })
+    expect(await res.json()).toMatchObject({ status: 'pending_review', attachmentStored: false })
+    expect((await rows(a.tenantId, 'B33-KEY'))[0]!.slip_storage_key).toBeNull()
+    expect(await (await slips({ slipReferenceNo: 'B33-KEY', fileContentBase64: PDF.toString('base64') })).json()).toMatchObject({ attachmentStored: true })
   })
 })

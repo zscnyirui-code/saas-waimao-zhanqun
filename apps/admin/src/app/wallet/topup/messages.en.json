@@ -165,6 +165,7 @@
       "receiptRefLabel": "Verification Ticket",
       "pendingAmountRowLabel": "Queued Pending Amount",
       "remittanceRowLabel": "Bank Reference Number",
+      "slipKeptFirst": "Your first slip was kept and this new file was not saved. To replace it, contact support with the receipt ID.",
       "slipNameRowLabel": "Slip file",
       "availableUnchangedRowLabel": "Current Available Balance (Unchanged)",
       "submitAnotherBtn": "Submit Another Slip",
@@ -182,6 +183,7 @@
       "SLIP_REQUIRED": "Upload a bank remittance slip file.",
       "SLIP_EMPTY_FILE": "The selected slip file is empty (0 bytes). Choose a valid voucher file.",
       "SLIP_INVALID_MIME": "Unsupported file type. Upload a PDF, JPG, or PNG bank slip.",
+      "SLIP_VIRUS": "The file was refused: the virus scanner found malware in it. Nothing was saved; choose another file.",
       "SLIP_TOO_LARGE": "Bank slip file size must not exceed 10MB."
     }
   },

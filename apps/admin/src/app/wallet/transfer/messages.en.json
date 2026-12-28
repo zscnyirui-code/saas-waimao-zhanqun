@@ -64,6 +64,8 @@
       "fileMissing": "Please attach your bank transfer slip file.",
       "fileEmpty": "The selected file is empty (0 bytes). Please choose a valid bank receipt.",
       "fileTooLarge": "Transfer slip exceeds the 10MB limit. Please upload a standard PDF or compressed image.",
+      "fileVirus": "The file was refused: the virus scanner found malware in it. Nothing was saved; choose another file.",
+      "serverFailed": "The server could not save your submission. Your entries are kept and nothing was recorded; please try again.",
       "fileUnsupported": "Unsupported file format. Only PDF, JPG, or PNG files are accepted."
     },
     "receipt": {
@@ -72,6 +74,7 @@
       "pendingTitle": "Transfer slip passed preflight and entered the finance verification queue",
       "duplicateTitle": "Duplicate remittance reference detected; linked to your existing pending receipt without double counting",
       "honestBalancePolicy": "Pending manual finance reconciliation; wallet balance remains unchanged until verified.",
+      "slipKeptFirst": "Your first slip was kept and this new file was not saved. To replace it, contact support with the receipt ID.",
       "receiptIdLabel": "Submission Receipt ID",
       "remittanceRefLabel": "Bank Remittance Reference",
       "declaredAmountLabel": "Declared Transfer Amount",

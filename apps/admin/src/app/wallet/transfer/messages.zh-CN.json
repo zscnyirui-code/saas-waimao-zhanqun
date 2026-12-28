@@ -64,6 +64,8 @@
       "fileMissing": "请选择银行水单凭证文件。",
       "fileEmpty": "所选水单文件为空文件（0 字节），请重新上传有效回单。",
       "fileTooLarge": "水单附件超过 10MB 上限，请压缩或导出标准电子回单 PDF 后重试。",
+      "fileVirus": "文件已拒收：病毒扫描发现恶意内容，未保存。请换一个文件。",
+      "serverFailed": "服务端未能保存本次提报，没有生成记录。你填写的内容已保留，请稍后重试。",
       "fileUnsupported": "不支持的文件格式，仅允许上传 PDF、JPG 或 PNG 格式水单。"
     },
     "receipt": {
@@ -72,6 +74,7 @@
       "pendingTitle": "水单凭证预检通过，已进入待财务核销队列",
       "duplicateTitle": "检测到相同汇款流水号，已为您关联既有待核销回执（不重复入账）",
       "honestBalancePolicy": "待财务人工核销入账，核销前余额保持不变。",
+      "slipKeptFirst": "已保留你第一次上传的水单，这次的新文件没有保存。如需替换，请带上回执号联系平台客服。",
       "receiptIdLabel": "提报回执单号",
       "remittanceRefLabel": "银行汇款流水号",
       "declaredAmountLabel": "申报转账金额",
