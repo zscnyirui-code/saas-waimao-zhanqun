@@ -35,7 +35,8 @@ export function AiReplyBox({
   onApply: (draft: AiReplyText) => void
 }) {
   const copy = (locale === 'en' ? en : zhCN).detail
-  const [read, setRead] = useState<MeteredTextStatus | null>(null)
+  const [read, setRead] = useState<MeteredTextStatus | 'unread' | null>(null)
+  const [reading, setReading] = useState(false)
   const [offer, setOffer] = useState<AiReplyText | null>(null)
   const shown = useRef(true)
   const typed = useRef(hasText)
@@ -48,23 +49,18 @@ export function AiReplyBox({
     }
   }, [])
 
-  useEffect(() => {
-    if (status) return
-    let current = true
-    fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}/ai-status?uiLocale=${locale === 'en' ? 'en' : 'zh-CN'}`, {
+  // asked for, not on sight: a box that stands beside a list reads nothing until the member wants a draft
+  async function readStatus() {
+    setReading(true)
+    const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}/ai-status?uiLocale=${locale === 'en' ? 'en' : 'zh-CN'}`, {
       mode: 'same-origin',
       cache: 'no-store',
-    })
-      .then((res) => (res.ok ? (res.json() as Promise<MeteredTextStatus>) : null))
-      // unreadable: no price is shown and the server still decides on the request
-      .then((value) => {
-        if (current && value?.state) setRead(value)
-      })
-      .catch(() => {})
-    return () => {
-      current = false
-    }
-  }, [status, inquiryId, locale])
+    }).catch(() => null)
+    const value = res?.ok ? ((await res.json().catch(() => null)) as MeteredTextStatus | null) : null
+    setReading(false)
+    // unreadable: no price is shown and the server still decides on the request
+    setRead(value?.state ? value : 'unread')
+  }
 
   function apply(draft: AiReplyText) {
     setOffer(null)
@@ -92,7 +88,19 @@ export function AiReplyBox({
 
   return (
     <>
-      <MeteredTextBox locale={locale} status={status ?? read} label={copy.aiDraftAction} run={request} disabled={disabled} />
+      {status || read ? (
+        <MeteredTextBox locale={locale} status={status ?? (read === 'unread' ? null : read)} label={copy.aiDraftAction} run={request} disabled={disabled} />
+      ) : (
+        <button
+          type="button"
+          data-action="ai-price"
+          disabled={disabled || reading}
+          onClick={() => void readStatus()}
+          className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-50"
+        >
+          {copy.aiPriceAction}
+        </button>
+      )}
       {offer ? (
         <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">
           <p className="font-medium">{copy.aiOfferTitle}</p>

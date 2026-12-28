@@ -91,6 +91,7 @@
     "subjectLabel": "Email subject (buyer language)",
     "bodyLabel": "Reply body (buyer language)",
     "translationLabel": "Merchant language reference (optional)",
+    "aiPriceAction": "AI draft: see the price",
     "aiDraftAction": "Write a draft with AI",
     "aiOfferTitle": "AI draft. The box already has text: replace it?",
     "aiUseDraft": "Replace with this draft",

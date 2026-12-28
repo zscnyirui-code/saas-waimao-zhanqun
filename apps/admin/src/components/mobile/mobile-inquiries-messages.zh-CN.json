@@ -91,6 +91,7 @@
     "subjectLabel": "邮件主题（买家语种）",
     "bodyLabel": "回复正文（买家语种）",
     "translationLabel": "商户中文对照（选填）",
+    "aiPriceAction": "AI 起草：查看价格",
     "aiDraftAction": "用 AI 起草回复",
     "aiOfferTitle": "AI 草稿。回复框里已有文字，要替换吗？",
     "aiUseDraft": "换成这份草稿",

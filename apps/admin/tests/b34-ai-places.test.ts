@@ -103,6 +103,8 @@ describe('the AI draft in the desktop reply boxes', () => {
     await press('[data-action="write-reply"]')
     const box = () => document.querySelector<HTMLTextAreaElement>('[data-inquiry-draft-field="body"]')
     expect(box()?.value).toBe('My saved text')
+    expect(calls.some((c) => c.url.includes('/ai-status'))).toBe(false)
+    await press('[data-action="ai-price"]')
     expect(document.body.textContent).toContain('Up to USD 0.0050 per request')
     await press('[data-action="ai-run"]')
     expect(box()?.value).toBe('My saved text')
@@ -127,6 +129,7 @@ describe('the AI draft in the desktop reply boxes', () => {
         },
       } as never),
     )
+    await press('[data-action="ai-price"]')
     await press('[data-action="ai-run"]')
     expect(writes()).toEqual(['POST ai-draft'])
     await press('[data-action="ai-use"]')

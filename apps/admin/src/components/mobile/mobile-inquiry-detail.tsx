@@ -598,7 +598,6 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     setDraftTranslationLocale(draft.translationLocale)
     setPendingFields(draft.pendingFields)
     setInvalidField(null)
-    templateOnly.current = false
     setAskTemplate(false)
   }
 
@@ -1028,7 +1027,6 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                     value={tone}
                     onChange={(e) => {
                       unsaved.current = true
-                      templateOnly.current = false
                       setTone(normalizeTone(e.target.value))
                     }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
@@ -1051,7 +1049,6 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                     value={replyLang}
                     onChange={(e) => {
                       unsaved.current = true
-                      templateOnly.current = false
                       setReplyLang(e.target.value)
                     }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
