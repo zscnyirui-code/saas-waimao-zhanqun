@@ -1858,7 +1858,9 @@ export function SalesQuotesDesktop({
                     <li key={line.key} className="text-sm text-ink [overflow-wrap:anywhere]">
                       {line.description} · {line.quantity} × {formatMinorMoney(quoteCurrency, line.unitPriceMinor)}
                       {total === null ? '' : ` = ${formatMinorMoney(quoteCurrency, total)}`}
-                      {small ? <span className="block rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 font-semibold text-ink">{small.words}</span> : null}
+                      {small ? (
+                        <span className="block rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 font-semibold text-ink">{small.words}</span>
+                      ) : null}
                     </li>
                   )
                 })}
