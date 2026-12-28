@@ -3372,7 +3372,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         subjectType: f.subject_type,
         subjectId: f.subject_id,
         attributeKey: f.attribute_key,
-        label: f.custom_names ? resolveLocalizedName(f.custom_names, defaultLocale, humanizeAttributeKey(f.attribute_key), 80) : null,
+        label: f.custom_names
+          ? resolveLocalizedName(f.custom_names, defaultLocale, humanizeAttributeKey(f.attribute_key), 80)
+          : (knownSpecName(f.attribute_key, defaultLocale) ?? null),
         value: f.value,
         status: f.status,
         confirmedBy: f.confirmed_by,

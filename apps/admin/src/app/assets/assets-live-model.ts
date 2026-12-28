@@ -125,6 +125,8 @@ export interface LiveAssetsCopy {
   duplicateNotice: string
   storageUnconnectedNotice: string
   uploadSuccessNotice: string
+  approvalNotice: string
+  approvalLink: string
   uploadInProgressNotice: string
   uploadFailedDefault: string
   invalidFormatReason: string
@@ -206,6 +208,8 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     duplicateNotice: '已存在相同素材，无需重复上传',
     storageUnconnectedNotice: '对象存储未接入，当前仅完成本地预检，尚未写入云端',
     uploadSuccessNotice: '素材预检通过并已完成入库',
+    approvalNotice: '照片经你确认公开后才会出现在网站上。',
+    approvalLink: '去确认照片',
     uploadInProgressNotice: '正在执行预检与传输…',
     uploadFailedDefault: '素材上传失败，请点击“仅重试失败项”重新尝试。',
     invalidFormatReason: '不支持的文件格式，仅支持 JPG / PNG / WebP / PDF（MP4 暂时无法入库）。',
@@ -293,6 +297,8 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     duplicateNotice: 'Identical asset already exists — no duplicate upload needed',
     storageUnconnectedNotice: 'Object storage is not connected. Local preflight completed only; not written to cloud storage.',
     uploadSuccessNotice: 'Preflight passed and asset stored',
+    approvalNotice: 'A photo appears on your website only after you approve it.',
+    approvalLink: 'Approve photos',
     uploadInProgressNotice: 'Running preflight and transfer…',
     uploadFailedDefault: 'Asset upload failed. Use Retry failed only to try again.',
     invalidFormatReason: 'Unsupported file format. Only JPG / PNG / WebP / PDF are stored (MP4 cannot be stored yet).',

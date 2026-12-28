@@ -16,6 +16,7 @@ import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
 import { ParseProgressDisclosure } from './parse-progress'
 import { resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
+import { ThemeLook, themeChoiceName } from './theme-look'
 import { MissingMaterials, SavedChoices, SavedDraft, SavedSources, STEP_ORDER, type StepKey, useWizardStore } from './wizard-saved'
 
 type IndustryKey = 'lighting' | 'appliances'
@@ -678,6 +679,7 @@ export function OnboardingWizard({
                 {themeKeys.map((key) => {
                   const active = selectedTheme === key
                   const theme = copy.l10.themes[key]
+                  const themeId = saved ? resolveStyleSchemeProfiles(saved.industryCode)[themeKeys.indexOf(key)]?.builtinThemeId : undefined
                   return (
                     <button
                       key={key}
@@ -690,8 +692,11 @@ export function OnboardingWizard({
                       }}
                       className="ui-interactive flex min-h-11 flex-col items-start gap-2 rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-left hover:bg-surface-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
                     >
-                      <span className="text-sm font-semibold text-ink">{theme.name}</span>
+                      <span className="text-sm font-semibold text-ink">
+                        {themeId ? themeChoiceName(['A', 'B', 'C'][themeKeys.indexOf(key)] as string, themeId, uiLanguage) : theme.name}
+                      </span>
                       <span className="text-xs leading-relaxed text-ink-muted">{theme.desc}</span>
+                      {saved && themeId ? <ThemeLook themeId={themeId} ownColors={saved.ownColors} locale={uiLanguage} /> : null}
                     </button>
                   )
                 })}

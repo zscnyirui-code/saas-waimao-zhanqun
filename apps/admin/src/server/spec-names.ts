@@ -2,6 +2,7 @@
 import type { SiteLocale } from '@platform/core'
 import { type FactEnumLabels, publicSpecLabel, SPEC_OPTION_TRANSLATIONS } from '@platform/renderer'
 import { createDefaultIndustryRegistry, GLOBAL_ATTRIBUTES } from '../../../../packages/industry-packs/src/index.ts'
+import { CERTIFICATE_ATTRIBUTES, certificateName } from '../lib/fact-attributes.ts'
 
 const registry = createDefaultIndustryRegistry()
 const ATTRIBUTES = [...GLOBAL_ATTRIBUTES, ...registry.list().flatMap((pack) => pack.attributes)]
@@ -17,7 +18,11 @@ const TRADE_LABELS: Readonly<Record<string, { readonly en: string; readonly 'zh-
 /** The name of a known attribute in the page's language (packs carry Chinese and English, the renderer the rest) */
 export function knownSpecName(attributeKey: string, locale: SiteLocale): string | undefined {
   const labels = ATTRIBUTES.find((a) => a.key === attributeKey)?.labels ?? TRADE_LABELS[attributeKey]
-  return publicSpecLabel(attributeKey, locale) ?? (locale === 'zh-CN' ? labels?.['zh-CN'] : (labels?.en ?? publicSpecLabel(attributeKey, 'en')))
+  return (
+    publicSpecLabel(attributeKey, locale) ??
+    certificateName(attributeKey) ??
+    (locale === 'zh-CN' ? labels?.['zh-CN'] : (labels?.en ?? publicSpecLabel(attributeKey, 'en')))
+  )
 }
 
 export const PACK_ENUM_LABELS: FactEnumLabels = Object.fromEntries(
@@ -39,7 +44,7 @@ export const PACK_ENUM_LABELS: FactEnumLabels = Object.fromEntries(
 
 /** Every known attribute key with its name, for the merchant's own screens. */
 export function specNames(locale: 'en' | 'zh-CN'): Record<string, string> {
-  const keys = [...ATTRIBUTES.map((a) => a.key), ...Object.keys(TRADE_LABELS)]
+  const keys = [...ATTRIBUTES.map((a) => a.key), ...Object.keys(TRADE_LABELS), ...CERTIFICATE_ATTRIBUTES.map(([key]) => key)]
   return Object.fromEntries(keys.map((key) => [key, knownSpecName(key, locale) ?? key]))
 }
 
