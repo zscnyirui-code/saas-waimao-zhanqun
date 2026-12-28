@@ -9,6 +9,7 @@ import { InquiryNotificationRecoveryPanel } from '@/components/desktop/inquiries
 import { Icon } from '@/components/icons'
 import { AiReplyBox, type AiReplyText } from '@/components/inquiries/ai-reply-box'
 import { LiveInquiryThread } from '@/components/inquiries/live-inquiry-thread'
+import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '@/components/inquiries/saved-reply'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
@@ -212,6 +213,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const [sendingReply, setSendingReply] = useState(false)
   const [creatingQuote, setCreatingQuote] = useState(false)
   const spentDraftIds = useRef(new Set<string>())
+  /** per inquiry: the saved draft as this screen last saw it, and the drafts this screen wrote itself */
+  const seenReplies = useRef(new Map<string, SeenReply>())
+  const writtenDraftIds = useRef(new Set<string>())
   const [savingNote, setSavingNote] = useState(false)
   const [patchingStatus, setPatchingStatus] = useState(false)
   const [retryingDeliveryId, setRetryingDeliveryId] = useState<string | null>(null)
@@ -426,8 +430,31 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     setDraftValidationCode(null)
   }
 
+  const seenOf = (inquiry: NormalizedInquiryStudioItem): SeenReply => {
+    const known = seenReplies.current.get(inquiry.id)
+    if (known !== undefined) return known
+    const draft = inquiry.draft
+    return draft?.id && draft.id !== 'draft-1' && draft.status !== 'SENT' && draft.status !== 'FAILED' ? seenReply(draft) : null
+  }
+
+  // what the box shows, as the save takes it
+  const screenDraft = (inquiry: NormalizedInquiryStudioItem) => {
+    const language = inquiry.draft?.language ?? (detectMessageLanguage(draftBody) ?? 'en').replace(/^zh$/, 'zh-CN')
+    return validateReplyDraftInput({
+      subject: draftSubject || replySubject(inquiry.subject, language),
+      body: draftBody,
+      translation: draftTranslation,
+      tone: draftTone,
+      language,
+      pendingFields: inquiry.draft?.pendingFields ?? [],
+      locale,
+    })
+  }
+
   // nothing is saved or sent. The draft gets no id, so the send path saves what is on screen first, with its pending items
   const applyAiDraft = (inquiryId: string, language: string, draft: AiReplyText) => {
+    // remember what is saved before the box takes other text
+    if (selectedInquiry) seenReplies.current.set(inquiryId, seenOf(selectedInquiry))
     setDraftSubject(draft.subject)
     setDraftBody(draft.body)
     setDraftTranslation(draft.translation)
@@ -457,16 +484,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     event.preventDefault()
     if (!selectedInquiry || !canMutateSelected || savingDraft) return
 
-    const language = selectedInquiry.draft?.language ?? 'en'
-    const validation = validateReplyDraftInput({
-      subject: draftSubject || replySubject(selectedInquiry.subject, language),
-      body: draftBody,
-      translation: draftTranslation,
-      tone: draftTone,
-      language,
-      pendingFields: selectedInquiry.draft?.pendingFields ?? [],
-      locale,
-    })
+    const validation = screenDraft(selectedInquiry)
 
     if (!validation.ok) {
       setDraftValidationCode(validation.code)
@@ -484,12 +502,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     try {
       const res = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
         method: 'PUT',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        headers: { 'content-type': 'application/json', accept: 'application/json', ...seenHeader(seenOf(selectedInquiry)) },
         body: JSON.stringify(validation.payload),
       })
+      const changed = await changedMeanwhile(res)
       const payload = await safeReadJsonObject(res)
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        setFeedback({ kind: 'error', message: changed ? replySaveWords(locale).changed : copy.feedback.actionError })
         return
       }
       const returnedDraft = (payload?.draft as InquiryReplyDraftInput | undefined) ?? {
@@ -498,6 +517,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         ...validation.payload,
       }
       const normalizedDraft = normalizeInquiryReplyDraft(returnedDraft, channelConfigured)
+      seenReplies.current.set(selectedInquiry.id, seenReply(validation.payload))
+      writtenDraftIds.current.add(normalizedDraft.id)
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
         subState: prev.subState === 'blocked' || prev.subState === 'send_failed_retry' ? null : prev.subState,
@@ -511,6 +532,59 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
   }
 
+  const answeredBlocked = (res: Response, payload: Record<string, unknown> | null) =>
+    res.status === 422 || String(payload?.status ?? '').toUpperCase() === 'BLOCKED' || String(payload?.code ?? '').toUpperCase() === 'CONTENT_BLOCKED'
+
+  const showBlocked = (payload: Record<string, unknown> | null, draftId: string) => {
+    if (!selectedInquiry) return
+    const rawReason = String(payload?.blockReason ?? payload?.reason ?? copy.substates.blocked.defaultReason)
+    const rawSuggestion = String(payload?.blockSuggestion ?? payload?.suggestion ?? copy.substates.blocked.defaultSuggestion)
+    updateInquiryById(selectedInquiry.id, (prev) => ({
+      ...prev,
+      subState: 'blocked',
+      draft: normalizeInquiryReplyDraft(
+        {
+          id: draftId,
+          status: 'BLOCKED',
+          tone: draftTone,
+          language: prev.draft?.language ?? 'en',
+          subject: draftSubject || prev.draft?.subject || '',
+          body: draftBody || prev.draft?.body || '',
+          translation: draftTranslation || null,
+          translationLocale: locale,
+          pendingFields: prev.draft?.pendingFields ?? [],
+          blockReason: redactRawUuids(rawReason, 'DRF'),
+          blockSuggestion: redactRawUuids(rawSuggestion, 'DRF'),
+        },
+        channelConfigured,
+      ),
+    }))
+    setBlockedFocusTick((n) => n + 1)
+  }
+
+  const showSendFailed = (draftId: string, reason: string) => {
+    if (!selectedInquiry) return
+    updateInquiryById(selectedInquiry.id, (prev) => ({
+      ...prev,
+      subState: 'send_failed_retry',
+      draft: normalizeInquiryReplyDraft(
+        {
+          id: draftId,
+          status: 'FAILED',
+          tone: draftTone,
+          language: prev.draft?.language ?? 'en',
+          subject: draftSubject || prev.draft?.subject || '',
+          body: draftBody || prev.draft?.body || '',
+          translation: draftTranslation || null,
+          translationLocale: locale,
+          pendingFields: prev.draft?.pendingFields ?? [],
+          failureReason: redactRawUuids(reason, 'DRF'),
+        },
+        channelConfigured,
+      ),
+    }))
+  }
+
   const executeReplySend = async () => {
     if (!selectedInquiry || !canMutateSelected || sendingReply) return
     setActiveOverlayState(null)
@@ -520,31 +594,42 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       // A draft whose send failed cannot be sent again; 'draft-1' is the placeholder for no id.
       const knownDraftId = selectedInquiry.draft?.id ?? ''
       let effectiveDraftId = knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
-      if (!effectiveDraftId) {
-        const draftValidation = validateReplyDraftInput({
-          subject: draftSubject || replySubject(selectedInquiry.subject, 'en'),
-          body: draftBody,
-          translation: draftTranslation,
-          tone: draftTone,
-          language: selectedInquiry.draft?.language ?? 'en',
-          pendingFields: selectedInquiry.draft?.pendingFields ?? [],
-          locale,
+      const screen = screenDraft(selectedInquiry)
+      if (!screen.ok) {
+        setIsEditingDraft(true)
+        setDraftValidationCode(screen.code)
+        setFocusDraftBodyTick((n) => n + 1)
+        return
+      }
+      const seen = seenOf(selectedInquiry)
+      // The send takes the saved draft: what the box shows is saved first. One that was only read is saved too, so that
+      // a change somebody else made meanwhile is told instead of sent.
+      if (
+        !effectiveDraftId ||
+        !writtenDraftIds.current.has(effectiveDraftId) ||
+        seen?.subject !== screen.payload.subject ||
+        seen.body !== screen.payload.body
+      ) {
+        setDraftSubject(screen.payload.subject)
+        const saveRes = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', accept: 'application/json', ...seenHeader(seen) },
+          body: JSON.stringify(screen.payload),
         })
-        if (draftValidation.ok) {
-          const saveRes = await fetch(INQUIRY_API_ENDPOINTS.replyDraft(selectedInquiry.id), {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json', accept: 'application/json' },
-            body: JSON.stringify(draftValidation.payload),
-          })
-          const saveJson = await safeReadJsonObject(saveRes)
-          const savedDraftObj = saveJson?.draft as { id?: string } | undefined
-          effectiveDraftId = String(savedDraftObj?.id ?? '')
-        } else {
-          setIsEditingDraft(true)
-          setDraftValidationCode(draftValidation.code)
-          setFocusDraftBodyTick((n) => n + 1)
+        const changed = await changedMeanwhile(saveRes)
+        const saveJson = await safeReadJsonObject(saveRes)
+        if (changed) {
+          setFeedback({ kind: 'error', message: replySaveWords(locale).changed })
           return
         }
+        if (answeredBlocked(saveRes, saveJson)) return showBlocked(saveJson, effectiveDraftId)
+        if (!saveRes.ok) {
+          showSendFailed(effectiveDraftId, replySaveWords(locale).notSaved)
+          return
+        }
+        effectiveDraftId = String((saveJson?.draft as { id?: string } | undefined)?.id ?? effectiveDraftId)
+        seenReplies.current.set(selectedInquiry.id, seenReply(screen.payload))
+        if (effectiveDraftId) writtenDraftIds.current.add(effectiveDraftId)
       }
       if (!effectiveDraftId) {
         effectiveDraftId = '00000000-0000-4000-8000-000000000001'
@@ -561,34 +646,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       })
       const payload = await safeReadJsonObject(res)
       const statusUpper = String(payload?.status ?? '').toUpperCase()
-      const codeUpper = String(payload?.code ?? '').toUpperCase()
 
-      if (res.status === 422 || statusUpper === 'BLOCKED' || codeUpper === 'CONTENT_BLOCKED') {
-        const rawReason = String(payload?.blockReason ?? payload?.reason ?? copy.substates.blocked.defaultReason)
-        const rawSuggestion = String(payload?.blockSuggestion ?? payload?.suggestion ?? copy.substates.blocked.defaultSuggestion)
-        updateInquiryById(selectedInquiry.id, (prev) => ({
-          ...prev,
-          subState: 'blocked',
-          draft: normalizeInquiryReplyDraft(
-            {
-              id: effectiveDraftId,
-              status: 'BLOCKED',
-              tone: draftTone,
-              language: prev.draft?.language ?? 'en',
-              subject: draftSubject || prev.draft?.subject || '',
-              body: draftBody || prev.draft?.body || '',
-              translation: draftTranslation || null,
-              translationLocale: locale,
-              pendingFields: prev.draft?.pendingFields ?? [],
-              blockReason: redactRawUuids(rawReason, 'DRF'),
-              blockSuggestion: redactRawUuids(rawSuggestion, 'DRF'),
-            },
-            channelConfigured,
-          ),
-        }))
-        setBlockedFocusTick((n) => n + 1)
-        return
-      }
+      if (answeredBlocked(res, payload)) return showBlocked(payload, effectiveDraftId)
 
       const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
       if (outboundObj?.status === 'FAILED') spentDraftIds.current.add(effectiveDraftId)
@@ -596,27 +655,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         // reason: the address is on the do-not-send list
         const listed = inquiryMailRefusal(String(payload?.reason ?? '')) ? payload?.reason : undefined
         const rawFail = String(listed ?? outboundObj?.failureReason ?? payload?.failureReason ?? payload?.error ?? copy.feedback.actionError)
-        updateInquiryById(selectedInquiry.id, (prev) => ({
-          ...prev,
-          subState: 'send_failed_retry',
-          draft: normalizeInquiryReplyDraft(
-            {
-              id: effectiveDraftId,
-              status: 'FAILED',
-              tone: draftTone,
-              language: prev.draft?.language ?? 'en',
-              subject: draftSubject || prev.draft?.subject || '',
-              body: draftBody || prev.draft?.body || '',
-              translation: draftTranslation || null,
-              translationLocale: locale,
-              pendingFields: prev.draft?.pendingFields ?? [],
-              failureReason: redactRawUuids(rawFail, 'DRF'),
-            },
-            channelConfigured,
-          ),
-        }))
+        showSendFailed(effectiveDraftId, rawFail)
         return
       }
+
+      seenReplies.current.set(selectedInquiry.id, null)
 
       const isLiveSent =
         Boolean(payload?.channelConfigured ?? channelConfigured) &&

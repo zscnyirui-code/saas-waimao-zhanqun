@@ -62,6 +62,7 @@ describe('what each send button says', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).endsWith('/reply-draft')) return Response.json({ draft: { ...draft, ...JSON.parse(String(init?.body)) } })
         if (String(url).endsWith('/reply-send')) return Response.json({ code: 'conflict', error: 'conflict', reason }, { status: 409 })
         if ((init?.method ?? 'GET') === 'GET' && String(url).endsWith(INQ)) return Response.json(detail)
         return new Response('{}', { status: 404 })

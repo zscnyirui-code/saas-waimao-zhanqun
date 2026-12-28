@@ -14,6 +14,7 @@ import { inboxReturnHref } from '../inbox-search'
 import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
+import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -166,6 +167,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const caretRef = useRef<number | null>(null)
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
+  const seen = useRef<SeenReply>(null)
+  /** the saved draft was written by this screen, not only read */
+  const wroteDraft = useRef(false)
   const prefillRef = useRef(prefill)
   // taken from the tab's storage once, however often the detail is read
   const linkRef = useRef<Promise<string | null> | null>(null)
@@ -250,6 +254,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields([])
       }
       unsaved.current = false
+      seen.current = seenReply(open)
+      wroteDraft.current = false
       if (quoted) {
         prefillRef.current = null
         const saved = open?.body ?? ''
@@ -468,7 +474,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         method: 'PUT',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
         body: JSON.stringify({
           language: replyLang,
           tone,
@@ -485,7 +491,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorReplyGeneric)
+        const words = replySaveWords(locale)
+        setReplyError((await changedMeanwhile(res)) ? words.changed : params.actionTag === 'send' ? words.notSaved : copy.errorReplyGeneric)
         return
       }
       const saved = (await res.json()) as {
@@ -511,10 +518,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
+        seen.current = seenReply(saved.draft)
+        wroteDraft.current = true
         return saved.draft
       }
     } catch {
-      setReplyError(copy.errorReplyGeneric)
+      setReplyError(params.actionTag === 'send' ? replySaveWords(locale).notSaved : copy.errorReplyGeneric)
     } finally {
       setBusyAction(null)
     }
@@ -581,6 +590,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
         templateOnly.current = true
+        seen.current = seenReply(saved.draft)
+        wroteDraft.current = true
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
@@ -652,9 +663,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       return
     }
 
-    // What is on screen is what goes out: a new or changed reply is saved first
+    // What is on screen is what goes out: a new or changed reply is saved first. One that was only read is saved too,
+    // so that a change somebody else made meanwhile is told instead of sent.
     let sendId = draftId
-    if (!sendId || unsaved.current) {
+    if (!sendId || unsaved.current || !wroteDraft.current) {
       const saved = await persistDraft({ subject: draftSubject, body: draftBody, translation: draftTranslation, nextPending: pendingFields, actionTag: 'send' })
       if (!saved || saved.pendingFields?.length) return
       sendId = saved.id
@@ -735,6 +747,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         // gone out: an empty box, and a reload must not put the quote text in again. A failed mail stays for another try.
         if (out.status !== 'FAILED') {
           setDraftId(null)
+          seen.current = null
           setDraftSubject('')
           setDraftBody('')
           setDraftTranslation('')

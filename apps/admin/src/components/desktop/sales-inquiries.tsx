@@ -37,6 +37,7 @@ import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
+import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
@@ -460,6 +461,10 @@ export function SalesInquiriesDesktop({
   const [fullMessage, setFullMessage] = useState<string | null>(null)
   const [studioThread, setStudioThread] = useState<{ id: string; entries: readonly InquiryThreadEntry[] } | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
+  const seen = useRef<SeenReply>(null)
+  const seenLanguage = useRef<string | null>(null)
+  /** the saved draft was written by this screen, not only read */
+  const wroteDraft = useRef(false)
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
@@ -602,6 +607,9 @@ export function SalesInquiriesDesktop({
 
   function clearReplyBox() {
     unsaved.current = false
+    seen.current = null
+    seenLanguage.current = null
+    wroteDraft.current = false
     setDraftId(null)
     setDraftSubject('')
     setDraftBody('')
@@ -626,6 +634,7 @@ export function SalesInquiriesDesktop({
         draft: {
           id: string
           status?: string
+          language?: string
           subject: string | null
           body: string
           translation: string | null
@@ -641,12 +650,17 @@ export function SalesInquiriesDesktop({
         clearReplyBox()
       } else if (data.draft) {
         unsaved.current = false
+        seen.current = seenReply(data.draft)
+        seenLanguage.current = data.draft.language ?? null
+        wroteDraft.current = false
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
         setDraftBody(data.draft.body)
         setDraftTranslation(data.draft.translation ?? '')
         setPendingFields(data.draft.pendingFields ?? [])
       } else {
+        seen.current = null
+        seenLanguage.current = null
         setDraftId(null)
         setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
         setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
@@ -687,34 +701,41 @@ export function SalesInquiriesDesktop({
     if (!liveEnabled || !selected || studioBusy) return
     setStudioBusy(true)
     setStudioError(null)
+    // what goes to the buyer is what the box shows, so a filled-in default is shown too
+    const subject = draftSubject.trim() || 'Re: Export Inquiry'
+    const body = draftBody.trim() || 'Thank you for your inquiry.'
+    setDraftSubject((typed) => (typed.trim() ? typed : subject))
     try {
       const res = await fetch(`/api/merchant/inquiries/${selected.id}/reply-draft`, {
         method: 'PUT',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
         body: JSON.stringify({
           // the language of what was typed, not of the dashboard
-          language: (detectMessageLanguage(draftBody) ?? 'en').replace(/^zh$/, 'zh-CN'),
+          language: (detectMessageLanguage(draftBody) ?? seenLanguage.current ?? 'en').replace(/^zh$/, 'zh-CN'),
           tone: 'DETAILED',
-          subject: draftSubject.trim() || 'Re: Export Inquiry',
-          body: draftBody.trim() || 'Thank you for your inquiry.',
+          subject,
+          body,
           translation: draftTranslation.trim() || null,
           translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
           pendingFields,
         }),
       })
       if (!res.ok) {
-        setStudioError(lt.errorGeneric)
+        const words = replySaveWords(locale)
+        setStudioError((await changedMeanwhile(res)) ? words.changed : words.notSaved)
         return
       }
       const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
       setDraftId(saved.draft.id)
       setPendingFields(saved.draft.pendingFields)
       unsaved.current = false
+      seen.current = seenReply({ subject, body })
+      wroteDraft.current = true
       return saved.draft
     } catch {
-      setStudioError(lt.errorGeneric)
+      setStudioError(replySaveWords(locale).notSaved)
     } finally {
       setStudioBusy(false)
     }
@@ -724,7 +745,8 @@ export function SalesInquiriesDesktop({
     if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy || !draftBody.trim()) return
     // What is on screen is what goes out: a new or changed reply is saved first
     let sendId = draftId
-    if (!sendId || unsaved.current) {
+    // one that was only read is saved too: a change somebody else made meanwhile is told instead of sent
+    if (!sendId || unsaved.current || !wroteDraft.current) {
       const saved = await handleSaveStudioDraft()
       if (!saved || saved.pendingFields?.length) return
       sendId = saved.id

@@ -1,0 +1,217 @@
+// @vitest-environment happy-dom
+// Batch 34: the buyer receives exactly what is on screen. Every reply box, through the real routes, on real migrations.
+import { act, createElement as h } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PUT as saveDraft } from '@/app/api/merchant/inquiries/[inquiryId]/reply-draft/route'
+import { POST as send } from '@/app/api/merchant/inquiries/[inquiryId]/reply-send/route'
+import { GET as readInquiry } from '@/app/api/merchant/inquiries/[inquiryId]/route'
+import { InquiryStudioWorkbench } from '@/app/inquiries/studio/inquiry-studio-workbench'
+import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
+import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+
+const who = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: who.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => who.session, requireSession: async () => who.session }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+
+const uid = (n: number) => `b3410000-4444-4000-8000-${String(n).padStart(12, '0')}`
+const boss = { tenantId: uid(1), userId: uid(11) }
+
+let tdb: TestDb
+let inquiryNo = 100
+let failSave = false
+let root: Root
+let host: HTMLDivElement
+
+const sql = <R = Record<string, string>>(text: string, values: unknown[] = []) =>
+  tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(`SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)`, [boss.tenantId, boss.userId])
+    return (await tx.query<R>(text, values)).rows
+  })
+
+/** an inquiry with one saved reply */
+async function seed() {
+  const id = uid(inquiryNo++)
+  await sql(
+    `INSERT INTO inquiry (id, tenant_id, channel, buyer_name, buyer_email, message, idempotency_key)
+     VALUES ($1, $2, 'WEB_FORM', 'Jonas', 'jonas@buyer.example.test', 'Hello', $3)`,
+    [id, boss.tenantId, `inquiry-key-b34-${inquiryNo}`],
+  )
+  await sql(
+    `INSERT INTO reply_draft (tenant_id, inquiry_id, author_type, tone, language, subject, body, created_by)
+     VALUES ($1, $2, 'USER', 'DETAILED', 'es', 'Saved subject', 'Saved text', $3)`,
+    [boss.tenantId, id, boss.userId],
+  )
+  return id
+}
+const outbound = (id: string) =>
+  sql<{ subject: string; body: string; language: string }>(
+    `SELECT o.subject, o.body_text AS body, d.language FROM outbound_message o JOIN reply_draft d ON d.id = o.reply_draft_id
+      WHERE o.inquiry_id = $1::uuid AND o.kind = 'REPLY'`,
+    [id],
+  )
+
+beforeAll(async () => {
+  vi.stubEnv('DATABASE_URL', 'postgres://configured')
+  tdb = await createTestDb()
+  who.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
+  await sql(
+    `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+     VALUES ($1, 'acme', 'Acme', 'Acme', 'MY', 'lighting', '1.0', 'ACTIVE')`,
+    [boss.tenantId],
+  )
+  await sql("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'boss@x.test', 'boss')", [boss.userId])
+  await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [boss.tenantId, boss.userId])
+}, 120_000)
+afterAll(async () => {
+  await tdb.close()
+})
+
+beforeEach(() => {
+  failSave = false
+  who.session = boss
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const match = /^\/api\/merchant\/inquiries\/([0-9a-f-]{36})(\/reply-draft|\/reply-send)?$/.exec(url.split('?')[0] ?? '')
+    if (!match) return Response.json({ templates: [], items: [] })
+    const [, inquiryId = '', action] = match
+    const request = new Request(`https://admin.test${url}`, {
+      method: init?.method ?? 'GET',
+      headers: init?.headers ?? {},
+      ...(init?.body ? { body: String(init.body) } : {}),
+    })
+    // the test DOM refuses to set the origin in the constructor
+    request.headers.set('origin', 'https://admin.test')
+    const context = { params: Promise.resolve({ inquiryId }) }
+    if (action === '/reply-send') return send(request, context)
+    if (action === '/reply-draft') return failSave ? Response.json({ error: 'internal' }, { status: 500 }) : saveDraft(request, context)
+    return readInquiry(request, context)
+  })
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+})
+afterEach(() => {
+  act(() => root.unmount())
+  document.body.innerHTML = ''
+  vi.unstubAllGlobals()
+})
+
+const settle = async () => {
+  for (let i = 0; i < 25; i++) await act(async () => void (await new Promise((done) => setTimeout(done, 10))))
+}
+const press = async (selector: string) => {
+  const element = document.querySelector<HTMLElement>(selector)
+  expect(element, selector).not.toBeNull()
+  await act(async () => element?.click())
+  await settle()
+}
+const type = async (selector: string, value: string) => {
+  const field = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)
+  expect(field, selector).not.toBeNull()
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, value)
+    field?.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+const value = (selector: string) => document.querySelector<HTMLInputElement>(selector)?.value
+
+const boxes = [
+  {
+    name: '/inquiries/[id]',
+    subject: '#m-reply-subject',
+    body: '#m-reply-body',
+    approve: '[data-action="send-reply"]',
+    notSaved: 'Nothing was sent',
+    open: async (id: string) => {
+      await act(async () => root.render(h(MobileInquiryDetail, { inquiryId: id, locale: 'en' })))
+      await settle()
+    },
+  },
+  {
+    name: 'inbox drawer',
+    subject: '[data-inquiry-draft-field="subject"]',
+    body: '[data-inquiry-draft-field="body"]',
+    approve: '[data-inquiry-studio-action="approve-send"]',
+    notSaved: 'Nothing was sent',
+    open: async (id: string) => {
+      await act(async () =>
+        root.render(
+          h(SalesInquiriesDesktop, {
+            locale: 'en',
+            liveEnabled: true,
+            escalationHref: '/inquiries/escalation',
+            escalationLabel: 'Escalation',
+            items: [{ id, company: 'Jonas', buyerName: 'Jonas', channel: 'WEB_FORM', status: 'processing', summary: 'Hello', receivedLabel: 'now' }],
+          } as never),
+        ),
+      )
+      await press('[data-action="open-inquiry-studio"]')
+    },
+  },
+  {
+    name: '/inquiries/studio',
+    subject: '[data-draft-subject="true"]',
+    body: '[data-draft-body="true"]',
+    approve: '[data-studio-action="approve-send"]',
+    notSaved: 'Nothing was sent',
+    open: async (id: string) => {
+      const detail = (await (await fetch(`/api/merchant/inquiries/${id}`)).json()) as { inquiry: object; draft: object }
+      await act(async () =>
+        root.render(
+          h(InquiryStudioWorkbench, {
+            locale: 'en',
+            fetchTelemetry: false,
+            initialSnapshot: {
+              actorRole: 'OWNER',
+              actorMemberId: boss.userId,
+              initialSelectedInquiryId: id,
+              inquiries: [{ ...detail.inquiry, isMine: true, draft: detail.draft }],
+            },
+          } as never),
+        ),
+      )
+      await press('[data-studio-action="edit-draft"]')
+    },
+  },
+]
+
+describe.each(boxes)('$name sends what is on screen', (box) => {
+  it('typed text and subject, not saved by hand, reach the buyer in the reply language', async () => {
+    const id = await seed()
+    await box.open(id)
+    await type(box.subject, 'Typed subject')
+    await type(box.body, 'Typed text that was never saved')
+    await press(box.approve)
+    expect(await outbound(id)).toEqual([{ subject: 'Typed subject', body: 'Typed text that was never saved', language: 'es' }])
+  }, 60_000)
+
+  it('a failed save sends nothing, keeps the text and says so', async () => {
+    const id = await seed()
+    await box.open(id)
+    await type(box.body, 'Typed while the save fails')
+    failSave = true
+    await press(box.approve)
+    expect(await outbound(id)).toEqual([])
+    expect(value(box.body) ?? document.body.textContent).toContain('Typed while the save fails')
+    expect(document.body.textContent).toContain(box.notSaved)
+  }, 60_000)
+
+  it.each([['with typed text'], ['with the box untouched']])(
+    'a reply changed by someone else is not sent %s',
+    async (how) => {
+      const id = await seed()
+      await box.open(id)
+      if (how === 'with typed text') await type(box.body, 'My typed text')
+      await sql("UPDATE reply_draft SET body = 'A colleague wrote this' WHERE inquiry_id = $1::uuid", [id])
+      await press(box.approve)
+      expect(await outbound(id)).toEqual([])
+      expect(document.body.textContent).toContain('Someone else changed this reply')
+      expect(await sql('SELECT body FROM reply_draft WHERE inquiry_id = $1::uuid', [id])).toEqual([{ body: 'A colleague wrote this' }])
+    },
+    60_000,
+  )
+})

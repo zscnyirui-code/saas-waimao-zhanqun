@@ -20,6 +20,7 @@ import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { replyMark } from '../lib/reply-seen'
 import { newBuyerMessageSql } from './own-inquiry-sql'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -638,6 +639,7 @@ export async function saveMerchantInquiryReplyDraft(
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof saveReplyDraftSchema>,
+  seen?: string,
 ): Promise<{ readonly draft: MerchantReplyDraftView }> {
   const hasTranslation = input.translation !== undefined && input.translation !== null
   const hasTranslationLocale = input.translationLocale !== undefined && input.translationLocale !== null
@@ -669,12 +671,18 @@ export async function saveMerchantInquiryReplyDraft(
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
-    const existingDraft = await tx.query<{ id: string }>(
-      `SELECT id FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
+    const existingDraft = await tx.query<{ id: string; subject: string | null; body: string }>(
+      `SELECT id, subject, body FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
       [inquiryId],
     )
 
-    let draftId = existingDraft.rows[0]?.id ?? ''
+    const current = existingDraft.rows[0]
+    // `seen` is the mark of the reply the member had in front of them; a repeat of a save that already landed is no change
+    if (seen !== undefined && seen !== replyMark(current) && replyMark(input) !== replyMark(current)) {
+      throw new AppError('conflict', 'the reply was changed meanwhile', { reason: 'draft_changed' })
+    }
+
+    let draftId = current?.id ?? ''
     const tone = input.tone ?? 'DETAILED'
     const pendingJson = JSON.stringify(input.pendingFields)
 
