@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2276 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2278 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 473 |
+| 就绪（ready） | 475 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 473
+## 就绪（ready）· 475
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -182,6 +182,7 @@
 | ADM-RELEASE-ROLLBACK-REAL | Rolling back a release changes the public site, and console publishing keeps redirects | feature | P0 |  | C6 |  |  |  |
 | ADM-REPLY-TEMPLATES-RECEIPT | Reply templates, buyer confirmation email, one webhook per stored inquiry | feature | P0 |  | D3 |  |  |  |
 | ADM-RESPONSE-TIME-WEEKLY-TODOS | Response times against win rate, and to-dos in the weekly report | feature | P0 |  | G2 |  |  |  |
+| ADM-RETEST-D100-CAP-ARTICLE | Prevent cap-held and unpublished Content Hub article pages from leaking during site or single-page publishes | feature | P0 |  | F6 |  |  |  |
 | ADM-RETEST-D22-ROLLBACK-STYLE | D-22 站点历史版本回滚同步恢复商户主题样式覆盖项与品牌徽标状态 | fix | P0 |  | C6 |  |  |  |
 | ADM-RETEST-D60-MOBILE-QUOTE-BUYER | Fix mobile pending quote approvals buyer identity end-to-end across /api/merchant/quotes and MobileApprovalWorkbench | fix | P0 |  | admin |  |  |  |
 | ADM-RETEST-D84-QUEUE-PARITY | Retest D-84: enforce exact parity between todos.unrepliedInquiries count and unreplied queue across API, SSR preload, and client filter | fix | P0 |  | admin |  |  |  |
@@ -388,6 +389,7 @@
 | POLICY-HOME-FIGURES-LOCKED-TEST | Let agents-policy accept the owner-approved locked test replacement of PR 1920 | feature | P0 |  | J4 |  |  |  |
 | POLICY-THREE-LOCKED-TESTS | Let agents-policy accept the three owner-approved locked test replacements | feature | P0 |  | J2 |  |  |  |
 | QA-SYNTHETIC-TENANTS-SANDBOX | Prepare two synthetic QA workspaces through the real signup | feature | P0 |  | A5 |  |  |  |
+| RETEST-D22-D100-COMBINED | Seven failed retest items fixed together on top of batch 30 | feature | P0 |  | C6 |  |  |  |
 | SIGNUP-LEGAL-LINKS | Signup page links the published agreements from the start | fix | P0 |  | A1 |  |  |  |
 | SIGNUP-NAME-RULES | Refuse reserved, brand and look-alike workspace names at sign-up | feature | P0 |  | C8 |  |  |  |
 | SITE-BUYER-QUOTE-RESPOND-REAL | Buyers can view and accept a quote, and the merchant sees it | feature | P0 |  | E1 |  |  |  |
