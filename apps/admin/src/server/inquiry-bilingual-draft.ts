@@ -303,6 +303,9 @@ function composeMerchantTranslation(params: {
   return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
 }
 
+/** A model picks what the buyer asked about, so it gets far more than a template lists */
+export const MODEL_FACT_LIMIT = 60
+
 /** Confirmed, unexpired company facts plus those of the given products, at most 8 for the company and for each product. */
 export async function selectUsableFacts(
   tx: Tx,
@@ -310,6 +313,7 @@ export async function selectUsableFacts(
   models: readonly string[],
   buyerSiteLocale: SiteLocale,
   merchantSiteLocale: SiteLocale,
+  perOwner = 8,
 ) {
   const utcToday = new Date().toISOString().slice(0, 10)
   // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
@@ -339,9 +343,9 @@ export async function selectUsableFacts(
                     OR f.product_id = ANY($1::uuid[])
                     OR v.product_id = ANY($1::uuid[])
                     OR (c.id IS NOT NULL AND (cardinality(c.applicable_models) = 0 OR c.applicable_models && $2::text[])))) ranked
-        WHERE rank <= 8
+        WHERE rank <= $3
         ORDER BY product_id NULLS LAST, updated_at DESC, id ASC`,
-    [[...productLabels.keys()], models],
+    [[...productLabels.keys()], models, perOwner],
   )
 
   const usableFacts: UsableTenantFact[] = []
@@ -368,7 +372,7 @@ export async function loadReplyContext(
   tx: Tx,
   session: AdminSession,
   inquiryId: string,
-  opts: { readonly language?: string | undefined; readonly merchantLocale: MerchantTranslationLocale; readonly lock: boolean },
+  opts: { readonly language?: string | undefined; readonly merchantLocale: MerchantTranslationLocale; readonly lock: boolean; readonly factLimit?: number },
 ) {
   const memberRes = await tx.query<{
     role: Role
@@ -470,7 +474,7 @@ export async function loadReplyContext(
   const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
 
   const models = productRes.rows.flatMap((p) => p.models)
-  const { usableFacts, rawFacts } = await selectUsableFacts(tx, productLabels, models, buyerSiteLocale, merchantSiteLocale)
+  const { usableFacts, rawFacts } = await selectUsableFacts(tx, productLabels, models, buyerSiteLocale, merchantSiteLocale, opts.factLimit)
   return { ctx, inq, targetLanguage, buyerSiteLocale, products: productRes.rows, usableFacts, rawFacts }
 }
 

@@ -7,11 +7,20 @@ import { listMerchantGlossaryTerms } from '@platform/db-repositories/merchant-gl
 import { createTranslationMemoryRepository } from '@platform/db-repositories/translation-memory-repo'
 import { z } from 'zod'
 import type { AdminSession } from '@/server/session'
-import { isUncheckedCertification, protect, type RemovedClaim, screenText, topicOfFact, translationProblems, type ValueRef } from './ai-claim-filter'
+import {
+  isUncheckedCertification,
+  protect,
+  type RemovedClaim,
+  screenText,
+  topicOfFact,
+  translationProblems,
+  translationRefusal,
+  type ValueRef,
+} from './ai-claim-filter'
 import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
-import { factName, selectUsableFacts } from './inquiry-bilingual-draft'
-import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
+import { factName, MODEL_FACT_LIMIT, selectUsableFacts } from './inquiry-bilingual-draft'
+import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask, withBudget } from './metered-text'
 import type { Env } from './platform-model-routing'
 
 export type CopyLocale = (typeof OPEN_SITE_LOCALES)[number]
@@ -78,11 +87,13 @@ export type ProductTextResult =
       readonly status: 'ok'
       readonly copy: ProductText & { readonly locale: CopyLocale }
       readonly removed: readonly RemovedClaim[]
+      /** parts the check left empty */
+      readonly blank: readonly string[]
       /** glossary terms the text does not use (B7-03) */
       readonly notes: readonly string[]
       readonly charge: ModelCharge | null
     }
-  | { readonly status: 'refused'; readonly reason: AiFallbackReason; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
+  | { readonly status: 'refused'; readonly reason: AiFallbackReason | 'over_budget'; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
 
 const textSchema = z.strictObject({
   title: z.string().trim().min(1).max(300),
@@ -227,6 +238,13 @@ const unique = (removed: readonly RemovedClaim[]) => removed.filter((r, i) => re
 const missingTerms = (terms: readonly { sourceTerm: string; target: string }[], source: string, target: string) =>
   terms.filter((t) => source.includes(t.sourceTerm) && !target.includes(t.target)).map((t) => `${t.sourceTerm} → ${t.target}`)
 
+/** The parts that had something in `asked` and are empty in the result */
+const blankParts = (asked: ProductText, copy: ProductText) =>
+  (['description', 'sellingPoints', 'applications'] as const).filter((part) => asked[part].length > 0 && copy[part].length === 0)
+
+// never list what still stands in the text
+const notShown = (removed: readonly RemovedClaim[], copy: ProductText) => unique(removed).filter((r) => !joined(copy).includes(r.claim))
+
 const joined = (text: ProductText) => [text.title, text.description, ...text.sellingPoints, ...text.applications].join('\n')
 
 // ---------------------------------------------------------------- draft
@@ -237,7 +255,7 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
   const loaded = await db.asTenant(asMember(session), async (tx) => {
     const product = await readProduct(tx, productId)
     const label = product.modelNo ?? product.sku ?? product.nameZh
-    const facts = await selectUsableFacts(tx, new Map([[productId, label]]), product.models, locale, 'en')
+    const facts = await selectUsableFacts(tx, new Map([[productId, label]]), product.models, locale, 'en', MODEL_FACT_LIMIT)
     return { product, ...facts }
   })
   const { product, usableFacts } = loaded
@@ -288,16 +306,19 @@ export async function draftProductCopy(db: Db, session: AdminSession, productId:
         applications: answer.applications.map(screen).filter(Boolean),
       }
       const used = joined(copy)
-      return { copy, removed: unique(removed), notes: missingTerms(glossary, product.nameZh, used) }
+      return { copy, removed: notShown(removed, copy), blank: blankParts(answer, copy), notes: missingTerms(glossary, product.nameZh, used) }
     },
   )
-  return result.status === 'ok' ? { status: 'ok', ...result.value, charge: result.charge } : refusal(result)
+  if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }
+  return withBudget(refusal(result), () => readProductCopyStatus(db, session, productId, request.locale, env))
 }
 
 // ---------------------------------------------------------------- translation
 
 /** English is the master copy (C5-03); without it the Chinese version that exists */
 function sourceCopy(product: ProductContext, target: CopyLocale): StoredCopy | null {
+  // the other languages are made from the English master: never translate them back over it
+  if (target === 'en' && product.copies.some((c) => c.locale === 'en')) return null
   for (const locale of ['en', 'zh-CN', 'zh-TW'] as const) {
     const copy = locale === target ? undefined : product.copies.find((c) => c.locale === locale)
     if (copy) return copy
@@ -390,7 +411,7 @@ export async function translateProductCopy(
         const problems = translationProblems(sent, to, foreign)
         const written = to.replace(/\{\{\s*t\d+\s*\}\}/g, (t) => kept.get(t.replace(/\s/g, '')) ?? t).trim()
         const problem = problems[0]
-        if (problem) removed.push({ claim: written || from, kind: problem.kind })
+        if (problem) removed.push(translationRefusal(from, written || from, problem.kind))
         return problem ? '' : written
       }
       const title = checked(source.title, tokened.title, answer.title)
@@ -402,8 +423,9 @@ export async function translateProductCopy(
         sellingPoints: source.sellingPoints.map((from, i) => checked(from, tokened.sellingPoints[i] ?? '', answer.sellingPoints[i] ?? '')).filter(Boolean),
         applications: source.applications.map((from, i) => checked(from, tokened.applications[i] ?? '', answer.applications[i] ?? '')).filter(Boolean),
       }
-      return { copy, removed: unique(removed), notes: missingTerms(glossary, joined(source), joined(copy)) }
+      return { copy, removed: notShown(removed, copy), blank: blankParts(source, copy), notes: missingTerms(glossary, joined(source), joined(copy)) }
     },
   )
-  return result.status === 'ok' ? { status: 'ok', ...result.value, charge: result.charge } : refusal(result)
+  if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }
+  return withBudget(refusal(result), async () => (await readProductTranslationStatus(db, session, productId, request.locale, env)).status)
 }

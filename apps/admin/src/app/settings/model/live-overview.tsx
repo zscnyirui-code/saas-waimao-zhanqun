@@ -76,7 +76,15 @@ export function LiveModelOverview({
               {route.primary && !route.options.some((o) => o.key === route.primary?.key) ? (
                 <p className="type-caption text-danger">{live.notCallable}</p>
               ) : null}
-              <p className="type-caption text-ink-muted">{route.task === 'assistant' ? live.usedByEditor : live.notYetUsed}</p>
+              <p className="type-caption text-ink-muted">
+                {route.task === 'assistant'
+                  ? live.usedByEditor
+                  : route.task === 'reply'
+                    ? live.usedByReply
+                    : route.task === 'site'
+                      ? live.usedByProducts
+                      : live.notYetUsed}
+              </p>
             </li>
           ))}
         </ul>

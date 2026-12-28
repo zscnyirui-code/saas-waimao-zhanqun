@@ -12,7 +12,7 @@ import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
 import type { AiReplyResult } from '@/server/ai-reply-draft'
 import type { MeteredTextStatus } from '@/server/metered-text'
-import { MeteredTextBox } from '../ai/metered-text-box'
+import { aiHttpRefusal, forgetAiAnswer, MeteredTextBox } from '../ai/metered-text-box'
 import { inboxReturnHref } from '../inbox-search'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
@@ -517,6 +517,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
+        forgetAiAnswer(`ai-reply:${detail.inquiry.id}`)
         return saved.draft
       }
     } catch {
@@ -606,6 +607,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     setAiOffer(null)
   }
 
+  // into an empty box; over typed text it waits to be taken
+  function takeAiDraft(draft: Extract<AiReplyResult, { status: 'ok' }>['draft']) {
+    if (typedRef.current) setAiOffer(draft)
+    else applyAiDraft(draft)
+  }
+
   async function requestAiDraft(requestKey: string, confirmedMicros?: string) {
     if (!detail) return null
     setAiOffer(null)
@@ -622,12 +629,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         ...(confirmedMicros ? { confirmedMicros } : {}),
       }),
     })
-    if (!res.ok) return null
+    if (!res.ok) return aiHttpRefusal(res.status)
     const result = (await res.json()) as AiReplyResult
     if (result.status !== 'ok') return result
-    if (typedRef.current) setAiOffer(result.draft)
-    else applyAiDraft(result.draft)
-    return { status: 'ok' as const, charge: result.charge, removed: result.draft.removed, requested: result.draft.requested }
+    takeAiDraft(result.draft)
+    const { removed, requested, blank } = result.draft
+    return { status: 'ok' as const, charge: result.charge, removed, requested, blank, payload: result.draft }
   }
 
   async function handleSaveDraft() {
@@ -1125,7 +1132,15 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
               />
 
               {ai && canMutate ? (
-                <MeteredTextBox locale={locale} status={ai} label={copy.aiDraftAction} run={requestAiDraft} disabled={busyAction !== null} />
+                <MeteredTextBox
+                  locale={locale}
+                  status={ai}
+                  label={copy.aiDraftAction}
+                  storageKey={`ai-reply:${inquiryId}`}
+                  onRestore={(kept) => takeAiDraft(kept as Extract<AiReplyResult, { status: 'ok' }>['draft'])}
+                  run={requestAiDraft}
+                  disabled={busyAction !== null}
+                />
               ) : null}
               {aiOffer ? (
                 <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">

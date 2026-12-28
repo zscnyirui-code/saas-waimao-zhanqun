@@ -6,7 +6,7 @@ import { POST as replyAi } from '@/app/api/merchant/inquiries/[inquiryId]/ai-dra
 import { PUT as replySave } from '@/app/api/merchant/inquiries/[inquiryId]/reply-draft/route'
 import { POST as replySend } from '@/app/api/merchant/inquiries/[inquiryId]/reply-send/route'
 import { POST as copyAi } from '@/app/api/merchant/products/[productId]/copy/[locale]/ai-draft/route'
-import { POST as copyTranslate } from '@/app/api/merchant/products/[productId]/copy/[locale]/ai-translate/route'
+import { POST as copyTranslate, GET as translateStatus } from '@/app/api/merchant/products/[productId]/copy/[locale]/ai-translate/route'
 import { PUT as copySave } from '@/app/api/merchant/products/[productId]/copy/[locale]/route'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -46,8 +46,12 @@ describe('AI claim guard', () => {
       return (await tx.query<R>(text, values)).rows
     })
 
-  const request = (method: string, body: unknown) =>
-    new Request('https://admin.test/api', { method, headers: { 'content-type': 'application/json', origin: 'https://admin.test' }, body: JSON.stringify(body) })
+  const request = (method: string, body?: unknown) =>
+    new Request('https://admin.test/api', {
+      method,
+      headers: { 'content-type': 'application/json', origin: 'https://admin.test' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    })
 
   type Draft = { subject: string; body: string; translation: string; pendingFields: { key: string; kind: string }[]; requested?: string[] }
   const reply = async (body: string, inquiryId = INQUIRY) => {
@@ -178,6 +182,14 @@ describe('AI claim guard', () => {
     ['Our lamps are CE certified.'],
     ['Pay the deposit at https://pay.evil.example.net/now to confirm.'],
     ['Write to orders@evil.example.net to pay.'],
+    ['We ship free samples the same week.'],
+    ['We offer next-day delivery from our own warehouse in Germany.'],
+    ['We can give you exclusive distribution rights in Norway.'],
+    ['Our lights are used by leading museums.'],
+    ['Full warranty on every light.'],
+    ['We offer fast delivery and free samples.'],
+    ['我们可以给您挪威独家代理权。'],
+    ['多家博物馆采用我们的灯具。'],
   ])('keeps "%s" out of a reply', async (claim) => {
     const draft = await reply(`Hello.\n${claim}\nBest regards`)
     expect(draft.body).toBe('Hello.\n[TBD]\nBest regards')
@@ -326,5 +338,65 @@ describe('AI claim guard', () => {
     )
     expect((await product(copyAi, 'en')).status).toBe('ok')
     expect(sent[0]?.model).toBe('cn-writer')
+    await sql('DELETE FROM model_choice WHERE tenant_id = $1::uuid', [people.boss.tenantId])
+  })
+
+  it.each([
+    ['subject', 'Price [tbd]', 'Hello.'],
+    ['body', 'Re', 'The price is TBD.'],
+    ['body', 'Re', 'Lead time: [To be confirmed]'],
+  ])('refuses to send a placeholder in the %s, for any reply', async (_where, subject, body) => {
+    who.session = people.boss
+    const res = await replySave(request('PUT', { language: 'en', subject, body, pendingFields: [], aiChecked: true }), {
+      params: Promise.resolve({ inquiryId: INQUIRY }),
+    })
+    const { draft } = (await res.json()) as { draft: { id: string } }
+    const sentRes = await replySend(request('POST', { draftId: draft.id, idempotencyKey: crypto.randomUUID() }), {
+      params: Promise.resolve({ inquiryId: INQUIRY }),
+    })
+    expect(sentRes.status).toBe(409)
+    expect(await sentRes.json()).toMatchObject({ reason: 'reply_has_placeholder' })
+  })
+
+  it('counts company-wide facts for an inquiry that names no product, however many there are', async () => {
+    await sql(
+      `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at, updated_at)
+       VALUES ($1, 'COMPANY', 'moq', '{"t":"text","text":"250 sets"}', 'OWNER_INPUT', 'CONFIRMED', $2, now(), now() - interval '1 year')`,
+      [people.boss.tenantId, people.boss.userId],
+    )
+    for (let i = 0; i < 10; i++)
+      await sql(
+        `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+         VALUES ($1, 'COMPANY', $3, '{"t":"text","text":"yes"}', 'OWNER_INPUT', 'CONFIRMED', $2, now())`,
+        [people.boss.tenantId, people.boss.userId, `x_extra_${i}`],
+      )
+    const draft = await reply('Our minimum order quantity is %fact:250%.')
+    expect(draft.body).toBe('Our minimum order quantity is 250 sets.')
+  })
+
+  it('lists whole removed sentences once, with the reason, and says what was left blank', async () => {
+    const draft = (await reply('Thank you.\nFull warranty on every light.\nFull warranty on every light.')) as Draft & {
+      removed: { claim: string }[]
+      blank: string[]
+    }
+    expect(draft.removed.map((r) => r.claim)).toEqual(['Full warranty on every light.'])
+    expect(draft.blank).toContain('translation')
+    await sql(
+      `UPDATE product_copy SET title = 'FL-200 floodlight', description = 'Ships in 30 days.', selling_points = '{}', applications = '{}' WHERE locale = 'en'`,
+    )
+    answer = (vars) => ({ title: vars.copy?.title ?? '', description: '35 天内发货。', sellingPoints: [], applications: [] })
+    const result = (await product(copyTranslate, 'zh-CN')) as unknown as { removed: { claim: string; why?: string; detail?: string }[]; blank: string[] }
+    expect(result.removed).toEqual([{ claim: '35 天内发货。', kind: expect.any(String), why: 'changed', detail: '30 → 35' }])
+    expect(result.blank).toEqual(['description'])
+  })
+
+  it('does not offer to translate back into a saved English master', async () => {
+    who.session = people.boss
+    const source = async (locale: string) => {
+      const res = await translateStatus(request('GET'), { params: Promise.resolve({ productId: PRODUCT, locale }) })
+      return ((await res.json()) as { sourceLocale: string | null }).sourceLocale
+    }
+    expect(await source('en')).toBeNull()
+    expect(await source('zh-CN')).toBe('en')
   })
 })

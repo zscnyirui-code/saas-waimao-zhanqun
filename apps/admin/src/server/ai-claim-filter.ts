@@ -11,9 +11,25 @@ export type ClaimKind = 'PRICE' | 'LEAD_TIME' | 'CERTIFICATION' | 'OTHER'
 export interface RemovedClaim {
   readonly claim: string
   readonly kind: ClaimKind
+  /** a translation that says something else than its source; absent: no confirmed fact backs the sentence */
+  readonly why?: 'changed' | 'added'
+  /** e.g. "30 → 35" */
+  readonly detail?: string
 }
 
-export type Topic = 'price' | 'delivery' | 'warranty' | 'certificate' | 'origin' | 'moq' | 'stock' | 'sample' | 'shipping' | 'figure'
+export type Topic =
+  | 'price'
+  | 'delivery'
+  | 'warranty'
+  | 'certificate'
+  | 'origin'
+  | 'moq'
+  | 'stock'
+  | 'sample'
+  | 'shipping'
+  | 'exclusivity'
+  | 'reference'
+  | 'figure'
 
 /** A stored value the model may point to. `asked` marks what the buyer wrote: it restates the request and promises nothing. */
 export interface ValueRef {
@@ -32,10 +48,11 @@ export interface ScreenRules {
   readonly foreign: readonly string[]
 }
 
-const PENDING_MARK = /\[\s*(?:tbd|to be confirmed)\s*\]|(?<![A-Za-z])TBD(?![A-Za-z])/gi
+const PENDING_MARK = /\[\s*(?:tbd|to be confirmed|待定|待确认|待確認)\s*\]|【\s*(?:tbd|待定|待确认|待確認)\s*】|(?<![A-Za-z])TBD(?![A-Za-z])/gi
 
 /** "[tbd]", "TBD" and "[To be confirmed]" are all the same open item */
 export const withPendingMarks = (text: string) => text.replace(PENDING_MARK, '[TBD]')
+export const hasPendingMark = (text: string) => withPendingMarks(text).includes('[TBD]')
 
 // ---------------------------------------------------------------- what the model may not write itself
 
@@ -68,7 +85,18 @@ const TOPICS: readonly (readonly [Topic, RegExp])[] = [
     /\bmade\s+in\b|\bmanufactured\s+in\b|\bproduced\s+in\b|\bassembled\s+in\b|\p{L}+-made\b|\borigin\b|原产|原產|产地|產地|制造|製造|hecho en|fabricado en|\borigen\b|hergestellt|\bherkunft|fabriqu[ée]|\borigine\b|صنع في|منشأ|صناعة/iu,
   ],
   ['moq', /\bmoq\b|minimum\s+order|min\.\s*order|起订|起訂|起批|pedido m[íi]nimo|mindestbestell|commande minim|الحد الأدنى/iu],
-  ['stock', /\bin\s+stock\b|\bstock\b|现货|現貨|库存|庫存|有货|有貨|\bexistencias|\bauf lager\b|vorrätig|\ben stock\b|مخزون|متوفر/iu],
+  [
+    'stock',
+    /\b(?:our\s+(?:own\s+)?|from\s+(?:a|the)\s+)warehouse|自有仓|本地仓|海外仓|eigene[sn]? lager|\bin\s+stock\b|\bstock\b|现货|現貨|库存|庫存|有货|有貨|\bexistencias|\bauf lager\b|vorrätig|\ben stock\b|مخزون|متوفر/iu,
+  ],
+  [
+    'exclusivity',
+    /\bexclusiv|\bsole\s+(?:agent|distributor|agency|rights)|distribution\s+rights|独家|獨家|代理权|代理權|总代理|總代理|\bexklusiv|alleinvertrieb|exclusivit|حصري/iu,
+  ],
+  [
+    'reference',
+    /\b(?:used|trusted|chosen|specified|preferred)\s+by\b|\bsupplied\s+to\b|\bour\s+(?:clients|customers)\b|(?:clients|customers)\s+include|客户包括|客戶包括|客户遍|客戶遍|服务过|服務過|采用我们|採用我們|选用我们|選用我們|unsere(?:n)? kunden|\bnuestros clientes|utilizad[oa]s? por|\bnos clients|utilisée?s? par|عملاؤنا|عملائنا/iu,
+  ],
   ['sample', /\bsamples?\b|样品|樣品|样板|打样|打樣|\bmuestras?\b|\bmuster\b|[ée]chantillon|عينة|عينات/iu],
   [
     'shipping',
@@ -91,6 +119,8 @@ export function topicOfFact(attributeKey: string): Topic {
   if (/moq|min(?:imum)?_order/.test(key)) return 'moq'
   if (/stock|inventory/.test(key)) return 'stock'
   if (/sample/.test(key)) return 'sample'
+  if (/exclusiv|distribut|agent|agency/.test(key)) return 'exclusivity'
+  if (/customer|client|reference_project|used_by/.test(key)) return 'reference'
   if (/shipping|freight/.test(key)) return 'shipping'
   return 'figure'
 }
@@ -114,6 +144,8 @@ const KIND: Record<Topic, ClaimKind> = {
   moq: 'OTHER',
   stock: 'OTHER',
   sample: 'OTHER',
+  exclusivity: 'OTHER',
+  reference: 'OTHER',
   figure: 'OTHER',
 }
 
@@ -250,4 +282,15 @@ export function translationProblems(source: string, target: string, foreign: rea
   for (const topic of topicsIn(to)) if (!said.includes(topic)) add(TOPICS.find(([t]) => t === topic)?.[1].exec(to)?.[0], KIND[topic])
   for (const link of foreign) if (target.includes(link)) add(link)
   return problems
+}
+
+/** How a refused translation segment differs from its source, for the member: the figures swapped, or something added. */
+export function translationRefusal(source: string, written: string, kind: ClaimKind): RemovedClaim {
+  const from: readonly string[] = source.normalize('NFKC').match(/\d+(?:[.,]\d+)*/g) ?? []
+  const to: readonly string[] = written.normalize('NFKC').match(/\d+(?:[.,]\d+)*/g) ?? []
+  const lost = from.filter((f) => !to.includes(f))
+  const gained = to.filter((f) => !from.includes(f))
+  return lost.length > 0 && gained.length > 0
+    ? { claim: written, kind, why: 'changed', detail: `${lost.join(', ')} → ${gained.join(', ')}` }
+    : { claim: written, kind, why: 'added' }
 }

@@ -338,6 +338,15 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
   }
 }
 
+/** "Not enough money" from a used-up monthly budget is not cured by topping up: say which it was */
+export async function withBudget<R extends { readonly status: string; readonly reason?: string }>(
+  refused: R,
+  status: () => Promise<MeteredTextStatus>,
+): Promise<R> {
+  if (refused.reason !== 'insufficient_balance') return refused
+  return (await status()).state === 'over_budget' ? { ...refused, reason: 'over_budget' } : refused
+}
+
 /** What the box shows before the button is pressed: the published price, or why the task cannot run */
 export interface MeteredTextStatus {
   readonly state: 'ready' | 'no_model' | 'not_allowed' | 'no_price' | 'no_credits' | 'over_budget' | 'read_only'
@@ -345,6 +354,8 @@ export interface MeteredTextStatus {
   readonly upTo: { readonly amountMicros: string; readonly currency: string } | null
   /** published merchant price per million tokens, USD micros */
   readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
+  /** whether this member may open the wallet's top-up page */
+  readonly canTopUp?: boolean
 }
 
 /** The same conditions as runMeteredTextTask, without reserving or calling anything */
@@ -362,14 +373,16 @@ export async function readMeteredTextStatus(db: Db, session: PageSession, task: 
         ORDER BY (e.key = $1) DESC NULLS LAST LIMIT 1`,
       [endpointKeys[0]],
     )
+    const wallet = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), 'wallet.manage', 'write') AS ok`)
+    const canTopUp = wallet.rows[0]?.ok === true
     const row = rate.rows[0]
     const price = row ? { inputUsdMicrosPerMtok: row.input, outputUsdMicrosPerMtok: row.output } : null
     const check = await checkModelCall(tx, session, { endpointKeys, worstCase, permission: task.permission })
     if ('refused' in check) {
       if (check.refused === 'read_only') return off('read_only')
       if (!price || check.refused === 'price_unavailable') return off('no_price')
-      return { state: check.short === 'budget' ? 'over_budget' : 'no_credits', upTo: null, price }
+      return { state: check.short === 'budget' ? 'over_budget' : 'no_credits', upTo: null, price, canTopUp }
     }
-    return { state: 'ready', upTo: { amountMicros: String(check.worst), currency: check.currency }, price }
+    return { state: 'ready', upTo: { amountMicros: String(check.worst), currency: check.currency }, price, canTopUp }
   })
 }

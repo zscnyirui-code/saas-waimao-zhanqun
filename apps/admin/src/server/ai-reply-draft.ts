@@ -12,8 +12,8 @@ import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
 import { maskPeople, type NamedParty, unmask } from './ai-privacy'
 import { companyNameFor } from './company-names'
-import { factName, loadReplyContext } from './inquiry-bilingual-draft'
-import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
+import { factName, loadReplyContext, MODEL_FACT_LIMIT } from './inquiry-bilingual-draft'
+import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask, withBudget } from './metered-text'
 import type { Env } from './platform-model-routing'
 import { readQuoteReplyPrefill } from './quote-reply-prefill'
 
@@ -73,13 +73,15 @@ export interface AiReplyDraft {
   readonly pendingFields: MerchantReplyDraftView['pendingFields']
   /** values quoted from the buyer's own message: restated, not promised */
   readonly requested: readonly string[]
+  /** parts the check left empty */
+  readonly blank: readonly string[]
   /** what the program took out because the model may not write it itself */
   readonly removed: readonly RemovedClaim[]
 }
 
 export type AiReplyResult =
   | { readonly status: 'ok'; readonly draft: AiReplyDraft; readonly charge: ModelCharge | null }
-  | { readonly status: 'refused'; readonly reason: AiFallbackReason; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
+  | { readonly status: 'refused'; readonly reason: AiFallbackReason | 'over_budget'; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
 
 // one token per character is an upper bound; 1000 covers the system prompt and schema
 const worstCaseTokens = (variables: unknown): Tokens => ({
@@ -107,7 +109,12 @@ function askedValues(message: string, quantity: string | null, names: readonly s
 
 async function readContext(db: Db, session: AdminSession, inquiryId: string, request: Omit<AiReplyRequest, 'requestKey' | 'confirmedMicros'>) {
   const loaded = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const context = await loadReplyContext(tx, session, inquiryId, { language: request.language, merchantLocale: request.uiLocale, lock: false })
+    const context = await loadReplyContext(tx, session, inquiryId, {
+      language: request.language,
+      merchantLocale: request.uiLocale,
+      lock: false,
+      factLimit: MODEL_FACT_LIMIT,
+    })
     const quote = await tx.query<{ id: string }>(
       `SELECT id::text AS id FROM quote WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status IN ('SENT', 'VIEWED', 'ACCEPTED')
         ORDER BY updated_at DESC, id LIMIT 1`,
@@ -234,11 +241,16 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
             .filter((item) => item.key !== AI_CHECK_KEY),
         ],
         requested: body.used.filter((v) => v.asked).map((v) => v.value),
-        removed,
+        removed: removed.filter((r) => !body.text.includes(r.claim) && !subject.text.includes(r.claim)),
+        blank: translation.trim() ? [] : ['translation'],
       } satisfies AiReplyDraft
     },
   })
   if (result.status === 'ok') return { status: 'ok', draft: result.value, charge: result.charge }
-  if (result.status === 'unavailable') return { status: 'refused', reason: result.reason, ...(result.confirm ? { confirm: result.confirm } : {}) }
+  if (result.status === 'unavailable')
+    return withBudget<Extract<AiReplyResult, { status: 'refused' }>>(
+      { status: 'refused', reason: result.reason, ...(result.confirm ? { confirm: result.confirm } : {}) },
+      () => readAiReplyStatus(db, session, inquiryId, request.uiLocale, env),
+    )
   return { status: 'refused', reason: result.reason, charge: result.charge }
 }

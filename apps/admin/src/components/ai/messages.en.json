@@ -6,7 +6,7 @@
   "confirmNeeded": "This request can cost up to {amount}, above your confirmation threshold of {threshold}. Nothing was called or charged yet.",
   "charged": "Charged {amount}.",
   "topUp": "Top up",
-  "removedTitle": "Taken out because no confirmed fact or saved data backs it:",
+  "removedTitle": "Taken out:",
   "failed": "The request did not reach the server. Nothing you typed was changed.",
   "reasons": {
     "no_model": "No AI model is connected to this site, so there is nothing to write with.",
@@ -16,12 +16,35 @@
     "price_unavailable": "No price is published for this model yet, so it cannot be used.",
     "no_credits": "Your wallet does not have enough credit for this.",
     "insufficient_balance": "Your wallet does not have enough credit or budget for this. Nothing you typed was changed.",
-    "over_budget": "Your monthly budget is used up.",
+    "over_budget": "The monthly AI budget is used up.",
     "read_only": "Your role cannot use this.",
     "duplicate_request": "This request is already running.",
     "gateway_error": "The model did not answer. You were not charged. Try again.",
-    "output_rejected": "The model's answer could not be used, so nothing was filled in. Its usage was charged."
+    "output_rejected": "The model's answer could not be used, so nothing was filled in. Its usage was charged.",
+    "no_role": "Your role cannot use this.",
+    "unreadable": "The price and availability could not be read. Reload the page.",
+    "too_many": "Too many requests. Wait a moment and try again.",
+    "conflict": "The data changed meanwhile. Reload and try again.",
+    "signed_out": "You are signed out. Sign in again.",
+    "request_failed": "The request failed on the server. Your text is unchanged; try again."
   },
   "glossaryTitle": "Glossary terms the text does not use:",
-  "requestedTitle": "Quoted from the buyer’s message, not a promise of yours:"
+  "requestedTitle": "Quoted from the buyer’s message, not a promise of yours:",
+  "why": {
+    "noFact": "no confirmed fact backs this",
+    "changed": "The translation changed {detail}",
+    "added": "the translation says something the source does not"
+  },
+  "parts": {
+    "description": "description",
+    "sellingPoints": "selling points",
+    "applications": "applications",
+    "translation": "reference translation"
+  },
+  "blankTitle": "Left blank:",
+  "interrupted": "The last request was interrupted before its answer arrived. It may have been charged: check the wallet before asking again.",
+  "restore": "Use the last AI answer (already paid)",
+  "budgetHelp": "The workspace owner or a finance member can raise the monthly budget.",
+  "budgetLink": "Open cost caps",
+  "askForTopUp": "Ask the workspace owner or a finance member to top up."
 }

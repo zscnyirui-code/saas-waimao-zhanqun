@@ -6,7 +6,7 @@
   "confirmNeeded": "本次最多花费 {amount}，超过您设定的确认阈值 {threshold}。尚未调用模型，也未扣费。",
   "charged": "已扣费 {amount}。",
   "topUp": "去充值",
-  "removedTitle": "以下内容没有已确认事实或已保存资料支持，已删去：",
+  "removedTitle": "已删去：",
   "failed": "请求没有送达服务器。您已输入的内容没有改动。",
   "reasons": {
     "no_model": "本站尚未接入 AI 模型，无法代写。",
@@ -16,12 +16,35 @@
     "price_unavailable": "该模型还没有公布价格，暂不能使用。",
     "no_credits": "钱包余额不足。",
     "insufficient_balance": "钱包余额或预算不足。您已输入的内容没有改动。",
-    "over_budget": "本月预算已用完。",
+    "over_budget": "本月的 AI 预算已用完。",
     "read_only": "您的角色不能使用此功能。",
     "duplicate_request": "这个请求正在处理中。",
     "gateway_error": "模型没有回应，本次未扣费。请重试。",
-    "output_rejected": "模型返回的内容无法使用，没有填入任何内容。本次用量已扣费。"
+    "output_rejected": "模型返回的内容无法使用，没有填入任何内容。本次用量已扣费。",
+    "no_role": "你的角色不能使用此功能。",
+    "unreadable": "读取价格和可用状态失败，请刷新页面。",
+    "too_many": "请求太频繁，请稍后再试。",
+    "conflict": "数据在此期间有变化，请刷新后重试。",
+    "signed_out": "你已退出登录，请重新登录。",
+    "request_failed": "服务器处理失败。你的文字没有改动，请重试。"
   },
   "glossaryTitle": "以下术语库译法没有用上：",
-  "requestedTitle": "以下取自买家来信，不是我方承诺："
+  "requestedTitle": "以下取自买家来信，不是我方承诺：",
+  "why": {
+    "noFact": "没有已确认的事实支持",
+    "changed": "译文把 {detail} 改了",
+    "added": "译文说了原文没有的内容"
+  },
+  "parts": {
+    "description": "描述",
+    "sellingPoints": "卖点",
+    "applications": "应用场景",
+    "translation": "参考译文"
+  },
+  "blankTitle": "以下留空：",
+  "interrupted": "上一次请求在结果返回前中断，可能已经扣费：再次请求前请先查看钱包。",
+  "restore": "用上一次的 AI 结果（已付费）",
+  "budgetHelp": "工作区所有者或财务成员可以提高每月预算。",
+  "budgetLink": "打开成本上限",
+  "askForTopUp": "请让工作区所有者或财务成员充值。"
 }

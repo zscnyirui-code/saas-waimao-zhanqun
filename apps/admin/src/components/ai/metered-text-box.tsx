@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { RemovedClaim } from '@/server/ai-claim-filter'
 import type { CostConfirmation, ModelCharge } from '@/server/ai-credits'
 import type { MeteredTextStatus } from '@/server/metered-text'
@@ -15,10 +15,35 @@ export type MeteredTextAnswer =
       readonly removed?: readonly RemovedClaim[]
       readonly notes?: readonly string[]
       readonly requested?: readonly string[]
+      readonly blank?: readonly string[]
+      /** the paid-for text, kept so it can be offered again after a reload */
+      readonly payload?: unknown
     }
   /** nothing was asked of the server, or the caller words the outcome itself */
   | { readonly status: 'quiet' }
   | { readonly status: 'refused'; readonly reason: string; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
+
+// calls running in this page: a box that comes back while one runs must not call it interrupted
+const running = new Set<string>()
+
+/** Drop the kept answer: its text was saved. */
+export function forgetAiAnswer(key: string) {
+  try {
+    sessionStorage.removeItem(key)
+  } catch {}
+}
+
+function keep(key: string | undefined, entry: { pending: true } | { answer: MeteredTextAnswer }) {
+  try {
+    if (key) sessionStorage.setItem(key, JSON.stringify(entry))
+  } catch {}
+}
+
+/** Why a request the server turned away with an HTTP status did not run */
+export function aiHttpRefusal(status: number): MeteredTextAnswer {
+  const reason = status === 401 ? 'signed_out' : status === 403 ? 'no_role' : status === 429 ? 'too_many' : status === 409 ? 'conflict' : 'request_failed'
+  return { status: 'refused', reason }
+}
 
 const money = (currency: string, micros: string | number) => `${currency} ${(Number(micros) / 1_000_000).toFixed(4)}`
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '')
@@ -34,37 +59,65 @@ export function MeteredTextBox({
   run,
   disabled = false,
   action = 'ai-run',
+  storageKey,
+  onRestore,
 }: {
   locale: string
   /** null: not known yet, the server still decides */
-  status: MeteredTextStatus | null
+  status: MeteredTextStatus | { readonly state: 'no_role' | 'unreadable' } | null
   label: string
   run: (requestKey: string, confirmedMicros?: string) => Promise<MeteredTextAnswer | null>
   disabled?: boolean
   action?: string
+  /** where this box's last paid answer is kept for this browser tab */
+  storageKey?: string
+  /** puts a kept answer's text back on offer */
+  onRestore?: (payload: unknown) => void
 }) {
   const t = locale === 'en' ? en : zhCN
   const reasons = t.reasons as Record<string, string>
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<MeteredTextAnswer | 'failed' | null>(null)
-  const running = useRef(false)
+  const active = useRef(false)
+  const [restorable, setRestorable] = useState<unknown>(undefined)
+  const [interrupted, setInterrupted] = useState(false)
   const requestKey = useRef<string | null>(null)
 
+  useEffect(() => {
+    if (!storageKey) return
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as { pending?: true; answer?: MeteredTextAnswer } | null
+      if (kept?.pending) setInterrupted(!running.has(storageKey))
+      if (kept?.answer) {
+        setAnswer(kept.answer)
+        if (kept.answer.status === 'ok') setRestorable(kept.answer.payload)
+      }
+    } catch {}
+  }, [storageKey])
+
   async function start(confirmedMicros?: string) {
-    if (running.current) return
-    running.current = true
+    if (active.current) return
+    active.current = true
     setBusy(true)
     setAnswer(null)
+    setRestorable(undefined)
+    setInterrupted(false)
     requestKey.current ??= crypto.randomUUID()
+    if (storageKey) running.add(storageKey)
+    // kept until an answer arrives: after a reload this says the call was cut off
+    keep(storageKey, { pending: true })
     try {
       const result = await run(requestKey.current, confirmedMicros)
       // a confirmation resends the same request; anything the server took on gets a new key next time
       if (result && !(result.status === 'refused' && result.confirm)) requestKey.current = null
       setAnswer(result ?? 'failed')
+      if (result?.status === 'ok') keep(storageKey, { answer: result })
+      else if (storageKey && result) forgetAiAnswer(storageKey)
     } catch {
       setAnswer('failed')
     } finally {
-      running.current = false
+      active.current = false
+      if (storageKey) running.delete(storageKey)
       setBusy(false)
     }
   }
@@ -72,7 +125,12 @@ export function MeteredTextBox({
   const ready = !status || status.state === 'ready'
   const refused = answer !== 'failed' && answer?.status === 'refused' ? answer : null
   const confirm = refused?.confirm
-  const lacking = status?.state === 'no_credits' || status?.state === 'over_budget' || refused?.reason === 'insufficient_balance'
+  const priced = status && 'price' in status ? status : null
+  const overBudget = status?.state === 'over_budget' || refused?.reason === 'over_budget'
+  const lacking = !overBudget && (status?.state === 'no_credits' || refused?.reason === 'insufficient_balance')
+  const mayTopUp = priced?.canTopUp !== false
+  const blank = answer !== 'failed' && answer?.status === 'ok' ? (answer.blank ?? []) : []
+  const parts = t.parts as Record<string, string>
   const removed = answer !== 'failed' && answer?.status === 'ok' ? (answer.removed ?? []) : []
   const notes = answer !== 'failed' && answer?.status === 'ok' ? (answer.notes ?? []) : []
   const charge = answer !== 'failed' && answer && answer.status !== 'quiet' ? answer.charge : null
@@ -84,12 +142,12 @@ export function MeteredTextBox({
       <button type="button" data-action={action} disabled={!ready || busy || disabled} onClick={() => void start()} className={buttonClass}>
         {busy ? t.working : label}
       </button>
-      {status?.upTo ? <p className="text-xs text-ink-muted">{fill(t.cost, { amount: money(status.upTo.currency, status.upTo.amountMicros) })}</p> : null}
-      {status?.price ? (
+      {priced?.upTo ? <p className="text-xs text-ink-muted">{fill(t.cost, { amount: money(priced.upTo.currency, priced.upTo.amountMicros) })}</p> : null}
+      {priced?.price ? (
         <p className="text-xs text-ink-muted">
           {fill(t.price, {
-            input: (Number(status.price.inputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
-            output: (Number(status.price.outputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
+            input: (Number(priced.price.inputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
+            output: (Number(priced.price.outputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
           })}
         </p>
       ) : null}
@@ -99,6 +157,7 @@ export function MeteredTextBox({
         </p>
       ) : null}
       <div role="status" className="space-y-2 text-sm text-ink">
+        {interrupted ? <p data-ai-interrupted="">{t.interrupted}</p> : null}
         {answer === 'failed' ? <p>{t.failed}</p> : null}
         {confirm ? (
           <>
@@ -120,10 +179,20 @@ export function MeteredTextBox({
             <p>{t.removedTitle}</p>
             <ul className="list-disc ps-5 text-xs">
               {removed.map((r) => (
-                <li key={r.claim}>{r.claim}</li>
+                <li key={r.claim}>
+                  {r.claim}{' '}
+                  <span className="text-ink-muted">
+                    ({r.why === 'changed' ? fill(t.why.changed, { detail: r.detail ?? '' }) : r.why === 'added' ? t.why.added : t.why.noFact})
+                  </span>
+                </li>
               ))}
             </ul>
           </div>
+        ) : null}
+        {blank.length > 0 ? (
+          <p data-ai-blank="">
+            {t.blankTitle} {blank.map((part) => parts[part] ?? part).join(', ')}
+          </p>
         ) : null}
         {notes.length > 0 ? (
           <div data-ai-notes="">
@@ -142,7 +211,31 @@ export function MeteredTextBox({
         ) : null}
         {charge ? <p className="text-xs text-ink-muted">{fill(t.charged, { amount: money(charge.currency, charge.amountMicros) })}</p> : null}
       </div>
-      {lacking ? (
+      {restorable !== undefined && onRestore ? (
+        <button
+          type="button"
+          data-action="ai-restore"
+          className={buttonClass}
+          onClick={() => {
+            onRestore(restorable)
+            setRestorable(undefined)
+          }}
+        >
+          {t.restore}
+        </button>
+      ) : null}
+      {overBudget ? (
+        <p data-ai-budget="" className="text-sm text-ink">
+          {t.budgetHelp}{' '}
+          {mayTopUp ? (
+            <Link href="/wallet/cost-cap" target="_blank" className="text-brand underline">
+              {t.budgetLink}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+      {lacking && !mayTopUp ? <p className="text-sm text-ink">{t.askForTopUp}</p> : null}
+      {lacking && mayTopUp ? (
         <Link href="/wallet/topup" target="_blank" className="inline-flex min-h-11 items-center text-sm text-brand underline">
           {t.topUp}
         </Link>

@@ -20,6 +20,7 @@ import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { hasPendingMark } from './ai-claim-filter'
 import { AI_CHECK_KEY, aiCheckItem, replyNeedsAiCheck } from './ai-confirmation'
 import { newBuyerMessageSql } from './own-inquiry-sql'
 
@@ -795,6 +796,10 @@ export async function approveAndSendMerchantInquiryReply(
     if (draft.status !== 'DRAFT') throw new AppError('conflict', 'reply draft has already been sent or discarded')
     if (Array.isArray(draft.pending_fields) && draft.pending_fields.length > 0) {
       throw new AppError('conflict', 'unresolved pending commercial fields must be completed before sending')
+    }
+    // whatever was ticked or cleared, a placeholder never reaches a buyer
+    if (hasPendingMark(`${draft.subject ?? ''}\n${draft.body}`)) {
+      throw new AppError('conflict', 'the reply still holds a [TBD] placeholder', { reason: 'reply_has_placeholder' })
     }
 
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'
