@@ -27,6 +27,8 @@ export interface MobileQuoteSummaryItem {
   readonly buyerCompany: string | null
   readonly notes: string | null
   readonly hasStaleVariantPrice: boolean
+  /** the buyer would read a Chinese company name only */
+  readonly sellerNameMissing?: boolean
 }
 
 export interface MobileQuoteLineItem {
@@ -108,6 +110,7 @@ export function parseQuoteSummaryItem(raw: unknown): MobileQuoteSummaryItem | nu
     buyerCompany: nonEmptyStringOrNull(raw.buyerCompany),
     notes: nonEmptyStringOrNull(raw.notes),
     hasStaleVariantPrice: Boolean(raw.hasStaleVariantPrice),
+    ...(raw.sellerNameMissing === true ? { sellerNameMissing: true } : {}),
   }
 }
 

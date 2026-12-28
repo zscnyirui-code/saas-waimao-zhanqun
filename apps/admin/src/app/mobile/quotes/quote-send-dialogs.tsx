@@ -1,10 +1,11 @@
 'use client'
 
+import { type FormEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
+import { Icon } from '@/components/icons'
 // 遵循 MWG: dialog / forms / accessibility / form-factor-adaptation：
 // 使用原生 <dialog> + showModal() 顶层模态渲染，不写冗余 role="dialog" 或 aria-modal；
 // 全部交互控件 min-h-11（>=44px），390px 移动视口 min-w-0 + [overflow-wrap:anywhere] 防溢出，Tokens v2 零硬编码色值。
-import { type FormEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
-import { Icon } from '@/components/icons'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Button } from '@/components/ui/button'
 import type zhCN from './messages/zh-CN.json'
 import {
@@ -180,6 +181,8 @@ export function QuoteSendConfirmDialog({
           {priceExpiryMessage}
         </p>
       ) : null}
+
+      {quote?.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
 
       <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
         <p className="font-semibold text-ink">{copy.sendDialog.summaryHeading}</p>

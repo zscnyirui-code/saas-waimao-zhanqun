@@ -12,6 +12,7 @@ import { buyerMailNotice } from '@/components/sales/buyer-payment-mail'
 import { MinorAmountCheck, minorUnitExample, smallAmount } from '@/components/sales/minor-price-hint'
 import { generatePaymentIdempotencyKey, getCurrencyMinorExponent, shownPaymentStatus } from '@/components/sales/payment-model'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -63,6 +64,7 @@ export interface MerchantQuoteLineSummaryView {
 }
 
 export interface MerchantQuoteSummaryView {
+  readonly sellerNameMissing?: boolean
   readonly id: string
   readonly kind: string
   readonly status: string
@@ -1779,6 +1781,7 @@ export function SalesQuotesDesktop({
                   </p>
                 )}
               </div>
+              {canSend && activeQuote?.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
               <div className="flex flex-wrap gap-2">
                 <Button
                   ref={previewTriggerRef}

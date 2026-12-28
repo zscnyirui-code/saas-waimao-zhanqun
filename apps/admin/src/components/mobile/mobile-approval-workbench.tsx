@@ -7,6 +7,7 @@ import approvalsEn from '@/app/automation/approvals/messages.en.json'
 import approvalsZh from '@/app/automation/approvals/messages.zh-CN.json'
 import { DraftNoticeList, useDraftNotices } from '@/components/publish-draft-notices'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
 import { evidenceHref } from '@/lib/fact-evidence-rule'
@@ -39,6 +40,7 @@ interface PendingQuoteItem {
   readonly leadTime: string | null
   readonly validUntilIso: string | null
   readonly lineCount: number
+  readonly sellerNameMissing?: boolean
 }
 
 interface QuoteLineDetailItem {
@@ -1071,6 +1073,7 @@ export function MobileApprovalWorkbench({
                       >
                         {copy.quotes.rejectAction}
                       </Button>
+                      {may.sendQuote && quote.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
                       {may.sendQuote ? (
                         <Button
                           type="button"

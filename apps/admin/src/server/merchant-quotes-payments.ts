@@ -15,6 +15,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { SELLER_NAME_MISSING_SQL, sellerNameInTx } from './buyer-seller-name'
 import { KEPT, PAID } from './order-tracking'
 import { withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
@@ -134,6 +135,7 @@ interface QuoteSummaryLineSqlRow {
 }
 
 interface QuoteSqlRow {
+  seller_name_missing?: boolean
   inquiry_id: string | null
   id: string
   kind: string
@@ -179,6 +181,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     milestoneCount: Number(row.milestone_count ?? 1),
     payoutAccountId: row.payout_account_id,
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
+    ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
@@ -254,6 +257,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.valid_until,
          q.payout_account_id,
          q.inquiry_id,
+         ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,
          ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
@@ -684,14 +688,6 @@ export async function updateMerchantQuoteDraft(
   })
 }
 
-/**
- * The seller's legal name for a quote joined to `tenant t`: the saved company name (en, zh-CN, then any), else the
- * workspace's own. Sending freezes it into the quote version; later profile changes do not reach sent quotes.
- */
-export const SELLER_LEGAL_NAME_SQL = `coalesce((
-  SELECT coalesce(p.legal_names->>'en', p.legal_names->>'zh-CN', (SELECT e.value FROM jsonb_each_text(p.legal_names) e ORDER BY e.key LIMIT 1))
-    FROM company_profile p WHERE p.tenant_id = t.id), t.legal_name)`
-
 export async function approveAndSendMerchantQuote(
   db: Db,
   session: AdminSession,
@@ -722,12 +718,11 @@ export async function approveAndSendMerchantQuote(
         valid_until: Date | null
         terms: string | null
         updated_at: Date
-        legal_name: string
         tenant_slug: string
         revises_quote_id: string | null
       }>(
         `SELECT q.id, q.revises_quote_id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
-              ${SELLER_LEGAL_NAME_SQL} AS legal_name, t.slug AS tenant_slug
+              t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid
@@ -823,9 +818,10 @@ export async function approveAndSendMerchantQuote(
       if (!issued) throw new AppError('conflict', 'failed to issue quote')
 
       // 0610 延迟约束触发器 quote_issued_has_version：必须在同一事务写入冻结且不含买家 PII 的 quote_version
+      // sending freezes the name into the version; later profile changes do not reach sent quotes
       const frozenDocument = {
         schemaVersion: 1,
-        sellerLegalName: cur.legal_name,
+        sellerLegalName: (await sellerNameInTx(tx, cur.locale)).documentName,
         kind: cur.kind,
         number: issued.number,
         revision: issued.revision,

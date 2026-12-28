@@ -17,15 +17,32 @@ export type MailReceipt = {
   readonly failure: string | null
 }
 
-export async function sendMailWithReceipt(input: { readonly email: string; readonly subject: string; readonly text: string }): Promise<MailReceipt> {
+interface Mail {
+  readonly email: string
+  readonly subject: string
+  readonly text: string
+  /** shown as the sender, in front of the platform's address */
+  readonly fromName?: string
+  readonly replyTo?: string | null
+}
+
+export async function sendMailWithReceipt(input: Mail): Promise<MailReceipt> {
   const refused = (failure: string): MailReceipt => ({ ok: false, messageId: null, failure })
   const config = resendConfig()
   if (!config) return refused('NOT_CONFIGURED')
+  const name = input.fromName?.replace(/["<>\r\n]/g, '').trim()
+  const from = name ? `"${name}" <${config.from.match(/<([^>]+)>/)?.[1] ?? config.from}>` : config.from
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: config.from, to: [input.email], subject: input.subject, text: input.text }),
+      body: JSON.stringify({
+        from,
+        to: [input.email],
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        subject: input.subject,
+        text: input.text,
+      }),
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) return refused(`HTTP_${res.status}`)
@@ -39,7 +56,7 @@ export async function sendMailWithReceipt(input: { readonly email: string; reado
 }
 
 /** True only when the provider accepted the message */
-export async function sendMail(input: { readonly email: string; readonly subject: string; readonly text: string }): Promise<boolean> {
+export async function sendMail(input: Mail): Promise<boolean> {
   return (await sendMailWithReceipt(input)).ok
 }
 
