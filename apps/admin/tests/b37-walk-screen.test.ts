@@ -3,6 +3,7 @@
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
+import { InquiryNotificationRecoveryWorkbench } from '@/app/inquiries/notification-recovery/notification-recovery-workbench'
 import messages from '@/app/products/new-sku/messages.en.json'
 import { TrilingualCopyPanel } from '@/app/products/new-sku/trilingual-copy-panel'
 import { MeteredTextBox } from '@/components/ai/metered-text-box'
@@ -115,6 +116,8 @@ it('puts the claim button at the message on the phone, and the reply box works r
   await act(async () => new Promise((r) => setTimeout(r, 30)))
   expect(host.querySelector('[data-claim-first]')).toBeNull()
   expect(host.querySelector('[data-action="send-reply"]')).not.toBeNull()
+  // the AI box is there too, with no reload
+  expect(host.querySelector('[data-action="ai-price"], [data-ai-box]')).not.toBeNull()
 })
 
 it('tells a sales member who may not see product texts so, with no empty boxes', async () => {
@@ -166,4 +169,26 @@ it('names a product by its model number on an English screen', async () => {
   await act(async () => new Promise((r) => setTimeout(r, 30)))
   const option = host.querySelector('select[name="aiLinkProduct"] option[value="p1"]')
   expect(option?.textContent).toBe('FL-200')
+})
+
+it('says why a resend is refused to a member who has not claimed the inquiry', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? json({ error: 'forbidden', reason: 'claim_first' }, 403)
+        : json({
+            inquiryId: product.rawProductId,
+            actorRole: 'sales',
+            canResend: true,
+            mailChannelConfigured: true,
+            items: [{ id: 'b1000000-3737-4000-8000-000000000002', channel: 'EMAIL', status: 'FAILED', recipient: 'b@x.test', kind: 'REPLY' }],
+          }),
+    ),
+  )
+  const host = await show(h(InquiryNotificationRecoveryWorkbench, { locale: 'en', initialInquiryId: product.rawProductId, initialActorRole: 'sales' } as never))
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-recovery-action="resend-original"]')?.click())
+  await act(async () => new Promise((r) => setTimeout(r, 30)))
+  expect(host.textContent).toContain('Claim it first')
+  expect(host.querySelector('[data-permission-state="readonly"]')).toBeNull()
 })

@@ -47,6 +47,7 @@
       "already_resent": "该投递已重发过，且那一次也失败了。请刷新后重发较新的记录。",
       "quarantined": "该询盘已标记为垃圾，没有发送任何邮件。",
       "sending_paused": "本工作区的平台代发已暂停，未排入任何邮件。",
+      "claim_first": "请先认领：认领后才能回复这条询盘。请在询盘页认领后再重发。",
       "gone": "你已无法访问该投递记录。请刷新列表。"
     },
     "queuedReceiptAlert": "投递 {deliveryRef} 已重新排队发往你本人的提醒地址（队列编号 {queueRef}），等待发送。"

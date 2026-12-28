@@ -47,6 +47,7 @@
       "already_resent": "This delivery was already resent and that copy failed too. Refresh and resend the newer entry.",
       "quarantined": "This inquiry is marked as spam, so nothing was sent.",
       "sending_paused": "Platform sending is paused for this workspace, so nothing was queued.",
+      "claim_first": "Claim it first: only its assignee replies to this inquiry. Claim it on the inquiry page, then resend.",
       "gone": "This delivery is no longer available to you. Refresh the list."
     },
     "queuedReceiptAlert": "Delivery {deliveryRef} has been re-queued to your own alert address (queue reference {queueRef}) and is waiting to be sent."

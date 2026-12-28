@@ -393,6 +393,7 @@ export function undoSpam(db: Db, session: AdminSession, inquiryId: string, resto
 /** An active product of this workspace is linked to the inquiry, so that a reply draft has its facts */
 export function linkInquiryProduct(db: Db, session: AdminSession, inquiryId: string, productId: string) {
   return onInquiry(db, session, inquiryId, async (tx) => {
+    await assertClaimed(tx, inquiryId)
     const product = await tx.query("SELECT 1 FROM product WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'", [productId])
     if (!product.rows.length) throw new AppError('not_found', 'product not found')
     await tx.query(
@@ -408,6 +409,7 @@ export function linkInquiryProduct(db: Db, session: AdminSession, inquiryId: str
 /** The member keeps their own text instead of the model's */
 export function discardAiReply(db: Db, session: AdminSession, inquiryId: string) {
   return onInquiry(db, session, inquiryId, async (tx) => {
+    await assertClaimed(tx, inquiryId)
     await recordReplyDiscard(tx, session.userId, inquiryId)
     return { discarded: true as const }
   })

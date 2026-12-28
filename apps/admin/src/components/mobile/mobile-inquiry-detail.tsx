@@ -1172,12 +1172,14 @@ export function MobileInquiryDetail({
                 }}
               />
 
-              {ai && canMutate && detail ? (
+              {/* the server read no AI status before the claim: the box reads it itself, and what was typed stays */}
+              {(ai || claimFirst) && canMutate && detail ? (
                 <AiReplyBox
                   key={detail.inquiry.id}
                   locale={locale}
                   inquiryId={detail.inquiry.id}
-                  status={ai}
+                  {...(ai ? { status: ai } : {})}
+                  readAtOnce={claimFirst && !ai}
                   language={replyLang}
                   tone={tone}
                   disabled={busyAction !== null}

@@ -1,6 +1,7 @@
 // Findings of the browser walk of batch 35. Real routes, real migrations, only the model provider and mail are stubbed.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELETE as DISCARD, POST } from '@/app/api/merchant/inquiries/[inquiryId]/ai-draft/route'
+import { POST as RESEND } from '@/app/api/merchant/inquiries/[inquiryId]/deliveries/[deliveryId]/resend/route'
 import { POST as LINK } from '@/app/api/merchant/inquiries/[inquiryId]/products/route'
 import { PUT as SAVE } from '@/app/api/merchant/inquiries/[inquiryId]/reply-draft/route'
 import { POST as SEND } from '@/app/api/merchant/inquiries/[inquiryId]/reply-send/route'
@@ -312,6 +313,23 @@ describe('browser walk of batch 35', () => {
     expect(asked.status).toBe(403)
     const [{ n } = { n: -1 }] = await sql<{ n: number }>('SELECT count(*)::int AS n FROM outbound_message WHERE inquiry_id = $1::uuid', [id])
     expect(n).toBe(0)
+
+    const failed = await mail(id, 'FAILED', 'did not arrive')
+    const [product_] = await sql<{ id: string }>(
+      "INSERT INTO product (tenant_id, model_no, name_zh, slug, status) VALUES ($1, 'CL-1', '灯', 'cl-1', 'ACTIVE') RETURNING id::text AS id",
+      [sales.tenantId],
+    )
+    const others = async () => {
+      const at = { params: Promise.resolve({ inquiryId: id }) }
+      const linked = await LINK(post(sales, { productId: product_?.id }), at)
+      const kept = await DISCARD(new Request(post(sales, {}), { method: 'DELETE' }), at)
+      const resent = await RESEND(post(sales, { mode: 'original' }), { params: Promise.resolve({ inquiryId: id, deliveryId: failed }) })
+      return Promise.all([linked, kept, resent].map(async (r) => [r.status, ((await r.json()) as { reason?: string }).reason]))
+    }
+    // unassigned, and a colleague's
+    expect(await others()).toEqual(Array(3).fill([403, 'claim_first']))
+    await sql('UPDATE inquiry SET assignee_id = $2::uuid WHERE id = $1::uuid', [id, people.boss.userId])
+    expect(await others()).toEqual(Array(3).fill([403, 'claim_first']))
 
     await sql('UPDATE inquiry SET assignee_id = $2::uuid WHERE id = $1::uuid', [id, sales.userId])
     expect((await sendAs(sales, id, draft)).status).toBeLessThan(300)

@@ -19,6 +19,7 @@ export function AiReplyBox({
   locale,
   inquiryId,
   status,
+  readAtOnce = false,
   language,
   tone,
   disabled = false,
@@ -29,6 +30,8 @@ export function AiReplyBox({
   inquiryId: string
   /** left out: read here */
   status?: MeteredTextStatus
+  /** the screen shows a box that reads its price on sight, and could not read it before */
+  readonly readAtOnce?: boolean
   language: string
   tone: 'SHORT' | 'DETAILED' | 'FOLLOW_UP'
   disabled?: boolean
@@ -55,7 +58,7 @@ export function AiReplyBox({
     shown.current = true
     // an answer already paid for, or a call that was cut off, is told without being asked for
     try {
-      if (!status && sessionStorage.getItem(aiReplyKey(inquiryId))) void readStatus()
+      if (!status && (readAtOnce || sessionStorage.getItem(aiReplyKey(inquiryId)))) void readStatus()
     } catch {}
     return () => {
       shown.current = false

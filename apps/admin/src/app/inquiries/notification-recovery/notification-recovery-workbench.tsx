@@ -284,6 +284,13 @@ export function InquiryNotificationRecoveryWorkbench({
       }
 
       if (response.status === 403) {
+        // not read-only: a sales member has this inquiry to claim before answering it
+        const reason = ((await response.json().catch(() => null)) as { reason?: string } | null)?.reason
+        if (reason === 'claim_first') {
+          setQueuedReceipt(null)
+          setRefusal(reason)
+          return
+        }
         setPermissionReadonly(true)
         setQueuedReceipt(null)
         return
