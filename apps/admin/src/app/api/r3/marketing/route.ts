@@ -504,6 +504,8 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  // Only the merchant's own delete or rewording of a draft removes its page. A held page stays off the site by
+  // itself (heldArticle), so the cap or a refused publish never costs a translation or an edit.
   const detachUnliveArticlePageInTx = async (tx: Tx, articleId: string, sitePageId: string | null): Promise<void> => {
     if (!sitePageId) return
     const live = await findLiveReleasePage(tx, session.tenantId, sitePageId)
@@ -513,21 +515,6 @@ export async function POST(request: Request): Promise<Response> {
       articleId,
     ])
     await tx.query('DELETE FROM page WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, sitePageId])
-  }
-
-  const detachCapHeldDraftArticlePagesInTx = async (tx: Tx, excludeArticleId?: string): Promise<void> => {
-    const draftsWithPage = await tx.query<{ id: string; site_page_id: string }>(
-      `SELECT id::text AS id, site_page_id::text AS site_page_id
-         FROM content_hub_article
-        WHERE tenant_id = $1::uuid
-          AND status = 'DRAFT'
-          AND site_page_id IS NOT NULL
-          AND ($2::uuid IS NULL OR id <> $2::uuid)`,
-      [session.tenantId, excludeArticleId ?? null],
-    )
-    for (const r of draftsWithPage.rows) {
-      await detachUnliveArticlePageInTx(tx, r.id, r.site_page_id)
-    }
   }
 
   const syncSocialPostDraftRowInTx = async (tx: Tx, platform: string, nextBody: string, previousBody?: string | null): Promise<void> => {
@@ -689,7 +676,6 @@ export async function POST(request: Request): Promise<Response> {
 
     const policy = await readContentPolicyInTx(tx, session.tenantId, articleId)
     if (row.status !== 'PUBLISHED' && policy.publishedThisMonthCount >= policy.monthlyCap) {
-      await detachUnliveArticlePageInTx(tx, articleId, row.site_page_id)
       errorResp = { status: 409, body: { code: 'monthly_article_cap_reached', monthlyCap: policy.monthlyCap } }
       return { ok: false }
     }
@@ -785,10 +771,6 @@ export async function POST(request: Request): Promise<Response> {
                updated_at = now()`,
         [session.tenantId, publishMode, monthlyCap, standingGrantActive, session.userId],
       )
-      const updatedPolicy = await readContentPolicyInTx(tx, session.tenantId)
-      if (updatedPolicy.publishedThisMonthCount >= updatedPolicy.monthlyCap) {
-        await detachCapHeldDraftArticlePagesInTx(tx)
-      }
     } else if (action === 'update_article_draft' || action === 'delete_article_draft') {
       // A draft the merchant has not put on the site: change its wording, or drop it with its unpublished page.
       const articleId = String(form.get('articleId') ?? '').trim()
@@ -1107,7 +1089,6 @@ export async function POST(request: Request): Promise<Response> {
 
       const policy = await readContentPolicyInTx(tx, session.tenantId, articleId)
       if (policy.publishedThisMonthCount >= policy.monthlyCap) {
-        await detachUnliveArticlePageInTx(tx, articleId, row.site_page_id)
         errorResp = { status: 409, body: { code: 'monthly_article_cap_reached', monthlyCap: policy.monthlyCap } }
         return
       }
@@ -1130,9 +1111,6 @@ export async function POST(request: Request): Promise<Response> {
           [session.tenantId, articleId, existingReleaseId, shingles, similarity],
         )
         await refreshSplitSocialPostsOnPublishInTx(tx, articleId, row)
-        if (policy.publishedThisMonthCount + 1 >= policy.monthlyCap) {
-          await detachCapHeldDraftArticlePagesInTx(tx, articleId)
-        }
         return
       }
 
@@ -1884,7 +1862,6 @@ export async function POST(request: Request): Promise<Response> {
     } catch (err) {
       if (job.kind === 'article') {
         await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-          await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
           if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article
@@ -1907,8 +1884,6 @@ export async function POST(request: Request): Promise<Response> {
       const untranslated = pub.code === 'validation_failed' && Boolean(pub.untranslated?.length)
       if (job.kind === 'article') {
         await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-          // the merchant asked for this publish: the page stays as a draft, so it is listed for translation
-          if (!untranslated || job.holdAsDraftOnFailure) await detachUnliveArticlePageInTx(tx, job.articleId, job.pageId)
           if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article
@@ -1949,7 +1924,6 @@ export async function POST(request: Request): Promise<Response> {
         }
         const policy = await readContentPolicyInTx(tx, session.tenantId, job.articleId)
         if (policy.publishedThisMonthCount >= policy.monthlyCap) {
-          await detachUnliveArticlePageInTx(tx, job.articleId, row.site_page_id)
           if (job.holdAsDraftOnFailure) {
             await tx.query(
               `UPDATE content_hub_article SET auto_publish_blocked_reason = 'monthly_article_cap_reached', updated_at = now()
@@ -1978,9 +1952,6 @@ export async function POST(request: Request): Promise<Response> {
           [session.tenantId, job.articleId, liveReleaseId, job.trigger],
         )
         await refreshSplitSocialPostsOnPublishInTx(tx, job.articleId, row)
-        if (policy.publishedThisMonthCount + 1 >= policy.monthlyCap) {
-          await detachCapHeldDraftArticlePagesInTx(tx, job.articleId)
-        }
       } else {
         const live = await findLiveReleasePage(tx, session.tenantId, job.pageId)
         if (!live) {
