@@ -38,6 +38,21 @@ function toBase64(file: File): Promise<string> {
   })
 }
 
+/** Scan, type and size checks and publication approval are those of any other upload */
+async function toAsset(file: File): Promise<boolean> {
+  const first = await post('/api/merchant/assets/uploads', {
+    fileName: file.name,
+    mimeType: file.type,
+    sizeBytes: file.size,
+    group: 'general',
+    originKind: 'uploaded',
+  })
+  if (!first) return false
+  const target = (await first.json()) as { uploadUrl: string; uploadHeaders: Record<string, string> }
+  const second = await fetch(target.uploadUrl, { method: 'PUT', mode: 'same-origin', headers: target.uploadHeaders, body: file }).catch(() => null)
+  return second?.ok === true
+}
+
 export function useWizardStore(saved: SavedWizardState | undefined) {
   const [sources, setSources] = useState<readonly Source[]>(saved?.sources ?? [])
   const [pages, setPages] = useState<readonly string[]>(saved?.pages ?? [])
@@ -98,7 +113,8 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
       setTheme(next)
       setSaveFailed((await post('/api/onboarding/wizard', { theme: next })) === null)
     },
-    async addFiles(files: readonly File[]) {
+    /** Photos are kept as source material and also as photo assets, through the asset library's own upload */
+    async addFiles(files: readonly File[], { photos = false } = {}) {
       setBusy(true)
       setUploadFailed(false)
       for (const file of files) {
@@ -112,7 +128,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
             mimeType: file.type || 'application/octet-stream',
             contentBase64: await toBase64(file),
           }))
-        if (!ok) setUploadFailed(true)
+        if (!ok || (photos && /^image\/(jpeg|png|webp)$/.test(file.type) && !(await toAsset(file)))) setUploadFailed(true)
       }
       setBusy(false)
     },

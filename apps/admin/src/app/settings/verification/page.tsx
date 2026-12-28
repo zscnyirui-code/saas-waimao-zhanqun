@@ -34,6 +34,16 @@ export default async function SettingsVerificationPage() {
       ? await readMerchantKybServerContext(await getDb(), session).catch(() => null)
       : null
 
+  // R-063: filing needs one credited top-up; said before anything is typed
+  const needsTopup = serverContext
+    ? await (await getDb())
+        .asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+          tx.query("SELECT 1 FROM topup WHERE tenant_id = $1 AND status = 'CREDITED' LIMIT 1", [session.tenantId]),
+        )
+        .then((res) => res.rows.length === 0)
+        .catch(() => false)
+    : false
+
   return (
     <AppShell current="/settings/verification" title={copy.pageTitle}>
       <div className="mx-auto w-full min-w-0 max-w-5xl space-y-6">
@@ -61,6 +71,8 @@ export default async function SettingsVerificationPage() {
             initialContext={initialContext}
             merchantRequest={serverContext?.merchantRequest ?? null}
             serverContext={serverContext}
+            needsTopup={needsTopup}
+            draftKey={`kyb-filing:${initialContext.workspaceRef}:${initialContext.accountRef}`}
           />
         )}
       </div>

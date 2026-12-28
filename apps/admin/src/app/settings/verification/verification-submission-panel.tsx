@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { type FormEvent, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   formatFileSize,
@@ -28,6 +28,10 @@ export interface VerificationSubmissionPanelProps {
   readonly mode: 'initial' | 'supplement' | 'recheck'
   /** called when the server answers that the case is now under review */
   readonly onFiled?: () => void
+  /** No top-up has been credited yet, so filing would be refused */
+  readonly needsTopup?: boolean
+  /** Where this member's typed entries are kept in this browser */
+  readonly draftKey?: string
 }
 
 type SubmissionFeedbackState =
@@ -57,7 +61,7 @@ async function readBase64(file: File): Promise<string> {
   return btoa(binary)
 }
 
-export function VerificationSubmissionPanel({ copy, mode, onFiled }: VerificationSubmissionPanelProps) {
+export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = false, draftKey }: VerificationSubmissionPanelProps) {
   const rawId = useId()
   const idPrefix = `kyb-sub-${rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'f'}`
   const headingId = `${idPrefix}-heading`
@@ -89,6 +93,33 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled }: Verificatio
 
   const uboSummary = summarizeUboShareholdings(values.uboRows)
 
+  // The typed text survives a visit to the wallet. The licence file never goes into browser storage.
+  const restoredRef = useRef(false)
+  useEffect(() => {
+    if (!draftKey) return
+    try {
+      const kept = JSON.parse(window.localStorage.getItem(draftKey) ?? 'null') as Partial<SubmissionFormValues> | null
+      if (kept?.uboRows?.length) {
+        setValues((prev) => ({ ...prev, ...kept, licenseFile: null, uboDeclaration: false }))
+        // new rows must not reuse a restored row's id
+        nextUboSeqRef.current = kept.uboRows.length + 100
+      }
+    } catch {
+      // no storage, or an unreadable entry: the form starts empty
+    }
+    restoredRef.current = true
+  }, [draftKey])
+
+  function keep(next: SubmissionFormValues) {
+    if (!draftKey || !restoredRef.current) return
+    try {
+      const { licenseFile: _file, uboDeclaration: _declared, ...text } = next
+      window.localStorage.setItem(draftKey, JSON.stringify(text))
+    } catch {
+      // storage refused: the entries stay on this page only
+    }
+  }
+
   const sectionHeading = mode === 'supplement' ? copy.supplementTitle : mode === 'recheck' ? copy.recheckTitle : copy.sectionTitle
 
   function fieldId(field: string): string {
@@ -113,6 +144,7 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled }: Verificatio
   function updateField<K extends keyof SubmissionFormValues>(key: K, value: SubmissionFormValues[K], validatedField?: SubmissionFieldName) {
     const nextValues: SubmissionFormValues = { ...values, [key]: value }
     setValues(nextValues)
+    keep(nextValues)
     if (validatedField) {
       setErrors((prev) => {
         if (!submitAttempted && !touched[validatedField] && !prev[validatedField]) return prev
@@ -270,6 +302,7 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled }: Verificatio
       const rawSubmittedAt = typeof rec.submittedAt === 'string' && rec.submittedAt.trim() ? rec.submittedAt.trim() : nowIso
       const submissionRef = rawSubId ? redactRawUuid(rawSubId, 'SUB') : makeShortCode(rawSubmittedAt, 'SUB')
 
+      if (draftKey) window.localStorage.removeItem(draftKey)
       if (rec.status === 'IN_REVIEW') onFiled?.()
       setFeedback({
         kind: 'manual_queue',
@@ -294,6 +327,15 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled }: Verificatio
         </h2>
         <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.sectionSubtitle}</p>
       </div>
+
+      {needsTopup && feedback.kind !== 'topup_required' ? (
+        <div data-kyb-topup-first="" className="space-y-1 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft p-4">
+          <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.receipts.topupFirst}</p>
+          <Link href="/wallet" className="inline-flex min-h-11 items-center underline">
+            {copy.receipts.goWallet}
+          </Link>
+        </div>
+      ) : null}
 
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveMessage}

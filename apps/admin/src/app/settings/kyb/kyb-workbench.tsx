@@ -816,7 +816,14 @@ export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_
       </section>
 
       {/* 3. 企业材料预检与提交 / 补件表单 */}
-      {showMaterialsForm ? (
+      {serverContext && !onSubmitMaterials ? (
+        // one form only: the one that files the case. This page shows its state.
+        showMaterialsForm ? (
+          <Link href="/settings/verification" className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2">
+            {copy.degraded.submitLink}
+          </Link>
+        ) : null
+      ) : showMaterialsForm ? (
         <section
           data-section="materials-form"
           aria-labelledby={`${idPrefix}-form-heading`}

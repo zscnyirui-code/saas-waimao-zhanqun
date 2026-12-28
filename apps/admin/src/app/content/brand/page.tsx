@@ -43,6 +43,7 @@ export default async function BrandProfileVisibilityPage() {
         initialDraft={context.initialDraft}
         initialVisibility={context.initialVisibility}
         publishedSnapshot={context.publishedSnapshot}
+        hasStoredBrand={context.hasStoredBrand}
         canWrite={await memberMay(session, 'fact.manage')}
       />
     </AppShell>

@@ -31,13 +31,13 @@
       "manageDomains": "Open Domain Settings",
       "states": {
         "unconfigured": "Site domain configuration not initialized",
-        "platform_subdomain_preview": "Platform preview subdomain (noindex · no custom domain)",
+        "platform_subdomain_preview": "Platform subdomain (no custom domain)",
         "custom_pending_dns": "Custom domain pending DNS records (TLS not yet issued)",
         "custom_verifying": "Verifying custom domain DNS and requesting TLS",
         "custom_tls_active": "Custom domain HTTPS certificate active",
         "custom_failed": "Custom domain or TLS verification failed"
       },
-      "honestNote": "Platform subdomains carry noindex for internal preview; production TLS is issued only after custom domain TXT/CNAME verification."
+      "honestNote": "Until business verification (T1) passes, the platform subdomain carries noindex; publish again afterwards to drop it. A certificate for your own domain is issued only after TXT/CNAME verification."
     },
     "locales": {
       "label": "Multilingual Coverage Summary",
