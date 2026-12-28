@@ -985,7 +985,7 @@ function stableListEntries<T>(items: readonly T[], prefix: string): { item: T; k
 
 // ---------------------------------------------------------------- 枚举多选列表（如 InquiryForm.extraFields）
 
-export function makeEnumListField(_locale: EditorLocale, values: readonly string[]): PlatformField {
+export function makeEnumListField(locale: EditorLocale, values: readonly string[]): PlatformField {
   const options = values.length > 0 ? values : [...INQUIRY_FIELDS]
   return {
     type: 'custom',
@@ -1004,7 +1004,7 @@ export function makeEnumListField(_locale: EditorLocale, values: readonly string
           {options.map((opt) => (
             <label key={opt} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-ink)', cursor: 'pointer' }}>
               <input type="checkbox" disabled={readOnly} checked={selected.has(opt)} onChange={() => toggle(opt)} />
-              <span>{opt}</span>
+              <span>{opt === 'attachment' ? (locale === 'zh-CN' ? '文件（图纸、照片）' : 'Files (drawings, photos)') : opt}</span>
             </label>
           ))}
         </div>

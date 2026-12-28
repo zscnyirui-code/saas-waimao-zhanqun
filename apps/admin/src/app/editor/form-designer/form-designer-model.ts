@@ -9,9 +9,9 @@ export type BuyerFormLocale = 'en' | 'zh-CN' | 'zh-TW'
 
 export type InquiryFieldVisibility = 'required' | 'optional' | 'hidden'
 
-export type InquiryFieldInputKind = 'email' | 'text' | 'tel' | 'textarea'
+export type InquiryFieldInputKind = 'email' | 'text' | 'tel' | 'textarea' | 'file'
 
-export type DesignerFieldKey = 'email' | 'name' | 'company' | 'country' | 'phone' | 'quantity' | 'message'
+export type DesignerFieldKey = 'email' | 'name' | 'company' | 'country' | 'phone' | 'quantity' | 'message' | 'attachment'
 
 export type DesignerRefPrefix = 'SITE' | 'ORG' | 'FRM' | 'REF'
 
@@ -68,7 +68,7 @@ export type VisibilityTransitionResult =
   | { readonly ok: true; readonly fields: readonly InquiryDesignerField[] }
   | { readonly ok: false; readonly reason: 'EMAIL_LOCKED_REQUIRED'; readonly fields: readonly InquiryDesignerField[] }
 
-export type ExtraInquiryFieldKey = 'company' | 'phone' | 'country' | 'quantity'
+export type ExtraInquiryFieldKey = 'company' | 'phone' | 'country' | 'quantity' | 'attachment'
 
 export interface InquiryFieldsSavePayload {
   readonly fields: readonly {
@@ -98,9 +98,9 @@ export const BUYER_FORM_LOCALES: readonly BuyerFormLocale[] = ['en', 'zh-CN', 'z
 
 export const INQUIRY_FIELD_VISIBILITIES: readonly InquiryFieldVisibility[] = ['required', 'optional', 'hidden'] as const
 
-export const DESIGNER_FIELD_KEYS: readonly DesignerFieldKey[] = ['email', 'name', 'company', 'country', 'phone', 'quantity', 'message'] as const
+export const DESIGNER_FIELD_KEYS: readonly DesignerFieldKey[] = ['email', 'name', 'company', 'country', 'phone', 'quantity', 'message', 'attachment'] as const
 
-const EXTRA_FIELD_KEY_SET = new Set<string>(['company', 'phone', 'country', 'quantity'])
+const EXTRA_FIELD_KEY_SET = new Set<string>(['company', 'phone', 'country', 'quantity', 'attachment'])
 const DESIGNER_FIELD_KEY_SET = new Set<string>(DESIGNER_FIELD_KEYS)
 
 export const FORM_DESIGNER_API_ENDPOINTS = {
@@ -195,6 +195,17 @@ const DEFAULT_FIELD_SPECS: readonly InquiryDesignerField[] = [
       'zh-TW': '詢盤需求與規格備註',
     },
   },
+  {
+    key: 'attachment',
+    visibility: 'hidden',
+    lockedRequired: false,
+    inputKind: 'file',
+    labels: {
+      en: 'Files (drawings, photos)',
+      'zh-CN': '文件（图纸、照片）',
+      'zh-TW': '檔案（圖紙、照片）',
+    },
+  },
 ] as const
 
 const DEFAULT_SPEC_BY_KEY: Readonly<Record<DesignerFieldKey, InquiryDesignerField>> = {
@@ -205,7 +216,12 @@ const DEFAULT_SPEC_BY_KEY: Readonly<Record<DesignerFieldKey, InquiryDesignerFiel
   phone: DEFAULT_FIELD_SPECS[4] as InquiryDesignerField,
   quantity: DEFAULT_FIELD_SPECS[5] as InquiryDesignerField,
   message: DEFAULT_FIELD_SPECS[6] as InquiryDesignerField,
+  attachment: DEFAULT_FIELD_SPECS[7] as InquiryDesignerField,
 }
+
+/** A buyer without a drawing must still be able to ask, so the file field is never required. */
+const neverRequired = (key: DesignerFieldKey, visibility: InquiryFieldVisibility): InquiryFieldVisibility =>
+  key === 'attachment' && visibility === 'required' ? 'optional' : visibility
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -298,7 +314,7 @@ export function setInquiryFieldVisibility(
     if (field.key !== fieldKey) return field
     return {
       ...field,
-      visibility: nextVisibility,
+      visibility: neverRequired(field.key, nextVisibility),
     }
   })
 
@@ -446,7 +462,7 @@ function parseFieldEntry(raw: unknown): InquiryDesignerField | null {
 
   return {
     key,
-    visibility,
+    visibility: neverRequired(key, visibility),
     lockedRequired,
     inputKind: spec.inputKind,
     labels: {
