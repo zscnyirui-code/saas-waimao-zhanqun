@@ -374,8 +374,8 @@ export const statedTokens = (tokens: Tokens): Tokens => ({ ...tokens, inputToken
 
 export async function readMeteredTextStatus(db: Db, session: PageSession, task: MeteredTextTask, worstCase: Tokens, env?: Env): Promise<MeteredTextStatus> {
   const off = (state: MeteredTextStatus['state']): MeteredTextStatus => ({ state, upTo: null, price: null })
-  const memberRead = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true } as const
-  if (await db.asTenant(memberRead, (tx) => workspaceSuspended(tx, session.tenantId))) return off('workspace_suspended')
+  const memberReadCtx = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true } as const
+  if (await db.asTenant(memberReadCtx, (tx) => workspaceSuspended(tx, session.tenantId))) return off('workspace_suspended')
   const resolved = await resolveModels(db, session, task.route, env, task.dataLevel)
   if (!resolved.ok) return off(resolved.reason === 'no_credentials' ? 'no_model' : 'not_allowed')
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
