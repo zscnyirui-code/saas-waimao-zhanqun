@@ -103,4 +103,50 @@ describe('buyer mail sender name', () => {
       expect(sent).toEqual([{ from_name: name }])
     }
   })
+
+  it('leaves a Chinese confirmation name behind for a buyer who writes another language, once an English one is saved', async () => {
+    const edge = createEntryDb(tdb.appDriver, 'edge')
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const owner = { userId: OWNER_B, tenantId: TENANT_B } as Parameters<typeof listMerchantInboxInquiries>[1]
+    const asPlatform = <T>(text: string, params: unknown[]) =>
+      tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (await tx.query<T>(text, params)).rows
+      })
+    await asPlatform("UPDATE tenant SET legal_name = '乙照明有限公司' WHERE id = $1", [TENANT_B])
+    const inquiries: (readonly [string, string])[] = []
+    for (const [key, message] of [
+      ['old-thread-en', 'Hello, we need your price and lead time for our project'],
+      ['old-thread-zh', '您好，请问价格和交期'],
+    ] as const) {
+      const buyerEmail = `${key}@buyer-co.de`
+      await acceptPublicInquiryInDb(
+        edge,
+        { tenantId: TENANT_B },
+        { idempotencyKey: `${key}-intake`, message, consent: { explicit: true }, buyerName: 'Anna', buyerEmail },
+      )
+      await queueInquiryReceiptInDb(edge, TENANT_B, {
+        idempotencyKey: `${key}-intake`,
+        fromEmail: 'no-reply@mail.test',
+        subject: '{{company}}',
+        body: '{{company}}',
+        chinese: false,
+        provider: null,
+      })
+      const id = (await listMerchantInboxInquiries(db, owner)).items.find((i) => i.buyerEmail === buyerEmail)?.id as string
+      inquiries.push([key, id])
+    }
+    await asPlatform(
+      `INSERT INTO company_profile (tenant_id, short_names) VALUES ($1, '{"en":"Beta Lighting"}')
+       ON CONFLICT (tenant_id) DO UPDATE SET short_names = EXCLUDED.short_names`,
+      [TENANT_B],
+    )
+    const names: unknown[] = []
+    for (const [key, id] of inquiries) {
+      const { draft } = await saveMerchantInquiryReplyDraft(db, owner, id, { language: 'en', subject: 'Re', body: 'Hello', pendingFields: [] })
+      await approveAndSendMerchantInquiryReply(db, owner, id, { draftId: draft.id, idempotencyKey: `${key}-reply` })
+      names.push(...(await asPlatform("SELECT from_name FROM outbound_message WHERE inquiry_id = $1 AND kind = 'REPLY'", [id])))
+    }
+    expect(names).toEqual([{ from_name: 'Beta Lighting' }, { from_name: '乙照明有限公司' }])
+  })
 })

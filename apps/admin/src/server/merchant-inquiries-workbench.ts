@@ -7,11 +7,10 @@
 //     由数据库触发器同步标记 reply_draft 为 SENT（PLATFORM），并如实返回 SANDBOX_QUEUE（未接外部真实发信通道）。
 
 import { AppError, inquiryMachine, type Role } from '@platform/core'
-import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
+import { deriveInquiryInsight, detectMessageLanguage, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import type { Db, Tx } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
-import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
@@ -807,8 +806,9 @@ export async function approveAndSendMerchantInquiryReply(
       buyer_name: string | null
       buyer_company: string | null
       buyer_phone: string | null
+      language: string | null
     }>(
-      `SELECT id, buyer_email, status, assignee_id, message, buyer_name, buyer_company, buyer_phone
+      `SELECT id, buyer_email, status, assignee_id, message, buyer_name, buyer_company, buyer_phone, language
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false
         FOR UPDATE`,
@@ -867,9 +867,12 @@ export async function approveAndSendMerchantInquiryReply(
       `SELECT from_name FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'RECEIPT'`,
       [inquiryId],
     )
-    // without one, a buyer who does not write Chinese is not shown a Chinese name when another one is saved
-    const chineseAbroad = !replyLanguageFor(inq.message, null).startsWith('zh') && /\p{Script=Han}/u.test(ctx.tenantName)
-    const fromName = receipt.rows[0]?.from_name ?? ((chineseAbroad && (await sellerNameInTx(tx, 'en')).name) || ctx.tenantName)
+    // the name the conversation started with stays, unless it is Chinese to a buyer who writes another language and another
+    // one is saved now. Without a confirmation and no sign of the language, the buyer counts as not Chinese.
+    const written = detectMessageLanguage(inq.message) ?? inq.language
+    const foreign = written ? !written.startsWith('zh') : !receipt.rows[0]
+    const started = receipt.rows[0]?.from_name ?? ctx.tenantName
+    const fromName = (foreign && /\p{Script=Han}/u.test(started) && (await sellerNameInTx(tx, 'en')).name) || started
     // D3-11: with inbound mail configured the database makes this inquiry's own address the reply-to
     const inboundDomain = process.env.INBOUND_MAIL_DOMAIN?.trim()
     if (inboundDomain && process.env.RESEND_API_KEY?.trim()) {
