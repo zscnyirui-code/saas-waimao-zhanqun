@@ -117,6 +117,7 @@
       "terminalWarn": "Expired",
       "terminalDanger": "Cancelled"
     },
+    "noTime": "Time not recorded",
     "pendingTime": "Pending"
   },
   "events": {

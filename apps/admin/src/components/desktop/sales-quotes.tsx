@@ -336,6 +336,7 @@ const LIVE_QUOTES_COPY = {
     fullyPaid: '已收齐：已收 {received}，总额 {total}',
     openPayments: '打开收款请求页',
     approveNote: '批准后报价签发，买家链接只显示一次。系统不发邮件给买家，请自行发送链接。',
+    pendingPayOpen: '尚未付清的收款单',
     buyerNotMailed: '系统不会发邮件把这笔收款告诉买家。请打开收款单把链接发给买家，或发送催付提醒。',
     noPaymentsTitle: '还没有收款单',
     noPaymentsBody: '收款单按已签发的报价发起，全部列在收款单页面。',
@@ -511,6 +512,7 @@ const LIVE_QUOTES_COPY = {
     fullyPaid: 'Paid in full: {received} of {total} received',
     openPayments: 'Open Payment requests',
     approveNote: 'Approving issues the quote and shows the buyer link once. Nothing is e-mailed: you send the link.',
+    pendingPayOpen: 'Payment requests not paid yet',
     buyerNotMailed: 'The buyer is not e-mailed about this request. Open it and send the link yourself, or send a reminder.',
     noPaymentsTitle: 'No payment requests yet',
     noPaymentsBody: 'Payment requests are made from issued quotes and are all listed on the Payment requests page.',
@@ -598,10 +600,14 @@ export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['chann
   const link = channels?.paymentLinks[0]
   if (link) return { method: 'PAYMENT_LINK', paymentLinkId: link.id } as const
   // the server uses the account the quote was issued with
-  return channels?.payoutAccounts.some((a) => a.currency === currency) ? ({ method: 'BANK_TRANSFER' } as const) : null
+  return channels?.payoutAccounts?.some((a) => a.currency === currency) ? ({ method: 'BANK_TRANSFER' } as const) : null
 }
 
 /** What to tell the merchant when there is nothing to send: a link can only be added on a host the platform allows. */
+/** Some way to be paid is set up, whatever the currency */
+const canBePaid = (channels: MerchantQuotesSnapshotView['channels'] | undefined) =>
+  Boolean(channels && (storedPaymentChannel(channels) || channels.payoutAccounts?.length))
+
 export function missingChannelNotice(locale: string, channels: MerchantQuotesSnapshotView['channels'] | undefined) {
   const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
   return channels && channels.enabledLinkDomains.length === 0
@@ -1501,7 +1507,7 @@ export function SalesQuotesDesktop({
               <span className="type-metric text-ink">
                 {snapshot ? String(snapshot.pendingPaymentTotal ?? snapshot.paymentRequests.filter((p) => p.status === 'PENDING').length) : copy.common.dash}
               </span>
-              <span className="type-caption text-ink-muted">{t.kpi.pendingPaySub}</span>
+              <span className="type-caption text-ink-muted">{canBePaid(snapshot?.channels) ? lt.pendingPayOpen : t.kpi.pendingPaySub}</span>
             </div>
             <div
               data-kpi-card="received-month"

@@ -39,7 +39,8 @@
   "failed": "That did not work and nothing was changed.",
   "wireHere": "Bank transfer details are saved in the Receiving bank account section.",
   "wireHereLink": "Go to the Receiving bank account section",
-  "wireBadge": "Set up below",
+  "wireBadge": "Set up above",
   "wireNotice": "Bank transfer is available. It is not saved from this form: use the Receiving bank account section.",
-  "needsTwoFactor": "Saving a bank account needs two-factor sign-in. Set it up first if you have not."
+  "needsTwoFactor": "Saving a bank account needs two-factor sign-in. Set it up first if you have not.",
+  "wireAbove": "Bank transfer is set up in the Receiving bank account section above."
 }
