@@ -9,7 +9,9 @@ import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 
 export type MeteredTextAnswer =
-  | { readonly status: 'ok'; readonly charge?: ModelCharge | null; readonly removed?: readonly RemovedClaim[] }
+  | { readonly status: 'ok'; readonly charge?: ModelCharge | null; readonly removed?: readonly RemovedClaim[]; readonly notes?: readonly string[] }
+  /** nothing was asked of the server, or the caller words the outcome itself */
+  | { readonly status: 'quiet' }
   | { readonly status: 'refused'; readonly reason: string; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
 
 const money = (currency: string, micros: string | number) => `${currency} ${(Number(micros) / 1_000_000).toFixed(4)}`
@@ -25,12 +27,15 @@ export function MeteredTextBox({
   label,
   run,
   disabled = false,
+  action = 'ai-run',
 }: {
   locale: string
-  status: MeteredTextStatus
+  /** null: not known yet, the server still decides */
+  status: MeteredTextStatus | null
   label: string
   run: (requestKey: string, confirmedMicros?: string) => Promise<MeteredTextAnswer | null>
   disabled?: boolean
+  action?: string
 }) {
   const t = locale === 'en' ? en : zhCN
   const reasons = t.reasons as Record<string, string>
@@ -58,22 +63,23 @@ export function MeteredTextBox({
     }
   }
 
-  const ready = status.state === 'ready'
+  const ready = !status || status.state === 'ready'
   const refused = answer !== 'failed' && answer?.status === 'refused' ? answer : null
   const confirm = refused?.confirm
-  const lacking = status.state === 'no_credits' || status.state === 'over_budget' || refused?.reason === 'insufficient_balance'
+  const lacking = status?.state === 'no_credits' || status?.state === 'over_budget' || refused?.reason === 'insufficient_balance'
   const removed = answer !== 'failed' && answer?.status === 'ok' ? (answer.removed ?? []) : []
-  const charge = answer !== 'failed' ? answer?.charge : null
+  const notes = answer !== 'failed' && answer?.status === 'ok' ? (answer.notes ?? []) : []
+  const charge = answer !== 'failed' && answer && answer.status !== 'quiet' ? answer.charge : null
   const buttonClass =
     'ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-50 sm:w-auto'
 
   return (
     <div data-ai-box="" className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 [overflow-wrap:anywhere]">
-      <button type="button" data-action="ai-run" disabled={!ready || busy || disabled} onClick={() => void start()} className={buttonClass}>
+      <button type="button" data-action={action} disabled={!ready || busy || disabled} onClick={() => void start()} className={buttonClass}>
         {busy ? t.working : label}
       </button>
-      {status.upTo ? <p className="text-xs text-ink-muted">{fill(t.cost, { amount: money(status.upTo.currency, status.upTo.amountMicros) })}</p> : null}
-      {status.price ? (
+      {status?.upTo ? <p className="text-xs text-ink-muted">{fill(t.cost, { amount: money(status.upTo.currency, status.upTo.amountMicros) })}</p> : null}
+      {status?.price ? (
         <p className="text-xs text-ink-muted">
           {fill(t.price, {
             input: (Number(status.price.inputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
@@ -81,7 +87,7 @@ export function MeteredTextBox({
           })}
         </p>
       ) : null}
-      {!ready ? (
+      {status && !ready ? (
         <p data-ai-off={status.state} className="text-sm text-ink">
           {reasons[status.state]}
         </p>
@@ -109,6 +115,16 @@ export function MeteredTextBox({
             <ul className="list-disc ps-5 text-xs">
               {removed.map((r) => (
                 <li key={r.claim}>{r.claim}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {notes.length > 0 ? (
+          <div data-ai-notes="">
+            <p>{t.glossaryTitle}</p>
+            <ul className="list-disc ps-5 text-xs">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
               ))}
             </ul>
           </div>

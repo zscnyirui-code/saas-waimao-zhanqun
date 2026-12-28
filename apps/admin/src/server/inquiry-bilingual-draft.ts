@@ -303,6 +303,66 @@ function composeMerchantTranslation(params: {
   return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
 }
 
+/** Confirmed, unexpired company facts plus those of the given products, at most 8 for the company and for each product. */
+export async function selectUsableFacts(
+  tx: Tx,
+  productLabels: ReadonlyMap<string, string>,
+  models: readonly string[],
+  buyerSiteLocale: SiteLocale,
+  merchantSiteLocale: SiteLocale,
+) {
+  const utcToday = new Date().toISOString().slice(0, 10)
+  // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
+  const factsRes = await tx.query<{
+    id: string
+    attribute_key: string
+    value: unknown
+    status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
+    valid_until: string | null
+    product_id: string | null
+    variant_model: string | null
+    unit: string | null
+    confirmed_at: string | null
+  }>(
+    `SELECT id, attribute_key, value, unit, confirmed_at::text AS confirmed_at, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model
+         FROM (SELECT f.id, f.attribute_key, f.value, f.unit, f.confirmed_at, f.status, f.valid_until, f.updated_at,
+                      coalesce(f.product_id, v.product_id) AS product_id,
+                      v.model_no AS variant_model,
+                      row_number() OVER (PARTITION BY coalesce(f.product_id, v.product_id) ORDER BY f.updated_at DESC, f.id) AS rank
+                 FROM fact f
+                 LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.variant_id
+                 LEFT JOIN certificate c ON c.tenant_id = f.tenant_id AND c.id = f.certificate_id
+                WHERE f.tenant_id = app_tenant_id()
+                  AND f.status = 'CONFIRMED'
+                  AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+                  AND (f.subject_type IN ('COMPANY', 'FACTORY', 'BRAND')
+                    OR f.product_id = ANY($1::uuid[])
+                    OR v.product_id = ANY($1::uuid[])
+                    OR (c.id IS NOT NULL AND (cardinality(c.applicable_models) = 0 OR c.applicable_models && $2::text[])))) ranked
+        WHERE rank <= 8
+        ORDER BY product_id NULLS LAST, updated_at DESC, id ASC`,
+    [[...productLabels.keys()], models],
+  )
+
+  const usableFacts: UsableTenantFact[] = []
+  const rawFacts: UsableFact[] = []
+  for (const row of factsRes.rows) {
+    if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
+    const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
+    const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
+    if (!buyerFormatted) continue
+    rawFacts.push({ id: row.id, attributeKey: row.attribute_key, value: row.value, unit: row.unit, confirmedAt: row.confirmed_at ?? '' })
+    usableFacts.push({
+      id: row.id,
+      attributeKey: row.attribute_key,
+      owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
+      buyerFormatted,
+      merchantFormatted: merchantFormatted || buyerFormatted,
+    })
+  }
+  return { usableFacts, rawFacts }
+}
+
 /** The inquiry, its named products and the confirmed facts a reply may use; refuses a member who may not reply to it. */
 export async function loadReplyContext(
   tx: Tx,
@@ -409,55 +469,8 @@ export async function loadReplyContext(
   )
   const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
 
-  const utcToday = new Date().toISOString().slice(0, 10)
-  // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
-  const factsRes = await tx.query<{
-    id: string
-    attribute_key: string
-    value: unknown
-    status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
-    valid_until: string | null
-    product_id: string | null
-    variant_model: string | null
-    unit: string | null
-    confirmed_at: string | null
-  }>(
-    `SELECT id, attribute_key, value, unit, confirmed_at::text AS confirmed_at, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model
-         FROM (SELECT f.id, f.attribute_key, f.value, f.unit, f.confirmed_at, f.status, f.valid_until, f.updated_at,
-                      coalesce(f.product_id, v.product_id) AS product_id,
-                      v.model_no AS variant_model,
-                      row_number() OVER (PARTITION BY coalesce(f.product_id, v.product_id) ORDER BY f.updated_at DESC, f.id) AS rank
-                 FROM fact f
-                 LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.variant_id
-                 LEFT JOIN certificate c ON c.tenant_id = f.tenant_id AND c.id = f.certificate_id
-                WHERE f.tenant_id = app_tenant_id()
-                  AND f.status = 'CONFIRMED'
-                  AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
-                  AND (f.subject_type IN ('COMPANY', 'FACTORY', 'BRAND')
-                    OR f.product_id = ANY($1::uuid[])
-                    OR v.product_id = ANY($1::uuid[])
-                    OR (c.id IS NOT NULL AND (cardinality(c.applicable_models) = 0 OR c.applicable_models && $2::text[])))) ranked
-        WHERE rank <= 8
-        ORDER BY product_id NULLS LAST, updated_at DESC, id ASC`,
-    [[...productLabels.keys()], productRes.rows.flatMap((p) => p.models)],
-  )
-
-  const usableFacts: UsableTenantFact[] = []
-  const rawFacts: UsableFact[] = []
-  for (const row of factsRes.rows) {
-    if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
-    const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
-    const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
-    if (!buyerFormatted) continue
-    rawFacts.push({ id: row.id, attributeKey: row.attribute_key, value: row.value, unit: row.unit, confirmedAt: row.confirmed_at ?? '' })
-    usableFacts.push({
-      id: row.id,
-      attributeKey: row.attribute_key,
-      owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
-      buyerFormatted,
-      merchantFormatted: merchantFormatted || buyerFormatted,
-    })
-  }
+  const models = productRes.rows.flatMap((p) => p.models)
+  const { usableFacts, rawFacts } = await selectUsableFacts(tx, productLabels, models, buyerSiteLocale, merchantSiteLocale)
   return { ctx, inq, targetLanguage, buyerSiteLocale, products: productRes.rows, usableFacts, rawFacts }
 }
 

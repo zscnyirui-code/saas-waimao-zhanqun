@@ -22,5 +22,6 @@
     "duplicate_request": "This request is already running.",
     "gateway_error": "The model did not answer. You were not charged. Try again.",
     "output_rejected": "The model's answer could not be used, so nothing was filled in. Its usage was charged."
-  }
+  },
+  "glossaryTitle": "Glossary terms the text does not use:"
 }

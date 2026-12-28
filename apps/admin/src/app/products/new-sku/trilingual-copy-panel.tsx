@@ -1,8 +1,11 @@
 'use client'
 
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { MeteredTextBox } from '@/components/ai/metered-text-box'
 import { Button } from '@/components/ui/button'
-import type zhMessages from './messages.zh-CN.json'
+import type { ProductTextResult } from '@/server/ai-product-text'
+import type { MeteredTextStatus } from '@/server/metered-text'
+import zhCopy from './messages.zh-CN.json'
 import {
   fromCopyApiSnapshot,
   type NormalizedProductAssetLink,
@@ -15,7 +18,7 @@ import {
   toCopyApiSnapshot,
 } from './new-sku-model'
 
-type Messages = typeof zhMessages
+type Messages = typeof zhCopy
 
 export interface SelectableProductTarget {
   readonly productRef: string
@@ -61,7 +64,11 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   const [aiManualDegradedByLocale, setAiManualDegradedByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
 
   const [savingCopy, setSavingCopy] = useState(false)
-  const [checkingAi, setCheckingAi] = useState(false)
+  const [draftStatus, setDraftStatus] = useState<MeteredTextStatus | null>(null)
+  /** model text waiting for the member to take it over text already in this language's boxes */
+  const [aiOffer, setAiOffer] = useState<ProductLocaleCopyDraft | null>(null)
+  // bumped after a save: the saved source and the estimate may have changed
+  const [aiTick, setAiTick] = useState(0)
 
   const [assetItems, setAssetItems] = useState<readonly NormalizedProductAssetLink[]>([])
   const [assetsLoading, setAssetsLoading] = useState(false)
@@ -180,6 +187,43 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   const currentDraft = draftsByLocale[activeCopyLocale]
   const currentBaseline = baselinesByLocale[activeCopyLocale]
 
+  // read when the model answers: the member may have typed while it wrote
+  const draftsRef = useRef(draftsByLocale)
+  draftsRef.current = draftsByLocale
+
+  const aiPath = useCallback(
+    (locale: TrilingualLocale, kind: 'ai-draft') =>
+      `/api/merchant/products/${encodeURIComponent(rawProductId ?? '')}/copy/${encodeURIComponent(locale)}/${kind}`,
+    [rawProductId],
+  )
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: aiTick re-reads after a save
+  useEffect(() => {
+    setDraftStatus(null)
+    setAiOffer(null)
+    if (!rawProductId) return
+    const controller = new AbortController()
+    const read = async <T,>(kind: 'ai-draft') => {
+      try {
+        const res = await fetch(aiPath(activeCopyLocale, kind), { cache: 'no-store', signal: controller.signal })
+        return res.ok ? ((await res.json()) as T) : null
+      } catch {
+        return null
+      }
+    }
+    void read<{ status?: MeteredTextStatus }>('ai-draft').then((r) => {
+      if (!controller.signal.aborted) setDraftStatus(r?.status ?? null)
+    })
+    return () => controller.abort()
+  }, [rawProductId, activeCopyLocale, aiTick, aiPath])
+
+  const putModelText = (next: ProductLocaleCopyDraft) => {
+    setDraftsByLocale((prev) => ({ ...prev, [next.locale]: next }))
+    setTitleErrorByLocale((prev) => ({ ...prev, [next.locale]: false }))
+    setSavedReceiptLocale(null)
+    setAiOffer(null)
+  }
+
   const updateCurrentDraft = (patch: Partial<Omit<ProductLocaleCopyDraft, 'locale'>>): void => {
     setDraftsByLocale((prev) => ({
       ...prev,
@@ -216,45 +260,47 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     }
   }
 
-  const handleRequestAiDraft = async (): Promise<void> => {
-    if (checkingAi) return
+  const requestModelText = async (kind: 'ai-draft', requestKey: string, confirmedMicros?: string) => {
     const targetLocale = activeCopyLocale
-    if (!rawProductId) {
-      // 无远端商品或无 AI 凭据时诚实降级为手动填写，绝不伪造自动翻译内容
+    const manual = () => {
       setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
-      return
+      return { status: 'quiet' as const }
     }
-
-    setCheckingAi(true)
+    // 无远端商品时诚实降级为手动填写，绝不伪造自动翻译内容
+    if (!rawProductId) return manual()
+    setAiOffer(null)
     try {
-      const res = await fetch(`/api/merchant/products/${encodeURIComponent(rawProductId)}/copy/${encodeURIComponent(targetLocale)}/ai-draft`, {
+      const res = await fetch(aiPath(targetLocale, kind), {
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ locale: targetLocale }),
+        body: JSON.stringify({ locale: targetLocale, requestKey, ...(confirmedMicros ? { confirmedMicros } : {}) }),
       })
-
-      if (!res.ok) {
-        // 严格遵守诚实降级铁律：404 / 501 / 503 仅提示手动填写，绝不改动或伪造输入框文本
-        setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
-        return
-      }
-
-      const payload = (await res.json().catch(() => null)) as { copy?: ProductLocaleCopyApiSnapshot | null } | null
-      if (!payload?.copy || typeof payload.copy.title !== 'string' || payload.copy.title.trim().length === 0) {
-        setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
-        return
-      }
+      // 严格遵守诚实降级铁律：404 / 501 / 503 仅提示手动填写，绝不改动或伪造输入框文本
+      if (!res.ok) return manual()
+      const payload = (await res.json().catch(() => null)) as ProductTextResult | null
+      if (payload?.status === 'refused') return payload
+      if (!payload?.copy || typeof payload.copy.title !== 'string' || payload.copy.title.trim().length === 0) return manual()
 
       setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: false }))
-      setDraftsByLocale((prev) => ({
-        ...prev,
-        [targetLocale]: fromCopyApiSnapshot(targetLocale, payload.copy),
-      }))
+      const before = draftsRef.current[targetLocale]
+      const written = fromCopyApiSnapshot(targetLocale, {
+        ...payload.copy,
+        sellingPoints: [...payload.copy.sellingPoints],
+        applications: [...payload.copy.applications],
+      })
+      // a part the program left empty keeps what the member has there
+      const next = {
+        ...written,
+        description: written.description || before.description,
+        sellingPointsText: written.sellingPointsText || before.sellingPointsText,
+        applicationsText: written.applicationsText || before.applicationsText,
+      }
+      if ([before.title, before.description, before.sellingPointsText, before.applicationsText].some((v) => v.trim())) setAiOffer(next)
+      else putModelText(next)
+      return payload
     } catch {
-      setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
-    } finally {
-      setCheckingAi(false)
+      return manual()
     }
   }
 
@@ -313,6 +359,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
         [targetLocale]: nextSnapshot,
       }))
       setSavedReceiptLocale(targetLocale)
+      setAiTick((t) => t + 1)
     } catch {
       setSaveDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
     } finally {
@@ -508,19 +555,36 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                data-action="request-ai-copy"
-                disabled={checkingAi}
-                aria-busy={checkingAi || undefined}
-                onClick={() => void handleRequestAiDraft()}
-                className="min-h-11"
-              >
-                {checkingAi ? copy.copy.requestingAiBtn : copy.copy.requestAiBtn}
-              </Button>
+            <div key={`${rawProductId ?? ''}:${activeCopyLocale}`} className="space-y-2">
+              <MeteredTextBox
+                locale={copy === zhCopy ? 'zh-CN' : 'en'}
+                status={draftStatus}
+                action="request-ai-copy"
+                label={copy.copy.requestAiBtn}
+                run={(key, confirmed) => requestModelText('ai-draft', key, confirmed)}
+              />
+              {aiOffer && aiOffer.locale === activeCopyLocale ? (
+                <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">
+                  <p className="font-medium">{copy.copy.aiOfferTitle}</p>
+                  <p className="[overflow-wrap:anywhere]">{aiOffer.title}</p>
+                  {[aiOffer.description, aiOffer.sellingPointsText, aiOffer.applicationsText].filter(Boolean).map((part) => (
+                    <p key={part} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      {part}
+                    </p>
+                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" data-action="ai-use" onClick={() => putModelText(aiOffer)} className="min-h-11">
+                      {copy.copy.aiUseText}
+                    </Button>
+                    <Button type="button" variant="outline" data-action="ai-keep" onClick={() => setAiOffer(null)} className="min-h-11">
+                      {copy.copy.aiKeepMine}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
 
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <Button
                 type="button"
                 data-action="save-locale-copy"
