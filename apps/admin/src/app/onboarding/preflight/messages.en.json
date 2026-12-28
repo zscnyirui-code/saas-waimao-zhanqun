@@ -109,6 +109,7 @@
       "description": "Whenever any mandatory check has a blocking item, live promotion stays locked so unverified claims, expired certificates, or broken contact forms never go public.",
       "severityBlocker": "BLOCKER",
       "locationLabel": "Location:",
+      "fixProducts": "Open the product list",
       "fixFacts": "Review Facts & Certificates",
       "fixEditor": "Fix Page Layout in Editor",
       "fixDomains": "Fix Domain & Certificate",

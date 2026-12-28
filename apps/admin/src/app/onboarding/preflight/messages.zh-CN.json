@@ -109,6 +109,7 @@
       "description": "只要存在任一必检阻断项，系统就会锁定线上发布指针，确保未核实事实、失效证书或损坏入口不会对外公开。",
       "severityBlocker": "阻断",
       "locationLabel": "位置：",
+      "fixProducts": "打开产品列表",
       "fixFacts": "去核对事实与证书",
       "fixEditor": "去编辑器修正版面",
       "fixDomains": "去排查域名与证书",
