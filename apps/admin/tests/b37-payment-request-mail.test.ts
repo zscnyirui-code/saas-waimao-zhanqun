@@ -15,9 +15,11 @@ vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
 import { POST as newLink } from '@/app/api/merchant/quotes/[quoteId]/new-link/route'
+import { POST as reviseQuote } from '@/app/api/merchant/quotes/[quoteId]/revise/route'
 import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/route'
 import { POST as withdrawQuote } from '@/app/api/merchant/quotes/[quoteId]/withdraw/route'
 import { POST as createQuote } from '@/app/api/merchant/quotes/route'
+import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
 import { POST as createRequest } from '@/app/api/payment-requests/route'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -35,9 +37,9 @@ describe('b37 the payment request mail', () => {
       return (await tx.query<T>(text, params)).rows
     })
 
-  function request(path: string, method: string, body?: unknown): Request {
+  function request(path: string, method: string, body?: unknown, extra: Record<string, string> = {}): Request {
     const req = new Request(`${ORIGIN}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
-    const headers = new Map([['origin', ORIGIN]])
+    const headers = new Map([['origin', ORIGIN], ...Object.entries(extra)])
     if (body !== undefined) headers.set('content-type', 'application/json')
     Object.defineProperty(req, 'headers', { value: { get: (name: string) => headers.get(name.toLowerCase()) ?? null } })
     return req
@@ -360,5 +362,63 @@ describe('b37 the payment request mail', () => {
     await sql("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, 'later@example.test', 'UNSUBSCRIBE')", [owner.tenantId])
     expect((await rows(owner.tenantId)).map((r) => r.status)).toEqual(['SUPPRESSED'])
     expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'suppressed', canSend: false, blocked: 'suppressed' })
+  })
+
+  it('does not count mails the provider refused', async () => {
+    const owner = await workspace()
+    provider = 401
+    const made = await ask(owner, await quoted(owner))
+    for (let press = 0; press < 3; press++) await mailRoute(owner, made.id, 'POST')
+    provider = 200
+    expect((await mailRoute(owner, made.id, 'POST')).body).toEqual({ buyerMail: 'sent', canSend: true })
+  })
+
+  it('counts resends of one mail through an outage once', async () => {
+    const owner = await workspace()
+    provider = 503
+    const made = await ask(owner, await quoted(owner))
+    for (let press = 0; press < 3; press++) {
+      expect((await mailRoute(owner, made.id, 'POST')).body).toEqual({ buyerMail: 'unconfirmed', canSend: true })
+    }
+    provider = 200
+    expect((await mailRoute(owner, made.id, 'POST')).body).toEqual({ buyerMail: 'sent', canSend: true })
+    expect(new Set(mails.map((m) => m.text)).size).toBe(1)
+    // two more mails fill the day, and then nothing leaves
+    await mailRoute(owner, made.id, 'POST')
+    await mailRoute(owner, made.id, 'POST')
+    const before = mails.length
+    expect((await mailRoute(owner, made.id, 'POST')).body).toMatchObject({ canSend: false, blocked: 'daily_limit' })
+    expect(mails.length).toBe(before)
+  })
+
+  it('a withdrawn quote: cancel the request, issue a new version, ask again - and the buyer is mailed', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner)
+    const made = await ask(owner, quote)
+    const params = { params: Promise.resolve({ quoteId: quote.id }) }
+    ctx.session = owner
+    expect((await withdrawQuote(request(`/api/merchant/quotes/${quote.id}/withdraw`, 'POST', {}), params)).status).toBe(200)
+    // what the old text advised does not work
+    expect((await replaceLink(owner, quote.id)).status).toBe(409)
+    // the local profile has no second factor to check the code against
+    const cancel = request(`/api/payment-requests/${made.id}/cancel`, 'POST', { reason: 'withdrawn' }, { 'x-step-up-code': '123456' })
+    const cancelled = await cancelRequest(cancel, {
+      params: Promise.resolve({ requestId: made.id }),
+    })
+    expect(cancelled.status).toBe(200)
+    const revised = await reviseQuote(request(`/api/merchant/quotes/${quote.id}/revise`, 'POST', {}), params)
+    expect(revised.status).toBeLessThan(300)
+    const nextId = ((await revised.json()) as { id: string }).id
+    const sent = await sendQuote(request(`/api/merchant/quotes/${nextId}/send`, 'POST', {}), { params: Promise.resolve({ quoteId: nextId }) })
+    expect(sent.status).toBe(200)
+    mails.length = 0
+    expect((await ask(owner, { id: nextId, account: quote.account })).buyerMail).toBe('sent')
+    expect(await reads(owner, tokenIn(mails[0]?.text ?? ''))).toMatchObject({ quoteNumber: quote.number })
+  })
+
+  it('tells the merchant nothing that is not so', async () => {
+    const { readFileSync } = await import('node:fs')
+    const panel = readFileSync(new URL('../src/components/sales/buyer-payment-mail.tsx', import.meta.url), 'utf8')
+    expect(panel).not.toMatch(/Issue a new link|请先生成新链接|have gone out|已发过 3 封|You can send it again|可以重新发送/)
   })
 })

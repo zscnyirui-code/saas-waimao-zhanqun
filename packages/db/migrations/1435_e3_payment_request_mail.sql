@@ -89,15 +89,18 @@ BEGIN
   IF v_to IS NULL OR v_to !~ '^[^@[:space:]]+@[^@[:space:]]+$' THEN
     RETURN;
   END IF;
-  -- at most 3 mails for one request in 24 hours; a row retired below was never sent
-  IF (SELECT count(*) FROM outbound_message o
-       WHERE o.tenant_id = app_tenant_id() AND o.kind = 'PAYMENT_REQUEST' AND starts_with(o.idempotency_key, 'payreq:' || p_request || ':')
-         AND o.created_at > now() - interval '24 hours' AND o.failure_reason IS DISTINCT FROM 'link_replaced') >= 3 THEN
-    RETURN;
-  END IF;
   UPDATE outbound_message o SET status = 'FAILED', failure_reason = 'link_replaced'
    WHERE o.tenant_id = app_tenant_id() AND o.kind = 'PAYMENT_REQUEST' AND starts_with(o.idempotency_key, 'payreq:' || p_request || ':')
      AND o.status = 'QUEUED' AND NOT e3_payment_mail_link_current(o.body_text);
+  -- At most 3 mails for one request in 24 hours. The same words go under the same provider key, so they count once; a mail
+  -- the provider clearly refused, a suppressed one and the retired ones never left. A timeout or 5xx may have (as
+  -- MAYBE_ACCEPTED in reply-dispatch.ts).
+  IF (SELECT count(DISTINCT o.body_text) FROM outbound_message o
+       WHERE o.tenant_id = app_tenant_id() AND o.kind = 'PAYMENT_REQUEST' AND starts_with(o.idempotency_key, 'payreq:' || p_request || ':')
+         AND o.created_at > now() - interval '24 hours' AND o.body_text <> p_body AND o.status <> 'SUPPRESSED'
+         AND (o.status <> 'FAILED' OR o.failure_reason ~ '^(provider_unreachable|provider_rejected:5)')) >= 3 THEN
+    RETURN;
+  END IF;
   -- no token: the words of an earlier attempt are sent again, and already have theirs
   IF p_token_hash IS NOT NULL THEN
     INSERT INTO quote_link_alias (tenant_id, quote_id, token_hash, for_hash, body_sha)

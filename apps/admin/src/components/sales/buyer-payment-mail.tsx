@@ -9,9 +9,9 @@ const COPY = {
   en: {
     title: 'E-mail to the buyer',
     sent: 'Sent to the buyer.',
-    queued: 'Waiting, not sent: mail is not configured or the provider has not answered. Nothing sends it automatically; you have to press Send again.',
-    unconfirmed: 'The mail provider did not confirm it, so it may not have arrived. You can send it again.',
-    failed: 'Not delivered. You can send it again.',
+    queued: 'Waiting, not sent: mail is not configured or the provider has not answered. Nothing sends it automatically.',
+    unconfirmed: 'The mail provider did not confirm it, so it may not have arrived.',
+    failed: 'Not delivered.',
     suppressed: 'Not sent: the buyer is on your do-not-send list.',
     no_email: 'Not sent: the quote has no buyer e-mail address.',
     paused: 'Not sent: e-mail sending is paused for your workspace.',
@@ -24,15 +24,17 @@ const COPY = {
     not_pending: 'No mail can be sent: this request is no longer waiting for payment.',
     request_expired: 'No mail can be sent: the due date of this request has passed.',
     quote_not_open: 'No mail can be sent: the quote has expired or was withdrawn, so the buyer could not open it.',
-    link_withdrawn: 'No mail can be sent: the quote was withdrawn and its buyer link no longer opens. Issue a new link first.',
-    daily_limit: 'Three mails have gone out for this request in 24 hours. You can send again tomorrow.',
+    link_withdrawn:
+      'No mail can be sent: the quote was withdrawn and its buyer link no longer opens. To ask for payment again, cancel this request, then make a new version of the quote or copy it, send that, and create a new payment request.',
+    daily_limit:
+      'The limit is reached: in the last 24 hours, 3 mails for this request were sent, may have been sent or are waiting. You can send a new one later.',
   },
   'zh-CN': {
     title: '发给买家的邮件',
     sent: '已发给买家。',
-    queued: '等待中，尚未发出：邮件服务未配置，或发信方还没有答复。系统不会自动发送，需要您点“再次发送”。',
-    unconfirmed: '发信方没有确认收到，这封邮件可能没有送达。可以重新发送。',
-    failed: '没有送达，可以重新发送。',
+    queued: '等待中，尚未发出：邮件服务未配置，或发信方还没有答复。系统不会自动发送。',
+    unconfirmed: '发信方没有确认收到，这封邮件可能没有送达。',
+    failed: '没有送达。',
     suppressed: '未发送：买家在您的不再发送名单里。',
     no_email: '未发送：这份报价没有买家邮箱。',
     paused: '未发送：您的工作区代发邮件已暂停。',
@@ -45,8 +47,8 @@ const COPY = {
     not_pending: '无法发送：这笔收款请求已不在待付款状态。',
     request_expired: '无法发送：这笔收款请求的付款期限已过。',
     quote_not_open: '无法发送：报价单已过期或已撤回，买家打不开。',
-    link_withdrawn: '无法发送：报价单已撤回，买家链接打不开了，请先生成新链接。',
-    daily_limit: '这笔收款请求在 24 小时内已发过 3 封邮件，明天可以再发。',
+    link_withdrawn: '无法发送：报价单已撤回，买家链接打不开了。如需继续收款，请先取消这笔收款请求，再为报价单出新版本或复制一份并发送，然后新建收款请求。',
+    daily_limit: '已达上限：24 小时内这笔收款请求已有 3 封邮件已发出、可能已发出或在等待发送。请稍后再发新邮件。',
   },
 }
 

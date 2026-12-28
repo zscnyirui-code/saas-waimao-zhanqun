@@ -56,7 +56,7 @@ interface Row {
   failure_reason: string | null
   /** the link in this text still opens the quote */
   current: boolean
-  /** counts against the daily limit */
+  /** written in the last 24 hours */
   recent: boolean
 }
 
@@ -91,7 +91,7 @@ async function attempts(tx: Tx, requestId: string): Promise<Row[]> {
   return (
     await tx.query<Row>(
       `SELECT id, status, subject, body_text, from_name, to_email, failure_reason, e3_payment_mail_link_current(body_text) AS current,
-              created_at > now() - interval '24 hours' AND failure_reason IS DISTINCT FROM 'link_replaced' AS recent
+              created_at > now() - interval '24 hours' AS recent
          FROM outbound_message
         WHERE tenant_id = app_tenant_id() AND kind = 'PAYMENT_REQUEST' AND starts_with(idempotency_key, 'payreq:' || $1::text || ':')
         ORDER BY created_at, id`,
@@ -102,12 +102,20 @@ async function attempts(tx: Tx, requestId: string): Promise<Row[]> {
 
 const mayHaveArrived = (row: Row) => row.status === 'FAILED' && new RegExp(MAYBE_ACCEPTED).test(row.failure_reason ?? '')
 
+/** Mails that left or may still leave in the last day; the same words go under one provider key and count once */
+const counted = (rows: readonly Row[]) =>
+  new Set(
+    rows
+      .filter((r) => r.recent && r.status !== 'SUPPRESSED' && (r.status !== 'FAILED' || mayHaveArrived(r)) && (r.status !== 'QUEUED' || r.current))
+      .map((r) => r.body_text),
+  ).size
+
 function blockOf(f: Facts, rows: readonly Row[]): BuyerMailBlock | undefined {
   const last = rows.at(-1)
   if (f.blocker !== 'ok') return f.blocker
   if (f.suppressed && last) return 'suppressed'
-  // a waiting mail is handed over as it is, which adds none
-  if (!(last?.status === 'QUEUED' && last.current) && rows.filter((r) => r.recent).length >= DAILY_LIMIT) return 'daily_limit'
+  // a waiting or unconfirmed mail is sent again as it is, which adds none
+  if (!(last?.current && (last.status === 'QUEUED' || mayHaveArrived(last))) && counted(rows) >= DAILY_LIMIT) return 'daily_limit'
   return undefined
 }
 
