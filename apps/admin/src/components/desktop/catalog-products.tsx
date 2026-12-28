@@ -250,6 +250,7 @@ const LIVE_PRODUCT_COPY = {
     batchImportBody: '批量导入在新建 SKU 页进行：粘贴表格文本，逐行预检后发布合格条目。',
     openBatchImportCta: '打开批量预检与导入',
     editRow: '编辑',
+    aiText: 'AI 文案与翻译',
     viewRow: '查看',
     nameZhLabel: '产品中文名称',
     slugLabel: '网址标识 (slug)',
@@ -309,6 +310,7 @@ const LIVE_PRODUCT_COPY = {
     batchImportBody: 'Batch import runs on the New SKU page: paste spreadsheet rows, preflight each one, then publish the qualified entries.',
     openBatchImportCta: 'Open batch preflight & import',
     editRow: 'Edit',
+    aiText: 'AI text and translation',
     viewRow: 'View',
     nameZhLabel: 'Product Internal Name',
     slugLabel: 'URL Slug',
@@ -436,6 +438,8 @@ const slugFrom = (...texts: readonly string[]) =>
         .replace(/^-+|-+$/g, ''),
     )
     .find(Boolean) ?? ''
+
+const aiTextHref = (productId: string) => `/products/new-sku?tab=copy&product=${encodeURIComponent(productId)}`
 
 export function ProductsCatalogWorkbench({
   locale,
@@ -1016,6 +1020,15 @@ export function ProductsCatalogWorkbench({
                         >
                           {canWrite ? lt.editRow : lt.viewRow}
                         </Button>
+                        {canWrite ? (
+                          <Link
+                            href={aiTextHref(row.id)}
+                            data-product-ai-link=""
+                            className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-brand underline"
+                          >
+                            {lt.aiText}
+                          </Link>
+                        ) : null}
                       </td>
                     </tr>
                   ))
@@ -1289,6 +1302,15 @@ export function ProductsCatalogWorkbench({
             <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
               {liveEnabled ? (
                 <fieldset data-product-live-form="" disabled={!canWrite} className="min-w-0 space-y-3">
+                  {canWrite && editingId ? (
+                    <Link
+                      href={aiTextHref(editingId)}
+                      data-product-ai-link=""
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline"
+                    >
+                      {lt.aiText}
+                    </Link>
+                  ) : null}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.nameZhLabel}</span>

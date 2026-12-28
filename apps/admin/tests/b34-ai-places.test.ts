@@ -3,9 +3,11 @@
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { InquiryStudioWorkbench } from '@/app/inquiries/studio/inquiry-studio-workbench'
+import { NewSkuWorkbench } from '@/app/products/new-sku/new-sku-workbench'
+import { ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
-import { InquiryStudioWorkbench } from '@/app/inquiries/studio/inquiry-studio-workbench'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 
@@ -40,7 +42,8 @@ beforeEach(() => {
     calls.push({ method, url, body: String(init?.body ?? '') })
     if (url.includes('/ai-status')) return Response.json({ state: 'ready', upTo: { amountMicros: '5000', currency: 'USD' }, price: null })
     if (url.endsWith('/ai-draft')) return Response.json({ status: 'ok', draft: ai, charge: { amountMicros: 2600, currency: 'USD' } })
-    if (url.endsWith('/reply-draft')) return Response.json({ draft: { ...saved, ...JSON.parse(String(init?.body)), id: DRAFT, body: JSON.parse(String(init?.body)).body ?? 'Template text' } })
+    if (url.endsWith('/reply-draft'))
+      return Response.json({ draft: { ...saved, ...JSON.parse(String(init?.body)), id: DRAFT, body: JSON.parse(String(init?.body)).body ?? 'Template text' } })
     if (url.endsWith(`/inquiries/${ID}`)) return Response.json({ inquiry, draft: saved, outboundMessages: [] })
     return Response.json({ templates: [], items: [] })
   })
@@ -131,5 +134,49 @@ describe('the AI draft in the desktop reply boxes', () => {
     await press('[data-studio-action="approve-send"]')
     expect(writes().slice(1, 3)).toEqual(['PUT reply-draft', 'POST reply-send'])
     expect(calls.find((c) => c.method === 'PUT')?.body).toContain('AI body')
+  })
+})
+
+const PRODUCT = {
+  id: '33333333-3333-4333-8333-333333333301',
+  slug: 'panel',
+  nameZh: '面板灯',
+  sku: 'P-1',
+  modelNo: null,
+  categoryNameZh: null,
+  status: 'DRAFT',
+  confirmedFactCount: 0,
+  localesWithCopy: [],
+  updatedAtIso: '2026-12-27T00:00:00.000Z',
+}
+const aiHref = `/products/new-sku?tab=copy&product=${PRODUCT.id}`
+
+describe('product AI text and translation is one step away', () => {
+  it('the product row and the edit dialog link to it', async () => {
+    await render(
+      h(ProductsCatalogWorkbench, {
+        locale: 'en',
+        liveEnabled: true,
+        initialSnapshot: { products: [PRODUCT], categories: [], uploadedImageAssets: [] },
+      } as never),
+    )
+    expect(host.querySelector(`tbody a[href="${aiHref}"]`)?.textContent).toBe('AI text and translation')
+    await press('[data-product-live-action="edit"]')
+    expect(document.querySelector(`[data-product-live-form] a[href="${aiHref}"]`)).not.toBeNull()
+  })
+
+  it('the link opens the text tab on that product', async () => {
+    const second = { id: PRODUCT.id, sku: 'P-1', nameZh: '面板灯' }
+    const first = { id: '33333333-3333-4333-8333-333333333302', sku: 'P-2', nameZh: '另一件' }
+    const stub = fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/merchant/products' ? Response.json({ products: [first, second], categories: [] }) : stub(url, init),
+    )
+    await render(
+      h(NewSkuWorkbench, { locale: 'en', initialContext: { workspaceRef: 'W', actorRef: 'A' }, initialSection: 'copy', initialProductId: PRODUCT.id } as never),
+    )
+    await settle()
+    expect(calls.some((c) => c.url.includes(`/products/${PRODUCT.id}/copy/`))).toBe(true)
+    expect(calls.some((c) => c.url.includes(`/products/${first.id}/copy/`))).toBe(false)
   })
 })
