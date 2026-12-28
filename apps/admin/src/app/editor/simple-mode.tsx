@@ -5,6 +5,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { EXAMPLE_NOTE, exampleMarkOf } from '@/editor/example-note'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin } from '@/editor/factual-photo-guard'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
 import {
@@ -28,6 +29,8 @@ type Props = {
   page: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
+  /** Language of the content being edited, which decides what counts as an unchanged example */
+  contentLocale?: EditorLocale
   onChange: (page: PageData) => void
   /** 可选保存状态（对齐 Figma 2279:154135 保存中 / 237:52170 已保存），未传时保持静默兼容 */
   saveStatus?: MobileSaveStatus
@@ -51,7 +54,7 @@ const DOT_STYLE: Record<Exclude<MobileSaveStatus['kind'], 'idle'>, string> = {
   error: 'bg-danger',
 }
 
-export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatus, mediaAssets, onBackToBlocks, onPreview }: Props) {
+export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatus, mediaAssets, onBackToBlocks, onPreview, contentLocale = 'en' }: Props) {
   const t = useTranslations('editor')
   const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -176,6 +179,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
           const photoField = block ? factualPhotoFieldOf(block) : null
           const blockGuardError = photoGuardErrors[row.id]
           const expanded = open === row.id
+          const example = block ? exampleMarkOf(block.type, block.props, contentLocale) : undefined
           return (
             <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center gap-2">
@@ -219,6 +223,11 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                 >
                   {expanded ? t('closeEdit') : t('editText')}
                 </button>
+                {example ? (
+                  <span data-example-mark="" className="basis-full rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 text-xs text-warn">
+                    {EXAMPLE_NOTE[locale]}
+                  </span>
+                ) : null}
               </div>
               {expanded ? (
                 <div id={`edit-${row.id}`} className="mt-3 space-y-3">
@@ -238,6 +247,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                       <div key={key}>
                         <label htmlFor={inputId} className="block text-sm font-medium">
                           {propLabel(key, locale)}
+                          {example?.fields.includes(key) ? ` (${EXAMPLE_NOTE[locale]})` : null}
                         </label>
                         {field.type === 'textarea' ? <textarea rows={3} {...common} /> : <input type="text" {...common} />}
                       </div>
