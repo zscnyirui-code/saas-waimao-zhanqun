@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "8ac6c58b968da21f2034f9708945638001966e0e84d7e82fcca6a4cf193edae2",
+  "head": "172e76e390bc8aa128490f08df03d4d9febcfb229d2a00956688ebd3ee61f828",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13324,
+  "seq": 13330,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25496,6 +25496,28 @@
       "status": "ready",
       "title": "Published prices are the ones charged and shown on the public site",
       "updated_at": "2026-12-26T10:12:51.096Z"
+    },
+    "A5-REFUSE-BANK-TOPUP": {
+      "accept": "Refusing changes no wallet, cannot be confirmed later, and the merchant reads only the note",
+      "attempts": 0,
+      "created_at": "2026-12-28T22:23:37.917Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-REFUSE-BANK-TOPUP",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T22:23:38.198Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Staff can refuse a waiting bank top-up",
+      "updated_at": "2026-12-28T22:23:38.198Z"
     },
     "A5-TOPUP-SAYS-WHERE-TO-PAY": {
       "accept": "运营台 /wallet-metering 由 PLATFORM_ADMIN 设置收款账户（留审计），商户转账表单完整显示账户与汇款识别码；每笔充值发一次带金额和新余额的通知；钱包页列出现行版本全部已发布价格",
@@ -43709,6 +43731,28 @@
       "status": "ready",
       "title": "Certificates go public only after a staff check",
       "updated_at": "2026-12-28T16:49:41.651Z"
+    },
+    "B2-CERTIFICATE-EXPIRY": {
+      "accept": "From its expiry date no published page shows the certificate, without a new publish; the owner is told; a suspended workspace runs and pays no AI",
+      "attempts": 0,
+      "created_at": "2026-12-28T22:23:42.048Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-CERTIFICATE-EXPIRY",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T22:23:42.304Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "An expired certificate leaves the live site by itself",
+      "updated_at": "2026-12-28T22:23:42.304Z"
     },
     "B2-CSV-SPEC-HANDOFF-DOT5": {
       "accept": "合成原始 CSV 登记后按商户选列解析双型号功率和质保，显式单位优先，千瓦和年换算成瓦和月。将原文件 ID 与型号类型值明确交给台账；未选列不入账，未确认引用拒绝发布，全部确认后买家规格不串型号。非自动导入、真实上传或生产。",
@@ -67115,6 +67159,28 @@
       "status": "ready",
       "title": "Payment reminders are really e-mailed and an edited request opens",
       "updated_at": "2026-12-25T04:55:46.724Z"
+    },
+    "E3-PAYMENT-REQUEST-MAIL": {
+      "accept": "One mail per request in the quote's language with a working link; the merchant sees sent, waiting or failed; no mail for a lapsed or withdrawn request",
+      "attempts": 0,
+      "created_at": "2026-12-28T22:23:46.219Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-PAYMENT-REQUEST-MAIL",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T22:23:46.476Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The buyer gets the payment request by mail",
+      "updated_at": "2026-12-28T22:23:46.476Z"
     },
     "E3-PAYMENT-STATUS-READ": {
       "attempts": 0,

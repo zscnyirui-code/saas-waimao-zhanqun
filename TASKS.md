@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2298 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2301 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 495 |
+| 就绪（ready） | 498 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 495
+## 就绪（ready）· 498
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -46,6 +46,7 @@
 | A5-MONEY-PAGES-TRUE | Wallet and deposit pages state real prices, tasks and balances | feature | P0 |  | A5 |  |  |  |
 | A5-PRICE-LIST-REAL-CODES | Ops price list: copy the version in force, offer the charged code, confirm publishing | feature | P0 |  | A5 |  |  |  |
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
+| A5-REFUSE-BANK-TOPUP | Staff can refuse a waiting bank top-up | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SAYS-WHERE-TO-PAY | 充值页写明打款去向，到账发通知 | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SLIP-KEPT | The bank slip a merchant sends is stored on every top-up page | feature | P0 |  | A5 |  |  |  |
 | A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE | 用量扣费只按本项价格，核验免费不扣费 | feature | P0 |  | A5 |  |  |  |
@@ -239,6 +240,7 @@
 | B1-WORKBOOK-READ-ONE-PASS | Read workbooks in one pass, with a time limit | fix | P0 |  | B1 |  |  |  |
 | B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES | Archived products cannot be added to new quotes | feature | P0 |  | E1 |  |  |  |
 | B2-CERTIFICATE-CHECK | Certificates go public only after a staff check | feature | P0 |  | B2 |  |  |  |
+| B2-CERTIFICATE-EXPIRY | An expired certificate leaves the live site by itself | feature | P0 |  | B2 |  |  |  |
 | B2-INTAKE-IMPACT-AND-REASON | Rejecting a fact shows where it is used, and the reason stays after reload | feature | P0 |  | B2 |  |  |  |
 | B2-INTERNAL-FACTS-PRIVATE | Costs, margins, commissions and suppliers never reach buyers or the public | feature | P0 |  | B2 |  |  |  |
 | B2-YESNO-FACT-LANGUAGE | Yes and no facts appear in the reader's language | feature | P0 |  | B2 |  |  |  |
@@ -311,6 +313,7 @@
 | E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS | Payment received: notice, buyer receipt and links to the payment record | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REMINDER-REALLY-SENT | Payment reminders are really e-mailed and an edited request opens | feature | P0 |  | E3 |  |  |  |
+| E3-PAYMENT-REQUEST-MAIL | The buyer gets the payment request by mail | feature | P0 |  | E3 |  |  |  |
 | E3-QUOTE-TO-PAYMENT-WALK | From quote to bank payment without a dead end | feature | P0 |  | E3 |  |  |  |
 | E4-REQUEST-AGAIN-AFTER-RETURN | A payment returned in full can be requested again | feature | P0 |  | E4 |  |  |  |
 | E4-RETURNED-MONEY-NOT-PAID | Money sent back no longer counts as paid | feature | P0 |  | E3 |  |  |  |
