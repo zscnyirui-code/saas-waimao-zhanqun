@@ -3,7 +3,7 @@ import { ERROR_CODES, isAppError, OPEN_SITE_LOCALES } from '@platform/core'
 import { readMerchantProductCopy } from '@platform/db-repositories/merchant-product-copy'
 import { saveMerchantDraftProductCopy } from '@platform/db-repositories/merchant-product-copy-write'
 import { z } from 'zod'
-import { productCopyNeedsAiCheck } from '@/server/ai-confirmation'
+import { productCopyNeedsAiCheck, recordProductCopyCheck } from '@/server/ai-confirmation'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -117,6 +117,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
 
     // 不在路由中先读后写；由仓储在同一事务内核权、锁定草稿并比较基线。
     const changed = await saveMerchantDraftProductCopy(await getDb(), session, productId, expected, next, ...(keepListed ? [{ keepListed }] : []))
+    if (aiChecked) await (await getDb()).asTenant({ ...session, actor: 'MEMBER' }, (tx) => recordProductCopyCheck(tx, session, productId, locale))
     return Response.json({ changed }, { headers })
   } catch (e) {
     if (isAppError(e)) {

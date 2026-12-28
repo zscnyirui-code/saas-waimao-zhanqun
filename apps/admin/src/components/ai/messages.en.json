@@ -46,5 +46,9 @@
   "restore": "Use the last AI answer (already paid)",
   "budgetHelp": "The workspace owner or a finance member can raise the monthly budget.",
   "budgetLink": "Open cost caps",
-  "askForTopUp": "Ask the workspace owner or a finance member to top up."
+  "askForTopUp": "Ask the workspace owner or a finance member to top up.",
+  "warningTitle": "Read every sentence before you use this: the AI may have added promises, prices, origin or certificate claims.",
+  "confirmedTitle": "Highlighted or listed below comes from your confirmed records. Everything else was written by the AI and is not confirmed.",
+  "translationDoubt": "The reference translation may be incomplete. Have someone who reads the language check the reply.",
+  "warningsTitle": "A “not” or a number word may not carry over. Have someone who reads the language check:"
 }

@@ -15,6 +15,7 @@ import {
   topicOfFact,
   translationProblems,
   translationRefusal,
+  translationWarnings,
   type ValueRef,
 } from './ai-claim-filter'
 import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
@@ -92,6 +93,10 @@ export type ProductTextResult =
       readonly blank: readonly string[]
       /** glossary terms the text does not use (B7-03) */
       readonly notes: readonly string[]
+      /** confirmed records the program put into the text */
+      readonly confirmed?: readonly string[]
+      /** translated parts that drop or add a "not" or a counting word */
+      readonly warnings?: readonly string[]
       readonly charge: ModelCharge | null
     }
   | { readonly status: 'refused'; readonly reason: AiFallbackReason | 'over_budget'; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
@@ -260,9 +265,13 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
     const product = await readProduct(tx, productId)
     const label = product.modelNo ?? product.sku ?? product.nameZh
     const facts = await selectUsableFacts(tx, new Map([[productId, label]]), product.models, locale, 'en', MODEL_FACT_LIMIT)
-    return { product, ...facts }
+    const all = await tx.query<{ name: string }>(
+      `SELECT model_no AS name FROM product WHERE tenant_id = app_tenant_id() AND model_no IS NOT NULL
+       UNION SELECT model_no FROM product_variant WHERE tenant_id = app_tenant_id() AND model_no IS NOT NULL LIMIT 2000`,
+    )
+    return { product, ...facts, tenantModels: all.rows.map((r) => r.name) }
   })
-  const { product, usableFacts } = loaded
+  const { product, usableFacts, tenantModels } = loaded
   const glossary = await glossaryFor(db, session, 'zh-CN', locale)
   const values: ValueRef[] = usableFacts
     .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted, ownClaim: f.ownClaim }))
@@ -271,6 +280,7 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
       topic: topicOfFact(f.attributeKey),
       label: factName(f, locale),
       value: f.buyerFormatted,
+      ...(f.productId ? { aliases: f.variantModel ? [f.variantModel] : [...product.models, product.nameZh] } : {}),
     }))
   const variables = {
     language: locale,
@@ -281,7 +291,7 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
   }
   // the product's own names; stored copy is not proof of anything it says
   const names = [product.nameZh, ...product.models]
-  return { product, glossary, variables, rules: { values, names } }
+  return { product, glossary, variables, rules: { values, names, models: tenantModels } }
 }
 
 export async function readProductCopyStatus(db: Db, session: AdminSession, productId: string, locale: CopyLocale, env?: Env): Promise<MeteredTextStatus> {
@@ -296,9 +306,11 @@ export async function draftProductCopy(db: Db, session: AdminSession, productId:
     async (answer) => {
       const removed: RemovedClaim[] = []
       const foreign = await foreignLinks(db, session, [joined(answer)])
+      const confirmed = new Set<string>()
       const screen = (text: string) => {
         const screened = screenText(text, { ...rules, foreign })
         removed.push(...screened.removed)
+        for (const value of screened.used) confirmed.add(value.value)
         return screened.text
       }
       const title = screen(answer.title) || product.copies.find((c) => c.locale === request.locale)?.title || product.modelNo || product.nameZh
@@ -310,7 +322,13 @@ export async function draftProductCopy(db: Db, session: AdminSession, productId:
         applications: answer.applications.map(screen).filter(Boolean),
       }
       const used = joined(copy)
-      return { copy, removed: notShown(removed, copy), blank: blankParts(answer, copy), notes: missingTerms(glossary, product.nameZh, used) }
+      return {
+        copy,
+        confirmed: [...confirmed],
+        removed: notShown(removed, copy),
+        blank: blankParts(answer, copy),
+        notes: missingTerms(glossary, product.nameZh, used),
+      }
     },
   )
   if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }
@@ -409,6 +427,7 @@ export async function translateProductCopy(
       const removed: RemovedClaim[] = []
       const foreign = await foreignLinks(db, session, [joined(answer)])
       // a segment that says something else than its source is left out; a confirmed translation is taken as it is
+      const warnings: string[] = []
       const checked = (from: string, sent: string, to: string) => {
         const known = memory.get(from)
         if (known) return known
@@ -416,6 +435,7 @@ export async function translateProductCopy(
         const written = to.replace(/\{\{\s*t\d+\s*\}\}/g, (t) => kept.get(t.replace(/\s/g, '')) ?? t).trim()
         const problem = problems[0]
         if (problem) removed.push(translationRefusal(from, written || from, problem.kind))
+        if (!problem && translationWarnings(sent, to)) warnings.push(written)
         return problem ? '' : written
       }
       const title = checked(source.title, tokened.title, answer.title)
@@ -427,7 +447,13 @@ export async function translateProductCopy(
         sellingPoints: source.sellingPoints.map((from, i) => checked(from, tokened.sellingPoints[i] ?? '', answer.sellingPoints[i] ?? '')).filter(Boolean),
         applications: source.applications.map((from, i) => checked(from, tokened.applications[i] ?? '', answer.applications[i] ?? '')).filter(Boolean),
       }
-      return { copy, removed: notShown(removed, copy), blank: blankParts(source, copy), notes: missingTerms(glossary, joined(source), joined(copy)) }
+      return {
+        copy,
+        warnings,
+        removed: notShown(removed, copy),
+        blank: blankParts(source, copy),
+        notes: missingTerms(glossary, joined(source), joined(copy)),
+      }
     },
   )
   if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }

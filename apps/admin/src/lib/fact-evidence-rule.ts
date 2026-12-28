@@ -60,6 +60,36 @@ export function classifyHighRiskCategory(fact: FactClaim): HighRiskCategory {
   return 'standard'
 }
 
+/**
+ * A certification scheme or mark named in running text: the words of the text are read the way a fact key is, so the key
+ * lists above are the only lists ("OEKO-TEX cotton" as oeko_tex, "ce marked board" as ce_marked).
+ */
+export function namesClaimScheme(text: string): boolean {
+  const words = text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+  const key = words.join('_')
+  if (CERT_ATTR_RE.test(key) || SCHEME_ATTR_RE.test(key)) return true
+  return words.some((word, i) => {
+    const next = words[i + 1]
+    const before = words[i - 1]
+    return (
+      SHORT_WORDS.has(word) &&
+      [before, next].some((other) => other !== undefined && /^(?:cert.*|mark|marks|marking|marked|listed|approved|registered)$/.test(other))
+    )
+  })
+}
+
+// what the merchant pays or earns: for the merchant's eyes only
+const INTERNAL_COST_RE =
+  /(?:^|[_.-])(?:costs?|costing|cogs|purchase|procurement|buy_?price|floor_?price|bottom_?price|base_?price|supplier|vendor|margin|markup|profit|rebate|commission|internal)(?:$|[_.-])|采购|採購|成本|进价|進價|底价|底價|利润|利潤|供应商|供應商|佣金/i
+
+/** A cost, margin or supplier fact: never told to a buyer and never sent to a model */
+export const isInternalCostKey = (attributeKey: string) => INTERNAL_COST_RE.test(attributeKey.trim())
+
 export function factNeedsEvidence(fact: FactClaim): boolean {
   return classifyHighRiskCategory(fact) !== 'standard'
 }

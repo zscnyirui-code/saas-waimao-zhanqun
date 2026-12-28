@@ -96,8 +96,9 @@ export function AiReplyBox({
     // another inquiry is on screen by now: its box is not this draft's
     if (!shown.current) return { status: 'quiet' as const }
     take(result.draft)
-    const { removed, requested, blank } = result.draft
-    return { status: 'ok' as const, charge: result.charge, removed, requested, blank, payload: result.draft }
+    const { removed, requested, blank, confirmed, translationDoubt, body } = result.draft
+    const told = { removed, requested, blank, confirmed, translationDoubt, preview: body }
+    return { status: 'ok' as const, charge: result.charge, ...told, payload: result.draft }
   }
 
   return (

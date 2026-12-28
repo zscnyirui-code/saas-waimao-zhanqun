@@ -14,6 +14,12 @@ export type MeteredTextAnswer =
       readonly notes?: readonly string[]
       readonly requested?: readonly string[]
       readonly blank?: readonly string[]
+      /** confirmed records that stand in the text */
+      readonly confirmed?: readonly string[]
+      /** the drafted text, shown with those records marked */
+      readonly preview?: string
+      readonly translationDoubt?: boolean
+      readonly warnings?: readonly string[]
       /** the paid-for text, kept so it can be offered again after a reload */
       readonly payload?: unknown
     }
@@ -25,6 +31,21 @@ export type MeteredTextAnswer =
 const running = new Set<string>()
 
 /** Drop the kept answer: its text was saved. */
+/** The text with each confirmed record marked, so that what is not marked reads as unconfirmed */
+function marked(text: string, values: readonly string[]) {
+  const pattern = new RegExp(`(${values.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`)
+  return text.split(pattern).map((part, i) =>
+    i % 2 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed text
+      <mark key={i} data-ai-value="">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  )
+}
+
 export function forgetAiAnswer(key: string) {
   try {
     sessionStorage.removeItem(key)
@@ -127,7 +148,8 @@ export function MeteredTextBox({
   const overBudget = status?.state === 'over_budget' || refused?.reason === 'over_budget'
   const lacking = !overBudget && (status?.state === 'no_credits' || refused?.reason === 'insufficient_balance')
   const mayTopUp = priced?.canTopUp !== false
-  const blank = answer !== 'failed' && answer?.status === 'ok' ? (answer.blank ?? []) : []
+  const ok = answer !== 'failed' && answer?.status === 'ok' ? answer : null
+  const blank = ok?.blank ?? []
   const parts = t.parts as Record<string, string>
   const removed = answer !== 'failed' && answer?.status === 'ok' ? (answer.removed ?? []) : []
   const notes = answer !== 'failed' && answer?.status === 'ok' ? (answer.notes ?? []) : []
@@ -171,6 +193,40 @@ export function MeteredTextBox({
           </>
         ) : refused ? (
           <p data-ai-refused={refused.reason}>{reasons[refused.reason === 'no_credentials' ? 'no_model' : refused.reason] ?? refused.reason}</p>
+        ) : null}
+        {ok ? (
+          <>
+            <p data-ai-warning="" className="font-medium">
+              {t.warningTitle}
+            </p>
+            {ok.confirmed?.length ? (
+              <div data-ai-confirmed="" className="space-y-1">
+                <p className="text-xs text-ink-muted">{t.confirmedTitle}</p>
+                {ok.preview ? (
+                  <p className="whitespace-pre-wrap">{marked(ok.preview, ok.confirmed)}</p>
+                ) : (
+                  <ul className="list-disc ps-5 text-xs">
+                    {ok.confirmed.map((value) => (
+                      <li key={value}>
+                        <mark data-ai-value="">{value}</mark>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : null}
+            {ok.translationDoubt ? <p data-ai-translation-doubt="">{t.translationDoubt}</p> : null}
+            {ok.warnings?.length ? (
+              <div data-ai-warnings="">
+                <p>{t.warningsTitle}</p>
+                <ul className="list-disc ps-5 text-xs">
+                  {ok.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
         ) : null}
         {removed.length > 0 ? (
           <div data-ai-removed="">

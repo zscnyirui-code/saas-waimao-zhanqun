@@ -675,8 +675,8 @@ export async function saveMerchantInquiryReplyDraft(
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
-    const existingDraft = await tx.query<{ id: string; subject: string | null; body: string }>(
-      `SELECT id, subject, body FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
+    const existingDraft = await tx.query<{ id: string; subject: string | null; body: string; pending_fields: unknown }>(
+      `SELECT id, subject, body, pending_fields FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
       [inquiryId],
     )
 
@@ -690,7 +690,11 @@ export async function saveMerchantInquiryReplyDraft(
     const tone = input.tone ?? 'DETAILED'
     // a model-drafted reply stays unsendable until the member says they checked it: leaving the item out is not saying so
     const pendingFields = input.pendingFields.filter((f) => f.key !== AI_CHECK_KEY)
-    if (!input.aiChecked && (await replyNeedsAiCheck(tx, inquiryId))) pendingFields.unshift(aiCheckItem(input.translationLocale))
+    // only the member's tick lifts the item: not leaving it out, and not another reply going out in between
+    const flagged =
+      pendingFields.length < input.pendingFields.length ||
+      (Array.isArray(current?.pending_fields) && current.pending_fields.some((f) => (f as { key?: unknown })?.key === AI_CHECK_KEY))
+    if (!input.aiChecked && (flagged || (await replyNeedsAiCheck(tx, inquiryId)))) pendingFields.unshift(aiCheckItem(input.translationLocale))
     const pendingJson = JSON.stringify(pendingFields)
 
     if (draftId) {

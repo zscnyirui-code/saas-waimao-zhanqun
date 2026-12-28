@@ -6,7 +6,7 @@ import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { AiReplyDraft, AiReplyResult } from '@/lib/ai-types'
 import type { AdminSession } from '@/server/session'
-import { type ClaimKind, isUncheckedCertification, screenText, topicOfFact, topicsIn, type ValueRef } from './ai-claim-filter'
+import { type ClaimKind, isUncheckedCertification, referenceDoubt, screenText, topicOfFact, topicsIn, type ValueRef } from './ai-claim-filter'
 import { AI_CHECK_KEY, aiCheckItem } from './ai-confirmation'
 import type { Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
@@ -75,14 +75,28 @@ const worstCaseTokens = (variables: unknown): Tokens => ({
   cachedTokens: 0,
 })
 
-// figures the buyer wrote, with the word that follows them: "500 pcs", "15 days", "USD 60"
-const ASKED = /(?:(?:USD|EUR|US\$|\$|€)\s?\d+(?:[.,]\d+)*)|\d+(?:[.,]\d+)*(?:\s?(?:%|°C|天|周|週|个月|年|件|套|台|个)|\s?\p{Script=Latin}{1,12})?/gu
+// Only what states a trade request: a quantity, a price, a date or a size. Any other figure the buyer wrote is left out,
+// it may be a reference, account or telephone number.
+const NUMBER = '\\d+(?:[.,]\\d+)*'
+const UNITS =
+  '(?:pcs|pc|pieces?|units?|sets?|pairs?|boxes|cartons?|pallets?|containers?|rolls?|lamps?|items?|kg|tons?|tonnes?|mm|cm|m|km|inch(?:es)?|ft|sqm|m2|m²|kW|W|V|A|K|lm|lux|Hz|mAh|days?|weeks?|months?|years?|Stück|piezas|pièces)'
+const ASKED = new RegExp(
+  [
+    '\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[./]\\d{1,2}[./]\\d{2,4}',
+    `(?:USD|EUR|GBP|CNY|RMB|US\\$|\\$|€|£|¥)\\s?${NUMBER}`,
+    `(?<![\\p{L}\\p{N}])${NUMBER}\\s?(?:%|°C|USD|EUR|GBP|CNY|RMB|€|\\$|天|周|週|个月|個月|年|件|套|台|个|個|米|元)`,
+    `(?<![\\p{L}\\p{N}])${NUMBER}[\\s-]?${UNITS}(?![\\p{L}\\p{N}])`,
+  ].join('|'),
+  'giu',
+)
 
 function askedValues(message: string, quantity: string | null, names: readonly string[]): ValueRef[] {
   let text = message
   for (const name of names) if (name) text = text.replaceAll(name, ' ')
   const found = [...new Set((text.match(ASKED) ?? []).map((v) => v.trim()))]
-  if (quantity && !found.some((v) => v.startsWith(quantity))) found.push(quantity)
+  // the form's quantity field is free text: the same rule applies to it
+  if (quantity && /^\d{1,9}$/.test(quantity.trim()) && !found.some((v) => v.startsWith(quantity.trim()))) found.push(quantity.trim())
+  else if (quantity) for (const v of quantity.match(ASKED) ?? []) if (!found.includes(v)) found.push(v)
   return found.slice(0, 12).map((value, i) => ({
     id: `r${i + 1}`,
     topic: /USD|EUR|\$|€/.test(value) ? 'price' : (topicsIn(value)[0] ?? (/days?|weeks?|天|周|週/i.test(value) ? 'delivery' : 'figure')),
@@ -133,6 +147,11 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
     ...loaded.models,
   ].filter(Boolean)
   const message = maskPeople(loaded.inq.message, parties, [loaded.inq.buyer_email, loaded.inq.buyer_phone])
+  const aliasesOf = (f: (typeof loaded.usableFacts)[number]): string[] => {
+    if (f.variantModel) return [f.variantModel]
+    const product = loaded.products.find((p) => p.id === f.productId)
+    return product ? [product.label, product.name_en ?? '', ...product.models].filter(Boolean) : []
+  }
   const values: ValueRef[] = loaded.usableFacts
     .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted, ownClaim: f.ownClaim }))
     .map((f, i) => ({
@@ -140,6 +159,7 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
       topic: topicOfFact(f.attributeKey),
       label: factName(f, loaded.buyerSiteLocale),
       value: f.buyerFormatted,
+      ...(f.productId ? { aliases: aliasesOf(f) } : {}),
     }))
   const asked = askedValues(message, loaded.inq.requested_quantity, names)
   const variables = {
@@ -153,7 +173,7 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
     values: [...values, ...(quote?.values ?? [])].map(({ id, label, value }) => ({ id, label, value })),
     requested: asked.map(({ id, value }) => ({ id, value })),
   }
-  return { variables, rules: { values: [...values, ...(quote?.values ?? []), ...asked], names }, parties }
+  return { variables, rules: { values: [...values, ...(quote?.values ?? []), ...asked], names, models: loaded.models }, parties, seller }
 }
 
 export async function readAiReplyStatus(db: Db, session: AdminSession, inquiryId: string, uiLocale: 'zh-CN' | 'en', env?: Env): Promise<MeteredTextStatus> {
@@ -173,9 +193,14 @@ const PENDING_LABEL: Record<'zh-CN' | 'en', Record<ClaimKind, string>> = {
 }
 
 export async function draftAiReply(db: Db, session: AdminSession, inquiryId: string, request: AiReplyRequest, env?: Env): Promise<AiReplyResult> {
-  const { variables, rules, parties } = await readContext(db, session, inquiryId, request)
+  const { variables, rules, parties, seller } = await readContext(db, session, inquiryId, request)
   const zh = request.language.startsWith('zh')
-  const named = (text: string) => unmask(text, parties).replaceAll('[[BUYER]]', zh ? '客户' : 'Customer')
+  // a name token the program has no name for never reaches the box
+  const named = (text: string) =>
+    unmask(text, parties)
+      .replaceAll('[[BUYER]]', zh ? '客户' : 'Customer')
+      .replaceAll('[[SELLER]]', seller)
+      .replace(/\[\[\s*[A-Z_]+\d*\s*\]\]/g, TBD)
   const result = await runMeteredTextTask({
     db,
     session,
@@ -214,7 +239,10 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
       const removed = [...body.removed, ...subject.removed].filter((r, i, all) => all.findIndex((other) => other.claim === r.claim) === i)
       const kinds = new Set<ClaimKind>(removed.map((r) => r.kind))
       if (body.text.includes(TBD) && kinds.size === 0) kinds.add('OTHER')
+      const written = body.used.filter((v) => !v.asked).map((v) => v.value)
       return {
+        confirmed: [...new Set(written)],
+        translationDoubt: translation !== '' && (reference.removed.length > 0 || referenceDoubt(body.text, translation)),
         subject: named(subject.text || (zh ? '回复您的询盘' : 'Re: your inquiry')),
         body: named(body.text),
         translation: named(translation),

@@ -1,6 +1,9 @@
 'use client'
 // The member's own word on a model-written text. Sending or saving it waits for this tick; the server refuses without it.
-const LABEL = { en: 'I have checked prices, terms and certificates', 'zh-CN': '我已核对价格、条款和证书' }
+const LABEL = {
+  en: 'I have read every sentence: the AI may have added promises, prices, origin or certificate claims',
+  'zh-CN': '我已逐句读过：AI 可能加入了承诺、价格、原产地或认证说法',
+}
 
 export function AiCheckTick({ locale, checked, onChange }: { locale: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (

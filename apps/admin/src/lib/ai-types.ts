@@ -49,6 +49,10 @@ export interface AiReplyDraft {
   readonly pendingFields: ReadonlyArray<{ readonly key: string; readonly kind: ClaimKind; readonly label: string }>
   /** values quoted from the buyer's own message: restated, not promised */
   readonly requested: readonly string[]
+  /** confirmed records the program put into the body: everything else in it is the model's own wording */
+  readonly confirmed: readonly string[]
+  /** the reference translation may not hold everything the reply says */
+  readonly translationDoubt: boolean
   /** parts the check left empty */
   readonly blank: readonly string[]
   /** what the program took out because the model may not write it itself */

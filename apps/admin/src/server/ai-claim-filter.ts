@@ -4,7 +4,7 @@
 // The subject word lists cannot be complete; that is why a member must also confirm every model-written text.
 
 import type { ClaimKind, RemovedClaim } from '@/lib/ai-types'
-import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { classifyHighRiskCategory, namesClaimScheme } from '@/lib/fact-evidence-rule'
 import { unprovenClaimPhrases } from './public-claim-scan'
 
 export type { ClaimKind, RemovedClaim }
@@ -30,6 +30,8 @@ export interface ValueRef {
   readonly label: string
   readonly value: string
   readonly asked?: boolean
+  /** for a product's fact: the names that product goes by */
+  readonly aliases?: readonly string[]
 }
 
 export interface ScreenRules {
@@ -38,9 +40,15 @@ export interface ScreenRules {
   readonly names: readonly string[]
   /** links and addresses in the model's text that leave the merchant's own sites */
   readonly foreign: readonly string[]
+  /** the model numbers of the merchant's products: a value may not be put to another product's name */
+  readonly models?: readonly string[]
 }
 
-const PENDING_MARK = /\[\s*(?:tbd|to be confirmed|待定|待确认|待確認)\s*\]|【\s*(?:tbd|待定|待确认|待確認)\s*】|(?<![A-Za-z])TBD(?![A-Za-z])/gi
+const OPEN = 't\\.?b\\.?[dc]\\.?|to be confirmed|to be determined|待定|待确认|待確認|待填|待补|待補'
+const PENDING_MARK = new RegExp(
+  `\\[\\s*(?:${OPEN})\\s*\\]|【\\s*(?:${OPEN})\\s*】|（\\s*(?:${OPEN})\\s*）|\\(\\s*(?:${OPEN})\\s*\\)|(?<![A-Za-z])TBD(?![A-Za-z])`,
+  'gi',
+)
 
 /** "[tbd]", "TBD" and "[To be confirmed]" are all the same open item */
 export const withPendingMarks = (text: string) => text.replace(PENDING_MARK, '[TBD]')
@@ -55,7 +63,7 @@ const MONEY =
   /[$€£¥₹₩₫฿]|(?<![A-Za-z])(?:USD|EUR|GBP|CNY|RMB|MYR|SGD|VND|JPY|AED|SAR)(?![A-Za-z])|\bdollars?\b|\beuros?\b|美元|美金|欧元|歐元|人民币|人民幣|英镑|日元|دولار|يورو/iu
 
 export const LINK_TOKENS =
-  /(?:https?:\/\/|www\.)[^\s<>"'，。；）)\]]+|[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}|(?<![\p{L}\p{N}@./-])(?:[a-z0-9-]+\.)+(?:com|net|org|cn|io|co|de|fr|es|ru|info|biz|top|xyz|shop|site|online)(?![\p{L}\p{N}-])/giu
+  /(?:https?:\/\/|www\.)[^\s<>"'，。；）)\]]+|[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}|(?<![\p{L}\p{N}@./-])(?:[a-z0-9-]+\.)+(?:com|net|org|cn|io|co|de|fr|es|ru|info|biz|top|xyz|shop|site|online|app|ai|me|link|ly|gg|cc|tv|us|uk|it|nl|pl|jp|kr|sg|hk|tw|au|ca|br|mx|tr|sa|ae|eu|ch|be|se|dk|pt|pro|live|club|vip|tech|cloud|page|dev|store)(?![\p{L}\p{N}-])(?:\/[^\s<>"'，。；）)\]]*[^\s<>"'，。；）)\].,;:!?])?/giu
 
 // English, simplified and traditional Chinese, Spanish, German, French, Arabic: the languages the reply box offers
 const TOPICS: readonly (readonly [Topic, RegExp])[] = [
@@ -129,7 +137,7 @@ export function isUncheckedCertification(fact: {
 }): boolean {
   if (fact.ownClaim) return false
   const category = classifyHighRiskCategory({ attributeKey: fact.attributeKey, riskLevel: fact.riskLevel ?? '' })
-  return category === 'certification' || category === 'compliance' || CERT_NAMES.test(fact.text ?? '')
+  return category === 'certification' || category === 'compliance' || CERT_NAMES.test(fact.text ?? '') || namesClaimScheme(fact.text ?? '')
 }
 
 const KIND: Record<Topic, ClaimKind> = {
@@ -153,6 +161,15 @@ const RESTATES =
   /\byou(?:r)?\s+(?:\w+\s+){0,2}?(?:ask|asked|asking|enquir|inquir|request|requested|mention|need|require|want|would like|are looking)|\byour\s+(?:inquiry|enquiry|request|message|question)\b|您(?:询问|詢問|需要|提到|要求|咨询|諮詢)|贵司|貴司|你(?:问|要)|ihre anfrage|sie (?:fragen|haben|benötigen|möchten)|\bsu (?:consulta|solicitud|pedido)|\busted(?:es)? (?:pide|solicita|pregunt)|votre demande|vous (?:demandez|souhaitez|avez)|طلبكم|استفسارك|استفساركم|سألت/iu
 const COMMITS =
   /\b(?:we|i)\s+(?:can|will|shall|offer|ship|deliver|accept|confirm|guarantee|provide|are able)|\b(?:yes|sure|no problem|of course|certainly)\b|可以|没问题|沒問題|我们(?:能|会|將|将|提供)|好的|\bs[íi],|\bpodemos\b|\bwir (?:können|werden|liefern|bieten)|\bja,|\bnous (?:pouvons|livrons|allons)|\boui\b|نعم|يمكننا|سنقوم/iu
+
+// ---------------------------------------------------------------- numbers written as words
+
+// "one of our", "each one", 一个 and 第一 count nothing a buyer could hold the seller to
+const EN_COUNT =
+  /\b(?:half|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen|lifetime)s?\b|\b(?:one|an?)[\s-](?:year|month|week|day|hour)\b/i
+const ZH_COUNT =
+  /(?<!第)(?:[二两兩三四五六七八九十百千万萬半][一二两兩三四五六七八九十百千万萬半]*\s*(?:年|天|周|週|个|個|小时|小時|倍|件|套|台|瓦|伏|米|元|成)|一\s*(?:年|天|周|週|个月|個月|小时|小時|倍)|[一二三四五六七八九十]成)|终身|終身|永久/
+const hasCount = (text: string) => EN_COUNT.test(text) || ZH_COUNT.test(text)
 
 // ---------------------------------------------------------------- the screen
 
@@ -186,7 +203,11 @@ function refusalOf(sentence: string, rules: ScreenRules, used: ValueRef[]): Clai
   if (asked && !restating) return topics[0] ? kind : KIND[asked.topic]
   if (MONEY.test(raw)) return 'PRICE'
   if (CERT_NAMES.test(raw)) return 'CERTIFICATION'
-  if (/\p{N}/u.test(raw)) return kind
+  if (/\p{N}/u.test(raw) || hasCount(raw)) return kind
+  if (namesClaimScheme(raw) && !found.some((r) => r.topic === 'certificate')) return 'CERTIFICATION'
+  // a figure of one product said of another
+  const named = (rules.models ?? []).filter((model) => without(sentence, [model]) !== sentence)
+  if (named.length > 0 && found.some((r) => r.aliases && !named.some((model) => r.aliases?.includes(model)))) return 'OTHER'
   if (rules.foreign.some((link) => sentence.includes(link))) return 'OTHER'
   const open = OPEN_ITEM.test(raw) && !COMMITS.test(raw)
   const unbacked = topics.find((topic) => !found.some((r) => r.topic === topic && (!r.asked || restating)))
@@ -279,7 +300,37 @@ export function translationProblems(source: string, target: string, foreign: rea
   const said = topicsIn(from)
   for (const topic of topicsIn(to)) if (!said.includes(topic)) add(TOPICS.find(([t]) => t === topic)?.[1].exec(to)?.[0], KIND[topic])
   for (const link of foreign) if (target.includes(link)) add(link)
+  // the two ends of a range may not change places
+  for (const [, first, last] of source.matchAll(RANGE)) {
+    const a = first ? target.indexOf(first) : -1
+    const b = last ? target.indexOf(last) : -1
+    if (first !== last && a >= 0 && b >= 0 && a > b) add(`${first} ${last}`)
+  }
   return problems
+}
+
+const RANGE = /(\{\{t\d+\}\})\s*(?:-|–|—|~|～|\bto\b|至|到)\s*(?=(\{\{t\d+\}\}))/g
+
+const NEGATION =
+  /\b(?:not|no|never|without|cannot|nor|none)\b|n['’]t\b|不(?!锈|銹|仅|僅|但|同|过|過)|(?<!非)无(?!线|線|缝)|沒|没|無(?!線|縫)|勿|禁止|\bsin\b|\bnunca\b|\bnicht\b|\bkein|\bohne\b|\bpas\b|\bsans\b|\bjamais\b|لا\s|غير|ليس/i
+const negated = (text: string) => NEGATION.test(text.replace(/非常|无线|無線|无缝|無縫/g, ''))
+
+/** A "not" or a counting word that does not carry over: worth a reader's look, not proof of a mistake. */
+export function translationWarnings(source: string, target: string): boolean {
+  return negated(source) !== negated(target) || hasCount(source) !== (hasCount(target) || NUMBER_WORD.test(target))
+}
+
+const sentenceCount = (text: string) => sentences(text).filter((s) => /\p{L}{2}/u.test(s)).length
+
+/** True when the reference translation may hide something the reply says: compared roughly, so it errs towards saying so. */
+export function referenceDoubt(body: string, translation: string): boolean {
+  const said = topicsIn(translation)
+  return (
+    sentenceCount(translation) < sentenceCount(body) ||
+    negated(body) !== negated(translation) ||
+    hasCount(body) !== hasCount(translation) ||
+    topicsIn(body).some((topic) => !said.includes(topic))
+  )
 }
 
 /** How a refused translation segment differs from its source, for the member: the figures swapped, or something added. */

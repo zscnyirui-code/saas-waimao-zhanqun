@@ -9,7 +9,7 @@ import { AppError, type FactValue, formatFactValue, isFactUsable, type Role, typ
 import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import { replyLanguageFor } from '@/app/inquiries/reply-language'
-import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { classifyHighRiskCategory, isInternalCostKey } from '@/lib/fact-evidence-rule'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
@@ -42,6 +42,9 @@ export type GenerateReplyDraftInput = z.infer<typeof generateReplyDraftSchema>
 
 interface UsableTenantFact {
   /** a staff check of this certification stands (own-claim.ts); says nothing about other facts */
+  /** the product the fact is about; null for the company's */
+  readonly productId?: string | null
+  readonly variantModel?: string | null
   readonly ownClaim?: boolean
   readonly id: string
   readonly attributeKey: string
@@ -359,6 +362,8 @@ export async function selectUsableFacts(
   const rawFacts: UsableFact[] = []
   for (const row of factsRes.rows) {
     if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
+    // costs, margins and suppliers stay with the merchant: no template and no model reads them
+    if (isInternalCostKey(row.attribute_key)) continue
     // a certification staff have not checked, or have refused, is not told to a buyer
     if (!row.own_claim && classifyHighRiskCategory({ attributeKey: row.attribute_key, riskLevel: row.risk_level }) === 'certification') continue
     const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
@@ -369,6 +374,8 @@ export async function selectUsableFacts(
       id: row.id,
       attributeKey: row.attribute_key,
       owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
+      productId: row.product_id,
+      variantModel: row.variant_model,
       buyerFormatted,
       merchantFormatted: merchantFormatted || buyerFormatted,
       ownClaim: row.own_claim,

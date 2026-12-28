@@ -8,7 +8,7 @@ export function aiCheckItem(locale: string | null | undefined) {
   return {
     key: AI_CHECK_KEY,
     kind: 'OTHER' as const,
-    label: locale === 'zh-CN' ? '我已核对价格、条款和证书' : 'I have checked prices, terms and certificates',
+    label: locale === 'zh-CN' ? '请逐句核对 AI 写的内容' : 'Read every sentence the AI wrote',
   }
 }
 
@@ -34,9 +34,25 @@ export async function productCopyNeedsAiCheck(tx: Tx, productId: string, locale:
         WHERE a.tenant_id = app_tenant_id() AND a.action IN ('product.ai_copy_drafted', 'product.ai_copy_translated')
           AND a.target_id = $1::uuid AND a.metadata->>'locale' = $2
           AND a.created_at > coalesce(
-            (SELECT c.updated_at FROM product_copy c WHERE c.tenant_id = a.tenant_id AND c.product_id = $1::uuid AND c.locale = $2), '-infinity')
+            (SELECT max(k.created_at) FROM audit_log k
+              WHERE k.tenant_id = a.tenant_id AND k.action = 'product.ai_copy_checked' AND k.target_id = a.target_id AND k.metadata->>'locale' = $2),
+            '-infinity')
+          -- restoring an old revision rewrites the saved text without anyone having checked the model's
+          AND (a.created_at > coalesce(
+              (SELECT c.updated_at FROM product_copy c WHERE c.tenant_id = a.tenant_id AND c.product_id = $1::uuid AND c.locale = $2), '-infinity')
+            OR EXISTS (SELECT 1 FROM product_revision r
+              WHERE r.tenant_id = a.tenant_id AND r.product_id = $1::uuid AND r.restored_from_revision IS NOT NULL AND r.created_at > a.created_at))
      ) AS ok`,
     [productId, locale],
   )
   return rows[0]?.ok === true
+}
+
+/** The member saved this language saying they checked it */
+export async function recordProductCopyCheck(tx: Tx, session: { tenantId: string; userId: string }, productId: string, locale: string) {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES (app_tenant_id(), 'USER', $1::uuid, 'product.ai_copy_checked', 'PRODUCT', $2::uuid, jsonb_build_object('locale', $3::text))`,
+    [session.userId, productId, locale],
+  )
 }
