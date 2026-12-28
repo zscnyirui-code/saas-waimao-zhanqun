@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "3befa5c706680b1c55b217c2f9fc75306c5b3760065301e025141198362093e6",
+  "head": "fff21accfb00515f9942745818d5f08259d060b249943090457499e392f4fa0f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13261,
+  "seq": 13273,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23063,6 +23063,28 @@
       "status_reason": "主线已合入交付（commit b627e6a7b）",
       "title": "补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A2-ASSIGNED-ONLY-EVERYWHERE": {
+      "accept": "With the setting on, a SALES member gets no quote, payment request, booth lead, social lead, deal or note of a colleague's inquiry by list or id, cannot take over a customer, and outreach counts stay those of the whole workspace",
+      "attempts": 0,
+      "created_at": "2026-12-28T01:51:19.317Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-ASSIGNED-ONLY-EVERYWHERE",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T01:51:19.704Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Assigned-only sales members see nothing of colleagues' inquiries",
+      "updated_at": "2026-12-28T01:51:19.704Z"
     },
     "A2-COMPANY-FIGURES-INTAKE-DOT5": {
       "accept": "合成店主及只读成员中英真实设置与 numeric-facts GET，核对无记录、确认零、待确认和确认新值；如证实读回差异仅登记 Dot4 修复，不改权限、原锁、样式或在线数据。",
@@ -45642,6 +45664,28 @@
       "title": "验收归档恢复后的商品目录、变体和双语规格书沿用最新确认事实",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B4-BATCH-IMPORT-NAMES-ROWS": {
+      "accept": "Existing SKUs are named and the other rows can be saved, the reference is stored with the facts, facts lists name the product, categories can be chosen",
+      "attempts": 0,
+      "created_at": "2026-12-28T01:51:24.932Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-BATCH-IMPORT-NAMES-ROWS",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T01:51:25.280Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Batch import names existing rows and keeps the evidence reference",
+      "updated_at": "2026-12-28T01:51:25.280Z"
+    },
     "B4-BULK-ACTIVATION-COMPLETENESS": {
       "attempts": 0,
       "checkpoint": "CP-000388",
@@ -50517,6 +50561,28 @@
       "title": "验收买家在同页快览两款样品时，起订量与选项互不串用",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C1-QUOTE-LANGUAGE-KEEPS-LINK": {
+      "accept": "Changing language on a quote or payment link stays on it, Arabic sites show Arabic built-in wording, published articles are listed at /resources, an excluded page is excluded in every language",
+      "attempts": 0,
+      "created_at": "2026-12-28T01:51:30.540Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-QUOTE-LANGUAGE-KEEPS-LINK",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T01:51:30.921Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer keeps the quote when changing language; Arabic wording; articles listed",
+      "updated_at": "2026-12-28T01:51:30.921Z"
+    },
     "C1-SAMPLE-HEADER-COMPANY-NAME": {
       "accept": "On the sample home the brand link reads Northlight Lighting and Home appears once in the menu, in both languages",
       "attempts": 0,
@@ -54601,6 +54667,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "让数据库发布质检与编辑器使用同一 UTC 事实到期规则",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "C6-PUBLISH-REASON-AND-DRAFTS": {
+      "accept": "A publish refused for missing translations names language and pages with a link, the page stays for translation, a refused draft can be edited or deleted",
+      "attempts": 0,
+      "created_at": "2026-12-28T01:51:36.209Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PUBLISH-REASON-AND-DRAFTS",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T01:51:36.545Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Publishing an article or trade show names the missing translations",
+      "updated_at": "2026-12-28T01:51:36.545Z"
     },
     "C6-QA-REPORT-READ": {
       "attempts": 0,
@@ -59871,6 +59959,28 @@
       "status_reason": "主线已合入交付（commit 1c1fef3ba）",
       "title": "锁定已成交或流失的客户再次询盘独立分配",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D2-CUSTOMER-TIMELINE-AND-LOST": {
+      "accept": "The customer page lists stored inquiries, mails, quotes and money newest first, spam can be undone to the earlier status, an inquiry can be marked lost, search finds tags and thread text",
+      "attempts": 0,
+      "created_at": "2026-12-28T01:51:41.799Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-CUSTOMER-TIMELINE-AND-LOST",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T01:51:42.145Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Customer timeline, not spam, mark lost, search in the thread",
+      "updated_at": "2026-12-28T01:51:42.145Z"
     },
     "D2-D3-BILINGUAL-NOTE-HANDOFF-DOT5": {
       "accept": "同一合成本地询盘添加中文内部备注并提及销售，买家补充德语要求后销售读到合并数量和语言，基于已确认事实生成德语与中文核对稿，内部备注不外露、仍须确认、首响未计且无外发。",
@@ -74432,6 +74542,28 @@
       "status": "ready",
       "title": "G6-01 complete deterministic merchant CSV export",
       "updated_at": "2026-12-24T06:47:42.430Z"
+    },
+    "G6-EXPORT-AND-WEBHOOK-RETRY": {
+      "accept": "The owner's export holds the workspace records in JSON or CSV for the present owner only and never for staff, failed webhook deliveries are retried with pauses and carry the inquiry id",
+      "attempts": 0,
+      "created_at": "2026-12-28T01:51:47.419Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "G6-EXPORT-AND-WEBHOOK-RETRY",
+      "kind": "feature",
+      "module": "G6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T01:51:47.767Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Owner export holds the workspace; failed webhooks are sent again",
+      "updated_at": "2026-12-28T01:51:47.767Z"
     },
     "G6-EXPORT-API-WEBHOOK-REAL": {
       "accept": "Downloads and key exports carry every row with usable fields and no cross-tenant rows, a revoked key is refused, a failed webhook delivery is shown as failed and can be sent again",
