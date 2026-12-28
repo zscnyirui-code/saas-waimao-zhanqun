@@ -1154,7 +1154,7 @@ export function AssetDirectUploadWorkbench({
                 {!access.isReadOnly ? (
                   <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface p-3">
                     {asset.widthPx ? (
-                      <Button asChild variant="outline" className="ui-press-outline min-h-11 flex-1">
+                      <Button asChild variant="outline" className="ui-press-outline min-h-11 flex-auto whitespace-normal">
                         <a href={`/assets/photo/${asset.id.replaceAll('-', '')}`}>{copy.catalog.publicUseAction}</a>
                       </Button>
                     ) : null}
@@ -1164,7 +1164,7 @@ export function AssetDirectUploadWorkbench({
                         variant="outline"
                         data-asset-action="edit-alt"
                         onClick={() => setEditingAltAsset(asset)}
-                        className="ui-press-outline min-h-11 flex-1"
+                        className="ui-press-outline min-h-11 flex-auto whitespace-normal"
                       >
                         {copy.catalog.editAltAction}
                       </Button>
@@ -1175,7 +1175,7 @@ export function AssetDirectUploadWorkbench({
                         variant="outline"
                         data-asset-action="bind-slot"
                         onClick={() => handleBindAssetToSlot(asset)}
-                        className="ui-press-outline min-h-11 flex-1"
+                        className="ui-press-outline min-h-11 flex-auto whitespace-normal"
                       >
                         {copy.catalog.bindSlotAction}
                       </Button>
