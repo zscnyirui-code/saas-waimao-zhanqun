@@ -38,7 +38,7 @@ import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
-import { readLogoImage } from './brand-store.ts'
+import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
 export { writeStorefrontObjectToDisk }
@@ -1791,13 +1791,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const brandLogoRes = effectiveVisualSnapshot?.brand
       ? effectiveVisualSnapshot.brand.logoAssetId
         ? await tx.query<{ id: string; storage_key: string }>(
-            `SELECT id, storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE'`,
+            `SELECT id, storage_key FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`,
             [session.tenantId, effectiveVisualSnapshot.brand.logoAssetId],
           )
         : { rows: [] as { id: string; storage_key: string }[] }
       : await tx.query<{ id: string; storage_key: string }>(
-          `SELECT a.id, a.storage_key FROM brand b JOIN asset a ON a.tenant_id = b.tenant_id AND a.id = b.logo_asset_id
-           WHERE b.tenant_id = $1::uuid AND a.kind = 'IMAGE'`,
+          `SELECT asset.id, asset.storage_key FROM brand b JOIN asset ON asset.tenant_id = b.tenant_id AND asset.id = b.logo_asset_id
+           WHERE b.tenant_id = $1::uuid AND asset.kind = 'IMAGE' AND ${NOT_REFUSED}`,
           [session.tenantId],
         )
     const utcTodayRes = await tx.query<{ utc_today: string }>(`SELECT to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS utc_today`)

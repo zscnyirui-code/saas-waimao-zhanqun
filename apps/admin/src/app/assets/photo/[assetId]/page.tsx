@@ -52,7 +52,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ assetId:
               {photo.published ? (
                 <p className="tabular-nums">{copy.sizes.replace('{sizes}', photo.renditions.map((r) => `${r.width}×${r.height} ${r.format}`).join(', '))}</p>
               ) : null}
-              <p>{photo.scanPassed ? copy.scanPassed : copy.scanPending}</p>
+              <p>{photo.scanRefused ? copy.scanRefused : photo.nameRefused ? copy.nameRefused : photo.scanPassed ? copy.scanPassed : copy.scanPending}</p>
             </div>
             {!photo.eligible ? (
               <p className="text-sm text-ink-muted">{copy.notEligible}</p>

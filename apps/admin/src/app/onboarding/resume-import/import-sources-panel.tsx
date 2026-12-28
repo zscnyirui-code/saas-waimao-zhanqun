@@ -755,7 +755,8 @@ export function ImportSourcesPanel({
                         </span>
                       </div>
                       <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.displayLabel}</p>
-                      {item.factsProposed ? (
+                      {item.scanRefused ? <p className="text-sm text-danger">{t.queue.scanRefused}</p> : null}
+                      {item.factsProposed && !item.scanRefused ? (
                         <p data-source-facts={item.factsProposed} className="text-sm text-ink-muted">
                           {(item.virusScanned ? t.queue.factsProposedScanned : t.queue.factsProposed).replace('{count}', String(item.factsProposed))}{' '}
                           <Link href="/onboarding/fact-review" className="ui-interactive inline-flex min-h-11 items-center font-medium text-brand underline">
@@ -763,7 +764,7 @@ export function ImportSourcesPanel({
                           </Link>
                         </p>
                       ) : null}
-                      {item.readCode ? (
+                      {item.readCode && !item.scanRefused ? (
                         <p data-source-read-code={item.readCode} className="text-sm text-danger">
                           {t.queue.readCodes[item.readCode]}
                         </p>

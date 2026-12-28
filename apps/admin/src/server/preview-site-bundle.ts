@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Db } from '@platform/db'
 import { isValidUuid } from '@/server/api-http'
+import { NOT_REFUSED } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import { openPreview, type PreviewFile } from '@/server/site-preview-links'
 import { loadSiteStyle } from '@/server/site-style'
@@ -132,7 +133,7 @@ async function loadDraftBrandLogoMeta(db: Db, link: PreviewResolveRow): Promise<
     }>(
       `SELECT storage_key, mime_type, lower(trim(sha256)) AS sha256, width, height
        FROM asset
-       WHERE tenant_id = $1::uuid AND id = $2::uuid
+       WHERE tenant_id = $1::uuid AND id = $2::uuid AND ${NOT_REFUSED}
        LIMIT 1`,
       [link.tenant_id, logoAssetId],
     )

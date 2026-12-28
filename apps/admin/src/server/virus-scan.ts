@@ -12,6 +12,14 @@ export class InfectedUpload extends Error {
   }
 }
 
+/** How the rescan job words a finding. Other refusals (wrong name, macros) carry their own reason. */
+export const VIRUS_REASON = 'virus found: '
+export const refusedByScan = (file: { scan_status: string | null; scan_reason: string | null }): boolean =>
+  file.scan_status === 'REJECTED' && file.scan_reason?.startsWith(VIRUS_REASON) === true
+
+/** Taken by everything that adds or removes a file by its content, so an upload, a logo and a deletion never overlap. */
+export const CONTENT_LOCK_SQL = `SELECT pg_advisory_xact_lock(hashtextextended(app_tenant_id()::text || $1, 0))`
+
 // Macros cannot be seen in the legacy binary Office formats, so those are never marked CLEAN.
 const LEGACY_OFFICE = /\.(doc|xls|ppt)$/i
 const CONTENT_START: Readonly<Record<string, string>> = {

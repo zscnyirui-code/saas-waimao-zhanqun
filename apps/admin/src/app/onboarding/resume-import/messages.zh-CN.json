@@ -140,6 +140,7 @@
       },
       "factsProposed": "本文件提取出 {count} 条候选事实，等待您审核。该文件未经病毒扫描。",
       "factsProposedScanned": "本文件提取出 {count} 条候选事实，等待您审核。该文件已通过病毒扫描。",
+      "scanRefused": "未通过病毒扫描，已拒收。",
       "reviewFactsLink": "去审核",
       "readCodes": {
         "UNREADABLE": "无法读取该文件：文件已损坏、设了密码或版式不受支持。请上传修正后的副本。",

@@ -19,6 +19,7 @@ export interface StoredAsset {
   usedCount: number
   sha256: string
   thumbnailUrl: string | null
+  scanRefused?: boolean
 }
 
 function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
@@ -41,6 +42,7 @@ function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
     fingerprint: row.sha256,
     thumbnailUrl: row.thumbnailUrl,
     persistedToCloud: true,
+    scanRefused: row.scanRefused,
     folderName: row.folderName ?? null,
   }
 }

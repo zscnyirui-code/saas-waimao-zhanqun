@@ -7,6 +7,8 @@
   "stateOff": "Not approved for your website.",
   "stateOn": "Approved for public use by {name} on {date}.",
   "scanPending": "It will not appear on your website yet: this file has not passed a virus scan, and only scanned files are published. When the scanner is running, waiting files are scanned within about an hour.",
+  "scanRefused": "Refused by the virus scan.",
+  "nameRefused": "This file was refused because its content does not match its name. Upload it again with the right ending, for example photo.jpg.",
   "scanPassed": "Set it as a product's main photo and publish your website to show it.",
   "sizes": "Website sizes: {sizes}",
   "crop": "Shape on the website",
