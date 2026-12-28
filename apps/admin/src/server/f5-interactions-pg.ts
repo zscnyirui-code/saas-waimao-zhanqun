@@ -1,9 +1,8 @@
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
-import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { classifyHighRiskCategory, isInternalFact } from '@/lib/fact-evidence-rule'
 import { returnUndeliveredFaqReplies } from './automation-inbox-pg'
 import { getDb } from './db'
-import { isInternalFact } from './internal-facts'
 import { factLabel, factText } from './marketing-evidence'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { findReplyProblems } from './public-claim-scan'
@@ -411,9 +410,11 @@ async function loadActiveProductsAndConfirmedFacts(
       risk_level: string
       own_claim: boolean
       names: Partial<Record<string, string>> | null
+      buyer_visible: boolean | null
     }>(
       `SELECT id::text AS id, subject_type, subject_id::text AS subject_id, attribute_key, value, unit, risk_level,
               (SELECT d.names FROM custom_attribute_def d WHERE d.tenant_id = f.tenant_id AND d.key = f.attribute_key) AS names,
+              (SELECT d.buyer_visible FROM custom_attribute_def d WHERE d.tenant_id = f.tenant_id AND d.key = f.attribute_key) AS buyer_visible,
               ${OWN_CLAIM_SHOWN_SQL} AS own_claim
          FROM fact f
         WHERE tenant_id = $1::uuid
@@ -442,7 +443,7 @@ async function loadActiveProductsAndConfirmedFacts(
     // a certification staff have not checked, or have refused, is not told to a buyer
     facts: factRes.rows
       .filter((f) => f.own_claim || classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) !== 'certification')
-      .filter((f) => !isInternalFact(f.attribute_key, f.names))
+      .filter((f) => !isInternalFact(f.attribute_key, f.names, f.buyer_visible))
       .map((f) => ({
         id: f.id,
         subjectType: f.subject_type,

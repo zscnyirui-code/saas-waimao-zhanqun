@@ -45,7 +45,7 @@ import {
 } from '@platform/sitespec'
 import { CERTIFICATE_WORDS, certificateScopeLine, schemeTitle } from '@/lib/certificate-words'
 import { certificateName } from '@/lib/fact-attributes'
-import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { classifyHighRiskCategory, isInternalFact } from '@/lib/fact-evidence-rule'
 import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
@@ -56,7 +56,6 @@ import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.t
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
-import { isInternalFact } from './internal-facts.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
@@ -646,6 +645,8 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** cost, margin and supplier facts left out of this release, recorded with its specification */
+  readonly internalFactIds?: ReadonlySet<string>
   /** certification facts that may not be said in the merchant's own name */
   readonly claimOnlyFactIds?: ReadonlySet<string>
   /** Content hub articles whose pages buyers may find from the site. */
@@ -2224,14 +2225,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     // every fact of this kind, whatever its state: a page block may still point at one
     const internalFactIds = new Set(
       (
-        await tx.query<{ id: string; attribute_key: string; names: Record<string, string> | null }>(
-          `SELECT f.id, f.attribute_key, cad.names FROM fact f
+        await tx.query<{ id: string; attribute_key: string; names: Record<string, string> | null; buyer_visible: boolean | null }>(
+          `SELECT f.id, f.attribute_key, cad.names, cad.buyer_visible FROM fact f
              LEFT JOIN custom_attribute_def cad ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
             WHERE f.tenant_id = $1::uuid`,
           [session.tenantId],
         )
       ).rows
-        .filter((f) => isInternalFact(f.attribute_key, f.names))
+        .filter((f) => isInternalFact(f.attribute_key, f.names, f.buyer_visible))
         .map((f) => f.id),
     )
 
@@ -3557,6 +3558,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     certificateFacts,
     hiddenFactIds: numericHidden,
     claimOnlyFactIds,
+    internalFactIds: snapshot.internalFactIds,
     articles: snapshot.articles,
     omittedArticles: snapshot.omittedArticles,
     ownSpecNames: new Map(
