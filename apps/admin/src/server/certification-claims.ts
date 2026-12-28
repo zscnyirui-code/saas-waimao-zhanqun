@@ -9,6 +9,7 @@ import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
 import { CERTIFICATE_WORDS } from '../lib/certificate-words.ts'
 import { certificateName } from '../lib/fact-attributes.ts'
 import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
+import { withoutClaimCitations } from './claim-stripping.ts'
 import { factLabel, factText, loadUsableFacts, uncheckedCertifications, unsupportedClaims } from './marketing-evidence.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import type { AdminSession } from './session'
@@ -54,6 +55,8 @@ interface Mark {
   readonly system: boolean
   /** a directive named only as part of a list ("LVD/EMC/CE") */
   readonly listOnly?: boolean
+  /** "ISO-certified" without saying which standard */
+  readonly vague?: boolean
 }
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -68,9 +71,11 @@ const SYSTEM_SCHEMES: ReadonlySet<string> = new Set(['IATF 16949', 'AS9100', 'OH
 // "通过 XX 认证" names a scheme even when the list does not know it
 const UNLISTED_ZH_RE = /(?<=(?:通过|通過|获得|獲得|具备|具備|持有)\s*)[A-Za-z][A-Za-z0-9-]{1,19}(?=\s*(?:体系|體系)?(?:认证|認證|证书|證書))/gu
 
+const UNNUMBERED_ISO_RE = /(?<![A-Za-z0-9])ISO(?=[\s-]*(?:certifi|认证|認證))/giu
+
 function marksIn(sentence: string): Mark[] {
   const found: Mark[] = []
-  const add = (match: RegExpMatchArray, mark: Pick<Mark, 'name' | 'ambiguous' | 'system' | 'listOnly'>) => {
+  const add = (match: RegExpMatchArray, mark: Pick<Mark, 'name' | 'ambiguous' | 'system' | 'listOnly' | 'vague'>) => {
     const start = match.index ?? 0
     const end = start + match[0].length
     if (!found.some((m) => start < m.end && end > m.start)) found.push({ ...mark, spelled: match[0], start, end })
@@ -88,18 +93,25 @@ function marksIn(sentence: string): Mark[] {
   }
   for (const match of sentence.matchAll(UNLISTED_ZH_RE)) add(match, { name: match[0], ambiguous: false, system: false })
   for (const match of sentence.matchAll(DIRECTIVE_RE)) add(match, { name: match[0], ambiguous: false, system: false, listOnly: true })
+  for (const match of sentence.matchAll(UNNUMBERED_ISO_RE)) add(match, { name: match[0], ambiguous: false, system: false, vague: true })
   return found.sort((a, b) => a.start - b.start)
 }
 
 const AFTER_MARK_RE =
-  /^\s*(?:\([^)]{0,30}\))?(?:®|[\s\-–—:]*(?:(?:certif\p{L}*|zertifi\p{L}*|geprüft\p{L}*|konform\p{L}*|tested|rated|listed|listing|approved|approval|marked|marking|marks?|marquage|marcado|kennzeichnung|compliant|compliance|conformity|conforms?|registered|registration|recognized|cleared|scheme|declaration|report)(?!\p{L})|认证|認證|認証|标志|標誌|标识|標識|认可|認可|合规|合規|合格|证书|證書|注册|註冊|批准|备案|備案|检测报告|檢測報告))/iu
+  /^\s*(?:\([^)]{0,30}\))?(?:\s*standard(?:\s*\d{1,4})?(?!\p{L}))?(?:®|[\s\-–—:]*(?:(?:certif\p{L}*|zertifi\p{L}*|geprüft\p{L}*|konform\p{L}*|tested|rated|listed|listing|approved|approval|marked|marking|marks?|marquage|marcado|kennzeichnung|compliant|compliance|conformity|conforms?|registered|registration|recognized|cleared|scheme|declaration|report)(?!\p{L})|认证|認證|認証|标志|標誌|标识|標識|认可|認可|合规|合規|合格|证书|證書|注册|註冊|批准|备案|備案|检测报告|檢測報告))/iu
 // a small word that is also an ordinary one ("reach approved dealers", "ce certificat") needs the closer words
 const AFTER_SMALL_RE = /^[\s\-–—:]*(?:(?:certified|certification|marks?|marking|marked|compliant|compliance|tested)(?!\p{L})|认证|認證|认証|标志|標誌)/iu
 const BEFORE_MARK_RE =
-  /(?:(?<!\p{L})(?:certified|certification|certificates?|certificado|certificación|certificazione|certifié\p{L}*|zertifiziert(?:\s+nach)?|approved|listed|rated|tested\s+by|registered|marked|marking|mark|marquage|marcado|kennzeichnung|compliant|compliance|complies|comply|conforms?|conformity|meets?|passed|passes|carries|carry|has|have|with|bears?|holds?)(?:\s+(?:to|with|by|for|of|as|under|the|a|an))*|(?:(?<!所)有|通过|通過|符合|获得|獲得|取得|持有|具备|具備|拥有|擁有)了?)[\s\-–—:]*$/iu
+  /(?:(?<!\p{L})(?:certified|certification|certificates?|certificado|certificación|certificazione|certifié\p{L}*|zertifiziert(?:\s+nach)?|approved|listed|rated|tested\s+by|registered|marked|marking|mark|marquage|marcado|kennzeichnung|compliant|compliance|complies|comply|conforms?|conformity|meets?|passed|passes)(?:\s+(?:to|with|by|for|of|as|under|the|a|an))*|(?:通过|通過|符合|获得|獲得|取得|持有|具备|具備|拥有|擁有)了?)[\s\-–—:]*$/iu
+// "with", "have" and the like also lead to parts and products ("with DLC coating"): the name must end the phrase. A
+// certificate word after the name is read by AFTER_MARK_RE
+const BEFORE_WEAK_RE = /(?:(?<!\p{L})(?:carries|carry|has|have|with|bears?|holds?)(?:\s+(?:the|a|an))?|(?<!所)有)[\s\-–—:]*$/iu
+const PHRASE_END_RE = /^\s*(?:\([^)]{0,30}\))?\s*(?:$|[.!。！；;,，、/&+|·:：)）]|(?:and|or|y|und|et|和|及|与|與)(?!\p{L}))/iu
 const IN_LIST_RE = /^\s*(?:(?:[,/&+、，|·]|and|or|y|und|和|及|与|與)\s*)?$/iu
 const DENIED_RE =
   /(?:(?<!\p{L})(?:no|not|without|never)\s+(?:(?:an?|any|the)\s+)?|(?<!\p{L})(?:do|does|did)\s*(?:not|n['’]t)\s+(?:hold|have|carry|claim)\s+(?:(?:an?|any|the)\s+)?|(?:没有|沒有|并无|並無|尚无|尚無|无|無|未通过|未通過|未获得|未獲得|未取得|不具备|不具備|未持有))\s*$/iu
+// "CE certification is not included"
+const DENIED_AFTER_RE = /^\s*(?:(?:certification|certificate|marking|mark|approval|listing)s?\s+)?(?:(?:is|are|was|were)\s+not|isn['’]t|aren['’]t)(?!\p{L})/iu
 // asked, hoped for, on its way or on request: not said to be held
 const DOUBT_RE =
   /[?？]\s*$|[吗嗎][。？]?$|(?<!\p{L})(?:not\s+(?:yet|available)|(?:up)?on\s+request|will\s+(?:be|get|have)|apply(?:ing)?\s+for|applying|pending|in\s+progress|planned)(?!\p{L})|正在|申请中|申請中|尚未|即将|即將|计划|計劃|暂无|暫無/iu
@@ -121,12 +133,18 @@ function markLevels(sentence: string, badge: boolean, saidAsPartner: boolean, ow
     denied = DENIED_RE.test(before) || (denied && listed(marks[i - 1], mark))
     const capitals = mark.spelled === mark.spelled.toUpperCase()
     const small = mark.ambiguous && !capitals
-    const beside = small ? AFTER_SMALL_RE.test(after) : AFTER_MARK_RE.test(after) || BEFORE_MARK_RE.test(before)
+    // the workspace's own name is a claim only with a certificate word after it
     const own = ownMarks.has(mark.spelled.toLowerCase())
+    const led = !own && (BEFORE_MARK_RE.test(before) || (BEFORE_WEAK_RE.test(before) && PHRASE_END_RE.test(after)))
+    const beside = small ? AFTER_SMALL_RE.test(after) : AFTER_MARK_RE.test(after) || led
     const isBadge = badge && !small && bare(sentence) === bare(mark.spelled)
     const inList = !small && (listed(marks[i - 1], mark) || listed(mark, marks[i + 1]))
     const claimed = beside || (!own && (mark.system || isBadge || inList || saidAsPartner))
-    if (claimed && !denied && !doubted) return [{ mark, level: 'block' }]
+    const unsure = doubted || DENIED_AFTER_RE.test(after)
+    // plainly said not to be held: nothing to tell the merchant
+    if (denied && !unsure) return []
+    if (mark.vague) return [{ mark, level: 'warn' }]
+    if (claimed && !unsure) return [{ mark, level: 'block' }]
     // the workspace's own name, or an ordinary word that happens to be spelled like a mark
     if (own || (!claimed && (small || EVERYDAY_RE.test(sentence.slice(mark.start))))) return []
     return [{ mark, level: 'warn' }]
@@ -154,7 +172,7 @@ export function certificationClaimsIn(
     if (!sentence) return []
     const saidAsPartner = PARTNER_WORDS.some((words) => sentence.toLowerCase().includes(words))
     const allowed = saidAsPartner ? [...backing.own, ...backing.partner] : backing.own
-    const { text: read, ownMarks } = withoutNames(sentence, backing.names ?? [])
+    const { text: read, ownMarks } = withoutNames(sentence.replace(/(?<![A-Za-z])ISO\s*\/\s*IEC(?=[\s-]*\d)/gi, 'ISO'), backing.names ?? [])
     const badge = (options.badge ?? true) && !backing.products?.some((name) => bare(name) === bare(sentence))
     const levels = new Map<string, Level>()
     for (const { mark, level } of markLevels(read, badge, saidAsPartner, ownMarks)) {
@@ -384,12 +402,16 @@ interface ReleaseContent {
   readonly articles?: readonly { pageId: string }[]
   readonly buyerPages?: object
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** certification facts that are not the merchant's own claim: their citations are cut before publishing */
+  readonly claimOnlyFactIds?: ReadonlySet<string>
 }
 
 // built from checked certificate records, private to one buyer, or the workspace's own names and addresses
 const NOT_BUYER_TEXT = new Set([
   ...NOT_TEXT,
   'certifications',
+  'certificationFilters',
+  'certificationHolders',
   'certificateWall',
   'quotes',
   'quoteCheckoutEntry',
@@ -474,12 +496,16 @@ export async function releaseCertificationFindings(
 ): Promise<CertificationFinding[]> {
   const articles = new Set((assembled.articles ?? []).map((a) => a.pageId))
   const typeOf = assembled.releaseSite?.pageTypes ?? {}
+  // read what will go online: the same citations are cut as at publishing
+  const wall = (assembled.buyerPages as { certificateWall?: readonly { factIds: readonly string[] }[] } | undefined)?.certificateWall ?? []
+  const onWall = new Set(wall.flatMap((record) => record.factIds))
+  const published = <T>(document: T): T => withoutClaimCitations(document, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const pages = assembled.authoredSpecPages
     .filter((p) => !(p.id && articles.has(p.id)) && (!active || p.route === active.route))
     .map((p) => ({
       where: { kind: 'page' as const, name: p.route, href: p.id ? pageFixHref(typeOf[p.id], p.id, p.locale) : '/editor' },
       locale: p.locale,
-      content: p.document,
+      content: published(p.document),
     }))
   const products = assembled.generatedCatalogPages.flatMap((page) =>
     Object.entries((page.document as { locales?: Record<string, unknown> }).locales ?? {}).map(([locale, content]) => ({

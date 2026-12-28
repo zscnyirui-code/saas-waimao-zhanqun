@@ -11,6 +11,8 @@ export interface Round2RenderHelpers {
   /** Escaped, and on a right-to-left page isolated so a number and its unit keep their order. */
   readonly value: (text: string) => string
   readonly viewDetailsLabel: string
+  /** Field names of the consult form in the page's language */
+  readonly formLabels?: { readonly name: string; readonly email: string; readonly message: string; readonly close: string }
   readonly sanitizeHref: (raw: string) => string
   readonly resolveVariant: (type: string, props: Record<string, unknown>) => string
   readonly resolveLinkHref: (link: Link | undefined) => { href: string; external: boolean }
@@ -139,18 +141,19 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
   const successMessage = asString(props.successMessage)
   const responseNote = asString(props.responseNote)
 
+  const labels = h.formLabels ?? { name: 'Name', email: 'Work email', message: 'Details', close: 'Close' }
   const renderCoreForm = (extraHtml = ''): string => {
     const nameId = h.escapeHtml(`${blockId}:name`)
     const emailId = h.escapeHtml(`${blockId}:email`)
     const msgId = h.escapeHtml(`${blockId}:message`)
-    return `<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${h.escapeHtml(successMessage)}"><div class="form-field"><label for="${nameId}">Name</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">Work email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div>${extraHtml}<div class="form-field"><label for="${msgId}">Details</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button>${responseNote ? `<p class="consult-note">${h.escapeHtml(responseNote)}</p>` : ''}<p class="form-status" role="status" aria-live="polite"></p></form>`
+    return `<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${h.escapeHtml(successMessage)}"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div>${extraHtml}<div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button>${responseNote ? `<p class="consult-note">${h.escapeHtml(responseNote)}</p>` : ''}<p class="form-status" role="status" aria-live="polite"></p></form>`
   }
 
   let body = ''
   if (variant === 'modal') {
     const dlgId = h.escapeHtml(`${blockId}:consult-dialog`)
     const titleId = h.escapeHtml(`${blockId}:consult-title`)
-    body = `<button type="button" class="btn btn-primary" command="show-modal" commandfor="${dlgId}" data-dialog-open="${dlgId}">${h.escapeHtml(submitLabel)}</button><dialog id="${dlgId}" class="site-dialog consult-dialog" closedby="any" aria-labelledby="${titleId}"><div class="dialog-header"><h3 id="${titleId}">${h.escapeHtml(title)}</h3><form method="dialog"><button type="submit" class="btn btn-secondary dialog-close" aria-label="Close">Close</button></form></div>${intro ? `<p>${h.escapeHtml(intro)}</p>` : ''}${renderCoreForm()}</dialog>`
+    body = `<button type="button" class="btn btn-primary" command="show-modal" commandfor="${dlgId}" data-dialog-open="${dlgId}">${h.escapeHtml(submitLabel)}</button><dialog id="${dlgId}" class="site-dialog consult-dialog" closedby="any" aria-labelledby="${titleId}"><div class="dialog-header"><h3 id="${titleId}">${h.escapeHtml(title)}</h3><form method="dialog"><button type="submit" class="btn btn-secondary dialog-close" aria-label="${h.escapeHtml(labels.close)}">${h.escapeHtml(labels.close)}</button></form></div>${intro ? `<p>${h.escapeHtml(intro)}</p>` : ''}${renderCoreForm()}</dialog>`
   } else if (variant === 'regional-sales') {
     const reps = asArray(props.salesReps)
       .map((raw) => {

@@ -33,6 +33,7 @@ import {
 import { type BuyerQuoteCheckoutEntryConfig, renderBuyerLiveQuoteEntryPage } from './buyer-quote-live-entry.ts'
 import type { BuyerThemePresetId } from './buyer-site-themes.ts'
 import type { RenderAssetMeta } from './types.ts'
+import { statedDownloadsFaq } from './unfilled-examples.ts'
 
 export interface BuyerPublicFileEntry {
   readonly content: string
@@ -84,6 +85,7 @@ export interface BuyerPagesCompileInput {
         {
           qcStages?: FactoryCapabilitiesPageInput['qcStages']
           certifications?: FactoryCapabilitiesPageInput['certifications']
+          certificationHolders?: CatalogSearchPageInput['certificationHolders']
           processSteps?: OemOdmEngineeringPageInput['processSteps']
         }
       >
@@ -300,6 +302,7 @@ function buildPlannedRoutes(
         renderProductCatalogSearchPage({
           ...shell,
           ...catalog,
+          certificationHolders: buyerPages.localized?.[shell.locale]?.certificationHolders ?? catalog.certificationHolders,
         }).html,
     })
   }
@@ -334,8 +337,8 @@ function buildPlannedRoutes(
     })
   }
 
-  if (buyerPages?.downloadsFaq) {
-    const downloadsFaq = buyerPages.downloadsFaq
+  const downloadsFaq = statedDownloadsFaq(buyerPages?.downloadsFaq)
+  if (downloadsFaq) {
     routes.push({
       baseRoute: '/downloads',
       indexable: true,

@@ -103,7 +103,7 @@ function buildStarterTemplateBlock(params: {
   if (blockType === 'PageHeader') {
     defaults.title = isZh ? pageMeta.titleZh : pageMeta.titleEn
   } else if (blockType === 'Hero') {
-    defaults.headline = isZh ? `${pageMeta.titleZh} · 源头工厂外贸直供` : `${pageMeta.titleEn} · Direct Export Manufacturing`
+    defaults.headline = isZh ? pageMeta.titleZh : pageMeta.titleEn
   } else if (blockType === 'InquiryForm') {
     defaults.title = isZh ? '获取报价与工程方案' : 'Request a Quote'
     defaults.submitLabel = isZh ? '发送询盘' : 'Send Inquiry'

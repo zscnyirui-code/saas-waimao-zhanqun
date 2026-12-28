@@ -114,6 +114,8 @@ export interface CatalogSearchPageInput extends BuyerPageShellOptions {
   readonly products: readonly CatalogProductItem[]
   readonly initialQuery?: string
   readonly certificationFilters?: readonly string[]
+  /** certificates someone else holds, by the name shown: the words that say so (B2-09) */
+  readonly certificationHolders?: Readonly<Record<string, string>>
 }
 
 export interface FactoryCapabilitiesPageInput extends BuyerPageShellOptions {
@@ -1721,6 +1723,7 @@ function renderCategoryTree(nodes: readonly CatalogCategoryNode[], ancestors: re
 export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): RenderedBuyerPageArtifact {
   const copy = getCopy(input.locale)
   const certFilters = input.certificationFilters ?? []
+  const shownCert = (name: string) => [name, input.certificationHolders?.[name]].filter(Boolean).join(' · ')
 
   const productsHtml =
     input.products.length === 0
@@ -1738,7 +1741,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
               <h3>${escapeHtml(p.name)}</h3>
               <p class="bt-field-hint">${escapeHtml(p.categoryPath.join(' / '))}</p>
               <div class="bt-chip-row">
-                ${p.certifications.map((c) => `<span class="bt-badge">${escapeHtml(c)}</span>`).join('')}
+                ${p.certifications.map((c) => `<span class="bt-badge">${escapeHtml(shownCert(c))}</span>`).join('')}
               </div>
               <p style="font-weight:600;margin-block:0.5rem">${escapeHtml(p.moqLabel)}</p>
               <div class="bt-actions">
@@ -1763,7 +1766,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `<h2 style="font-size:1.05rem">${escapeHtml(copy.catalogCategoriesTitle)}</h2>`,
     renderCategoryTree(input.categories),
     certFilters.length > 0
-      ? `<h2 style="font-size:1.05rem;margin-block-start:1.25rem">${escapeHtml(copy.catalogCertsTitle)}</h2><div class="bt-chip-row">${certFilters.map((c) => `<button type="button" class="bt-chip" data-cert-filter="${escapeHtml(c.toLowerCase())}" aria-pressed="false">${escapeHtml(c)}</button>`).join('')}</div>`
+      ? `<h2 style="font-size:1.05rem;margin-block-start:1.25rem">${escapeHtml(copy.catalogCertsTitle)}</h2><div class="bt-chip-row">${certFilters.map((c) => `<button type="button" class="bt-chip" data-cert-filter="${escapeHtml(c.toLowerCase())}" aria-pressed="false">${escapeHtml(shownCert(c))}</button>`).join('')}</div>`
       : '',
     `</aside>`,
     `<section aria-label="${escapeHtml(copy.navProducts)}">`,

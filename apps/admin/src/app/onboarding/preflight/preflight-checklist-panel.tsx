@@ -74,7 +74,8 @@ const WORDED_CODES: ReadonlySet<string> = new Set(['unchecked_certification_clai
 
 function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
   if (href.startsWith('/editor?')) return copy.checklist.qahold.fixEditor
-  if (href.startsWith('/facts?') || href === '/products/catalog') return copy.checklist.qahold.fixFacts
+  if (href === '/products/catalog') return copy.checklist.qahold.fixProducts
+  if (href.startsWith('/facts?')) return copy.checklist.qahold.fixFacts
   switch (href) {
     case '/legal-hold?next=/onboarding/preflight':
       return copy.checklist.signAgreements

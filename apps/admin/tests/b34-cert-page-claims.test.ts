@@ -13,6 +13,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 import { POST as marketing } from '@/app/api/r3/marketing/route'
 import { POST as siteRollback } from '@/app/api/site/releases/[releaseId]/rollback/route'
 import { parsePublishReleaseOutcome } from '@/app/onboarding/preflight/preflight-done-model'
+import { parseRollbackBlockedFindings } from '@/app/site/releases/qa/release-qa-rollback-model'
 import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { articlesNeedingCertificate, certificationClaimsIn, certificationFindings } from '@/server/certification-claims'
 import { runPublishRelease } from '@/server/editor-publish'
@@ -65,21 +66,17 @@ describe('what a sentence says about certifications, at two levels', () => {
     'kosher salt grinder',
     'Line for halal food',
     'RoHS',
-    'We do not hold a CE mark.',
-    'There is no CE or RoHS certificate.',
     'Not yet CE certified',
     'Do you have a CE certificate? Not yet.',
     '正在申请CE认证',
     'CE marking is not available',
     'CE certificate on request',
-    '本产品没有CE认证。',
     'Lamps for CE markets',
     'Welcome to RoHS Tech',
     'CB',
     'DLC coated blades cut the profile.',
     'SGS inspection before shipment is welcome.',
     'We can help you apply for FCC certification',
-    'We do not claim FDA approval',
   ])('warns and does not block: %s', (text) => {
     const badge = text !== 'CB' && text !== 'RoHS'
     expect([found(text, 'block', NOTHING, badge), found(text, 'warn', NOTHING, badge).length > 0], text).toEqual([[], true])
@@ -98,6 +95,9 @@ describe('what a sentence says about certifications, at two levels', () => {
     'CE QUE NOUS FAISONS',
     'Ce certificat de garantie est joint.',
     'Lieferung bis Freitag.',
+    'There is no CE or RoHS certificate.',
+    '本产品没有CE认证。',
+    'We do not claim FDA approval',
   ])('says nothing: %s', (text) => {
     expect(certificationClaimsIn(text, NOTHING), text).toEqual([])
   })
@@ -108,6 +108,35 @@ describe('what a sentence says about certifications, at two levels', () => {
       expect(certificationClaimsIn(text, own), text).toEqual([])
     expect(found('All lamps are KC certified.', 'block', own)).toEqual(['KC'])
     expect(found('Halal certified by Halal Foods', 'block', own)).toEqual(['Halal'])
+  })
+
+  // the walker's sentences and the earlier ones, in one table
+  const WORKSPACE = { own: [], partner: [], names: ['KC', 'CE Lighting'] }
+  it.each([
+    ['Tools with DLC coating', 'warn'],
+    ['End mills with DLC coating are sold separately.', 'warn'],
+    ['PoE switch with PSE ports', 'warn'],
+    ['AC adapter with UL plug', 'warn'],
+    ['Trucks with CB radios', 'warn'],
+    ['CE certification is not included', 'warn'],
+    ['Lamps have CE.', 'block'],
+    ['Products with CE, RoHS', 'block'],
+    ['Lamps with CE mark', 'block'],
+    ['We have CE certification.', 'block'],
+    ['产品有CE', 'block'],
+    ['Work with KC for your next shop.', 'none'],
+    ['We work with KC.', 'none'],
+    ['Lights from CE Lighting.', 'none'],
+    ['All lamps are KC certified.', 'block'],
+    ['ISO/IEC 27001 certified', 'block'],
+    ['OEKO-TEX Standard 100 certified', 'block'],
+    ['We are an ISO-certified manufacturer', 'warn'],
+    ['We have no CE certificate', 'none'],
+    ['We do not hold a CE mark.', 'none'],
+    ['Not yet CE certified', 'warn'],
+  ])('%s -> %s', (text, level) => {
+    const claims = certificationClaimsIn(text, WORKSPACE, { badge: false })
+    expect(claims.some((c) => c.level === 'block') ? 'block' : claims.length ? 'warn' : 'none', text).toBe(level)
   })
 
   it('accepts a checked certificate of the merchant, and a partner only with the partner wording', () => {
@@ -178,6 +207,18 @@ describe('the preflight screen', () => {
     ])
       expect(answer(href)).toMatchObject({ severity: 'WARNING', fixHref: href })
     expect(answer('https://elsewhere.test/x')?.fixHref).not.toContain('elsewhere')
+  })
+})
+
+describe('the rollback refusal', () => {
+  it('keeps the same links as the release list', () => {
+    for (const fixUrl of [
+      '/editor?pageId=6a8a0165-d6ad-4ac7-ba41-543c89ab91bb&locale=en',
+      '/facts?product=0e884324-2857-4750-ac5d-f76c0bd41e99',
+      '/products/catalog',
+    ])
+      expect(parseRollbackBlockedFindings({ findings: [{ code: 'unchecked_certification_claim', message: 'm', fixUrl }] })[0]?.fixHref).toBe(fixUrl)
+    expect(parseRollbackBlockedFindings({ findings: [{ code: 'x', message: 'm', fixUrl: 'https://elsewhere.test' }] })[0]?.fixHref).toBe('/facts')
   })
 })
 
