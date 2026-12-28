@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RETEST-D84-QUEUE-PARITY",
+      "title": "Retest D-84: enforce exact parity between todos.unrepliedInquiries count and unreplied queue across API, SSR preload, and client filter",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "admin",
+      "accept": "GET /api/merchant/inquiries?status=unreplied filters rows and matched count by first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS'); loadHomeSummaryQueues and SSR /inquiries?status=unreplied preload the exact unreplied group; client matchesTodoFilter and resolveFallbackTodoFromHttp preserve NEW + IN_PROGRESS unreplied parity without jumping to total; verified end-to-end with real PGlite + DOM test."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-RETEST-D84-QUEUE-PARITY",
+      "text": "Reproduced D-84 RED failure against real PGlite (summary counted 8 unreplied NEW+IN_PROGRESS while /api/merchant/inquiries?status=unreplied returned all 14 non-test rows, client filter dropped IN_PROGRESS, and fallback count read root.total). Fixed listMerchantInboxInquiries, loadHomeSummaryQueues, home-summary-model, and InquiriesPage; verified GREEN across retest-d84-unreplied-queue-parity and locked suites."
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-RETEST-D84-QUEUE-PARITY",
+      "date": "2026-12-28",
+      "title": "Fix D-84 unreplied inquiries summary card and queue parity",
+      "summary": "Aligned GET /api/merchant/inquiries?status=unreplied, SSR loadHomeSummaryQueues, SSR /inquiries?status=unreplied, and client HomeSummaryWorkbench filtering/fallback count with todos.unrepliedInquiries (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS'))."
+    }
+  ]
+}

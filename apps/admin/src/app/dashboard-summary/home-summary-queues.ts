@@ -55,7 +55,7 @@ export async function loadHomeSummaryQueues(session: AdminSession): Promise<Prel
     const db = await getDb()
     const utcToday = new Date().toISOString().slice(0, 10)
     const [inquiries, facts, posts, releases, dueDeals] = await Promise.all([
-      listMerchantInboxInquiries(db, { tenantId: session.tenantId, userId: session.userId }).catch(() => null),
+      listMerchantInboxInquiries(db, { tenantId: session.tenantId, userId: session.userId }, undefined, 'unreplied').catch(() => null),
       listMerchantFactsSnapshot(db, { tenantId: session.tenantId, userId: session.userId }).catch(() => null),
       loadPendingSocialPostsQueue(session).catch(() => null),
       listSiteReleasesForRollbackFromDb(db, { tenantId: session.tenantId, userId: session.userId }).catch(() => null),
