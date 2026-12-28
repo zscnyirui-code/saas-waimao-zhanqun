@@ -56,6 +56,7 @@ import type {
   SearchIndexDocument,
   SiteSpec,
 } from './types.ts'
+import { statedDownloadsFaq, withoutUnfilledExamples } from './unfilled-examples.ts'
 
 export interface ResolvedPublicProductCard {
   readonly id: string
@@ -2662,7 +2663,7 @@ function generatedNavEntries(
     [
       ['/factory', buyerPages.factory, labels.factory],
       ['/oem-odm', buyerPages.oemOdm, labels.oem],
-      ['/downloads', buyerPages.downloadsFaq, labels.downloads],
+      ['/downloads', statedDownloadsFaq(buyerPages.downloadsFaq), labels.downloads],
     ] as const
   ).flatMap(([route, content, label]) => {
     const href = localizedRoute(route, locale, defaultLocale)
@@ -3314,7 +3315,8 @@ export function compileSinglePageForLocale(
   const pageDataFor = (loc: SiteLocale) => (localesMap[loc] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
   const sourcePageData = pageDataFor(locale)
   if (!sourcePageData) return null
-  const rawPageData = withCertificateRecords(localizeSystemLabels(sourcePageData, page.type, locale), input, locale)
+  const stated = withoutUnfilledExamples(localizeSystemLabels(sourcePageData, page.type, locale), locale)
+  const rawPageData = withCertificateRecords(stated, input, locale)
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
     locale,
