@@ -3,7 +3,16 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
-import { InboxSearch, inboxUrl, rememberedInbox, rememberedStatus, rememberInbox, rememberInboxAddress } from '@/components/inbox-search'
+import {
+  forgetUnanswered,
+  InboxSearch,
+  inboxUrl,
+  rememberedInbox,
+  rememberedStatus,
+  rememberInbox,
+  rememberInboxAddress,
+  UnansweredFilter,
+} from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import en from './mobile-inquiries-messages.en.json'
@@ -40,6 +49,8 @@ export interface MobileInquiriesLiveProps {
   autoLoad?: boolean
   /** read on opening at phone width; wider screens have the desktop inbox, which reads itself */
   loadOnPhone?: boolean
+  /** The address asks for the unanswered ones only */
+  initialUnanswered?: boolean
 }
 
 const TAB_KEYS: readonly MobileInquiryTab[] = ['all', 'new', 'active', 'mine']
@@ -78,11 +89,15 @@ export function MobileInquiriesLive({
   loadOnPhone = false,
   canReply = true,
   canExport = false,
+  initialUnanswered = false,
 }: MobileInquiriesLiveProps) {
   const copy = (locale === 'en' ? en : zhCN).list
   const [activeTab, setActiveTab] = useState<MobileInquiryTab>('all')
   // one stored status over every inquiry, '' for all; it replaces the tab
   const [statusFilter, setStatusFilter] = useState('')
+  const [unanswered, setUnanswered] = useState(initialUnanswered)
+  // every read takes it, the ones on arrival included
+  const unansweredRef = useRef(initialUnanswered)
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden' | 'signedOut'>('generic')
@@ -110,7 +125,7 @@ export function MobileInquiriesLive({
     setErrorKind('generic')
 
     try {
-      const res = await fetch(inboxUrl(query, status, serverPage), {
+      const res = await fetch(inboxUrl(query, status, serverPage, unansweredRef.current), {
         method: 'GET',
         mode: 'same-origin',
         cache: 'no-store',
@@ -145,7 +160,7 @@ export function MobileInquiriesLive({
       }
       const valid = data.items.filter(isListItem)
       setItems(valid)
-      rememberInbox(query, serverPage, status)
+      rememberInbox(query, serverPage, status, unansweredRef.current)
       setSearch({ query, total: data.total ?? valid.length, matched: data.matched ?? data.total ?? valid.length, page: serverPage })
       setPage(1)
       setViewState(valid.length > 0 ? 'loaded' : 'empty')
@@ -205,6 +220,13 @@ export function MobileInquiriesLive({
     setActiveTab('all')
     setPage(1)
     void loadInquiries(search.query, nextStatus, 1)
+  }
+
+  function removeUnanswered() {
+    unansweredRef.current = false
+    setUnanswered(false)
+    forgetUnanswered()
+    void loadInquiries(search.query, serverStatus, 1)
   }
 
   return (
@@ -279,6 +301,8 @@ export function MobileInquiriesLive({
           )
         })}
       </div>
+
+      {unanswered ? <UnansweredFilter locale={locale} onRemove={removeUnanswered} /> : null}
 
       {items !== null || statusFilter ? (
         <label className="block text-sm text-ink-muted">
