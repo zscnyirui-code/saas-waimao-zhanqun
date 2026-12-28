@@ -20,6 +20,7 @@ import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { newBuyerMessageSql } from './own-inquiry-sql'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
@@ -249,8 +250,11 @@ export async function listMerchantInboxInquiries(
   search?: string,
   group?: string,
   page = 1,
-  /** Narrows everything, the totals too, to inquiries with no first reply that are still new or in progress */
-  unanswered = false,
+  /**
+   * Narrows everything, the totals too: `true` to inquiries with no first reply that are still new or in progress,
+   * `'new-messages'` to those, not spam, where the buyer wrote after the last reply
+   */
+  narrow: boolean | 'new-messages' = false,
 ): Promise<
   { readonly items: readonly MerchantInquiryListItem[]; readonly counts?: { readonly unreplied: number; readonly last7Days: number } } & InquiryInboxTotals
 > {
@@ -258,8 +262,12 @@ export async function listMerchantInboxInquiries(
     const ctx = await resolveInquiryViewerContext(tx)
 
     const matching = [likeTerm(search), ctx.piiRedacted]
-    const unrepliedOnly = unanswered || group?.trim().toLowerCase() === 'unreplied'
-    const groupStatuses = unrepliedOnly ? null : statusesOf(group)
+    const asked = group?.trim().toLowerCase()
+    const newOnly = narrow === 'new-messages' || asked === 'new-messages'
+    const unanswered = narrow === true
+    const unrepliedOnly = unanswered || asked === 'unreplied'
+    const groupStatuses = unrepliedOnly || asked === 'new-messages' ? null : statusesOf(group)
+    const newOnlySql = `(status <> 'SPAM' AND ${newBuyerMessageSql('inquiry')})`
     const rowsRes = await tx.query<
       {
         id: string
@@ -303,11 +311,7 @@ export async function listMerchantInboxInquiries(
                   AND ((b.kind = 'EMAIL' AND b.value = lower(btrim(inquiry.buyer_email)))
                     OR (b.kind = 'DOMAIN' AND b.value = split_part(lower(btrim(inquiry.buyer_email)), '@', 2)))
                 ORDER BY b.kind DESC LIMIT 1) AS sender_block,
-              EXISTS (SELECT 1 FROM inbound_message m
-                       WHERE m.tenant_id = inquiry.tenant_id AND m.inquiry_id = inquiry.id AND NOT m.automatic
-                         AND m.received_at > coalesce((SELECT max(o.created_at) FROM outbound_message o
-                                                        WHERE o.tenant_id = m.tenant_id AND o.inquiry_id = m.inquiry_id AND o.kind = 'REPLY'),
-                                                      '-infinity')) AS new_buyer_message
+              ${newBuyerMessageSql('inquiry')} AS new_buyer_message
          FROM inquiry
         WHERE tenant_id = app_tenant_id()
           AND is_test = false
@@ -315,9 +319,10 @@ export async function listMerchantInboxInquiries(
           AND ${INQUIRY_MATCHES}
           AND ($4::text[] IS NULL OR ${SHOWN_STATUS} = ANY($4))
           AND (NOT $5::boolean OR (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS')))
+          AND (NOT $8::boolean OR ${newOnlySql})
         ORDER BY received_at DESC, id DESC
         LIMIT $6 OFFSET $7`,
-      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
+      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE, newOnly],
     )
     // #24：首页数字数整张表，不受上面列表 100 条的限制，垃圾询盘不算。
     const counted = await tx.query<{ unreplied: number; last7Days: number }>(
@@ -353,8 +358,9 @@ export async function listMerchantInboxInquiries(
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
           AND ${INQUIRY_MATCHES}
-          AND (NOT $6::boolean OR (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS')))`,
-      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, unanswered],
+          AND (NOT $6::boolean OR (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS')))
+          AND (NOT $7::boolean OR ${newOnlySql})`,
+      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, unanswered, newOnly],
     )
     const { total = 0, matched = 0, recent = 0, ...statusCounts } = countRes.rows[0] ?? {}
 

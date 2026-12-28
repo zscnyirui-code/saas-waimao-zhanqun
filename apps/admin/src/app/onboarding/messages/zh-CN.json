@@ -230,7 +230,7 @@
     "planEstimate": "打开实时用量费用预估工作台",
     "firstFund": "打开首充币种锁定与转账水单工作台",
     "stylePreview": "打开 A/B/C 风格选型与实时预览工作台",
-    "preflight": "打开上线前四项体检"
+    "preflight": "检查并发布网站"
   },
   "liveSync": {
     "syncFactsAction": "按需读取服务端事实台账统计",

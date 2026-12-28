@@ -11,7 +11,16 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
-import { forgetUnanswered, InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox, UnansweredFilter } from '@/components/inbox-search'
+import {
+  forgetUnanswered,
+  type InboxNarrow,
+  InboxSearch,
+  type InboxTotals,
+  inboxUrl,
+  rememberedInbox,
+  rememberInbox,
+  UnansweredFilter,
+} from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -351,7 +360,7 @@ export interface SalesInquiriesDesktopProps {
   /** Read the inbox as soon as the page opens. */
   readonly autoLoad?: boolean
   /** The address asks for the unanswered ones only; `initialInbox` was read that way */
-  readonly initialUnanswered?: boolean
+  readonly initialUnanswered?: InboxNarrow
   onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
@@ -395,9 +404,9 @@ export function SalesInquiriesDesktop({
       : null,
   )
   const [inboxQuery, setInboxQuery] = useState('')
-  const [unanswered, setUnanswered] = useState(initialUnanswered)
+  const [unanswered, setUnanswered] = useState<InboxNarrow>(initialUnanswered)
   // kept over refresh, pages, tabs and searches: every read takes it
-  const unansweredRef = useRef(initialUnanswered)
+  const unansweredRef = useRef<InboxNarrow>(initialUnanswered)
   const [inboxPage, setInboxPage] = useState(1)
   // Contact details are hidden only from the read-only role, which also gets no claim button
   const [readOnlyRole, setReadOnlyRole] = useState(() => Boolean(initialInbox?.items.some((item) => item.piiRedacted)))
@@ -1099,7 +1108,7 @@ export function SalesInquiriesDesktop({
         </div>
       </div>
 
-      {unanswered && !assigned.view ? <UnansweredFilter locale={locale} onRemove={removeUnanswered} /> : null}
+      {unanswered && !assigned.view ? <UnansweredFilter locale={locale} only={unanswered} onRemove={removeUnanswered} /> : null}
 
       {liveItems && !assigned.view ? (
         <InboxSearch

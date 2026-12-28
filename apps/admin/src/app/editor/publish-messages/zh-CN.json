@@ -12,5 +12,7 @@
   "forbiddenTitle": "没有发布权限",
   "failedPreservedVersionTitle": "发布失败 · 线上已保留版本 v{version}",
   "failedPreservedExistingTitle": "发布失败 · 线上已保留既有可用版本",
-  "rollbackGuaranteeNote": "数据库发布事务与静态产物路由已原子回滚，未暴露半成品页面；请排查后重试。"
+  "rollbackGuaranteeNote": "数据库发布事务与静态产物路由已原子回滚，未暴露半成品页面；请排查后重试。",
+  "openSite": "打开网站",
+  "details": "技术详情"
 }

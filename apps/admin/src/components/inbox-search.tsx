@@ -12,9 +12,12 @@ export interface InboxTotals {
   readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
 }
 
-export function inboxUrl(query: string, status = '', page = 1, unanswered = false): string {
+/** `true`: only the unanswered ones; `'new-messages'`: only those where the buyer wrote after the last reply */
+export type InboxNarrow = boolean | 'new-messages'
+
+export function inboxUrl(query: string, status = '', page = 1, unanswered: InboxNarrow = false): string {
   const params = new URLSearchParams()
-  if (unanswered) params.set('unanswered', '1')
+  if (unanswered) params.set(unanswered === 'new-messages' ? 'newMessages' : 'unanswered', '1')
   if (query) params.set('q', query)
   if (status) params.set('status', status)
   if (page > 1) params.set('page', String(page))
@@ -28,7 +31,7 @@ const isStoredStatus = (value: string | null): boolean => (inquiryMachine.states
  * `status` is the list that filters by one stored status; a caller without that filter leaves it out.
  * `unanswered` is written as `status=unreplied`, the address the home page links to.
  */
-export function rememberInbox(query: string, page: number, status?: string, unanswered?: boolean): void {
+export function rememberInbox(query: string, page: number, status?: string, unanswered?: InboxNarrow): void {
   if (!globalThis.window?.history?.replaceState) return
   const url = new URL(window.location.href)
   const keep = status !== undefined && isStoredStatus(status)
@@ -42,10 +45,11 @@ export function rememberInbox(query: string, page: number, status?: string, unan
   if (page > 1) url.searchParams.set('page', String(page))
   else url.searchParams.delete('page')
   if (unanswered) {
-    url.searchParams.delete('unanswered')
-    if (url.searchParams.get('status') === 'unreplied') url.searchParams.delete('status')
-    if (url.searchParams.has('status')) url.searchParams.set('unanswered', '1')
-    else url.searchParams.set('status', 'unreplied')
+    const [param, value] = unanswered === 'new-messages' ? (['newMessages', 'new-messages'] as const) : (['unanswered', 'unreplied'] as const)
+    url.searchParams.delete(param)
+    if (url.searchParams.get('status') === value) url.searchParams.delete('status')
+    if (url.searchParams.has('status')) url.searchParams.set(param, '1')
+    else url.searchParams.set('status', value)
   }
   if (url.search !== before) window.history.replaceState(null, '', url)
 }
@@ -55,7 +59,8 @@ export function forgetUnanswered(): void {
   if (!globalThis.window?.history?.replaceState) return
   const url = new URL(window.location.href)
   url.searchParams.delete('unanswered')
-  if (url.searchParams.get('status') === 'unreplied') url.searchParams.delete('status')
+  url.searchParams.delete('newMessages')
+  if (['unreplied', 'new-messages'].includes(url.searchParams.get('status') ?? '')) url.searchParams.delete('status')
   window.history.replaceState(null, '', url)
 }
 
@@ -83,9 +88,10 @@ export function inboxReturnHref(): string {
   return openedFrom || '/inquiries'
 }
 
-/** Says that the list holds only unanswered inquiries, and takes that filter off */
-export function UnansweredFilter({ locale, onRemove }: { readonly locale: string; readonly onRemove: () => void }) {
+/** Says that the list holds only unanswered inquiries, or only new buyer messages, and takes that filter off */
+export function UnansweredFilter({ locale, onRemove, only }: { readonly locale: string; readonly onRemove: () => void; readonly only?: InboxNarrow }) {
   const en = locale === 'en'
+  const name = only === 'new-messages' ? (en ? 'New buyer messages' : '买家新消息') : en ? 'Unanswered' : '未回复'
   return (
     <p data-unanswered-filter="" role="status" className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
       <span>{en ? 'Showing only:' : '当前只显示：'}</span>
@@ -94,10 +100,10 @@ export function UnansweredFilter({ locale, onRemove }: { readonly locale: string
         variant="outline"
         className="min-h-11"
         data-action="remove-unanswered"
-        aria-label={en ? 'Remove filter: Unanswered' : '移除筛选：未回复'}
+        aria-label={en ? `Remove filter: ${name}` : `移除筛选：${name}`}
         onClick={onRemove}
       >
-        {en ? 'Unanswered' : '未回复'} <span aria-hidden="true">×</span>
+        {name} <span aria-hidden="true">×</span>
       </Button>
     </p>
   )

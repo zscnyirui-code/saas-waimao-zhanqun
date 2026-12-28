@@ -1,5 +1,6 @@
 // C2-06: material the site leaves out until the merchant supplies it, asked for on the home page.
 import type { Db } from '@platform/db'
+import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import type { AdminSession } from './session'
 
 const GAPS = ['productPhotos', 'factoryPhotos', 'certificates'] as const
@@ -18,7 +19,18 @@ export async function loadMaterialGaps(db: Db, session: AdminSession): Promise<r
            NOT EXISTS (SELECT 1 FROM certificate c WHERE c.tenant_id = $1) AS "certificates"`,
         [session.tenantId],
       )
-      return GAPS.filter((gap) => rows[0]?.[gap] === true)
+      // a confirmed certificate claim with its evidence file answers the ask too
+      const claims = await tx.query<{ attribute_key: string; risk_level: string }>(
+        `SELECT f.attribute_key, f.risk_level FROM fact f
+          WHERE f.tenant_id = $1 AND f.status = 'CONFIRMED' AND (f.valid_until IS NULL OR f.valid_until > current_date)
+            AND EXISTS (SELECT 1 FROM fact_evidence e
+                          LEFT JOIN source_file sf ON sf.tenant_id = e.tenant_id AND sf.id = e.source_file_id
+                         WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status <> 'FAILED'
+                           AND (e.certificate_id IS NOT NULL OR sf.scan_status <> 'REJECTED'))`,
+        [session.tenantId],
+      )
+      const certified = claims.rows.some((c) => classifyHighRiskCategory({ attributeKey: c.attribute_key, riskLevel: c.risk_level }) === 'certification')
+      return GAPS.filter((gap) => rows[0]?.[gap] === true && !(gap === 'certificates' && certified))
     })
   } catch (error) {
     console.error('[home] material gaps failed:', error instanceof Error ? error.message : error)
