@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { Icon } from '@/components/icons'
+import { BuyerPaymentMail } from '@/components/sales/buyer-payment-mail'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { cn } from '@/lib/utils'
@@ -25,6 +26,7 @@ export interface PaymentDetailDrawerProps {
   readonly onOpenChange: (open: boolean) => void
   readonly onReturnFocus: () => void
   readonly onStatusVerified: (requestId: string, patch: VerifiedLiveStatusPatch) => void
+  readonly locale?: string
 }
 
 function resolveMilestoneKindLabel(kind: string, copy: PaymentCopy): string {
@@ -43,7 +45,7 @@ function resolveMethodLabel(method: string, provider: string | null, copy: Payme
   return copy.methods.PAYMENT_LINK
 }
 
-export function PaymentDetailDrawer({ item, copy, onOpenChange, onReturnFocus, onStatusVerified }: PaymentDetailDrawerProps) {
+export function PaymentDetailDrawer({ item, copy, locale = 'zh-CN', onOpenChange, onReturnFocus, onStatusVerified }: PaymentDetailDrawerProps) {
   const [verifyingForId, setVerifyingForId] = useState<string | null>(null)
   const [feedbackState, setFeedbackState] = useState<{
     readonly forId: string
@@ -210,6 +212,8 @@ export function PaymentDetailDrawer({ item, copy, onOpenChange, onReturnFocus, o
                     }
                   />
                 </div>
+
+                <BuyerPaymentMail key={item.id} locale={locale} requestId={item.id} />
 
                 {activeFeedback ? (
                   <p

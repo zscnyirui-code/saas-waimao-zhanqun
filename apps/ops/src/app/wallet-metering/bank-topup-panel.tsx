@@ -35,6 +35,12 @@ const COPY = {
     invalid: 'Enter the bank reference, the amount received and a note of at least 4 characters.',
     duplicate: 'This bank reference has already been used.',
     failed: 'The transfer was not credited. Reload the page and check its state.',
+    refuseOpen: 'Refuse this transfer',
+    refuseReason: 'Internal reason (staff only, 4-500 characters)',
+    merchantNote: 'Note the merchant will read (4-500 characters)',
+    refuse: 'Refuse transfer',
+    refuseInvalid: 'Enter an internal reason and a note for the merchant, at least 4 characters each.',
+    refuseFailed: 'The transfer was not refused. Reload the page and check its state.',
     alertsTitle: 'Online payment alerts',
     alertsSubtitle: 'Refunds, disputes and payments that were not credited (last 90 days). Nothing here changes a balance by itself.',
     sandbox: 'SANDBOX',
@@ -59,6 +65,12 @@ const COPY = {
     invalid: '请填写银行流水号、到账金额，以及不少于 4 字的核对说明。',
     duplicate: '这个银行流水号已经用过。',
     failed: '没有入账。请刷新页面查看这笔充值的状态。',
+    refuseOpen: '拒绝这笔转账',
+    refuseReason: '内部原因（仅员工可见，4 至 500 字）',
+    merchantNote: '给商户看的说明（4 至 500 字）',
+    refuse: '拒绝转账',
+    refuseInvalid: '请填写内部原因和给商户的说明，各不少于 4 字。',
+    refuseFailed: '没有拒绝成功。请刷新页面查看这笔充值的状态。',
     alertsTitle: '在线支付告警',
     alertsSubtitle: '退款、争议和未能入账的付款（近 90 天）。这里的内容不会自动改动任何余额。',
     sandbox: '沙盒',
@@ -214,7 +226,72 @@ function TopupForm({
           </button>
         </form>
       ) : null}
+      {canWrite ? <RefuseForm copy={copy} item={item} domPrefix={domPrefix} onRefused={onConfirmed} /> : null}
     </article>
+  )
+}
+
+function RefuseForm({
+  copy,
+  item,
+  domPrefix,
+  onRefused,
+}: {
+  copy: (typeof COPY)[keyof typeof COPY]
+  item: PendingTopup
+  domPrefix: string
+  onRefused: () => Promise<void>
+}) {
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    const form = new FormData(event.currentTarget)
+    const reason = String(form.get('refuseReason') ?? '').trim()
+    const merchantNote = String(form.get('merchantNote') ?? '').trim()
+    if (reason.length < 4 || merchantNote.length < 4) {
+      setError(copy.refuseInvalid)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    const result = await postOpsJson(`/api/ops/wallet-metering/topups/${item.topupRef}/refuse`, { tenantId: item.tenantId, reason, merchantNote })
+    if (result.ok) await onRefused()
+    else setError(copy.refuseFailed)
+    setSaving(false)
+  }
+
+  return (
+    <details data-topup-refuse="">
+      <summary className="ui-interactive inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-danger">{copy.refuseOpen}</summary>
+      <form onSubmit={submit} noValidate className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+        {[
+          ['refuseReason', copy.refuseReason],
+          ['merchantNote', copy.merchantNote],
+        ].map(([name, label]) => (
+          <div key={name} className="min-w-0 space-y-1">
+            <label htmlFor={`${domPrefix}-${name}`} className="block text-xs font-medium text-ink">
+              {label}
+            </label>
+            <input id={`${domPrefix}-${name}`} name={name} type="text" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
+          </div>
+        ))}
+        {error ? (
+          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger md:col-span-2">
+            {error}
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          disabled={saving}
+          className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger bg-surface px-4 py-2 text-sm font-medium text-danger disabled:opacity-50 md:col-start-2"
+        >
+          {copy.refuse}
+        </button>
+      </form>
+    </details>
   )
 }
 

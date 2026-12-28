@@ -6,6 +6,13 @@ import { appendOpsAudit, OPS_BANK_TOPUP_ROLES, type OpsWriteContext, OpsWriteErr
 
 // 写到租户名下的审计行只用固定文字；员工写的核对说明另记一条不挂租户的审计。
 const CONFIRM_NOTE = '运营台钱包：确认银行转账到账'
+const REFUSE_NOTE = '运营台钱包：拒绝银行转账充值'
+
+/** The topup named in the address: 32 hex characters, never shown as a 36-character id */
+function topupUuid(topupRef: string): string {
+  const hex = /^[0-9a-f]{32}$/.test(topupRef) ? topupRef : ''
+  return uuidField(hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'), 'not_found')
+}
 
 export async function listPendingBankTopups(): Promise<Response> {
   try {
@@ -99,8 +106,7 @@ export async function listPendingBankTopups(): Promise<Response> {
 }
 
 export async function confirmBankTopup({ db, staff, body }: OpsWriteContext, topupRef: string) {
-  const hex = /^[0-9a-f]{32}$/.test(topupRef) ? topupRef : ''
-  const topupId = uuidField(hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'), 'not_found')
+  const topupId = topupUuid(topupRef)
   // 页面上确认的是哪家商户必须和单据一致
   const tenantId = uuidField(body.tenantId)
   const bankReference = textField(body.bankReference, 1, 100)
@@ -165,4 +171,44 @@ export async function confirmBankTopup({ db, staff, body }: OpsWriteContext, top
     }
     throw error
   }
+}
+
+/** Refuses a waiting transfer: nothing is booked, it can never be confirmed, and the merchant reads only `merchantNote`. */
+export async function refuseBankTopup({ db, staff, body }: OpsWriteContext, topupRef: string) {
+  const topupId = topupUuid(topupRef)
+  const tenantId = uuidField(body.tenantId)
+  const reason = textField(body.reason)
+  const merchantNote = textField(body.merchantNote, 4, 500)
+
+  return db.asPlatform({ staffId: staff.staffId, reason: REFUSE_NOTE }, async (tx) => {
+    // the same row lock as confirming takes: of two staff, one decides and the other is told
+    const found = await tx.query<{ tenant_id: string; status: string; refusal_note: string | null }>(
+      `SELECT tenant_id::text, status, refusal_note FROM topup WHERE id = $1::uuid AND method = 'MANUAL' FOR UPDATE`,
+      [topupId],
+    )
+    const topup = found.rows[0]
+    if (!topup || topup.tenant_id !== tenantId) throw new OpsWriteError('not_found')
+    if (topup.status === 'FAILED' && topup.refusal_note === merchantNote) return { body: { status: 'FAILED', deduplicated: true } }
+    if (topup.status !== 'PENDING') throw new OpsWriteError('conflict')
+    await tx.query(`UPDATE topup SET status = 'FAILED', refusal_note = $2 WHERE id = $1::uuid`, [topupId, merchantNote])
+    await appendOpsAudit(tx, {
+      tenantId: null,
+      staffId: staff.staffId,
+      action: 'wallet.bank_topup_refuse',
+      targetType: 'topup',
+      targetId: topupId,
+      reason,
+      metadata: { note: reason, merchantNote, tenantId },
+    })
+    await appendOpsAudit(tx, {
+      tenantId,
+      staffId: staff.staffId,
+      action: 'wallet.bank_topup_refuse',
+      targetType: 'topup',
+      targetId: topupId,
+      reason: REFUSE_NOTE,
+      metadata: { merchantNote },
+    })
+    return { body: { status: 'FAILED', deduplicated: false } }
+  })
 }

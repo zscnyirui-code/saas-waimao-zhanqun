@@ -508,6 +508,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
       )}
 
       <PaymentDetailDrawer
+        locale={locale}
         item={activeItem}
         copy={copy}
         onOpenChange={(nextOpen) => {

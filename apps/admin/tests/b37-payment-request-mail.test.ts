@@ -1,0 +1,267 @@
+// A payment request reaches the buyer by e-mail: once per request, in the quote's language, with a link that opens the
+// quote. Real routes and migrations; only the mail provider is stubbed.
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
+
+type Session = { tenantId: string; userId: string }
+type Json = Record<string, unknown>
+type Mail = { to: string[]; from: string; reply_to?: string; subject: string; text: string }
+
+const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
+
+import { POST as newLink } from '@/app/api/merchant/quotes/[quoteId]/new-link/route'
+import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/route'
+import { POST as createQuote } from '@/app/api/merchant/quotes/route'
+import { POST as createRequest } from '@/app/api/payment-requests/route'
+
+const ORIGIN = 'https://admin.neutral-host.test'
+const BUYER = 'buyer@example.test'
+
+describe('b37 the payment request mail', () => {
+  let tdb: TestDb
+  let edge: ReturnType<typeof createEntryDb>
+  const mails: Mail[] = []
+  let provider = 200
+
+  const sql = <T extends Json>(text: string, params: unknown[] = []) =>
+    tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return (await tx.query<T>(text, params)).rows
+    })
+
+  function request(path: string, method: string, body?: unknown): Request {
+    const req = new Request(`${ORIGIN}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+    const headers = new Map([['origin', ORIGIN]])
+    if (body !== undefined) headers.set('content-type', 'application/json')
+    Object.defineProperty(req, 'headers', { value: { get: (name: string) => headers.get(name.toLowerCase()) ?? null } })
+    return req
+  }
+
+  async function member(tenantId: string, role: string): Promise<Session> {
+    const userId = randomUUID()
+    await sql(`INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $3)`, [userId, `${userId.slice(0, 8)}@example.test`, role])
+    await sql(`INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, $3)`, [tenantId, userId, role])
+    return { tenantId, userId }
+  }
+
+  async function workspace(): Promise<Session> {
+    const tenantId = randomUUID()
+    await sql(
+      `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+       VALUES ($1, $2, 'Link Co', 'L', 'CN', 'lighting', '1.0', 'ACTIVE')`,
+      [tenantId, `pm-${tenantId.slice(0, 8)}`],
+    )
+    return member(tenantId, 'OWNER')
+  }
+
+  async function bankAccount(owner: Session): Promise<string> {
+    const account = randomUUID()
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE payout_account DISABLE TRIGGER payout_account_guard')
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(
+        `INSERT INTO payout_account (id, tenant_id, holder_name, bank_name, bank_country, currency, account_last4, details_enc, fingerprint,
+                                     created_by, created_mfa_at, created_at, cooling_off_until, status, activated_at, activated_by)
+         VALUES ($1::uuid, $2, 'Link Co', 'Synthetic Bank', 'CN', 'USD', '8877', decode(repeat('b2', 40), 'hex'), sha256(convert_to($1::text, 'UTF8')),
+                 $3::uuid, now(), now() - interval '48 hours', now() - interval '24 hours', 'ACTIVE', now(), $3::uuid)`,
+        [account, owner.tenantId, owner.userId],
+      )
+      await tx.query('RESET ROLE')
+      await tx.query('ALTER TABLE payout_account ENABLE TRIGGER payout_account_guard')
+    })
+    return account
+  }
+
+  async function quoted(owner: Session, locale = 'en', email = BUYER) {
+    const account = await bankAccount(owner)
+    ctx.session = owner
+    const contact = randomUUID()
+    await sql(`INSERT INTO contact (id, tenant_id, name, email) VALUES ($1, $2, 'Buyer', $3)`, [contact, owner.tenantId, email])
+    const created = await createQuote(
+      request('/api/merchant/quotes', 'POST', {
+        currency: 'USD',
+        locale,
+        contactId: contact,
+        lines: [{ description: 'LED panel 600x600', quantity: '100', unit: 'pcs', unitPriceMinor: '2400' }],
+      }),
+    )
+    expect(created.status).toBe(201)
+    const id = ((await created.json()) as { quote: { id: string } }).quote.id
+    const res = await sendQuote(request(`/api/merchant/quotes/${id}/send`, 'POST', {}), { params: Promise.resolve({ quoteId: id }) })
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { buyerViewToken: string; quote?: { number: string }; number?: string }
+    const number = (await sql<{ number: string }>('SELECT number FROM quote WHERE id = $1', [id]))[0]?.number as string
+    return { id, number, token: body.buyerViewToken, account }
+  }
+
+  const due = new Date(Date.now() + 7 * 86_400_000).toISOString()
+  async function ask(owner: Session, quote: { id: string; account: string }) {
+    ctx.session = owner
+    const res = await createRequest(
+      request('/api/payment-requests', 'POST', {
+        quoteId: quote.id,
+        method: 'BANK_TRANSFER',
+        payoutAccountId: quote.account,
+        expiresAt: due,
+        note: 'IBAN DE00 1234 5678',
+        idempotencyKey: `b37-${quote.id}`,
+      }),
+    )
+    const body = (await res.json()) as { paymentRequest: { id: string }; buyerMail?: string }
+    return { status: res.status, id: body.paymentRequest?.id, buyerMail: body.buyerMail }
+  }
+
+  const tokenIn = (text: string) =>
+    text
+      .split(/\s+/)
+      .find((w) => w.startsWith('http'))
+      ?.split(/[?&#/=]/)
+      .filter((p) => /^[A-Za-z0-9_-]{32}$/.test(p))
+      .at(-1) ?? ''
+  const reads = (who: Session, token: string) => readPublicQuoteByTokenInDb(edge, { tenantId: who.tenantId }, token)
+  const rows = (tenantId: string) =>
+    sql<{ status: string; to_email: string }>(
+      "SELECT status, to_email FROM outbound_message WHERE tenant_id = $1 AND kind = 'PAYMENT_REQUEST' ORDER BY created_at",
+      [tenantId],
+    )
+  async function mailRoute(who: Session, requestId: string, method: 'GET' | 'POST') {
+    const route = await import('@/app/api/payment-requests/[requestId]/mail/route')
+    ctx.session = who
+    const res = await route[method](request(`/api/payment-requests/${requestId}/mail`, method, method === 'GET' ? undefined : {}), {
+      params: Promise.resolve({ requestId }),
+    })
+    return { status: res.status, body: (await res.json()) as { buyerMail?: string; canSend?: boolean } }
+  }
+
+  beforeAll(async () => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (String(url) !== 'https://api.resend.com/emails') return new Response('{}', { status: 404 })
+      mails.push(JSON.parse(String(init?.body)) as Mail)
+      return provider === 200 ? Response.json({ id: `m-${randomUUID()}` }) : new Response('{}', { status: provider })
+    })
+    tdb = await createTestDb()
+    ctx.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
+    edge = createEntryDb(tdb.appDriver, 'edge')
+  }, 120_000)
+
+  beforeEach(() => {
+    mails.length = 0
+    provider = 200
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    vi.stubEnv('RESEND_FROM_EMAIL', 'no-reply@mail.neutral-host.test')
+  })
+
+  afterAll(async () => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    await tdb?.close()
+  })
+
+  it('mails the buyer once, with the figures and a link that opens the quote', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner)
+    const made = await ask(owner, quote)
+    expect(made.status).toBe(201)
+    expect(mails).toHaveLength(1)
+    const mail = mails[0] as Mail
+    expect(mail.to).toEqual([BUYER])
+    expect(mail.from).toBe('"Link Co" <no-reply@mail.neutral-host.test>')
+    expect(mail.reply_to).toMatch(/@example\.test$/)
+    for (const part of [quote.number, 'USD', '2,400.00', due.slice(0, 10)]) expect(`${mail.subject}\n${mail.text}`).toContain(part)
+    expect(mail.text).not.toMatch(/8877|IBAN|1234 5678|paid/i)
+    expect(made.buyerMail).toBe('sent')
+    expect(await rows(owner.tenantId)).toEqual([{ status: 'SENT', to_email: BUYER }])
+    const token = tokenIn(mail.text)
+    expect(await reads(owner, token)).toMatchObject({ quoteNumber: quote.number, paymentRequests: [{ status: 'PENDING' }] })
+    // the link the merchant already sent keeps working
+    expect(await reads(owner, quote.token)).toMatchObject({ quoteNumber: quote.number })
+    // a repeated request creates nothing and mails nothing
+    expect((await ask(owner, quote)).status).toBe(409)
+    expect(mails).toHaveLength(1)
+    // replacing the buyer link ends the mailed one too
+    ctx.session = owner
+    await newLink(request(`/api/merchant/quotes/${quote.id}/new-link`, 'POST', {}), { params: Promise.resolve({ quoteId: quote.id }) })
+    await expect(reads(owner, token)).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it("writes in the quote's language", async () => {
+    const owner = await workspace()
+    await ask(owner, await quoted(owner, 'zh-CN'))
+    expect(mails[0]?.subject).toContain('付款请求')
+    expect(mails[0]?.text).not.toContain('已付')
+  })
+
+  it('says it is queued while mail is not configured, and sends it when asked again', async () => {
+    const owner = await workspace()
+    vi.stubEnv('RESEND_API_KEY', '')
+    const made = await ask(owner, await quoted(owner))
+    expect(made.buyerMail).toBe('queued')
+    expect(mails).toHaveLength(0)
+    expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'queued', canSend: true })
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    expect((await mailRoute(owner, made.id, 'POST')).body.buyerMail).toBe('sent')
+    expect(mails).toHaveLength(1)
+    expect((await rows(owner.tenantId)).map((r) => r.status)).toEqual(['SENT'])
+  })
+
+  it('says it failed, and sends again on request', async () => {
+    const owner = await workspace()
+    provider = 422
+    const made = await ask(owner, await quoted(owner))
+    expect(made.status).toBe(201)
+    expect(made.buyerMail).toBe('failed')
+    provider = 200
+    expect((await mailRoute(owner, made.id, 'POST')).body.buyerMail).toBe('sent')
+    expect((await rows(owner.tenantId)).map((r) => r.status)).toEqual(['FAILED', 'SENT'])
+  })
+
+  it('sends nothing to an address on the do-not-send list', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner, 'en', 'stop@example.test')
+    await sql("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, 'stop@example.test', 'UNSUBSCRIBE')", [owner.tenantId])
+    const made = await ask(owner, quote)
+    expect(made.status).toBe(201)
+    expect(made.buyerMail).toBe('suppressed')
+    expect((await mailRoute(owner, made.id, 'POST')).body.buyerMail).toBe('suppressed')
+    expect(mails).toHaveLength(0)
+  })
+
+  it('lets only those who may request payment send it, and nobody from another workspace', async () => {
+    const owner = await workspace()
+    const [sales, finance, viewer] = [await member(owner.tenantId, 'SALES'), await member(owner.tenantId, 'FINANCE'), await member(owner.tenantId, 'VIEWER')]
+    const stranger = await workspace()
+    const made = await ask(owner, await quoted(owner))
+    mails.length = 0
+    for (const who of [owner, sales, finance, viewer]) {
+      const may = (
+        await tdb.admin.transaction(async (tx) => {
+          await tx.query('SET LOCAL ROLE app_platform')
+          await tx.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [who.tenantId, who.userId])
+          return (await tx.query<{ ok: boolean }>("SELECT app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS ok")).rows
+        })
+      )[0]?.ok
+      const before = mails.length
+      const res = await mailRoute(who, made.id, 'POST')
+      expect(res.status).toBe(may ? 200 : 403)
+      expect(mails.length).toBe(may ? before + 1 : before)
+    }
+    expect((await mailRoute(stranger, made.id, 'POST')).status).toBe(404)
+    expect((await mailRoute(stranger, made.id, 'GET')).status).toBe(404)
+    // the other workspace sees neither the mail nor the link's key
+    const other = createEntryDb(tdb.appDriver, 'admin')
+    const seen = await other.asTenant({ ...stranger, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ n: number }>(
+        `SELECT ((SELECT count(*) FROM quote_link_alias WHERE tenant_id = $1::uuid)
+               + (SELECT count(*) FROM outbound_message WHERE tenant_id = $1::uuid))::int AS n`,
+        [owner.tenantId],
+      ),
+    )
+    expect(seen.rows[0]?.n).toBe(0)
+    await expect(reads(stranger, tokenIn(mails[0]?.text ?? ''))).rejects.toMatchObject({ code: 'not_found' })
+  })
+})
