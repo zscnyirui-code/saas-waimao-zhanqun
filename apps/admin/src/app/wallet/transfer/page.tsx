@@ -46,6 +46,7 @@ export default async function WalletTransferPage() {
   let initialFreeze100Enabled = true
   let initialOverrunGrant: SingleOverrunGrant | null = null
   let walletCurrency: SupportedWalletCurrency | null = null
+  let remittanceCode: string | null = null
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
   let readOnly = false
@@ -155,6 +156,7 @@ export default async function WalletTransferPage() {
           freeze100,
           overrunGrant,
           currency: snapshot.currency,
+          remittanceCode: snapshot.remittanceCode,
           slips,
           readOnly: !canWriteWalletFinance(role),
         }
@@ -170,6 +172,7 @@ export default async function WalletTransferPage() {
       initialFreeze100Enabled = loaded.freeze100
       initialOverrunGrant = loaded.overrunGrant
       walletCurrency = loaded.currency
+      remittanceCode = loaded.remittanceCode
       initialSlipRecords = loaded.slips
       liveApiEnabled = true
       readOnly = loaded.readOnly
@@ -208,6 +211,7 @@ export default async function WalletTransferPage() {
           initialOverrunGrant={initialOverrunGrant}
           initialSlipRecords={initialSlipRecords}
           walletCurrency={walletCurrency}
+          remittanceCode={remittanceCode}
           liveApiEnabled={liveApiEnabled}
           readOnly={readOnly}
         />
