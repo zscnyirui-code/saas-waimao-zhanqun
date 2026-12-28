@@ -123,7 +123,7 @@ export function MeteredTextBox({
   const ready = !status || status.state === 'ready'
   const refused = answer !== 'failed' && answer?.status === 'refused' ? answer : null
   const confirm = refused?.confirm
-  const priced = status && 'price' in status ? status : null
+  const priced = typeof status === 'object' && status !== null && 'price' in status ? status : null
   const overBudget = status?.state === 'over_budget' || refused?.reason === 'over_budget'
   const lacking = !overBudget && (status?.state === 'no_credits' || refused?.reason === 'insufficient_balance')
   const mayTopUp = priced?.canTopUp !== false

@@ -1,3 +1,5 @@
+import { isAppError } from '@platform/core'
+import { REPLY_SEEN_HEADER } from '@/lib/reply-seen'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { generateMerchantInquiryBilingualDraft, generateReplyDraftSchema } from '@/server/inquiry-bilingual-draft'
@@ -19,9 +21,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ inqu
     }
     const parsed = saveReplyDraftSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const result = await saveMerchantInquiryReplyDraft(await getDb(), auth.session, inquiryId, parsed.data)
+    const result = await saveMerchantInquiryReplyDraft(await getDb(), auth.session, inquiryId, parsed.data, request.headers.get(REPLY_SEEN_HEADER) ?? undefined)
     return jsonOk(result)
   } catch (error) {
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'draft_changed') {
+      return jsonFailure('conflict', 409, { reason: 'draft_changed' })
+    }
     return mapRouteError(error)
   }
 }

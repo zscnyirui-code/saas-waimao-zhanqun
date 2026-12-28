@@ -6,15 +6,17 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
-import type { AiReplyResult, MeteredTextStatus } from '@/lib/ai-types'
+import type { MeteredTextStatus } from '@/lib/ai-types'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
-import { aiHttpRefusal, forgetAiAnswer, MeteredTextBox } from '../ai/metered-text-box'
+import { forgetAiAnswer } from '../ai/metered-text-box'
 import { inboxReturnHref } from '../inbox-search'
+import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
+import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -158,10 +160,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const [lostReason, setLostReason] = useState('')
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
-  /** an AI draft waiting for the member to take it over text already in the box */
-  const [aiOffer, setAiOffer] = useState<Extract<AiReplyResult, { status: 'ok' }>['draft'] | null>(null)
-  // read when the answer arrives: the member may have typed while the model wrote
+  // read when an AI draft arrives: the member may have typed while the model wrote
   const typedRef = useRef(false)
+  /** the box holds the free template exactly as it came: making it again loses nothing */
+  const templateOnly = useRef(false)
+  const [askTemplate, setAskTemplate] = useState(false)
 
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -171,6 +174,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const caretRef = useRef<number | null>(null)
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
+  const seen = useRef<SeenReply>(null)
+  /** the saved draft was written by this screen, not only read */
+  const wroteDraft = useRef(false)
   const prefillRef = useRef(prefill)
   // taken from the tab's storage once, however often the detail is read
   const linkRef = useRef<Promise<string | null> | null>(null)
@@ -255,6 +261,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields([])
       }
       unsaved.current = false
+      seen.current = seenReply(open)
+      wroteDraft.current = false
       if (quoted) {
         prefillRef.current = null
         const saved = open?.body ?? ''
@@ -263,6 +271,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           setDraftSubject(open?.subject || quoted.subject)
           setDraftBody(next)
           unsaved.current = true
+          templateOnly.current = false
         }
         setLinkMissingFor(/\/quote\?token\b/.test(next) ? null : (quoted.quoteId ?? null))
       }
@@ -472,7 +481,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         method: 'PUT',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
         body: JSON.stringify({
           language: replyLang,
           tone,
@@ -490,7 +499,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorReplyGeneric)
+        const words = replySaveWords(locale)
+        setReplyError((await changedMeanwhile(res)) ? words.changed : params.actionTag === 'send' ? words.notSaved : copy.errorReplyGeneric)
         return
       }
       const saved = (await res.json()) as {
@@ -517,10 +527,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
         forgetAiAnswer(`ai-reply:${detail.inquiry.id}`)
+        seen.current = seenReply(saved.draft)
+        wroteDraft.current = true
         return saved.draft
       }
     } catch {
-      setReplyError(copy.errorReplyGeneric)
+      setReplyError(params.actionTag === 'send' ? replySaveWords(locale).notSaved : copy.errorReplyGeneric)
     } finally {
       setBusyAction(null)
     }
@@ -528,6 +540,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
 
   async function handleGenerateDraft() {
     if (!detail || busyAction) return
+    setAskTemplate(false)
     setBusyAction('generate')
     setReplyError(null)
     setStatusMessage(null)
@@ -586,6 +599,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setAiChecked(false)
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
+        templateOnly.current = true
+        seen.current = seenReply(saved.draft)
+        wroteDraft.current = true
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
@@ -594,8 +610,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     }
   }
 
-  function applyAiDraft(draft: Extract<AiReplyResult, { status: 'ok' }>['draft']) {
+  function applyAiDraft(draft: AiReplyText) {
     unsaved.current = true
+    templateOnly.current = false
     setDraftSubject(draft.subject)
     setDraftBody(draft.body)
     setDraftTranslation(draft.translation)
@@ -603,37 +620,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     setPendingFields(draft.pendingFields)
     setAiChecked(false)
     setInvalidField(null)
-    setAiOffer(null)
-  }
-
-  // into an empty box; over typed text it waits to be taken
-  function takeAiDraft(draft: Extract<AiReplyResult, { status: 'ok' }>['draft']) {
-    if (typedRef.current) setAiOffer(draft)
-    else applyAiDraft(draft)
-  }
-
-  async function requestAiDraft(requestKey: string, confirmedMicros?: string) {
-    if (!detail) return null
-    setAiOffer(null)
-    const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/ai-draft`, {
-      method: 'POST',
-      mode: 'same-origin',
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        requestKey,
-        language: replyLang,
-        tone,
-        uiLocale: locale === 'en' ? 'en' : 'zh-CN',
-        ...(confirmedMicros ? { confirmedMicros } : {}),
-      }),
-    })
-    if (!res.ok) return aiHttpRefusal(res.status)
-    const result = (await res.json()) as AiReplyResult
-    if (result.status !== 'ok') return result
-    takeAiDraft(result.draft)
-    const { removed, requested, blank } = result.draft
-    return { status: 'ok' as const, charge: result.charge, removed, requested, blank, payload: result.draft }
+    setAskTemplate(false)
   }
 
   async function handleSaveDraft() {
@@ -687,9 +674,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       return
     }
 
-    // What is on screen is what goes out: a new or changed reply is saved first
+    // What is on screen is what goes out: a new or changed reply is saved first. One that was only read is saved too,
+    // so that a change somebody else made meanwhile is told instead of sent.
     let sendId = draftId
-    if (!sendId || unsaved.current) {
+    if (!sendId || unsaved.current || !wroteDraft.current) {
       const saved = await persistDraft({ subject: draftSubject, body: draftBody, translation: draftTranslation, nextPending: pendingFields, actionTag: 'send' })
       if (!saved || saved.pendingFields?.length) return
       sendId = saved.id
@@ -705,7 +693,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        // the mark of the reply on screen: the server sends nothing if the saved one is no longer it
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
         body: JSON.stringify({ draftId: sendId, idempotencyKey }),
       })
       if (res.status === 403) {
@@ -770,6 +759,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         // gone out: an empty box, and a reload must not put the quote text in again. A failed mail stays for another try.
         if (out.status !== 'FAILED') {
           setDraftId(null)
+          seen.current = null
           setDraftSubject('')
           setDraftBody('')
           setDraftTranslation('')
@@ -1111,6 +1101,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   aria-describedby={invalidField === 'subject' && replyError ? replyErrorId : undefined}
                   onChange={(e) => {
                     unsaved.current = true
+                    templateOnly.current = false
                     setDraftSubject(e.target.value)
                     if (invalidField === 'subject') setInvalidField(null)
                   }}
@@ -1124,47 +1115,25 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 buyerCompany={detail.inquiry.buyerCompany}
                 onInsert={(subject, body) => {
                   unsaved.current = true
+                  templateOnly.current = false
                   if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
                   setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
                   setInvalidField(null)
                 }}
               />
 
-              {ai && canMutate ? (
-                <MeteredTextBox
+              {ai && canMutate && detail ? (
+                <AiReplyBox
+                  key={detail.inquiry.id}
                   locale={locale}
+                  inquiryId={detail.inquiry.id}
                   status={ai}
-                  label={copy.aiDraftAction}
-                  storageKey={`ai-reply:${inquiryId}`}
-                  onRestore={(kept) => takeAiDraft(kept as Extract<AiReplyResult, { status: 'ok' }>['draft'])}
-                  run={requestAiDraft}
+                  language={replyLang}
+                  tone={tone}
                   disabled={busyAction !== null}
+                  hasText={() => typedRef.current}
+                  onApply={applyAiDraft}
                 />
-              ) : null}
-              {aiOffer ? (
-                <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">
-                  <p className="font-medium">{copy.aiOfferTitle}</p>
-                  <p className="[overflow-wrap:anywhere]">{aiOffer.subject}</p>
-                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{aiOffer.body}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      data-action="ai-use"
-                      onClick={() => applyAiDraft(aiOffer)}
-                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
-                    >
-                      {copy.aiUseDraft}
-                    </button>
-                    <button
-                      type="button"
-                      data-action="ai-keep"
-                      onClick={() => setAiOffer(null)}
-                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink"
-                    >
-                      {copy.aiKeepMine}
-                    </button>
-                  </div>
-                </div>
               ) : null}
 
               <div className="space-y-1.5">
@@ -1184,6 +1153,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   aria-describedby={invalidField === 'body' && replyError ? replyErrorId : undefined}
                   onChange={(e) => {
                     unsaved.current = true
+                    templateOnly.current = false
                     setDraftBody(e.target.value)
                     if (invalidField === 'body') setInvalidField(null)
                   }}
@@ -1202,6 +1172,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   value={draftTranslation}
                   onChange={(e) => {
                     unsaved.current = true
+                    templateOnly.current = false
                     setDraftTranslation(e.target.value)
                   }}
                   className="w-full rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-base text-ink"
@@ -1245,13 +1216,42 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 />
               ) : null}
 
+              {canMutate && askTemplate ? (
+                <div
+                  data-template-ask=""
+                  role="status"
+                  className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-ink"
+                >
+                  <p className="font-medium">{copy.templateReplaceTitle}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-action="template-replace"
+                      onClick={() => void handleGenerateDraft()}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
+                    >
+                      {copy.templateReplaceAction}
+                    </button>
+                    <button
+                      type="button"
+                      data-action="template-keep"
+                      onClick={() => setAskTemplate(false)}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink"
+                    >
+                      {copy.aiKeepMine}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               {canMutate ? (
                 <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                  <p className="w-full text-xs text-ink-muted">{copy.templateHint}</p>
                   <button
                     type="button"
                     data-action="generate-draft"
                     disabled={busyAction !== null}
-                    onClick={() => void handleGenerateDraft()}
+                    onClick={() => (typedRef.current && !templateOnly.current ? setAskTemplate(true) : void handleGenerateDraft())}
                     className="ui-interactive ui-press-outline inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
                   >
                     {copy.generateDraftAction}

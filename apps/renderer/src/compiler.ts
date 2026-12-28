@@ -2237,6 +2237,8 @@ export interface SiteChrome {
   readonly rights: string
   readonly storefront: string
   readonly specifications: string
+  readonly sellingPoints: string
+  readonly applications: string
   readonly productQuoteTitle: string
   readonly sendInquiry: string
   readonly productConsent: string
@@ -2263,6 +2265,8 @@ export const SITE_CHROME = {
     rights: 'All rights reserved.',
     storefront: 'products and contact details.',
     specifications: 'Specifications',
+    sellingPoints: 'Selling points',
+    applications: 'Applications',
     productQuoteTitle: 'Request Product Quotation',
     sendInquiry: 'Send Inquiry',
     productConsent: 'Used solely to reply to this product inquiry.',
@@ -2287,6 +2291,8 @@ export const SITE_CHROME = {
     rights: '保留所有权利。',
     storefront: '产品与联系方式。',
     specifications: '技术参数',
+    sellingPoints: '产品卖点',
+    applications: '应用场景',
     productQuoteTitle: '获取产品报价',
     sendInquiry: '发送询盘',
     productConsent: '仅用于回复本次产品询盘。',
@@ -2311,6 +2317,8 @@ export const SITE_CHROME = {
     rights: '保留所有權利。',
     storefront: '產品與聯絡方式。',
     specifications: '技術規格',
+    sellingPoints: '產品賣點',
+    applications: '應用場景',
     productQuoteTitle: '索取產品報價',
     sendInquiry: '送出詢價',
     productConsent: '僅用於回覆本次產品詢價。',
@@ -2335,6 +2343,8 @@ export const SITE_CHROME = {
     rights: 'جميع الحقوق محفوظة.',
     storefront: '– المنتجات ومعلومات الاتصال.',
     specifications: 'المواصفات',
+    sellingPoints: 'مزايا المنتج',
+    applications: 'الاستخدامات',
     productQuoteTitle: 'اطلب عرض سعر للمنتج',
     sendInquiry: 'إرسال الاستفسار',
     productConsent: 'تُستخدم هذه البيانات للرد على استفسارك عن المنتج فقط.',

@@ -224,7 +224,8 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
       }
     }
     void read<{ status?: MeteredTextStatus }>('ai-draft').then((r) => {
-      if (!controller.signal.aborted) setDraftStatus('body' in r ? (r.body?.status ?? null) : r.off ? { state: r.off } : null)
+      if (!controller.signal.aborted)
+        setDraftStatus('body' in r ? (typeof r.body?.status === 'object' ? r.body.status : null) : r.off ? { state: r.off } : null)
     })
     void read<TranslationStatus>('ai-translate').then((r) => {
       if (!controller.signal.aborted) setTranslation('body' in r && r.body?.sourceLocale ? r.body : null)

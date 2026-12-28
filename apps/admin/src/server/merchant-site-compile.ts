@@ -500,6 +500,8 @@ interface ProductCopyRow {
   locale: string
   title: string
   description: string | null
+  selling_points: string[] | null
+  applications: string[] | null
 }
 
 interface ProductFactRow {
@@ -2067,7 +2069,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       copyRows = (
         await tx.query<ProductCopyRow>(
-          `SELECT product_id, locale, title, description
+          `SELECT product_id, locale, title, description, selling_points, applications
            FROM product_copy
            WHERE tenant_id = $1::uuid AND product_id = ANY($2::uuid[])`,
           [session.tenantId, productIds],
@@ -2626,6 +2628,25 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return undefined
   }
 
+  // selling points and applications, as the page's own text: the publish checks read it like the description
+  const productPointsFor = (product: ProductRow, locale: SiteLocale) => {
+    const copy = copyByKey.get(`${product.id}:${locale}`) ?? copyByKey.get(`${product.id}:${defaultLocale}`)
+    const chrome = siteChrome(locale)
+    return (
+      [
+        [chrome.sellingPoints, copy?.selling_points],
+        [chrome.applications, copy?.applications],
+      ] as const
+    ).flatMap(([heading, list]) => {
+      const items = (list ?? []).filter((item) => item.trim().length > 0).slice(0, 20)
+      if (items.length === 0) return []
+      return [
+        { type: 'h' as const, level: 2 as const, children: [{ text: heading }] },
+        { type: 'ul' as const, items: items.map((item) => [{ text: sanitizePlainText(item, 200) }]) },
+      ]
+    })
+  }
+
   const effectiveStorageTarget = params.storefrontTarget !== undefined ? params.storefrontTarget : resolveEffectiveStorefrontPublishTarget()
   const readRenditionObject = async (storageKey: string): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null> => {
     if (effectiveStorageTarget?.storage?.getObject) {
@@ -2759,6 +2780,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             },
           },
         ]
+        const points = productPointsFor(product, loc)
+        if (points.length > 0) {
+          content.push({ type: 'RichText', props: { id: 'product-points', _v: 1, content: { blocks: points }, width: 'normal' } })
+        }
         if (productFacts.length > 0) {
           content.push({
             type: 'SpecTable',

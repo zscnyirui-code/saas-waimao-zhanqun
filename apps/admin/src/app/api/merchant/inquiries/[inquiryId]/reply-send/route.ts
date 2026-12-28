@@ -1,4 +1,5 @@
 import { isAppError } from '@platform/core'
+import { REPLY_SEEN_HEADER } from '@/lib/reply-seen'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { approveAndSendMerchantInquiryReply, sendReplyDraftSchema } from '@/server/merchant-inquiries-workbench'
@@ -13,7 +14,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ inq
     if (!isValidUuid(inquiryId)) return jsonFailure('not_found')
     const parsed = sendReplyDraftSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const result = await approveAndSendMerchantInquiryReply(await getDb(), auth.session, inquiryId, parsed.data)
+    const result = await approveAndSendMerchantInquiryReply(
+      await getDb(),
+      auth.session,
+      inquiryId,
+      parsed.data,
+      request.headers.get(REPLY_SEEN_HEADER) ?? undefined,
+    )
     return jsonOk(result)
   } catch (error) {
     // the address is on the do-not-send list, or sending is paused: say which

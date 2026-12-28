@@ -55,6 +55,7 @@ const CLIENT_REASONS: ReadonlySet<unknown> = new Set([
   'payment_open',
   'request_refunded',
   'reply_has_placeholder',
+  'draft_changed',
 ])
 
 export function mapRouteError(error: unknown): Response {

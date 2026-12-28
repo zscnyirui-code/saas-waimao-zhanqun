@@ -1,0 +1,153 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import type { AiReplyResult, MeteredTextStatus } from '@/lib/ai-types'
+import { aiHttpRefusal, MeteredTextBox } from '../ai/metered-text-box'
+import en from '../mobile/mobile-inquiries-messages.en.json'
+import zhCN from '../mobile/mobile-inquiries-messages.zh-CN.json'
+
+export type AiReplyText = Extract<AiReplyResult, { status: 'ok' }>['draft']
+
+/** where this tab keeps the last paid draft of an inquiry until it is saved */
+export const aiReplyKey = (inquiryId: string) => `ai-reply:${inquiryId}`
+
+/**
+ * The AI reply draft of every reply box: price, request, and a question before anything already in the box is replaced.
+ * It never saves or sends. Give it `key={inquiryId}` where one box serves several inquiries.
+ */
+export function AiReplyBox({
+  locale,
+  inquiryId,
+  status,
+  language,
+  tone,
+  disabled = false,
+  hasText,
+  onApply,
+}: {
+  locale: string
+  inquiryId: string
+  /** left out: read here */
+  status?: MeteredTextStatus
+  language: string
+  tone: 'SHORT' | 'DETAILED' | 'FOLLOW_UP'
+  disabled?: boolean
+  /** read when the answer arrives: the member may have typed while the model wrote */
+  hasText: () => boolean
+  onApply: (draft: AiReplyText) => void
+}) {
+  const copy = (locale === 'en' ? en : zhCN).detail
+  const [read, setRead] = useState<MeteredTextStatus | { state: 'no_role' } | 'unread' | null>(null)
+  const [reading, setReading] = useState(false)
+  const [offer, setOffer] = useState<AiReplyText | null>(null)
+  const shown = useRef(true)
+  const typed = useRef(hasText)
+  typed.current = hasText
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once when the box appears; every caller keys it by inquiry
+  useEffect(() => {
+    shown.current = true
+    // an answer already paid for, or a call that was cut off, is told without being asked for
+    try {
+      if (!status && sessionStorage.getItem(aiReplyKey(inquiryId))) void readStatus()
+    } catch {}
+    return () => {
+      shown.current = false
+    }
+  }, [])
+
+  // asked for, not on sight: a box that stands beside a list reads nothing until the member wants a draft
+  async function readStatus() {
+    setReading(true)
+    const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}/ai-status?uiLocale=${locale === 'en' ? 'en' : 'zh-CN'}`, {
+      mode: 'same-origin',
+      cache: 'no-store',
+    }).catch(() => null)
+    const value = res?.ok ? ((await res.json().catch(() => null)) as MeteredTextStatus | null) : null
+    setReading(false)
+    if (res?.status === 403) return setRead({ state: 'no_role' })
+    // unreadable: no price is shown and the server still decides on the request
+    setRead(value?.state ? value : 'unread')
+  }
+
+  function apply(draft: AiReplyText) {
+    setOffer(null)
+    onApply(draft)
+  }
+
+  // into an empty box; over typed text it waits to be taken
+  function take(draft: AiReplyText) {
+    if (typed.current()) setOffer(draft)
+    else apply(draft)
+  }
+
+  async function request(requestKey: string, confirmedMicros?: string) {
+    setOffer(null)
+    const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}/ai-draft`, {
+      method: 'POST',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestKey, language, tone, uiLocale: locale === 'en' ? 'en' : 'zh-CN', ...(confirmedMicros ? { confirmedMicros } : {}) }),
+    })
+    if (!res.ok) return aiHttpRefusal(res.status)
+    const result = (await res.json()) as AiReplyResult
+    if (result.status !== 'ok') return result
+    // another inquiry is on screen by now: its box is not this draft's
+    if (!shown.current) return { status: 'quiet' as const }
+    take(result.draft)
+    const { removed, requested, blank } = result.draft
+    return { status: 'ok' as const, charge: result.charge, removed, requested, blank, payload: result.draft }
+  }
+
+  return (
+    <>
+      {status || read ? (
+        <MeteredTextBox
+          locale={locale}
+          status={status ?? (read === 'unread' ? null : read)}
+          label={copy.aiDraftAction}
+          run={request}
+          disabled={disabled}
+          storageKey={aiReplyKey(inquiryId)}
+          onRestore={(kept) => take(kept as AiReplyText)}
+        />
+      ) : (
+        <button
+          type="button"
+          data-action="ai-price"
+          disabled={disabled || reading}
+          onClick={() => void readStatus()}
+          className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-50"
+        >
+          {copy.aiPriceAction}
+        </button>
+      )}
+      {offer ? (
+        <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">
+          <p className="font-medium">{copy.aiOfferTitle}</p>
+          <p className="[overflow-wrap:anywhere]">{offer.subject}</p>
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{offer.body}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-action="ai-use"
+              onClick={() => apply(offer)}
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
+            >
+              {copy.aiUseDraft}
+            </button>
+            <button
+              type="button"
+              data-action="ai-keep"
+              onClick={() => setOffer(null)}
+              className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink"
+            >
+              {copy.aiKeepMine}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}

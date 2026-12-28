@@ -20,6 +20,7 @@ import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { replyMark } from '../lib/reply-seen'
 import { hasPendingMark } from './ai-claim-filter'
 import { AI_CHECK_KEY, aiCheckItem, replyNeedsAiCheck } from './ai-confirmation'
 import { newBuyerMessageSql } from './own-inquiry-sql'
@@ -642,6 +643,7 @@ export async function saveMerchantInquiryReplyDraft(
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof saveReplyDraftSchema>,
+  seen?: string,
 ): Promise<{ readonly draft: MerchantReplyDraftView }> {
   const hasTranslation = input.translation !== undefined && input.translation !== null
   const hasTranslationLocale = input.translationLocale !== undefined && input.translationLocale !== null
@@ -673,12 +675,18 @@ export async function saveMerchantInquiryReplyDraft(
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
-    const existingDraft = await tx.query<{ id: string }>(
-      `SELECT id FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
+    const existingDraft = await tx.query<{ id: string; subject: string | null; body: string }>(
+      `SELECT id, subject, body FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
       [inquiryId],
     )
 
-    let draftId = existingDraft.rows[0]?.id ?? ''
+    const current = existingDraft.rows[0]
+    // `seen` is the mark of the reply the member had in front of them; a repeat of a save that already landed is no change
+    if (seen !== undefined && seen !== replyMark(current) && replyMark(input) !== replyMark(current)) {
+      throw new AppError('conflict', 'the reply was changed meanwhile', { reason: 'draft_changed' })
+    }
+
+    let draftId = current?.id ?? ''
     const tone = input.tone ?? 'DETAILED'
     // a model-drafted reply stays unsendable until the member says they checked it: leaving the item out is not saying so
     const pendingFields = input.pendingFields.filter((f) => f.key !== AI_CHECK_KEY)
@@ -733,6 +741,7 @@ export async function approveAndSendMerchantInquiryReply(
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof sendReplyDraftSchema>,
+  seen?: string,
 ): Promise<{
   readonly outboundMessage: {
     readonly id: string
@@ -794,6 +803,10 @@ export async function approveAndSendMerchantInquiryReply(
     const draft = draftRes.rows[0]
     if (!draft) throw new AppError('not_found', 'reply draft not found')
     if (draft.status !== 'DRAFT') throw new AppError('conflict', 'reply draft has already been sent or discarded')
+    // `seen` is the mark of the reply on the sender's screen: a colleague's save since then is not sent in their name
+    if (seen !== undefined && seen !== replyMark(draft)) {
+      throw new AppError('conflict', 'the reply was changed meanwhile', { reason: 'draft_changed' })
+    }
     if (Array.isArray(draft.pending_fields) && draft.pending_fields.length > 0) {
       throw new AppError('conflict', 'unresolved pending commercial fields must be completed before sending')
     }

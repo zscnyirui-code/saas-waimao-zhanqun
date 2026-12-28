@@ -129,7 +129,8 @@ describe('b33 reply box', () => {
     fetchMock.mockImplementation(async (url, init) => answer(url, init))
     await mount(h(MobileInquiryDetail, { inquiryId: INQ, locale: 'en' }))
     await act(async () => get('button[data-action="send-reply"]').click())
-    expect(calls().map(([path]) => path)).toEqual(['reply-send'])
+    // a draft that was only read is saved first, so a change made meanwhile is told instead of sent
+    expect(calls().map(([path]) => path)).toEqual(['reply-draft', 'reply-send'])
     expect(box()).toEqual(['', ''])
     expect(window.location.search).toBe('')
   })
