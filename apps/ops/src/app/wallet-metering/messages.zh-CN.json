@@ -15,6 +15,8 @@
     "forbiddenTitle": "当前账号无权访问钱包调账与计量对账",
     "forbiddenBody": "仅平台财务运营与风控授权岗位可访问此工作台，如需查阅请向平台管理员申请。",
     "backToOverview": "返回运营总览",
+    "financeBannerTitle": "财务岗位：仅可确认银行转账",
+    "financeBannerBody": "您可以在上方面板确认银行转账到账。下方的人工入账、冲正、额度调整与差异登记不对您的岗位开放。",
     "readonlyBannerTitle": "当前为审计只读模式",
     "readonlyBannerBody": "您的岗位角色仅拥有账本与计量对账查阅权限，所有人工入账、冲正、额度调整与差异登记写操作均已停用。"
   },

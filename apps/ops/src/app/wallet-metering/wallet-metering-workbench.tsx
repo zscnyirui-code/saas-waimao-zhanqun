@@ -285,6 +285,11 @@ export function WalletMeteringWorkbench({
     )
   }
 
+  // finance confirms bank top-ups in the panel above (R-046) while the forms below stay closed to it
+  const isFinance = currentStaffRole.trim().toUpperCase() === 'FINANCE_OPS'
+  const bannerTitle = isFinance ? copy.states.financeBannerTitle : copy.states.readonlyBannerTitle
+  const bannerBody = isFinance ? copy.states.financeBannerBody : copy.states.readonlyBannerBody
+
   const availablePeriods = Array.from(
     new Set([
       ...(activeFilters.periodMonth !== 'ALL' ? [activeFilters.periodMonth] : []),
@@ -311,11 +316,11 @@ export function WalletMeteringWorkbench({
       {!canWrite && !firstLoadPending ? (
         <section
           data-readonly-guard="true"
-          aria-label={copy.states.readonlyBannerTitle}
+          aria-label={bannerTitle}
           className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-warn bg-warn-soft px-4 py-3"
         >
-          <h2 className="type-h3 text-warn">{copy.states.readonlyBannerTitle}</h2>
-          <p className="text-xs text-ink [overflow-wrap:anywhere]">{copy.states.readonlyBannerBody}</p>
+          <h2 className="type-h3 text-warn">{bannerTitle}</h2>
+          <p className="text-xs text-ink [overflow-wrap:anywhere]">{bannerBody}</p>
         </section>
       ) : null}
 
