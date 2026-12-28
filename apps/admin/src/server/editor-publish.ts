@@ -49,7 +49,7 @@ import {
 import { bindingsOf, loadHomeDraft, missingFactIssues } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import { type AdminSession, requireSession } from '@/server/session'
-import { isTranslatableLocale, untranslatedPages } from '@/server/site-translation'
+import { isTranslatableLocale, TRANSLATABLE_LOCALES, untranslatedPages } from '@/server/site-translation'
 
 export {
   configureStorefrontPublishTarget,
@@ -246,13 +246,37 @@ export async function checkSiteTranslations(db: Db, session: AdminSession, siteI
   const live = await readLiveHomeLocaleContext({ db, session, siteId, activeLocale: defaultLocale })
   const publishLocales: SiteLocale[] = [defaultLocale]
   const untranslated: { locale: SiteLocale; route: string }[] = []
+  const leftOut: LeftOutLanguage[] = []
   const held = await readBlockedUnpublishedArticles(db, session, undefined)
   for (const locale of live.enabledLocales.filter((l) => l !== defaultLocale)) {
+    // Nowhere in the console can this language be translated: holding the publish for it would never end
+    if (!isTranslatableLocale(locale)) {
+      leftOut.push({ locale, routes: [] })
+      continue
+    }
     const missing = fallbackAllowed(locale) ? [] : (await untranslatedPages(db, session, [locale])).filter((u) => !held.routes.has(u.route))
     if (missing.length === 0) publishLocales.push(locale)
     else if (live.approvedLiveHomeByLocale.has(locale)) untranslated.push(...missing)
+    else leftOut.push({ locale, routes: missing.map((u) => u.route) })
   }
-  return { publishLocales, untranslated }
+  return { publishLocales, untranslated, leftOut }
+}
+
+/** A language a publish goes out without: no routes means the console cannot produce it yet. */
+export type LeftOutLanguage = { readonly locale: SiteLocale; readonly routes: readonly string[] }
+
+export function leftOutLanguageNotices(leftOut: readonly LeftOutLanguage[], ui: 'en' | 'zh-CN'): string[] {
+  const names = new Intl.DisplayNames([ui], { type: 'language' })
+  return leftOut.map(({ locale, routes }) => {
+    const name = names.of(locale) ?? locale
+    if (routes.length === 0)
+      return ui === 'en'
+        ? `${name} was left out: the site cannot be produced in this language yet. It can be produced in ${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join(', ')}.`
+        : `${name}本次未发布：网站暂时还不能生成这门语言。目前可以生成：${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join('、')}。`
+    return ui === 'en'
+      ? `${name} was left out: these pages have no translation yet: ${routes.join(', ')}. Translate them under Site → Languages, then publish again.`
+      : `${name}本次未发布：这些页面还没有译文：${routes.join('、')}。请到“网站 → 网站语言”补齐后再发布。`
+  })
 }
 
 async function readLiveHomeLocaleContext(params: {
@@ -1140,8 +1164,8 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
         locale,
         // a landing page goes live in the languages it is written in; the other languages of the site stay as they are
         ...(live
-          ? live.locales.filter(isSiteLocale).filter((l) => fallbackAllowed(l) || (activePageId && live.pages.get(activePageId)?.locales[l]))
-          : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))),
+          ? live.locales.filter(isTranslatableLocale).filter((l) => fallbackAllowed(l) || (activePageId && live.pages.get(activePageId)?.locales[l]))
+          : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || (isTranslatableLocale(l) && liveHomeCtx.approvedLiveHomeByLocale.has(l)))),
       ]),
     ]
     const refusal = translationRefusal(
@@ -1260,6 +1284,10 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       return res.rows[0] ?? { version: 1, qa_report_id: null }
     })
 
+    // a page published on top of the live site leaves its languages as they are
+    const languages = live ? [] : (await checkSiteTranslations(db, session, siteId, defaultLocale)).leftOut.filter((l) => !publishLocales.includes(l.locale))
+    const leftOut = [...(assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, ui)), ...leftOutLanguageNotices(languages, ui)]
+
     return {
       ok: true,
       siteId: summary.siteId,
@@ -1269,7 +1297,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       version: releaseMeta.version,
       status: summary.status,
       storagePrefix: summary.storagePrefix,
-      ...(assembled.omittedArticles?.length ? { leftOut: assembled.omittedArticles.map((article) => leftOutArticleNotice(article, ui)) } : {}),
+      ...(leftOut.length ? { leftOut } : {}),
     }
   } catch (e) {
     if (isPgConflictError(e)) {

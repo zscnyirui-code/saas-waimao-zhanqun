@@ -15,7 +15,7 @@ import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
 import { type CertificationFinding, leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
-import { checkSiteTranslations } from '@/server/editor-publish'
+import { checkSiteTranslations, leftOutLanguageNotices } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
   assembleMerchantSiteSpecFromDb,
@@ -232,7 +232,7 @@ async function assembleForPublish(
   const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
   const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
   const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
-  const { publishLocales, untranslated } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  const { publishLocales, untranslated, leftOut } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
@@ -244,7 +244,17 @@ async function assembleForPublish(
     activeHomeRoute: homeRoute,
     ...(storefrontTarget === null ? { storefrontTarget } : {}),
   })
-  return { activeLocale, homePage, homePageId, homeRoute, untranslated, assembled }
+  return { activeLocale, homePage, homePageId, homeRoute, untranslated, leftOutLanguages: leftOut, assembled }
+}
+
+/** The languages the next publish would go out without, said before publishing. */
+export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<string[]> {
+  const site = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string; default_locale: SiteLocale }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
+    return res.rows[0] ?? null
+  })
+  if (!site) return []
+  return leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui)
 }
 
 /** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
@@ -277,7 +287,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     throw new AppError('precondition_failed', 'no site configured for current tenant')
   }
 
-  const { activeLocale, homePageId, homeRoute, untranslated, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
+  const { activeLocale, homePageId, homeRoute, untranslated, leftOutLanguages, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
   if (untranslated.length > 0) {
     return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, untranslated, findings: [translationFinding(untranslated, uiLocale)] }
   }
@@ -341,7 +351,10 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     })
     if (!row) throw new AppError('not_found', 'published release not found')
     await markLiveArticlesPublished(db, session)
-    const leftOut = (assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, uiLocale))
+    const leftOut = [
+      ...(assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, uiLocale)),
+      ...leftOutLanguageNotices(leftOutLanguages, uiLocale),
+    ]
     return { ok: true, release: toReleaseRowView(row), ...(leftOut.length ? { leftOut } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)

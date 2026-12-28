@@ -203,9 +203,11 @@ export function OnboardingPreflightDoneWorkbench({
           setQaState({ phase: 'error', releasesSnapshot: null, qaReport: null })
           return
         }
-        const releasesPayload = (await relRes.json().catch(() => null)) as { draftFindings?: unknown } | null
+        const releasesPayload = (await relRes.json().catch(() => null)) as { draftFindings?: unknown; draftLeftOut?: unknown } | null
         const parsedReleases = parseSiteReleasesResponse(releasesPayload)
         if (controller.signal.aborted || seq !== checklistSeqRef.current) return
+        const notices = releasesPayload?.draftLeftOut
+        setLeftOut(Array.isArray(notices) ? notices.filter((line): line is string => typeof line === 'string') : [])
         // what would block the next publish, read by the same rules as a refused publish
         const draft = parsePublishReleaseOutcome(422, { ok: false, code: 'validation_failed', findings: releasesPayload?.draftFindings })
         if (!draft.ok && draft.kind === 'validation_failed' && draft.findings.length > 0) setServerPublishBlockers(draft.findings)
@@ -528,6 +530,17 @@ export function OnboardingPreflightDoneWorkbench({
     ],
   )
 
+  const leftOutNotices = leftOut.map((line) => (
+    <p
+      key={line}
+      role="alert"
+      data-preflight-left-out=""
+      className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn [overflow-wrap:anywhere]"
+    >
+      {line}
+    </p>
+  ))
+
   const effectiveState: PreflightOverallState = publishedRelease !== null && viewingDonePanel ? 'done' : checklistEvaluation.overallState
 
   const isRechecking = qaState.phase === 'loading' || domainsState.phase === 'loading' || inquirySettingsState.phase === 'loading'
@@ -536,15 +549,7 @@ export function OnboardingPreflightDoneWorkbench({
     <div data-onboarding-preflight-root data-preflight-state={effectiveState} className="mt-5 max-w-6xl space-y-6">
       {publishedRelease !== null && viewingDonePanel ? (
         <>
-          {leftOut.map((line) => (
-            <p
-              key={line}
-              role="alert"
-              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn [overflow-wrap:anywhere]"
-            >
-              {line}
-            </p>
-          ))}
+          {leftOutNotices}
           <PostPublishDonePanel
             copy={copy}
             release={publishedRelease}
@@ -559,6 +564,7 @@ export function OnboardingPreflightDoneWorkbench({
         </>
       ) : (
         <>
+          {leftOutNotices}
           <InquiryChannelSelector
             copy={copy}
             mailConfigured={mailConfigured}

@@ -26,6 +26,12 @@ const LOCALE_OPTIONS = [
   { code: 'es', label: { 'zh-CN': '西班牙语 (es)', en: 'Spanish (es)' } },
 ] as const
 
+// Ticked and kept, but no publish can produce them yet
+const NOT_YET_PRODUCIBLE: readonly string[] = ['de', 'es']
+const producible = (code: string) => !NOT_YET_PRODUCIBLE.includes(code)
+const defaultAmong = (locales: readonly string[], chosen: string) =>
+  locales.includes(chosen) && producible(chosen) ? chosen : (locales.find(producible) ?? locales[0] ?? 'en')
+
 const marketsSessionSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(['IN_PROGRESS', 'COMPLETED']),
@@ -57,6 +63,7 @@ const COPY = {
     marketsLegend: '目标出口国家 / 地区（至少选择 1 项）',
     localesLegend: '站点启用语言（至少选择 1 项，首项或选定项作为默认语言）',
     defaultLocaleLabel: '站点默认语言',
+    producibleNow: '目前可以生成：英语、简体中文、繁体中文。德语和西班牙语暂时还不能生成：勾选会保存，发布时不包含，并会提示。',
     loading: '正在同步市场与语言配置…',
     loaded: '已从服务端读回目标市场与站点语言配置。',
     saved: '目标市场与站点语言已保存到服务端。',
@@ -78,6 +85,8 @@ const COPY = {
     marketsLegend: 'Target Export Countries (select at least 1)',
     localesLegend: 'Enabled Site Locales (select at least 1)',
     defaultLocaleLabel: 'Default site locale',
+    producibleNow:
+      'The site can be produced now in English, Simplified Chinese and Traditional Chinese. German and Spanish cannot yet: your choice is kept, and publishing leaves them out and says so.',
     loading: 'Syncing target markets and site locales…',
     loaded: 'Loaded saved target markets and site locales from server.',
     saved: 'Target markets and site locales saved to server.',
@@ -253,7 +262,7 @@ export function OnboardingMarketsConfirm({
       setPhase({ kind: 'error', reason: 'missingSelection' })
       return false
     }
-    const effectiveDefault = locales.includes(defaultLocale) ? defaultLocale : (locales[0] ?? 'en')
+    const effectiveDefault = defaultAmong(locales, defaultLocale)
 
     const controller = new AbortController()
     const { signal } = controller
@@ -378,6 +387,9 @@ export function OnboardingMarketsConfirm({
 
       <fieldset className="space-y-2">
         <legend className="text-xs font-medium text-ink">{t.localesLegend}</legend>
+        <p data-onboarding-producible-locales="" className="text-xs text-ink-muted">
+          {t.producibleNow}
+        </p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {LOCALE_OPTIONS.map((opt) => (
             <label
@@ -406,7 +418,7 @@ export function OnboardingMarketsConfirm({
           <select
             id="onboarding-default-site-locale"
             data-onboarding-default-locale=""
-            value={locales.includes(defaultLocale) ? defaultLocale : (locales[0] ?? 'en')}
+            value={defaultAmong(locales, defaultLocale)}
             disabled={isBusy}
             onChange={(e) => {
               touchedRef.current = true
@@ -415,7 +427,7 @@ export function OnboardingMarketsConfirm({
             className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
           >
             {locales.map((code) => (
-              <option key={code} value={code}>
+              <option key={code} value={code} disabled={!producible(code)}>
                 {code}
               </option>
             ))}
