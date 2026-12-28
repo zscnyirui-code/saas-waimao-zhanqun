@@ -366,7 +366,8 @@ export function computeMonthlySummary(
   const adjustmentCents =
     periodAdjustments.length > 0 ? periodAdjustments.reduce((acc, a) => acc + a.deltaCents, 0) : periodDocs.reduce((acc, d) => acc + d.adjustmentCents, 0)
 
-  const netSettlementCents = Math.max(0, modelUsageCents + passThroughCents + adjustmentCents)
+  // signed, as the balance moved: a month with more credits and reversals than charges is negative
+  const netSettlementCents = modelUsageCents + passThroughCents + adjustmentCents
   const officialInvoiceCount = periodDocs.filter((d) => d.kind === 'official_invoice').length
   const sampleStatementCount = periodDocs.filter((d) => d.kind === 'sample_statement').length
 
@@ -425,6 +426,8 @@ export interface BalanceMovement {
   readonly period: string
   readonly openingCents: number
   readonly topupCents: number
+  /** the part of topupCents that is sandbox test credit */
+  readonly sandboxTopupCents?: number
   /** everything else: charges, credits and refunds, signed */
   readonly otherCents: number
   readonly closingCents: number
@@ -444,6 +447,9 @@ export function balanceRows(balances: BalanceMovement, locale: EnabledAdminLocal
   return [
     [en ? 'Opening Balance' : '期初余额', balances.openingCents],
     [en ? 'Top-ups' : '本期充值', balances.topupCents],
+    ...(balances.sandboxTopupCents
+      ? [[en ? 'of which sandbox test credit, no real money' : '其中沙箱测试额度（非真实资金）', balances.sandboxTopupCents] as const]
+      : []),
     [en ? 'Charges, Credits and Refunds (net)' : '扣费、补偿与退款（净额）', balances.otherCents],
     [en ? 'Closing Balance' : '期末余额', balances.closingCents],
   ]

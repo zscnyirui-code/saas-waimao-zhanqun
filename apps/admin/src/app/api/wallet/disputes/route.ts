@@ -35,7 +35,8 @@ export async function POST(request: Request): Promise<Response> {
       const charge = await tx.query<{ id: string }>(
         `SELECT id::text AS id FROM usage_charge
           WHERE tenant_id = $1::uuid
-            AND 'USG-' || upper(left(replace(id::text, '-', ''), 4) || right(id::text, 4)) = upper($2)
+            -- receipts before 2026-12 quoted the same eight characters with CHG-
+            AND 'USG-' || upper(left(replace(id::text, '-', ''), 4) || right(id::text, 4)) = regexp_replace(upper($2), '^CHG-', 'USG-')
           LIMIT 1`,
         [session.tenantId, parsed.data.chargeRef],
       )

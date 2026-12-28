@@ -11,8 +11,16 @@ BEGIN
   IF v_before > 0 AND NEW.balance_after_micros <= 0 THEN
     PERFORM a6_emit(NEW.tenant_id, 'wallet.empty', 'wallet.empty:' || NEW.id, jsonb_build_object('currency', NEW.currency), ARRAY['wallet.manage']);
   ELSIF v_low > 0 AND v_before > v_low AND NEW.balance_after_micros <= v_low THEN
-    PERFORM a6_emit(NEW.tenant_id, 'wallet.low_balance', 'wallet.low:' || NEW.id,
-                    jsonb_build_object('currency', NEW.currency, 'available_micros', NEW.balance_after_micros), ARRAY['wallet.manage']);
+    -- 通知里说的是真正还能花的钱：扣掉生效中的冻结和沙箱测试额度（沙箱额度不是钱）
+    PERFORM a6_emit(NEW.tenant_id, 'wallet.low_balance', 'wallet.low:' || NEW.id, jsonb_build_object('currency', NEW.currency,
+      'available_micros', greatest(NEW.balance_after_micros
+        - coalesce((SELECT sum(h.amount_micros) FROM hold h WHERE h.tenant_id = NEW.tenant_id AND h.status = 'ACTIVE'), 0)
+        - greatest(coalesce((SELECT sum(l.amount_micros) FROM wallet_ledger l
+            WHERE l.tenant_id = NEW.tenant_id
+              AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
+              AND (EXISTS (SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider IN ('sandbox', 'airwallex_sandbox'))
+                OR EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id AND u.task_key = 'sandbox.test_charge'))), 0), 0), 0)::bigint),
+      ARRAY['wallet.manage']);
   END IF;
   RETURN NULL;
 END $$;

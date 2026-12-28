@@ -771,6 +771,7 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                         >
                           {copy.ledger.status[item.status]}
                           {item.blocked ? ` · ${copy.ledger.blockedShort}` : item.failed ? ` · ${copy.ledger.failedShort}` : ''}
+                          {item.capped ? ` · ${copy.ledger.cappedShort}` : ''}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-2 text-right">
@@ -884,6 +885,15 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                   <dt className="type-caption text-ink-muted">{copy.detail.fieldMember}</dt>
                   <dd data-detail-field="member" className="mt-1 type-body text-ink [overflow-wrap:anywhere]">
                     {selectedUsageItem.memberName}
+                  </dd>
+                </div>
+              ) : null}
+
+              {selectedUsageItem.capped ? (
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
+                  <dt className="type-caption text-ink-muted">{copy.ledger.cappedShort}</dt>
+                  <dd data-detail-field="capped" className="mt-1 type-body text-ink [overflow-wrap:anywhere]">
+                    {copy.detail.cappedMark}
                   </dd>
                 </div>
               ) : null}

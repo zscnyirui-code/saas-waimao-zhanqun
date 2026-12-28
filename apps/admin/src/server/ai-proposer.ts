@@ -23,6 +23,7 @@ import {
   type Shortfall,
   type Tokens,
 } from './ai-credits.ts'
+import { EDITOR_AI_TASK } from './metered-tasks.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type Env, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
@@ -104,7 +105,7 @@ export interface EditorAiStatus {
 /** Same conditions as proposeEditorAiEdit, without reserving or calling anything */
 export async function readEditorAiStatus(db: Db, session: PageSession, page: PageData, env?: Env): Promise<EditorAiStatus> {
   const free: EditorAiStatus = { mode: 'sandbox', short: null, price: null }
-  const resolved = await resolveModels(db, session, 'assistant', env)
+  const resolved = await resolveModels(db, session, EDITOR_AI_TASK.route, env)
   if (!resolved.ok) return free
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
@@ -230,7 +231,7 @@ async function recordTenantAiCall(
              tenant_id, endpoint_id, task_key, data_level, prompt_version,
              input_tokens, output_tokens, cached_input_tokens, cost_micros,
              latency_ms, status, idempotency_key
-           ) VALUES ($1, $2, 'site.patch', 'INTERNAL', $3, $4, $5, $6, $7, $8, $9, $10)
+           ) VALUES ($1, $2, $11, $12, $3, $4, $5, $6, $7, $8, $9, $10)
            ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id`,
           [
             session.tenantId,
@@ -243,6 +244,8 @@ async function recordTenantAiCall(
             Math.max(0, Math.trunc(info.latencyMs)),
             ok ? (answer.usedFallback ? 'FALLBACK_OK' : 'OK') : 'ERROR',
             idempotencyKey,
+            EDITOR_AI_TASK.key,
+            EDITOR_AI_TASK.dataLevel,
           ],
         )
         modelCallId = call.rows[0]?.id ?? null
@@ -288,7 +291,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
   const rejected: Answered[] = []
   const onRejected = (answer: Answered) => rejected.push(answer)
   if (gateway === undefined) {
-    const resolved = await resolveModels(input.db, input.session, 'assistant', input.env)
+    const resolved = await resolveModels(input.db, input.session, EDITOR_AI_TASK.route, input.env)
     gateway = resolved.ok ? createModelGateway(resolved, onRejected) : null
     if (!resolved.ok && resolved.reason !== 'no_credentials') unavailable = 'model_not_allowed'
     if (resolved.ok && input.bill && input.db) {

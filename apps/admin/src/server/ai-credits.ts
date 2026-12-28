@@ -161,7 +161,13 @@ export async function checkModelCall(tx: Tx, session: PageSession, call: Call): 
 export async function noticeLowCredits(tx: Tx, tenantId: string): Promise<void> {
   await tx.query(
     `INSERT INTO notification (tenant_id, user_id, template_key, payload, status, dedupe_key, event_type)
-     SELECT m.tenant_id, m.user_id, 'wallet.low_balance', jsonb_build_object('currency', w.currency, 'available_micros', g.balance_micros),
+     SELECT m.tenant_id, m.user_id, 'wallet.low_balance', jsonb_build_object('currency', w.currency, 'available_micros',
+              -- what can really be spent: held credit is spoken for, sandbox test credit was never money
+              greatest(g.balance_micros - g.held_micros - greatest(coalesce((SELECT sum(l.amount_micros) FROM wallet_ledger l
+                 WHERE l.tenant_id = w.tenant_id
+                   AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
+                   AND (EXISTS (SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider IN ('sandbox', 'airwallex_sandbox'))
+                     OR EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id AND u.task_key = 'sandbox.test_charge'))), 0), 0), 0)),
             'DELIVERED',
             'wallet.refused:' || coalesce((SELECT l.id::text FROM wallet_ledger l
                                             WHERE l.tenant_id = w.tenant_id AND l.amount_micros > 0 ORDER BY l.seq DESC LIMIT 1), 'none'),

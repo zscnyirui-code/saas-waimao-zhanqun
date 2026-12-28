@@ -10,13 +10,13 @@ import {
   USAGE_CHARGE_STATE_SQL,
 } from '@/app/api/wallet/_shared'
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
-import { readTextPrice, releaseAbandonedModelCalls } from '@/server/ai-credits'
+import { releaseAbandonedModelCalls } from '@/server/ai-credits'
 import { AIRWALLEX_SANDBOX_PROVIDER } from '@/server/airwallex-settle'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
-import { callableKeys } from '@/server/platform-model-routing'
 import type { AdminSession } from '@/server/session'
+import { readTaskPrices } from '@/server/task-price'
 import { USAGE_DETAIL_COLUMNS, USAGE_DETAIL_JOINS, type UsageDetailRow, unitPriceLabel } from '@/server/usage-detail'
 
 export function classifyUsageCategory(taskKey: string | null, chargeKind: string | null, budgetScope: string | null): WalletUsageCategoryId {
@@ -81,6 +81,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
   const db = await getDb()
   // Credits still reserved by a crashed model call are given back before the balance is shown
   await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) => releaseAbandonedModelCalls(tx, session.tenantId))
+  const taskPrices = await readTaskPrices(db, session)
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const role = await requireActiveWalletMemberRole(tx, session)
     const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
@@ -185,6 +186,15 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
       autoTopupEnabled: wallet.autoTopupEnabled,
       invoiceCountThisMonth: wallet.invoiceCountThisMonth,
       sandboxMicros: String(wallet.sandboxMicros ?? 0n),
+      monthSandboxTopupMicros: (
+        await tx.query<{ micros: string }>(
+          `SELECT coalesce(sum(l.amount_micros), 0)::text AS micros
+             FROM wallet_ledger l JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
+            WHERE l.tenant_id = $1::uuid AND l.kind = 'TOPUP' AND t.provider IN ('sandbox', 'airwallex_sandbox')
+              AND l.created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+          [session.tenantId],
+        )
+      ).rows[0]?.micros,
       monthUsage: exportRows.rows.map((r) => ({
         reference: toShortWalletCode(r.id, 'USG'),
         at: toIsoString(r.at),
@@ -203,7 +213,7 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         sandbox: r.task_key === SANDBOX_TASK_KEY,
       })),
       canExecuteUsage: role !== 'VIEWER',
-      textPrice: await readTextPrice(tx, [...(await callableKeys(tx))]),
+      taskPrices: taskPrices.map(({ task, price, blocked }) => ({ key: task.key, href: task.href, en: task.en, zh: task.zh, price, blocked })),
       publishedPrices: await loadPublishedPrices(tx),
       categoryMicros: {
         copy: String(bucketTotals.copy),
