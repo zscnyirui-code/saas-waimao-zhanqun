@@ -4,7 +4,7 @@ import type { Db, Tx } from '@platform/db'
 import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { normalizeStoredDocument, normalizeStoredPage, type PageData } from '@platform/sitespec'
+import { normalizeStoredDocument, normalizeStoredPage, type PageData, TEMPLATE_PAGE_TYPES } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
@@ -48,6 +48,8 @@ type CustomDraftInput = Omit<SaveDraftInput, 'requiredBlockIds'> & {
 export type SaveDraftResult = { ok: true; draftVersion: number } | { ok: false; conflict: true; currentVersion: number } | { ok: false; issues: string[] }
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
+
+export const isTemplatePageType = (type: string) => (TEMPLATE_PAGE_TYPES as readonly string[]).includes(type)
 
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
 
@@ -284,7 +286,9 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         [input.pageId, session.tenantId],
       )
       const row = cur.rows[0]
-      if (!row || row.page_type !== (custom ? 'CUSTOM' : 'HOME')) throw new AppError('not_found', 'page not found')
+      // Every page the editor opens saves here, except the home page's own path and the kinds built from templates.
+      if (!row || (custom ? row.page_type === 'HOME' || isTemplatePageType(row.page_type) : row.page_type !== 'HOME'))
+        throw new AppError('not_found', 'page not found')
       row.draft_data = normalizeStoredDocument(row.draft_data)
       const old = row.draft_data?.locales?.[input.locale] ?? null
       let requiredBlockIds: readonly string[]
