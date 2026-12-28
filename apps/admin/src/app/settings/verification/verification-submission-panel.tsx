@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { clearKybDraft, loadKybDraft, nextRowSeq, saveKybDraft } from './kyb-draft'
 import {
   formatFileSize,
   formatUtcDateTime,
@@ -93,31 +94,20 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = 
 
   const uboSummary = summarizeUboShareholdings(values.uboRows)
 
-  // The typed text survives a visit to the wallet. The licence file never goes into browser storage.
+  // What was typed survives a visit to the wallet; see kyb-draft.ts for where and how long
   const restoredRef = useRef(false)
   useEffect(() => {
     if (!draftKey) return
-    try {
-      const kept = JSON.parse(window.localStorage.getItem(draftKey) ?? 'null') as Partial<SubmissionFormValues> | null
-      if (kept?.uboRows?.length) {
-        setValues((prev) => ({ ...prev, ...kept, licenseFile: null, uboDeclaration: false }))
-        // new rows must not reuse a restored row's id
-        nextUboSeqRef.current = kept.uboRows.length + 100
-      }
-    } catch {
-      // no storage, or an unreadable entry: the form starts empty
+    const kept = loadKybDraft(draftKey)
+    if (Object.keys(kept).length > 0) {
+      setValues((prev) => ({ ...prev, ...kept, uboRows: kept.uboRows?.length ? kept.uboRows : prev.uboRows }))
+      if (kept.uboRows?.length) nextUboSeqRef.current = nextRowSeq(kept.uboRows)
     }
     restoredRef.current = true
   }, [draftKey])
 
   function keep(next: SubmissionFormValues) {
-    if (!draftKey || !restoredRef.current) return
-    try {
-      const { licenseFile: _file, uboDeclaration: _declared, ...text } = next
-      window.localStorage.setItem(draftKey, JSON.stringify(text))
-    } catch {
-      // storage refused: the entries stay on this page only
-    }
+    if (draftKey && restoredRef.current) saveKybDraft(draftKey, next)
   }
 
   const sectionHeading = mode === 'supplement' ? copy.supplementTitle : mode === 'recheck' ? copy.recheckTitle : copy.sectionTitle
@@ -302,7 +292,7 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = 
       const rawSubmittedAt = typeof rec.submittedAt === 'string' && rec.submittedAt.trim() ? rec.submittedAt.trim() : nowIso
       const submissionRef = rawSubId ? redactRawUuid(rawSubId, 'SUB') : makeShortCode(rawSubmittedAt, 'SUB')
 
-      if (draftKey) window.localStorage.removeItem(draftKey)
+      if (draftKey) clearKybDraft(draftKey)
       if (rec.status === 'IN_REVIEW') onFiled?.()
       setFeedback({
         kind: 'manual_queue',
@@ -335,6 +325,12 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = 
             {copy.receipts.goWallet}
           </Link>
         </div>
+      ) : null}
+
+      {draftKey ? (
+        <p data-kyb-draft-note="" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+          {copy.draftNote}
+        </p>
       ) : null}
 
       <div aria-live="polite" aria-atomic="true" className="sr-only">

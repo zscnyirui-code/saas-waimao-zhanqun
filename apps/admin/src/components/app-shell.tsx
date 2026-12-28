@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { signOut } from '@/app/login/actions'
+import { KybDraftCleanup } from '@/components/kyb-draft-cleanup'
 import { Button } from '@/components/ui/button'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { NotificationDrawer } from '@/components/ui/notification-drawer'
@@ -88,6 +89,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             <WorkspaceSwitcher workspaces={workspaces} />
             <LanguageSwitcher />
             <form action={signOut}>
+              <KybDraftCleanup />
               <Button type="submit" variant="outline" size="sm" className="ui-press-outline min-h-10 min-w-10 md:min-w-0">
                 <Icon name="logOut" size={14} />
                 <span className="sr-only md:not-sr-only">{t('auth.signOut')}</span>

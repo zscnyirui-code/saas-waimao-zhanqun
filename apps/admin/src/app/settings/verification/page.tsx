@@ -10,6 +10,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readMerchantKybServerContext } from '@/server/merchant-kyb-context'
 import { requireSession } from '@/server/session'
+import { kybDraftKey } from './kyb-draft'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildDefaultVerificationContext } from './verification-model'
@@ -72,7 +73,7 @@ export default async function SettingsVerificationPage() {
             merchantRequest={serverContext?.merchantRequest ?? null}
             serverContext={serverContext}
             needsTopup={needsTopup}
-            draftKey={`kyb-filing:${initialContext.workspaceRef}:${initialContext.accountRef}`}
+            draftKey={kybDraftKey(initialContext.workspaceRef, initialContext.accountRef)}
           />
         )}
       </div>

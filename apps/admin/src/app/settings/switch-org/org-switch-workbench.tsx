@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { KybDraftCleanup } from '@/components/kyb-draft-cleanup'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toast-viewport'
@@ -540,6 +541,7 @@ export function OrgSwitchWorkbench({
 
             {signOutAction ? (
               <form action={signOutAction} className="pt-1">
+                <KybDraftCleanup />
                 <Button type="submit" variant="outline" data-action="sign-out" className="min-h-11 w-full justify-center gap-2 text-danger">
                   <Icon name="logOut" size={16} />
                   <span>{copy.accountMenu.signOutButton}</span>

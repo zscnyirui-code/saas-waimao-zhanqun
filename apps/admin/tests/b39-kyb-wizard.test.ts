@@ -48,7 +48,9 @@ import wizardZh from '@/app/onboarding/messages/zh-CN.json'
 import OnboardingPage from '@/app/onboarding/page'
 import planZh from '@/app/onboarding/plan-estimate/messages.zh-CN.json'
 import SettingsKybPage from '@/app/settings/kyb/page'
+import { KYB_DRAFT_TTL_MS, kybDraftKey, pruneKybDrafts } from '@/app/settings/verification/kyb-draft'
 import SettingsVerificationPage from '@/app/settings/verification/page'
+import { buildDefaultVerificationContext } from '@/app/settings/verification/verification-model'
 import receiptEn from '@/app/site/releases/delivery-receipt-messages.en.json'
 import receiptZh from '@/app/site/releases/delivery-receipt-messages.zh-CN.json'
 import { AppShell } from '@/components/app-shell'
@@ -208,6 +210,7 @@ describe('b39 new merchant: verification, level words, photos', () => {
     )
     await rows("UPDATE tenant SET kyc_verified_at = now(), trust_level = 'T1' WHERE id = $1", [tenantId])
   }
+  const owner = (n: number) => host.querySelectorAll<HTMLInputElement>('input[name^="uboFullName"]')[n] as HTMLInputElement
   const type = async (el: HTMLInputElement, value: string) =>
     act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value)
@@ -228,21 +231,71 @@ describe('b39 new merchant: verification, level words, photos', () => {
     expect(notice.textContent).toContain('充值')
     expect(notice.compareDocumentPosition(get('[data-slot="kyb-submission-form"]'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 
+    expect(get('[data-kyb-draft-note]').textContent).toMatch(/14 天.*当前标签页/)
     await type(get<HTMLInputElement>('input[name="legalName"]'), 'Acme Lighting Sdn Bhd')
+    await type(get<HTMLInputElement>('input[name="legalRepresentative"]'), 'Tan Wei Ming')
+    await type(owner(0), 'Lim Mei Ling')
+    // add two, remove the first added: the remaining ids are not consecutive
+    await press('[data-slot="ubo-add-btn"]')
+    await press('[data-slot="ubo-add-btn"]')
+    await act(async () => host.querySelectorAll<HTMLButtonElement>('[data-slot="ubo-remove-btn"]')[1]?.click())
     const file = get<HTMLInputElement>('input[type="file"]')
     Object.defineProperty(file, 'files', { value: [new File(['%PDF-SECRET'], 'licence.pdf', { type: 'application/pdf' })], configurable: true })
     await act(async () => file.dispatchEvent(new Event('change', { bubbles: true })))
+
     await open(SettingsVerificationPage)
     expect(get<HTMLInputElement>('input[name="legalName"]').value).toBe('Acme Lighting Sdn Bhd')
-    const kept = Object.entries({ ...localStorage, ...sessionStorage }).join()
+    expect(get<HTMLInputElement>('input[name="legalRepresentative"]').value).toBe('Tan Wei Ming')
+    await press('[data-slot="ubo-add-btn"]')
+    const ids = [...host.querySelectorAll('input[name^="uboFullName"]')].map((el) => el.id)
+    expect(ids).toHaveLength(3)
+    expect(new Set(ids).size).toBe(3)
+    const local = JSON.stringify({ ...localStorage })
+    expect(local).toContain('Acme Lighting')
+    expect(local).not.toMatch(/Tan Wei Ming|Lim Mei Ling|uboRows/)
+    expect(JSON.stringify({ ...sessionStorage })).toContain('Lim Mei Ling')
+    const kept = local + JSON.stringify({ ...sessionStorage })
     expect(kept).not.toContain('licence.pdf')
     expect(kept).not.toContain(Buffer.from('%PDF-SECRET').toString('base64'))
 
-    // another workspace on this browser sees nothing of it
+    // a closed tab keeps the company fields only
+    sessionStorage.clear()
+    await open(SettingsVerificationPage)
+    expect(get<HTMLInputElement>('input[name="legalName"]').value).toBe('Acme Lighting Sdn Bhd')
+    expect(get<HTMLInputElement>('input[name="legalRepresentative"]').value).toBe('')
+
+    // another member of the same workspace, then another workspace, on the same browser: nothing
+    const mine = new Map(ctx.jar)
+    const [me] = await rows<{ tenant_id: string; user_id: string }>(
+      'SELECT m.tenant_id, m.user_id FROM membership m JOIN tenant t ON t.id = m.tenant_id ORDER BY t.created_at DESC LIMIT 1',
+    )
+    const refs = (userId: string) => buildDefaultVerificationContext({ rawTenantId: me?.tenant_id ?? '', rawUserId: userId })
+    expect(localStorage.getItem(kybDraftKey(refs(me?.user_id ?? '').workspaceRef, refs(me?.user_id ?? '').accountRef))).not.toBeNull()
+    expect(localStorage.getItem(kybDraftKey(refs('another-member').workspaceRef, refs('another-member').accountRef))).toBeNull()
     ctx.jar.clear()
     await signUp()
     await open(SettingsVerificationPage)
     expect(get<HTMLInputElement>('input[name="legalName"]').value).toBe('')
+
+    // signing out clears what was typed
+    ctx.jar.clear()
+    for (const [k, v] of mine) ctx.jar.set(k, v)
+    await open(SettingsVerificationPage)
+    await type(get<HTMLInputElement>('input[name="legalRepresentative"]'), 'Tan Wei Ming')
+    await act(async () =>
+      get('[data-kyb-signout]')
+        .closest('form')
+        ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
+    )
+    expect(Object.keys({ ...localStorage, ...sessionStorage }).filter((k) => k.startsWith('kyb-filing:'))).toEqual([])
+  })
+
+  it('drops a kept company draft after 14 days', () => {
+    localStorage.setItem(kybDraftKey('WSP-old', 'ACT-old'), JSON.stringify({ savedAt: Date.now() - KYB_DRAFT_TTL_MS, company: { legalName: 'Old' } }))
+    localStorage.setItem(kybDraftKey('WSP-new', 'ACT-new'), JSON.stringify({ savedAt: Date.now() - KYB_DRAFT_TTL_MS + 60_000, company: {} }))
+    pruneKybDrafts()
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('kyb-filing:'))).toEqual([kybDraftKey('WSP-new', 'ACT-new')])
+    localStorage.clear()
   })
 
   it('stops calling a verified workspace unverified', async () => {

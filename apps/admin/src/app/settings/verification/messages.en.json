@@ -229,6 +229,7 @@
     }
   },
   "submission": {
+    "draftNote": "Until you file, what you type is kept in this browser: company name, registration number, country of registration and registered address for up to 14 days after your last change; legal representative, beneficial owners and remarks only in this tab, cleared when you close it. Filing clears both; signing out clears the company part and what this tab holds. The licence file is not kept and has to be chosen again.",
     "sectionTitle": "Legal Entity & Beneficial Owner Dossier Submission",
     "supplementTitle": "Supplemental Business Verification Materials Submission",
     "recheckTitle": "Periodic Recheck Corporate Update Submission",
@@ -336,8 +337,8 @@
       "endpointUnreadyDesc": "The formal dossier submission and upload signing endpoint is not yet ready in this environment. Your entered entity and beneficial owner details remain intact, and automatic approval is never fabricated.",
       "submitFailedTitle": "Unable to submit verification dossier",
       "submitFailedDesc": "The submission request could not be completed right now. Your entered form values have been preserved; try again shortly.",
-      "topupRequired": "Filing needs one credited wallet top-up first. What you typed is kept in this browser; the licence file has to be chosen again.",
-      "topupFirst": "Filing needs one credited wallet top-up first. What you type here is kept in this browser, so you can top up and come back; the licence file is not kept and has to be chosen again.",
+      "topupRequired": "Filing needs one credited wallet top-up first. Top up, then come back and submit.",
+      "topupFirst": "Filing needs one credited wallet top-up first.",
       "encryptionNotConfigured": "File encryption is not set up on this server, so nothing was submitted or saved. Contact support; your entries are kept while you stay on this page.",
       "controllerRequired": "No owner holds 25% or more. Mark the person who actually controls the company as controller.",
       "goWallet": "Go to wallet"
