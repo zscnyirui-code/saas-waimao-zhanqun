@@ -5,6 +5,16 @@ import zhCN from './messages/zh-CN.json'
 import { OPS_NAV } from './ops-nav'
 import { OpsNavStrip } from './ops-nav-strip'
 
+// daily pages without a menu entry, linked from the menu page they belong to; every staff role may open them
+const RELATED_PAGES: Readonly<Record<string, ReadonlyArray<readonly [string, keyof typeof en.workbench.overview.staffLinks.links]>>> = {
+  '/metering': [['/wallet-metering', 'metering']],
+  '/tenants': [['/tickets', 'tickets']],
+  '/trust-safety': [
+    ['/enforcement', 'enforcement'],
+    ['/appeals', 'appeals'],
+  ],
+}
+
 /**
  * 平台运营台外壳（Figma 2:6 · OpsSidebar 88:2037 + OpsTopbar 88:2045）：
  * - 左侧固定 248px 深紫黑侧栏（#1a0f29），与商户后台深蓝黑（#090d16）明确区分；
@@ -29,6 +39,7 @@ export function OpsShell({
   children?: ReactNode
 }) {
   const copy = locale === 'en' ? en : zhCN
+  const related = staffStatusLabel ? RELATED_PAGES[current] : undefined
   const liveSearchPlaceholder = locale === 'en' ? 'Search tenant directory by slug or legal name…' : '检索租户目录（标识或主体名称）…'
 
   return (
@@ -113,6 +124,15 @@ export function OpsShell({
         <main id="main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
           <h1 className="text-[28px] font-bold leading-[36px] text-ink">{title}</h1>
           <p className="mt-1 text-xs text-ink-muted">{copy.timezoneNotice}</p>
+          {related ? (
+            <nav aria-label={copy.workbench.overview.staffLinks.title} className="mt-4 flex flex-wrap gap-x-4">
+              {related.map(([href, key]) => (
+                <a key={href} href={href} className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-2 hover:underline">
+                  {copy.workbench.overview.staffLinks.links[key]}
+                </a>
+              ))}
+            </nav>
+          ) : null}
           <div className="mt-6 min-w-0">{children}</div>
         </main>
       </div>
