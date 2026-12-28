@@ -11,6 +11,8 @@ export interface Round2RenderHelpers {
   /** Escaped, and on a right-to-left page isolated so a number and its unit keep their order. */
   readonly value: (text: string) => string
   readonly viewDetailsLabel: string
+  /** "Search" in the page's language */
+  readonly searchLabel?: string
   /** The merchant's own directory page at /search, when the site has one */
   readonly directoryHref?: string
   /** The product list's own words in the page's language */
@@ -393,7 +395,7 @@ function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: R
       dialogInner = renderVideoClickPlaceholder(props.video, props.videoPoster, title, h)
     } else if (variant === 'search') {
       const qId = h.escapeHtml(`${blockId}:search-q`)
-      dialogInner = `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form></search>`
+      dialogInner = `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">${h.escapeHtml(h.searchLabel ?? 'Search')}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${h.escapeHtml(h.searchLabel ?? 'Search')}</button></form></search>`
     } else if (variant === 'lightbox') {
       const imgs = asArray(props.items)
         .map((raw) => {
