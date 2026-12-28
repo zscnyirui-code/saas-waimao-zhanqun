@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "1ad482e3f92ead2c38e35892d683b54414ef831603feef24f292bb0ec08c87a9",
+  "head": "8ac6c58b968da21f2034f9708945638001966e0e84d7e82fcca6a4cf193edae2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13316,
+  "seq": 13324,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45892,6 +45892,28 @@
       "title": "锁定企业贸易术语和付款方式交替保存后的整档回读",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B4-AI-PRODUCT-TEXT": {
+      "accept": "An editor gets a priced AI draft per product; saving needs the tick; selling points and applications show on the public product page.",
+      "attempts": 0,
+      "created_at": "2026-12-28T18:51:11.286Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-AI-PRODUCT-TEXT",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T18:51:11.633Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "AI product text, selling points and applications",
+      "updated_at": "2026-12-28T18:51:11.633Z"
+    },
     "B4-ARCHIVE-CATALOG-RESTORE-DOT5": {
       "accept": "合成商品上架留版后归档并变更主图、SKU、双语文案，确认最新光通量；恢复旧版后目录、矩阵、英中规格书使用恢复的上架状态与文案，仍引用最新确认光通量，另一个商品不变。仅离线 PIM。",
       "attempts": 0,
@@ -50987,6 +51009,28 @@
       "title": "验收买家产品页两组选项卡独立切换及重发后的说明顺序",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C1-TEMPLATE-TRUE-PAGES": {
+      "accept": "Changing only the look of an example block does not publish it; no internal link or search on a published site answers 404",
+      "attempts": 0,
+      "created_at": "2026-12-28T18:51:16.975Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-TEMPLATE-TRUE-PAGES",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T18:51:17.330Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Template examples, menu links and site search lead to real pages",
+      "updated_at": "2026-12-28T18:51:17.330Z"
+    },
     "C1-THEME-HEADING-FONT-SCALE": {
       "attempts": 0,
       "checkpoint": "CP-000389",
@@ -53634,6 +53678,28 @@
       "status_reason": "主线已合入交付（commit d5765475b）",
       "title": "验收对话补丁改双语规格标签时保留已确认事实且不自动发布",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C5-AI-PRODUCT-TRANSLATION": {
+      "accept": "An editor translates product text for a stated price; changed values, negations and number words are flagged; saving needs the tick.",
+      "attempts": 0,
+      "created_at": "2026-12-28T18:51:22.690Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-AI-PRODUCT-TRANSLATION",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T18:51:23.073Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "AI translation of product text",
+      "updated_at": "2026-12-28T18:51:23.073Z"
     },
     "C5-ARABIC-BUYER-QUOTE-PAGES": {
       "accept": "The Arabic quote page keeps names, typed text and bank details in their own direction and shows each currency with its own decimals",
@@ -61765,6 +61831,28 @@
       "status_reason": "主线已合入交付（commit b20083d76）",
       "title": "复核中文询盘紧贴分组数量时摘要丢单位或截尾",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D3-AI-REPLY-DRAFT": {
+      "accept": "A member gets a priced AI draft in every reply box; values come only from confirmed facts; sending needs the member's tick; the buyer receives exactly the text on screen.",
+      "attempts": 0,
+      "created_at": "2026-12-28T18:51:28.483Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-AI-REPLY-DRAFT",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T18:51:28.831Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "AI reply draft from confirmed facts, and replies send what is on screen",
+      "updated_at": "2026-12-28T18:51:28.831Z"
     },
     "D3-BILINGUAL-ATTACHMENT-RECHECK": {
       "accept": "同一询盘多次拟稿，已撤销核实和省略的附件不再出现在双语内容、清单或当次审计 ID 中；历史快照独立，跨租户不可代拟，无自动发送或首响。",
