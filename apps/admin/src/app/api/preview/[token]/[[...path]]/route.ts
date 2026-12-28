@@ -14,7 +14,7 @@ const HEADERS = {
 }
 
 const gone = () =>
-  new Response('This preview link is not available. It may have expired or been revoked. / 预览链接已失效。', {
+  new Response('This preview link is not available. It may have expired or been revoked.', {
     status: 404,
     headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
   })
@@ -38,6 +38,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     return new Response(body as BodyInit, { headers: { ...HEADERS, 'Content-Type': file.contentType } })
   } catch (error) {
     console.error('[preview] render failed:', error instanceof Error ? error.message : error)
-    return new Response('Preview could not be rendered. / 预览暂时无法生成。', { status: 503, headers: HEADERS })
+    return new Response('Preview could not be rendered.', { status: 503, headers: HEADERS })
   }
 }

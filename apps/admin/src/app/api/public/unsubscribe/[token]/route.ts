@@ -9,15 +9,12 @@ function escapeHtml(raw: string): string {
 }
 
 function renderUnsubscribeHtml(params: { readonly ok: boolean; readonly status: number; readonly email?: string }): Response {
-  const title = params.ok ? 'Unsubscribed Successfully · 已成功退订' : 'Invalid Unsubscribe Link · 退订链接无效'
-  const headingEn = params.ok ? 'You have been unsubscribed' : 'Invalid or expired unsubscribe link'
-  const headingZh = params.ok ? '您已成功退订邮件跟进' : '退订链接无效或签名校验未通过'
-  const detailEn = params.ok
+  // English only: this route has no way to read the site's language without a member session
+  const title = params.ok ? 'Unsubscribed Successfully' : 'Invalid Unsubscribe Link'
+  const heading = params.ok ? 'You have been unsubscribed' : 'Invalid or expired unsubscribe link'
+  const detail = params.ok
     ? `Address ${params.email ?? ''} has been immediately added to this merchant's permanent do-not-send suppression list.`
     : 'This unsubscribe token could not be verified. No changes were made.'
-  const detailZh = params.ok
-    ? `邮箱 ${params.email ?? ''} 已立即写入该商户的全局退订抑制名单，后续不会再向您发送任何主动开发或序列邮件。`
-    : '无法核验该退订签名令牌，未执行任何变更。'
 
   const html = `<!doctype html>
 <html lang="en">
@@ -30,12 +27,10 @@ function renderUnsubscribeHtml(params: { readonly ok: boolean; readonly status: 
 <body style="font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 48px 16px;">
   <main style="max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px;">
     <p style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: ${params.ok ? '#15803d' : '#b91c1c'}; margin: 0 0 8px;">
-      ${params.ok ? '1-Click Unsubscribe Confirmed · 一键退订已生效' : 'Verification Failed · 校验失败'}
+      ${params.ok ? '1-Click Unsubscribe Confirmed' : 'Verification Failed'}
     </p>
-    <h1 style="font-size: 22px; margin: 0 0 6px;">${escapeHtml(headingEn)}</h1>
-    <h2 style="font-size: 17px; font-weight: 500; color: #334155; margin: 0 0 16px;">${escapeHtml(headingZh)}</h2>
-    <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 10px;">${escapeHtml(detailEn)}</p>
-    <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0;">${escapeHtml(detailZh)}</p>
+    <h1 style="font-size: 22px; margin: 0 0 16px;">${escapeHtml(heading)}</h1>
+    <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0;">${escapeHtml(detail)}</p>
   </main>
 </body>
 </html>`
