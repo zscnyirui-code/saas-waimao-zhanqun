@@ -6,8 +6,15 @@ import { readKybCaseStatus } from './kyb-case-status'
 import type { AdminSession } from './session'
 import { loadMembersDirectoryApiPayloadFromDb } from './team-members-pg'
 
-const UI_ROLE: Record<string, string> = { OWNER: 'owner', ADMIN: 'admin', VIEWER: 'viewer' }
-const uiRole = (role: unknown) => UI_ROLE[String(role)] ?? 'member'
+const UI_ROLE: Record<string, string> = {
+  OWNER: 'owner',
+  ADMIN: 'admin',
+  SALES: 'sales',
+  EDITOR: 'editor',
+  FINANCE: 'finance',
+  VIEWER: 'viewer',
+}
+const uiRole = (role: unknown) => UI_ROLE[String(role).trim().toUpperCase()] ?? 'member'
 
 const KYB_STATUS = { NOT_SUBMITTED: 'unsubmitted', IN_REVIEW: 'pending_review', APPROVED: 'approved', NEEDS_INFO: 'rejected', REJECTED: 'rejected' } as const
 

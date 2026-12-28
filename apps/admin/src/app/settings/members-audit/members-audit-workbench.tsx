@@ -12,18 +12,18 @@ import {
   type AuditExportPhase,
   type AuditTimeRange,
   buildWorkspaceContextSummary,
+  CANONICAL_INVITABLE_ROLES,
+  CANONICAL_MEMBER_ROLES,
   countActiveOwners,
   evaluateActorPermissions,
   evaluateMemberRemovalGuard,
   evaluateRoleChangeGuard,
   filterAndPaginateAuditLogs,
   formatUtcDisplay,
-  INVITABLE_ROLES,
   isRoleSelectLocked,
   isValidStepUpCode,
   type KybDraftInput,
   type KybStatus,
-  MEMBER_ROLES,
   type MemberRole,
   type MembersAuditSnapshotInput,
   type NormalizedAuditExportReceipt,
@@ -31,6 +31,7 @@ import {
   type NormalizedMembersAuditSnapshot,
   normalizeAuditExportReceipt,
   normalizeKybRecord,
+  normalizeMemberRole,
   normalizeMembersAuditSnapshot,
   normalizeSingleMember,
   type SpecificAuditCategory,
@@ -109,7 +110,7 @@ export function MembersAuditWorkbench({
 
   // 成员邀请与操作状态
   const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteRole, setInviteRole] = useState<MemberRole>('member')
+  const [inviteRole, setInviteRole] = useState<MemberRole>('sales')
   const [inviteError, setInviteError] = useState<string | null>(null)
   const [inviteEmailInvalid, setInviteEmailInvalid] = useState(false)
   const [inviteNotice, setInviteNotice] = useState<string | null>(null)
@@ -157,7 +158,7 @@ export function MembersAuditWorkbench({
       setServiceState('ready')
       setForcedReadOnly(false)
       setInviteEmail('')
-      setInviteRole('member')
+      setInviteRole('sales')
       setInviteError(null)
       setInviteEmailInvalid(false)
       setInviteNotice(null)
@@ -261,7 +262,7 @@ export function MembersAuditWorkbench({
   const activeOwnerCount = useMemo(() => countActiveOwners(snapshot.members), [snapshot.members])
 
   const assignableInviteRoles = useMemo<readonly MemberRole[]>(
-    () => (snapshot.actorRole === 'owner' ? ['owner', ...INVITABLE_ROLES] : INVITABLE_ROLES),
+    () => (snapshot.actorRole === 'owner' ? ['owner', ...CANONICAL_INVITABLE_ROLES] : CANONICAL_INVITABLE_ROLES),
     [snapshot.actorRole],
   )
 
@@ -347,7 +348,7 @@ export function MembersAuditWorkbench({
         members: [...prev.members, added],
       }))
       setInviteEmail('')
-      setInviteRole('member')
+      setInviteRole('sales')
       setInviteNotice(
         payload?.mailSent === false && payload.inviteUrl
           ? `${copy.members.inviteNotEmailed} ${new URL(payload.inviteUrl, window.location.origin).href}`
@@ -366,8 +367,7 @@ export function MembersAuditWorkbench({
     const target = snapshot.members.find((m) => m.id === memberId)
     if (!target) return
 
-    const nextRole: MemberRole =
-      rawNextRole === 'owner' || rawNextRole === 'admin' || rawNextRole === 'member' || rawNextRole === 'viewer' ? rawNextRole : target.role
+    const nextRole: MemberRole = normalizeMemberRole(rawNextRole, target.role)
 
     const guard = evaluateRoleChangeGuard({
       actorRole: snapshot.actorRole,
@@ -823,8 +823,9 @@ export function MembersAuditWorkbench({
                   activeOwnerCount,
                 })
                 const currentRoleVal = roleDrafts[member.id] ?? member.role
-                const roleOptions: readonly MemberRole[] =
-                  snapshot.actorRole === 'owner' || member.role === 'owner' ? MEMBER_ROLES : (['admin', 'member', 'viewer'] as const)
+                const baseRoleOptions: readonly MemberRole[] =
+                  snapshot.actorRole === 'owner' || member.role === 'owner' ? CANONICAL_MEMBER_ROLES : CANONICAL_INVITABLE_ROLES
+                const roleOptions: readonly MemberRole[] = baseRoleOptions.includes(currentRoleVal) ? baseRoleOptions : [...baseRoleOptions, currentRoleVal]
 
                 const disabledRemovalText =
                   removalGuard.reason === 'CANNOT_REMOVE_SELF'

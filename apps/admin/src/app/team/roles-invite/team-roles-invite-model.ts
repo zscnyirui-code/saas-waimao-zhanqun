@@ -1,10 +1,11 @@
 // 团队成员角色权限矩阵、最后一位所有者防锁定硬保护与成员邀请纯同构领域模型（无客户端指令、零副作用）。
 
 export const TEAM_ROLES = ['owner', 'admin', 'member', 'viewer'] as const
-export type TeamRole = (typeof TEAM_ROLES)[number]
+export const CANONICAL_TEAM_ROLES = ['owner', 'admin', 'sales', 'editor', 'finance', 'viewer'] as const
+export type TeamRole = (typeof CANONICAL_TEAM_ROLES)[number] | (typeof TEAM_ROLES)[number]
 
-/** A role as it is stored and chosen. TeamRole above is the coarse group, where 'member' covers editor, sales and finance. */
-export type TeamRoleChoice = TeamRole | 'editor' | 'sales' | 'finance'
+/** A role as it is stored and chosen across canonical specialist roles and legacy synthetic fixtures. */
+export type TeamRoleChoice = TeamRole
 const STORED_ROLES: readonly string[] = ['owner', 'admin', 'editor', 'sales', 'finance', 'viewer']
 
 function assignedRoleOf(raw: string | null | undefined): { readonly assignedRole?: TeamRoleChoice } {
@@ -22,7 +23,7 @@ export type CapabilityAccessLevel = 'full' | 'limited' | 'readonly' | 'none'
 export type TeamShortRefPrefix = 'MBR' | 'INV' | 'ORG' | 'SCP' | 'REF'
 
 /**
- * 4 类组织角色 × 4 大业务域权限边界单一真源：
+ * 组织角色 × 4 大业务域权限边界单一真源：
  * 界面矩阵渲染与前端交互守卫统一读取此定义，与后端权限门禁对齐。
  */
 export const ROLE_CAPABILITY_MATRIX: Readonly<Record<TeamRole, Readonly<Record<TeamCapabilityDomain, CapabilityAccessLevel>>>> = {
@@ -37,6 +38,24 @@ export const ROLE_CAPABILITY_MATRIX: Readonly<Record<TeamRole, Readonly<Record<T
     inquiry_quote: 'full',
     wallet_invoice: 'limited',
     team_management: 'limited',
+  },
+  sales: {
+    site_publish: 'readonly',
+    inquiry_quote: 'full',
+    wallet_invoice: 'none',
+    team_management: 'readonly',
+  },
+  editor: {
+    site_publish: 'full',
+    inquiry_quote: 'readonly',
+    wallet_invoice: 'none',
+    team_management: 'readonly',
+  },
+  finance: {
+    site_publish: 'readonly',
+    inquiry_quote: 'readonly',
+    wallet_invoice: 'full',
+    team_management: 'readonly',
   },
   member: {
     site_publish: 'limited',
@@ -99,8 +118,11 @@ export function normalizeTeamRole(raw: string | null | undefined): TeamRole {
     .toLowerCase()
   if (normalized === 'owner') return 'owner'
   if (normalized === 'admin') return 'admin'
+  if (normalized === 'sales') return 'sales'
+  if (normalized === 'editor') return 'editor'
+  if (normalized === 'finance') return 'finance'
+  if (normalized === 'member') return 'member'
   if (normalized === 'viewer' || normalized === 'readonly' || normalized === 'read_only') return 'viewer'
-  if (normalized === 'member' || normalized === 'sales' || normalized === 'editor' || normalized === 'finance') return 'member'
   return 'viewer'
 }
 
@@ -284,8 +306,10 @@ export interface ActorWorkspaceAccess {
   readonly canAssignOwner: boolean
 }
 
+const NON_MANAGER_TEAM_ROLES: ReadonlySet<TeamRole> = new Set(['sales', 'editor', 'finance', 'member', 'viewer'])
+
 export function evaluateActorWorkspaceAccess(actorRole: TeamRole, forbidden403 = false): ActorWorkspaceAccess {
-  if (forbidden403 || actorRole === 'member' || actorRole === 'viewer') {
+  if (forbidden403 || NON_MANAGER_TEAM_ROLES.has(actorRole)) {
     return {
       actorRole,
       isReadOnlyView: true,
@@ -340,7 +364,7 @@ export interface EvaluateMemberMutationParams {
 
 /**
  * 最后一位所有者防锁定硬保护与角色任免边界判定：
- * - member / viewer 或 403 -> 全局只读拦截；
+ * - sales / editor / finance / member / viewer 或 403 -> 全局只读拦截；
  * - 组织内仅剩 1 位活跃 owner 时，任何对该唯一 owner 的降权或移除一律拒绝（LAST_OWNER_LOCKOUT）；
  * - admin 不可变更或移除 owner，亦不可委任新 owner；
  * - 移除任意成员、委任新 owner 或降权既有 owner 均要求原生 <dialog> 二次确认。
@@ -407,7 +431,8 @@ export function filterTeamMembers(
     .toLowerCase()
 
   return members.filter((member) => {
-    if (roleFilter !== 'all' && member.role !== roleFilter) {
+    const effectiveRole = member.assignedRole ?? member.role
+    if (roleFilter !== 'all' && member.role !== roleFilter && effectiveRole !== roleFilter) {
       return false
     }
     if (!query) return true
@@ -447,7 +472,7 @@ export function validateInvitationDraft({
   seatLimit,
   nowMs,
 }: ValidateInvitationDraftParams): InvitationValidationResult {
-  if (actorRole === 'member' || actorRole === 'viewer') {
+  if (NON_MANAGER_TEAM_ROLES.has(actorRole)) {
     return { ok: false, code: 'FORBIDDEN_ROLE' }
   }
   if (actorRole === 'admin' && role === 'owner') {

@@ -15,6 +15,7 @@ import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { TeamConfirmDialog } from './team-confirm-dialog'
 import {
+  CANONICAL_TEAM_ROLES,
   type CapabilityAccessLevel,
   computeInviteCountdown,
   countActiveOwners,
@@ -33,7 +34,6 @@ import {
   sanitizeManualInvitePath,
   TEAM_API_ENDPOINTS,
   TEAM_CAPABILITY_DOMAINS,
-  TEAM_ROLES,
   type TeamCapabilityDomain,
   type TeamInvitationInput,
   type TeamRole,
@@ -117,7 +117,9 @@ function levelBadgeStyle(level: CapabilityAccessLevel): string {
 function roleBadgeStyle(role: TeamRole): string {
   if (role === 'owner') return 'border-brand/30 bg-brand-soft text-brand'
   if (role === 'admin') return 'border-info/30 bg-info-soft text-info'
-  if (role === 'member') return 'border-ok/30 bg-ok-soft text-ok'
+  if (role === 'sales' || role === 'member') return 'border-ok/30 bg-ok-soft text-ok'
+  if (role === 'editor') return 'border-brand/25 bg-brand-soft text-brand'
+  if (role === 'finance') return 'border-warn/30 bg-warn-soft text-warn'
   return 'border-line bg-surface-muted text-ink-muted'
 }
 
@@ -132,7 +134,7 @@ export function TeamRolesInviteWorkbench({
   const copy = locale === 'en' ? enMessages : zhMessages
   // the role names of /settings/members, so one role reads the same on both pages
   const roleNames: Readonly<Record<string, string>> = (locale === 'en' ? membersEn : membersZh).roles
-  const roleName = (role: TeamRoleChoice): string => roleNames[role.toUpperCase()] ?? copy.roles.member
+  const roleName = (role: TeamRoleChoice): string => copy.roles[role] ?? roleNames[role.toUpperCase()] ?? copy.roles.viewer
   const [stepUpCode, setStepUpCode] = useState('')
   const [stepUpError, setStepUpError] = useState<string | null>(null)
   const baseId = useId()
@@ -196,6 +198,14 @@ export function TeamRolesInviteWorkbench({
   const activeOwnerCount = useMemo(() => countActiveOwners(members), [members])
   const access = useMemo(() => evaluateActorWorkspaceAccess(actorRole, forbidden403), [actorRole, forbidden403])
   const visibleMembers = useMemo(() => filterTeamMembers(members, { roleFilter, query: searchQuery }), [members, roleFilter, searchQuery])
+  const hasLegacyGenericMember = useMemo(
+    () => members.some((m) => m.role === 'member' && !m.assignedRole) || invitations.some((i) => i.role === 'member' && !i.assignedRole),
+    [members, invitations],
+  )
+  const visibleMatrixRoles = useMemo<readonly TeamRole[]>(
+    () => (hasLegacyGenericMember ? [...CANONICAL_TEAM_ROLES, 'member'] : CANONICAL_TEAM_ROLES),
+    [hasLegacyGenericMember],
+  )
 
   const hydrateWorkspace = useCallback((raw: TeamWorkspaceSnapshotInput) => {
     const normalized = normalizeTeamWorkspaceSnapshot(raw)
@@ -363,16 +373,16 @@ export function TeamRolesInviteWorkbench({
             : member.version + 1
 
         setMembers((prev) =>
-          prev.map((m) =>
-            m.id === member.id
-              ? {
-                  ...m,
-                  role: normalizeTeamRole(nextRole),
-                  ...(nextRole === 'member' ? {} : { assignedRole: nextRole }),
-                  version: nextVersion,
-                }
-              : m,
-          ),
+          prev.map((m) => {
+            if (m.id !== member.id) return m
+            const { assignedRole: _prevAssigned, ...rest } = m
+            return {
+              ...rest,
+              role: normalizeTeamRole(nextRole),
+              ...(nextRole === 'member' ? {} : { assignedRole: nextRole }),
+              version: nextVersion,
+            }
+          }),
         )
         setOwnerRoleDialog({ open: false, member: null, nextRole: 'admin' })
         retryTaskRef.current = null
@@ -1024,8 +1034,8 @@ export function TeamRolesInviteWorkbench({
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.matrix.subtitle}</p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {TEAM_ROLES.map((role) => (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleMatrixRoles.map((role) => (
             <div key={role} data-matrix-role={role} className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold', roleBadgeStyle(role))}>
@@ -1044,7 +1054,7 @@ export function TeamRolesInviteWorkbench({
                 <th scope="col" className="border-b border-line px-4 py-3 font-semibold">
                   {copy.matrix.roleColumn}
                 </th>
-                {TEAM_ROLES.map((role) => (
+                {visibleMatrixRoles.map((role) => (
                   <th key={role} scope="col" className="border-b border-line px-4 py-3 font-semibold">
                     {copy.roles[role]}
                   </th>
@@ -1060,7 +1070,7 @@ export function TeamRolesInviteWorkbench({
                       <p className="type-caption text-ink-muted">{copy.matrix.domains[domain].hint}</p>
                     </div>
                   </th>
-                  {TEAM_ROLES.map((role) => {
+                  {visibleMatrixRoles.map((role) => {
                     const level = ROLE_CAPABILITY_MATRIX[role][domain]
                     return (
                       <td key={`${role}-${domain}`} data-matrix-cell={`${role}:${domain}`} className="align-top px-4 py-3.5">
@@ -1099,7 +1109,7 @@ export function TeamRolesInviteWorkbench({
             <fieldset className="min-w-0 space-y-1.5">
               <legend className="type-caption font-medium text-ink-muted">{copy.directory.roleFilterLegend}</legend>
               <div className="flex flex-wrap items-center gap-2">
-                {(['all', ...TEAM_ROLES] as const).map((roleOption) => {
+                {(['all', ...visibleMatrixRoles] as const).map((roleOption) => {
                   const active = roleFilter === roleOption
                   return (
                     <button
