@@ -106,6 +106,7 @@ type PublishFeedback =
       artifactMode?: PublishArtifactMode
       hostname?: string | null
       artifactFileCount?: number
+      leftOut?: readonly string[]
     }
   | { kind: 'validation_failed'; issues: string[] }
   | { kind: 'no_site'; message: string }
@@ -586,6 +587,7 @@ export function EditorClient({
           artifactMode: r.artifactMode,
           hostname: r.hostname,
           artifactFileCount: r.artifactFileCount,
+          leftOut: r.leftOut,
         },
       })
     } else if (r.code === 'validation_failed') {
@@ -1226,6 +1228,11 @@ export function EditorClient({
                   className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
                 >
                   <p className="font-medium">{publishCopy.okTitle.replace('{version}', String(panel.result.version))}</p>
+                  {panel.result.leftOut?.map((line) => (
+                    <p key={line} role="alert" className="text-xs text-warning [overflow-wrap:anywhere]">
+                      {line}
+                    </p>
+                  ))}
                   {panel.result.hostname ? (
                     <>
                       <p data-publish-hostname={panel.result.hostname} className="break-all font-mono text-xs text-ink-muted">

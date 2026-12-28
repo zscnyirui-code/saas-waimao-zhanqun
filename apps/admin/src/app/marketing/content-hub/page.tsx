@@ -319,24 +319,30 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                           <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{kindLabel}</span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              a.status === 'PUBLISHED' && a.factVerified && !offSite ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
+                              a.status === 'PUBLISHED' && a.factVerified && !offSite && !a.needsCertificate?.length
+                                ? 'bg-ok-soft text-ok'
+                                : 'bg-warning-soft text-warning'
                             }`}
                           >
-                            {offSite
+                            {a.status === 'PUBLISHED' && a.needsCertificate?.length
                               ? isEn
-                                ? 'NOT ON THE SITE'
-                                : '未在网站上'
-                              : a.status === 'PUBLISHED' && a.factVerified
+                                ? 'NEEDS A CERTIFICATE CHECK'
+                                : '需要核对证书'
+                              : offSite
                                 ? isEn
-                                  ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
-                                  : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
-                                : a.factVerified
+                                  ? 'NOT ON THE SITE'
+                                  : '未在网站上'
+                                : a.status === 'PUBLISHED' && a.factVerified
                                   ? isEn
-                                    ? 'DRAFT · Evidence Verified'
-                                    : '草稿 · 事实与知识库已核验'
-                                  : isEn
-                                    ? 'DRAFT · Pending Evidence Review'
-                                    : '草稿 · 待核验事实/知识库'}
+                                    ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
+                                    : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
+                                  : a.factVerified
+                                    ? isEn
+                                      ? 'DRAFT · Evidence Verified'
+                                      : '草稿 · 事实与知识库已核验'
+                                    : isEn
+                                      ? 'DRAFT · Pending Evidence Review'
+                                      : '草稿 · 待核验事实/知识库'}
                           </span>
                           {typeof a.uniquenessSimilarity === 'number' ? (
                             <span
@@ -371,6 +377,17 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
 
                       <h3 className="text-base font-semibold text-ink">{a.title}</h3>
                       <p className="text-sm text-ink-muted">{a.summary}</p>
+
+                      {a.needsCertificate?.length ? (
+                        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
+                          {isEn
+                            ? `It names ${a.needsCertificate?.join(', ')}, with no checked certificate. The next publish leaves it off the site; it returns once the certificate is checked.`
+                            : `文章提到 ${a.needsCertificate?.join('、')}，但没有核对通过的证书。下次发布时它不会出现在网站上，核对通过后自动恢复。`}{' '}
+                          <Link href="/facts" className="font-medium text-brand underline">
+                            {isEn ? 'Certificates on the Facts page' : '到事实页查看证书'}
+                          </Link>
+                        </p>
+                      ) : null}
 
                       {a.status === 'PUBLISHED' && !a.sitePageId ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">

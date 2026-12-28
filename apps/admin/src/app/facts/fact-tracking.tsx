@@ -25,12 +25,13 @@ const copy = {
       live: '线上页面',
       page: '页面草稿',
       product: '产品页（发布时自动带上）',
+      productHeld: '产品页（证书核对通过后，发布时带上）',
       price: '商品公开价格',
       article: '文章',
       quote: '报价',
       post: '帖子草稿',
       reply: '回复草稿',
-    } satisfies Record<FactUse['kind'], string>,
+    } satisfies Record<FactUse['kind'] | 'productHeld', string>,
     newValue: '现行值',
     noNewValue: '还没有确认过的新值：请录入并确认新值，或在编辑器里去掉这处引用。',
     sync: '把页面草稿改用现行值',
@@ -58,12 +59,13 @@ const copy = {
       live: 'Published page',
       page: 'Page draft',
       product: 'Product page (added on publish)',
+      productHeld: 'Product page (added on publish once the certificate is checked)',
       price: 'Public product price',
       article: 'Article',
       quote: 'Quote',
       post: 'Post draft',
       reply: 'Reply draft',
-    } satisfies Record<FactUse['kind'], string>,
+    } satisfies Record<FactUse['kind'] | 'productHeld', string>,
     newValue: 'Current value',
     noNewValue: 'No confirmed new value yet: add and confirm one, or remove the reference in the editor.',
     sync: 'Switch page drafts to the current value',
@@ -187,7 +189,7 @@ export function FactUsageList({
                       className="inline-block min-h-6 text-brand underline [overflow-wrap:anywhere]"
                       href={u.kind === 'quote' ? `/quotes/editor/${u.id}` : href[u.kind]}
                     >
-                      {t.kind[u.kind]}: <bdi>{u.label}</bdi>
+                      {u.kind === 'product' && f.notShown ? t.kind.productHeld : t.kind[u.kind]}: <bdi>{u.label}</bdi>
                     </a>
                   </li>
                 ))}

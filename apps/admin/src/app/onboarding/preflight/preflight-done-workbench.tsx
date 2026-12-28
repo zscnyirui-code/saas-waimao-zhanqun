@@ -96,6 +96,7 @@ export function OnboardingPreflightDoneWorkbench({
 
   // done / L11 发布回执与待办状态
   const [publishedRelease, setPublishedRelease] = useState<ReleaseRowView | null>(null)
+  const [leftOut, setLeftOut] = useState<readonly string[]>([])
   const [viewingDonePanel, setViewingDonePanel] = useState(false)
   const [kybState, setKybState] = useState<KybLoadState>({ phase: 'loading', kybCase: null })
   const [isRefreshingTodos, setIsRefreshingTodos] = useState(false)
@@ -191,7 +192,7 @@ export function OnboardingPreflightDoneWorkbench({
 
     const loadQaTask = (async () => {
       try {
-        const relRes = await fetch('/api/releases', {
+        const relRes = await fetch(`/api/releases?draftChecks=${locale}`, {
           method: 'GET',
           mode: 'same-origin',
           cache: 'no-store',
@@ -202,8 +203,12 @@ export function OnboardingPreflightDoneWorkbench({
           setQaState({ phase: 'error', releasesSnapshot: null, qaReport: null })
           return
         }
-        const parsedReleases = parseSiteReleasesResponse(await relRes.json().catch(() => null))
+        const releasesPayload = (await relRes.json().catch(() => null)) as { draftFindings?: unknown } | null
+        const parsedReleases = parseSiteReleasesResponse(releasesPayload)
         if (controller.signal.aborted || seq !== checklistSeqRef.current) return
+        // what would block the next publish, read by the same rules as a refused publish
+        const draft = parsePublishReleaseOutcome(422, { ok: false, code: 'validation_failed', findings: releasesPayload?.draftFindings })
+        if (!draft.ok && draft.kind === 'validation_failed' && draft.findings.length > 0) setServerPublishBlockers(draft.findings)
         if (!parsedReleases) {
           setQaState({ phase: 'error', releasesSnapshot: null, qaReport: null })
           return
@@ -300,7 +305,7 @@ export function OnboardingPreflightDoneWorkbench({
     })()
 
     await Promise.allSettled([loadQaTask, loadDomainsTask, loadInquirySettingsTask])
-  }, [])
+  }, [locale])
 
   const loadPostPublishTodos = useCallback(async (refreshDomainsAndEscalation = false) => {
     todosAbortRef.current?.abort()
@@ -455,6 +460,8 @@ export function OnboardingPreflightDoneWorkbench({
 
       const outcome = parsePublishReleaseOutcome(res.status, payload)
       if (outcome.ok) {
+        const lines = (payload as { leftOut?: unknown }).leftOut
+        setLeftOut(Array.isArray(lines) ? lines.filter((line) => typeof line === 'string') : [])
         setPublishedRelease(outcome.release)
         setViewingDonePanel(true)
         setServerPublishBlockers([])
@@ -528,17 +535,28 @@ export function OnboardingPreflightDoneWorkbench({
   return (
     <div data-onboarding-preflight-root data-preflight-state={effectiveState} className="mt-5 max-w-6xl space-y-6">
       {publishedRelease !== null && viewingDonePanel ? (
-        <PostPublishDonePanel
-          copy={copy}
-          release={publishedRelease}
-          liveHostname={checklistEvaluation.activeCustomDomainHostname ?? siteHostname ?? null}
-          todos={postPublishTodos}
-          isRefreshingTodos={isRefreshingTodos}
-          onRefreshTodos={() => {
-            void loadPostPublishTodos(true)
-          }}
-          onBackToChecklist={() => setViewingDonePanel(false)}
-        />
+        <>
+          {leftOut.map((line) => (
+            <p
+              key={line}
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn [overflow-wrap:anywhere]"
+            >
+              {line}
+            </p>
+          ))}
+          <PostPublishDonePanel
+            copy={copy}
+            release={publishedRelease}
+            liveHostname={checklistEvaluation.activeCustomDomainHostname ?? siteHostname ?? null}
+            todos={postPublishTodos}
+            isRefreshingTodos={isRefreshingTodos}
+            onRefreshTodos={() => {
+              void loadPostPublishTodos(true)
+            }}
+            onBackToChecklist={() => setViewingDonePanel(false)}
+          />
+        </>
       ) : (
         <>
           <InquiryChannelSelector

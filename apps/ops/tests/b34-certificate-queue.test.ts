@@ -29,6 +29,23 @@ const item: OpsCertificateCheck = {
 }
 
 describe('the certificate queue', () => {
+  it('shows a photographed certificate beside the details on request, and offers a PDF in its own tab', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    await act(async () => root.render(h(CertificateCheckQueue, { locale: 'en', items: [{ ...item, fileName: 'scan.JPG', letterName: null }] })))
+    // nothing is opened, and so audited, until the staff member asks
+    expect(host.querySelector('img')).toBeNull()
+    const show = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show the file here')
+    await act(async () => show?.click())
+    expect(host.querySelector('img')?.getAttribute('src')).toBe(`/api/ops/certificate-checks/${item.ref}/file?which=certificate&view=1`)
+    expect(host.querySelector('a[download]')).toBeTruthy()
+    await act(async () => root.render(h(CertificateCheckQueue, { locale: 'en', items: [{ ...item, ref: 'b'.repeat(32), letterName: null }] })))
+    expect(host.querySelector('a[target="_blank"]')?.getAttribute('href')).toBe(`/api/ops/certificate-checks/${'b'.repeat(32)}/file?which=certificate&view=1`)
+    await act(async () => root.unmount())
+    vi.unstubAllGlobals()
+  })
+
   it('shows the linked facts, holds a pass for an unscanned letter and keeps the typed reason when the record changes', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const host = document.body.appendChild(document.createElement('div'))

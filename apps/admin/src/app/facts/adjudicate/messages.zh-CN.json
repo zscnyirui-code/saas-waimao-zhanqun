@@ -164,7 +164,8 @@
     "deferredLocal": "已将该冲突项移入「稍后核实」队列，未改动线上生效台账。",
     "evidenceTag": "关联单证号",
     "noteTag": "核查备注",
-    "confirmedConsistent": "已确认，账本回读一致。"
+    "confirmedConsistent": "已确认，账本回读一致。",
+    "noCertificate": "没有保存证书信息，这项认证不会出现在你的网站上。请在“证书”里补充。"
   },
   "errors": {
     "status401": "登录会话已失效，请重新登录后继续裁决。",

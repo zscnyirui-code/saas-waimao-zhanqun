@@ -148,4 +148,35 @@ describe('certificate details on the fact pages', () => {
     expect(res.status, await res.clone().text()).toBe(200)
     expect((await listFactCertificates(env.db, ws.OWNER))[0]?.record).toMatchObject({ number: 'UKCA-001', state: 'waiting' })
   }, 60_000)
+
+  it('says a number alone stays off the website, carries it into the details, and says when the file is not scanned', async () => {
+    const ws = await env.workspace('certificate-number-only')
+    ctx.session = ws.OWNER
+    const fileId = await env.file(ws, 'iso-report.pdf')
+    await callFactRoute('/api/merchant/facts', {
+      method: 'POST',
+      body: JSON.stringify({ subjectType: 'COMPANY', subjectId: null, attributeKey: 'cert_iso_9001', value: { t: 'text', text: 'yes' }, validUntil: null }),
+    })
+    await open('en', h(FactAdjudicateWorkbench, { locale: 'en' }))
+    await settle(() => expect(host.querySelector('[data-certificate-fields]')).toBeTruthy())
+    await set('input[data-evidence-input]', 'ISO-ONLY-001')
+    await set('select[data-evidence-file]', fileId)
+    await click('button[data-adjudicate-action="confirm"], button[data-adjudicate-action="adopt-a"]')
+    await click('button[data-dialog-submit="confirm"]')
+    await settle(() => expect(find('[data-receipt-no-certificate]').textContent).toContain('stays off your website'))
+
+    let listed = await listFactCertificates(env.db, ws.OWNER)
+    expect(listed).toMatchObject([{ record: null, evidenceNumber: 'ISO-ONLY-001' }])
+    await open('en', h(CertificatesPanel, { items: listed, locale: 'en', canWrite: true, specNames: {} }))
+    expect(find<HTMLInputElement>('[data-certificate-field="number"]').value).toBe('ISO-ONLY-001')
+
+    await set('[data-certificate-field="holderName"]', 'My Factory')
+    await act(async () => find<HTMLFormElement>('form').requestSubmit())
+    await settle(() => expect(host.textContent).toContain('waiting for check'))
+    await env.sql("UPDATE source_file SET scan_status = 'PENDING' WHERE id = $1", [fileId])
+    listed = await listFactCertificates(env.db, ws.OWNER)
+    expect(listed[0]?.record).toMatchObject({ state: 'waiting', unscanned: true })
+    await open('en', h(CertificatesPanel, { items: listed, locale: 'en', canWrite: true, specNames: {} }))
+    expect(find('[data-certificate-unscanned]').textContent).toContain('virus')
+  }, 60_000)
 })

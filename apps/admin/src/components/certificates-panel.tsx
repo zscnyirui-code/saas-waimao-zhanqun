@@ -28,7 +28,7 @@ const detailsOf = (record: FactCertificateView['record']): CertificateDetails =>
 function Row({ item, name, locale, canWrite }: { item: FactCertificateView; name: string; locale: string; canWrite: boolean }) {
   const copy = certificateCopy(locale)
   const router = useRouter()
-  const [details, setDetails] = useState(() => detailsOf(item.record))
+  const [details, setDetails] = useState(() => (item.record ? detailsOf(item.record) : { ...EMPTY_CERTIFICATE, number: item.evidenceNumber ?? '' }))
   const [fileId, setFileId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<CertificateProblem | null>(null)
@@ -80,6 +80,11 @@ function Row({ item, name, locale, canWrite }: { item: FactCertificateView; name
         ) : null}
       </div>
       {record ? null : <p className="text-xs text-ink-muted">{copy.missing}</p>}
+      {record?.unscanned ? (
+        <p data-certificate-unscanned="" className="text-xs text-warn">
+          {copy.unscanned}
+        </p>
+      ) : null}
       {record?.state === 'refused' && record.reason ? (
         <p className="text-xs text-danger [overflow-wrap:anywhere]">
           {copy.reason}: {record.reason}
