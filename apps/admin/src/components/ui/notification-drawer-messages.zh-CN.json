@@ -75,6 +75,8 @@
   "budgetWarning": "本月消费已达到您设置的预警线",
   "changelogDestinationLabel": "打开更新日志",
   "handoverAssigned": "有 {count} 条询盘分配给你",
+  "kybOutcome": {"APPROVED": "企业验证已通过", "NEEDS_INFO": "企业验证需要补充资料：{reason}", "REJECTED": "企业验证未通过：{reason}"},
+  "ticketOutcome": {"RESOLVED": "您的工单已标记为已解决", "CLOSED": "您的工单已关闭"},
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",

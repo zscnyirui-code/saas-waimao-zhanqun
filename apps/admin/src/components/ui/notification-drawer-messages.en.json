@@ -75,6 +75,8 @@
   "budgetWarning": "Monthly spend reached your warning line",
   "changelogDestinationLabel": "Open changelog",
   "handoverAssigned": "{count} inquiries were assigned to you",
+  "kybOutcome": {"APPROVED": "Business verification approved", "NEEDS_INFO": "Business verification needs more information: {reason}", "REJECTED": "Business verification refused: {reason}"},
+  "ticketOutcome": {"RESOLVED": "Your support ticket was marked resolved", "CLOSED": "Your support ticket was closed"},
   "events": {
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",

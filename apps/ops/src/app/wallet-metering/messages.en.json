@@ -155,7 +155,7 @@
       "status": "Reconciliation status",
       "actions": "Verification actions"
     },
-    "reconEmpty": "No daily metering reconciliation items match the active filters",
+    "reconEmpty": "No daily metering reconciliation items to show",
     "providerUnconnectedLabel": "Provider report not connected",
     "statuses": {
       "MATCHED": "Matched (<=1%)",

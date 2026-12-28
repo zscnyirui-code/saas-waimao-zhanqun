@@ -5,7 +5,7 @@
   },
   "states": {
     "loadingTitle": "Loading abuse report queue and enforcement ledger…",
-    "emptyTitle": "No pending abuse reports or enforcement records match the current filters",
+    "emptyTitle": "No pending abuse reports or enforcement records to show",
     "emptyBody": "Sanitized summaries appear here when site footer reports, abuse mailbox submissions, pre-publish scans, or staff inspections arrive.",
     "errorTitle": "Failed to load abuse report and enforcement records",
     "errorBody": "The upstream service is temporarily unavailable. Retry with your current filters or return to the operations overview.",

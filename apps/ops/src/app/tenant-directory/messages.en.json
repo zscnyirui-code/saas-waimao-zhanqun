@@ -167,7 +167,7 @@
   },
   "states": {
     "loadingTitle": "Loading tenant directory and computable metrics...",
-    "emptyTitle": "No tenant records match the current filters",
+    "emptyTitle": "No tenant records to show",
     "emptyBody": "Adjust the merchant name, domain, or short-code search query, or reset the account status and trust tier filters.",
     "forbiddenTitle": "Access denied to Tenant Directory workbench (403)",
     "forbiddenBody": "Your staff account does not have cross-tenant read-only directory permission. Contact a platform security administrator.",

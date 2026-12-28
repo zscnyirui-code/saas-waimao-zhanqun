@@ -156,8 +156,8 @@
   },
   "states": {
     "loadingTitle": "Synchronizing tenant offboarding orchestration and retention policies...",
-    "emptyTitle": "No matching tenant offboarding workflows",
-    "emptyBody": "No deactivated tenant workflows match the active filters. Read-only retention policies and audit logs remain available below.",
+    "emptyTitle": "No tenant offboarding workflows to show",
+    "emptyBody": "There is no deactivated tenant to clean up here. If you set a filter, reset it. Retention policies and audit logs remain available below.",
     "forbiddenTitle": "Access denied to tenant offboarding purge workbench",
     "forbiddenBody": "Cross-system deletion orchestration is restricted by least-privilege controls. Contact a platform compliance administrator.",
     "notConnectedTitle": "Offboarding orchestration backend not connected",

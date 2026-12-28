@@ -155,7 +155,7 @@
       "status": "对账状态",
       "actions": "核查处置"
     },
-    "reconEmpty": "当前筛选条件下暂无每日计量对账记录",
+    "reconEmpty": "暂无每日计量对账记录",
     "providerUnconnectedLabel": "供应商报告未接入",
     "statuses": {
       "MATCHED": "账实相符（≤1%）",

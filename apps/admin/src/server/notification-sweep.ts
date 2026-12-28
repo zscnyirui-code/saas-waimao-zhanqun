@@ -34,6 +34,8 @@ interface Due {
     sandbox?: boolean
     name?: string
     result?: string
+    status?: string
+    case_id?: string
     count?: number
     quote_id?: string
     payment_request_id?: string
@@ -67,6 +69,18 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   return { number: found.rows[0]?.number ?? null, path: requestId ? `/quotes/payments/${requestId}` : `/quotes/editor/${quoteId}` }
 }
 
+/** A refused or returned business verification carries the reviewer's reason, which the event payload does not. */
+async function withReason(db: Db, row: Due): Promise<Due> {
+  if (row.event_type !== 'kyb.decided' || row.payload.result === 'APPROVED' || !row.payload.case_id) return row
+  const found = await db.asSystem(CTX, (tx) =>
+    tx.query<{ reason: string | null }>('SELECT decision_reason AS reason FROM kyb_case WHERE tenant_id = $1 AND id = $2', [
+      row.tenant_id,
+      row.payload.case_id,
+    ]),
+  )
+  return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
+}
+
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
@@ -75,6 +89,12 @@ function title(mail: Due): string {
   if (mail.payload.kind === 'certificate_check') {
     const { name = '', result, reason = null } = mail.payload
     return certificateCheckText(copy, { name, passed: result === 'PASSED', reason })
+  }
+  if (mail.event_type === 'kyb.decided' || mail.event_type === 'ticket.closed') {
+    const outcomes = (mail.event_type === 'kyb.decided' ? copy.kybOutcome : copy.ticketOutcome) as Record<string, string>
+    const outcome = outcomes[mail.payload.result ?? mail.payload.status ?? '']
+    // the reason is free text: one line, so that it can be a subject
+    if (outcome) return outcome.replace('{reason}', () => (mail.payload.reason ?? '').replace(/\s+/g, ' ').trim())
   }
   if (mail.payload.kind === 'handover') return copy.handoverAssigned.replace('{count}', String(mail.payload.count))
   const { currency, amountMicros, balanceMicros } = mail.payload
@@ -145,7 +165,8 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
       rows.map(async (row) => {
         // a lookup that fails must not hold back a mail already claimed
         const record = await recordOf(db, row).catch(() => null)
-        const name = record?.number ? `${title(row)} · ${record.number}` : title(row)
+        const subject = title(await withReason(db, row).catch(() => row))
+        const name = record?.number ? `${subject} · ${record.number}` : subject
         return { name, line: record && origin ? `${name}\n${origin}${record.path}` : name }
       }),
     )

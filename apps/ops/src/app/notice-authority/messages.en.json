@@ -5,7 +5,7 @@
   },
   "states": {
     "loadingTitle": "Loading infringement queue, authority verification records, and compliance audit ledger...",
-    "emptyTitle": "No infringement notices or official authority requests match the current filters",
+    "emptyTitle": "No infringement notices or official authority requests to show",
     "emptyBody": "When rights-holder complaints or official regulatory letters arrive, redacted case references and verification statuses appear here.",
     "errorTitle": "Failed to load compliance notice and authority ledger",
     "errorBody": "The upstream compliance service is temporarily unavailable. Retry with your current filter parameters or return to the operations overview.",
