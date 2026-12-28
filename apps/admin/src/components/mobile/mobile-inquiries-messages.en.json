@@ -97,6 +97,7 @@
     "pendingHint": "Verify pricing, lead time, and certifications in your reply before confirming below.",
     "clearPendingAction": "Confirm commercial fields verified",
     "sendReplyAction": "Approve & send reply",
+    "sendBlockedPending": "Confirm the pending items above before sending.",
     "sendingLabel": "Submitting...",
     "draftSavedStatus": "Reply draft saved to server.",
     "assignSelfSuccess": "Inquiry assigned to you and status updated.",

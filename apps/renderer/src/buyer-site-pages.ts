@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto'
 import { AppError, type SiteLocale } from '@platform/core'
-import type { SiteSettings, Theme } from '@platform/sitespec'
+import { applyOverrides, type SiteSettings, type Theme } from '@platform/sitespec'
 import type { BasketCatalogEntry } from './buyer-basket-add.ts'
 import {
   type AntiFraudBankVerifyPageInput,
@@ -173,6 +173,22 @@ function inferThemePreset(theme: Theme, explicit?: BuyerThemePresetId): BuyerThe
   if (theme.id.includes('industrial') || theme.id.includes('midnight')) return 'midnight-technical'
   if (theme.industry === 'small-appliance') return 'industrial-catalog'
   return 'warm-architectural'
+}
+
+function isDark(hex: string): boolean {
+  const [r = 255, g = 255, b = 255] = (/^#(..)(..)(..)$/.exec(hex)?.slice(1) ?? []).map((v) => Number.parseInt(v, 16))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128
+}
+
+/** The site's colours, and the logo its own home page shows in place of the written name. */
+function wearSiteLook(html: string, style: string, homeHtml: string | undefined, brandName: string): string {
+  const styled = html.replace('</head>', () => `${style}\n</head>`)
+  const logo = /<a class="brand-link"[^>]*>(<picture\b[\s\S]*?<\/picture>|<img\b[^>]*>)<\/a>/.exec(homeHtml ?? '')?.[1]
+  if (!logo) return styled
+  return styled.replace(/<a class="bt-brand"([^>]*)>[\s\S]*?<\/a>/, (_m, attrs: string) => {
+    const name = /\salt=""/.test(logo) ? ` aria-label="${escapeHtml(brandName)}"` : ''
+    return `<a class="bt-brand"${attrs}${name}>${logo}</a>`
+  })
 }
 
 function inferBrandName(settings: SiteSettings, locale: SiteLocale, explicit?: string): string {
@@ -624,7 +640,12 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
     }
   }
 
-  const themePreset = inferThemePreset(theme, buyerPages?.themePreset)
+  // The generated pages wear the site's own colours and logo; the preset keeps the layout and the status colours.
+  const colour = applyOverrides(theme.tokens, settings.theme.overrides).color
+  const dark = isDark(colour.background)
+  const inferred = inferThemePreset(theme, buyerPages?.themePreset)
+  const themePreset = dark ? 'midnight-technical' : inferred === 'midnight-technical' ? 'industrial-catalog' : inferred
+  const siteLook = `<style>:root { --bt-bg: ${colour.background}; --bt-surface: ${colour.surface}; --bt-surface-alt: ${colour.surface}; --bt-text: ${colour.text}; --bt-text-muted: ${colour.textMuted}; --bt-primary: ${colour.primary}; --bt-on-primary: ${colour.onPrimary}; --bt-primary-hover: ${colour.primary}; --bt-accent: ${colour.accent}; --bt-on-accent: ${colour.onAccent}; --bt-border: ${colour.border}; --bt-badge-bg: ${colour.surface}; --bt-badge-text: ${colour.text}; } .bt-brand img { display: block; inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }</style>`
 
   for (const locale of settings.locales) {
     const brandName = inferBrandName(settings, locale, buyerPages?.brandName)
@@ -664,7 +685,7 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
       const canonicalUrl = `${baseUrl}${locRoute}`
       const rewrittenHtml = rewriteBuyerPageLinks(noInlineJsHtml, locale, planned.baseRoute, settings, availableRoutes, availablePublicFiles)
       const finalHtml = injectSeoMeta({
-        html: rewrittenHtml,
+        html: wearSiteLook(rewrittenHtml, siteLook, files[routeToHtmlFilePath(localizedRoute('/', locale, defaultLocale))]?.content, brandName),
         canonicalUrl,
         pageNoindex,
         baseRoute: planned.baseRoute,

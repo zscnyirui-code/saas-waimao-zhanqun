@@ -220,6 +220,7 @@ const LIVE_INQ_COPY = {
     pendingHeading: '待人工确认商业承诺项（未清零前不可排入代发队列）',
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
+    sendBlockedPending: '请先确认上方的待确认项，才能发送。',
     approveQueueAction: '批准并排入平台代发队列',
     noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
@@ -277,6 +278,7 @@ const LIVE_INQ_COPY = {
     pendingHeading: 'Pending Commercial Commitments (must be resolved before queuing)',
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
+    sendBlockedPending: 'Confirm the pending items above before sending.',
     approveQueueAction: 'Approve & queue reply',
     noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
@@ -447,6 +449,8 @@ export function SalesInquiriesDesktop({
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
+  /** the box differs from the saved draft */
+  const unsaved = useRef(false)
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
@@ -609,6 +613,7 @@ export function SalesInquiriesDesktop({
       setFullMessage(data.inquiry.message)
       setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
       if (data.draft) {
+        unsaved.current = false
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
         setDraftBody(data.draft.body)
@@ -643,7 +648,7 @@ export function SalesInquiriesDesktop({
     }
   }
 
-  async function handleSaveStudioDraft() {
+  async function handleSaveStudioDraft(): Promise<{ id: string; pendingFields: LivePendingField[] } | undefined> {
     if (!liveEnabled || !selected || studioBusy) return
     setStudioBusy(true)
     setStudioError(null)
@@ -671,6 +676,8 @@ export function SalesInquiriesDesktop({
       const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
       setDraftId(saved.draft.id)
       setPendingFields(saved.draft.pendingFields)
+      unsaved.current = false
+      return saved.draft
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -679,7 +686,14 @@ export function SalesInquiriesDesktop({
   }
 
   async function handleApproveAndQueueReply() {
-    if (!liveEnabled || !selected || !draftId || pendingFields.length > 0 || studioBusy) return
+    if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy) return
+    // What is on screen is what goes out: a new or changed reply is saved first
+    let sendId = draftId
+    if (!sendId || unsaved.current) {
+      const saved = await handleSaveStudioDraft()
+      if (!saved || saved.pendingFields?.length) return
+      sendId = saved.id
+    }
     setStudioBusy(true)
     setStudioError(null)
     try {
@@ -689,8 +703,8 @@ export function SalesInquiriesDesktop({
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          draftId,
-          idempotencyKey: `ui-reply-${draftId.slice(0, 18)}`,
+          draftId: sendId,
+          idempotencyKey: `ui-reply-${sendId.slice(0, 18)}`,
         }),
       })
       if (!res.ok) {
@@ -1434,7 +1448,10 @@ export function SalesInquiriesDesktop({
                       data-inquiry-draft-field="subject"
                       value={draftSubject}
                       readOnly={!canReply}
-                      onChange={(e) => setDraftSubject(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftSubject(e.target.value)
+                      }}
                       className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
                     />
                   </label>
@@ -1445,7 +1462,10 @@ export function SalesInquiriesDesktop({
                       data-inquiry-draft-field="body"
                       value={draftBody}
                       readOnly={!canReply}
-                      onChange={(e) => setDraftBody(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftBody(e.target.value)
+                      }}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
                     />
                   </label>
@@ -1456,7 +1476,10 @@ export function SalesInquiriesDesktop({
                       data-inquiry-draft-field="translation"
                       value={draftTranslation}
                       readOnly={!canReply}
-                      onChange={(e) => setDraftTranslation(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftTranslation(e.target.value)
+                      }}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
                     />
                   </label>
@@ -1479,7 +1502,10 @@ export function SalesInquiriesDesktop({
                           size="sm"
                           className="h-auto max-w-full shrink whitespace-normal"
                           data-inquiry-studio-action="clear-pending-fields"
-                          onClick={() => setPendingFields([])}
+                          onClick={() => {
+                            unsaved.current = true
+                            setPendingFields([])
+                          }}
                         >
                           {lt.clearPendingAction}
                         </Button>
@@ -1520,11 +1546,17 @@ export function SalesInquiriesDesktop({
                         variant="default"
                         size="sm"
                         data-inquiry-studio-action="approve-send"
-                        disabled={studioBusy || !draftId || pendingFields.length > 0}
+                        disabled={studioBusy || pendingFields.length > 0}
+                        aria-describedby={pendingFields.length > 0 ? 'studio-send-blocked' : undefined}
                         onClick={() => void handleApproveAndQueueReply()}
                       >
                         {lt.approveQueueAction}
                       </Button>
+                      {pendingFields.length > 0 ? (
+                        <p id="studio-send-blocked" className="w-full text-xs text-warn">
+                          {lt.sendBlockedPending}
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
