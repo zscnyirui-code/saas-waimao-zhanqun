@@ -41,6 +41,8 @@ export interface AssetsUploadResult {
   reason?: string
   storageUnconnected?: boolean
   persistedId?: string
+  /** The file itself was refused, so sending it again cannot help */
+  refused?: boolean
 }
 
 export type UploadQueueStatus = 'uploading' | 'uploaded' | 'staged_local' | 'duplicate' | 'failed' | 'rejected'

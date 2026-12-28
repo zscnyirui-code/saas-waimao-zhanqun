@@ -1368,9 +1368,11 @@ const operatorName = (locale: SiteLocale) => textIn(locale, 'the company that op
 // Template wording for the default privacy policy and terms. It describes only what the sites really do.
 function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, email }: LegalIdentity) {
   const t = (en: string, cn: string, tw: string): string => textIn(locale, en, cn, tw)
-  const p = (text: string) => ({ type: 'p' as const, children: [{ text }] })
-  const h = (en: string, cn: string, tw: string) => ({ type: 'h' as const, level: 2 as const, children: [{ text: t(en, cn, tw) }] })
   const who = name || operatorName(locale)
+  // A name that ends in a full stop ("Co., Ltd.") closes its own sentence
+  const tidy = (text: string) => (/[.。]$/.test(who) ? text.replaceAll(`${who}.`, who).replaceAll(`${who}。`, who) : text)
+  const p = (text: string) => ({ type: 'p' as const, children: [{ text: tidy(text) }] })
+  const h = (en: string, cn: string, tw: string) => ({ type: 'h' as const, level: 2 as const, children: [{ text: t(en, cn, tw) }] })
   const contact = email
     ? t(`You can reach ${who} at ${email}.`, `您可以通过 ${email} 联系${who}。`, `您可以透過 ${email} 聯絡${who}。`)
     : t(

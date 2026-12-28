@@ -5,7 +5,7 @@ import type { Db } from '@platform/db'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, contrastRatio, FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
 import { z } from 'zod'
-import { storeLogo } from './brand-store.ts'
+import { NOT_REFUSED, storeLogo } from './brand-store.ts'
 import type { AdminSession } from './session.ts'
 import { REVISION, storedTheme } from './site-template-switch.ts'
 
@@ -21,10 +21,12 @@ export const siteStyleSchema = z.object({
 
 const onColour = (colour: string) => (contrastRatio(colour, '#ffffff') >= contrastRatio(colour, '#000000') ? '#ffffff' : '#000000')
 
-type SiteRow = { id: string; settings: unknown; revision: string; pack: string; logo: string | null; writable: boolean }
+type SiteRow = { id: string; settings: unknown; revision: string; pack: string; logo: string | null; logo_refused: boolean; writable: boolean }
 
 const SELECT_SITE = `SELECT s.id, s.settings, ${REVISION.replace('updated_at', 's.updated_at')} AS revision, t.industry_pack AS pack,
-    b.logo_asset_id AS logo, app_member_can(s.tenant_id, 'page.edit', 'write') AS writable
+    b.logo_asset_id AS logo,
+    EXISTS (SELECT 1 FROM asset WHERE asset.tenant_id = s.tenant_id AND asset.id = b.logo_asset_id AND NOT (${NOT_REFUSED})) AS logo_refused,
+    app_member_can(s.tenant_id, 'page.edit', 'write') AS writable
   FROM site s JOIN tenant t ON t.id = s.tenant_id LEFT JOIN brand b ON b.tenant_id = s.tenant_id
   WHERE s.tenant_id = $1 ORDER BY s.created_at LIMIT 1`
 
@@ -44,6 +46,8 @@ export async function loadSiteStyle(db: Db, session: AdminSession) {
       headingFont: tokens.font.heading,
       bodyFont: tokens.font.body,
       logoAssetId: row.logo,
+      /** The virus scan refused the stored logo after it was saved: its picture is not served */
+      logoRefused: row.logo_refused === true,
       updatedAt: row.revision,
       canEdit: row.writable === true,
     }

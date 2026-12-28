@@ -31,7 +31,7 @@
       "viewer": "只读成员"
     },
     "financeRoleNoticeTitle": "财务专属核销与退款门禁生效中",
-    "financeRoleNoticeBody": "当前账号为非财务角色，仅开放只读水单状态与账务查阅；水单入账核销与在线退款仅限所有者或财务专员执行。"
+    "financeRoleNoticeBody": "当前账号为非财务专员，仅开放只读水单状态与账务查阅；水单入账核销与在线退款仅限所有者或财务专员执行。"
   },
   "receipts": {
     "centerTitle": "业务受理回执中心",

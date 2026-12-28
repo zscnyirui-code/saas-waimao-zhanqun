@@ -39,7 +39,7 @@
     "savedStatus": "成本上限设置已保存。确认阈值从现在起对 AI 改站生效。",
     "saveError": "保存成本上限设置失败，请稍后重试。",
     "invalidAmountError": "请输入大于或等于 0 且最多两位小数的合法金额。",
-    "readOnlyHint": "当前角色仅可查看成本上限设置，需所有者或财务角色修改。"
+    "readOnlyHint": "当前角色仅可查看成本上限设置，需所有者或财务专员修改。"
   },
   "preflight": {
     "sectionTitle": "任务执行前 1.5x 成本上限预检评估",

@@ -22,9 +22,9 @@
     "body": "External acquirer clearing statements are not synchronized yet. All totals and CSV previews strictly reflect internal payment and refund ledger entries without fabricating bank clearing serial numbers."
   },
   "forbidden": {
-    "badge": "Finance Role Gate · 403",
+    "badge": "Finance Specialist Gate · 403",
     "title": "Your account is not authorized to view or export financial reconciliation statements",
-    "description": "Generating and downloading daily or monthly settlement reconciliation reports is restricted to Workspace Owner and Finance roles. Export actions are locked; please contact a workspace owner to update member permissions.",
+    "description": "Generating and downloading daily or monthly settlement reconciliation reports is restricted to Workspace Owner and Finance Specialists. Export actions are locked; please contact a workspace owner to update member permissions.",
     "backToQuotesBtn": "Back to Quotes & Payments",
     "openWalletBtn": "View Wallet Overview"
   },

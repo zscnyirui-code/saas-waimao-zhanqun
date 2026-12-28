@@ -25,7 +25,7 @@
   "pspBanner": {
     "connectedBadge": "Payment Provider Connected",
     "connectedTitle": "Online original-route refunds and automated settlement are active",
-    "connectedDescription": "Online provider settlements lock reconciliation status automatically; authorized finance roles can issue refunds up to the remaining refundable balance.",
+    "connectedDescription": "Online provider settlements lock reconciliation status automatically; Owners and Finance Specialists can issue refunds up to the remaining refundable balance.",
     "unconnectedBadge": "Payment provider not connected",
     "unconnectedTitle": "No online payment provider connected — offline ledger entries only",
     "unconnectedDescription": "Until payment provider credentials are connected, ledger entries only reflect offline wire registrations and online refunds remain unavailable.",
