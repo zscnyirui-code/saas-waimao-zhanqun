@@ -132,6 +132,13 @@ const stock = async (shop: Shop) => {
     [shop.tenantId, fact?.id, certificate],
   )
   await member("UPDATE fact SET status = 'CONFIRMED', confirmed_by = $2, confirmed_at = now() WHERE id = $1", [fact?.id, shop.userId])
+  const [product] = await asPlatform<{ id: string }>('SELECT id FROM product WHERE tenant_id = $1', [shop.tenantId])
+  const [moq] = await member<{ id: string }>(
+    `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, origin, status, risk_level)
+     VALUES ($1, 'PRODUCT', $2, 'moq', '{"t":"number","n":50,"unit":"pcs"}'::jsonb, 'OWNER_INPUT', 'DRAFT', 'MEDIUM') RETURNING id`,
+    [shop.tenantId, product?.id],
+  )
+  await member("UPDATE fact SET status = 'CONFIRMED', confirmed_by = $2, confirmed_at = now() WHERE id = $1", [moq?.id, shop.userId])
 }
 
 /** The English words in a block's starting props */
@@ -171,6 +178,12 @@ describe('a new merchant under every template', () => {
         storefrontTarget: target,
       })
       expect(result).toMatchObject({ ok: true })
+      // a card says what its number is, as the product page does
+      const list = files.get('products/index.html') as string
+      expect(list).toContain(locale === 'zh-CN' ? '最小起订量 (MOQ)：50 pcs' : 'Minimum Order Quantity (MOQ): 50 pcs')
+      expect(list).not.toContain('<p>50 pcs</p>')
+      // headings of the basket page are in one language
+      if (locale === 'zh-CN') expect(files.get('inquiry-basket/index.html')).not.toContain('Submit RFQ')
       const html = [...files].filter(([path]) => path.endsWith('.html'))
       expect(html.length).toBeGreaterThan(5)
       if (locale === 'zh-CN') {

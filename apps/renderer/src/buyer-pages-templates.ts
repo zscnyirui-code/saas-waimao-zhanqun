@@ -637,7 +637,7 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     attachmentBusyError: '当前上传人数较多，请稍后再发送。',
     attachmentRemove: '移除',
     attachmentRemoved: '已移除 {name}。',
-    basketFormTitle: '提交合并询价 · Submit RFQ',
+    basketFormTitle: '提交合并询价',
     contactName: '联系人姓名 *',
     businessEmail: '企业邮箱 *',
     businessEmailHint: '我们将回复到此邮箱。',

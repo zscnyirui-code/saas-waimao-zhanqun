@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   applyCommittedKybDecision,
@@ -118,6 +119,7 @@ export function KybReviewWorkbench({
   const [conflictState, setConflictState] = useState<KybVersionConflictState | null>(null)
   const [compareDialogOpen, setCompareDialogOpen] = useState(false)
   const [latestReceipt, setLatestReceipt] = useState<KybDecisionReceipt | null>(null)
+  const router = useRouter()
   const [serverReceipt, setServerReceipt] = useState<{ ref: string; status: 'EFFECTIVE' | 'PENDING_REVIEW'; version: number } | null>(null)
   const liveIdempotency = useRef<{ fingerprint: string; key: string } | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -577,6 +579,8 @@ export function KybReviewWorkbench({
           setLatestReceipt(null)
           setConflictState(null)
           setValidationError(null)
+          // the panel of the waiting decision, with Withdraw, is rendered by the server part of the page
+          if (body.status === 'PENDING_REVIEW') router.refresh()
           return
         }
         if (!resp.ok && resp.status !== 404 && resp.status !== 501) {

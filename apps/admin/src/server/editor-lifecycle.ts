@@ -433,6 +433,13 @@ export async function createSitePage(db: Db, session: PageSession, input: Create
   }
 }
 
+/** Only the not-found page is served at these addresses: any other page there is seen by nobody */
+const NOT_FOUND_ROUTES: readonly string[] = ['/404', '/not-found']
+const notFoundRouteMessage = (route: string, locale: EnabledAdminLocale = 'zh-CN') =>
+  locale === 'en'
+    ? `${route} is kept for the site's not-found page: visitors would never see another page there. Choose a different path.`
+    : `${route} 是站点“找不到页面”专用地址，其他页面放在这里访客永远看不到。请换一个路径。`
+
 export async function duplicateSitePage(
   db: Db,
   session: PageSession,
@@ -441,6 +448,7 @@ export async function duplicateSitePage(
   if (!isValidRoute(input.newRoute, 'CUSTOM')) {
     throw new AppError('validation_failed', `invalid custom route: ${input.newRoute}`)
   }
+  if (NOT_FOUND_ROUTES.includes(input.newRoute)) throw new AppError('validation_failed', notFoundRouteMessage(input.newRoute))
   try {
     return await db.asTenant(ctxOf(session), async (tx) => {
       const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
@@ -514,6 +522,9 @@ export async function renameSitePageRoute(
       }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
       if (row.route === input.newRoute) return { ok: true, route: row.route, redirectsCreated: [] }
+      if (row.page_type !== 'NOT_FOUND' && NOT_FOUND_ROUTES.includes(input.newRoute)) {
+        return { ok: false, issues: [notFoundRouteMessage(input.newRoute, input.uiLocale)] }
+      }
 
       const site = await tx.query<{ locales: string[] }>(`SELECT locales FROM site WHERE id = $1 AND tenant_id = $2`, [row.site_id, session.tenantId])
       const siteLocales = site.rows[0]?.locales ?? ['en']
