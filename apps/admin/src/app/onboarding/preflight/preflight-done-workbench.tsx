@@ -191,7 +191,7 @@ export function OnboardingPreflightDoneWorkbench({
 
     const loadQaTask = (async () => {
       try {
-        const relRes = await fetch('/api/releases', {
+        const relRes = await fetch(`/api/releases?draftChecks=${locale}`, {
           method: 'GET',
           mode: 'same-origin',
           cache: 'no-store',
@@ -202,8 +202,12 @@ export function OnboardingPreflightDoneWorkbench({
           setQaState({ phase: 'error', releasesSnapshot: null, qaReport: null })
           return
         }
-        const parsedReleases = parseSiteReleasesResponse(await relRes.json().catch(() => null))
+        const releasesPayload = (await relRes.json().catch(() => null)) as { draftFindings?: unknown } | null
+        const parsedReleases = parseSiteReleasesResponse(releasesPayload)
         if (controller.signal.aborted || seq !== checklistSeqRef.current) return
+        // what would block the next publish, read by the same rules as a refused publish
+        const draft = parsePublishReleaseOutcome(422, { ok: false, code: 'validation_failed', findings: releasesPayload?.draftFindings })
+        if (!draft.ok && draft.kind === 'validation_failed' && draft.findings.length > 0) setServerPublishBlockers(draft.findings)
         if (!parsedReleases) {
           setQaState({ phase: 'error', releasesSnapshot: null, qaReport: null })
           return
@@ -300,7 +304,7 @@ export function OnboardingPreflightDoneWorkbench({
     })()
 
     await Promise.allSettled([loadQaTask, loadDomainsTask, loadInquirySettingsTask])
-  }, [])
+  }, [locale])
 
   const loadPostPublishTodos = useCallback(async (refreshDomainsAndEscalation = false) => {
     todosAbortRef.current?.abort()

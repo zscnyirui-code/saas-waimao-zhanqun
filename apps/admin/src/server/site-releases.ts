@@ -14,6 +14,7 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
+import { releaseCertificationFindings } from '@/server/certification-claims'
 import { checkSiteTranslations } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
@@ -249,6 +250,9 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     activeHomePageId: homePageId,
     activeHomeRoute: homeRoute,
   })
+
+  const claims = await releaseCertificationFindings(db, session, assembled, uiLocale)
+  if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
 
   const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
   if (!storefrontTarget) throw new AppError('precondition_failed', 'storefront publish target is not configured; the release was not published')

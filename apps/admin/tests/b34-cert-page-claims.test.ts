@@ -1,0 +1,101 @@
+// B2-09, C6-02: a certification written into page, product or article text needs a checked certificate of the merchant's
+// own. Without one the site is not published and the publish checks say which sentence. Real migrations and publishing.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+
+import { certificationClaimsIn, listDraftCertificationFindings } from '@/server/certification-claims'
+import { runPublishRelease } from '@/server/editor-publish'
+import { generateOnboardingDraft } from '@/server/onboarding-generate'
+import { loadHomeDraft } from '@/server/pages'
+import { triggerExplicitSitePublish } from '@/server/site-releases'
+import { openFactEvidenceDb, type Workspace } from './fact-evidence-fixture'
+
+const CLAIM = 'Our ETL certified and ISO 14001 certified lights carry CE certified marks.'
+const NOTHING = { own: [], partner: [] }
+
+describe('which sentences name a certification with no checked certificate', () => {
+  it('finds the reproduced sentence in English and Chinese', () => {
+    expect(certificationClaimsIn(CLAIM, NOTHING).map((c) => c.name)).toEqual(['ISO 14001', 'ETL', 'CE'])
+    expect(certificationClaimsIn('我们的灯具通过CE认证。', NOTHING).map((c) => c.name)).toContain('CE')
+  })
+  it('leaves drawings, model numbers and standard numbers alone', () => {
+    for (const text of ['ISO view of the housing', 'Model UL-200 and CE-2 housing', 'Glare limits follow EN 12464-1.'])
+      expect(certificationClaimsIn(text, NOTHING), text).toEqual([])
+  })
+  it('accepts a checked certificate of the merchant, and a partner only with the partner wording', () => {
+    expect(certificationClaimsIn('CE certified.', { own: ['CE'], partner: [] })).toEqual([])
+    expect(certificationClaimsIn('CE certified.', { own: [], partner: ['CE'] })).toHaveLength(1)
+    expect(certificationClaimsIn('Manufactured by certified partner (CE).', { own: [], partner: ['CE'] })).toEqual([])
+    expect(certificationClaimsIn('Manufactured by certified partner (CE).', NOTHING)).toHaveLength(1)
+  })
+})
+
+describe('publishing a page with such a sentence', () => {
+  let env: Awaited<ReturnType<typeof openFactEvidenceDb>>
+  let ws: Workspace
+  let root = ''
+
+  const describeHome = (text: string) =>
+    env.sql(
+      `UPDATE page SET draft_version = draft_version + 1, draft_data = jsonb_set(draft_data, '{locales,en,root,props,description}', to_jsonb($2::text))
+        WHERE tenant_id = $1 AND page_type = 'HOME'`,
+      [ws.OWNER.tenantId, text],
+    )
+  const releases = async () => (await env.sql<{ n: number }>('SELECT count(*)::int AS n FROM site_release WHERE tenant_id = $1', [ws.OWNER.tenantId]))[0]?.n
+
+  beforeAll(async () => {
+    root = mkdtempSync(path.join(tmpdir(), 'b34-claims-'))
+    vi.stubEnv('APP_PROFILE', 'local')
+    vi.stubEnv('STOREFRONT_STATIC_ROOT', root)
+    env = await openFactEvidenceDb()
+    ctx.getDb.mockResolvedValue(env.db)
+    ws = await env.workspace('claim-pages')
+    ctx.session = ws.OWNER
+    await env.sql('INSERT INTO company_profile (tenant_id) VALUES ($1)', [ws.OWNER.tenantId])
+    await generateOnboardingDraft(env.db, ws.OWNER, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale: 'en' })
+  }, 180_000)
+  afterAll(async () => {
+    vi.unstubAllEnvs()
+    await env?.tdb.close()
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('blocks, names the page, the sentence and the certification, and shows it before publishing', async () => {
+    await describeHome(CLAIM)
+    const before = await releases()
+    const draft = await listDraftCertificationFindings(env.db, ws.OWNER, 'en')
+    expect(draft).toHaveLength(1)
+    expect(draft[0]).toMatchObject({ severity: 'BLOCKER', code: 'unchecked_certification_claim', fixUrl: '/facts' })
+    for (const part of [CLAIM, 'ISO 14001', 'ETL', 'CE', 'page /']) expect(draft[0]?.message).toContain(part)
+
+    const outcome = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
+    expect(outcome).toMatchObject({ ok: false, code: 'validation_failed', findings: [{ code: 'unchecked_certification_claim' }] })
+    expect(await releases()).toBe(before)
+  }, 60_000)
+
+  it('publishes once the sentence is gone', async () => {
+    await describeHome('Lights for warehouses. ISO view of the housing on request.')
+    expect(await listDraftCertificationFindings(env.db, ws.OWNER, 'en')).toEqual([])
+    expect(await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')).toMatchObject({ ok: true })
+  }, 60_000)
+
+  it('blocks a publish from the page editor too', async () => {
+    await describeHome('我们的灯具通过CE认证。')
+    const draft = await loadHomeDraft(env.db, ws.OWNER, 'en')
+    if (draft.status !== 'ok' || !draft.page) throw new Error('no home draft')
+    const before = await releases()
+    const result = await runPublishRelease(draft.page, 'en', {
+      target: { siteId: draft.siteId, pageId: draft.pageId, expectedDraftVersion: draft.draftVersion },
+    })
+    expect(result).toMatchObject({ ok: false, code: 'validation_failed' })
+    expect(JSON.stringify(result)).toContain('names CE, with no checked certificate')
+    expect(await releases()).toBe(before)
+  }, 60_000)
+})
