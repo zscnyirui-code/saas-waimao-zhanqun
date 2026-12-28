@@ -64,6 +64,7 @@
     "evidenceSnippetLabel": "Source Excerpt",
     "evidenceUnattachedNotice": "This entry was drafted manually or has no attached layout region crop. Verify against your primary records before confirming.",
     "evidenceMissingBoxNotice": "No supporting file and number are attached. Certificate, origin and other high-risk claims cannot be confirmed without them.",
+    "addEvidenceForClaim": "Add evidence for this claim",
     "insufficientEvidenceTitle": "Insufficient Evidence - Confirmation Blocked",
     "insufficientEvidenceBody": "Claims about certificates, test standards, country of origin or high-risk capacity need a supporting file and its number first. Open the Fact Ledger to add them. The Confirm button and right swipe are locked; swipe left or click Skip & Flag to go on with the other cards.",
     "missingPhotoTitle": "Authentic Real-Shot Photo Missing",

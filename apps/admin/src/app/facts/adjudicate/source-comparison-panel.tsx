@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { type RefObject, useId } from 'react'
 import { Button } from '@/components/ui/button'
+import { EvidenceUpload } from './evidence-upload'
 import {
   type AdjudicableFactRow,
   type AdjudicationConflictGroup,
@@ -137,6 +137,8 @@ function SourceEntryCard({
 
 export function SourceComparisonPanel({
   group,
+  attributeName,
+  onUploaded,
   evidenceRef,
   evidenceError,
   evidenceInputRef,
@@ -155,6 +157,8 @@ export function SourceComparisonPanel({
   canWrite = true,
 }: {
   group: AdjudicationConflictGroup | null
+  attributeName: string
+  onUploaded: (groupKey: string, fileId: string) => Promise<void>
   evidenceRef: string
   evidenceError: boolean
   evidenceInputRef: RefObject<HTMLInputElement | null>
@@ -204,7 +208,7 @@ export function SourceComparisonPanel({
             <span className="rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink">
               {resolveSubjectTypeLabel(group.subjectType, copy)}
             </span>
-            <span className="font-mono text-xs text-ink-muted">{group.attributeKey}</span>
+            <span className="text-xs text-ink-muted">{attributeName}</span>
           </div>
           <h2 className="type-h2 text-ink">{group.subjectLabel}</h2>
           <p className="type-caption text-ink-muted">{categoryLabel}</p>
@@ -303,9 +307,7 @@ export function SourceComparisonPanel({
                     {copy.evidence.errorMissingFile}
                   </p>
                 ) : null}
-                <Link href="/onboarding/resume-import" className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
-                  {copy.evidence.uploadFile}
-                </Link>
+                <EvidenceUpload key={group.groupKey} copy={copy} disabled={submitting} onUploaded={(fileId) => onUploaded(group.groupKey, fileId)} />
               </div>
             ) : null}
           </div>
@@ -320,7 +322,7 @@ export function SourceComparisonPanel({
                 onClick={() => onRequestConfirm('adopt-a')}
                 className="ui-press-primary min-h-11"
               >
-                {copy.actions.adoptA}
+                {group.hasValueConflict ? copy.actions.adoptA : group.requiresEvidence ? copy.actions.confirmEvidence : copy.actions.confirmValue}
               </Button>
 
               <Button

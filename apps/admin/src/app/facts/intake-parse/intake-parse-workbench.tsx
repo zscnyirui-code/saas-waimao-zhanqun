@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { evidenceHref } from '@/lib/fact-evidence-rule'
 import { DowngradeUnverifiedDialog } from './intake-parse-dialogs'
 import {
   ALL_STANDARD_FACT_FIELDS,
@@ -105,7 +106,8 @@ export function IntakeParseWorkbench({
 
   const [forbiddenLocked, setForbiddenLocked] = useState<boolean>(false)
   const [workbenchError, setWorkbenchError] = useState<WorkbenchErrorKind | null>(null)
-  const [evidenceNeeded, setEvidenceNeeded] = useState(false)
+  // the first refused claim; the link opens it
+  const [evidenceNeeded, setEvidenceNeeded] = useState<string | null>(null)
   const [busy, setBusy] = useState<boolean>(false)
   const [activeJobRetryId, setActiveJobRetryId] = useState<string | null>(null)
   const [activeRowResubmitId, setActiveRowResubmitId] = useState<string | null>(null)
@@ -407,7 +409,7 @@ export function IntakeParseWorkbench({
     inFlightRef.current = true
     setBusy(true)
     setWorkbenchError(null)
-    setEvidenceNeeded(false)
+    setEvidenceNeeded(null)
 
     const confirmedSet = new Set<string>()
     try {
@@ -426,7 +428,7 @@ export function IntakeParseWorkbench({
             reason = ((await res.json()) as { reason?: unknown }).reason
           } catch {}
           if (typeof reason === 'string' && reason.startsWith('evidence_')) {
-            setEvidenceNeeded(true)
+            setEvidenceNeeded((first) => first ?? fact.id)
             continue
           }
         }
@@ -682,7 +684,7 @@ export function IntakeParseWorkbench({
       {evidenceNeeded ? (
         <div role="alert" data-evidence-needed="" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
           <p>{copy.banners.evidenceNeededAlert}</p>
-          <Link href="/facts/adjudicate" className="inline-flex min-h-11 items-center font-medium text-brand underline">
+          <Link href={evidenceHref(evidenceNeeded)} className="inline-flex min-h-11 items-center font-medium text-brand underline">
             {copy.banners.addEvidence}
           </Link>
         </div>

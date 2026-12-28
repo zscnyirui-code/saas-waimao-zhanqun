@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type KeyboardEvent, type PointerEvent, type TouchEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { evidenceHref } from '@/lib/fact-evidence-rule'
 import { evaluateHorizontalSwipe, type FactSwipeCardViewModel, type FactSwipePanelPhase } from './fact-swipe-model'
 import type enMessages from './messages.en.json'
 
@@ -432,7 +433,10 @@ export function FactSwipeReviewDeck({
               <div data-access-guard="insufficient-evidence" className="space-y-2.5 rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft p-4">
                 <p className="text-sm font-semibold text-warn">{d.insufficientEvidenceTitle}</p>
                 <p className="text-xs leading-relaxed text-ink">{d.insufficientEvidenceBody}</p>
-                <div className="pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button asChild className="min-h-11">
+                    <Link href={evidenceHref(activeCard.factId)}>{d.addEvidenceForClaim}</Link>
+                  </Button>
                   <Button asChild variant="outline" className="min-h-11">
                     <Link href="/facts" data-evidence-upload-link="/facts">
                       {copy.nav.uploadEvidence}

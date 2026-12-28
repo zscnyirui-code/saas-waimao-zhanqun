@@ -64,6 +64,7 @@
     "evidenceSnippetLabel": "原文摘录",
     "evidenceUnattachedNotice": "该条目来自手工草稿或未附带版面区域切片，请对照原始资料核对后再确认。",
     "evidenceMissingBoxNotice": "还没有附上证明文件和编号。证书、原产地及其他高风险声明没有这两样不能确认。",
+    "addEvidenceForClaim": "给这条事实补证据",
     "insufficientEvidenceTitle": "证据不足，当前已阻断确认操作",
     "insufficientEvidenceBody": "涉及证书、检测标准、原产地或高风险产能的声明，须先附上证明文件和编号。请到事实账本补充。确认按钮与右滑已锁定；左滑或点“跳过并标记”继续核对其他卡片。",
     "missingPhotoTitle": "缺少真实实拍照片，请安排拍摄或上传原片",

@@ -120,14 +120,22 @@ export function ConfirmAdjudicationDialog({
   onConfirm: () => void
 }) {
   const title =
-    outcome === 'adopt-b' ? copy.confirmDialog.adoptBTitle : outcome === 'keep-both' ? copy.confirmDialog.keepBothTitle : copy.confirmDialog.adoptATitle
+    outcome === 'adopt-b'
+      ? copy.confirmDialog.adoptBTitle
+      : outcome === 'keep-both'
+        ? copy.confirmDialog.keepBothTitle
+        : group?.hasValueConflict
+          ? copy.confirmDialog.adoptATitle
+          : copy.confirmDialog.confirmTitle
 
   const subtitle =
     outcome === 'adopt-b'
       ? copy.confirmDialog.adoptBSubtitle
       : outcome === 'keep-both'
         ? copy.confirmDialog.keepBothSubtitle
-        : copy.confirmDialog.adoptASubtitle
+        : group?.hasValueConflict
+          ? copy.confirmDialog.adoptASubtitle
+          : copy.confirmDialog.confirmSubtitle
 
   const targetValue =
     outcome === 'adopt-b'

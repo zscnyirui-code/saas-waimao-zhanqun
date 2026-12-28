@@ -14,6 +14,7 @@ import {
   formatFactReferenceCode,
   isConfirmationBlockedByEvidence,
   type StoredEvidenceView,
+  sameFactId,
   scrubUuidText,
   validateEvidenceReference,
   verifyConfirmReadback,
@@ -26,6 +27,10 @@ export interface FactAdjudicateWorkbenchProps {
   locale: string
   initialSnapshot?: AdjudicableFactsSnapshot | null
   canWrite?: boolean
+  /** the claim an "Add evidence" link was pressed on */
+  requestedFactId?: string
+  /** readable attribute names, as the facts list shows them */
+  specNames?: Readonly<Record<string, string>>
 }
 
 type QueueFilter = 'all' | 'high-risk' | 'deferred'
@@ -36,6 +41,8 @@ interface AdjudicationReceipt {
   groupKey: string
   referenceCode: string
   outcome: AdjudicationOutcome
+  /** two different values were on the table */
+  conflict?: boolean
   readbackStatus: 'consistent' | 'mismatch' | 'local'
   evidenceRef?: string
   /** what the ledger read back as stored with this confirmation */
@@ -54,6 +61,7 @@ type RetryAction =
       targetFactId: string
       requiresPostConfirm: boolean
       stored: boolean
+      conflict?: boolean
       evidenceRef: string
       evidence?: { sourceFileId: string; reference: string } | undefined
     }
@@ -86,7 +94,7 @@ function mapHttpStatusToErrorCode(status: number): ErrorCode {
   return 'network'
 }
 
-export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = true }: FactAdjudicateWorkbenchProps) {
+export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = true, requestedFactId, specNames = {} }: FactAdjudicateWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
 
   const [snapshot, setSnapshot] = useState<AdjudicableFactsSnapshot | null>(initialSnapshot ?? null)
@@ -94,6 +102,8 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   const [submitting, setSubmitting] = useState<boolean>(false)
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all')
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null)
+  // 'found' once the requested claim is selected; otherwise why nothing is
+  const [linked, setLinked] = useState<'found' | 'confirmed' | 'unknown' | null>(null)
   const [deferredKeys, setDeferredKeys] = useState<Record<string, boolean>>({})
   const [evidenceByGroup, setEvidenceByGroup] = useState<Record<string, string>>({})
   const [evidenceErrorByGroup, setEvidenceErrorByGroup] = useState<Record<string, boolean>>({})
@@ -154,7 +164,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     void loadInitialOrRefresh()
   }, [initialSnapshot, loadInitialOrRefresh])
 
-  const allGroups = useMemo(() => buildAdjudicationConflictGroups(snapshot?.items ?? []), [snapshot])
+  const allGroups = useMemo(() => buildAdjudicationConflictGroups(snapshot?.items ?? [], requestedFactId), [snapshot, requestedFactId])
 
   const filteredGroups = useMemo(() => {
     if (queueFilter === 'high-risk') {
@@ -170,7 +180,19 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     })
   }, [allGroups, deferredKeys, queueFilter])
 
+  const nothingPicked = Boolean(requestedFactId) && linked !== 'found' && !selectedGroupKey
+
   useEffect(() => {
+    if (requestedFactId && linked === null) {
+      if (!snapshot) return
+      const group = allGroups.find((g) => g.sourceA && sameFactId(g.sourceA.id, requestedFactId) && g.sourceA.status.trim().toUpperCase() === 'DRAFT')
+      if (group) setSelectedGroupKey(group.groupKey)
+      // only this workspace's rows are listed, so another workspace's claim is unknown here
+      const row = snapshot.items.find((item) => sameFactId(item.id, requestedFactId))
+      setLinked(group ? 'found' : row?.status.trim().toUpperCase() === 'CONFIRMED' ? 'confirmed' : 'unknown')
+      return
+    }
+    if (nothingPicked) return
     if (filteredGroups.length === 0) {
       if (allGroups.length === 0) setSelectedGroupKey(null)
       return
@@ -179,12 +201,13 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     if (!existsInFiltered) {
       setSelectedGroupKey(filteredGroups[0]?.groupKey ?? null)
     }
-  }, [allGroups.length, filteredGroups, selectedGroupKey])
+  }, [allGroups, filteredGroups, selectedGroupKey, requestedFactId, linked, nothingPicked, snapshot])
 
   const activeGroup: AdjudicationConflictGroup | null = useMemo(() => {
+    if (nothingPicked) return null
     if (!selectedGroupKey) return filteredGroups[0] ?? null
     return allGroups.find((g) => g.groupKey === selectedGroupKey) ?? filteredGroups[0] ?? null
-  }, [allGroups, filteredGroups, selectedGroupKey])
+  }, [allGroups, filteredGroups, selectedGroupKey, nothingPicked])
 
   const activeEvidence = activeGroup ? (evidenceByGroup[activeGroup.groupKey] ?? '') : ''
   const activeEvidenceError = activeGroup ? Boolean(evidenceErrorByGroup[activeGroup.groupKey]) : false
@@ -208,6 +231,13 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     if (!activeGroup) return
     setFileByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: fileId }))
     if (fileId) setFileErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: false }))
+  }
+
+  /** A file stored from the form is selected for the claim it was uploaded on. */
+  async function handleUploaded(groupKey: string, fileId: string) {
+    await loadEvidenceFiles()
+    setFileByGroup((prev) => ({ ...prev, [groupKey]: fileId }))
+    setFileErrorByGroup((prev) => ({ ...prev, [groupKey]: false }))
   }
 
   function handleEvidenceChange(value: string) {
@@ -254,6 +284,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       targetFactId: string
       requiresPostConfirm: boolean
       stored: boolean
+      conflict?: boolean
       evidenceRef: string
       evidence?: { sourceFileId: string; reference: string } | undefined
     }) => {
@@ -339,6 +370,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
           groupKey: params.groupKey,
           referenceCode: formatFactReferenceCode(params.targetFactId),
           outcome: params.outcome,
+          conflict: Boolean(params.conflict),
           readbackStatus: 'consistent',
           evidenceRef: typedRef,
           storedEvidence,
@@ -375,6 +407,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       targetFactId: targetFact.id,
       requiresPostConfirm,
       stored: Boolean(targetFact.origin),
+      conflict: activeGroup.hasValueConflict,
       evidenceRef: activeEvidence.trim(),
       evidence: requiresPostConfirm ? evidenceFor(targetFact) : undefined,
     })
@@ -556,12 +589,14 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   }
 
   function resolveReceiptMessage(rec: AdjudicationReceipt): string {
-    if (rec.outcome === 'adopt-a') return copy.receipt.adoptAConsistent
+    if (rec.outcome === 'adopt-a') return rec.conflict ? copy.receipt.adoptAConsistent : copy.receipt.confirmedConsistent
     if (rec.outcome === 'adopt-b') return copy.receipt.adoptBConsistent
     if (rec.outcome === 'keep-both') return copy.receipt.keepBothConsistent
     if (rec.outcome === 'reject') return rec.readbackStatus === 'consistent' ? copy.receipt.rejectedStored : copy.receipt.rejectedLocal
     return copy.receipt.deferredLocal
   }
+
+  const attributeName = (key: string) => specNames[key] ?? key.replace(/^x_/, '')
 
   const highRiskCount = allGroups.filter((g) => g.requiresEvidence).length
   const deferredCount = allGroups.filter((g) => isConflictGroupDeferred(g, deferredKeys)).length
@@ -643,6 +678,12 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
         </output>
       ) : null}
 
+      {nothingPicked && (linked === 'confirmed' || linked === 'unknown') ? (
+        <p role="status" data-linked-fact={linked} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink">
+          {copy.linked[linked]}
+        </p>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <aside className="space-y-3 xl:col-span-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -720,7 +761,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
                       </div>
                       <p className="mt-2 text-sm font-semibold text-ink [overflow-wrap:anywhere]">{group.subjectLabel}</p>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-xs text-ink-muted">{group.attributeKey}</span>
+                        <span className="text-xs text-ink-muted">{attributeName(group.attributeKey)}</span>
                         {group.requiresEvidence ? <span className="text-xs font-medium text-warning">{copy.queue.evidenceRequiredBadge}</span> : null}
                       </div>
                     </button>
@@ -735,6 +776,8 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
           <SourceComparisonPanel
             canWrite={canWrite}
             group={activeGroup}
+            attributeName={activeGroup ? attributeName(activeGroup.attributeKey) : ''}
+            onUploaded={handleUploaded}
             evidenceRef={activeEvidence}
             evidenceError={activeEvidenceError}
             evidenceInputRef={evidenceInputRef}

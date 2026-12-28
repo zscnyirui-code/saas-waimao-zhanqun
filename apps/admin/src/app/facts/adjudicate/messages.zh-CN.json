@@ -99,11 +99,20 @@
     "fileLabel": "证明文件（必选）",
     "filePlaceholder": "请选择已上传的文件",
     "errorMissingFile": "确认前请选择能证明这条声明的文件。",
-    "uploadFile": "还没有文件？先去上传",
+    "uploadFile": "或直接上传新文件（不超过 7MB）",
     "statusPending": "已附证据，尚未核验",
     "statusPassed": "核对通过",
     "statusFailed": "核对发现不一致",
-    "fileGone": "文件已不在"
+    "fileGone": "文件已不在",
+    "uploading": "正在上传并检查…",
+    "uploadEmpty": "所选文件是空的，请换一个文件。",
+    "uploadTooLarge": "单个文件不能超过 7MB。",
+    "uploadVirus": "已拒收：病毒扫描在此文件中发现恶意内容，文件没有保存。",
+    "uploadMacro": "已拒收：不接受带宏的文件，请上传不含宏的副本。",
+    "uploadWrongFormat": "已拒收：文件内容与扩展名不符，请上传原始文件。",
+    "uploadUnsupported": "已拒收：不支持这种文件类型，请用 PDF、Excel、CSV、Word 或图片。",
+    "uploadForbidden": "你的账号不能在这里上传文件。",
+    "uploadFailed": "上传没有成功，请重试。"
   },
   "actions": {
     "adoptA": "采用来源 A",
@@ -111,7 +120,9 @@
     "keepBoth": "两条都保留（分域并存）",
     "keepBothDisabledHint": "同一属性只能有一个已确认值",
     "reject": "拒绝此次抽取",
-    "defer": "稍后核实"
+    "defer": "稍后核实",
+    "confirmEvidence": "用这份证据确认",
+    "confirmValue": "确认这个值"
   },
   "confirmDialog": {
     "adoptATitle": "确认采用来源 A 并写入生效台账",
@@ -125,7 +136,9 @@
     "noEvidenceProvided": "未填写附加单证号",
     "cancel": "取消返回",
     "submit": "确认裁决并核验回读",
-    "submitting": "正在提交并校验回读…"
+    "submitting": "正在提交并校验回读…",
+    "confirmTitle": "确认这个值",
+    "confirmSubtitle": "确认后它成为已确认事实，并从账本回读核对。"
   },
   "rejectDialog": {
     "title": "拒绝无效抽取记录",
@@ -149,7 +162,8 @@
     "rejectedLocal": "已记录拒绝抽取核查备注（该草稿未确认入账；服务端草稿驳回写库接口接入后将同步状态）。",
     "deferredLocal": "已将该冲突项移入「稍后核实」队列，未改动线上生效台账。",
     "evidenceTag": "关联单证号",
-    "noteTag": "核查备注"
+    "noteTag": "核查备注",
+    "confirmedConsistent": "已确认，账本回读一致。"
   },
   "errors": {
     "status401": "登录会话已失效，请重新登录后继续裁决。",
@@ -162,5 +176,9 @@
     "evidenceRequired": "未确认：这条声明需要一份证明文件和它的编号。",
     "evidenceFile": "未确认，也没有保存任何内容：这个文件不能用，请换一个文件。",
     "evidenceUnchecked": "未确认：这条声明还需要完成证据核对，目前还没有这项功能。您选的文件和编号没有保存。"
+  },
+  "linked": {
+    "unknown": "要补证据的那条事实不在本工作区。当前没有选中任何事实，请从队列里选择。",
+    "confirmed": "要补证据的那条事实已经确认过了。当前没有选中任何事实，请从队列里选择。"
   }
 }

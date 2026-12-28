@@ -10,7 +10,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
-import { factLacksEvidence } from '@/lib/fact-evidence-rule'
+import { evidenceHref, factLacksEvidence } from '@/lib/fact-evidence-rule'
 import type { FactSourceView } from '@/server/merchant-fact-review'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from './catalog-facts'
 import en from './fact-review-queue-messages.en.json'
@@ -425,7 +425,7 @@ export function FactReviewQueue({
                   <div className="min-w-0 flex-1">
                     <p className="type-caption">{highRiskBlocked ? copy.actions.highRiskBlocked : copy.actions.evidenceNeeded}</p>
                     {canWrite && selected.status === 'DRAFT' ? (
-                      <Link href="/facts/adjudicate" className="inline-flex min-h-11 items-center type-caption font-medium underline">
+                      <Link href={evidenceHref(selected.id)} className="inline-flex min-h-11 items-center type-caption font-medium underline">
                         {copy.actions.addEvidence}
                       </Link>
                     ) : null}

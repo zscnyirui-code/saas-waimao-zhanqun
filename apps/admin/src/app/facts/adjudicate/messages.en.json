@@ -99,11 +99,20 @@
     "fileLabel": "Supporting file (Required)",
     "filePlaceholder": "Choose an uploaded file",
     "errorMissingFile": "Choose the file that supports this claim before confirmation.",
-    "uploadFile": "Upload a file first",
+    "uploadFile": "Or upload a new file (7 MB or smaller)",
     "statusPending": "Evidence attached, not checked",
     "statusPassed": "Check passed",
     "statusFailed": "Check found a mismatch",
-    "fileGone": "File no longer stored"
+    "fileGone": "File no longer stored",
+    "uploading": "Uploading and checking...",
+    "uploadEmpty": "The selected file is empty. Choose another file.",
+    "uploadTooLarge": "Each file must be 7 MB or smaller.",
+    "uploadVirus": "Refused: the virus scanner found malware in this file. Nothing was stored.",
+    "uploadMacro": "Refused: files with macros are not accepted. Upload a copy without macros.",
+    "uploadWrongFormat": "Refused: the content does not match the file extension. Upload the original file.",
+    "uploadUnsupported": "Refused: this file type is not accepted. Use PDF, Excel, CSV, Word or an image.",
+    "uploadForbidden": "Your account cannot upload files here.",
+    "uploadFailed": "The upload did not go through. Try again."
   },
   "actions": {
     "adoptA": "Adopt Source A",
@@ -111,7 +120,9 @@
     "keepBoth": "Keep Both Scoped Entries",
     "keepBothDisabledHint": "Only one value per attribute can be confirmed",
     "reject": "Reject Extraction",
-    "defer": "Verify Later"
+    "defer": "Verify Later",
+    "confirmEvidence": "Confirm with this evidence",
+    "confirmValue": "Confirm this value"
   },
   "confirmDialog": {
     "adoptATitle": "Confirm Adopting Source A into Active Ledger",
@@ -125,7 +136,9 @@
     "noEvidenceProvided": "No supplementary reference entered",
     "cancel": "Cancel",
     "submit": "Confirm & Verify Readback",
-    "submitting": "Confirming & verifying readback..."
+    "submitting": "Confirming & verifying readback...",
+    "confirmTitle": "Confirm this value",
+    "confirmSubtitle": "The value becomes a confirmed fact and is read back from the ledger."
   },
   "rejectDialog": {
     "title": "Reject Invalid Extraction",
@@ -149,7 +162,8 @@
     "rejectedLocal": "Recorded extraction rejection note locally (draft excluded from confirmation pending server-side draft rejection endpoint).",
     "deferredLocal": "Moved conflict group to Deferred queue for follow-up verification without altering active ledger records.",
     "evidenceTag": "Evidence Ref",
-    "noteTag": "Verification Note"
+    "noteTag": "Verification Note",
+    "confirmedConsistent": "Confirmed, and the ledger read it back."
   },
   "errors": {
     "status401": "Your session has expired. Please sign in again to adjudicate facts.",
@@ -162,5 +176,9 @@
     "evidenceRequired": "Not confirmed: this claim needs a supporting file and its number.",
     "evidenceFile": "Not confirmed and nothing was saved: that file cannot be used. Choose another file.",
     "evidenceUnchecked": "Not confirmed: this claim also needs a completed check of the evidence, which is not available yet. The file and number you chose were not saved."
+  },
+  "linked": {
+    "unknown": "The claim you asked to add evidence to is not in this workspace. Nothing is selected: choose a claim from the queue.",
+    "confirmed": "The claim you asked to add evidence to is already confirmed. Nothing is selected: choose a claim from the queue."
   }
 }

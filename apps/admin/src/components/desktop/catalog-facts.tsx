@@ -16,7 +16,7 @@ import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
-import { factLacksEvidence, type StoredEvidenceView } from '@/lib/fact-evidence-rule'
+import { evidenceHref, factLacksEvidence, type StoredEvidenceView } from '@/lib/fact-evidence-rule'
 import type { FactReviewDetails } from '@/server/merchant-fact-review'
 import {
   CATALOG_COPY,
@@ -661,7 +661,7 @@ export function FactsDesktopWorkbench({
                         </td>
                         <td className="px-3 py-3 text-right">
                           {canWrite && row.status === 'DRAFT' && factLacksEvidence(row) ? (
-                            <Link href="/facts/adjudicate" className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                            <Link href={evidenceHref(row.id)} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
                               {lt.addEvidence}
                             </Link>
                           ) : canWrite && row.status === 'DRAFT' ? (

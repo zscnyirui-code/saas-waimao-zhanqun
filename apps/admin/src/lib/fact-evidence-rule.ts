@@ -65,6 +65,9 @@ export function factLacksEvidence(fact: FactClaim & { readonly evidence?: readon
   return factNeedsEvidence(fact) && !fact.evidence?.some((e) => e.counts)
 }
 
+/** The evidence form for one claim. Without hyphens: pages never put a 36-character id in their markup. */
+export const evidenceHref = (factId: string) => `/facts/adjudicate?fact=${factId.replaceAll('-', '')}`
+
 export function validateEvidenceReference(evidenceRef: string | null | undefined): boolean {
   if (!evidenceRef) return false
   const trimmed = evidenceRef.trim()

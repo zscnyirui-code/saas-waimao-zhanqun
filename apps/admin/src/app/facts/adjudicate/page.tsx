@@ -5,15 +5,21 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
+import { specNames } from '@/server/spec-names'
 import { FactAdjudicateWorkbench } from './fact-adjudicate-workbench'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
-export default async function FactsAdjudicatePage() {
+export default async function FactsAdjudicatePage(props?: { searchParams?: Promise<{ fact?: string | string[] }> }) {
   const session = await requireSession()
-  const [locale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
+  const [locale, unprovisionedDemo, params] = await Promise.all([
+    getLocale(),
+    isUnprovisionedLocalDemoSession(session),
+    props?.searchParams ?? Promise.resolve<{ fact?: string | string[] }>({}),
+  ])
+  const requestedFactId = typeof params.fact === 'string' ? params.fact : undefined
   const copy = locale === 'en' ? en : zhCN
 
   return (
@@ -44,7 +50,13 @@ export default async function FactsAdjudicatePage() {
           <LocalDemoNotice locale={locale} />
         </div>
       ) : (
-        <FactAdjudicateWorkbench key={locale} locale={locale} canWrite={await memberMay(session, 'fact.manage')} />
+        <FactAdjudicateWorkbench
+          key={`${locale}:${requestedFactId ?? ''}`}
+          locale={locale}
+          canWrite={await memberMay(session, 'fact.manage')}
+          specNames={specNames(locale === 'en' ? 'en' : 'zh-CN')}
+          {...(requestedFactId ? { requestedFactId } : {})}
+        />
       )}
     </AppShell>
   )

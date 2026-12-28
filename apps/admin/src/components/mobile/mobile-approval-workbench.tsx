@@ -8,6 +8,7 @@ import approvalsZh from '@/app/automation/approvals/messages.zh-CN.json'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
+import { evidenceHref } from '@/lib/fact-evidence-rule'
 import enCopy from './messages/approval-auth.en.json'
 import zhCopy from './messages/approval-auth.zh-CN.json'
 import { MobileSessionExpiredBanner, MobileSessionExpiredSheet } from './mobile-auth-loop'
@@ -1189,7 +1190,7 @@ export function MobileApprovalWorkbench({
                       </p>
                     ) : null}
                     {evidenceFactIds[fact.id] ? (
-                      <Link href="/facts/adjudicate" className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                      <Link href={evidenceHref(fact.id)} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
                         {copy.facts.addEvidence}
                       </Link>
                     ) : null}

@@ -296,7 +296,7 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
       computeStandardRateEstimate({
         localeCount: summaryViewModel?.siteLocales.length ?? 1,
         confirmedFactCount: groupedFacts.confirmedCount,
-        pendingFactCount: groupedFacts.pendingHighRiskCount + groupedFacts.pendingStandardRiskCount,
+        pendingFactCount: groupedFacts.pendingHighRiskCount + groupedFacts.pendingStandardRiskCount + groupedFacts.pendingEvidence.length,
         price,
       }),
     [summaryViewModel?.siteLocales.length, groupedFacts, price],
@@ -340,7 +340,9 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
         ? copy.footer.gateLockedError
         : groupedFacts.pendingHighRiskCount > 0
           ? `${copy.footer.gateLockedPendingPrefix}${groupedFacts.pendingHighRiskCount}${copy.footer.gateLockedPendingSuffix}`
-          : copy.footer.gateUnlocked
+          : groupedFacts.pendingEvidence.length > 0
+            ? copy.footer.gateUnlockedEvidencePending.replace('{count}', String(groupedFacts.pendingEvidence.length))
+            : copy.footer.gateUnlocked
 
   return (
     <div data-onboarding-plan-estimate="" className="mt-5 max-w-6xl space-y-6">

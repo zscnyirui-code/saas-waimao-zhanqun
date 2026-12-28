@@ -183,7 +183,11 @@ function buildSafeGroupKey(subjectType: string, subjectId: string | null, attrib
   return `grp-${safeSubject}-${safeScope}-${safeAttr}`
 }
 
-export function buildAdjudicationConflictGroups(items: readonly AdjudicableFactRow[]): AdjudicationConflictGroup[] {
+/** An id as a link carries it: with or without hyphens. */
+export const sameFactId = (a: string, b: string | undefined) => a.replaceAll('-', '').toLowerCase() === b?.replaceAll('-', '').toLowerCase()
+
+/** `preferredId` is the draft a link asked for: it leads its group even when a newer draft exists. */
+export function buildAdjudicationConflictGroups(items: readonly AdjudicableFactRow[], preferredId?: string): AdjudicationConflictGroup[] {
   const buckets = new Map<string, AdjudicableFactRow[]>()
   for (const row of items) {
     const bucketKey = `${row.subjectType.trim().toUpperCase()}::${(row.subjectId ?? 'GLOBAL').trim().toLowerCase()}::${row.attributeKey.trim().toLowerCase()}`
@@ -196,7 +200,7 @@ export function buildAdjudicationConflictGroups(items: readonly AdjudicableFactR
 
   for (const groupRows of buckets.values()) {
     const sortedByRecent = [...groupRows].sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso))
-    const drafts = sortedByRecent.filter(isPendingDraft)
+    const drafts = sortedByRecent.filter(isPendingDraft).sort((a, b) => Number(sameFactId(b.id, preferredId)) - Number(sameFactId(a.id, preferredId)))
     const baselines = sortedByRecent.filter((r) => !isPendingDraft(r) && isBaselineCandidate(r))
 
     let sourceA: AdjudicableFactRow | null = null
