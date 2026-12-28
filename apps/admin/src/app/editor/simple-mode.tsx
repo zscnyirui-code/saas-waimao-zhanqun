@@ -223,7 +223,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                 >
                   {expanded ? t('closeEdit') : t('editText')}
                 </button>
-                {example ? (
+                {example?.left ? (
                   <span data-example-mark="" className="basis-full rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 text-xs text-warn">
                     {EXAMPLE_NOTE[locale]}
                   </span>

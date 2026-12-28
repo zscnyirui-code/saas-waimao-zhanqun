@@ -271,7 +271,8 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
           containerTypes,
           defaultTheme: opts.baseTheme,
         })
-        if (!exampleMarkOf(def.type, renderProps, contentLocale)) return preview
+        // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
+        if (!exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
         return createElement(
           Fragment,
           null,
