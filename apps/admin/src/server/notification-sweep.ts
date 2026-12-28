@@ -6,8 +6,9 @@ import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
-import { certificateCheckText } from '../lib/certificate-form.ts'
+import { certificateCheckText, certificateExpiredText } from '../lib/certificate-form.ts'
 import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
+import { announceExpiredCertificates } from './certificate-expiry-notice.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -56,7 +57,8 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
   const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
   // every certificate notice leads to where it is renewed
-  if (row.event_type === 'certificate.expiring') return { number: null, path: '/facts' }
+  // one still named on the site leads to the pages that are live
+  if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -92,7 +94,10 @@ function title(mail: Due): string {
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
   if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
-  if (mail.payload.kind === 'certificate_expired') return copy.certificateExpired.replace('{name}', () => mail.payload.name ?? '')
+  if (mail.payload.kind === 'certificate_expired') {
+    const { name = '', pages = [], checked = true } = mail.payload as { name?: string; pages?: string[]; checked?: boolean }
+    return certificateExpiredText(copy, { name, pages, checked })
+  }
   if (mail.payload.kind === 'certificate_check') {
     const { name = '', result, reason = null } = mail.payload
     return certificateCheckText(copy, { name, passed: result === 'PASSED', reason })
@@ -137,7 +142,7 @@ const BUDGET_WARNING_SQL = `
 
 export async function sweepNotifications(db: Db): Promise<{ sent: number; failed: number; mail: boolean }> {
   await db.asSystem(CTX, (tx) => tx.query('SELECT a6_scan()'))
-  await db.asSystem(CTX, (tx) => tx.query('SELECT b2_certificate_expired_scan()'))
+  await announceExpiredCertificates(db)
   await db.asSystem(CTX, (tx) => tx.query(BUDGET_WARNING_SQL))
   await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
   const config = resendConfig()

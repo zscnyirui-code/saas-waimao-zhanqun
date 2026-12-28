@@ -16,6 +16,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 import { sweepNotifications } from '@/server/notification-sweep'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { triggerExplicitSitePublish } from '@/server/site-releases'
+import { decideCertificateCheckInDb, listCertificateChecksInDb } from '../../ops/src/server/ops-certificate-checks.ts'
 import { openFactEvidenceDb, type Workspace } from './fact-evidence-fixture'
 
 const HOST = 'lapse.sites.platform.local'
@@ -58,6 +59,12 @@ describe('a certificate ends after the publish', () => {
         [tenantId, fact, id, userId],
       )
     }
+    // the merchant's own words, which only the merchant can change
+    await env.sql(
+      `INSERT INTO product_copy (tenant_id, product_id, locale, title, description, author_type, edited_by)
+       SELECT tenant_id, id, 'en', 'Bay lamp', 'Our bay lamp is CE certified.', 'USER', $2 FROM product WHERE tenant_id = $1`,
+      [tenantId, userId],
+    )
     await generateOnboardingDraft(env.db, ws.OWNER, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale: 'en' })
     const out = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
     if (!out.ok) throw new Error(JSON.stringify(out))
@@ -110,46 +117,101 @@ describe('a certificate ends after the publish', () => {
     for (const number of ['CE-NO-1', 'FCC-NO-1']) expect(html).toContain(number)
   })
 
-  it('stops showing the one that has reached its expiry date, with or without the database', async () => {
-    for (const edge of [true, false]) {
-      const html = await served(20, edge)
-      expect(html).not.toContain('CE-NO-1')
-      expect(html).not.toMatch(/data-cert-filter="ce"/)
-      expect(html).toContain('FCC-NO-1')
-    }
+  const count = (html: string, re: RegExp) => html.match(re)?.length ?? 0
+  const check = (scheme: string, status: 'PASSED' | 'PENDING' | 'FAILED') =>
+    env.sql(
+      `UPDATE fact_evidence SET check_status = $2, check_result = CASE WHEN $2 = 'PENDING' THEN NULL ELSE '{}'::jsonb END,
+              checked_at = CASE WHEN $2 = 'PENDING' THEN NULL ELSE now() END WHERE certificate_id = $1`,
+      [certificates[scheme], status],
+    )
+  const endsIn = (scheme: string, days: number) => env.sql('UPDATE certificate SET valid_until = $2 WHERE id = $1', [certificates[scheme], day(days)])
+
+  it('goes by the date in the page when the database cannot be read', async () => {
+    const html = await served(20, false)
+    expect(html).not.toContain('CE-NO-1')
+    expect(html).not.toMatch(/data-cert-filter="ce"/)
+    expect(html).not.toMatch(/data-certs="[^"]*\bce\b/)
+    expect(html).not.toMatch(/data-search-text="[^"]*\bce\b/)
+    expect(html).toContain('FCC-NO-1')
   })
 
-  it('stops showing one whose check no longer holds', async () => {
-    await env.sql(`UPDATE fact_evidence SET check_status = 'PENDING', check_result = NULL, checked_at = NULL WHERE certificate_id = $1`, [certificates.FCC])
-    const html = await served(0)
-    expect(html).not.toContain('FCC-NO-1')
-    expect(html).toContain('CE-NO-1')
+  it('leaves no empty certificate block and no title that promises certificates', async () => {
+    const html = await served(500, false)
+    expect(html).not.toContain('NO-1')
+    // one table of the privacy page is empty with or without certificates
+    expect(count(html, /<tbody>\s*<\/tbody>/g)).toBe(count(await served(0, false), /<tbody>\s*<\/tbody>/g))
+    expect(html).not.toContain('Factory, company information and certificates')
+    expect(html).not.toContain('Valid Certifications Matrix')
+    expect(html).not.toContain('Verified Certifications')
   })
 
-  it('tells the owner once, when the expiry date is reached', async () => {
-    await env.sql('UPDATE certificate SET valid_until = (now() AT TIME ZONE $2)::date WHERE id = $1', [certificates.CE, 'UTC'])
-    await env.sql(`UPDATE fact_evidence SET check_status = 'PASSED', check_result = '{}', checked_at = now() WHERE certificate_id = $1`, [certificates.CE])
-    const notices = () =>
-      env.sql<{ user_id: string; payload: { name: string } }>(
-        `SELECT user_id, payload FROM notification WHERE tenant_id = $1 AND payload ->> 'kind' = 'certificate_expired'`,
-        [ws.OWNER.tenantId],
+  it('shows one that is checked and in force whatever date the page carries', async () => {
+    await endsIn('CE', 400)
+    await check('CE', 'PASSED')
+    expect(await served(30)).toContain('CE-NO-1')
+  })
+
+  it('keeps what was published while a check is waiting, up to the date in the page', async () => {
+    await check('FCC', 'PENDING')
+    expect(await served(0)).toContain('FCC-NO-1')
+    expect(await served(401)).not.toContain('FCC-NO-1')
+  })
+
+  it('hides one that is refused, has ended or is no longer the company own', async () => {
+    await check('FCC', 'FAILED')
+    expect(await served(0)).not.toContain('FCC-NO-1')
+    await check('FCC', 'PASSED')
+    await endsIn('FCC', 0)
+    expect(await served(0)).not.toContain('FCC-NO-1')
+    await endsIn('FCC', 400)
+    await env.sql(`UPDATE certificate SET claim_scope = 'MADE_BY_HOLDER', holder_is_self = false WHERE id = $1`, [certificates.FCC])
+    await check('FCC', 'PASSED')
+    expect(await served(0)).not.toContain('FCC-NO-1')
+    await env.sql(`UPDATE certificate SET claim_scope = 'AS_HOLDER', holder_is_self = true WHERE id = $1`, [certificates.FCC])
+    await check('FCC', 'PASSED')
+    expect(await served(0)).toContain('FCC-NO-1')
+  })
+
+  it('tells the owner once, and says where the site still names it', async () => {
+    const notices = (kind: string) =>
+      env.sql<{ user_id: string; payload: { name: string; pages: string[]; checked: boolean } }>(
+        `SELECT user_id, payload FROM notification WHERE tenant_id = $1 AND payload ->> 'kind' = 'certificate_expired'
+            AND payload ->> 'name' = $2 AND user_id = $3`,
+        [ws.OWNER.tenantId, kind, ws.OWNER.userId],
       )
-    await sweepNotifications(createEntryDb(env.tdb.appDriver, 'all'))
-    await sweepNotifications(createEntryDb(env.tdb.appDriver, 'all'))
-    const sent = await notices()
-    expect(sent.filter((n) => n.user_id === ws.OWNER.userId)).toEqual([expect.objectContaining({ payload: expect.objectContaining({ name: 'CE CE-NO-1' }) })])
+    const sweep = () => sweepNotifications(createEntryDb(env.tdb.appDriver, 'all'))
+    await endsIn('CE', 0)
+    await check('CE', 'PASSED')
+    await sweep()
+    await sweep()
+    const ce = await notices('CE CE-NO-1')
+    expect(ce).toHaveLength(1)
+    expect(ce[0]?.payload.checked).toBe(true)
+    expect(ce[0]?.payload.pages.length).toBeGreaterThan(0)
+    // nothing but the certificate lists named FCC
+    await endsIn('FCC', 0)
+    await check('FCC', 'PASSED')
+    await sweep()
+    expect((await notices('FCC FCC-NO-1'))[0]?.payload).toMatchObject({ pages: [], checked: true })
+  })
+
+  it('refuses to pass a certificate that has already ended', async () => {
+    const staffId = (await env.sql<{ id: string }>(`INSERT INTO user_account (email, display_name) VALUES ('ops@x.test', 'ops') RETURNING id`))[0]?.id as string
+    await env.sql("INSERT INTO staff_account (user_id, role) VALUES ($1, 'PLATFORM_ADMIN')", [staffId])
+    await check('CE', 'PENDING')
+    const db = createEntryDb(env.tdb.appDriver, 'ops')
+    const waiting = (await listCertificateChecksInDb(db, { staffId })).find((c) => c.number === 'CE-NO-1')
+    const decide = () => decideCertificateCheckInDb(db, { staffId, ref: waiting?.ref, version: waiting?.version, decision: 'PASS', reason: '' })
+    await expect(decide()).rejects.toThrow(/already ended/)
   })
 
   it("answers for this workspace's certificates only", async () => {
     const other = await env.workspace('lapse-other')
     const edge = createEntryDb(env.tdb.appDriver, 'edge')
-    const inForce = async (tenantId: string) =>
-      (await edge.asPublic({ tenantId }, (tx) => tx.query<{ id: string }>('SELECT b2_public_certificates_in_force() AS id'))).rows.map((r) => r.id)
-    // CE ends today and FCC waits for a check again
-    expect(await inForce(ws.OWNER.tenantId)).toEqual([])
-    await env.sql('UPDATE certificate SET valid_until = valid_until + 30 WHERE id = $1', [certificates.CE])
-    await env.sql("UPDATE fact_evidence SET check_status = 'PASSED', check_result = '{}', checked_at = now() WHERE certificate_id = $1", [certificates.CE])
-    expect(await inForce(ws.OWNER.tenantId)).toEqual([certificates.CE])
-    expect(await inForce(other.OWNER.tenantId)).toEqual([])
+    const listed = async (tenantId: string) =>
+      (await edge.asPublic({ tenantId }, (tx) => tx.query<{ id: string }>('SELECT id FROM b2_public_certificate_states()'))).rows.map((r) => r.id)
+    await endsIn('CE', 30)
+    expect((await listed(ws.OWNER.tenantId)).sort()).toEqual([certificates.CE])
+    expect(await listed(other.OWNER.tenantId)).toEqual([])
   })
 })

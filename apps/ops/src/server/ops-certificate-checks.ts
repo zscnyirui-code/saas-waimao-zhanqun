@@ -158,8 +158,9 @@ export async function decideCertificateCheckInDb(
   }
   const status = input.decision === 'PASS' ? 'PASSED' : 'FAILED'
   return db.asPlatform({ staffId: input.staffId, reason: '运营台核对商户证书' }, async (tx) => {
-    const { rows } = await tx.query<{ tenant_id: string; version: string; scanned: boolean; letter_ok: boolean }>(
+    const { rows } = await tx.query<{ tenant_id: string; version: string; scanned: boolean; letter_ok: boolean; ended: boolean }>(
       `SELECT c.tenant_id::text AS tenant_id, ${VERSION_SQL} AS version,
+              coalesce(c.valid_until <= (now() AT TIME ZONE 'UTC')::date, false) AS ended,
               EXISTS (SELECT 1 FROM source_file f WHERE f.tenant_id = c.tenant_id AND f.id = c.source_file_id AND f.scan_status = 'CLEAN') AS scanned,
               (c.authorization_file_id IS NULL OR EXISTS (SELECT 1 FROM source_file l
                  WHERE l.tenant_id = c.tenant_id AND l.id = c.authorization_file_id AND l.scan_status = 'CLEAN')) AS letter_ok
@@ -169,6 +170,9 @@ export async function decideCertificateCheckInDb(
     const certificate = rows[0]
     if (!certificate) throw new AppError('not_found', 'certificate not found')
     if (certificate.version !== input.version) throw new AppError('conflict', 'the merchant changed this certificate; read it again')
+    if (status === 'PASSED' && certificate.ended) {
+      throw new AppError('precondition_failed', 'this certificate has already ended; refuse it and ask for the renewed one')
+    }
     if (status === 'PASSED' && !certificate.scanned) throw new AppError('precondition_failed', 'there is no scanned file to check against')
     if (status === 'PASSED' && !certificate.letter_ok) throw new AppError('precondition_failed', 'the authorization letter has not passed the virus scan')
     const updated = await tx.query<{ id: string }>(

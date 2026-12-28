@@ -17,7 +17,7 @@ import {
 import { type BuyerOutcomeAcPageInput, type BuyerOutcomeAcState, renderBuyerOutcomeAcPage } from './buyer-quote-ac-outcome.ts'
 import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
-import { certificateAttr } from './certificate-marks.ts'
+import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
 
 export type BuyerPageTemplateId =
@@ -1268,6 +1268,7 @@ function renderDocument(params: {
   readonly extraCss?: string
   /** on the basket page itself the bottom bar sends this form; a link would reload the page and lose what was typed */
   readonly stickySubmitFormId?: string
+  readonly headExtra?: string
 }): RenderedBuyerPageArtifact {
   const { shell } = params
   const copy = getCopy(shell.locale)
@@ -1366,6 +1367,7 @@ function renderDocument(params: {
     `<title>${escapeHtml(params.title)} | ${escapeHtml(shell.brandName)}</title>`,
     `<meta name="description" content="${escapeHtml(params.description)}">`,
     robotsTag,
+    params.headExtra ?? '',
     `<style>${css}</style>`,
     jsonLdTag,
     '</head>',
@@ -1738,7 +1740,11 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
           .map((p) => {
             const searchable = [p.sku, p.name, ...p.categoryPath, p.powerLabel ?? '', ...p.certifications].join(' ').toLowerCase()
             const catBranch = encodeCategoryBranch(p.categoryPath)
-            return `<article class="bt-card bt-card-elevated" data-catalog-card data-search-text="${escapeHtml(searchable)}" data-cat-branch="${escapeHtml(catBranch)}" data-certs="${escapeHtml(p.certifications.join('|').toLowerCase())}">
+            return `<article class="bt-card bt-card-elevated" data-catalog-card data-search-text="${escapeHtml(searchable)}" data-cat-branch="${escapeHtml(catBranch)}" data-certs="${escapeHtml(p.certifications.join('|').toLowerCase())}"${
+              p.certificationMarks
+                ? ` data-cert-words="${escapeHtml(p.certifications.map((c) => `${c.toLowerCase()}=${p.certificationMarks?.[c] ?? ''}`).join('|'))}"`
+                : ''
+            }>
               <div class="bt-chip-row" style="margin-block-start:0">
                 <span class="bt-badge bt-mono">${escapeHtml(p.sku)}</span>
                 ${p.powerLabel ? `<span class="bt-badge">${escapeHtml(p.powerLabel)}</span>` : ''}
@@ -1758,6 +1764,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
           })
           .join('\n')
 
+  const filterBlock = certificateBlockAttr(certFilters.map((c) => input.certificationMarks?.[c]))
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<p class="bt-eyebrow">${escapeHtml(copy.catalogEyebrow)}</p>`,
@@ -1772,7 +1779,7 @@ export function renderProductCatalogSearchPage(input: CatalogSearchPageInput): R
     `<h2 style="font-size:1.05rem">${escapeHtml(copy.catalogCategoriesTitle)}</h2>`,
     renderCategoryTree(input.categories),
     certFilters.length > 0
-      ? `<h2 style="font-size:1.05rem;margin-block-start:1.25rem">${escapeHtml(copy.catalogCertsTitle)}</h2><div class="bt-chip-row">${certFilters.map((c) => `<button type="button" class="bt-chip" data-cert-filter="${escapeHtml(c.toLowerCase())}" aria-pressed="false"${certificateAttr(input.certificationMarks?.[c])}>${escapeHtml(shownCert(c))}</button>`).join('')}</div>`
+      ? `<h2 style="font-size:1.05rem;margin-block-start:1.25rem"${filterBlock}>${escapeHtml(copy.catalogCertsTitle)}</h2><div class="bt-chip-row"${filterBlock}>${certFilters.map((c) => `<button type="button" class="bt-chip" data-cert-filter="${escapeHtml(c.toLowerCase())}" aria-pressed="false"${certificateAttr(input.certificationMarks?.[c])}>${escapeHtml(shownCert(c))}</button>`).join('')}</div>`
       : '',
     `</aside>`,
     `<section aria-label="${escapeHtml(copy.navProducts)}">`,
@@ -1835,6 +1842,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     .join('\n')
 
   const title = certRows ? copy.factoryTitleCertified : copy.factoryTitle
+  const certBlock = certificateBlockAttr(input.certifications.map((c) => c.mark))
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<p class="bt-eyebrow">${escapeHtml(copy.factoryEyebrow)}</p>`,
@@ -1851,7 +1859,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
       : []),
     ...(certRows
       ? [
-          `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}">`,
+          `<section class="bt-section bt-card" aria-label="${escapeHtml(copy.factoryCertTitle)}"${certBlock}>`,
           `<h2>${escapeHtml(copy.factoryCertTitle)}</h2>`,
           `<div class="bt-alert"><p style="margin:0">${escapeHtml(copy.factoryCertPolicy)}</p></div>`,
           `<div class="bt-table-wrap"><table class="bt-table"><thead><tr><th>${escapeHtml(copy.certColName)}</th><th>${escapeHtml(copy.certColNumber)}</th><th>${escapeHtml(copy.certColIssuer)}</th><th>${escapeHtml(copy.certColValidUntil)}</th><th>${escapeHtml(copy.certColReport)}</th></tr></thead><tbody>${certRows}</tbody></table></div>`,
@@ -1864,6 +1872,11 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     pageId: 'B07_FACTORY_CAPABILITIES',
     figmaNodeId: '55:264',
     title,
+    ...(certBlock
+      ? {
+          headExtra: `<meta name="cert-title" content="${escapeHtml(title)}" data-plain="${escapeHtml(copy.factoryTitle)}" data-cert-list="${escapeHtml([...new Set(input.certifications.map((c) => c.mark))].join(' '))}">`,
+        }
+      : {}),
     description: copy.factorySubtitle,
     shell: { ...input, activeNav: 'factory' },
     mainHtml,

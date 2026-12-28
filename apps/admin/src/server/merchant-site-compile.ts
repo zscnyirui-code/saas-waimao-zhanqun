@@ -1038,8 +1038,12 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     })
   }
 
+  // product badges and the filter print the bare name: a certificate someone else holds says so beside it (B2-09)
+  const heldByPartner = ({ cert }: VerifiedCertificateEntry) =>
+    cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')
   // what each element naming a certificate carries, so the storefront drops it when the certificate ends
-  const markOf = (entry: VerifiedCertificateEntry) => `${entry.cert.id}:${ISO_DAY_RE.test(entry.effectiveValidUntil) ? entry.effectiveValidUntil : ''}`
+  const markOf = (entry: VerifiedCertificateEntry) =>
+    `${entry.cert.id}:${ISO_DAY_RE.test(entry.effectiveValidUntil) ? entry.effectiveValidUntil : ''}:${heldByPartner(entry) ? 'p' : 'o'}`
   const marksByName = (entries: readonly VerifiedCertificateEntry[]) =>
     Object.fromEntries(
       entries.map((e) => [
@@ -1066,9 +1070,6 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       }
     })
   const factoryCertifications = certificationsIn(locale)
-  // product badges and the filter print the bare name: a certificate someone else holds says so beside it (B2-09)
-  const heldByPartner = ({ cert }: VerifiedCertificateEntry) =>
-    cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')
   const ownLabels = new Set(verifiedCerts.filter((entry) => !heldByPartner(entry)).map((entry) => entry.schemeLabel))
   const partnerCerts = verifiedCerts.filter((entry) => heldByPartner(entry) && !ownLabels.has(entry.schemeLabel))
   const holdersIn = (language: SiteLocale) =>

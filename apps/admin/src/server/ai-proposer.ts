@@ -9,7 +9,7 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
-import { type CostConfirmation, checkModelCall, type ModelCharge, readTextPrice, type Shortfall, type Tokens } from './ai-credits.ts'
+import { type CostConfirmation, checkModelCall, type ModelCharge, readTextPrice, type Shortfall, type Tokens, workspaceSuspended } from './ai-credits.ts'
 import { EDITOR_AI_TASK } from './metered-tasks.ts'
 import { type AiFallbackReason, type MeteredTextTask, runMeteredTextTask } from './metered-text.ts'
 import type { PageSession } from './pages.ts'
@@ -93,7 +93,7 @@ export interface EditorAiStatus {
   /** `paid`: a real model with a published price; `sandbox`: the built-in proposal, which costs nothing */
   readonly mode: 'paid' | 'sandbox'
   /** why a paid model will not be called now */
-  readonly short: 'credits' | 'budget' | null
+  readonly short: 'credits' | 'budget' | 'workspace_suspended' | null
   readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
 }
 
@@ -103,6 +103,7 @@ export async function readEditorAiStatus(db: Db, session: PageSession, page: Pag
   const resolved = await resolveModels(db, session, EDITOR_AI_TASK.route, env, EDITOR_AI_TASK.dataLevel)
   if (!resolved.ok) return free
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    if (await workspaceSuspended(tx, session.tenantId)) return { ...free, short: 'workspace_suspended' }
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
     const check = await checkModelCall(tx, session, { endpointKeys, worstCase: worstCaseTokens(page, '') })
     if ('refused' in check && !check.short) return free

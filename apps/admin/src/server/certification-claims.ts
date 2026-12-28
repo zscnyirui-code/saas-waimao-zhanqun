@@ -193,6 +193,12 @@ export function certificationClaimsIn(
   })
 }
 
+/** Whether this text says the certificate, which nothing backs any more, is held. */
+export function namesCertificate(text: string, backing: CertificationBacking, schemeCode: string): boolean {
+  const scheme = [schemeCode.replace(/^(?:(?:OWN|CERT|X)_)+/, '').replaceAll('_', ' ')]
+  return certificationClaimsIn(text, backing).some((claim) => claim.level === 'block' && isClaimConfirmedByFacts(claim.name, scheme))
+}
+
 const NOT_TEXT = new Set(['id', 'type', 'kind', 'href', 'url', 'src', 'route', 'slug', 'assetId', 'productId', '$fact', 'link'])
 
 const isInline = (node: unknown) => Boolean(node && typeof node === 'object' && (typeof (node as { text?: unknown }).text === 'string' || '$fact' in node))

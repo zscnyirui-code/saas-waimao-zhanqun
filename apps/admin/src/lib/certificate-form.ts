@@ -92,3 +92,18 @@ export function certificateCheckText(
   if (check.passed) return copy.certificateChecked.replace('{name}', () => check.name)
   return copy.certificateRefused.replace('{name}', () => check.name).replace('{reason}', () => check.reason ?? '')
 }
+
+/** A certificate that reached its expiry date: gone from the site, still named there, or the site could not be read. */
+export interface ExpiredCertificate {
+  readonly name: string
+  readonly pages: string[]
+  readonly checked: boolean
+}
+
+export function certificateExpiredText(
+  copy: { readonly certificateExpired: string; readonly certificateExpiredShown: string; readonly certificateExpiredUnchecked: string },
+  expired: ExpiredCertificate,
+): string {
+  const words = expired.pages.length ? copy.certificateExpiredShown : expired.checked ? copy.certificateExpired : copy.certificateExpiredUnchecked
+  return words.replace('{name}', () => expired.name).replace('{pages}', () => expired.pages.join(', '))
+}
