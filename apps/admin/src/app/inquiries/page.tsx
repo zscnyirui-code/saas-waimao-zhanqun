@@ -26,11 +26,13 @@ import { WhatsappClicks } from './whatsapp-clicks'
 export const dynamic = 'force-dynamic'
 
 /** 询盘页面：移动端由 MobileInquiriesLive（升级自 MobileCollectionView M02 三态壳）接通真实列表与 M03 详情，桌面端呈现 D02/D33 三栏收件箱工作台（Figma 2:2 · 6:113 / 46:4288） */
-export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ state?: string | string[] }> }) {
+export default async function InquiriesPage({ searchParams }: { searchParams: Promise<{ state?: string | string[]; status?: string | string[] }> }) {
   const session = await requireSession()
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.inquiries')
   const desktopState = parseDesktopViewState(params.state)
+  const rawStatus = Array.isArray(params.status) ? params.status[0] : params.status
+  const requestedGroup = rawStatus?.trim().toLowerCase() === 'unreplied' ? 'unreplied' : undefined
   // undefined: nothing to show (no database, or a role that cannot reply)
   let followUps: FollowUpSnapshot | null | undefined
   let initialInbox: InitialSalesInboxPayload | null = null
@@ -47,7 +49,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
     // The same loader as the inbox API, so the first render carries every field that "Load inbox" would.
     if (desktopState === 'empty') {
       try {
-        initialInbox = await listMerchantInboxInquiries(await getDb(), session)
+        initialInbox = await listMerchantInboxInquiries(await getDb(), session, undefined, requestedGroup)
       } catch {
         initialInbox = null
       }
