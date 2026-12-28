@@ -22,7 +22,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 
-import { PUT, POST } from '@/app/api/merchant/assets/uploads/route'
+import { POST, PUT } from '@/app/api/merchant/assets/uploads/route'
 import PhotoPage from '@/app/assets/photo/[assetId]/page'
 
 const ORIGIN = 'https://admin.neutral-host.test'
