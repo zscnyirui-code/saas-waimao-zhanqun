@@ -3,6 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { can, PERMISSION_MATRIX, type Permission, ROLES } from '@platform/core'
 import { describe, expect, it } from 'vitest'
+import switchEn from '@/app/settings/switch-org/messages.en.json'
+import switchZh from '@/app/settings/switch-org/messages.zh-CN.json'
 import en from '@/app/team/roles-invite/messages.en.json'
 import zhCN from '@/app/team/roles-invite/messages.zh-CN.json'
 import { ROLE_CAPABILITY_MATRIX } from '@/app/team/roles-invite/team-roles-invite-model'
@@ -44,6 +46,14 @@ describe('role names', () => {
     const live = readFileSync(join(src, 'components/desktop/settings-live-sections.tsx'), 'utf8')
     expect(live).toContain("from '@/lib/role-names'")
     expect(live).not.toMatch(/SALES: \{ 'zh-CN'/)
+  })
+})
+
+describe('screens that file a role under another key', () => {
+  it('still name it as that role', () => {
+    // switch-org keeps an editor under "member"
+    expect(switchEn.roles.member).toBe(ROLE_NAMES.en.EDITOR)
+    expect(switchZh.roles.member).toBe(ROLE_NAMES['zh-CN'].EDITOR)
   })
 })
 

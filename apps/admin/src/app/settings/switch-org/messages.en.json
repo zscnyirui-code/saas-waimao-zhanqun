@@ -70,7 +70,7 @@
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
-    "member": "Member",
+    "member": "Content Editor",
     "sales": "Sales Specialist",
     "finance": "Finance Specialist",
     "viewer": "Read-only Viewer"
