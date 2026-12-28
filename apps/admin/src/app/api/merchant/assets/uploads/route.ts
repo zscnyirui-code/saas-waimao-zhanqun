@@ -1,7 +1,16 @@
 // POST 登记一个待传文件并返回本路由的 PUT 地址；PUT 收原始字节，按字节核对类型与大小后入库。
 import { publicUrl } from '@platform/access-gate'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
-import { assertCanUpload, isSupportedUpload, MAX_UPLOAD_BYTES, storeUpload, type UploadMeta, uploadedAssetId, uploadMetaSchema, uploadRoot } from '@/server/asset-upload'
+import {
+  assertCanUpload,
+  isSupportedUpload,
+  MAX_UPLOAD_BYTES,
+  storeUpload,
+  type UploadMeta,
+  uploadedAssetId,
+  uploadMetaSchema,
+  uploadRoot,
+} from '@/server/asset-upload'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
