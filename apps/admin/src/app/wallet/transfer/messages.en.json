@@ -187,6 +187,7 @@
     "meteredTierTitle": "Metered & Pass-Through Items (Settled by Actual Consumption)",
     "meteredTierBadge": "Pay as You Go",
     "pendingRateText": "Pending announcement",
+    "publishedRateLink": "See the prices in force on Wallet & Usage",
     "colCategory": "Service Category",
     "colBillingUnit": "Metering Basis",
     "colPublishedRate": "Published Rate",

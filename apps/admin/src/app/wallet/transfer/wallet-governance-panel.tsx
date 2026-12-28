@@ -5,6 +5,7 @@
 
 import { isWalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -59,6 +60,7 @@ export interface WalletGovernancePanelProps {
   readonly liveApiEnabled?: boolean
   /** 非 Owner/Admin/Finance：写接口会拒绝，按钮不开放 */
   readonly readOnly?: boolean
+  readonly pricesPublished?: boolean
   readonly beneficiaryAccount?: PlatformBeneficiaryAccount | null
   readonly onSubmitTransferSlip?: (receipt: TransferSlipReceipt) => void | Promise<void>
   readonly onSaveBudget?: (config: {
@@ -120,6 +122,7 @@ export function WalletGovernancePanel({
   initialAmountMinor = null,
   liveApiEnabled = false,
   readOnly = false,
+  pricesPublished = false,
   beneficiaryAccount = null,
   onSubmitTransferSlip,
   onSaveBudget,
@@ -1085,9 +1088,17 @@ export function WalletGovernancePanel({
                         {copy.pricing.meteredItems[id].name}
                       </th>
                       <td className="px-3 py-3 align-top type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.pricing.meteredItems[id].unit}</td>
-                      <td className="px-3 py-3 align-top type-caption font-medium text-warn [overflow-wrap:anywhere]">
-                        {copy.pricing.meteredItems[id].rateStatus}
-                      </td>
+                      {pricesPublished ? (
+                        <td data-published-rates className="px-3 py-3 align-top type-caption font-medium [overflow-wrap:anywhere]">
+                          <Link href="/wallet" className="text-brand underline">
+                            {copy.pricing.publishedRateLink}
+                          </Link>
+                        </td>
+                      ) : (
+                        <td className="px-3 py-3 align-top type-caption font-medium text-warn [overflow-wrap:anywhere]">
+                          {copy.pricing.meteredItems[id].rateStatus}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
