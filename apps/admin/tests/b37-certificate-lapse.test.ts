@@ -68,8 +68,8 @@ describe('a certificate ends after the publish', () => {
     await generateOnboardingDraft(env.db, ws.OWNER, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale: 'en' })
     const out = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
     if (!out.ok) throw new Error(JSON.stringify(out))
-    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html')))
-      files[file.split(path.sep).slice(2).join('/')] = readFileSync(path.join(root, file), 'utf8')
+    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(html|xml)$/.test(f)))
+      files[file.split(path.sep).slice(4).join('/')] = readFileSync(path.join(root, file), 'utf8')
     files = Object.fromEntries(Object.entries(files).filter(([file]) => file))
   }, 180_000)
   afterAll(async () => {
@@ -78,8 +78,8 @@ describe('a certificate ends after the publish', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
-  /** Every page of the published site as a buyer gets it that many days from now. */
-  async function served(days: number, edge = true): Promise<string> {
+  /** The published site as a buyer gets it that many days from now. */
+  async function site(days: number, edge = true) {
     const now = () => new Date(Date.now() + days * 86_400_000)
     const runtime = createPlatformBackendRuntime({ now })
     const { tenantId } = ws.OWNER
@@ -91,7 +91,12 @@ describe('a certificate ends after the publish', () => {
       trustLevel: 'T1',
       servingState: 'NORMAL',
       redirectMap: {},
-      files: Object.fromEntries(Object.entries(files).map(([file, content]) => [file, { content, contentType: 'text/html; charset=utf-8' }])),
+      files: Object.fromEntries(
+        Object.entries(files).map(([file, content]) => [
+          file,
+          { content, contentType: file.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/html; charset=utf-8' },
+        ]),
+      ),
     })
     await runtime.adapters.edgeKv.putRoute({ hostname: HOST, tenantId, releaseId, storagePrefix })
     const worker = createStorefrontWorker({
@@ -99,11 +104,14 @@ describe('a certificate ends after the publish', () => {
       nowMs: () => now().getTime(),
       ...(edge ? { pgEdge: { edgeDb: createEntryDb(env.tdb.appDriver, 'edge') } } : {}),
     })
+    return (address: string, method = 'GET') => worker.fetch(new Request(`https://${HOST}${address}`, { method }))
+  }
+
+  /** Every page of the published site. */
+  async function served(days: number, edge = true): Promise<string> {
+    const get = await site(days, edge)
     let all = ''
-    for (const file of Object.keys(files).filter((f) => f.endsWith('index.html'))) {
-      const res = await worker.fetch(new Request(`https://${HOST}/${file.replace(/index\.html$/, '')}`))
-      all += await res.text()
-    }
+    for (const file of Object.keys(files).filter((f) => f.endsWith('index.html'))) all += await (await get(`/${file.replace(/index\.html$/, '')}`)).text()
     return all
   }
 
@@ -261,5 +269,16 @@ describe('a certificate ends after the publish', () => {
     )[0]?.payload
     expect(payload?.pages).toEqual(['/made-0', '/made-1', '/made-2', '/made-3', '/made-4'])
     expect(payload?.more).toBe(3)
+  })
+
+  it('takes a factory page that only listed certificates down with them: menu, footer and address', async () => {
+    const menu = /<(?:nav|footer)\b(?:(?!<\/(?:nav|footer)>)[\s\S])*?href="[^"]*\/factory\/?"/
+    const inDate = await site(0)
+    expect((await inDate('/factory')).status).toBe(200)
+    expect(await (await inDate('/')).text()).toMatch(menu)
+    const ended = await site(500, false)
+    for (const method of ['GET', 'HEAD']) expect((await ended('/factory', method)).status).toBe(404)
+    for (const address of ['/', '/products/', '/factory']) expect(await (await ended(address)).text()).not.toMatch(menu)
+    expect((await ended('/')).status).toBe(200)
   })
 })

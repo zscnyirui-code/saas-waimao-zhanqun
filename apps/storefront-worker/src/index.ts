@@ -1,7 +1,7 @@
 // @platform/storefront-worker：C7 边缘静态托管、域隔离与 Cookie 剥离 + D1/D5/G1/E1 同域 /_api/* 网关 + E3 Webhook 验签入口。
 
 import { AppError } from '@platform/core'
-import { withoutLapsedCertificates } from '@platform/renderer/certificate-marks'
+import { certificatePageGone, withoutLapsedCertificates, withoutLapsedSitemapEntries } from '@platform/renderer/certificate-marks'
 import { readPublicPreferredHostname } from '../../../packages/db-repositories/src/public-inquiry-target-read.ts'
 import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
@@ -201,16 +201,43 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
           }
         }
 
+        // B2-09: a generated page that only listed certificates is gone with them, for HEAD too
+        const today = new Date(nowMs()).toISOString().slice(0, 10)
+        let states: Awaited<ReturnType<typeof readCertificates>> | undefined
+        const certificates = async () => {
+          states ??= await readCertificates(hostname)
+          return states
+        }
+        // the factory page is the only one built so; a HEAD answer has no body to read, so its page is fetched
+        const factory = edgeRes.status === 200 && /\/factory\/?$/.test(url.pathname)
+        const whole =
+          factory && method === 'HEAD'
+            ? await config.runtime.siteEngine.handleStorefrontRequest(
+                { method: 'GET', hostname, pathname: url.pathname, query, headers: safeHeaders, storedSiteState: siteState ?? undefined },
+                nowMs(),
+              )
+            : edgeRes
+        const page = factory ? (whole.rawBody ? new TextDecoder().decode(whole.rawBody) : whole.body) : undefined
+        if (page?.includes('name="cert-page"') && certificatePageGone(page, today, await certificates())) {
+          edgeRes = await config.runtime.siteEngine.handleStorefrontRequest(
+            { method, hostname, pathname: `${url.pathname.replace(/\/$/, '')}/_gone`, query, headers: safeHeaders, storedSiteState: siteState ?? undefined },
+            nowMs(),
+          )
+        }
+
         const headers = buildSafeResponseHeaders(edgeRes.headers)
         const emptyBody =
           method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
         const responseBody = emptyBody ? null : edgeRes.rawBody ? new Uint8Array(edgeRes.rawBody) : edgeRes.body
         // B2-09: a certificate that has ended since the publish is no longer shown
         let shownBody = responseBody
-        if (shownBody && headers.get('content-type')?.toLowerCase().includes('text/html')) {
-          const html = typeof shownBody === 'string' ? shownBody : new TextDecoder().decode(shownBody)
-          if (html.includes('data-cert'))
-            shownBody = withoutLapsedCertificates(html, new Date(nowMs()).toISOString().slice(0, 10), await readCertificates(hostname))
+        const type = headers.get('content-type')?.toLowerCase() ?? ''
+        if (shownBody && (type.includes('text/html') || type.includes('xml'))) {
+          const text = typeof shownBody === 'string' ? shownBody : new TextDecoder().decode(shownBody)
+          if (text.includes('data-cert'))
+            shownBody = type.includes('text/html')
+              ? withoutLapsedCertificates(text, today, await certificates())
+              : withoutLapsedSitemapEntries(text, today, await certificates())
         }
         return new Response(withWhatsappClickScript(shownBody, headers.get('content-type')), {
           status: edgeRes.status,
