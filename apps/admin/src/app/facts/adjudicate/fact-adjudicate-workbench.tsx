@@ -37,7 +37,17 @@ export interface FactAdjudicateWorkbenchProps {
 
 type QueueFilter = 'all' | 'high-risk' | 'deferred'
 
-type ErrorCode = '401' | '403' | '409' | '503' | 'network' | 'readback-mismatch' | 'evidence-required' | 'evidence-file' | 'evidence-unchecked'
+type ErrorCode =
+  | '401'
+  | '403'
+  | '409'
+  | '503'
+  | 'network'
+  | 'readback-mismatch'
+  | 'evidence-required'
+  | 'evidence-file'
+  | 'evidence-unchecked'
+  | 'certificate-number'
 
 interface AdjudicationReceipt {
   groupKey: string
@@ -78,6 +88,7 @@ async function confirmErrorCode(res: Response, sentFile: boolean): Promise<Error
     if (reason === 'evidence_required') return 'evidence-required'
     if (reason === 'evidence_file_rejected') return 'evidence-file'
     if (reason === 'evidence_not_checked') return 'evidence-unchecked'
+    if (reason === 'number_in_use') return 'certificate-number'
   }
   return mapHttpStatusToErrorCode(res.status)
 }
@@ -611,6 +622,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     if (code === '503') return copy.errors.status503
     if (code === 'evidence-required') return copy.errors.evidenceRequired
     if (code === 'evidence-file') return copy.errors.evidenceFile
+    if (code === 'certificate-number') return copy.errors.certificateNumber
     if (code === 'evidence-unchecked') return copy.errors.evidenceUnchecked
     if (code === 'readback-mismatch') return copy.errors.readbackMismatch
     return copy.errors.network

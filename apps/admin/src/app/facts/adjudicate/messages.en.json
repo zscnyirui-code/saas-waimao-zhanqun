@@ -176,6 +176,7 @@
     "retry": "Retry Now",
     "evidenceRequired": "Not confirmed: this claim needs a supporting file and its number.",
     "evidenceFile": "Not confirmed and nothing was saved: that file cannot be used. Choose another file.",
+    "certificateNumber": "Not confirmed: this certificate number is already recorded with other details. Correct it in the certificate list on the Facts page, or check the number.",
     "evidenceUnchecked": "Not confirmed: this claim also needs a completed check of the evidence, which is not available yet. The file and number you chose were not saved."
   },
   "linked": {

@@ -23,12 +23,12 @@ const CERT_ATTR_RE =
 const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|itar|sanction|customs_hs|compliance|dual_use)(?:$|[_.-])/i
 // Marks and schemes whose name is a claim wherever it stands as a word ("TÜV" is stored as tu_v).
 const SCHEME_ATTR_RE =
-  /(?:^|[_.-])(?:ukca|enec|tu_?v|iatf\d*|bsci|gots|oeko_?tex|halal|kosher|energy_?star|sedex|smeta|ce_?red|fsc|sa8000|as9100|ohsas\d*|haccp|brcgs|cetl|inmetro)(?:$|[_.-])/i
+  /(?:^|[_.-])(?:ukca|enec|tu_?v|iatf\d*|bsci|gots|oeko_?tex|halal|kosher|energy_?star|sedex|smeta|ce_?red|fsc|sa8000|as9100|ohsas\d*|haccp|brcgs|cetl|inmetro|vde|eac|saso|wras|intertek|gs_mark)(?:$|[_.-])/i
 // Short words that are also everyday ones (max_reach_mm, x_ear_cushion, x_iso_view, x_dlc_coating): a claim only as the
 // whole key or beside one of these.
 const SHORT_WORDS = new Set(['reach', 'ear', 'iso', 'ce', 'cb', 'ul', 'kc', 'pse', 'saa', 'ccc', 'rcm', 'nsf', 'dlc'])
 const CLAIM_NEIGHBOUR_RE =
-  /^(?:cert.*|report|compliance|compliant|mark|marks|marking|marked|listed|listing|declaration|conformity|approval|approved|registration|scheme|file|svhc|eccn|classification|number|no|status|export|eu|rohs|fcc|reach|ce|cb|ul)$/
+  /^(?:cert.*|report|compliance|compliant|mark|marks|marking|marked|listed|listing|declaration|conformity|approval|approved|registration|scheme|file|svhc|eccn|classification|number|no|status|export|eu|rohs|fcc|reach|ce|cb|ul|premium)$/
 
 /** The short word that makes this key a claim, if one does. */
 function shortClaimWord(key: string): string | undefined {
@@ -40,7 +40,7 @@ function shortClaimWord(key: string): string | undefined {
       (words.length === 1 ||
         [words[i - 1], words[i + 1]].some((next) => next !== undefined && CLAIM_NEIGHBOUR_RE.test(next)) ||
         // a standard's number: iso_9001, ul_94
-        ((word === 'iso' || word === 'ul') && /^\d+$/.test(words[i + 1] ?? ''))),
+        ((word === 'iso' || word === 'ul' || word === 'nsf') && /^\d+$/.test(words[i + 1] ?? ''))),
   )
 }
 const UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
