@@ -90,6 +90,7 @@ export default async function SiteReleasesPage() {
           initialSnapshot={initialSnapshot}
           initialSchedule={initialSchedule}
           canPublish={canPublish}
+          askDraftNotices
           outdatedNotice={outdatedNotice}
           siteHostname={siteHostname}
         />
