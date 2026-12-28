@@ -164,18 +164,20 @@ describe('b33 reply with the quote link', () => {
   }, 60_000)
 
   it('takes only the buyer page of that quote, once', async () => {
-    const hash = createHash('sha256').update('tok-1234567890').digest('hex')
+    const known = 'tok-1234567890'
+    const page = (address: string, value = known) => `${address}?${new URLSearchParams({ token: value })}`
+    const hash = createHash('sha256').update(known).digest('hex')
     const taken = async (url: string) => {
       sessionStorage.setItem('quote-link:q', url)
       return takeQuoteLink('q', hash)
     }
-    expect(await taken('https://shop.test/de/quote?token=tok-1234567890')).toBe('https://shop.test/de/quote?token=tok-1234567890')
+    expect(await taken(page('https://shop.test/de/quote'))).toBe(page('https://shop.test/de/quote'))
     expect(await takeQuoteLink('q', hash)).toBeNull()
     for (const bad of [
-      'https://shop.test/quote?token=another-token',
-      'http://shop.test/quote?token=tok-1234567890',
-      'https://shop.test/pay?token=tok-1234567890',
-      'https://user@shop.test/quote?token=tok-1234567890',
+      page('https://shop.test/quote', 'another-token'),
+      page('http://shop.test/quote'),
+      page('https://shop.test/pay'),
+      page('https://user@shop.test/quote'),
       'javascript:alert(1)',
       'free text',
     ])

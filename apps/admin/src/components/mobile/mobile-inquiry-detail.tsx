@@ -248,7 +248,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           setDraftBody(next)
           unsaved.current = true
         }
-        setLinkMissingFor(next.includes('/quote?token=') ? null : (quoted.quoteId ?? null))
+        setLinkMissingFor(/\/quote\?token\b/.test(next) ? null : (quoted.quoteId ?? null))
       }
       setLoadState('loaded')
     } catch {
