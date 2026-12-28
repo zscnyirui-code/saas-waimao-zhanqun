@@ -153,7 +153,7 @@ describe('browser walk of batch 35', () => {
     expect(res.status, JSON.stringify(json)).toBe(200)
     return json
   }
-  const _sendDraft = async (inquiryId: string, draftId: string) =>
+  const sendDraft = async (inquiryId: string, draftId: string) =>
     (await SEND(request({ draftId, idempotencyKey: `b35-${crypto.randomUUID()}` }), { params: Promise.resolve({ inquiryId }) })).status
   const inquiry = async (n: number, message: string, company: string | null = null) => {
     await sql(
@@ -237,6 +237,47 @@ describe('browser walk of batch 35', () => {
     expect(await requeueDelivery(db, people.boss as never, id, old, null)).toEqual(first)
     await mail(id, 'QUEUED', 'the corrected answer')
     expect(await requeueDelivery(db, people.boss as never, id, old, null)).toEqual({ refused: 'newer_reply_sent' })
+  })
+
+  it.each([
+    ['failed with the answer lost', "status = 'FAILED', failure_reason = 'provider_unreachable'", 93],
+    ['was accepted by no clear answer of a provider fault', "status = 'FAILED', failure_reason = 'provider_rejected:503'", 94],
+    ['is still waiting after it was handed over', "provider = 'resend'", 95],
+  ])('counts a later reply that %s as one the buyer may have', async (_name, set, n) => {
+    const id = await inquiry(n, 'Hello')
+    const old = await mail(id, 'FAILED', 'old text')
+    const later = await mail(id, 'QUEUED', 'the corrected text')
+    await sql(`UPDATE outbound_message SET ${set} WHERE id = $1::uuid`, [later])
+    // handed over long ago, so a row still queued counts as stuck
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE outbound_message DISABLE TRIGGER outbound_message_touch_updated_at')
+      await tx.query("UPDATE outbound_message SET updated_at = now() - interval '10 minutes' WHERE id = $1::uuid", [later])
+      await tx.query('ALTER TABLE outbound_message ENABLE TRIGGER outbound_message_touch_updated_at')
+    })
+    const db = await who.getDb()
+    const items = (await listMerchantInquiryDeliveries(db, people.boss as never, id)).items
+    expect(items.find((d) => d.id === old) as unknown).toMatchObject({ superseded: true })
+    expect(await requeueDelivery(db, people.boss as never, id, old, null)).toEqual({ refused: 'newer_reply_sent' })
+  })
+
+  it('places a reply written again in the reply box by its own time', async () => {
+    const id = await inquiry(96, 'Hello')
+    const lost = await mail(id, 'FAILED', 'B')
+    await sql("UPDATE outbound_message SET failure_reason = 'provider_unreachable' WHERE id = $1::uuid", [lost])
+    const refused = await mail(id, 'FAILED', 'another text')
+    who.session = people.boss
+    const saved = await save(id)
+    expect(await sendDraft(id, saved.draft.id)).toBeLessThan(300)
+    // the provider key is still the lost mail's
+    const [again] = await sql<{ key: string }>(
+      'SELECT idempotency_key AS key FROM outbound_message WHERE inquiry_id = $1::uuid ORDER BY created_at DESC LIMIT 1',
+      [id],
+    )
+    expect(again?.key).toBe(`resend:${lost}`)
+    const db = await who.getDb()
+    const items = (await listMerchantInquiryDeliveries(db, people.boss as never, id)).items
+    expect(items.find((d) => d.id === refused) as unknown).toMatchObject({ superseded: true })
+    expect(await requeueDelivery(db, people.boss as never, id, refused, null)).toEqual({ refused: 'newer_reply_sent' })
   })
 
   const product = async (model: string, name: string) =>
