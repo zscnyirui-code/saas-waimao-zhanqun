@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "160139872d0c3639d797abc49d82e2717f33f3dc4d4b382f5988fb8c7ecee0ea",
+  "head": "e80e90543e486df57a537a7da3f8e519e870afa268d6a2631b95cfd0416e5952",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13284,
+  "seq": 13296,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -43229,6 +43229,28 @@
       "title": "产品 CSV 原文导入后端（PR #117 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B1-UPLOADED-FILES-CHECKED": {
+      "accept": "A file refused only for its name works after a correct upload, a picture refused by the virus scan is never used as a brand logo, and every page that lists the file says that the scan refused it.",
+      "attempts": 0,
+      "created_at": "2026-12-28T05:29:52.425Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-UPLOADED-FILES-CHECKED",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T05:29:52.844Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Reopen misnamed files, keep refused pictures out of brand logos and say when the scan refused a file",
+      "updated_at": "2026-12-28T05:29:52.844Z"
+    },
     "B1-WIZARD-CANDIDATE-IDENTITY-FIX": {
       "accept": "修复商户向导批量导入时过滤空值后后续记录错绑旧行主体。保留通过校验的属性和值与原行主体类型、可空编号，不改校验器或待确认状态。用合成数据覆盖中间缺行及无编号主体，复验 #402 原始锁测，原 QA 分支不修改。",
       "attempts": 0,
@@ -43829,6 +43851,28 @@
       "status_reason": "主线已合入交付（lock .eng/test-locks/b2-fact-confirm-rpc-time-tests.json）",
       "title": "商户事实确认只在省略时间时使用默认值",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B2-FACT-EVIDENCE-BEFORE-CONFIRM": {
+      "accept": "A country of origin, certificate or export compliance fact is confirmed only with an uploaded file of the same workspace and its number, both stored and shown as attached, not checked.",
+      "attempts": 0,
+      "created_at": "2026-12-28T05:29:57.196Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-FACT-EVIDENCE-BEFORE-CONFIRM",
+      "kind": "fix",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T05:29:57.535Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Require an evidence file and number before origin and certificate facts are confirmed",
+      "updated_at": "2026-12-28T05:29:57.535Z"
     },
     "B2-FACT-EVIDENCE-BOOLEAN-SHAPE": {
       "accept": "在事实账本既有证据输入校验中，证书编号、持证人、型号、有效期的一致性和第三方持证授权五个可选字段仅接受布尔值或省略。格式错误返回 invalid_input，不写入候选、确认、替代或审计；保留部分证据、真实布尔、现有高风险前置条件和人工确认约束。不改 RPC、证件来源、数据库或外部服务。",
@@ -51080,6 +51124,28 @@
       "status_reason": "主线已合入交付（commit 755e083c7）",
       "title": "C10 已编译站点同意或拒绝后的统计脚本独立验收",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C10-DEFAULT-LEGAL-PAGES": {
+      "accept": "The default privacy policy and terms are full template texts in English, Simplified and Traditional Chinese that name the current company, and the footer links to the data request form when it is published.",
+      "attempts": 0,
+      "created_at": "2026-12-28T05:30:01.887Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-DEFAULT-LEGAL-PAGES",
+      "kind": "fix",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T05:30:02.217Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Default legal pages name the company and link to the data request form",
+      "updated_at": "2026-12-28T05:30:02.217Z"
     },
     "C10-FORM-PRIVACY-POLICY-LINKS": {
       "attempts": 0,
@@ -59865,6 +59931,28 @@
       "status": "ready",
       "title": "WhatsApp button clicks are recorded and shown in the inbox",
       "updated_at": "2026-12-25T02:40:44.200Z"
+    },
+    "D100-CAP-KEEPS-DRAFTS": {
+      "accept": "D-100 passes its retest: after raising the cap one press publishes the held article in every live language with its old translation",
+      "attempts": 0,
+      "created_at": "2026-12-28T05:30:06.621Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D100-CAP-KEEPS-DRAFTS",
+      "kind": "feature",
+      "module": "F7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T05:30:06.992Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reaching the monthly article cap keeps other drafts and their translations",
+      "updated_at": "2026-12-28T05:30:06.992Z"
     },
     "D2-ASSIGNED-INBOX-COUNTRY-PG": {
       "accept": "listAssignedMemberInquiryInboxInDb 增加 buyerCountry?: string，用公共 isCountryCode 验证。只读 MEMBER 单条 SQL 按本租户当前接单人、ACTIVE、inquiry.view、非自测非垃圾筛选；单国或与 status 取交集，未知国家的空值不匹配。保留微秒排序、20+1、四字段摘要。未传国家时兼容 #869、#841 的 v1 和 #890 的 v2 原字节；新游标绑定国家与状态组合，最长 160，非法输入或串用返回 invalid_input。独立合成仓储入库锁测，不改旧锁、HTTP 或 UI。",
@@ -74857,6 +74945,28 @@
       "title": "Send placeholders instead of personal data to the editor AI",
       "updated_at": "2026-12-26T10:13:59.839Z"
     },
+    "H1-MORE-CONTACT-SPELLINGS-MASKED": {
+      "accept": "More spellings of phone numbers, messenger accounts, e-mail addresses and names are replaced by placeholders before a request goes to the model provider, and are restored exactly.",
+      "attempts": 0,
+      "created_at": "2026-12-28T05:30:11.392Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "H1-MORE-CONTACT-SPELLINGS-MASKED",
+      "kind": "fix",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T05:30:11.711Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Replace more spellings of contact data in AI requests",
+      "updated_at": "2026-12-28T05:30:11.711Z"
+    },
     "H1-POLICY-ROUTE-KEY": {
       "accept": "Dot2，H1-13：按 0200 起任务、数据级别、同意书和资格四列唯一键登记。全迁移库公开配置可新增、同键更新不换号，重读值与审计一致，保留其他路由、旧基线兼容及全部约束。",
       "attempts": 0,
@@ -77423,6 +77533,28 @@
       "status_reason": "主线已合入交付（commit 6ec2d5348）",
       "title": "核对官网访客换渠道回访后运营漏斗的首访归因",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "I7-SECURITY-TXT-PUBLIC-ADDRESS": {
+      "accept": "Behind the proxy /.well-known/security.txt names the public website address in Contact, Canonical and Policy, never the address the server listens on.",
+      "attempts": 0,
+      "created_at": "2026-12-28T05:30:16.033Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "I7-SECURITY-TXT-PUBLIC-ADDRESS",
+      "kind": "fix",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T05:30:16.366Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "security.txt names the public address behind the proxy",
+      "updated_at": "2026-12-28T05:30:16.366Z"
     },
     "I7-WWW-SIGNUP-HANDOFF": {
       "accept": "Dot4 协调官网与本地 WWW。先锁测双语首页至开户入口，沿实际链接和操作验证能继续至受支持流程，不再 405。若只提供预检，双语明示下一步，不声称开户或发信成功。不把注册信息写入商户询盘，不虚记漏斗阶段，保留商户站表单。",

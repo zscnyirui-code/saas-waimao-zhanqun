@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2278 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2284 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 475 |
+| 就绪（ready） | 481 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 475
+## 就绪（ready）· 481
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -270,6 +270,7 @@
 | D1-QUARANTINE-IS-NOT-SPAM | A quarantined inquiry is not filed as spam and is not deleted after 30 days | feature | P0 |  | D1 |  |  |  |
 | D1-REPLY-SENDER-NAME-CONSISTENT | Replies use the sender name the buyer already saw | feature | P0 |  | D3 |  |  |  |
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
+| D100-CAP-KEEPS-DRAFTS | Reaching the monthly article cap keeps other drafts and their translations | feature | P0 |  | F7 |  |  |  |
 | D2-CUSTOMER-TIMELINE-AND-LOST | Customer timeline, not spam, mark lost, search in the thread | feature | P0 |  | D2 |  |  |  |
 | D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS | Reply drafts quote only the products the buyer named, and the first inbox view is complete | feature | P0 |  | D2 |  |  |  |
 | D2-INBOX-PHONE-AND-ERASED | Inbox loads on the phone, erased buyers get no reply controls | feature | P0 |  | D2 |  |  |  |
@@ -468,12 +469,15 @@
 | ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP | Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49) | fix | P1 |  | A5 |  |  |  |
 | ADM-WALLET-DOMAIN-HONESTY | Fix wallet budget/transfer/unopened currency honesty (#131/#137/#138/#139) and show platform subdomain on /site/domains (#117) | fix | P1 |  | A5 |  |  |  |
 | B1-EVERY-SOURCE-FILE-SHOWS-ITS-STATE | Show every uploaded file with its real state and refuse disguised files | fix | P1 |  | B1-12 |  |  |  |
+| B1-UPLOADED-FILES-CHECKED | Reopen misnamed files, keep refused pictures out of brand logos and say when the scan refused a file | fix | P1 |  | B1 |  |  |  |
+| B2-FACT-EVIDENCE-BEFORE-CONFIRM | Require an evidence file and number before origin and certificate facts are confirmed | fix | P1 |  | B2 |  |  |  |
 | B2-FACT-TYPES-AND-SKIPPED-FACTS | Keep fact value types and skipped facts in the fact ledger | fix | P1 |  | B2 |  |  |  |
 | B3-BRAND-SITES-FOLLOW-RELEASES | Update brand sites when a release is published or rolled back | fix | P1 |  | B3-09 |  |  |  |
 | B3-BRAND-SITES-REFRESH-REPORTS-FAILURES | Refresh brand sites in the workspace of the release and name failures | fix | P1 |  | B3-09 |  |  |  |
 | B3-PUBLIC-BRAND-NAME-ON-SITE | Show the public brand name on the published site | fix | P1 |  | B3-01 |  |  |  |
 | B5-ASSET-RETRY-FOLDER-AND-FULL-LIST | Keep the folder on upload retry and show libraries over 200 files | fix | P1 |  | B5-07 |  |  |  |
 | C1-BLOCKS-FILLED-AND-HIDDEN-FIGURES | Fill product and certificate blocks and keep hidden company figures off published sites | fix | P1 |  | C1-02 |  |  |  |
+| C10-DEFAULT-LEGAL-PAGES | Default legal pages name the company and link to the data request form | fix | P1 |  | C10 |  |  |  |
 | C5-THIRD-LANGUAGE-KEPT-AND-ARABIC-STATUS | Keep the third site language and mark outdated Arabic pages | fix | P1 |  | C5-01 |  |  |  |
 | D1-PG-INQUIRY-RATELIMIT-G1-UV | Enforce proxy-aware IP rate limiting on PG inquiry path and fix G1-02 unique-visitors API today/pageview accounting | fix | P1 |  | D1 |  |  |  |
 | D3-MAIL-BOUNCE-AND-COMPLAINT-EVENTS | Record bounces and complaints of platform mail and pause over the rate | fix | P1 |  | D3 |  |  |  |
@@ -484,9 +488,11 @@
 | G6-01-FULL-CSV | G6-01 complete deterministic merchant CSV export | fix | P1 |  |  |  |  |  |
 | G6-F7-PAYMENT-EVENT-AND-CONTACT-IMPORT | Send the payment event for bank slips and read import files by their titles | fix | P1 |  | G6 |  |  |  |
 | H1-12-MODEL-RESET | Let a merchant go back to the platform's standard model | fix | P1 |  | H1-12 |  |  |  |
+| H1-MORE-CONTACT-SPELLINGS-MASKED | Replace more spellings of contact data in AI requests | fix | P1 |  | H1 |  |  |  |
 | H5-ARTICLE-AND-AUTO-REPLY-CLAIM-CHECK | Check claims and links in articles and automatic replies | fix | P1 |  | H5 |  |  |  |
 | H6-STOP-SWITCH-BY-ROLE | Show the automation stop switch only to roles that can use it | fix | P1 |  | H6-04 |  |  |  |
 | I3-AUDIT-EXPORT-COMPLETE-AND-OPS-SEARCH | Export every audit entry, log sign-in protection changes and search all Ops rows | fix | P1 |  | I3 |  |  |  |
+| I7-SECURITY-TXT-PUBLIC-ADDRESS | security.txt names the public address behind the proxy | fix | P1 |  | I7 |  |  |  |
 | I8-AGENCY-REINVITE-AFTER-REVOKE | Let a revoked agency invite again and align the Ops commission figures | fix | P1 |  | I8-04 |  |  |  |
 | OPS-SERVER-TIMERS-CERTS | Server timers for scheduled publishing, verification file retention and merchant domain certificates | feature | P1 |  | J4 |  |  |  |
 | XR-A3-MARKETS-CHECKPOINT-PG | 独立交叉评审 A3-MARKETS-CHECKPOINT-PG（PR #1152） | review | P1 |  | A3 |  |  |  |
