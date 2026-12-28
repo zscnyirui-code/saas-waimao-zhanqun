@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ManualInquiryForm } from '@/components/desktop/manual-inquiry-form'
 import {
   forgetUnanswered,
+  type InboxNarrow,
   InboxSearch,
   inboxUrl,
   rememberedInbox,
@@ -50,7 +51,7 @@ export interface MobileInquiriesLiveProps {
   /** read on opening at phone width; wider screens have the desktop inbox, which reads itself */
   loadOnPhone?: boolean
   /** The address asks for the unanswered ones only */
-  initialUnanswered?: boolean
+  initialUnanswered?: InboxNarrow
 }
 
 const TAB_KEYS: readonly MobileInquiryTab[] = ['all', 'new', 'active', 'mine']
@@ -95,9 +96,9 @@ export function MobileInquiriesLive({
   const [activeTab, setActiveTab] = useState<MobileInquiryTab>('all')
   // one stored status over every inquiry, '' for all; it replaces the tab
   const [statusFilter, setStatusFilter] = useState('')
-  const [unanswered, setUnanswered] = useState(initialUnanswered)
+  const [unanswered, setUnanswered] = useState<InboxNarrow>(initialUnanswered)
   // every read takes it, the ones on arrival included
-  const unansweredRef = useRef(initialUnanswered)
+  const unansweredRef = useRef<InboxNarrow>(initialUnanswered)
   const [viewState, setViewState] = useState<MobileViewState | 'loaded'>(initialState)
   const [items, setItems] = useState<readonly MobileInquiryListItem[] | null>(null)
   const [errorKind, setErrorKind] = useState<'generic' | 'forbidden' | 'signedOut'>('generic')
@@ -302,7 +303,7 @@ export function MobileInquiriesLive({
         })}
       </div>
 
-      {unanswered ? <UnansweredFilter locale={locale} onRemove={removeUnanswered} /> : null}
+      {unanswered ? <UnansweredFilter locale={locale} only={unanswered} onRemove={removeUnanswered} /> : null}
 
       {items !== null || statusFilter ? (
         <label className="block text-sm text-ink-muted">

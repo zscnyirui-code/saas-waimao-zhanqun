@@ -7,6 +7,7 @@ import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-languag
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
+import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { inboxReturnHref } from '../inbox-search'
 import { AssignColleague } from '../inquiries/assign-colleague'
@@ -77,6 +78,26 @@ export interface MobileInquiryDetailProps {
   mayAssign?: boolean
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
+  /** Reply text the server wrote from a quote; placed in the box once, after anything already there. */
+  prefill?: {
+    readonly subject: string
+    readonly body: string
+    readonly quoteId?: string
+    readonly linkTokenSha256?: string | null
+    readonly linkLabel?: string
+  } | null
+}
+
+/** The saved draft with the quote text, and the buyer link before its closing line, added only where missing */
+function withQuoteText(draft: string, quoted: { readonly body: string; readonly linkLabel?: string | undefined }, link: string | null): string {
+  const line = link ? `${quoted.linkLabel ?? ''}${link}` : ''
+  const body = line ? quoted.body.replace(/\n\n([^\n]*)$/, `\n\n${line}\n\n$1`) : quoted.body
+  if (draft.includes(link ?? quoted.body)) return draft
+  if (draft.includes(quoted.body)) return draft.replace(quoted.body, body)
+  // saved earlier with another link: the text is there, only the new link is added
+  const facts = quoted.body.split('\n\n')[1]
+  if (line && facts && draft.includes(facts)) return `${draft}\n\n${line}`
+  return placeTemplate(draft, body, null)
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
@@ -97,7 +118,7 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true, prefill = null }: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -134,6 +155,13 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
   // where the cursor was when the body was last left, for a template inserted afterwards
   const caretRef = useRef<number | null>(null)
+  /** the box differs from the saved draft */
+  const unsaved = useRef(false)
+  const prefillRef = useRef(prefill)
+  // taken from the tab's storage once, however often the detail is read
+  const linkRef = useRef<Promise<string | null> | null>(null)
+  /** the quote whose buyer link could not be put into the text */
+  const [linkMissingFor, setLinkMissingFor] = useState<string | null>(null)
   const reqSeqRef = useRef(0)
 
   const loadDetail = useCallback(async () => {
@@ -176,23 +204,32 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setLoadState('error')
         return
       }
+      const quoted = prefillRef.current
+      let link: string | null = null
+      if (quoted?.quoteId) {
+        linkRef.current ??= takeQuoteLink(quoted.quoteId, quoted.linkTokenSha256 ?? null)
+        link = await linkRef.current
+        if (seq !== reqSeqRef.current) return
+      }
       setDetail(data)
       setReplyForbidden(false)
       const fallbackTransLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
-      if (data.draft) {
-        setDraftId(data.draft.id)
-        setDraftStatus(data.draft.status)
-        setTone(normalizeTone(data.draft.tone))
-        setReplyLang(data.draft.language || 'en')
-        setDraftSubject(data.draft.subject ?? '')
-        setDraftBody(data.draft.body ?? '')
-        setDraftTranslation(data.draft.translation ?? '')
+      // a sent (or discarded) draft is history, shown in the thread: it never comes back as text to edit
+      const open = data.draft && data.draft.status !== 'SENT' && data.draft.status !== 'DISCARDED' ? data.draft : null
+      if (open) {
+        setDraftId(open.id)
+        setDraftStatus(open.status)
+        setTone(normalizeTone(open.tone))
+        setReplyLang(open.language || 'en')
+        setDraftSubject(open.subject ?? '')
+        setDraftBody(open.body ?? '')
+        setDraftTranslation(open.translation ?? '')
         setDraftTranslationLocale(
-          data.draft.translationLocale === 'en' || data.draft.translationLocale === 'vi' || data.draft.translationLocale === 'zh-CN'
-            ? data.draft.translationLocale
+          open.translationLocale === 'en' || open.translationLocale === 'vi' || open.translationLocale === 'zh-CN'
+            ? open.translationLocale
             : fallbackTransLocale,
         )
-        setPendingFields(Array.isArray(data.draft.pendingFields) ? data.draft.pendingFields : [])
+        setPendingFields(Array.isArray(open.pendingFields) ? open.pendingFields : [])
       } else {
         setDraftId(null)
         setDraftStatus(null)
@@ -202,6 +239,18 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setDraftTranslation('')
         setDraftTranslationLocale(fallbackTransLocale)
         setPendingFields([])
+      }
+      unsaved.current = false
+      if (quoted) {
+        prefillRef.current = null
+        const saved = open?.body ?? ''
+        const next = withQuoteText(saved, quoted, link)
+        if (next !== saved) {
+          setDraftSubject(open?.subject || quoted.subject)
+          setDraftBody(next)
+          unsaved.current = true
+        }
+        setLinkMissingFor(/\/quote\?token\b/.test(next) ? null : (quoted.quoteId ?? null))
       }
       setLoadState('loaded')
     } catch {
@@ -390,7 +439,13 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     }
   }
 
-  async function persistDraft(params: { subject: string; body: string; translation: string; nextPending: readonly PendingField[]; actionTag: string }) {
+  async function persistDraft(params: {
+    subject: string
+    body: string
+    translation: string
+    nextPending: readonly PendingField[]
+    actionTag: string
+  }): Promise<{ id: string; pendingFields: PendingField[] } | undefined> {
     if (!detail || busyAction) return
     setBusyAction(params.actionTag)
     setReplyError(null)
@@ -445,6 +500,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         }
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
+        unsaved.current = false
+        return saved.draft
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
@@ -511,6 +568,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         )
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : [])
         setStatusMessage(copy.draftSavedStatus)
+        unsaved.current = false
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
@@ -556,7 +614,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   }
 
   async function handleSendReply() {
-    if (!detail || !draftId || pendingFields.length > 0 || busyAction || replyForbidden) return
+    if (!detail || pendingFields.length > 0 || busyAction || replyForbidden) return
     if (!draftSubject.trim()) {
       setInvalidField('subject')
       setReplyError(copy.validationSubjectRequired)
@@ -570,18 +628,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       return
     }
 
+    // What is on screen is what goes out: a new or changed reply is saved first
+    let sendId = draftId
+    if (!sendId || unsaved.current) {
+      const saved = await persistDraft({ subject: draftSubject, body: draftBody, translation: draftTranslation, nextPending: pendingFields, actionTag: 'send' })
+      if (!saved || saved.pendingFields?.length) return
+      sendId = saved.id
+    }
+
     setBusyAction('send')
     setReplyError(null)
     setStatusMessage(null)
 
     try {
-      const idempotencyKey = `mob-reply-${draftId.replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`
+      const idempotencyKey = `mob-reply-${sendId.replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`
       const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/reply-send`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ draftId, idempotencyKey }),
+        body: JSON.stringify({ draftId: sendId, idempotencyKey }),
       })
       if (res.status === 403) {
         setReplyForbidden(true)
@@ -642,6 +708,20 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
               }
             : prev,
         )
+        // gone out: an empty box, and a reload must not put the quote text in again. A failed mail stays for another try.
+        if (out.status !== 'FAILED') {
+          setDraftId(null)
+          setDraftSubject('')
+          setDraftBody('')
+          setDraftTranslation('')
+          setLinkMissingFor(null)
+          unsaved.current = false
+          const address = new URL(window.location.href)
+          if (address.searchParams.has('quote')) {
+            address.searchParams.delete('quote')
+            window.history.replaceState(window.history.state, '', address)
+          }
+        }
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
@@ -902,6 +982,15 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 </p>
               ) : null}
 
+              {linkMissingFor ? (
+                <p data-reply-link-missing="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+                  {locale === 'en' ? 'The buyer link is not in this text: copy it from the quote page.' : '文字里还没有买家链接，请从报价页复制。'}{' '}
+                  <Link href={`/quotes/editor/${linkMissingFor}`} className="inline-flex min-h-11 items-center text-brand underline">
+                    {locale === 'en' ? 'Open the quote' : '打开报价单'}
+                  </Link>
+                </p>
+              ) : null}
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="m-reply-tone" className="block text-sm font-medium text-ink">
@@ -911,7 +1000,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                     id="m-reply-tone"
                     name="tone"
                     value={tone}
-                    onChange={(e) => setTone(normalizeTone(e.target.value))}
+                    onChange={(e) => {
+                      unsaved.current = true
+                      setTone(normalizeTone(e.target.value))
+                    }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
                     {TONE_KEYS.map((key) => (
@@ -930,7 +1022,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                     id="m-reply-lang"
                     name="language"
                     value={replyLang}
-                    onChange={(e) => setReplyLang(e.target.value)}
+                    onChange={(e) => {
+                      unsaved.current = true
+                      setReplyLang(e.target.value)
+                    }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
                     {REPLY_LANGUAGES.map((opt) => (
@@ -955,6 +1050,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   aria-invalid={invalidField === 'subject' ? 'true' : undefined}
                   aria-describedby={invalidField === 'subject' && replyError ? replyErrorId : undefined}
                   onChange={(e) => {
+                    unsaved.current = true
                     setDraftSubject(e.target.value)
                     if (invalidField === 'subject') setInvalidField(null)
                   }}
@@ -967,6 +1063,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 buyerName={detail.inquiry.buyerName}
                 buyerCompany={detail.inquiry.buyerCompany}
                 onInsert={(subject, body) => {
+                  unsaved.current = true
                   if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
                   setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
                   setInvalidField(null)
@@ -989,6 +1086,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   aria-invalid={invalidField === 'body' ? 'true' : undefined}
                   aria-describedby={invalidField === 'body' && replyError ? replyErrorId : undefined}
                   onChange={(e) => {
+                    unsaved.current = true
                     setDraftBody(e.target.value)
                     if (invalidField === 'body') setInvalidField(null)
                   }}
@@ -1005,7 +1103,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   name="translation"
                   rows={3}
                   value={draftTranslation}
-                  onChange={(e) => setDraftTranslation(e.target.value)}
+                  onChange={(e) => {
+                    unsaved.current = true
+                    setDraftTranslation(e.target.value)
+                  }}
                   className="w-full rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-base text-ink"
                 />
               </div>
@@ -1059,12 +1160,18 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   <button
                     type="button"
                     data-action="send-reply"
-                    disabled={busyAction !== null || !draftId || pendingFields.length > 0}
+                    disabled={busyAction !== null || pendingFields.length > 0}
+                    aria-describedby={pendingFields.length > 0 ? 'm-reply-send-blocked' : undefined}
                     onClick={() => void handleSendReply()}
                     className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
                   >
                     {busyAction === 'send' ? copy.sendingLabel : copy.sendReplyAction}
                   </button>
+                  {pendingFields.length > 0 ? (
+                    <p id="m-reply-send-blocked" className="w-full text-xs text-warn">
+                      {copy.sendBlockedPending}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </section>

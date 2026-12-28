@@ -55,6 +55,7 @@
     "progressAriaLabel": "Upload progress for {fileName}",
     "ingestedMeta": "Presigned upload completed and cataloged · Ref {shortRef}",
     "failedReason": "Presigned transfer or catalog registration failed. The item remains queued so you can retry it individually.",
+    "approvalNotice": "It appears on your website only after you approve it.",
     "virusFound": "This file was refused: the virus scanner found malware in it. Nothing was stored.",
     "states": {
       "queued": "Queued",

@@ -49,6 +49,7 @@
     "emailLockedBadge": "永久必填",
     "emailLockedHint": "商务邮箱是向买家发送报价与询盘回执的唯一必达渠道，锁定为必填且不可隐藏。",
     "fixedFieldHint": "买家表单固定要求填写此项，保持必填。",
+    "hiddenFilesHint": "联系页和首页表单中不显示。产品页表单和询盘篮始终允许买家附上文件。切换为选填后可编辑标签。",
     "hiddenCollapsedHint": "此字段当前设为隐藏，编译发布时将从买家表单中完全剔除；切换为选填或必填后可继续编辑三语标签。",
     "visibilityGroupLabel": "字段可见模式",
     "modes": {
@@ -84,6 +85,10 @@
       "message": {
         "title": "询盘需求与规格备注",
         "description": "定制规格、目标交期、包装及认证等详细说明"
+      },
+      "attachment": {
+        "title": "文件（图纸、照片）",
+        "description": "买家可附上图纸或照片。默认关闭，开启后也不是必填。"
       }
     }
   },
@@ -158,7 +163,8 @@
       "country": "United States",
       "phone": "+1 415 555 0192",
       "quantity": "2,000 pcs",
-      "message": "OEM custom packaging & FOB Shenzhen..."
+      "message": "OEM custom packaging & FOB Shenzhen...",
+      "attachment": "drawing.pdf"
     },
     "submitButton": {
       "en": "Send Inquiry",

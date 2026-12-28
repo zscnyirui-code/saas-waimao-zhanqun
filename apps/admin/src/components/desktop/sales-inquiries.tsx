@@ -11,7 +11,16 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
-import { forgetUnanswered, InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox, UnansweredFilter } from '@/components/inbox-search'
+import {
+  forgetUnanswered,
+  type InboxNarrow,
+  InboxSearch,
+  type InboxTotals,
+  inboxUrl,
+  rememberedInbox,
+  rememberInbox,
+  UnansweredFilter,
+} from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -220,6 +229,7 @@ const LIVE_INQ_COPY = {
     pendingHeading: '待人工确认商业承诺项（未清零前不可排入代发队列）',
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
+    sendBlockedPending: '请先确认上方的待确认项，才能发送。',
     approveQueueAction: '批准并排入平台代发队列',
     noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
@@ -277,6 +287,7 @@ const LIVE_INQ_COPY = {
     pendingHeading: 'Pending Commercial Commitments (must be resolved before queuing)',
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
+    sendBlockedPending: 'Confirm the pending items above before sending.',
     approveQueueAction: 'Approve & queue reply',
     noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
@@ -351,7 +362,7 @@ export interface SalesInquiriesDesktopProps {
   /** Read the inbox as soon as the page opens. */
   readonly autoLoad?: boolean
   /** The address asks for the unanswered ones only; `initialInbox` was read that way */
-  readonly initialUnanswered?: boolean
+  readonly initialUnanswered?: InboxNarrow
   onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
@@ -395,9 +406,9 @@ export function SalesInquiriesDesktop({
       : null,
   )
   const [inboxQuery, setInboxQuery] = useState('')
-  const [unanswered, setUnanswered] = useState(initialUnanswered)
+  const [unanswered, setUnanswered] = useState<InboxNarrow>(initialUnanswered)
   // kept over refresh, pages, tabs and searches: every read takes it
-  const unansweredRef = useRef(initialUnanswered)
+  const unansweredRef = useRef<InboxNarrow>(initialUnanswered)
   const [inboxPage, setInboxPage] = useState(1)
   // Contact details are hidden only from the read-only role, which also gets no claim button
   const [readOnlyRole, setReadOnlyRole] = useState(() => Boolean(initialInbox?.items.some((item) => item.piiRedacted)))
@@ -447,6 +458,8 @@ export function SalesInquiriesDesktop({
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
+  /** the box differs from the saved draft */
+  const unsaved = useRef(false)
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
@@ -582,6 +595,15 @@ export function SalesInquiriesDesktop({
     }
   }
 
+  function clearReplyBox() {
+    unsaved.current = false
+    setDraftId(null)
+    setDraftSubject('')
+    setDraftBody('')
+    setDraftTranslation('')
+    setPendingFields([])
+  }
+
   async function loadStudioDetail(inquiryId: string) {
     if (!liveEnabled) return
     setStudioBusy(true)
@@ -598,6 +620,7 @@ export function SalesInquiriesDesktop({
         inquiry: { message: string; buyerName: string | null }
         draft: {
           id: string
+          status?: string
           subject: string | null
           body: string
           translation: string | null
@@ -608,7 +631,11 @@ export function SalesInquiriesDesktop({
       }
       setFullMessage(data.inquiry.message)
       setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
-      if (data.draft) {
+      // a sent (or discarded) draft is history: it never comes back as text to edit
+      if (data.draft?.status === 'SENT' || data.draft?.status === 'DISCARDED') {
+        clearReplyBox()
+      } else if (data.draft) {
+        unsaved.current = false
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
         setDraftBody(data.draft.body)
@@ -643,7 +670,7 @@ export function SalesInquiriesDesktop({
     }
   }
 
-  async function handleSaveStudioDraft() {
+  async function handleSaveStudioDraft(): Promise<{ id: string; pendingFields: LivePendingField[] } | undefined> {
     if (!liveEnabled || !selected || studioBusy) return
     setStudioBusy(true)
     setStudioError(null)
@@ -671,6 +698,8 @@ export function SalesInquiriesDesktop({
       const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
       setDraftId(saved.draft.id)
       setPendingFields(saved.draft.pendingFields)
+      unsaved.current = false
+      return saved.draft
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -679,7 +708,14 @@ export function SalesInquiriesDesktop({
   }
 
   async function handleApproveAndQueueReply() {
-    if (!liveEnabled || !selected || !draftId || pendingFields.length > 0 || studioBusy) return
+    if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy || !draftBody.trim()) return
+    // What is on screen is what goes out: a new or changed reply is saved first
+    let sendId = draftId
+    if (!sendId || unsaved.current) {
+      const saved = await handleSaveStudioDraft()
+      if (!saved || saved.pendingFields?.length) return
+      sendId = saved.id
+    }
     setStudioBusy(true)
     setStudioError(null)
     try {
@@ -689,8 +725,8 @@ export function SalesInquiriesDesktop({
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          draftId,
-          idempotencyKey: `ui-reply-${draftId.slice(0, 18)}`,
+          draftId: sendId,
+          idempotencyKey: `ui-reply-${sendId.slice(0, 18)}`,
         }),
       })
       if (!res.ok) {
@@ -701,6 +737,7 @@ export function SalesInquiriesDesktop({
       const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
       setDeliveryStatus(sent.outboundMessage.status ?? null)
+      if (sent.outboundMessage.status !== 'FAILED') clearReplyBox()
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -1099,7 +1136,7 @@ export function SalesInquiriesDesktop({
         </div>
       </div>
 
-      {unanswered && !assigned.view ? <UnansweredFilter locale={locale} onRemove={removeUnanswered} /> : null}
+      {unanswered && !assigned.view ? <UnansweredFilter locale={locale} only={unanswered} onRemove={removeUnanswered} /> : null}
 
       {liveItems && !assigned.view ? (
         <InboxSearch
@@ -1434,7 +1471,10 @@ export function SalesInquiriesDesktop({
                       data-inquiry-draft-field="subject"
                       value={draftSubject}
                       readOnly={!canReply}
-                      onChange={(e) => setDraftSubject(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftSubject(e.target.value)
+                      }}
                       className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
                     />
                   </label>
@@ -1445,7 +1485,10 @@ export function SalesInquiriesDesktop({
                       data-inquiry-draft-field="body"
                       value={draftBody}
                       readOnly={!canReply}
-                      onChange={(e) => setDraftBody(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftBody(e.target.value)
+                      }}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
                     />
                   </label>
@@ -1456,7 +1499,10 @@ export function SalesInquiriesDesktop({
                       data-inquiry-draft-field="translation"
                       value={draftTranslation}
                       readOnly={!canReply}
-                      onChange={(e) => setDraftTranslation(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftTranslation(e.target.value)
+                      }}
                       className="rounded-[var(--radius-control)] border border-line bg-surface p-2.5 text-xs text-ink"
                     />
                   </label>
@@ -1479,7 +1525,10 @@ export function SalesInquiriesDesktop({
                           size="sm"
                           className="h-auto max-w-full shrink whitespace-normal"
                           data-inquiry-studio-action="clear-pending-fields"
-                          onClick={() => setPendingFields([])}
+                          onClick={() => {
+                            unsaved.current = true
+                            setPendingFields([])
+                          }}
                         >
                           {lt.clearPendingAction}
                         </Button>
@@ -1520,11 +1569,17 @@ export function SalesInquiriesDesktop({
                         variant="default"
                         size="sm"
                         data-inquiry-studio-action="approve-send"
-                        disabled={studioBusy || !draftId || pendingFields.length > 0}
+                        disabled={studioBusy || pendingFields.length > 0 || !draftBody.trim()}
+                        aria-describedby={pendingFields.length > 0 ? 'studio-send-blocked' : undefined}
                         onClick={() => void handleApproveAndQueueReply()}
                       >
                         {lt.approveQueueAction}
                       </Button>
+                      {pendingFields.length > 0 ? (
+                        <p id="studio-send-blocked" className="w-full text-xs text-warn">
+                          {lt.sendBlockedPending}
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>

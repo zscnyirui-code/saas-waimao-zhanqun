@@ -11,6 +11,7 @@ const BUILTIN_AR: Readonly<Record<string, string>> = {
   country: 'البلد أو المنطقة',
   phone: 'الهاتف أو تطبيق المراسلة',
   quantity: 'الكمية المطلوبة',
+  attachment: 'الملفات (رسومات وصور)',
   message: 'تفاصيل الاستفسار والمواصفات',
 }
 
@@ -23,9 +24,10 @@ export function withoutHiddenFields<T>(node: T, settings: unknown): T {
     if (Array.isArray(value)) return value.map(visit)
     if (!value || typeof value !== 'object') return value
     const next = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v)]))
-    const props = next.props as { extraFields?: unknown } | undefined
+    const props = next.props as { id?: unknown; extraFields?: unknown } | undefined
     if (next.type === 'InquiryForm' && Array.isArray(props?.extraFields))
-      next.props = { ...props, extraFields: props.extraFields.filter((key) => !hidden.has(key)) }
+      // the product page's generated form is not one the merchant composes, so it keeps the file field
+      next.props = { ...props, extraFields: props.extraFields.filter((key) => !hidden.has(key) || (key === 'attachment' && props.id === 'product-inquiry')) }
     return next
   }
   return visit(node) as T

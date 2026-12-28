@@ -31,8 +31,8 @@ import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, pub
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
-import { basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
-import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
+import { attachmentFieldHtml, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
+import { appendBuyerTemplatePages, type BuyerPagesCompileInput, FONT_STACK } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
@@ -132,16 +132,6 @@ const SOCIAL_PLATFORM_NAMES: Record<SiteSettings['footer']['social'][number]['pl
   whatsapp: 'WhatsApp',
   wechat: 'WeChat',
   zalo: 'Zalo',
-}
-
-const FONT_STACK: Record<string, string> = {
-  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  inter: '"Inter", system-ui, -apple-system, sans-serif',
-  'noto-sans': '"Noto Sans", system-ui, sans-serif',
-  'noto-serif': '"Noto Serif", Georgia, serif',
-  'source-sans': '"Source Sans 3", system-ui, sans-serif',
-  'ibm-plex-sans': '"IBM Plex Sans", system-ui, sans-serif',
-  manrope: '"Manrope", system-ui, sans-serif',
 }
 
 const SHADOW_VALUE: Record<ThemeTokens['shadow'], string> = {
@@ -898,14 +888,15 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const inquiryCfg = ctx.inquiryForm
       if (!inquiryCfg) {
         const extraInputs = extraFields
+          .filter((field) => field !== 'attachment')
           .map((field) => {
             const fieldId = `${blockId}-${field}`
             const labelText = (chrome as unknown as Record<string, string>)[field] ?? field.charAt(0).toUpperCase() + field.slice(1)
-            const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
+            const inputType = field === 'phone' ? 'tel' : 'text'
             return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
           })
           .join('')
-        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${extraFields.includes('attachment') ? attachmentFieldHtml(ctx.locale, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
       }
 
       const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
@@ -952,15 +943,20 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       }
 
       const extraInputs = mergedExtraFields
+        .filter((field) => field !== 'attachment')
         .map((field) => {
           const fieldId = `${blockId}-${field}`
           const defaultLabel = (chrome as unknown as Record<string, string>)[field] ?? field.charAt(0).toUpperCase() + field.slice(1)
           const labelText = resolveFieldLabel(field, defaultLabel)
-          const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
+          const inputType = field === 'phone' ? 'tel' : 'text'
           const requiredAttr = configuredByKey.get(field)?.required ? ' required' : ''
           return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"${requiredAttr}></div>`
         })
         .join('')
+      // never required: a buyer without a drawing must still be able to ask
+      const fileField = mergedExtraFields.includes('attachment')
+        ? attachmentFieldHtml(ctx.locale, blockId, resolveFieldLabel('attachment', '') || undefined)
+        : ''
       const nameLabel = resolveFieldLabel('name', chrome.name)
       const emailLabel = resolveFieldLabel('email', chrome.email)
       const messageLabel = resolveFieldLabel('message', chrome.message)
@@ -969,7 +965,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const translatedSuccess = ctx.locale === 'ar' ? inquiryCfg.postSubmitMessageAr : undefined
       const effectiveSuccessMsg = ctx.locale === 'zh-TW' || ctx.locale === 'ar' ? translatedSuccess || successMsg : configuredSuccess || successMsg
 
-      return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${fileField}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const chrome = siteChrome(ctx.locale)
@@ -981,7 +977,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.locale, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
@@ -1658,13 +1654,55 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    if (/^(null|undefined|true|false|nan|none|pending|unknown)$/i.test(trimmed)) return "";',
       '    return trimmed;',
       '  }',
+      // Without a chosen file the empty picker is left out; with files the fields travel as one JSON part, as from the basket page
+      '  function withFiles(form, body) {',
+      '    var picker = typeof form.querySelector === "function" ? form.querySelector(\'input[type="file"]\') : null;',
+      '    var files = picker && picker.files ? Array.prototype.slice.call(picker.files) : [];',
+      '    if (typeof body.delete === "function") body.delete("attachments");',
+      '    if (!files.length) return { body: body, headers: { "X-Inquiry-Receipt-Mode": "durable-ref" } };',
+      '    var fields = {};',
+      '    body.forEach(function (value, name) { fields[name] = String(value); });',
+      '    if (fields.consent) fields.consent = true;',
+      '    if (fields.quantity) fields.requestedQuantity = Number(fields.quantity);',
+      '    if (location.pathname) fields.landingPath = location.pathname;',
+      '    var data = new FormData();',
+      '    data.append("payload", JSON.stringify(fields));',
+      '    files.forEach(function (file) { data.append("attachments", file); });',
+      '    return { body: data, headers: { "X-Inquiry-Receipt-Mode": "durable-ref", "X-Inquiry-Attachments": "1" }, files: files.map(function (f) { return [f.name, f.size]; }) };',
+      '  }',
+      '  function fileFault(form, res) {',
+      '    var picker = typeof form.querySelector === "function" ? form.querySelector(\'input[type="file"]\') : null;',
+      '    var code = res.data && res.data.code ? res.data.code : res.status === 413 ? "attachment_too_large" : "";',
+      '    return picker && code ? picker.getAttribute("data-msg-" + code) || "" : "";',
+      '  }',
+      // A confirmed receipt takes the place of the form, so nothing is left to send twice; focus reads it out
+      '  function settlePlainForm(form, text, id) {',
+      '    if (typeof form.before !== "function") return;',
+      '    var done = document.createElement("div");',
+      '    done.className = "card";',
+      '    done.setAttribute("data-inquiry-done", "");',
+      '    done.setAttribute("tabindex", "-1");',
+      '    var at = text.lastIndexOf(id);',
+      '    done.textContent = text.slice(0, at);',
+      '    var code = document.createElement("bdi");',
+      '    code.textContent = id;',
+      '    code.style.whiteSpace = "nowrap";',
+      '    done.appendChild(code);',
+      '    done.appendChild(document.createTextNode(text.slice(at + id.length)));',
+      '    form.before(done);',
+      '    form.hidden = true;',
+      '    done.focus();',
+      '  }',
       '  function postPlainForm(form, body) {',
       '    var sent = "";',
       '    if (typeof body.forEach === "function") body.forEach(function (value, name) { if (name !== "cf-turnstile-response" && name !== "idempotencyKey") sent += JSON.stringify([name, String(value)]); });',
+      '    var out = withFiles(form, body);',
+      '    if (out.files) sent += JSON.stringify(out.files);',
       '    if (!form.plainFormKey || form.plainFormSent !== sent) form.plainFormKey = typeof crypto === "object" && crypto && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : "inq-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);',
       '    form.plainFormSent = sent;',
       '    if (typeof body.set === "function") body.set("idempotencyKey", form.plainFormKey);',
-      '    return fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", headers: { "X-Inquiry-Receipt-Mode": "durable-ref" }, body: body })',
+      '    if (out.files) out.body.set("payload", JSON.stringify(Object.assign(JSON.parse(out.body.get("payload")), { idempotencyKey: form.plainFormKey })));',
+      '    return fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", headers: out.headers, body: out.body })',
       '      .then(function (r) {',
       '        var reader = typeof r.clone === "function" ? r.clone() : r;',
       '        var readText = typeof reader.text === "function" ? reader.text() : Promise.resolve("");',
@@ -1731,14 +1769,18 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          return;',
       '        }',
       '      }',
-      '      function freshCheck() { if (tsBox && window.turnstile) window.turnstile.reset(tsBox); }',
+      '      var button = form.querySelector(\'[type="submit"]\');',
+      '      if (button) button.disabled = true;',
+      '      function freshCheck() { if (button) button.disabled = false; if (tsBox && window.turnstile) window.turnstile.reset(tsBox); }',
       '      postPlainForm(form, body)',
       '        .then(function (res) {',
       '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
       '          freshCheck();',
       '          if (!status) return;',
-      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : statusForError(res.status); return; }',
-      '          status.textContent = (form.getAttribute("data-success-message") || fm.submitted) + (res.status === 202 ? " " + fm.reference.replace("{id}", id) : "");',
+      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : fileFault(form, res) || statusForError(res.status); return; }',
+      '          var note = (form.getAttribute("data-success-message") || fm.submitted) + (res.status === 202 ? " " + fm.reference.replace("{id}", id) : "");',
+      '          status.textContent = note;',
+      '          settlePlainForm(form, note.indexOf(id) < 0 ? note + " " + fm.reference.replace("{id}", id) : note, id);',
       '        })',
       '        .catch(function () { freshCheck(); if (status) status.textContent = fm.network; });',
       '    });',
@@ -1813,7 +1855,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '        .then(function (res) {',
       '          if (submitBtn) submitBtn.disabled = false;',
       '          if (!res.ok) {',
-      '            setPlainFormStatus(status, copy.rejected, "error", "");',
+      '            setPlainFormStatus(status, fileFault(form, res) || copy.rejected, "error", "");',
       '            return;',
       '          }',
       '          var verifiedId = extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data);',
@@ -1824,6 +1866,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          var customSuccess = (form.getAttribute("data-success-message") || "").trim();',
       '          var msg = !customSuccess ? copy.accepted.replace("{id}", verifiedId) : res.status === 202 ? customSuccess + " " + copy.reference.replace("{id}", verifiedId) : customSuccess;',
       '          setPlainFormStatus(status, msg, "accepted", verifiedId);',
+      '          settlePlainForm(form, msg.indexOf(verifiedId) < 0 ? msg + " " + copy.reference.replace("{id}", verifiedId) : msg, verifiedId);',
       '        })',
       '        .catch(function () {',
       '          if (submitBtn) submitBtn.disabled = false;',

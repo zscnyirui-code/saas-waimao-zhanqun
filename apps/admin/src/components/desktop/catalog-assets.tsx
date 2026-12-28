@@ -664,6 +664,14 @@ export function AssetsDesktopWorkbench({
                     ) : null}
                   </div>
                 </div>
+                {item.status === 'uploaded' && item.mimeType.startsWith('image/') ? (
+                  <p data-approval-next="" className="type-caption text-ink">
+                    {lt.approvalNotice}{' '}
+                    <Link href="/assets/direct-upload" className="inline-flex min-h-11 items-center text-brand underline">
+                      {lt.approvalLink}
+                    </Link>
+                  </p>
+                ) : null}
                 <progress value={item.progress} max={100} aria-label={item.fileName} className="h-2 w-full accent-brand" />
                 <p
                   role={item.status === 'failed' || item.status === 'rejected' ? 'alert' : undefined}

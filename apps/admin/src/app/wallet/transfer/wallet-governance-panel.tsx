@@ -12,6 +12,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { formatExactMicros } from '../exact-amount'
+import { slipFileToBase64 } from '../slip-base64'
 import { formatMinorAmount } from '../topup/wallet-topup-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -49,6 +50,10 @@ export interface WalletGovernancePanelProps {
   readonly initialOverrunGrant?: SingleOverrunGrant | null
   readonly initialBatchEstimateCents?: number | null
   readonly initialSlipRecords?: readonly TransferSlipReceipt[]
+  /** This workspace's memo code, which finance matches the bank credit by; null until the wallet exists. */
+  readonly remittanceCode?: string | null
+  /** Amount named by the link that led here */
+  readonly initialAmountMinor?: number | null
   /** null：工作区还没有钱包，先由商户选结算币种 */
   readonly walletCurrency?: string | null
   readonly liveApiEnabled?: boolean
@@ -69,6 +74,8 @@ interface TransferFormErrors {
   readonly payerName?: string
   readonly remittanceRef?: string
   readonly slipFile?: string
+  /** Not the merchant's input: the server could not take the submission */
+  readonly server?: string
 }
 
 interface OverrunDialogErrors {
@@ -109,6 +116,8 @@ export function WalletGovernancePanel({
   initialBatchEstimateCents = null,
   initialSlipRecords = [],
   walletCurrency: storedCurrency = 'CNY',
+  remittanceCode: storedRemittanceCode = null,
+  initialAmountMinor = null,
   liveApiEnabled = false,
   readOnly = false,
   beneficiaryAccount = null,
@@ -139,7 +148,7 @@ export function WalletGovernancePanel({
   const spentThisMonthCents = Math.max(0, Math.trunc(initialSpentCents))
 
   // ---------- 1. 线下对公转账水单凭证状态 ----------
-  const [transferAmountYuan, setTransferAmountYuan] = useState('')
+  const [transferAmountYuan, setTransferAmountYuan] = useState(() => (initialAmountMinor ? plainAmount(initialAmountMinor) : ''))
   const [payerAccountName, setPayerAccountName] = useState('')
   const [remittanceRef, setRemittanceRef] = useState('')
   const [selectedSlipFile, setSelectedSlipFile] = useState<TransferSlipFileCandidate | null>(null)
@@ -148,9 +157,22 @@ export function WalletGovernancePanel({
   const [latestReceiptState, setLatestReceiptState] = useState<{
     readonly status: 'pending_review' | 'duplicate'
     readonly receipt: TransferSlipReceipt
+    readonly slipKeptFirst?: boolean
   } | null>(() => (liveApiEnabled && initialSlipRecords[0] ? { status: 'pending_review', receipt: initialSlipRecords[0] } : null))
   const [submittingSlip, setSubmittingSlip] = useState(false)
   const transferErrorSummaryRef = useRef<HTMLDivElement>(null)
+  const slipBytesRef = useRef<File | null>(null)
+  const [remittanceCode, setRemittanceCode] = useState(storedRemittanceCode)
+  const [codeCopied, setCodeCopied] = useState(false)
+
+  const copyRemittanceCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCodeCopied(true)
+    } catch {
+      // no clipboard access: the code stays on screen to be typed
+    }
+  }
 
   // ---------- 2. 月度预算上限、80% 预警与 100% 冻结守卫状态 ----------
   const [savedMonthlyCapCents, setSavedMonthlyCapCents] = useState<number | null>(
@@ -267,26 +289,38 @@ export function WalletGovernancePanel({
             slipFileName: selectedSlipFile.name,
             slipFileSize: selectedSlipFile.size,
             slipMimeType: selectedSlipFile.type,
+            ...(slipBytesRef.current ? { fileContentBase64: await slipFileToBase64(slipBytesRef.current) } : {}),
           }),
         })
         if (!res.ok) {
-          setTransferErrors({ remittanceRef: copy.transfer.errors.refInvalid })
+          const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+          // the fields were checked above, so a refused request with a file is the file
+          setTransferErrors(
+            reason === 'virus_found'
+              ? { slipFile: copy.transfer.errors.fileVirus }
+              : res.status === 400 || res.status === 413
+                ? { slipFile: copy.transfer.errors.fileUnsupported }
+                : { server: copy.transfer.errors.serverFailed },
+          )
           queueMicrotask(() => transferErrorSummaryRef.current?.focus())
           return
         }
         const rawJson = (await res.json().catch(() => null)) as {
           deduplicated?: boolean
+          slipKeptFirst?: unknown
           transfer?: unknown
+          wallet?: { remittanceCode?: unknown }
         } | null
+        if (typeof rawJson?.wallet?.remittanceCode === 'string') setRemittanceCode(rawJson.wallet.remittanceCode)
         const effectiveReceipt = normalizePersistedTransferReceipt(rawJson?.transfer)
         if (!effectiveReceipt || typeof rawJson?.deduplicated !== 'boolean') {
-          setTransferErrors({ remittanceRef: copy.transfer.errors.refInvalid })
+          setTransferErrors({ server: copy.transfer.errors.serverFailed })
           queueMicrotask(() => transferErrorSummaryRef.current?.focus())
           return
         }
         const nextStatus = rawJson.deduplicated ? 'duplicate' : 'pending_review'
         setSlipRecords([effectiveReceipt, ...slipRecords.filter((item) => item.receiptId !== effectiveReceipt.receiptId)])
-        setLatestReceiptState({ status: nextStatus, receipt: effectiveReceipt })
+        setLatestReceiptState({ status: nextStatus, receipt: effectiveReceipt, slipKeptFirst: rawJson.slipKeptFirst === true })
         return
       }
 
@@ -296,6 +330,9 @@ export function WalletGovernancePanel({
       if (resolution.status === 'pending_review') {
         await onSubmitTransferSlip?.(resolution.receipt)
       }
+    } catch {
+      setTransferErrors({ server: copy.transfer.errors.serverFailed })
+      queueMicrotask(() => transferErrorSummaryRef.current?.focus())
     } finally {
       setSubmittingSlip(false)
     }
@@ -546,6 +583,36 @@ export function WalletGovernancePanel({
               <p className="type-body text-warn [overflow-wrap:anywhere]">{copy.transfer.beneficiaryUnassignedNotice}</p>
             )}
 
+            <div data-section="remittance-code" className="space-y-1.5 border-t border-line pt-3">
+              {remittanceCode ? (
+                <>
+                  <p className="type-body-strong text-ink">{copy.transfer.remittanceCodeLabel}</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <strong className="font-mono text-lg text-ink [overflow-wrap:anywhere]">{remittanceCode}</strong>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-action="copy-remittance-code"
+                      onClick={() => void copyRemittanceCode(remittanceCode)}
+                      className="min-h-11"
+                    >
+                      {codeCopied ? copy.transfer.remittanceCodeCopied : copy.transfer.remittanceCodeCopy}
+                    </Button>
+                    <span role="status" className="sr-only">
+                      {codeCopied ? copy.transfer.remittanceCodeCopied : ''}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="type-caption text-ink [overflow-wrap:anywhere]">
+                  {copy.transfer.remittanceCodeMissing}{' '}
+                  <a href="/onboarding/first-fund?from=wallet-transfer" className="inline-flex min-h-11 items-center font-medium underline">
+                    {copy.transfer.chooseCurrency}
+                  </a>
+                </p>
+              )}
+            </div>
+
             <div className="space-y-1.5 border-t border-line pt-3">
               <p className="type-body-strong text-ink">{copy.transfer.checklistHeading}</p>
               <ul className="list-disc space-y-1 pl-5 type-caption text-ink-muted">
@@ -644,6 +711,7 @@ export function WalletGovernancePanel({
                 aria-describedby={transferErrors.slipFile ? `${slipFileHintId} ${slipFileErrorId}` : slipFileHintId}
                 onChange={(e) => {
                   const file = e.currentTarget.files?.[0] ?? null
+                  slipBytesRef.current = file
                   setSelectedSlipFile(file ? { name: file.name, size: file.size, type: file.type } : null)
                   if (transferErrors.slipFile) setTransferErrors((prev) => ({ ...prev, slipFile: undefined }))
                 }}
@@ -696,6 +764,11 @@ export function WalletGovernancePanel({
                 {latestReceiptState.status === 'duplicate' ? copy.transfer.receipt.duplicateTitle : copy.transfer.receipt.pendingTitle}
               </p>
               <p className="type-body text-ink [overflow-wrap:anywhere]">{copy.transfer.receipt.honestBalancePolicy}</p>
+              {latestReceiptState.slipKeptFirst ? (
+                <p data-slip-kept-first="" className="type-body-strong text-warn [overflow-wrap:anywhere]">
+                  {copy.transfer.receipt.slipKeptFirst}
+                </p>
+              ) : null}
               <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3">
                 <DataRow label={copy.transfer.receipt.receiptIdLabel} value={latestReceiptState.receipt.receiptId} />
                 {latestReceiptState.receipt.attachmentState ? (

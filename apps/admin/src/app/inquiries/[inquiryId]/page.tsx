@@ -12,6 +12,7 @@ import { getDb } from '@/server/db'
 import { isPrefetch, markInquiryNoticeRead } from '@/server/inquiry-notice-read'
 import { memberMay, memberRole } from '@/server/member-may'
 import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
+import { readQuoteReplyPrefill } from '@/server/quote-reply-prefill'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,13 @@ async function requestHeaders(): Promise<Headers | null> {
   }
 }
 
-export default async function InquiryDetailPage({ params }: { params: Promise<{ inquiryId: string }> }) {
+export default async function InquiryDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ inquiryId: string }>
+  searchParams?: Promise<{ quote?: string | string[] }>
+}) {
   const session = await requireSession()
   const [locale, { inquiryId }] = await Promise.all([getLocale(), params])
   const title = (locale === 'en' ? en : zhCN).detail.pageTitle
@@ -40,6 +47,11 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
   const role = await memberRole(session)
   const mayAssign = role === null || role === 'OWNER' || role === 'ADMIN'
 
+  // only the quote id comes from the address; the server writes the text
+  const quoteId = (await searchParams)?.quote
+  const mayReply = await memberMay(session, 'inquiry.reply')
+  const prefill = mayReply && typeof quoteId === 'string' ? await readQuoteReplyPrefill(await getDb(), session, inquiryId, quoteId).catch(() => null) : null
+
   return (
     <AppShell current="/inquiries" title={title}>
       {quoteHref ? (
@@ -53,9 +65,7 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
           </Link>
         </div>
       ) : null}
-      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={await memberMay(session, 'inquiry.reply')}
-        mayAssign={mayAssign}
-      />
+      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={mayReply} mayAssign={mayAssign} prefill={prefill} />
       <InquiryCollaboration key={inquiryId} inquiryId={inquiryId} locale={locale} />
     </AppShell>
   )

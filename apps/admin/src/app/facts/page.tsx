@@ -12,7 +12,7 @@ import { memberMay } from '@/server/member-may'
 import { listMerchantFactsSnapshot, listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { type FactReviewDetails, readFactReviewDetails } from '@/server/merchant-fact-review'
 import { requireSession } from '@/server/session'
-import { specNames } from '@/server/spec-names'
+import { merchantSpecNames, specNames } from '@/server/spec-names'
 import { CompanyStory } from './company-story'
 import { DntInventory } from './dnt-inventory'
 import { ExpiryReminders, FactUsageList } from './fact-tracking'
@@ -54,11 +54,12 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   }
 
   const trackingLocale = locale === 'en' ? 'en' : 'zh-CN'
+  const names = initialSnapshot ? await merchantSpecNames(await getDb(), session, trackingLocale) : specNames(trackingLocale)
 
   return (
     <AppShell current="/facts" title={title}>
       <div className="space-y-6">
-        {tracking && <ExpiryReminders locale={trackingLocale} items={tracking.expiring} specNames={specNames(trackingLocale)} />}
+        {tracking && <ExpiryReminders locale={trackingLocale} items={tracking.expiring} specNames={names} />}
         <FactsDesktopWorkbench
           locale={locale}
           incotermsTitle={incotermsTitle}
@@ -68,9 +69,9 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
           reviewDetails={reviewDetails}
           canWrite={await memberMay(session, 'fact.manage')}
           forProduct={forProduct}
-          specNames={specNames(trackingLocale)}
+          specNames={names}
         />
-        {tracking && <FactUsageList locale={trackingLocale} items={tracking.used} canSync={tracking.canSync} specNames={specNames(trackingLocale)} />}
+        {tracking && <FactUsageList locale={trackingLocale} items={tracking.used} canSync={tracking.canSync} specNames={names} />}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <PendingSyncPages key={randomUUID()} />}

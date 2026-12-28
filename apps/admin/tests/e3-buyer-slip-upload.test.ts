@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { type AddressInfo, createServer } from 'node:net'
 // E3-09: the buyer uploads the bank slip itself; the seller is told, reads it as a download, and typed money above what
 // is due is only recorded after a confirmation.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -310,6 +311,18 @@ describe('E3-09 buyer bank slip upload', () => {
     expect(res.headers.get('x-content-type-options')).toBe('nosniff')
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(png(1, 2048))
     expect((await get(B)).status).toBe(404)
+
+    const clamd = createServer((socket) => socket.once('data', () => socket.end('stream: Test-Signature FOUND\0')))
+    await new Promise<void>((resolve) => clamd.listen(0, '127.0.0.1', resolve))
+    vi.stubEnv('CLAMD_ADDRESS', `127.0.0.1:${(clamd.address() as AddressInfo).port}`)
+    try {
+      const infected = await get(A)
+      expect(infected.status).toBe(422)
+      expect(await infected.json()).toMatchObject({ reason: 'virus_found' })
+    } finally {
+      vi.unstubAllEnvs()
+      clamd.close()
+    }
   })
 
   it('records typed money above what is due only after a confirmation, and tells nobody about a slip the merchant records', async () => {

@@ -277,6 +277,10 @@ export function TransferSlipWorkbench({
           setSubmitErrorCode('SUBMIT_FORBIDDEN')
         } else if (outcome.reason === 'UNCONNECTED') {
           setSubmitErrorCode('SUBMIT_UNCONNECTED')
+        } else if (outcome.reason === 'VIRUS_FOUND') {
+          setSubmitErrorCode('SUBMIT_VIRUS_FOUND')
+        } else if (outcome.reason === 'FILE_REFUSED') {
+          setSubmitErrorCode('SUBMIT_FILE_REFUSED')
         } else {
           setSubmitErrorCode('SUBMIT_SERVER_ERROR')
         }
@@ -720,6 +724,16 @@ export function TransferSlipWorkbench({
                 </div>
                 <h3 className="type-h3 font-semibold text-ink">{copy.receipt.duplicate.title}</h3>
                 <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.receipt.duplicate.summary}</p>
+                {latestReceipt.amountDiffers ? (
+                  <p data-duplicate-amount-differs="" className="type-body-strong text-warn [overflow-wrap:anywhere]">
+                    {copy.receipt.duplicate.amountDiffers}
+                  </p>
+                ) : null}
+                {latestReceipt.slipKeptFirst ? (
+                  <p data-slip-kept-first="" className="type-body-strong text-warn [overflow-wrap:anywhere]">
+                    {copy.receipt.duplicate.slipKeptFirst}
+                  </p>
+                ) : null}
                 <dl className="grid min-w-0 grid-cols-1 gap-2 border-t border-line pt-3">
                   <div className="min-w-0">
                     <dt className="type-caption text-ink-muted">{copy.receipt.duplicate.slipRefLabel}</dt>

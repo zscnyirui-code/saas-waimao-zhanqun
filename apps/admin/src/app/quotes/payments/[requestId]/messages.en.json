@@ -117,6 +117,7 @@
       "terminalWarn": "Expired",
       "terminalDanger": "Cancelled"
     },
+    "noTime": "Time not recorded",
     "pendingTime": "Pending"
   },
   "events": {
@@ -323,6 +324,8 @@
     "title": "Bank slips and receipts",
     "loadFailed": "The slips could not be loaded.",
     "retry": "Try again",
+    "downloadInfected": "A virus was found in this file, so it cannot be opened. Ask the buyer to send the slip again.",
+    "downloadFailed": "The file could not be downloaded. Try again.",
     "download": "Download the buyer's file",
     "overpaid": "Received {amount} more than was requested.",
     "reviewHint": "A slip that is waiting counts as paid only after you check it against your bank account and confirm it here.",

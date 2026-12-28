@@ -14,6 +14,7 @@ import { totpEnv } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
 import { resendConfig, sendMail } from '@/server/verification-mail'
+import { screenUpload } from '@/server/virus-scan'
 import { KEPT, SENT_BACK } from './order-tracking'
 
 const POSITIVE_MINOR_RE = /^[1-9][0-9]{0,18}$/
@@ -954,6 +955,9 @@ async function appendAuditLog(tx: Tx, action: string, targetType: string, target
   return res.rows[0]?.id ?? randomUUID()
 }
 
+/** The quote's own send and view times say nothing about a request made after them */
+const since = (createdAt: Date, at: Date | null) => (at && at > createdAt ? toIso(at) : null)
+
 export async function readMerchantPaymentRequestDetail(db: Db, session: AdminSession, requestId: string) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { viewerRole } = await assertTenantPermission(tx, 'payment_request.create', 'read')
@@ -1004,8 +1008,8 @@ export async function readMerchantPaymentRequestDetail(db: Db, session: AdminSes
         reviewReasons: Array.isArray(pr.review_reasons) ? pr.review_reasons : null,
         expiresAtIso: pr.expires_at.toISOString(),
         createdAtIso: pr.created_at.toISOString(),
-        sentAtIso: toIso(pr.quote_sent_at),
-        viewedAtIso: toIso(pr.quote_first_viewed_at),
+        sentAtIso: since(pr.created_at, pr.quote_sent_at),
+        viewedAtIso: since(pr.created_at, pr.quote_first_viewed_at),
         paidAtIso: toIso(pr.paid_at),
         statusChangedAtIso: pr.status_changed_at.toISOString(),
         note: pr.note,
@@ -2092,15 +2096,18 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
 
 /** The file a buyer uploaded with a claim; only for members who may see payments */
 export async function readMerchantBankSlipFile(db: Db, session: AdminSession, requestId: string, slipId: string) {
-  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+  const file = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     await assertTenantPermission(tx, 'payment_request.create', 'read')
     const res = await tx.query<{ mime_type: string; content: Uint8Array }>(
       `SELECT mime_type, content FROM bank_transfer_slip_file
         WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND claim_id = $2::uuid`,
       [requestId, slipId],
     )
-    const file = res.rows[0]
-    if (!file) throw new AppError('not_found', 'bank slip file not found')
-    return { mimeType: file.mime_type, content: Buffer.from(file.content) }
+    const row = res.rows[0]
+    if (!row) throw new AppError('not_found', 'bank slip file not found')
+    return { mimeType: row.mime_type, content: Buffer.from(row.content) }
   })
+  // the buyer's upload is not scanned when it arrives, so it is before a member opens it
+  await screenUpload(file.content, 'bank-slip')
+  return file
 }

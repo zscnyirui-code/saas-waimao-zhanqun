@@ -17,6 +17,7 @@ import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
 import { requireSession } from '@/server/session'
+import { readPlatformReceivingAccount } from '@/server/wallet-receiving-account'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -29,8 +30,11 @@ import { WalletGovernancePanel } from './wallet-governance-panel'
 
 export const dynamic = 'force-dynamic'
 
-export default async function WalletTransferPage() {
+export default async function WalletTransferPage(props?: { searchParams?: Promise<{ amountMinor?: string }> }) {
   const session = await requireSession()
+  // a link that names an amount fills it in; anything but a plain positive number is ignored
+  const amountMinor = (await props?.searchParams)?.amountMinor ?? ''
+  const initialAmountMinor = /^[1-9]\d{0,9}$/.test(amountMinor) ? Number(amountMinor) : null
   const rawLocale = await getLocale()
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -46,6 +50,7 @@ export default async function WalletTransferPage() {
   let initialFreeze100Enabled = true
   let initialOverrunGrant: SingleOverrunGrant | null = null
   let walletCurrency: SupportedWalletCurrency | null = null
+  let remittanceCode: string | null = null
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
   let readOnly = false
@@ -103,10 +108,7 @@ export default async function WalletTransferPage() {
               LIMIT 1`,
             [session.tenantId],
           ),
-          // The platform's own account, saved by its staff: the same row the top-up dialog shows
-          tx.query<{ account_name: string; bank_name: string; account_number: string; swift_bic: string | null; currency: string }>(
-            'SELECT account_name, bank_name, account_number, swift_bic, currency FROM platform_receiving_account',
-          ),
+          readPlatformReceivingAccount(tx),
         ])
 
         const bRow = budgetRes.rows[0]
@@ -130,20 +132,8 @@ export default async function WalletTransferPage() {
             }
           : null
 
-        const account = receivingRes.rows[0]
-        const receiving: PlatformBeneficiaryAccount | null = account
-          ? {
-              accountName: account.account_name,
-              bankName: account.bank_name,
-              // Shown in full, as in the top-up dialog: the merchant has to type it into the bank form
-              accountNumberMasked: account.account_number,
-              swiftBic: account.swift_bic,
-              currency: account.currency,
-            }
-          : null
-
         return {
-          receiving,
+          receiving: receivingRes,
           ratio: bRow?.warning_ratio_pct ?? 80,
           availMinor,
           spentMinor,
@@ -155,6 +145,7 @@ export default async function WalletTransferPage() {
           freeze100,
           overrunGrant,
           currency: snapshot.currency,
+          remittanceCode: snapshot.remittanceCode,
           slips,
           readOnly: !canWriteWalletFinance(role),
         }
@@ -170,6 +161,7 @@ export default async function WalletTransferPage() {
       initialFreeze100Enabled = loaded.freeze100
       initialOverrunGrant = loaded.overrunGrant
       walletCurrency = loaded.currency
+      remittanceCode = loaded.remittanceCode
       initialSlipRecords = loaded.slips
       liveApiEnabled = true
       readOnly = loaded.readOnly
@@ -208,6 +200,8 @@ export default async function WalletTransferPage() {
           initialOverrunGrant={initialOverrunGrant}
           initialSlipRecords={initialSlipRecords}
           walletCurrency={walletCurrency}
+          remittanceCode={remittanceCode}
+          initialAmountMinor={initialAmountMinor}
           liveApiEnabled={liveApiEnabled}
           readOnly={readOnly}
         />

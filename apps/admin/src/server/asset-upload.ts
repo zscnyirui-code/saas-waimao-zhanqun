@@ -181,6 +181,15 @@ export async function storeUpload(
   })
 }
 
+/** The library id of a file just stored, found by the digest of what `storeUpload` keeps. */
+export async function uploadedAssetId(db: Db, session: AdminSession, input: Uint8Array): Promise<string | undefined> {
+  const sha256 = createHash('sha256').update(stripLocation(input)).digest('hex')
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string }>('SELECT id FROM asset WHERE tenant_id = app_tenant_id() AND sha256 = $1 ORDER BY created_at LIMIT 1', [sha256])
+    return res.rows[0]?.id
+  })
+}
+
 /** 改素材的分组；null 表示移出分组。按内容摘要找，页面手里没有素材 id。 */
 export async function moveAsset(db: Db, session: AdminSession, sha256: string, folderName: string | null): Promise<void> {
   await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {

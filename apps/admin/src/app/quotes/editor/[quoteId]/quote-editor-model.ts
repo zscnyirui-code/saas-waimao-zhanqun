@@ -136,6 +136,8 @@ export interface QuoteEditorSnapshotInput {
   readonly bankGap?: 'none' | 'several' | null
   /** The buyer has a working link to this version */
   readonly linkLive?: boolean
+  /** The inquiry the quote answers, if the member may see it */
+  readonly inquiryId?: string | null
   readonly buyerMessages?: readonly QuoteBuyerMessage[]
   readonly actorRole?: QuoteActorRole | string | null
   readonly canDirectSend?: boolean
@@ -168,6 +170,7 @@ export interface NormalizedQuoteSnapshot {
   readonly paymentOpen: boolean
   readonly bankGap: 'none' | 'several' | null
   readonly linkLive: boolean
+  readonly inquiryId?: string
   /** Language of the buyer-facing document */
   readonly locale: string
   readonly buyerMessages: readonly QuoteBuyerMessage[]
@@ -751,6 +754,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     paymentOpen: raw.paymentOpen === true,
     bankGap: raw.bankGap ?? null,
     linkLive: raw.linkLive === true,
+    ...(raw.inquiryId ? { inquiryId: raw.inquiryId } : {}),
     locale: quoteObj?.locale ?? '',
     buyerMessages: raw.buyerMessages ?? [],
     actorRole: normalizeActorRole(raw.actorRole),

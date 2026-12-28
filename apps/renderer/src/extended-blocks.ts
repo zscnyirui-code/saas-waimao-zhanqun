@@ -357,6 +357,8 @@ export const ContactForm = defineBlock({
     intro: plainText(240).optional(),
     showPhone: z.boolean(),
     showSubject: z.boolean(),
+    /** Files (drawings, photos) from the buyer; off unless the merchant turns it on. */
+    showFiles: z.boolean().optional(),
     submitLabel: plainText(30, 1),
     consentText: plainText(400, 1),
   }),

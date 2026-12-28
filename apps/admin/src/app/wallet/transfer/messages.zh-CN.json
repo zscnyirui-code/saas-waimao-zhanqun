@@ -26,11 +26,16 @@
     "beneficiaryAccountNumberLabel": "收款账号",
     "beneficiarySwiftLabel": "SWIFT / BIC",
     "beneficiaryCurrencyLabel": "结算币种",
+    "remittanceCodeLabel": "你的转账附言码：请填在汇款附言里",
+    "remittanceCodeCopy": "复制附言码",
+    "remittanceCodeCopied": "已复制",
+    "remittanceCodeMissing": "确认钱包币种后才会生成你的转账附言码，请在汇款前完成。",
+    "chooseCurrency": "去确认钱包币种",
     "checklistHeading": "汇款前必核四项要素",
     "checklist": {
       "accountName": "付款账户须为签约企业对公账户或已完成主体关联的授权账户，户名与回单一致。",
       "currency": "汇款币种须为人民币（CNY），实到金额以银行回单入账记录为准。",
-      "referenceMemo": "汇款附言请备注企业名称，并完整抄录银行交易流水号用于幂等核对。",
+      "referenceMemo": "汇款附言请填写你的转账附言码，并在此完整抄录银行交易流水号。",
       "receiptProof": "上传含银行电子印章或回单编号的原件文件（仅限 PDF / JPG / PNG，单文件不超过 10MB）。"
     },
     "formTitle": "水单凭证预检表单",
@@ -44,7 +49,7 @@
     "remittanceRefPlaceholder": "请输入 4–64 位字母、数字或连字符流水号",
     "remittanceRefHint": "流水号用于财务对账与防重复提报校验。",
     "slipFileLabel": "银行水单凭证附件（PDF / JPG / PNG，<= 10MB）",
-    "liveAttachmentHint": "文件仅在本地预检，本次提报不会上传文件内容。",
+    "liveAttachmentHint": "文件会随本次提报上传，财务打开它核对这笔转账（PDF / JPG / PNG，不超过 10MB）。",
     "slipFileHint": "支持电子回单 PDF 或清晰彩色截图（JPG / PNG），大小不超过 10MB。",
     "slipFileSelectedPrefix": "已选附件：",
     "submitBtn": "预检并提报水单凭证",
@@ -59,6 +64,8 @@
       "fileMissing": "请选择银行水单凭证文件。",
       "fileEmpty": "所选水单文件为空文件（0 字节），请重新上传有效回单。",
       "fileTooLarge": "水单附件超过 10MB 上限，请压缩或导出标准电子回单 PDF 后重试。",
+      "fileVirus": "文件已拒收：病毒扫描发现恶意内容，未保存。请换一个文件。",
+      "serverFailed": "服务端未能保存本次提报，没有生成记录。你填写的内容已保留，请稍后重试。",
       "fileUnsupported": "不支持的文件格式，仅允许上传 PDF、JPG 或 PNG 格式水单。"
     },
     "receipt": {
@@ -67,13 +74,14 @@
       "pendingTitle": "水单凭证预检通过，已进入待财务核销队列",
       "duplicateTitle": "检测到相同汇款流水号，已为您关联既有待核销回执（不重复入账）",
       "honestBalancePolicy": "待财务人工核销入账，核销前余额保持不变。",
+      "slipKeptFirst": "已保留你第一次上传的水单，这次的新文件没有保存。如需替换，请带上回执号联系平台客服。",
       "receiptIdLabel": "提报回执单号",
       "remittanceRefLabel": "银行汇款流水号",
       "declaredAmountLabel": "申报转账金额",
       "payerLabel": "付款账户名称",
       "notRecorded": "未记录",
       "attachmentNotStored": "未存储（未上传文件）",
-      "attachmentReferenceRecorded": "已记录存储引用，文件元数据未经核验",
+      "attachmentReferenceRecorded": "已随本次转账上传",
       "attachmentLabel": "水单附件",
       "submittedAtLabel": "提报时间（UTC）"
     }

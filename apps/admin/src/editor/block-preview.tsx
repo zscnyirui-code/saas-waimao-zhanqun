@@ -718,16 +718,24 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
                 <span>{locale === 'zh-CN' ? '邮箱 *' : 'Email *'}</span>
                 <input type="email" readOnly tabIndex={-1} value="" placeholder="buyer@example.com" />
               </div>
-              {extraFields.map((field) => (
-                <div key={field} className="ec-form-field">
-                  <span>{field}</span>
-                  <input type="text" readOnly tabIndex={-1} value="" placeholder={field} />
-                </div>
-              ))}
+              {extraFields
+                .filter((field) => field !== 'attachment')
+                .map((field) => (
+                  <div key={field} className="ec-form-field">
+                    <span>{field}</span>
+                    <input type="text" readOnly tabIndex={-1} value="" placeholder={field} />
+                  </div>
+                ))}
               <div className="ec-form-field">
                 <span>{locale === 'zh-CN' ? '询盘内容 *' : 'Message *'}</span>
                 <textarea rows={2} readOnly tabIndex={-1} value="" />
               </div>
+              {extraFields.includes('attachment') ? (
+                <div className="ec-form-field">
+                  <span>{locale === 'zh-CN' ? '文件（图纸、照片）' : 'Files (drawings, photos)'}</span>
+                  <input type="file" disabled tabIndex={-1} />
+                </div>
+              ) : null}
               {consentText ? <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '0.5rem 0 1rem' }}>☐ {consentText}</p> : null}
               <span className="ec-btn ec-btn-primary">{submitLabel}</span>
             </div>

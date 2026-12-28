@@ -277,7 +277,10 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
         : raw.budgetWarning
           ? copy.budgetWarning
           : raw.inquiry
-            ? inquiryAlertTitle(locale, raw.inquiry)
+            ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
+              raw.eventType === 'inquiry.buyer_replied'
+              ? eventTitle
+              : inquiryAlertTitle(locale, raw.inquiry)
             : raw.bankAccount
               ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
                   .replace('{bank}', raw.bankAccount.bankName)

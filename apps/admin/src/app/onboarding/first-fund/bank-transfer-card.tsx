@@ -37,14 +37,15 @@ export interface BankTransferCardProps {
   readonly selectedFile: TransferSlipFileCandidate | null
   readonly lockAckChecked: boolean
   readonly fieldErrors: BankTransferFieldErrors
-  readonly serverSubmitError: 'conflict' | 'failed' | null
+  readonly serverSubmitError: 'conflict' | 'failed' | 'file' | 'virus' | null
+  readonly slipKeptFirst: boolean
   readonly submitting: boolean
   readonly refreshingStatus: boolean
   readonly activeTransferRecord: SafeTransferRecordView | null
   readonly onAmountChange: (value: string) => void
   readonly onPayerNameChange: (value: string) => void
   readonly onRemittanceRefChange: (value: string) => void
-  readonly onSlipFileChange: (file: TransferSlipFileCandidate | null) => void
+  readonly onSlipFileChange: (file: TransferSlipFileCandidate | null, bytes: File | null) => void
   readonly onLockAckChange: (checked: boolean) => void
   readonly onSubmitTransfer: () => void
   readonly onRefreshStatus: () => void
@@ -68,6 +69,7 @@ export function BankTransferCard({
   lockAckChecked,
   fieldErrors,
   serverSubmitError,
+  slipKeptFirst,
   submitting,
   refreshingStatus,
   activeTransferRecord,
@@ -139,14 +141,17 @@ export function BankTransferCard({
   const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     if (!file) {
-      onSlipFileChange(null)
+      onSlipFileChange(null, null)
       return
     }
-    onSlipFileChange({
-      name: file.name,
-      size: file.size,
-      type: file.type,
-    })
+    onSlipFileChange(
+      {
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      },
+      file,
+    )
   }
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -194,7 +199,19 @@ export function BankTransferCard({
             <DataRow label={copy.transferCard.beneficiaryAccountName} value={beneficiaryAccount.accountName} />
             <DataRow label={copy.transferCard.beneficiaryBankName} value={beneficiaryAccount.bankName} />
             <DataRow label={copy.transferCard.beneficiaryAccountNumber} value={<span className="font-mono">{beneficiaryAccount.accountNumberMasked}</span>} />
-            <DataRow label={copy.transferCard.beneficiaryMemoCode} value={<span className="font-mono">{beneficiaryAccount.memoCode}</span>} />
+            {beneficiaryAccount.swiftBic ? (
+              <DataRow label={copy.transferCard.beneficiarySwift} value={<span className="font-mono">{beneficiaryAccount.swiftBic}</span>} />
+            ) : null}
+            {beneficiaryAccount.memoCode ? (
+              <DataRow
+                label={copy.transferCard.beneficiaryMemoCode}
+                value={<span className="font-mono [overflow-wrap:anywhere]">{beneficiaryAccount.memoCode}</span>}
+              />
+            ) : (
+              <p data-memo-code-after-lock="" className="type-caption text-ink [overflow-wrap:anywhere] sm:col-span-2">
+                {copy.transferCard.memoCodeMissing}
+              </p>
+            )}
           </div>
         ) : (
           <p className="type-caption text-ink-muted">{copy.transferCard.beneficiaryPendingNotice}</p>
@@ -249,6 +266,11 @@ export function BankTransferCard({
               <p className="type-caption font-medium text-warn">{copy.transferCard.pendingReviewPanel.badge}</p>
               <h3 className="type-h3 text-ink">{copy.transferCard.pendingReviewPanel.title}</h3>
               <p className="type-caption text-ink-muted">{copy.transferCard.pendingReviewPanel.body}</p>
+              {slipKeptFirst ? (
+                <p data-slip-kept-first="" className="type-caption font-medium text-warn [overflow-wrap:anywhere]">
+                  {copy.transferCard.slipKeptFirst}
+                </p>
+              ) : null}
             </div>
             <Button
               type="button"
@@ -333,7 +355,13 @@ export function BankTransferCard({
         {serverSubmitError ? (
           <div role="alert" data-transfer-alert={serverSubmitError} className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5">
             <p className="type-caption font-medium text-danger">
-              {serverSubmitError === 'conflict' ? copy.transferCard.errors.conflictError : copy.transferCard.errors.submitFailed}
+              {serverSubmitError === 'conflict'
+                ? copy.transferCard.errors.conflictError
+                : serverSubmitError === 'virus'
+                  ? copy.transferCard.errors.fileVirus
+                  : serverSubmitError === 'file'
+                    ? copy.transferCard.errors.fileRefused
+                    : copy.transferCard.errors.submitFailed}
             </p>
           </div>
         ) : null}
@@ -415,7 +443,7 @@ export function BankTransferCard({
               )}
             />
             {selectedFile && !slipErrorText ? (
-              <p data-slip-selected-not-uploaded="true" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+              <p data-slip-selected="true" className="type-caption text-ink-muted [overflow-wrap:anywhere]">
                 {copy.transferCard.slipSelectedNotice}: {selectedFile.name}
               </p>
             ) : null}

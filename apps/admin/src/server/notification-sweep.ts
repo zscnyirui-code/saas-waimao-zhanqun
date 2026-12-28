@@ -31,7 +31,35 @@ interface Due {
     balanceMicros?: string
     sandbox?: boolean
     count?: number
+    quote_id?: string
+    payment_request_id?: string
   }
+}
+
+// the admin's public address, from the same settings the other outbound links read; without one the mail has no link
+function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
+  const domain = env.ADMIN_CONTROL_PLANE_DOMAIN?.trim().replace(/^https?:\/\//i, '')
+  const configured = env.ADMIN_PUBLIC_ORIGIN?.trim() || env.APP_BASE_URL?.trim() || (domain ? `https://${domain}` : '')
+  return /^https?:\/\/[^\s/]+/i.exec(configured)?.[0] ?? ''
+}
+
+const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment.balance_due'])
+
+/** The quote or payment request an e-mail is about: its quote number and its page in the admin. */
+async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
+  const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
+  const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
+  if (!requestId && !quoteId) return null
+  const found = await db.asSystem(CTX, (tx) =>
+    tx.query<{ number: string | null }>(
+      requestId
+        ? `SELECT q.number FROM payment_request r JOIN quote q ON q.tenant_id = r.tenant_id AND q.id = r.quote_id
+            WHERE r.tenant_id = $1 AND r.id = $2`
+        : 'SELECT number FROM quote WHERE tenant_id = $1 AND id = $2',
+      [row.tenant_id, requestId ?? quoteId],
+    ),
+  )
+  return { number: found.rows[0]?.number ?? null, path: requestId ? `/quotes/payments/${requestId}` : `/quotes/editor/${quoteId}` }
 }
 
 function title(mail: Due): string {
@@ -100,8 +128,17 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
   for (const rows of mails.values()) {
     const first = rows[0] as Due
     const zhCN = first.locale.startsWith('zh')
-    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : title(first)
-    const lines = rows.map(title).join('\n')
+    const origin = adminOrigin()
+    const items = await Promise.all(
+      rows.map(async (row) => {
+        // a lookup that fails must not hold back a mail already claimed
+        const record = await recordOf(db, row).catch(() => null)
+        const name = record?.number ? `${title(row)} · ${record.number}` : title(row)
+        return { name, line: record && origin ? `${name}\n${origin}${record.path}` : name }
+      }),
+    )
+    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.name as string)
+    const lines = items.map((item) => item.line).join('\n')
     const result = await sendResendMail(config.apiKey, {
       from: config.from,
       to: first.email,

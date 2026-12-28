@@ -435,7 +435,7 @@ export function validateBankTransferEvidence(input: {
   const amountCheck = parseMajorInputToMinorBigInt(input.amountRaw, input.currency)
   const cleanPayer = redactUuidText(input.payerAccountNameRaw.trim(), 'ORG')
   const refCheck = validateFirstFundRemittanceRef(input.remittanceRefRaw)
-  // 附件不上传，所以不是必填；选了文件仍按类型和大小提示
+  // 水单选填；选了文件就随提交上传，这里先按类型和大小提示
   const fileCheck = input.slipFile ? validateFirstFundSlipFile(input.slipFile) : ({ ok: true } as const)
 
   const errors: {
@@ -544,7 +544,8 @@ const beneficiarySchema = z.object({
   accountName: z.string().min(1),
   bankName: z.string().min(1),
   accountNumberMasked: z.string().min(1),
-  memoCode: z.string().min(1),
+  memoCode: z.string().min(1).nullable(),
+  swiftBic: z.string().nullable().optional(),
 })
 
 const transferRecordSchema = z
@@ -589,7 +590,9 @@ export interface SafeBeneficiaryAccountView {
   readonly accountName: string
   readonly bankName: string
   readonly accountNumberMasked: string
-  readonly memoCode: string
+  /** null until the workspace wallet exists */
+  readonly memoCode: string | null
+  readonly swiftBic: string | null
 }
 
 export interface SafeTransferRecordView {
@@ -704,7 +707,8 @@ export function parseFirstFundWalletSnapshot(raw: unknown): SafeFirstFundWalletS
         accountName: redactUuidText(parsed.data.beneficiaryAccount.accountName, 'ACCT'),
         bankName: redactUuidText(parsed.data.beneficiaryAccount.bankName, 'BANK'),
         accountNumberMasked: redactUuidText(parsed.data.beneficiaryAccount.accountNumberMasked, 'MASK'),
-        memoCode: redactUuidText(parsed.data.beneficiaryAccount.memoCode, 'MEMO'),
+        memoCode: parsed.data.beneficiaryAccount.memoCode === null ? null : redactUuidText(parsed.data.beneficiaryAccount.memoCode, 'MEMO'),
+        swiftBic: parsed.data.beneficiaryAccount.swiftBic ?? null,
       }
     : null
 

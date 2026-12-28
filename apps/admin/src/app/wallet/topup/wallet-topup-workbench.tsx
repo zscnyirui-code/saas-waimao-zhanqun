@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { slipFileToBase64 } from '../slip-base64'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -62,10 +63,11 @@ interface SettledOnlineReceipt {
 }
 
 interface PendingTransferReceipt {
+  readonly slipKeptFirst?: boolean
   readonly shortRef: string
   readonly amountMinor: bigint
   readonly remittanceRef: string
-  readonly slipFileName: string
+  readonly slipFileName?: string
   readonly availableUnchangedMinor: bigint
   readonly submittedAt: string
 }
@@ -137,6 +139,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   const amountInputRef = useRef<HTMLInputElement>(null)
   const remittanceInputRef = useRef<HTMLInputElement>(null)
   const slipInputRef = useRef<HTMLInputElement>(null)
+  const slipBytesRef = useRef<File | null>(null)
 
   if (appliedInitialSnapshot !== initialSnapshot && !shouldAutoFetch) {
     setAppliedInitialSnapshot(initialSnapshot)
@@ -311,6 +314,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
     setTransferFlow('editing')
     setRemittanceRef('')
     setSlipFile(null)
+    slipBytesRef.current = null
     setTransferNote('')
     setTransferReceipt(null)
     resetDialogTransientErrors()
@@ -606,6 +610,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           ...(validation.cleanFileName
             ? { slipFileName: validation.cleanFileName, slipMimeType: validation.mimeType, slipSizeBytes: validation.sizeBytes }
             : {}),
+          ...(validation.cleanFileName && slipBytesRef.current ? { fileContentBase64: await slipFileToBase64(slipBytesRef.current) } : {}),
           note: validation.cleanNote,
         }),
       })
@@ -622,6 +627,14 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
       }
 
       if (!res.ok) {
+        const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+        const fileRefused =
+          reason === 'virus_found' ? 'SLIP_VIRUS' : (res.status === 400 || res.status === 413) && validation.cleanFileName ? 'SLIP_INVALID_MIME' : null
+        if (fileRefused) {
+          setFieldErrors({ slipFile: fileRefused })
+          setLiveErrorAnnouncement(copy.dialog.errors[fileRefused])
+          return
+        }
         setTransferSubmitFailed(true)
         return
       }
@@ -631,6 +644,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         rawJson && typeof rawJson.transfer === 'object' && rawJson.transfer !== null && !Array.isArray(rawJson.transfer)
           ? (rawJson.transfer as Record<string, unknown>)
           : rawJson
+      // the first slip stays on the transfer: do not show this file name as if it had been saved
+      const slipKeptFirst = rawJson?.slipKeptFirst === true
+      const savedFileName = slipKeptFirst ? undefined : validation.cleanFileName
       const rawId = typeof transferObj?.transferId === 'string' ? transferObj.transferId : `trf-${validation.cleanRemittanceRef}`
       const submittedAt = redactRawUuids(typeof transferObj?.submittedAt === 'string' ? transferObj.submittedAt : '2026-12-16T12:20:00Z', 'TIM')
 
@@ -643,7 +659,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           status: 'pending_settlement',
           createdAt: submittedAt,
           remittanceRef: validation.cleanRemittanceRef,
-          slipFileName: validation.cleanFileName,
+          slipFileName: savedFileName,
         },
         activeCurrency,
       )
@@ -661,7 +677,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         shortRef: pendingRecord.shortRef,
         amountMinor: validation.amountMinor,
         remittanceRef: validation.cleanRemittanceRef,
-        slipFileName: validation.cleanFileName,
+        slipFileName: savedFileName,
+        slipKeptFirst,
         availableUnchangedMinor: preservedAvailable,
         submittedAt,
       })
@@ -1554,6 +1571,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   aria-describedby={slipErrMsg ? `${slipHintId} ${slipErrorId}` : slipHintId}
                   onChange={(e) => {
                     const picked = e.currentTarget.files?.[0] ?? null
+                    slipBytesRef.current = picked
                     setSlipFile(picked ? { name: picked.name, type: picked.type, size: picked.size } : null)
                     if (fieldErrors.slipFile) {
                       setFieldErrors((prev) => ({ ...prev, slipFile: undefined }))
@@ -1624,6 +1642,13 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   <dt className="type-caption text-ink-muted">{copy.dialog.transfer.remittanceRowLabel}</dt>
                   <dd className="font-mono type-caption text-ink [overflow-wrap:anywhere]">{transferReceipt.remittanceRef}</dd>
                 </div>
+                {transferReceipt.slipKeptFirst ? (
+                  <div className="sm:col-span-2">
+                    <dd data-slip-kept-first="" className="type-caption font-medium text-warn [overflow-wrap:anywhere]">
+                      {copy.dialog.transfer.slipKeptFirst}
+                    </dd>
+                  </div>
+                ) : null}
                 {transferReceipt.slipFileName ? (
                   <div>
                     <dt className="type-caption text-ink-muted">{copy.dialog.transfer.slipNameRowLabel}</dt>
@@ -1644,6 +1669,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                     setTransferReceipt(null)
                     setRemittanceRef('')
                     setSlipFile(null)
+                    slipBytesRef.current = null
                     setTransferNote('')
                     setTransferFlow('editing')
                   }}

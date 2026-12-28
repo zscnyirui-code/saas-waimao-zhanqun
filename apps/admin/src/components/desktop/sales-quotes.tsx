@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
+import { MinorPriceHint } from '@/components/sales/minor-price-hint'
 import { generatePaymentIdempotencyKey, shownPaymentStatus } from '@/components/sales/payment-model'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -78,6 +79,8 @@ export interface MerchantQuoteSummaryView {
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
   readonly milestoneCount?: number
+  /** the inquiry the quote answers, if any */
+  readonly inquiryId?: string | null
   readonly lines?: readonly MerchantQuoteLineSummaryView[]
   /** Bank account frozen on the quote when it was sent; null means it has none */
   readonly payoutAccountId?: string | null
@@ -119,6 +122,8 @@ export interface MerchantQuotesSnapshotView {
   readonly quoteTotal?: number
   readonly awaitingTotal?: number
   readonly paymentRequestTotal?: number
+  /** money confirmed as received this calendar month (UTC), per currency; test payments left out */
+  readonly receivedThisMonth?: readonly { readonly currency: string; readonly amountMinor: string }[]
   readonly paymentStatusCounts?: Readonly<Record<string, number>>
   readonly pendingPaymentTotal?: number
   readonly paymentRequests: readonly MerchantPaymentRequestSummaryView[]
@@ -274,11 +279,11 @@ const LIVE_QUOTES_COPY = {
     linePriceMinorLabel: '单价（最小货币单位，如美分 1850 = 18.50）',
     totalPending: '待定',
     sendSummaryTitle: '发送前守卫汇总',
-    sendReadySummary: '单价来源与草稿校验通过，可批准并发送。',
+    sendReadySummary: '单价来源与草稿校验通过，可批准并生成链接。',
     submitReadySummary: '单价来源与草稿校验通过，可提交审批。',
     sendBlockedMissingPrice: '存在单价为 null 的行项目（价格来源待定），禁止发送。',
     sendBlockedUnsaved: '草稿存在未保存修改，请先保存草稿再发送。',
-    sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并发送。',
+    sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并生成链接。',
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
     documentLanguage: '单据语言',
     documentLanguageAuto: '跟随买家（询盘、客户、站点默认）',
@@ -330,6 +335,11 @@ const LIVE_QUOTES_COPY = {
     partPaid: '部分收款：已收 {received}，总额 {total}',
     fullyPaid: '已收齐：已收 {received}，总额 {total}',
     openPayments: '打开收款请求页',
+    approveNote: '批准后报价签发，买家链接只显示一次。系统不发邮件给买家，请自行发送链接。',
+    pendingPayOpen: '尚未付清的收款单',
+    buyerNotMailed: '系统不会发邮件把这笔收款告诉买家。请打开收款单把链接发给买家，或发送催付提醒。',
+    noPaymentsTitle: '还没有收款单',
+    noPaymentsBody: '收款单按已签发的报价发起，全部列在收款单页面。',
     openPaymentRequest: '打开收款单',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     paymentFailedLinkNotAllowlisted: '收款链接域名不在平台白名单内，请改用已开通的白名单域名：',
@@ -442,11 +452,11 @@ const LIVE_QUOTES_COPY = {
     linePriceMinorLabel: 'Unit Price (minor units, e.g. 1850 = 18.50)',
     totalPending: 'Pending',
     sendSummaryTitle: 'Pre-Send Guard Summary',
-    sendReadySummary: 'Unit pricing and draft checks passed; ready to approve & send.',
+    sendReadySummary: 'Unit pricing and draft checks passed; ready to approve and create the link.',
     submitReadySummary: 'Unit pricing and draft checks passed; ready to submit for approval.',
     sendBlockedMissingPrice: 'Line item unit price is pending (null) — cannot send until priced.',
     sendBlockedUnsaved: 'Unsaved draft edits present — save draft before sending.',
-    sendBlockedNotDraft: 'Save a valid draft before approving and sending.',
+    sendBlockedNotDraft: 'Save a valid draft before approving and creating the link.',
     sendBlockedDenied: 'Permission denied (403) for quote actions — sending disabled and draft preserved.',
     documentLanguage: 'Document language',
     documentLanguageAuto: 'Follow the buyer (inquiry, customer, site default)',
@@ -501,6 +511,11 @@ const LIVE_QUOTES_COPY = {
     partPaid: 'Part paid: {received} of {total} received',
     fullyPaid: 'Paid in full: {received} of {total} received',
     openPayments: 'Open Payment requests',
+    approveNote: 'Approving issues the quote and shows the buyer link once. Nothing is e-mailed: you send the link.',
+    pendingPayOpen: 'Payment requests not paid yet',
+    buyerNotMailed: 'The buyer is not e-mailed about this request. Open it and send the link yourself, or send a reminder.',
+    noPaymentsTitle: 'No payment requests yet',
+    noPaymentsBody: 'Payment requests are made from issued quotes and are all listed on the Payment requests page.',
     openPaymentRequest: 'Open payment request',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     paymentFailedLinkNotAllowlisted: 'Payment link domain is not allowlisted. Allowed hosts:',
@@ -579,12 +594,18 @@ function shownQuoteStatus(quote: MerchantQuoteSummaryView): string {
 }
 
 /** Only a channel the workspace has stored may be sent to the buyer; a link address is never made up. */
-export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['channels'] | undefined) {
+export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['channels'] | undefined, currency?: string) {
   const psp = channels?.pspConnections[0]
   if (psp) return { method: 'PSP', pspConnectionId: psp.id } as const
   const link = channels?.paymentLinks[0]
-  return link ? ({ method: 'PAYMENT_LINK', paymentLinkId: link.id } as const) : null
+  if (link) return { method: 'PAYMENT_LINK', paymentLinkId: link.id } as const
+  // the server uses the account the quote was issued with
+  return channels?.payoutAccounts?.some((a) => a.currency === currency) ? ({ method: 'BANK_TRANSFER' } as const) : null
 }
+
+/** Some way to be paid is set up, whatever the currency */
+const canBePaid = (channels: MerchantQuotesSnapshotView['channels'] | undefined) =>
+  [channels?.pspConnections, channels?.paymentLinks, channels?.payoutAccounts].some((list) => (list?.length ?? 0) > 0)
 
 /** What to tell the merchant when there is nothing to send: a link can only be added on a host the platform allows. */
 export function missingChannelNotice(locale: string, channels: MerchantQuotesSnapshotView['channels'] | undefined) {
@@ -1193,7 +1214,7 @@ export function SalesQuotesDesktop({
 
   async function handleCreatePaymentRequest() {
     if (!liveEnabled || !activeQuote || activeQuote.status === 'DRAFT' || liveBusy) return
-    const channel = storedPaymentChannel(snapshot?.channels)
+    const channel = storedPaymentChannel(snapshot?.channels, activeQuote.currency)
     if (!channel) {
       setLiveError(missingChannelNotice(lang, snapshot?.channels).text)
       return
@@ -1486,14 +1507,18 @@ export function SalesQuotesDesktop({
               <span className="type-metric text-ink">
                 {snapshot ? String(snapshot.pendingPaymentTotal ?? snapshot.paymentRequests.filter((p) => p.status === 'PENDING').length) : copy.common.dash}
               </span>
-              <span className="type-caption text-ink-muted">{t.kpi.pendingPaySub}</span>
+              <span className="type-caption text-ink-muted">{canBePaid(snapshot?.channels) ? lt.pendingPayOpen : t.kpi.pendingPaySub}</span>
             </div>
             <div
               data-kpi-card="received-month"
               className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-line bg-surface px-5 py-[18px] shadow-[var(--shadow-card)]"
             >
               <span className="type-body text-ink-muted">{t.kpi.receivedMonth}</span>
-              <span className="type-metric text-ink">{copy.common.dash}</span>
+              <span className="type-metric text-ink">
+                {snapshot?.receivedThisMonth?.length
+                  ? snapshot.receivedThisMonth.map((r) => formatMinorMoney(r.currency, r.amountMinor)).join(' · ')
+                  : copy.common.dash}
+              </span>
               <span className="type-caption text-ink-muted">{t.kpi.receivedMonthSub}</span>
             </div>
             <div
@@ -1630,15 +1655,24 @@ export function SalesQuotesDesktop({
                     {sortedRows.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-6 py-14 text-center">
-                          <div className="mx-auto flex max-w-md flex-col items-center gap-2">
-                            <h2 className="type-h3 text-ink">{hiddenByFilters ? lt.noMatchTitle : t.emptyTitle}</h2>
-                            <p className="type-body text-ink-muted">{hiddenByFilters ? lt.noMatchBody : t.emptyBody}</p>
+                          <div className="sticky left-6 flex w-[calc(100vw-5rem)] md:mx-auto max-w-md whitespace-normal flex-col items-center gap-2">
+                            <h2 className="type-h3 text-ink">
+                              {hiddenByFilters ? lt.noMatchTitle : activeTab === 'payments' ? lt.noPaymentsTitle : t.emptyTitle}
+                            </h2>
+                            <p className="type-body text-ink-muted">
+                              {hiddenByFilters ? lt.noMatchBody : activeTab === 'payments' ? lt.noPaymentsBody : t.emptyBody}
+                            </p>
+                            {activeTab === 'payments' ? (
+                              <Button asChild variant="default" className="mt-2 min-h-11">
+                                <Link href="/payments">{lt.openPayments}</Link>
+                              </Button>
+                            ) : null}
                             {hiddenByFilters ? (
                               <Button type="button" variant="outline" className="min-h-11" onClick={clearFilters}>
                                 {lt.clearFilters}
                               </Button>
                             ) : null}
-                            {canCreate ? (
+                            {canCreate && activeTab !== 'payments' ? (
                               <Button
                                 type="button"
                                 variant="default"
@@ -1815,6 +1849,12 @@ export function SalesQuotesDesktop({
             </p>
           ) : null}
 
+          {canSend && lineFormShown && liveEnabled ? (
+            <p data-quote-approve-note="" className="text-xs text-ink-muted [text-wrap:pretty]">
+              {lt.approveNote}
+            </p>
+          ) : null}
+
           {!canSend && canCreate && lineFormShown && liveEnabled ? (
             <p role={awaitingApproval ? 'status' : undefined} data-quote-approval-note className="text-xs text-ink-muted [text-wrap:pretty]">
               {awaitingApproval ? lt.approvalSubmitted : lt.whoApproves}
@@ -1838,7 +1878,13 @@ export function SalesQuotesDesktop({
           ) : null}
 
           {activeQuote && buyerLinks[activeQuote.id] ? (
-            <BuyerLinkReceipt locale={locale} url={buyerLinks[activeQuote.id] ?? ''} number={activeQuote.number} />
+            <BuyerLinkReceipt
+              locale={locale}
+              url={buyerLinks[activeQuote.id] ?? ''}
+              number={activeQuote.number}
+              quoteId={activeQuote.id}
+              inquiryId={activeQuote.inquiryId}
+            />
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -2243,6 +2289,7 @@ export function SalesQuotesDesktop({
                           }}
                           className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink disabled:bg-surface-muted disabled:text-ink-subtle aria-invalid:border-danger"
                         />
+                        <MinorPriceHint locale={locale} currency={quoteCurrency} text={priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor} />
                       </label>
                     </div>
                   </div>
@@ -2316,6 +2363,11 @@ export function SalesQuotesDesktop({
                         <Link href={`/quotes/payments/${createdPaymentReq.id}`} className="inline-flex min-h-11 items-center underline">
                           {lt.openPaymentRequest}
                         </Link>
+                      </p>
+                    ) : null}
+                    {createdPaymentReq ? (
+                      <p data-payment-not-mailed="" className="text-xs text-ink-muted">
+                        {lt.buyerNotMailed}
                       </p>
                     ) : null}
                   </div>

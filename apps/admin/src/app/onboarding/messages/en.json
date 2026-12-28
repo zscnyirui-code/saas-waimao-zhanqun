@@ -255,7 +255,7 @@
     "planEstimate": "Open Live Token Estimate Workbench",
     "firstFund": "Open First Top-Up & Bank Slip Workbench",
     "stylePreview": "Open Live Style Variant A/B/C Preview Workbench",
-    "preflight": "Open Live Pre-Publish 4-Check Preflight Workbench"
+    "preflight": "Check and publish the website"
   },
   "liveSync": {
     "syncFactsAction": "Refresh Live Fact Ledger Counts",

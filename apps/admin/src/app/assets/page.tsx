@@ -82,7 +82,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
             ))}
           </ul>
         ) : (
-          <MobileCollectionView kind="assets" locale={locale} initialState={parseMobileViewState(params.state)} />
+          <MobileCollectionView kind="assets" locale={locale} initialState={parseMobileViewState(params.state)} canAct={canUpload} />
         )}
         <div className="mx-auto mt-4 max-w-2xl">
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">

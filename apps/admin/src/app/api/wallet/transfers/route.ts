@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
+import { type StoredTransferSlipObject, validateAndStoreTransferSlipBytes } from '@/server/wallet-medium-pg'
+import { attachSlipToPendingTopup, auditSlipUpload, decodeSlipBase64, isSameSlip, screenSlip } from '@/server/wallet-slip-attach'
 import {
   microsPerMinorUnit,
   readWalletFinancialSnapshotInTx,
@@ -14,6 +16,8 @@ import {
 } from '../_shared'
 
 export const dynamic = 'force-dynamic'
+
+const MAX_JSON_UPLOAD_BODY_BYTES = 15 * 1024 * 1024
 
 const transferSubmitSchema = z.strictObject({
   method: z.literal('bank_transfer').optional(),
@@ -33,13 +37,14 @@ const transferSubmitSchema = z.strictObject({
   slipFileSize: z.number().int().nonnegative().max(20_000_000).optional(),
   slipSizeBytes: z.number().int().nonnegative().max(20_000_000).optional(),
   slipMimeType: z.string().max(120).optional(),
+  fileContentBase64: z.string().min(4).max(14_500_000).optional(),
   note: z.string().max(300).optional(),
   lockCurrency: z.boolean().optional(),
 })
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const gated = await requireJsonMutationSession(request)
+    const gated = await requireJsonMutationSession(request, { maxBytes: MAX_JSON_UPLOAD_BODY_BYTES })
     if (gated instanceof Response) return gated
 
     const parsed = transferSubmitSchema.safeParse(gated.body)
@@ -56,10 +61,12 @@ export async function POST(request: Request): Promise<Response> {
     const legacyNote = (trailingNote ? `${parsed.data.remittanceRef} | ${trailingNote}` : parsed.data.remittanceRef).slice(0, 500)
     const provenance = parsed.data.payerAccountName ? 'payer:v1:' : 'note:v1:'
     const rawNote = (trailingNote ? `${parsed.data.remittanceRef} | ${provenance}${trailingNote}` : parsed.data.remittanceRef).slice(0, 500)
-    // Dot5 #1858: JSON metadata-only submission carries zero uploaded bytes; never persist a synthetic pending-slip/ storage key without verified object bytes.
-    const slipStorageKey: string | null = null
+    // Only verified, stored bytes ever give a transfer a storage key; a file name alone records nothing.
+    const slipBytes = parsed.data.fileContentBase64 === undefined ? null : decodeSlipBase64(parsed.data.fileContentBase64)
+    if (parsed.data.fileContentBase64 !== undefined && !slipBytes) return jsonFailure('invalid_input')
 
     const db = await getDb()
+    const scanStatus = slipBytes ? await screenSlip(db, session, slipBytes, parsed.data.slipFileName ?? '') : 'PENDING'
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
 
@@ -116,6 +123,24 @@ export async function POST(request: Request): Promise<Response> {
       let record = existingRes.rows[0]
       let deduplicated = Boolean(record)
 
+      let stored: StoredTransferSlipObject | null = null
+      // a row that has its slip keeps it, so nothing more is written to disk
+      if (slipBytes && !record?.slip_storage_key) {
+        const declaredSizeBytes = parsed.data.slipSizeBytes ?? parsed.data.slipFileSize
+        stored = await validateAndStoreTransferSlipBytes({
+          tenantId: session.tenantId,
+          fileName: parsed.data.slipFileName ?? '',
+          mimeType: parsed.data.slipMimeType ?? '',
+          ...(declaredSizeBytes !== undefined ? { declaredSizeBytes } : {}),
+          bytes: slipBytes,
+        })
+      }
+      // sent again with a file: the earlier submission without one gets it
+      const slipKeptFirst = Boolean(slipBytes && record?.slip_storage_key && !isSameSlip(record.slip_storage_key, slipBytes))
+      if (record && stored && (await attachSlipToPendingTopup(tx, session, record.id, stored, { scanStatus }))) {
+        record = { ...record, slip_storage_key: stored.slipStorageKey }
+      }
+
       if (!record) {
         const ins = await tx.query<PendingManualTransferRow>(
           `INSERT INTO topup (
@@ -124,10 +149,11 @@ export async function POST(request: Request): Promise<Response> {
              $1::uuid, $2, 'MANUAL', 'PENDING', $3::bigint, $4, $5, $6::uuid
            )
            RETURNING id::text AS id, currency, amount_minor::text AS amount_minor, note, created_at, slip_storage_key`,
-          [session.tenantId, requestedCurrency, amountMinorBig.toString(), slipStorageKey, rawNote, session.userId],
+          [session.tenantId, requestedCurrency, amountMinorBig.toString(), stored?.slipStorageKey ?? null, rawNote, session.userId],
         )
         record = ins.rows[0]
         deduplicated = false
+        if (record && stored) await auditSlipUpload(tx, session, record.id, stored, { scanStatus })
       }
 
       if (!record) {
@@ -151,10 +177,12 @@ export async function POST(request: Request): Promise<Response> {
         statusCode: deduplicated ? 200 : 201,
         payload: {
           deduplicated,
+          ...(slipKeptFirst ? { slipKeptFirst: true } : {}),
           transfer: buildManualTransferReceipt(record),
           wallet: {
             currency: requestedCurrency,
             currencyLocked: true,
+            remittanceCode: snapshot.remittanceCode,
             availableBalanceMinor: availableMinor.toString(),
             pendingReviewMinor: pendingMinor.toString(),
           },

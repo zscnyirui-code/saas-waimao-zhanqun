@@ -543,7 +543,7 @@ export function FormDesignerWorkbench({
                           {fieldMeta.title} · {copy.designer.visibilityGroupLabel}
                         </legend>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {INQUIRY_FIELD_VISIBILITIES.map((mode) => {
+                          {INQUIRY_FIELD_VISIBILITIES.filter((mode) => mode !== 'required' || field.key !== 'attachment').map((mode) => {
                             const active = (alwaysRequired ? 'required' : field.visibility) === mode
                             const modeDisabled = isReadOnly || saveState === 'saving' || (alwaysRequired && mode !== 'required')
 
@@ -568,7 +568,9 @@ export function FormDesignerWorkbench({
                     </div>
 
                     {isHidden ? (
-                      <p className="text-xs text-ink-subtle [overflow-wrap:anywhere]">{copy.designer.hiddenCollapsedHint}</p>
+                      <p className="text-xs text-ink-subtle [overflow-wrap:anywhere]">
+                        {field.key === 'attachment' ? copy.designer.hiddenFilesHint : copy.designer.hiddenCollapsedHint}
+                      </p>
                     ) : (
                       <div className="grid min-w-0 grid-cols-1 gap-3 border-t border-line pt-3 md:grid-cols-3">
                         {BUYER_FORM_LOCALES.map((targetLocale) => {
@@ -691,6 +693,7 @@ export function FormDesignerWorkbench({
                       <input
                         id={controlId}
                         type={compiledField.inputKind}
+                        disabled={compiledField.inputKind === 'file'}
                         readOnly
                         required={compiledField.required}
                         placeholder={placeholder}

@@ -117,6 +117,7 @@
       "terminalWarn": "逾期终止",
       "terminalDanger": "已作废终止"
     },
+    "noTime": "未记录时间",
     "pendingTime": "待触发"
   },
   "events": {
@@ -323,6 +324,8 @@
     "title": "转账凭证与到账记录",
     "loadFailed": "凭证没有加载出来。",
     "retry": "重试",
+    "downloadInfected": "此文件中发现病毒，无法打开。请让买家重新发送水单。",
+    "downloadFailed": "文件下载失败，请重试。",
     "download": "下载买家上传的文件",
     "overpaid": "实收比应收多 {amount}。",
     "reviewHint": "待核对的凭证不算已付款；请与银行账户核对后，在这里确认。",

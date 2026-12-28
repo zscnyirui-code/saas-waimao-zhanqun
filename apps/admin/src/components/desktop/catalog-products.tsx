@@ -270,6 +270,8 @@ const LIVE_PRODUCT_COPY = {
     savingAction: '正在保存…',
     savedNotice: '产品资料已保存。',
     errorNotice: '保存未完成，请核对必填字段（slug 仅限小写字母、数字与连字符）或权限。',
+    nameRequired: '请填写产品名称。',
+    slugRequired: '请填写网址标识（小写字母、数字与连字符）：当前名称无法自动生成。',
     titleRequiredNotice: '请先填写英文标题，才能保存文案。尚未保存任何内容。',
     copyNotSavedNotice: '产品其他资料已保存，但英文文案未保存。请重新打开该产品后再试。',
     photoLabel: '产品主图',
@@ -327,6 +329,8 @@ const LIVE_PRODUCT_COPY = {
     savingAction: 'Saving…',
     savedNotice: 'Product and copy saved.',
     errorNotice: 'Could not save product. Verify required fields (lowercase slug) and permissions.',
+    nameRequired: 'Enter the product name.',
+    slugRequired: 'Enter a URL slug (lowercase letters, numbers and hyphens): none can be made from the name.',
     titleRequiredNotice: 'Enter an English title to save the copy. Nothing was saved yet.',
     copyNotSavedNotice: 'The other product details were saved, but the English copy was not. Reopen the product and try again.',
     photoLabel: 'Main photo',
@@ -419,6 +423,20 @@ const PRODUCT_SORT_VALUES: Readonly<Record<ProductSortKey, SortAccessor<Merchant
   site: (row) => row.updatedAtIso,
 }
 
+/** A URL slug from the first of these texts that has Latin letters or digits. */
+const slugFrom = (...texts: readonly string[]) =>
+  texts
+    .map((text) =>
+      text
+        .normalize('NFKD')
+        .toLowerCase()
+        .replace(/\p{M}/gu, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .slice(0, 64)
+        .replace(/^-+|-+$/g, ''),
+    )
+    .find(Boolean) ?? ''
+
 export function ProductsCatalogWorkbench({
   locale,
   attributeEntry,
@@ -450,6 +468,7 @@ export function ProductsCatalogWorkbench({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formNameZh, setFormNameZh] = useState('')
   const [formSlug, setFormSlug] = useState('')
+  const [missing, setMissing] = useState({ name: false, slug: false })
   const [formSku, setFormSku] = useState('')
   const [formModelNo, setFormModelNo] = useState('')
   const [formCategoryId, setFormCategoryId] = useState('')
@@ -566,6 +585,7 @@ export function ProductsCatalogWorkbench({
       setFormCopyTitleEn('')
       setFormCopyDescEn('')
       setLiveFeedback(null)
+      setMissing({ name: false, slug: false })
       resetDrawerPanels()
     }
     detailFocus.openFrom(event)
@@ -586,6 +606,7 @@ export function ProductsCatalogWorkbench({
     setFormCopyTitleEn(row.enCopy?.title ?? '')
     setFormCopyDescEn(row.enCopy?.description ?? '')
     setLiveFeedback(null)
+    setMissing({ name: false, slug: false })
     resetDrawerPanels()
     detailFocus.openFrom(event)
   }
@@ -661,11 +682,14 @@ export function ProductsCatalogWorkbench({
   async function handleSaveLiveProduct() {
     if (!liveEnabled || liveBusy) return
     const trimmedName = formNameZh.trim()
-    const trimmedSlug = formSlug.trim()
+    // an empty slug is made from what is already typed, and shown in its field
+    const trimmedSlug = formSlug.trim() || slugFrom(formCopyTitleEn, formNameZh, formModelNo, formSku)
+    setMissing({ name: !trimmedName, slug: !trimmedSlug })
     if (!trimmedName || !trimmedSlug) {
-      setLiveFeedback({ kind: 'err', text: lt.errorNotice })
+      setLiveFeedback({ kind: 'err', text: !trimmedName ? lt.nameRequired : lt.slugRequired })
       return
     }
+    setFormSlug(trimmedSlug)
     // 没有标题的文案存不了，发任何请求之前先提示
     if (!formCopyTitleEn.trim() && (formCopyDescEn.trim() || (editingId && activeEditingProduct?.enCopy))) {
       setLiveFeedback({ kind: 'err', text: lt.titleRequiredNotice })
@@ -1273,8 +1297,10 @@ export function ProductsCatalogWorkbench({
                         data-product-field="nameZh"
                         value={formNameZh}
                         onChange={(e) => setFormNameZh(e.target.value)}
-                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                        aria-invalid={missing.name && !formNameZh.trim()}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                       />
+                      {missing.name && !formNameZh.trim() ? <span className="text-danger">{lt.nameRequired}</span> : null}
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.slugLabel}</span>
@@ -1283,8 +1309,10 @@ export function ProductsCatalogWorkbench({
                         data-product-field="slug"
                         value={formSlug}
                         onChange={(e) => setFormSlug(e.target.value)}
-                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                        aria-invalid={missing.slug && !formSlug.trim()}
+                        className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                       />
+                      {missing.slug && !formSlug.trim() ? <span className="text-danger">{lt.slugRequired}</span> : null}
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                       <span>{lt.skuLabel}</span>

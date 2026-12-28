@@ -110,7 +110,7 @@ const COPY = {
     drawerBudgetSettingsCta: '打开预算设置',
     drawerBudgetDesc: '到达月度预算上限时自动停止非紧急 AI 与第三方调用，并立即发送紧急通知。',
     drawerTopupTitle: '钱包充值',
-    drawerTopupDesc: '充值通道需在接入支付机构并完成企业核验后启用，所有充值记录均自动写入流水与可开票清单。',
+    drawerTopupDesc: '银行转账现在就可以用：汇款后上传水单，财务核对后入账。在线支付通道需接入支付机构后启用。所有充值记录均写入流水与可开票清单。',
     drawerUsageTitle: '本月用量明细',
     drawerUsageDesc: '当前租户本月累计模型用量与第三方按次费用均按真实扣费流水实时汇总。',
     invoiceInfoTitle: '开票说明',
@@ -214,7 +214,8 @@ const COPY = {
     drawerBudgetSettingsCta: 'Open budget settings',
     drawerBudgetDesc: 'When the monthly cap is reached, non-urgent AI and third-party tasks pause automatically and an urgent alert is sent.',
     drawerTopupTitle: 'Top Up Wallet',
-    drawerTopupDesc: 'Top-up channels activate once payment providers are connected. Every top-up is logged in the ledger and eligible for invoicing.',
+    drawerTopupDesc:
+      'Bank transfer works now: send the money, upload the slip, and finance credits it after checking. Online payment channels activate once payment providers are connected. Every top-up is logged in the ledger and eligible for invoicing.',
     drawerUsageTitle: 'Monthly Usage Details',
     drawerUsageDesc: 'Month-to-date metered model usage and pass-through charges are aggregated directly from committed ledger entries.',
     invoiceInfoTitle: 'Invoicing information',
@@ -861,7 +862,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                           <Link href="/wallet/budget-invoice">{t.drawerBudgetSettingsCta}</Link>
                         </Button>
                       ) : null}
-                      <Button asChild variant="outline" className="min-h-11 w-full">
+                      <Button asChild variant="outline" className="h-auto min-h-11 w-full min-w-0 py-2 text-center whitespace-normal">
                         <Link href="/wallet/transfer">{t.drawerTransferEntryCta}</Link>
                       </Button>
                     </div>

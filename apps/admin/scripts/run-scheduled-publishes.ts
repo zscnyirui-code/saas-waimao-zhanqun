@@ -13,6 +13,8 @@ import { RUNNER_TOKEN_HEADER, scheduledPublishRunnerToken } from '../src/server/
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const secrets = JSON.parse(fs.readFileSync(path.join(root, '.data/secrets.json'), 'utf8')) as Record<string, string>
 process.env.RESEND_API_KEY ||= secrets.resend_api_key ?? ''
+// links in the mails; the timers start this without the admin's own settings
+process.env.ADMIN_PUBLIC_ORIGIN ||= 'https://admin.residential-agent.com'
 process.env.FIELD_ENCRYPTION_KEY ||= secrets.field_encryption_key ?? ''
 process.env.DATABASE_URL ||= `postgres://app_login_worker:${encodeURIComponent(secrets.pg_worker_password ?? '')}@127.0.0.1:${process.env.PGPORT || '54329'}/${process.env.PGDATABASE || 'platform'}`
 

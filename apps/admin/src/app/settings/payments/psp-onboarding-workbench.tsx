@@ -33,6 +33,8 @@ import {
 import { PspOnboardingOverlay } from './psp-onboarding-overlay'
 
 export interface PspOnboardingWorkbenchProps {
+  /** the page shows the receiving bank account form above: bank wire leads there and has no fields of its own */
+  readonly bankFormAbove?: boolean
   readonly locale: EnabledAdminLocale
   readonly autoFetch?: boolean
   readonly nowIso?: string
@@ -61,7 +63,15 @@ interface LiveCutoverReceipt {
   readonly activatedAtDisplay: string
 }
 
-export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode = 'auto', initialSnapshot, verifyTotpCode }: PspOnboardingWorkbenchProps) {
+export function PspOnboardingWorkbench({
+  locale,
+  bankFormAbove = false,
+  autoFetch,
+  nowIso,
+  viewportMode = 'auto',
+  initialSnapshot,
+  verifyTotpCode,
+}: PspOnboardingWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const shouldAutoFetch = autoFetch ?? initialSnapshot === undefined
   const baseId = useId()
@@ -189,6 +199,8 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
     setSaveFeedbackMode(null)
     setStepUp(null)
     setSaveCode('')
+    // the page's own bank form is the one place bank details are saved
+    if (nextProvider === 'OFFLINE_WIRE' && bankFormAbove) document.getElementById('payout-account')?.scrollIntoView()
   }
 
   const clearPlaintextInputs = () => {
@@ -684,7 +696,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                               data-provider-unavailable=""
                               className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2 py-0.5 type-caption font-semibold text-warn"
                             >
-                              {copy.formSection.notAvailableBadge}
+                              {code === 'OFFLINE_WIRE' ? payoutCopy.wireBadge : copy.formSection.notAvailableBadge}
                             </span>
                           ) : null}
                         </span>
@@ -697,17 +709,24 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
             </div>
           </fieldset>
 
-          {!isAvailableProvider(provider) ? (
+          {!isAvailableProvider(provider) && !(isWireChannel && bankFormAbove) ? (
             <p
               role="status"
               data-slot="provider-not-available"
               className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 type-caption text-ink"
             >
-              {copy.formSection.notAvailableNotice}
+              {isWireChannel ? payoutCopy.wireNotice : copy.formSection.notAvailableNotice}
             </p>
           ) : null}
 
-          {!isWireChannel ? (
+          {isWireChannel && bankFormAbove ? (
+            <p data-bank-form-above="" className="type-caption text-ink [overflow-wrap:anywhere]">
+              {payoutCopy.wireAbove}{' '}
+              <a href="#payout-account" className="inline-flex min-h-11 items-center underline">
+                {payoutCopy.wireHereLink}
+              </a>
+            </p>
+          ) : !isWireChannel ? (
             <div className="grid grid-cols-1 gap-4">
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor={clientIdInputId} className="block type-body-strong text-ink">
@@ -966,119 +985,127 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
             </div>
           )}
 
-          {/* HTTPS 白名单回跳地址 */}
-          <div className="min-w-0 space-y-1.5">
-            <label htmlFor={returnUrlInputId} className="block type-body-strong text-ink">
-              {copy.formSection.returnUrlLabel}
-            </label>
-            <input
-              id={returnUrlInputId}
-              name="returnUrl"
-              type="url"
-              autoComplete="off"
-              spellCheck={false}
-              data-input="return-url"
-              placeholder={copy.formSection.returnUrlPlaceholder}
-              value={returnUrlInput}
-              aria-invalid={formErrors.returnUrl ? 'true' : 'false'}
-              aria-describedby={formErrors.returnUrl ? `${returnUrlHintId} ${returnUrlErrorId}` : returnUrlHintId}
-              onChange={(e) => {
-                setReturnUrlInput(e.target.value)
-                if (formErrors.returnUrl) setFormErrors((prev) => ({ ...prev, returnUrl: undefined }))
-              }}
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body text-ink"
-            />
-            <p id={returnUrlHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-              {copy.formSection.returnUrlHint}
-            </p>
-            {formErrors.returnUrl ? (
-              <p id={returnUrlErrorId} data-error-for="returnUrl" role="alert" className="type-caption font-medium text-danger">
-                {copy.formSection.errors[formErrors.returnUrl]}
-              </p>
-            ) : null}
-          </div>
+          {isWireChannel && bankFormAbove ? null : (
+            <>
+              {/* HTTPS 白名单回跳地址 */}
+              <div className="min-w-0 space-y-1.5">
+                <label htmlFor={returnUrlInputId} className="block type-body-strong text-ink">
+                  {copy.formSection.returnUrlLabel}
+                </label>
+                <input
+                  id={returnUrlInputId}
+                  name="returnUrl"
+                  type="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  data-input="return-url"
+                  placeholder={copy.formSection.returnUrlPlaceholder}
+                  value={returnUrlInput}
+                  aria-invalid={formErrors.returnUrl ? 'true' : 'false'}
+                  aria-describedby={formErrors.returnUrl ? `${returnUrlHintId} ${returnUrlErrorId}` : returnUrlHintId}
+                  onChange={(e) => {
+                    setReturnUrlInput(e.target.value)
+                    if (formErrors.returnUrl) setFormErrors((prev) => ({ ...prev, returnUrl: undefined }))
+                  }}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono type-body text-ink"
+                />
+                <p id={returnUrlHintId} className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                  {copy.formSection.returnUrlHint}
+                </p>
+                {formErrors.returnUrl ? (
+                  <p id={returnUrlErrorId} data-error-for="returnUrl" role="alert" className="type-caption font-medium text-danger">
+                    {copy.formSection.errors[formErrors.returnUrl]}
+                  </p>
+                ) : null}
+              </div>
 
-          {stepUp === 'required' || stepUp === 'failed' ? (
-            <div className="min-w-0 space-y-1.5">
-              <label htmlFor={saveCodeInputId} className="block type-body-strong text-ink">
-                {copy.stepUpDialog.totpFieldLabel}
-              </label>
-              <OneTimeCodeInput
-                ref={saveCodeRef}
-                id={saveCodeInputId}
-                name="saveStepUpCode"
-                autoComplete="one-time-code"
-                data-input="save-totp"
-                value={saveCode}
-                aria-invalid={stepUp === 'failed' ? 'true' : 'false'}
-                aria-describedby={saveCodeHintId}
-                onChange={setSaveCode}
-              />
-              <p
-                id={saveCodeHintId}
-                role="alert"
-                className={cn('type-caption [overflow-wrap:anywhere]', stepUp === 'failed' ? 'font-medium text-danger' : 'text-ink-muted')}
-              >
-                {stepUp === 'failed' ? copy.formSection.stepUpFailed : copy.formSection.stepUpRequired}
-              </p>
-            </div>
-          ) : null}
+              {stepUp === 'required' || stepUp === 'failed' ? (
+                <div className="min-w-0 space-y-1.5">
+                  <label htmlFor={saveCodeInputId} className="block type-body-strong text-ink">
+                    {copy.stepUpDialog.totpFieldLabel}
+                  </label>
+                  <OneTimeCodeInput
+                    ref={saveCodeRef}
+                    id={saveCodeInputId}
+                    name="saveStepUpCode"
+                    autoComplete="one-time-code"
+                    data-input="save-totp"
+                    value={saveCode}
+                    aria-invalid={stepUp === 'failed' ? 'true' : 'false'}
+                    aria-describedby={saveCodeHintId}
+                    onChange={setSaveCode}
+                  />
+                  <p
+                    id={saveCodeHintId}
+                    role="alert"
+                    className={cn('type-caption [overflow-wrap:anywhere]', stepUp === 'failed' ? 'font-medium text-danger' : 'text-ink-muted')}
+                  >
+                    {stepUp === 'failed' ? copy.formSection.stepUpFailed : copy.formSection.stepUpRequired}
+                  </p>
+                </div>
+              ) : null}
 
-          {stepUp === 'locked' ? (
-            <p role="alert" className="type-caption font-medium text-danger">
-              {copy.formSection.stepUpLocked}
-            </p>
-          ) : null}
+              {stepUp === 'locked' ? (
+                <p role="alert" className="type-caption font-medium text-danger">
+                  {copy.formSection.stepUpLocked}
+                </p>
+              ) : null}
 
-          {stepUp === 'setup' ? (
-            <div role="alert" data-slot="two-factor-required" className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5">
-              <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.formSection.twoFactorRequired}</p>
-              <Button asChild variant="outline" className="min-h-11">
-                <Link href="/settings/two-factor" className="min-h-11">
-                  {copy.formSection.twoFactorLink}
-                </Link>
-              </Button>
-            </div>
-          ) : null}
+              {stepUp === 'setup' ? (
+                <div
+                  role="alert"
+                  data-slot="two-factor-required"
+                  className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5"
+                >
+                  <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.formSection.twoFactorRequired}</p>
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link href="/settings/two-factor" className="min-h-11">
+                      {copy.formSection.twoFactorLink}
+                    </Link>
+                  </Button>
+                </div>
+              ) : null}
 
-          {formErrors.submit ? (
-            <p role="alert" className="type-caption font-medium text-danger">
-              {copy.formSection.errors[formErrors.submit]}
-            </p>
-          ) : null}
+              {formErrors.submit ? (
+                <p role="alert" className="type-caption font-medium text-danger">
+                  {copy.formSection.errors[formErrors.submit]}
+                </p>
+              ) : null}
 
-          {saveFeedbackMode === 'saved' ? (
-            <div
-              role="status"
-              data-slot="credentials-saved-notice"
-              className="space-y-1 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3.5 text-ink"
-            >
-              <p className="type-body-strong text-ok [overflow-wrap:anywhere]">{copy.formSection.savedNoticeTitle}</p>
-              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.formSection.savedNoticeBody}</p>
-            </div>
-          ) : null}
+              {saveFeedbackMode === 'saved' ? (
+                <div
+                  role="status"
+                  data-slot="credentials-saved-notice"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3.5 text-ink"
+                >
+                  <p className="type-body-strong text-ok [overflow-wrap:anywhere]">{copy.formSection.savedNoticeTitle}</p>
+                  <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.formSection.savedNoticeBody}</p>
+                </div>
+              ) : null}
 
-          {saveFeedbackMode === 'draft' ? (
-            <div
-              role="status"
-              data-slot="credentials-draft-notice"
-              className="space-y-1 rounded-[var(--radius-control)] border border-info/30 bg-info-soft p-3.5 text-ink"
-            >
-              <p className="type-body-strong text-info [overflow-wrap:anywhere]">
-                {snapshot.backendConnected ? copy.formSection.draftSavedNoticeTitle : copy.formSection.notSavedNoticeTitle}
-              </p>
-              <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                {snapshot.backendConnected ? copy.formSection.draftSavedNoticeBody : copy.formSection.notSavedNoticeBody}
-              </p>
-            </div>
-          ) : null}
+              {saveFeedbackMode === 'draft' ? (
+                <div
+                  role="status"
+                  data-slot="credentials-draft-notice"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-info/30 bg-info-soft p-3.5 text-ink"
+                >
+                  <p className="type-body-strong text-info [overflow-wrap:anywhere]">
+                    {snapshot.backendConnected ? copy.formSection.draftSavedNoticeTitle : copy.formSection.notSavedNoticeTitle}
+                  </p>
+                  <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                    {snapshot.backendConnected ? copy.formSection.draftSavedNoticeBody : copy.formSection.notSavedNoticeBody}
+                  </p>
+                </div>
+              ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="min-w-0 flex-1 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.formSection.writeOnlySecurityNote}</p>
-            <Button type="submit" data-action="save-credentials" disabled={savingCredentials} className="ui-press-primary min-h-11">
-              {savingCredentials ? copy.formSection.savingBtn : copy.formSection.saveBtn}
-            </Button>
-          </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <p className="min-w-0 flex-1 type-caption text-ink-subtle [overflow-wrap:anywhere]">{copy.formSection.writeOnlySecurityNote}</p>
+                <Button type="submit" data-action="save-credentials" disabled={savingCredentials} className="ui-press-primary min-h-11">
+                  {savingCredentials ? copy.formSection.savingBtn : copy.formSection.saveBtn}
+                </Button>
+              </div>
+            </>
+          )}
         </form>
       </section>
 

@@ -184,6 +184,12 @@ export function PayoutAccountPanel({ locale }: { locale: EnabledAdminLocale }) {
                 {copy.addHeading}
               </h3>
               <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.addHint}</p>
+              <p data-payout-two-factor="" className="type-caption text-ink [overflow-wrap:anywhere]">
+                {copy.needsTwoFactor}{' '}
+                <Link href="/settings/two-factor" className="inline-flex min-h-11 items-center underline">
+                  {copy.twoFactorLink}
+                </Link>
+              </p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {FIELDS.map(({ name, ...attributes }) => (

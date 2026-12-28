@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
-import { onboardingSessionReceiptSchema, useOnboardingStep1Session } from './onboarding-step1-context'
+import { onboardingSessionReceiptSchema, type UnsavedSave, useOnboardingStep1Session } from './onboarding-step1-context'
 
 type OnboardingStep1Session = z.infer<typeof onboardingSessionReceiptSchema>['session']
 
@@ -101,17 +101,49 @@ type MarketsPhase =
   | { readonly kind: 'saved' }
   | { readonly kind: 'error'; readonly reason: ErrorKey }
 
-export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly locale: 'en' | 'zh-CN'; readonly onContinue: () => void }) {
+export interface StoredMarkets {
+  readonly targetMarkets: readonly string[]
+  readonly siteLocales: readonly string[]
+}
+
+export function OnboardingMarketsConfirm({
+  locale,
+  onContinue,
+  unsaved,
+  stored,
+  autoSave = false,
+  onStored,
+  onRefused,
+}: {
+  readonly locale: 'en' | 'zh-CN'
+  readonly onContinue: () => void
+  readonly unsaved?: UnsavedSave
+  /** what the server holds for this workspace; null when nothing was saved yet */
+  readonly stored?: StoredMarkets | null
+  /** the industry is confirmed, so Next also saves the shown choice when nothing is stored */
+  readonly autoSave?: boolean
+  readonly onStored?: (next: StoredMarkets) => void
+  readonly onRefused?: () => void
+}) {
   const t = COPY[locale]
   const step1Session = useOnboardingStep1Session()
   const activeSession = step1Session?.session ?? null
 
-  const [markets, setMarkets] = useState<string[]>(['DE', 'US'])
-  const [locales, setLocales] = useState<string[]>(['en', 'zh-CN'])
-  const [defaultLocale, setDefaultLocale] = useState<string>('en')
+  const [markets, setMarkets] = useState<string[]>(() => (stored?.targetMarkets.length ? [...stored.targetMarkets] : ['DE', 'US']))
+  const [locales, setLocales] = useState<string[]>(() => (stored?.siteLocales.length ? [...stored.siteLocales] : ['en', 'zh-CN']))
+  // the stored list starts with the default language
+  const [defaultLocale, setDefaultLocale] = useState<string>(() => stored?.siteLocales[0] ?? 'en')
   const [loadedSession, setLoadedSession] = useState<OnboardingStep1Session | null>(null)
   const [phase, setPhase] = useState<MarketsPhase>({ kind: 'idle' })
   const pendingRef = useRef<AbortController | null>(null)
+  const touchedRef = useRef(false)
+  // Read by the wizard's Next button: the save to run first while a choice here is not stored
+  useEffect(() => {
+    if (unsaved) unsaved.current = (shown) => (touchedRef.current || (shown && autoSave && !stored) ? handleSave() : Promise.resolve(true))
+    return () => {
+      if (unsaved) unsaved.current = null
+    }
+  })
 
   useEffect(() => () => pendingRef.current?.abort(), [])
 
@@ -123,6 +155,7 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
   }
 
   function handleToggleLocale(code: string) {
+    touchedRef.current = true
     const next = toggleValue(locales, code)
     setLocales(next)
     if (next.length > 0 && !next.includes(defaultLocale)) {
@@ -132,6 +165,7 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
   }
 
   function handleToggleMarket(code: string) {
+    touchedRef.current = true
     setMarkets((prev) => toggleValue(prev, code))
     if (phase.kind === 'saved' || phase.kind === 'error') setPhase({ kind: 'idle' })
   }
@@ -187,7 +221,9 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
         if (s.targetMarkets.length > 0) setMarkets(s.targetMarkets)
         if (s.siteLocales.length > 0) setLocales(s.siteLocales)
         if (s.defaultLocale) setDefaultLocale(s.defaultLocale)
+        if (s.targetMarkets.length > 0) onStored?.({ targetMarkets: s.targetMarkets, siteLocales: s.siteLocales })
       }
+      touchedRef.current = false
       setPhase({ kind: 'loaded' })
     } catch {
       if (!signal.aborted) setPhase({ kind: 'error', reason: 'failed' })
@@ -198,15 +234,24 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
     }
   }
 
-  async function handleSave() {
-    if (pendingRef.current) return
-    if (effectiveSession?.status !== 'IN_PROGRESS') {
+  async function startOrResume(signal: AbortSignal): Promise<OnboardingStep1Session | null> {
+    const res = await fetch('/api/onboarding/session', { method: 'POST', mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
+    if (res.status !== 200) return null
+    const parsed = onboardingSessionReceiptSchema.safeParse(await res.json().catch(() => null))
+    if (!parsed.success) return null
+    step1Session?.setSession(parsed.data.session)
+    return parsed.data.session
+  }
+
+  async function handleSave(): Promise<boolean> {
+    if (pendingRef.current) return false
+    if (effectiveSession && effectiveSession.status !== 'IN_PROGRESS') {
       setPhase({ kind: 'error', reason: 'missingSession' })
-      return
+      return false
     }
     if (markets.length === 0 || locales.length === 0) {
       setPhase({ kind: 'error', reason: 'missingSelection' })
-      return
+      return false
     }
     const effectiveDefault = locales.includes(defaultLocale) ? defaultLocale : (locales[0] ?? 'en')
 
@@ -218,6 +263,12 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 
     try {
+      // The progress record may not have been read into this page yet: start or resume it, as the button above does
+      const current = effectiveSession ?? (await startOrResume(signal))
+      if (current?.status !== 'IN_PROGRESS') {
+        setPhase({ kind: 'error', reason: 'missingSession' })
+        return false
+      }
       const res = await fetch('/api/onboarding/markets', {
         method: 'POST',
         mode: 'same-origin',
@@ -225,7 +276,7 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
         redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          sessionId: effectiveSession.id,
+          sessionId: current.id,
           targetMarkets: markets,
           siteLocales: locales,
           defaultLocale: effectiveDefault,
@@ -234,28 +285,30 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
       })
       if (signal.aborted) {
         setPhase({ kind: 'error', reason: 'failed' })
-        return
+        return false
       }
       if (res.status === 401) {
         setPhase({ kind: 'error', reason: 'login' })
-        return
+        return false
       }
       if (res.status === 403) {
         setPhase({ kind: 'error', reason: 'forbidden' })
-        return
+        // nothing was typed by a member who may not save: Next goes on
+        return !touchedRef.current
       }
       if (res.status === 409) {
         setPhase({ kind: 'error', reason: 'conflict' })
-        return
+        onRefused?.()
+        return false
       }
       if (res.status !== 200) {
         setPhase({ kind: 'error', reason: 'failed' })
-        return
+        return false
       }
       const parsed = saveMarketsReceiptSchema.safeParse(await res.json().catch(() => null))
-      if (!parsed.success || parsed.data.session.id !== effectiveSession.id || !parsed.data.session.completedSteps.includes('MARKETS')) {
+      if (!parsed.success || parsed.data.session.id !== current.id || !parsed.data.session.completedSteps.includes('MARKETS')) {
         setPhase({ kind: 'error', reason: 'failed' })
-        return
+        return false
       }
       const nextSession: OnboardingStep1Session = {
         id: parsed.data.session.id,
@@ -268,9 +321,13 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
       setMarkets(parsed.data.session.targetMarkets)
       setLocales(parsed.data.session.siteLocales)
       setDefaultLocale(parsed.data.session.defaultLocale)
+      touchedRef.current = false
+      onStored?.({ targetMarkets: parsed.data.session.targetMarkets, siteLocales: parsed.data.session.siteLocales })
       setPhase({ kind: 'saved' })
+      return true
     } catch {
       setPhase({ kind: 'error', reason: 'failed' })
+      return false
     } finally {
       clearTimeout(timer)
       if (pendingRef.current === controller) pendingRef.current = null
@@ -351,7 +408,10 @@ export function OnboardingMarketsConfirm({ locale, onContinue }: { readonly loca
             data-onboarding-default-locale=""
             value={locales.includes(defaultLocale) ? defaultLocale : (locales[0] ?? 'en')}
             disabled={isBusy}
-            onChange={(e) => setDefaultLocale(e.target.value)}
+            onChange={(e) => {
+              touchedRef.current = true
+              setDefaultLocale(e.target.value)
+            }}
             className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
           >
             {locales.map((code) => (

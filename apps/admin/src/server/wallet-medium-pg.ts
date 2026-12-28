@@ -1008,23 +1008,13 @@ function getTransferSlipObjectStorage(): Pick<ObjectStorageAdapter, 'putObject' 
   }
 }
 
-function isDisguisedDangerousPayload(bytes: Uint8Array): boolean {
-  if (bytes.byteLength >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a) return true // MZ (PE executable)
-  if (bytes.byteLength >= 4 && bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46) return true // ELF
-  const headText = Buffer.from(bytes.subarray(0, Math.min(bytes.byteLength, 256)))
-    .toString('utf8')
-    .trimStart()
-    .toLowerCase()
-  if (
-    headText.startsWith('<svg') ||
-    headText.startsWith('<!doctype html') ||
-    headText.startsWith('<html') ||
-    headText.startsWith('<script') ||
-    headText.includes('<svg')
-  ) {
-    return true
-  }
-  return false
+/** The type the first bytes show: PDF, JPEG or PNG, else null (as the buyer-side upload does) */
+function sniffSlipType(bytes: Uint8Array): 'application/pdf' | 'image/jpeg' | 'image/png' | null {
+  const starts = (...head: number[]) => head.every((value, index) => bytes[index] === value)
+  if (starts(0x25, 0x50, 0x44, 0x46, 0x2d)) return 'application/pdf'
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg'
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png'
+  return null
 }
 
 export interface StoredTransferSlipObject {
@@ -1073,8 +1063,8 @@ export async function validateAndStoreTransferSlipBytes(params: {
     throw new AppError('invalid_input', 'Unsupported transfer slip file format')
   }
 
-  if (isDisguisedDangerousPayload(params.bytes)) {
-    throw new AppError('invalid_input', 'Disguised SVG/HTML/executable content rejected')
+  if (sniffSlipType(params.bytes) !== effectiveMime) {
+    throw new AppError('invalid_input', 'The file content is not the PDF, PNG or JPEG it is declared as')
   }
 
   const canonicalExt = effectiveMime === 'application/pdf' ? 'pdf' : effectiveMime === 'image/png' ? 'png' : 'jpg'

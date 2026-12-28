@@ -10,6 +10,8 @@
   "scanRefused": "Refused by the virus scan.",
   "nameRefused": "This file was refused because its content does not match its name. Upload it again with the right ending, for example photo.jpg.",
   "scanPassed": "Set it as a product's main photo and publish your website to show it.",
+  "mainShown": "It is a product's main photo. Publish your website to show it.",
+  "mainAwaiting": "It is already a product's main photo. Approve it below, then publish your website to show it.",
   "sizes": "Website sizes: {sizes}",
   "crop": "Shape on the website",
   "crops": { "original": "Keep the original shape", "4:3": "Crop to 4:3", "1:1": "Crop to square" },
