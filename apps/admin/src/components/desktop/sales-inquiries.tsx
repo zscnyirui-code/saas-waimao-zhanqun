@@ -595,6 +595,15 @@ export function SalesInquiriesDesktop({
     }
   }
 
+  function clearReplyBox() {
+    unsaved.current = false
+    setDraftId(null)
+    setDraftSubject('')
+    setDraftBody('')
+    setDraftTranslation('')
+    setPendingFields([])
+  }
+
   async function loadStudioDetail(inquiryId: string) {
     if (!liveEnabled) return
     setStudioBusy(true)
@@ -611,6 +620,7 @@ export function SalesInquiriesDesktop({
         inquiry: { message: string; buyerName: string | null }
         draft: {
           id: string
+          status?: string
           subject: string | null
           body: string
           translation: string | null
@@ -621,7 +631,10 @@ export function SalesInquiriesDesktop({
       }
       setFullMessage(data.inquiry.message)
       setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
-      if (data.draft) {
+      // a sent (or discarded) draft is history: it never comes back as text to edit
+      if (data.draft?.status === 'SENT' || data.draft?.status === 'DISCARDED') {
+        clearReplyBox()
+      } else if (data.draft) {
         unsaved.current = false
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
@@ -695,7 +708,7 @@ export function SalesInquiriesDesktop({
   }
 
   async function handleApproveAndQueueReply() {
-    if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy) return
+    if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy || !draftBody.trim()) return
     // What is on screen is what goes out: a new or changed reply is saved first
     let sendId = draftId
     if (!sendId || unsaved.current) {
@@ -724,6 +737,7 @@ export function SalesInquiriesDesktop({
       const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
       setDeliveryStatus(sent.outboundMessage.status ?? null)
+      if (sent.outboundMessage.status !== 'FAILED') clearReplyBox()
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -1555,7 +1569,7 @@ export function SalesInquiriesDesktop({
                         variant="default"
                         size="sm"
                         data-inquiry-studio-action="approve-send"
-                        disabled={studioBusy || pendingFields.length > 0}
+                        disabled={studioBusy || pendingFields.length > 0 || !draftBody.trim()}
                         aria-describedby={pendingFields.length > 0 ? 'studio-send-blocked' : undefined}
                         onClick={() => void handleApproveAndQueueReply()}
                       >

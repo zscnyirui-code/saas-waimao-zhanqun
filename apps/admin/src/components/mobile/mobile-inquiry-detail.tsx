@@ -214,20 +214,22 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       setDetail(data)
       setReplyForbidden(false)
       const fallbackTransLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
-      if (data.draft) {
-        setDraftId(data.draft.id)
-        setDraftStatus(data.draft.status)
-        setTone(normalizeTone(data.draft.tone))
-        setReplyLang(data.draft.language || 'en')
-        setDraftSubject(data.draft.subject ?? '')
-        setDraftBody(data.draft.body ?? '')
-        setDraftTranslation(data.draft.translation ?? '')
+      // a sent (or discarded) draft is history, shown in the thread: it never comes back as text to edit
+      const open = data.draft && data.draft.status !== 'SENT' && data.draft.status !== 'DISCARDED' ? data.draft : null
+      if (open) {
+        setDraftId(open.id)
+        setDraftStatus(open.status)
+        setTone(normalizeTone(open.tone))
+        setReplyLang(open.language || 'en')
+        setDraftSubject(open.subject ?? '')
+        setDraftBody(open.body ?? '')
+        setDraftTranslation(open.translation ?? '')
         setDraftTranslationLocale(
-          data.draft.translationLocale === 'en' || data.draft.translationLocale === 'vi' || data.draft.translationLocale === 'zh-CN'
-            ? data.draft.translationLocale
+          open.translationLocale === 'en' || open.translationLocale === 'vi' || open.translationLocale === 'zh-CN'
+            ? open.translationLocale
             : fallbackTransLocale,
         )
-        setPendingFields(Array.isArray(data.draft.pendingFields) ? data.draft.pendingFields : [])
+        setPendingFields(Array.isArray(open.pendingFields) ? open.pendingFields : [])
       } else {
         setDraftId(null)
         setDraftStatus(null)
@@ -241,10 +243,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       unsaved.current = false
       if (quoted) {
         prefillRef.current = null
-        const saved = data.draft?.body ?? ''
+        const saved = open?.body ?? ''
         const next = withQuoteText(saved, quoted, link)
         if (next !== saved) {
-          setDraftSubject(data.draft?.subject || quoted.subject)
+          setDraftSubject(open?.subject || quoted.subject)
           setDraftBody(next)
           unsaved.current = true
         }
@@ -706,6 +708,20 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
               }
             : prev,
         )
+        // gone out: an empty box, and a reload must not put the quote text in again. A failed mail stays for another try.
+        if (out.status !== 'FAILED') {
+          setDraftId(null)
+          setDraftSubject('')
+          setDraftBody('')
+          setDraftTranslation('')
+          setLinkMissingFor(null)
+          unsaved.current = false
+          const address = new URL(window.location.href)
+          if (address.searchParams.has('quote')) {
+            address.searchParams.delete('quote')
+            window.history.replaceState(window.history.state, '', address)
+          }
+        }
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
