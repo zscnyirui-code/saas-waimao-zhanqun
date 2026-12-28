@@ -152,12 +152,16 @@ export interface FactCertificateView {
   readonly attributeKey: string
   readonly value: string
   readonly factStatus: string
+  /** the number given at confirmation, kept for the details form while there is no record */
+  readonly evidenceNumber?: string
   /** null: confirmed with no details yet, so it is not on the certificates page */
   readonly record:
     | (Omit<CertificateInput, 'models'> & {
         readonly models: readonly string[]
         readonly state: CertificateState
         readonly reason: string | null
+        /** waiting with a file the virus scanner has not passed: no reviewer can check it yet */
+        readonly unscanned?: boolean
       })
     | null
 }
@@ -180,6 +184,8 @@ interface ViewRow {
   checks: string[] | null
   reason: string | null
   today: string
+  evidence_number: string | null
+  unscanned: boolean
 }
 
 /** The workspace's certification facts with their certificate records. */
@@ -194,7 +200,11 @@ export async function listFactCertificates(db: Db, session: AdminSession): Promi
                 WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.fact_id = f.id) AS checks,
               (SELECT e.check_result->>'reason' FROM fact_evidence e
                 WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.fact_id = f.id AND e.check_status = 'FAILED' LIMIT 1) AS reason,
-              to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS today
+              to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS today,
+              (SELECT e.note FROM fact_evidence e WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.note IS NOT NULL
+                ORDER BY e.created_at DESC, e.id LIMIT 1) AS evidence_number,
+              EXISTS (SELECT 1 FROM source_file s WHERE s.tenant_id = c.tenant_id AND s.id IN (c.source_file_id, c.authorization_file_id)
+                        AND s.scan_status = 'PENDING') AS unscanned
          FROM fact f
          LEFT JOIN LATERAL (
            SELECT c.* FROM fact_evidence e JOIN certificate c ON c.tenant_id = e.tenant_id AND c.id = e.certificate_id
@@ -208,6 +218,7 @@ export async function listFactCertificates(db: Db, session: AdminSession): Promi
     attributeKey: r.attribute_key,
     value: String(r.value?.text ?? r.value?.value ?? ''),
     factStatus: r.status,
+    ...(r.number === null && r.evidence_number && validateEvidenceReference(r.evidence_number) ? { evidenceNumber: r.evidence_number } : {}),
     record:
       r.number === null
         ? null
@@ -223,6 +234,7 @@ export async function listFactCertificates(db: Db, session: AdminSession): Promi
             ...(r.valid_until ? { validUntil: r.valid_until } : {}),
             state: certificateState(r.checks ?? [], r.valid_until, r.today),
             reason: r.reason,
+            ...(r.unscanned && certificateState(r.checks ?? [], r.valid_until, r.today) === 'waiting' ? { unscanned: true } : {}),
           },
   }))
 }

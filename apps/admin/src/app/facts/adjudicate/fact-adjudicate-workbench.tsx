@@ -59,6 +59,8 @@ interface AdjudicationReceipt {
   evidenceRef?: string
   /** what the ledger read back as stored with this confirmation */
   storedEvidence?: readonly StoredEvidenceView[] | undefined
+  /** a certification confirmed with no certificate record: it is not on the website */
+  noCertificate?: boolean
   note?: string
 }
 
@@ -412,6 +414,10 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
           readbackStatus: 'consistent',
           evidenceRef: typedRef,
           storedEvidence,
+          noCertificate:
+            params.requiresPostConfirm &&
+            readback.data.items.some((item) => item.id === params.targetFactId && classifyHighRiskCategory(item) === 'certification') &&
+            !storedEvidence?.some((item) => item.kind === 'CERTIFICATE'),
         })
       } catch {
         setActiveError('network')
@@ -709,6 +715,11 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
                 </li>
               ))}
             </ul>
+          ) : null}
+          {receipt.noCertificate ? (
+            <p data-receipt-no-certificate="" className="mt-1 text-xs text-warn">
+              {copy.receipt.noCertificate}
+            </p>
           ) : null}
           {receipt.note ? (
             <p className="mt-1 text-xs text-ink-muted">
