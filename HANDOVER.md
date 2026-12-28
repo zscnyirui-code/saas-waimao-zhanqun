@@ -132,7 +132,7 @@
 | A2-REMOVE-MEMBER-WITH-CODE | P0 | An owner with two-factor sign-in can remove a member from every team page | Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
 | A3-FIRST-SITE-WITHOUT-DEAD-ENDS | P0 | A new merchant publishes a first site without dead ends | A new merchant publishes without opening the form designer; an unreadable catalogue shows its result; an outdated live site asks to be republished |
-| A4-KYB-LICENCE-STORED-AND-DECIDED | P0 | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | Real API plus database read-back on the deployed SHA; wrong role and other workspace refused |
+| A3-SETUP-TO-PUBLISHED-SITE | P0 | Setup leads to a published website | Markets and languages shown in step 1 are stored and published; Home and the overview offer the next step; publishing shows the address; new buyer messages have their own line |
 
 ### 恢复指令
 

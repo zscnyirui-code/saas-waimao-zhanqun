@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "e80e90543e486df57a537a7da3f8e519e870afa268d6a2631b95cfd0416e5952",
+  "head": "7ad3c7efc0b149fce04a332b224b8ff2e09957241415f7b8ddfc7605c7f8513d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13296,
+  "seq": 13306,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24440,6 +24440,28 @@
       "title": "锁定重新打开向导与独立清除示例预览",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "A3-SETUP-TO-PUBLISHED-SITE": {
+      "accept": "Markets and languages shown in step 1 are stored and published; Home and the overview offer the next step; publishing shows the address; new buyer messages have their own line",
+      "attempts": 0,
+      "created_at": "2026-12-28T08:14:53.575Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-SETUP-TO-PUBLISHED-SITE",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T08:14:53.986Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Setup leads to a published website",
+      "updated_at": "2026-12-28T08:14:53.986Z"
+    },
     "A3-TEAM-RESUME-RPC-DOT5": {
       "accept": "业主开始向导后，正常接受邀请的编辑在新会话接续；业主回来读到同一开始时间、步骤和耗时，编辑自己的独立工作区进度不变；核对逐步真实操作者及审计链。",
       "attempts": 0,
@@ -25474,6 +25496,28 @@
       "status": "ready",
       "title": "充值页写明打款去向，到账发通知",
       "updated_at": "2026-12-27T05:34:28.642Z"
+    },
+    "A5-TOPUP-SLIP-KEPT": {
+      "accept": "A slip up to 10 MB sent on any top-up page is stored, scanned and opened by staff as the same file; a second slip never replaces the first; payment code and bank account read the same everywhere",
+      "attempts": 0,
+      "created_at": "2026-12-28T08:14:58.456Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-TOPUP-SLIP-KEPT",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T08:14:58.887Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The bank slip a merchant sends is stored on every top-up page",
+      "updated_at": "2026-12-28T08:14:58.887Z"
     },
     "A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE": {
       "accept": "模型与第三方任务都只按自己的已发布价格扣费，kyb.entity_check 一律拒绝；角色规则保持现状",
@@ -45824,6 +45868,28 @@
       "title": "验收归档恢复后的商品目录、变体和双语规格书沿用最新确认事实",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B4-ATTRIBUTES-BY-NAME": {
+      "accept": "Certificates and origin are picked by name and still need evidence; own names show as typed; upload links open the uploaded photo; theme cards show what is applied",
+      "attempts": 0,
+      "created_at": "2026-12-28T08:15:03.156Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-ATTRIBUTES-BY-NAME",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T08:15:03.493Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Attributes and certificates are picked by name",
+      "updated_at": "2026-12-28T08:15:03.493Z"
+    },
     "B4-BATCH-IMPORT-NAMES-ROWS": {
       "accept": "Existing SKUs are named and the other rows can be saved, the reference is stored with the facts, facts lists name the product, categories can be chosen",
       "attempts": 0,
@@ -58454,6 +58520,28 @@
       "title": "核对买家明填公司名能否随同号询盘交给商户",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D1-BUYER-FORMS-CONFIRM-AND-FILES": {
+      "accept": "A sent product, contact or basket form is replaced by a confirmation with its reference; a refused or failed send keeps everything typed; files show on configurable forms only when the merchant chose them; basket, quote and checkout pages wear the site's logo, colours and fonts",
+      "attempts": 0,
+      "created_at": "2026-12-28T08:15:07.745Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-BUYER-FORMS-CONFIRM-AND-FILES",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T08:15:08.053Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer forms confirm with a reference and can take files",
+      "updated_at": "2026-12-28T08:15:08.053Z"
+    },
     "D1-CART-LINK-HANDOFF-DOT5": {
       "accept": "D1-02/06、D2-02：本地同一发布版本中英商品链接分别解析实际两款型号，按买家选择 B、A、另一语言 B 的顺序显式组装 INQUIRY_CART，真实 Worker 首次提交及原键重放仅一笔；商户收件及同一 CRM 的业务摘要仅按 B、A 各列一次，入口标识可追溯。无真实外联，不声称浏览器购物车或逐行数量接通。",
       "attempts": 0,
@@ -66883,6 +66971,28 @@
       "status_reason": "主线已合入交付（commit 75902291d）",
       "title": "商户只读已存收款请求状态（PR #184 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "E3-QUOTE-TO-PAYMENT-WALK": {
+      "accept": "The quote link reaches the reply, a bank account alone is enough for a payment request, a buyer slip is mailed to the merchant and scanned before it opens, the figures and the timeline match the database",
+      "attempts": 0,
+      "created_at": "2026-12-28T08:15:12.352Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-QUOTE-TO-PAYMENT-WALK",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T08:15:12.665Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "From quote to bank payment without a dead end",
+      "updated_at": "2026-12-28T08:15:12.665Z"
     },
     "E4-DISPUTE-EVIDENCE-QUEUE": {
       "attempts": 0,
