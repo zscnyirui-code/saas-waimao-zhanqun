@@ -6,12 +6,12 @@ import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '
 import { getDb } from '@/server/db'
 import { type AdminSession, currentSession } from '@/server/session'
 import { MAX_TRANSFER_SLIP_UPLOAD_BYTES, type StoredTransferSlipObject, validateAndStoreTransferSlipBytes } from '@/server/wallet-medium-pg'
+import { attachSlipToPendingTopup, auditSlipUpload, decodeSlipBase64 } from '@/server/wallet-slip-attach'
 import { requireActiveWalletMemberRole, type SupportedWalletCurrency, toIsoString, toShortWalletCode, WALLET_CURRENCIES } from '../_shared'
 
 export const dynamic = 'force-dynamic'
 
 const MAX_JSON_UPLOAD_BODY_BYTES = 15 * 1024 * 1024
-const STRICT_BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
 const transferSlipBodySchema = z.strictObject({
   currency: z.enum(WALLET_CURRENCIES),
@@ -135,19 +135,13 @@ async function parseJsonSubmission(request: Request): Promise<NormalizedSlipSubm
 
   let rawUpload: NormalizedSlipSubmission['rawUpload']
   if (data.fileContentBase64 !== undefined) {
-    const cleanB64 = data.fileContentBase64.trim()
-    if (!cleanB64 || cleanB64.length % 4 !== 0 || !STRICT_BASE64_RE.test(cleanB64)) {
-      return jsonFailure('invalid_input')
-    }
-    const decoded = Buffer.from(cleanB64, 'base64')
-    if (decoded.byteLength <= 0 || decoded.byteLength > MAX_TRANSFER_SLIP_UPLOAD_BYTES) {
-      return jsonFailure('invalid_input')
-    }
+    const decoded = decodeSlipBase64(data.fileContentBase64)
+    if (!decoded) return jsonFailure('invalid_input')
     rawUpload = {
       fileName: data.fileName?.trim() || 'transfer-slip.pdf',
       mimeType: data.fileMimeType?.trim() || 'application/octet-stream',
       ...(data.fileSizeBytes !== undefined ? { declaredSizeBytes: data.fileSizeBytes } : {}),
-      bytes: new Uint8Array(decoded),
+      bytes: decoded,
     }
   }
 
@@ -218,8 +212,8 @@ export async function POST(request: Request): Promise<Response> {
 
       // 同一银行流水号只登记一次（钱包行锁下查重）
       if (slipReferenceNo) {
-        const dup = await tx.query<{ id: string; created_at: Date | string }>(
-          `SELECT id, created_at
+        const dup = await tx.query<{ id: string; created_at: Date | string; status: string; has_slip: boolean }>(
+          `SELECT id, created_at, status, slip_storage_key IS NOT NULL AS has_slip
              FROM topup
             WHERE tenant_id = $1::uuid AND method = 'MANUAL' AND status IN ('PENDING', 'CREDITED')
               AND split_part(note, ' | ', 1) = $2
@@ -229,8 +223,15 @@ export async function POST(request: Request): Promise<Response> {
         )
         const original = dup.rows[0]
         if (original) {
+          // the earlier submission has no file: the one sent now is added to it, not thrown away
+          let attachmentStored = original.has_slip
+          if (!attachmentStored && original.status === 'PENDING' && submission.rawUpload) {
+            const added = await validateAndStoreTransferSlipBytes({ tenantId: session.tenantId, ...submission.rawUpload })
+            attachmentStored = await attachSlipToPendingTopup(tx, session, original.id, added)
+          }
           return {
             status: 'duplicate' as const,
+            attachmentStored,
             slipReferenceNo,
             originalRecordId: toShortWalletCode(original.id, 'SLP'),
             originalSubmittedAt: toIsoString(original.created_at),
@@ -267,23 +268,7 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       if (storedObject) {
-        await tx.query(
-          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-           VALUES ($1::uuid, 'USER', $2::uuid, 'wallet.transfer_slip_uploaded', 'topup', $3::uuid, $4::jsonb)`,
-          [
-            session.tenantId,
-            session.userId,
-            created.id,
-            JSON.stringify({
-              fileName: storedObject.sanitizedFileName,
-              fileMimeType: storedObject.fileMimeType,
-              fileSizeBytes: storedObject.fileSizeBytes,
-              fileSha256: storedObject.fileSha256,
-              slipStorageKey: storedObject.slipStorageKey,
-              ...(submission.voucherCode ? { voucherCode: submission.voucherCode } : {}),
-            }),
-          ],
-        )
+        await auditSlipUpload(tx, session, created.id, storedObject, submission.voucherCode ? { voucherCode: submission.voucherCode } : {})
       }
 
       return {

@@ -26,11 +26,16 @@
     "beneficiaryAccountNumberLabel": "Account Number",
     "beneficiarySwiftLabel": "SWIFT / BIC",
     "beneficiaryCurrencyLabel": "Settlement Currency",
+    "remittanceCodeLabel": "Your remittance code: put it in the payment memo",
+    "remittanceCodeCopy": "Copy code",
+    "remittanceCodeCopied": "Copied",
+    "remittanceCodeMissing": "Your remittance code appears after you confirm your wallet currency. Do that before you send money.",
+    "chooseCurrency": "Choose wallet currency",
     "checklistHeading": "Four Mandatory Pre-Remittance Checks",
     "checklist": {
       "accountName": "Remit from your registered corporate bank account or an authorized affiliated entity matching the receipt payer name.",
       "currency": "Remit in Chinese Yuan (CNY); settled credit follows the actual bank receipt amount.",
-      "referenceMemo": "Include your company name in the transfer memo and enter the exact bank transaction reference for idempotent matching.",
+      "referenceMemo": "Put your remittance code in the transfer memo and enter the exact bank transaction reference here.",
       "receiptProof": "Attach an official bank slip with electronic stamp or serial number (PDF / JPG / PNG only, up to 10MB)."
     },
     "formTitle": "Transfer Slip Preflight Form",
@@ -44,7 +49,7 @@
     "remittanceRefPlaceholder": "4–64 letters, digits, slashes, underscores, or hyphens",
     "remittanceRefHint": "Used for finance reconciliation and duplicate submission prevention.",
     "slipFileLabel": "Bank Transfer Slip Attachment (PDF / JPG / PNG, <= 10MB)",
-    "liveAttachmentHint": "The file selection is checked locally. No file bytes are uploaded by this declaration.",
+    "liveAttachmentHint": "The file is uploaded with this submission and finance opens it to check the transfer (PDF / JPG / PNG, up to 10MB).",
     "slipFileHint": "Upload an official PDF bank receipt or clear JPG / PNG scan up to 10MB.",
     "slipFileSelectedPrefix": "Selected file: ",
     "submitBtn": "Validate & Submit Transfer Slip",
@@ -73,7 +78,7 @@
       "payerLabel": "Payer Account Name",
       "notRecorded": "Not recorded",
       "attachmentNotStored": "Not stored (no file uploaded)",
-      "attachmentReferenceRecorded": "Storage reference recorded; file metadata not verified",
+      "attachmentReferenceRecorded": "Uploaded with this transfer",
       "attachmentLabel": "Attached Slip",
       "submittedAtLabel": "Submitted at (UTC)"
     }

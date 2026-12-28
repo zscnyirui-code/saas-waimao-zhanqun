@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { slipFileToBase64 } from '../slip-base64'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -137,6 +138,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   const amountInputRef = useRef<HTMLInputElement>(null)
   const remittanceInputRef = useRef<HTMLInputElement>(null)
   const slipInputRef = useRef<HTMLInputElement>(null)
+  const slipBytesRef = useRef<File | null>(null)
 
   if (appliedInitialSnapshot !== initialSnapshot && !shouldAutoFetch) {
     setAppliedInitialSnapshot(initialSnapshot)
@@ -311,6 +313,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
     setTransferFlow('editing')
     setRemittanceRef('')
     setSlipFile(null)
+    slipBytesRef.current = null
     setTransferNote('')
     setTransferReceipt(null)
     resetDialogTransientErrors()
@@ -606,6 +609,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           ...(validation.cleanFileName
             ? { slipFileName: validation.cleanFileName, slipMimeType: validation.mimeType, slipSizeBytes: validation.sizeBytes }
             : {}),
+          ...(validation.cleanFileName && slipBytesRef.current ? { fileContentBase64: await slipFileToBase64(slipBytesRef.current) } : {}),
           note: validation.cleanNote,
         }),
       })
@@ -1554,6 +1558,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   aria-describedby={slipErrMsg ? `${slipHintId} ${slipErrorId}` : slipHintId}
                   onChange={(e) => {
                     const picked = e.currentTarget.files?.[0] ?? null
+                    slipBytesRef.current = picked
                     setSlipFile(picked ? { name: picked.name, type: picked.type, size: picked.size } : null)
                     if (fieldErrors.slipFile) {
                       setFieldErrors((prev) => ({ ...prev, slipFile: undefined }))
@@ -1644,6 +1649,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                     setTransferReceipt(null)
                     setRemittanceRef('')
                     setSlipFile(null)
+                    slipBytesRef.current = null
                     setTransferNote('')
                     setTransferFlow('editing')
                   }}
