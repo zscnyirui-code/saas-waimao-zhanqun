@@ -15,11 +15,11 @@
   },
   "roles": {
     "owner": "Owner",
-    "finance": "Finance",
+    "finance": "Finance Specialist",
     "admin": "Admin",
-    "editor": "Editor",
-    "sales": "Sales",
-    "viewer": "Viewer"
+    "editor": "Content Editor",
+    "sales": "Sales Specialist",
+    "viewer": "Read-only Viewer"
   },
   "summary": {
     "heading": "Wallet Overview",

@@ -4,8 +4,9 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { ROLE_NAMES } from '@/lib/role-names'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { memberMay } from '@/server/member-may'
+import { memberMay, memberRole } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { buildKillSwitchAccountSummary } from './kill-switch-model'
 import { KillSwitchWorkbench } from './kill-switch-workbench'
@@ -26,6 +27,9 @@ export default async function MarketingKillSwitchPage() {
     rawUserId: session.userId,
     locale,
   })
+
+  // the status API files sales and finance together as "operator"; the bar names the member's own role
+  const role = unprovisionedDemo ? null : await memberRole(session)
 
   return await AppShell({
     current: '/marketing/kill-switch',
@@ -59,6 +63,7 @@ export default async function MarketingKillSwitchPage() {
             locale={locale}
             accountSummary={accountSummary}
             autoFetch
+            roleName={role ? ROLE_NAMES[locale][role] : undefined}
             mayPause={await memberMay(session, 'autopilot.grant')}
           />
         )}

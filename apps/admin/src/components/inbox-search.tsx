@@ -12,8 +12,9 @@ export interface InboxTotals {
   readonly statusCounts: Readonly<Record<'NEW' | 'QUOTED' | 'NEGOTIATING' | 'WON' | 'SPAM', number>>
 }
 
-export function inboxUrl(query: string, status = '', page = 1): string {
+export function inboxUrl(query: string, status = '', page = 1, unanswered = false): string {
   const params = new URLSearchParams()
+  if (unanswered) params.set('unanswered', '1')
   if (query) params.set('q', query)
   if (status) params.set('status', status)
   if (page > 1) params.set('page', String(page))
@@ -25,20 +26,36 @@ const isStoredStatus = (value: string | null): boolean => (inquiryMachine.states
 /**
  * The inbox lives in the page, so its search and page are kept in the address for a browser reload or back.
  * `status` is the list that filters by one stored status; a caller without that filter leaves it out.
+ * `unanswered` is written as `status=unreplied`, the address the home page links to.
  */
-export function rememberInbox(query: string, page: number, status?: string): void {
+export function rememberInbox(query: string, page: number, status?: string, unanswered?: boolean): void {
   if (!globalThis.window?.history?.replaceState) return
   const url = new URL(window.location.href)
   const keep = status !== undefined && isStoredStatus(status)
   // other values of `status` in an address are not ours to remove
   const drop = status !== undefined && !keep && isStoredStatus(url.searchParams.get('status'))
-  if (!query && page <= 1 && !keep && !drop && !url.searchParams.has('q') && !url.searchParams.has('page')) return
+  const before = url.search
   if (keep) url.searchParams.set('status', status)
   else if (drop) url.searchParams.delete('status')
   if (query) url.searchParams.set('q', query)
   else url.searchParams.delete('q')
   if (page > 1) url.searchParams.set('page', String(page))
   else url.searchParams.delete('page')
+  if (unanswered) {
+    url.searchParams.delete('unanswered')
+    if (url.searchParams.get('status') === 'unreplied') url.searchParams.delete('status')
+    if (url.searchParams.has('status')) url.searchParams.set('unanswered', '1')
+    else url.searchParams.set('status', 'unreplied')
+  }
+  if (url.search !== before) window.history.replaceState(null, '', url)
+}
+
+/** Takes the unanswered filter out of the address when the member removes it */
+export function forgetUnanswered(): void {
+  if (!globalThis.window?.history?.replaceState) return
+  const url = new URL(window.location.href)
+  url.searchParams.delete('unanswered')
+  if (url.searchParams.get('status') === 'unreplied') url.searchParams.delete('status')
   window.history.replaceState(null, '', url)
 }
 
@@ -64,6 +81,26 @@ export function rememberInboxAddress(): void {
 /** Where "back to inquiries" goes: the list the inquiry was opened from, else the plain list */
 export function inboxReturnHref(): string {
   return openedFrom || '/inquiries'
+}
+
+/** Says that the list holds only unanswered inquiries, and takes that filter off */
+export function UnansweredFilter({ locale, onRemove }: { readonly locale: string; readonly onRemove: () => void }) {
+  const en = locale === 'en'
+  return (
+    <p data-unanswered-filter="" role="status" className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+      <span>{en ? 'Showing only:' : '当前只显示：'}</span>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        data-action="remove-unanswered"
+        aria-label={en ? 'Remove filter: Unanswered' : '移除筛选：未回复'}
+        onClick={onRemove}
+      >
+        {en ? 'Unanswered' : '未回复'} <span aria-hidden="true">×</span>
+      </Button>
+    </p>
+  )
 }
 
 /** Search over every inquiry on the server, and paging when there is more than one page of them */

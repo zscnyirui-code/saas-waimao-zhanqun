@@ -304,7 +304,8 @@ export function MobileHomeWorklist({ locale, autoLoad = false }: { locale: strin
         {renderCountCard({
           cardKey: 'inquiries',
           title: copy.inquiriesTitle,
-          href: '/inquiries',
+          // the card counts the unanswered ones, so it opens that list
+          href: '/inquiries?status=unreplied',
           cta: copy.inquiriesCta,
           zeroHint: copy.inquiriesZeroHint,
           countHint: copy.inquiriesCountHint,

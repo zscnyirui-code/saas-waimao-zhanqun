@@ -52,10 +52,32 @@ async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): 
   return res.rows[0]
 }
 
-export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request'
+export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required'
 
 type Call = { endpointKeys: readonly string[]; worstCase: Tokens }
-type Check = { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint } | { priced: readonly string[]; worst: bigint; currency: string }
+type Check =
+  | { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint }
+  | { priced: readonly string[]; worst: bigint; currency: string; overrunApproved: boolean }
+
+/** What the merchant is asked to confirm before a task starts */
+export interface CostConfirmation {
+  readonly amountMicros: string
+  readonly thresholdMicros: string
+  readonly currency: string
+}
+
+/**
+ * A5-09 (D-48): the saved per-task confirmation threshold when a task of this amount is over it, otherwise null. The one
+ * rule for every metered task; 0 or unset is no threshold.
+ */
+export async function confirmThresholdExceeded(tx: Tx, tenantId: string, amountMicros: bigint): Promise<bigint | null> {
+  const res = await tx.query<{ threshold: string | null }>(
+    'SELECT estimate_confirm_threshold_micros::text AS threshold FROM wallet WHERE tenant_id = $1::uuid LIMIT 1',
+    [tenantId],
+  )
+  const threshold = BigInt(res.rows[0]?.threshold ?? 0)
+  return threshold > 0n && amountMicros > threshold ? threshold : null
+}
 
 /** Whether a call of this size may start now; reads only */
 export async function checkModelCall(tx: Tx, session: PageSession, call: Call): Promise<Check> {
@@ -81,7 +103,7 @@ export async function checkModelCall(tx: Tx, session: PageSession, call: Call): 
   if (credits < worst) return lacking
   const short = await capShortfall(tx, session.tenantId, worst)
   if (short > 0n && !(await coveringGrant(tx, session.tenantId, short))) return { refused: 'insufficient_balance', short: 'budget' }
-  return { priced, worst, currency }
+  return { priced, worst, currency, overrunApproved: short > 0n }
 }
 
 /**
@@ -114,8 +136,8 @@ export async function noticeLowCredits(tx: Tx, tenantId: string): Promise<void> 
 export async function reserveModelCall(
   tx: Tx,
   session: PageSession,
-  call: Call & { idempotencyKey: string },
-): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal }> {
+  call: Call & { idempotencyKey: string; confirmedMicros?: string },
+): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal; confirm?: CostConfirmation }> {
   await releaseAbandonedModelCalls(tx, session.tenantId)
   const check = await checkModelCall(tx, session, call)
   if ('refused' in check) {
@@ -123,6 +145,12 @@ export async function reserveModelCall(
     return { refused: check.refused }
   }
   const { priced, worst, currency } = check
+  // Over the threshold the merchant says yes first, to an amount no smaller than this estimate, which also caps the charge.
+  // A one-off overrun permission for this call is such a yes already
+  const threshold = check.overrunApproved ? null : await confirmThresholdExceeded(tx, session.tenantId, worst)
+  if (threshold !== null && worst > BigInt(call.confirmedMicros ?? 0)) {
+    return { refused: 'confirm_required', confirm: { amountMicros: String(worst), thresholdMicros: String(threshold), currency } }
+  }
   const hold = await tx.query<{ id: string }>(
     `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
      VALUES ($1::uuid, $2, $3::bigint, 'site.patch', $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,

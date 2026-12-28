@@ -32,6 +32,8 @@ export interface KillSwitchWorkbenchProps {
   readonly initialSnapshot?: KillSwitchStatusSnapshot
   readonly autoFetch?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
+  /** The signed-in member's own role name; the status API's role is coarser. */
+  readonly roleName?: string
 }
 
 interface FailureBannerState {
@@ -62,6 +64,7 @@ export function KillSwitchWorkbench({
   autoFetch = true,
   viewportMode = 'auto',
   mayPause = true,
+  roleName,
 }: KillSwitchWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const scopeSectionHeadingId = useId()
@@ -337,7 +340,7 @@ export function KillSwitchWorkbench({
             </span>
             <span className="[overflow-wrap:anywhere]">
               {copy.workspaceBar.operatorLabel}: <strong className="font-mono text-ink">{accountSummary.accountShortRef}</strong> (
-              {copy.workspaceBar.roleLabels[effectiveRole]})
+              {roleName ?? copy.workspaceBar.roleLabels[effectiveRole]})
             </span>
           </div>
 
