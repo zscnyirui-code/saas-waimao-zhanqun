@@ -206,12 +206,6 @@
   },
   "readOnlyNotice": "只读权限：只有所有者、管理员和财务成员可以提交水单或修改预算。",
   "currencyChoice": {
-    "readiness": {
-      "receivable": "有收款账户",
-      "notReceivable": "暂无收款账户",
-      "priced": "已公布价格",
-      "notPriced": "尚未公布价格"
-    },
     "label": "结算币种",
     "placeholder": "请选择币种",
     "unset": "结算币种",

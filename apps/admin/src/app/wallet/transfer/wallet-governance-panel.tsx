@@ -1,5 +1,6 @@
 'use client'
 
+import { currencyOptionLabel } from '@/components/wallet-currency-choice'
 import type { WalletCurrencyOption } from '@/server/wallet-currency'
 // 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
 // 严守 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、1440px/390px 零横向溢出、核销前零虚增余额与零虚构费率。
@@ -138,9 +139,7 @@ export function WalletGovernancePanel({
   const [chosenCurrency, setChosenCurrency] = useState('')
   const currencyLabel = (code: string): string => {
     const option = currencyOptions?.find((o) => o.code === code)
-    if (!option) return code
-    const words = baseCopy.currencyChoice.readiness
-    return `${code} (${option.receivable ? words.receivable : words.notReceivable}, ${option.priced ? words.priced : words.notPriced})`
+    return option ? currencyOptionLabel(option, locale) : code
   }
   const walletCurrency = storedCurrency ?? (chosenCurrency || null)
   const writeBlocked = readOnly || walletCurrency === null

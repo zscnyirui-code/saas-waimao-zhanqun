@@ -4,8 +4,10 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { WalletCurrencyChoice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
+import { fetchUnopenedCurrencyOptions, preselectedCurrency, type WalletCurrencyOption } from '@/lib/wallet-currency-choice'
 import { formatExactMicros } from '../exact-amount'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -76,7 +78,12 @@ export function TransferSlipWorkbench({
   const [summary, setSummary] = useState<WalletSummarySnapshot>(() => initialSummary ?? INITIAL_UNCONNECTED_SUMMARY)
   // 钱包开户后币种锁定：概览读到后表单默认用它
   const [pickedCurrency, setCurrency] = useState<WalletCurrency | null>(null)
-  const currency: WalletCurrency = pickedCurrency ?? (summary.status === 'ready' ? summary.currency : 'CNY')
+  // before the wallet exists the first slip fixes its currency: only a payable and usable one is offered as selected
+  const [unopened, setUnopened] = useState<readonly WalletCurrencyOption[] | null>(null)
+  const preferred: WalletCurrency = locale === 'en' ? 'USD' : 'CNY'
+  const chosen = unopened ? (pickedCurrency ?? preselectedCurrency(unopened, preferred)) : null
+  const currency: WalletCurrency = chosen ?? pickedCurrency ?? (summary.status === 'ready' ? summary.currency : preferred)
+  const currencyUnchosen = unopened !== null && chosen === null
   const [rates, setRates] = useState<WalletRatesSnapshot>(() => initialRates ?? INITIAL_UNCONNECTED_RATES)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(() => Boolean(autoFetch && (!initialSummary || !initialRates)))
   const [selectedRateVersion, setSelectedRateVersion] = useState<string | null>(() =>
@@ -134,6 +141,8 @@ export function TransferSlipWorkbench({
       } catch {
         body = null
       }
+      const noWallet = (body as { walletOpened?: unknown } | null)?.walletOpened === false
+      setUnopened(noWallet ? await fetchUnopenedCurrencyOptions() : null)
       nextSummary = resolveWalletSummaryFromHttp(summaryOutcome.value.status, body, activeAccount.actorRole)
     }
 
@@ -206,7 +215,7 @@ export function TransferSlipWorkbench({
 
   const handleSubmitSlip = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (submittingLockRef.current || !maySubmitSlip) return
+    if (submittingLockRef.current || !maySubmitSlip || currencyUnchosen) return
 
     setValidationAttempted(true)
     const validation = validateTransferSlipDraft({
@@ -615,6 +624,10 @@ export function TransferSlipWorkbench({
                   viewportMode={viewportMode}
                   copy={copy.dialog}
                   belowMinimumText={minimumTopupText(currency, locale)}
+                  currencyChoice={
+                    unopened ? <WalletCurrencyChoice options={unopened} value={chosen} onChange={setCurrency} locale={locale} disabled={isSubmitting} /> : null
+                  }
+                  submitBlocked={currencyUnchosen}
                   returnFocusRef={triggerButtonRef}
                   amountMajor={amountMajor}
                   currency={currency}

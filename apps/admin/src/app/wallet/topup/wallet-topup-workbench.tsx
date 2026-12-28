@@ -1,11 +1,14 @@
 'use client'
 
+import type { WalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { WalletCurrencyChoice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
+import { fetchUnopenedCurrencyOptions, preselectedCurrency } from '@/lib/wallet-currency-choice'
 import { slipFileToBase64 } from '../slip-base64'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -194,6 +197,10 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
 
       const rawSummary = (await res.json().catch(() => null)) as Record<string, unknown> | null
       if (rawSummary && typeof rawSummary === 'object' && !Array.isArray(rawSummary) && 'walletOpened' in rawSummary && !Array.isArray(rawSummary.records)) {
+        if (rawSummary.walletOpened === false) {
+          const options = await fetchUnopenedCurrencyOptions()
+          if (options) rawSummary.currencyOptions = options
+        }
         try {
           const topupsRes = await fetch('/api/wallet/topups', {
             method: 'GET',
@@ -283,7 +290,13 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
     return () => clearInterval(timer)
   }, [dialogOpen, paymentMethod, onlineFlow, remainingCountdownSec])
 
-  const activeCurrency = snapshot.balances?.currency ?? 'CNY'
+  // before the wallet exists the first payment fixes its currency: only a payable and usable one is offered as selected
+  const unopened = snapshot.currencyOptions ?? null
+  const [pickedCurrency, setPickedCurrency] = useState<WalletCurrency | null>(null)
+  const preferred: WalletCurrency = locale === 'en' ? 'USD' : 'CNY'
+  const chosenCurrency = unopened ? (pickedCurrency ?? preselectedCurrency(unopened, preferred)) : null
+  const currencyUnchosen = unopened !== null && chosenCurrency === null
+  const activeCurrency = chosenCurrency ?? (unopened ? preferred : (snapshot.balances?.currency ?? 'CNY'))
   const errorText = (code: TopupValidationErrorCode): string =>
     code === 'AMOUNT_BELOW_MINIMUM' ? minimumTopupText(activeCurrency, locale) : copy.dialog.errors[code]
   const presetTiersMinor = useMemo(() => getPresetTopupTiersMinor(activeCurrency), [activeCurrency])
@@ -326,6 +339,17 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
     setDialogOpen(true)
   }
 
+  const handleChooseCurrency = (next: WalletCurrency) => {
+    setPickedCurrency(next)
+    const tiers = getPresetTopupTiersMinor(next)
+    setAmountMajor(formatMinorToPlainMajor(tiers[1] ?? tiers[0] ?? 100000n, next))
+    resetDialogTransientErrors()
+  }
+
+  const currencyChoice = unopened ? (
+    <WalletCurrencyChoice options={unopened} value={chosenCurrency} onChange={handleChooseCurrency} locale={locale} disabled={submitting} />
+  ) : null
+
   const handleSwitchMethod = (nextMethod: TopupPaymentMethod) => {
     if (submitting || checkingStatus) return
     if (nextMethod === 'online_qr' && !snapshot.pspConnected) return
@@ -336,7 +360,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   }
 
   const executeOnlineTopupRequest = async (amountMinor: bigint) => {
-    if (!snapshot.canSubmitTopup || !snapshot.pspConnected || submitting) return
+    if (!snapshot.canSubmitTopup || !snapshot.pspConnected || submitting || currencyUnchosen) return
     setSubmitting(true)
     setApiUnconnectedNotice(false)
     setSubmitForbiddenError(false)
@@ -567,7 +591,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   }
 
   const executeBankTransferSubmit = async () => {
-    if (submitting) return
+    if (submitting || currencyUnchosen) return
 
     const validation = validateBankTransferInput({
       canSubmitTopup: snapshot.canSubmitTopup,
@@ -1112,6 +1136,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 onSubmit={handleSubmitOnlineForm}
                 className="min-w-0 space-y-4"
               >
+                {currencyChoice}
                 <h3 id={onlineFormHeadingId} className="sr-only">
                   {copy.dialog.methodOnlineLabel}
                 </h3>
@@ -1179,7 +1204,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting} className="min-h-11">
                     {copy.dialog.cancelBtn}
                   </Button>
-                  <Button type="submit" variant="default" data-action="submit-online-topup" disabled={submitting} className="min-h-11">
+                  <Button type="submit" variant="default" data-action="submit-online-topup" disabled={submitting || currencyUnchosen} className="min-h-11">
                     {submitting ? copy.dialog.onlineSubmittingBtn : snapshot.paymentSandbox ? copy.sandbox.submitBtn : copy.dialog.onlineSubmitBtn}
                   </Button>
                 </div>
@@ -1395,6 +1420,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
               onSubmit={handleSubmitBankTransferForm}
               className="min-w-0 space-y-4"
             >
+              {currencyChoice}
               <h3 id={transferFormHeadingId} className="sr-only">
                 {copy.dialog.methodTransferLabel}
               </h3>
@@ -1622,7 +1648,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting} className="min-h-11">
                   {copy.dialog.cancelBtn}
                 </Button>
-                <Button type="submit" variant="default" data-action="submit-bank-transfer" disabled={submitting} className="min-h-11">
+                <Button type="submit" variant="default" data-action="submit-bank-transfer" disabled={submitting || currencyUnchosen} className="min-h-11">
                   {submitting ? copy.dialog.transfer.submittingBtn : copy.dialog.transfer.submitBtn}
                 </Button>
               </div>

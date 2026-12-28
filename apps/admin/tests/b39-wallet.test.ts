@@ -14,6 +14,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => who.session, re
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
 
+import { GET as optionsGet } from '@/app/api/wallet/currency-options/route'
 import { POST as slipPost } from '@/app/api/wallet/transfer-slips/route'
 import { POST as transferPost } from '@/app/api/wallet/transfers/route'
 import { AiPanel } from '@/app/editor/ai-panel'
@@ -132,6 +133,12 @@ describe('batch 39 wallet', () => {
         'CNY',
       ),
     ).toBeNull()
+  })
+
+  it('lists the currencies over the route only while there is no wallet', async () => {
+    as('rich')
+    const res = await optionsGet(new Request('https://admin.neutral-host.test/api/wallet/currency-options'))
+    expect(await res.json()).toEqual({ walletOpened: true })
   })
 
   it('tells the editor why no model is called: nothing is published for the wallet currency', async () => {
