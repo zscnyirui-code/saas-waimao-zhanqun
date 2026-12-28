@@ -318,7 +318,7 @@ export async function readOpsWalletMeteringSnapshotPayload(
             : micros < 0n
               ? 'REVERSAL'
               : 'MANUAL_CREDIT'
-      const reversible = entryType !== 'REVERSAL' && !r.reversed && micros % div === 0n
+      const reversible = entryType !== 'REVERSAL' && !r.reversed
       return {
         entryId: r.entry_id,
         tenantId: r.tenant_id,
@@ -328,6 +328,7 @@ export async function readOpsWalletMeteringSnapshotPayload(
         amountMinor: (absolute(micros) / div).toString(),
         ...(micros % div === 0n ? {} : { amountMicros: absolute(micros).toString() }),
         remainingReversibleMinor: reversible ? (absolute(micros) / div).toString() : '0',
+        ...(reversible && micros % div !== 0n ? { remainingReversibleMicros: absolute(micros).toString() } : {}),
         externalReferenceId: r.bank_reference,
         originalEntryId: r.reverses_entry_id,
         reasonSummary: r.reason ?? r.kind,
@@ -341,7 +342,9 @@ export async function readOpsWalletMeteringSnapshotPayload(
       tenantId: r.tenant_id,
       tenantName: r.tenant_name,
       currency: r.params.currency,
-      amountMinor: r.params.amountMinor,
+      amountMinor:
+        r.params.amountMinor ?? (r.params.amountMicros ? (BigInt(r.params.amountMicros) / microsPerMinor(r.params.currency ?? '')).toString() : null),
+      ...(r.params.amountMicros ? { amountMicros: r.params.amountMicros } : {}),
       quotaCapUnits: r.params.quotaCapUnits,
       externalReferenceId: r.params.externalReferenceId,
       originalEntryId: r.params.originalEntryId,

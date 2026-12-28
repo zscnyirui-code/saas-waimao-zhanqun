@@ -113,7 +113,7 @@
       "ORIGINAL_ENTRY_REQUIRED": "Reversal requires selecting a valid original credit or debit ledger entry.",
       "REVERSAL_EXCEEDS_REMAINING": "Reversal amount cannot exceed the remaining reversible balance of the original entry:",
       "AMOUNT_REQUIRED": "Enter a valid adjustment amount.",
-      "AMOUNT_INVALID_FORMAT": "Invalid amount format. Enter a positive decimal with up to two fractional digits.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format. Enter a positive decimal: up to two fractional digits for a bank credit, up to six for a compensation or reversal.",
       "AMOUNT_MUST_BE_POSITIVE": "Adjustment amount in minor integer units must be greater than zero.",
       "QUOTA_REQUIRED": "Enter a free quota cap value.",
       "QUOTA_INVALID_FORMAT": "Free quota cap must be a non-negative integer.",
