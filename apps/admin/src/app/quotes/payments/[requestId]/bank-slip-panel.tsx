@@ -43,6 +43,7 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const [downloadError, setDownloadError] = useState<{ readonly slipId: string; readonly text: string } | null>(null)
   const base = `/api/payment-requests/${encodeURIComponent(requestId)}/bank-slips`
 
   const load = useCallback(async () => {
@@ -93,6 +94,27 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
       return copy.reviewFailed
     } catch {
       return copy.reviewFailed
+    }
+  }
+
+  /** Fetched rather than followed, so a refused file says why instead of failing silently in the browser. */
+  const download = async (slipId: string) => {
+    setDownloadError(null)
+    try {
+      const res = await fetch(`${base}/${slipId}/file`)
+      if (!res.ok) {
+        const refusal = (await res.json().catch(() => null)) as { readonly reason?: string } | null
+        setDownloadError({ slipId, text: refusal?.reason === 'virus_found' ? copy.downloadInfected : copy.downloadFailed })
+        return
+      }
+      const url = URL.createObjectURL(await res.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'bank-slip'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch {
+      setDownloadError({ slipId, text: copy.downloadFailed })
     }
   }
 
@@ -155,10 +177,22 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
             </div>
             {slip.slipStorageKey === `db/${slip.id}` ? (
               <Button asChild variant="outline" className="min-h-11">
-                <a href={`${base}/${slip.id}/file`} download>
+                <a
+                  href={`${base}/${slip.id}/file`}
+                  download
+                  onClick={(event) => {
+                    event.preventDefault()
+                    void download(slip.id)
+                  }}
+                >
                   {copy.download}
                 </a>
               </Button>
+            ) : null}
+            {downloadError?.slipId === slip.id ? (
+              <p role="alert" className="type-body w-full text-ink [overflow-wrap:anywhere]">
+                {downloadError.text}
+              </p>
             ) : null}
             {slip.status === 'REJECTED' && slip.reviewNote ? (
               <p className="type-caption w-full text-ink-muted [overflow-wrap:anywhere]">{copy.rejectedReason.replace('{reason}', slip.reviewNote)}</p>
