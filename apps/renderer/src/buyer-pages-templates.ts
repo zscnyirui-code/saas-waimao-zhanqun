@@ -1400,7 +1400,7 @@ export const PAGE_TEMPLATE_VERSION = 2
 const STATUS_ATTRS = 'data-form-status class="bt-field-hint" role="status" aria-live="polite"'
 
 function inquiryFormAttrs(copy: BuyerCopy): string {
-  return `data-quick-inquiry data-msg-sending="${escapeHtml(copy.formSending)}" data-msg-accepted="${escapeHtml(copy.formAccepted)}" data-msg-incomplete="${escapeHtml(copy.formIncomplete)}" data-msg-forbidden="${escapeHtml(copy.formForbidden)}" data-msg-ratelimited="${escapeHtml(copy.formRateLimited)}" data-msg-rejected="${escapeHtml(copy.formRejected)}" data-msg-unconfirmed="${escapeHtml(copy.formUnconfirmed)}"`
+  return `data-quick-inquiry data-msg-sending="${escapeHtml(copy.formSending)}" data-msg-accepted="${escapeHtml(copy.formAccepted)}" data-msg-done="${escapeHtml(copy.receiptHeading)}" data-msg-incomplete="${escapeHtml(copy.formIncomplete)}" data-msg-forbidden="${escapeHtml(copy.formForbidden)}" data-msg-ratelimited="${escapeHtml(copy.formRateLimited)}" data-msg-rejected="${escapeHtml(copy.formRejected)}" data-msg-unconfirmed="${escapeHtml(copy.formUnconfirmed)}"`
 }
 
 function inquiryConsentHtml(copy: BuyerCopy): string {
@@ -1413,6 +1413,10 @@ const QUICK_INQUIRY_JS = [
   'const st=f.querySelector("[data-form-status]");let sent="",key="";',
   'const el=n=>f.querySelector("[name=\\""+n+"\\"]");const val=n=>{const x=el(n);return x?String(x.value||"").trim():"";};',
   'const show=(state,text)=>{st.setAttribute("data-state",state);st.textContent=text;};',
+  // A confirmed receipt takes the place of the form, so nothing is left to send twice; focus reads it out.
+  'const settle=(text,ref)=>{if(typeof f.before!=="function")return;const done=document.createElement("div");done.className="bt-alert bt-alert-success";done.setAttribute("data-inquiry-done","");done.setAttribute("tabindex","-1");',
+  'const head=document.createElement("strong");head.textContent=f.dataset.msgDone;const body=document.createElement("p");body.textContent=text.replace(ref,"");const code=document.createElement("bdi");code.textContent=ref;code.style.whiteSpace="nowrap";body.appendChild(code);done.appendChild(head);done.appendChild(body);',
+  'f.before(done);f.hidden=true;const box=picker&&picker.closest(".bt-card");if(box&&!box.contains(f))box.hidden=true;done.focus();};',
   // The chosen files: listed with a remove button each, and checked whenever the selection changes.
   'const picker=document.querySelector("[data-inquiry-files]");const list=document.querySelector("[data-inquiry-file-list]");const said=document.querySelector("[data-inquiry-files-announce]");',
   'const chosen=()=>picker&&picker.files?Array.from(picker.files):[];',
@@ -1454,10 +1458,30 @@ const QUICK_INQUIRY_JS = [
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
   'if(!r.ok){const code=why(d&&d.code)?d.code:r.status===413&&why("attachment_too_large")?"attachment_too_large":"";if(code)refuseFiles(code);else show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
-  'if(ref){sent="";if(picker){picker.value="";paint();}if(f.basketSent)f.basketSent();show("accepted",f.dataset.msgAccepted.replace("{ref}",ref));}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
+  'if(ref){sent="";if(picker){picker.value="";paint();}if(f.basketSent)f.basketSent();const msg=f.dataset.msgAccepted.replace("{ref}",ref);show("accepted",msg);settle(msg,ref);}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',
   '});})();',
 ].join('')
+
+/** The drawing picker of the inquiry and contact forms on the merchant's own pages; the same files and limits as the basket. */
+export function attachmentFieldHtml(locale: SiteLocale, id: string): string {
+  const copy = getCopy(locale)
+  const faults = (
+    [
+      ['type', copy.attachmentTypeError],
+      ['too_large', copy.attachmentSizeError],
+      ['count', copy.attachmentCountError],
+      ['infected', copy.attachmentInfectedError],
+      ['unscannable', copy.attachmentUnscannableError],
+      ['unavailable', copy.attachmentUnavailableError],
+      ['busy', copy.attachmentBusyError],
+    ] as const
+  )
+    .map(([code, text]) => ` data-msg-attachment_${code}="${escapeHtml(text)}"`)
+    .join('')
+  const inputId = `${escapeHtml(id)}-files`
+  return `<div class="form-field"><label for="${inputId}">${escapeHtml(copy.basketAttachmentsTitle)}</label><input id="${inputId}" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple aria-describedby="${inputId}-hint"${faults}><small id="${inputId}-hint">${escapeHtml(copy.basketAttachmentsHint)}</small></div>`
+}
 
 /** The basket words merchant sites reuse on their own pages. */
 export function basketCopy(locale: SiteLocale): { readonly add: string; readonly nav: string } {
@@ -1653,7 +1677,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     '};',
     'if(items.length>0||dirty||addRaw)render();else syncCounts();',
     // Called only for a confirmed receipt, so a reload cannot send the same products again
-    'const form=document.querySelector("form[data-basket-form]");if(form)form.basketSent=()=>{items=[];writeJson(storeKey,items);render();};',
+    'const form=document.querySelector("form[data-basket-form]");if(form)form.basketSent=()=>{items=[];writeJson(storeKey,items);render();const steps=document.querySelectorAll(".bt-steps li");steps.forEach((li,i)=>{li.className="bt-step "+(i===steps.length-1?"bt-step-active":"bt-step-done");});};',
     '})();',
   ].join('')
 
