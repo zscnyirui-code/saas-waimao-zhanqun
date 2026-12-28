@@ -9,7 +9,7 @@ import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { buyerMailNotice } from '@/components/sales/buyer-payment-mail'
-import { MinorPriceHint } from '@/components/sales/minor-price-hint'
+import { MinorAmountCheck, minorUnitExample, smallAmount } from '@/components/sales/minor-price-hint'
 import { generatePaymentIdempotencyKey, getCurrencyMinorExponent, shownPaymentStatus } from '@/components/sales/payment-model'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -270,11 +270,12 @@ const LIVE_QUOTES_COPY = {
     priceSourceApproved: '已批准价目',
     priceSourceBlank: '保留空价草稿',
     pricePendingBadge: '价格来源待定',
+    amountReview: '批准前请核对金额',
     priceBlankHint: '当前为保留空价草稿模式：这一行保存后单价留空，发送按钮保持禁用。',
     priceNullHint: '单价可以先留空（不会记成 0）；补齐已批准单价并保存后方可发送。',
     lineDescLabel: '货品名称与规格说明',
     lineQtyLabel: '数量',
-    linePriceMinorLabel: '单价（最小货币单位，如美分 1850 = 18.50）',
+    linePriceMinorLabel: '单价',
     totalPending: '待定',
     sendSummaryTitle: '发送前守卫汇总',
     sendReadySummary: '单价来源与草稿校验通过，可批准并生成链接。',
@@ -442,11 +443,12 @@ const LIVE_QUOTES_COPY = {
     priceSourceApproved: 'Approved price list',
     priceSourceBlank: 'Keep blank-price draft',
     pricePendingBadge: 'Price source pending',
+    amountReview: 'Check the amounts before you approve',
     priceBlankHint: 'Blank-price draft mode active: this line saves without a unit price and sending stays disabled.',
     priceNullHint: 'A blank unit price stays blank (never 0). Enter an approved price and save before sending.',
     lineDescLabel: 'Line Item Description & Specs',
     lineQtyLabel: 'Quantity',
-    linePriceMinorLabel: 'Unit Price (minor units, e.g. 1850 = 18.50)',
+    linePriceMinorLabel: 'Unit Price',
     totalPending: 'Pending',
     sendSummaryTitle: 'Pre-Send Guard Summary',
     sendReadySummary: 'Unit pricing and draft checks passed; ready to approve and create the link.',
@@ -830,6 +832,7 @@ export function SalesQuotesDesktop({
   const sort = useTableSort({ columns: QUOTE_SORT_COLUMNS, rows: filtered })
   const sortedRows = sort.rows
 
+  const priceCheckId = `${useId()}-price-check`
   const resolvedCurrentPrice = resolveLineUnitPriceMinor({
     description: lineDescription,
     quantity: lineQty,
@@ -839,6 +842,12 @@ export function SalesQuotesDesktop({
   })
   const lineFormShown = !(liveEnabled && activeQuote && activeQuote.status !== 'DRAFT')
   const currentLinePricePending = lineFormShown && resolvedCurrentPrice.ok && resolvedCurrentPrice.value === null
+  // what "Approve" would send: the saved lines, or the line in the form while it is unsaved
+  const reviewLines = (
+    !draftDirty && activeQuote?.status === 'DRAFT' && activeQuote.lines?.length
+      ? activeQuote.lines.map((line) => ({ key: line.id, description: line.description, quantity: line.quantity, unitPriceMinor: line.unitPriceMinor ?? '' }))
+      : [{ key: 'form', description: lineDescription, quantity: lineQty, unitPriceMinor: priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor.trim() }]
+  ).filter((line) => /^\d{1,15}$/.test(line.unitPriceMinor))
   const permissionDenied = guardState === 'denied'
   // Once issued there is nothing left to send: the summary names the state instead
   const issuedState =
@@ -1838,6 +1847,25 @@ export function SalesQuotesDesktop({
             </div>
           </SheetHeader>
 
+          {canSend && lineFormShown && reviewLines.length > 0 ? (
+            <section data-quote-amount-review aria-label={lt.amountReview} className="rounded-[var(--radius-control)] border border-line px-3.5 py-2.5">
+              <p className="text-xs font-medium text-ink-muted">{lt.amountReview}</p>
+              <ul className="space-y-1">
+                {reviewLines.map((line) => {
+                  const small = smallAmount(locale, quoteCurrency, line.unitPriceMinor)
+                  const total = computeLineSubtotalMinor(line.quantity, line.unitPriceMinor)
+                  return (
+                    <li key={line.key} className="text-sm text-ink [overflow-wrap:anywhere]">
+                      {line.description} · {line.quantity} × {formatMinorMoney(quoteCurrency, line.unitPriceMinor)}
+                      {total === null ? '' : ` = ${formatMinorMoney(quoteCurrency, total)}`}
+                      {small ? <span className="block rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 font-semibold text-ink">{small.words}</span> : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ) : null}
+
           {bankWarning ? (
             <p data-quote-bank-warning className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 text-xs text-ink [text-wrap:pretty]">
               {bankWarning.replace('{currency} ', quoteCurrency ? `${quoteCurrency} ` : '')}{' '}
@@ -2269,26 +2297,41 @@ export function SalesQuotesDesktop({
                           className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
                         />
                       </label>
-                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
-                        <span>{lt.linePriceMinorLabel}</span>
-                        <input
-                          ref={priceRef}
-                          type="text"
-                          inputMode="numeric"
-                          data-quote-line-field="unitPriceMinor"
-                          value={priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor}
-                          disabled={priceSourceMode === 'blank_draft'}
-                          aria-invalid={fieldError?.field === 'unitPriceMinor' ? 'true' : 'false'}
-                          aria-describedby={fieldError?.field === 'unitPriceMinor' ? errorBannerId : undefined}
-                          onChange={(e) => {
-                            setLineUnitPriceMinor(e.target.value)
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                          <span>
+                            {lt.linePriceMinorLabel} ({minorUnitExample(locale, quoteCurrency)})
+                          </span>
+                          <input
+                            ref={priceRef}
+                            type="text"
+                            inputMode="numeric"
+                            data-quote-line-field="unitPriceMinor"
+                            value={priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor}
+                            disabled={priceSourceMode === 'blank_draft'}
+                            aria-invalid={fieldError?.field === 'unitPriceMinor' ? 'true' : 'false'}
+                            aria-describedby={fieldError?.field === 'unitPriceMinor' ? `${priceCheckId} ${errorBannerId}` : priceCheckId}
+                            onChange={(e) => {
+                              setLineUnitPriceMinor(e.target.value)
+                              setDraftDirty(true)
+                              if (fieldError?.field === 'unitPriceMinor') setFieldError(null)
+                            }}
+                            className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink disabled:bg-surface-muted disabled:text-ink-subtle aria-invalid:border-danger"
+                          />
+                        </label>
+                        <MinorAmountCheck
+                          id={priceCheckId}
+                          locale={locale}
+                          currency={quoteCurrency}
+                          text={priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor}
+                          onUse={(minor) => {
+                            setLineUnitPriceMinor(minor)
                             setDraftDirty(true)
-                            if (fieldError?.field === 'unitPriceMinor') setFieldError(null)
+                            setFieldError(null)
+                            priceRef.current?.focus()
                           }}
-                          className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink disabled:bg-surface-muted disabled:text-ink-subtle aria-invalid:border-danger"
                         />
-                        <MinorPriceHint locale={locale} currency={quoteCurrency} text={priceSourceMode === 'blank_draft' ? '' : lineUnitPriceMinor} />
-                      </label>
+                      </div>
                     </div>
                   </div>
                 ) : (
