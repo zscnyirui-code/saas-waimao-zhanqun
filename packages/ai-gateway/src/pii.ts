@@ -71,6 +71,15 @@ function isValueList(candidate: string): boolean {
 }
 // Cell sizes: "156/182/210 mm"; two of them only with their unit
 const CELL_SIZES_RE = /^\d{2,3}(?:\.\d+)?(?:[ \t]?\/[ \t]?\d{2,3}(?:\.\d+)?){2,}$|^\d{2,3}(?:\.\d+)?[ \t]?\/[ \t]?\d{2,3}(?:\.\d+)?(?=mm$)/
+// "Phone: 5000 / 10000 pcs casing": round quantities of a phone product, told apart by the unit behind them
+const ROUND_QUANTITIES_RE = /^[1-9]\d*00(?:[ \t]*\/[ \t]*[1-9]\d*00)+$/
+const PIECES_AFTER_RE = /^[ \t]?(?:pcs|pieces|sets|units)(?![A-Za-z])/i
+// "Cell: 21700 / 5000 mAh": a battery cell and its capacity
+const CELL_CAPACITY_RE = /^[1-4]\d{3}0[ \t]*\/[ \t]*\d{3,5}$/
+const MAH_AFTER_RE = /^[ \t]?mAh(?![A-Za-z])/
+// "Drawing 0123456789 rev 2": a drawing number needs both its label and its revision
+const DRAWING_BEFORE_RE = /(?<![a-z])(?:drawing|dwg)(?:[ \t]*(?:no\.?|number))?[ \t.:#]*$/i
+const REVISION_AFTER_RE = /^[ \t,]*rev(?:ision)?(?![a-z])/i
 // Chip sizes: "0402 0603 0805" is a list of them, not a landline with an area code
 const CHIP_SIZES = new Set(['0201', '0402', '0603', '0805', '1008', '1206', '1210', '1806', '1812', '2010', '2220', '2512'])
 // Without a colon only a value holding a digit or "_" is taken, so "WeChat ID support" stays as it is
@@ -313,9 +322,12 @@ function redactStringContent(text: string, session: RedactionSession, codeField 
   // 带标签的先处理，整段号码不会被后面的规则切开
   current = current.replace(LABELED_PHONE_RE, (full, prefix: string, value: string, at: number, whole: string) => {
     if (!isPhoneRun(value)) return full
+    const after = whole.slice(at + full.length, at + full.length + 8)
+    if (ROUND_QUANTITIES_RE.test(value) && PIECES_AFTER_RE.test(after)) return full
     // "Cell: 18650-3000" is a battery cell and "Cell: 156/182/210 mm" a size, not a telephone
     if (/^cell/i.test(prefix)) {
       const unit = /^[ \t]?mm(?![A-Za-z])/.test(whole.slice(at + full.length, at + full.length + 4)) ? 'mm' : ''
+      if (CELL_CAPACITY_RE.test(value) && MAH_AFTER_RE.test(after)) return full
       if (/^[1-4]\d{3}0-\d{4}$/.test(value) || CELL_SIZES_RE.test(value) || CELL_SIZES_RE.test(value + unit)) return full
     }
     return `${prefix}${maskPhoneRun(value, session)}`
@@ -326,9 +338,12 @@ function redactStringContent(text: string, session: RedactionSession, codeField 
   current = current.replace(LOCAL_PHONE_RE, (phone) =>
     isValidPhoneDigits(phone) && !phone.split(/[ \t]/).every((part) => CHIP_SIZES.has(part)) ? allocatePlaceholder(session, 'phone', phone) : phone,
   )
-  current = current.replace(SOLID_PHONE_RE, (phone, at: number, whole: string) =>
-    CODE_BEFORE_RE.test(whole.slice(Math.max(0, at - 80), at)) || (codeField && phone === whole.trim()) ? phone : allocatePlaceholder(session, 'phone', phone),
-  )
+  current = current.replace(SOLID_PHONE_RE, (phone, at: number, whole: string) => {
+    const before = whole.slice(Math.max(0, at - 80), at)
+    if (CODE_BEFORE_RE.test(before) || (codeField && phone === whole.trim())) return phone
+    if (DRAWING_BEFORE_RE.test(before) && REVISION_AFTER_RE.test(whole.slice(at + phone.length, at + phone.length + 12))) return phone
+    return allocatePlaceholder(session, 'phone', phone)
+  })
 
   // wa.me 链接与北美号码
   current = current.replace(WA_LINK_RE, (_full, prefix: string, value: string) => `${prefix}${maskPhoneRun(value, session)}`)
