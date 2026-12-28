@@ -6,6 +6,7 @@ import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
+import { certificateCheckText } from '../lib/certificate-form.ts'
 import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
 import { resendConfig } from './verification-mail.ts'
 
@@ -31,6 +32,8 @@ interface Due {
     balanceMicros?: string
     available_micros?: number | string
     sandbox?: boolean
+    name?: string
+    result?: string
     count?: number
     quote_id?: string
     payment_request_id?: string
@@ -50,6 +53,7 @@ const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
   const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
+  if (row.payload.kind === 'certificate_check') return { number: null, path: '/facts' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -68,6 +72,10 @@ function title(mail: Due): string {
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
   if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
+  if (mail.payload.kind === 'certificate_check') {
+    const { name = '', result, reason = null } = mail.payload
+    return certificateCheckText(copy, { name, passed: result === 'PASSED', reason })
+  }
   if (mail.payload.kind === 'handover') return copy.handoverAssigned.replace('{count}', String(mail.payload.count))
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {

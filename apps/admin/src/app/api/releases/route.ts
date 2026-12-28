@@ -1,5 +1,6 @@
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { refreshPublishedBrandSites } from '@/server/brand-publish'
+import { listDraftCertificationFindings } from '@/server/certification-claims'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate } from '@/server/legal-resign-gate'
 import { listSiteReleasesSnapshot, publishReleaseBodySchema, triggerExplicitSitePublish } from '@/server/site-releases'
@@ -7,12 +8,16 @@ import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_request: Request): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
     const session = await requireApiSession()
     if (session instanceof Response) return session
-    const snapshot = await listSiteReleasesSnapshot(await getDb(), session)
-    return jsonOk(snapshot)
+    const db = await getDb()
+    const snapshot = await listSiteReleasesSnapshot(db, session)
+    // the checklist before publishing asks for what would block the next release
+    const ui = new URL(request.url).searchParams.get('draftChecks')
+    if (ui !== 'en' && ui !== 'zh-CN') return jsonOk(snapshot)
+    return jsonOk({ ...snapshot, draftFindings: await listDraftCertificationFindings(db, session, ui) })
   } catch (error) {
     return mapRouteError(error)
   }

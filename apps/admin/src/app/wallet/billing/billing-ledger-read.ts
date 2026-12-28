@@ -22,6 +22,7 @@ export async function readBillingLedger(session: AdminSession) {
       charge_kind: string | null
       task_key: string | null
       input_tokens: string | null
+      cached_tokens: string | null
       output_tokens: string | null
       reason: string | null
     }>(
@@ -30,7 +31,7 @@ export async function readBillingLedger(session: AdminSession) {
       `SELECT l.id, l.kind, coalesce(-u.amount_micros, l.amount_micros)::text AS amount_micros,
               to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS occurred,
               u.id::text AS charge_id, u.run_id::text AS run_id, u.charge_kind, u.task_key,
-              u.input_tokens::text AS input_tokens, u.output_tokens::text AS output_tokens, l.reason
+              u.input_tokens::text AS input_tokens, u.cached_tokens::text AS cached_tokens, u.output_tokens::text AS output_tokens, l.reason
          FROM wallet_ledger l
          LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND l.kind = 'USAGE' AND (u.id = l.usage_charge_id OR u.hold_id = l.hold_id)
         WHERE l.tenant_id = $1::uuid
@@ -82,7 +83,8 @@ export async function readBillingLedger(session: AdminSession) {
         continue
       }
       const sandbox = row.task_key === SANDBOX_TASK
-      const tokens = Number(row.input_tokens ?? 0) + Number(row.output_tokens ?? 0)
+      // input_tokens holds the fresh ones only
+      const tokens = Number(row.input_tokens ?? 0) + Number(row.cached_tokens ?? 0) + Number(row.output_tokens ?? 0)
       // the reference the usage ledger and a dispute use for the same charge
       const reference = row.charge_id ? toShortWalletCode(row.charge_id, 'USG') : row.id
       usageItems.push({

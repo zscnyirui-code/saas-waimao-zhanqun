@@ -227,7 +227,13 @@ export function TenantDirectoryWorkbench({
       return
     }
     setDirectTenantError(false)
-    const matched = allTenants.find((t) => t.shortRef.toLowerCase() === cleaned.toLowerCase())
+    const [matched, ...others] = allTenants.filter((t) => t.shortRef.toLowerCase() === cleaned.toLowerCase())
+    // two tenants can share a short code: list them and let the person pick the row
+    if (matched && others.length > 0) {
+      setDraftQ(cleaned)
+      setActiveFilters({ ...activeFilters, q: cleaned })
+      return
+    }
     if (matched) {
       openReasonDialogForTenant(matched)
       return

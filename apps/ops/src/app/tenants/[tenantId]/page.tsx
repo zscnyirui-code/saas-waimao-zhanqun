@@ -71,6 +71,9 @@ export default async function OpsTenantDetailPage({
       {unavailable ? (
         <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-sm text-danger">
           {locale === 'en' ? 'This tenant could not be loaded. Check the address or sign in again.' : '无法加载该租户。请核对地址或重新登录。'}{' '}
+          <a href={`/tenant-directory?q=${encodeURIComponent(decodedTenantId)}`} className="inline-flex min-h-11 items-center underline">
+            {locale === 'en' ? 'Search all tenants for it' : '在全部租户里检索'}
+          </a>{' '}
           <a href="/tenants" className="inline-flex min-h-11 items-center underline">
             {copy.workbench.tenantDetail.backToTenants}
           </a>

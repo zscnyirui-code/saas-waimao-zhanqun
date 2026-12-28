@@ -2,6 +2,7 @@
 
 import { TENANT_GOVERNANCE_ROLES } from '@platform/core'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { asTenantRefQuery, toMerchantRef } from '@/app/merchant-ref'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { FiveQueuesPanel } from '../queues/five-queues-panel'
 import type { OpsTicketRecord } from '../queues/queues-tickets-model'
@@ -451,16 +452,16 @@ export function TenantsWorkbench({
   const emergencyReasonRef = useRef<HTMLTextAreaElement>(null)
 
   const hasFilter = query.trim() !== '' || status !== 'all' || trust !== 'all'
-  const drilldownTarget = query.trim() !== '' ? query.trim() : 'tenant-lookup'
   // mutateOpsTenantGovernanceInDb accepts these roles only
   const staffRole = liveData?.staff?.staffRole
   const canGovern = !staffRole || TENANT_GOVERNANCE_ROLES.includes(staffRole)
 
   const filteredLiveTenants = isLive
     ? liveTenants.filter((item) => {
-        const q = query.trim().toLowerCase()
+        const q = asTenantRefQuery(query).toLowerCase()
         if (q) {
-          const hay = `${item.tenantId} ${item.slug} ${item.legalName} ${item.primaryDomain ?? ''}`.toLowerCase()
+          const codes = `${toMerchantRef(item.tenantId, 'TNT')} ${liveData?.tenantPaymentCodes?.[item.tenantId] ?? ''}`
+          const hay = `${item.tenantId} ${item.slug} ${item.legalName} ${item.primaryDomain ?? ''} ${codes}`.toLowerCase()
           if (!hay.includes(q)) return false
         }
         if (status !== 'all') {
@@ -477,6 +478,18 @@ export function TenantsWorkbench({
         return true
       })
     : []
+
+  // with real data the link must lead somewhere: the one match, or a search of every tenant when none of the listed ones matches
+  const typed = query.trim()
+  const drilldownHref = !isLive
+    ? `/tenants/${encodeURIComponent(typed || 'tenant-lookup')}`
+    : !typed
+      ? null
+      : filteredLiveTenants.length === 0
+        ? `/tenant-directory?q=${encodeURIComponent(typed)}`
+        : filteredLiveTenants.length === 1
+          ? `/tenants/${encodeURIComponent(filteredLiveTenants[0]?.tenantId ?? '')}`
+          : null
 
   const liveTableRows = isLive
     ? filteredLiveTenants.map((item) => {
@@ -689,14 +702,16 @@ export function TenantsWorkbench({
                 : tn.emptyRow}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              data-ops-tenant-drilldown=""
-              href={`/tenants/${encodeURIComponent(drilldownTarget)}`}
-              title={tn.openDetailHint}
-              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
-            >
-              {tn.openDetailButton}
-            </a>
+            {drilldownHref ? (
+              <a
+                data-ops-tenant-drilldown=""
+                href={drilldownHref}
+                title={tn.openDetailHint}
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+              >
+                {tn.openDetailButton}
+              </a>
+            ) : null}
             <StatusBadge tone={isLive ? 'ok' : 'pending'}>{isLive ? liveBadge : wb.common.pendingBadge}</StatusBadge>
           </div>
         </div>

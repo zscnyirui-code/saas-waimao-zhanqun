@@ -1818,7 +1818,7 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
         `<tr>
           <td><strong>${escapeHtml(c.name)}</strong><div class="bt-field-hint">${escapeHtml(c.scopeNote)}</div></td>
           <td class="bt-mono">${escapeHtml(c.certificateNo)}</td>
-          <td>${escapeHtml(c.issuer)}</td>
+          <td>${escapeHtml(c.issuer) || '—'}</td>
           <td class="bt-mono">${escapeHtml(c.validUntil)}</td>
           <td>${c.downloadHref ? `<a class="bt-btn bt-btn-secondary" href="${escapeHtml(sanitizeHref(c.downloadHref, '#'))}">${escapeHtml(copy.factoryDownloadCert)}</a>` : '—'}</td>
         </tr>`,

@@ -21,7 +21,7 @@ import type {
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { readOpsSectionFigures } from '@/server/ops-section-figures'
-import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
+import { loadOpsTenantRemittanceCodes, loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import {
   getOpsTenantDetailFromDb,
   isValidOpsUuid,
@@ -634,7 +634,13 @@ export async function loadOpsLiveSectionData(section: OpsSectionSlug): Promise<O
             : formatWalletMinorBalance(minor, wallet.currency)
         }
       }
-      return { connected: true, staff, tenants, tenantWallets }
+      const tenantPaymentCodes = await db.asPlatform({ staffId: staff.staffId, reason: '运营台租户列表读取汇款附言码' }, (tx) =>
+        loadOpsTenantRemittanceCodes(
+          tx,
+          tenants.map((t) => t.tenantId),
+        ),
+      )
+      return { connected: true, staff, tenants, tenantWallets, tenantPaymentCodes }
     }
 
     if (section === 'trust-safety') {

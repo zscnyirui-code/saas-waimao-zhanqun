@@ -18,6 +18,7 @@ const COPY = {
     email: 'Work e-mail',
     name: 'Name',
     role: 'Role',
+    roles: { PLATFORM_ADMIN: 'Platform administrator', OPERATIONS: 'Operations', SUPPORT: 'Support', FINANCE_OPS: 'Finance', REVIEWER: 'Reviewer' },
     reason: 'Reason (4-500 characters, written to the audit log)',
     code: 'Your authenticator code (6 digits)',
     add: 'Add staff member',
@@ -45,6 +46,7 @@ const COPY = {
     email: '工作邮箱',
     name: '姓名',
     role: '角色',
+    roles: { PLATFORM_ADMIN: '平台管理员', OPERATIONS: '运营', SUPPORT: '客服', FINANCE_OPS: '财务', REVIEWER: '审核员' },
     reason: '原因（4 至 500 字，写入审计日志）',
     code: '你的验证器动态码（6 位）',
     add: '添加员工',
@@ -178,7 +180,9 @@ export function StaffAdminPanel({
             {copy.role}
             <select name="role" defaultValue="OPERATIONS" className={FIELD}>
               {STAFF_ROLES.map((role) => (
-                <option key={role}>{role}</option>
+                <option key={role} value={role}>
+                  {copy.roles[role]}
+                </option>
               ))}
             </select>
           </label>
@@ -223,7 +227,7 @@ export function StaffAdminPanel({
               <select name="targetStaffId" required className={FIELD}>
                 {others.map((entry) => (
                   <option key={entry.staffId} value={entry.staffId}>
-                    {`${entry.displayName} · ${entry.email ?? ''} · ${entry.role}`}
+                    {`${entry.displayName} · ${entry.email ?? ''} · ${(copy.roles as Record<string, string>)[entry.role] ?? entry.role}`}
                   </option>
                 ))}
               </select>

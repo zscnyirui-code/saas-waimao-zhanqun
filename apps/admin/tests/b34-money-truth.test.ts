@@ -192,6 +192,8 @@ describe('what the money pages say', () => {
     const ledger = await readBillingLedger(session)
     const items = ledger.usageItems.map(normalizeUsageLineItem)
     expect(items.map((i) => i.shortId)).toEqual(body.items.map((i) => i.id))
+    // fresh input, cached input and output: the 1,500 tokens the usage ledger shows for this charge
+    expect(ledger.usageItems[0]?.tokensCount).toBe(1500)
     const month = new Date().toISOString().slice(0, 7)
     const balances = statementBalances(ledger.movements, month)
     expect(balances.openingCents).toBe(0)

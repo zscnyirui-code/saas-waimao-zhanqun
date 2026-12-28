@@ -26,6 +26,7 @@ import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding
 import { deepEqual } from '@/editor/tree'
 import { loadLiveSiteContent } from '@/server/brand-publish'
 import { buildOnLiveRelease } from '@/server/campaign-release'
+import { leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
@@ -89,6 +90,8 @@ export type PublishReleaseResult =
       version: number
       status: PgSiteReleaseSummary['status']
       storagePrefix: string | null
+      /** articles this release leaves out, and why */
+      leftOut?: string[]
     }
   | {
       ok: false
@@ -1193,6 +1196,10 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
           liveHomeCtx,
         })
 
+    // C6-02: a certification in merchant text needs a checked certificate
+    const claims = await releaseCertificationFindings(db, session, assembled, ui, live ? { route: activeRoute ?? '/' } : undefined)
+    if (claims.length > 0) return { ok: false, code: 'validation_failed', issues: claims.map((c) => c.message) }
+
     // 预分配候选 releaseId，使数据库 site_release.id、回执 storagePrefix、存储对象路径与边缘 KV 指针严格对齐同一目录
     const candidateReleaseId = randomUUID()
     const storagePrefix = `releases/${session.tenantId}/${candidateReleaseId}/`
@@ -1262,6 +1269,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       version: releaseMeta.version,
       status: summary.status,
       storagePrefix: summary.storagePrefix,
+      ...(assembled.omittedArticles?.length ? { leftOut: assembled.omittedArticles.map((article) => leftOutArticleNotice(article, ui)) } : {}),
     }
   } catch (e) {
     if (isPgConflictError(e)) {

@@ -20,6 +20,8 @@ export interface WalletActionParams {
   readonly actionType: WalletAction
   readonly currency: string | null
   readonly amountMinor: string | null
+  /** Instead of amountMinor, for a compensation or a reversal finer than the minor unit (the ledger stores micros) */
+  readonly amountMicros?: string
   readonly quotaCapUnits: string | null
   readonly externalReferenceId: string | null
   readonly originalEntryId: string | null
@@ -36,6 +38,8 @@ export function microsPerMinor(currency: string): bigint {
 }
 
 const POSITIVE_INTEGER_RE = /^[1-9]\d{0,14}$/
+// a top-up is stored in minor units; these two post to the ledger in micros
+const MICRO_ACTIONS: ReadonlySet<string> = new Set(['COMPENSATION_GRANT', 'REVERSAL'])
 
 export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContext) {
   const actionType = body.actionType as WalletAction
@@ -47,9 +51,14 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
   const isCap = actionType === 'FREE_QUOTA_CAP_ADJUST'
   let amountMinor: string | null = null
   let quotaCapUnits: string | null = null
+  let amountMicros: string | undefined
   if (isCap) {
     if (typeof body.quotaCapUnits !== 'string' || !/^\d{1,15}$/.test(body.quotaCapUnits)) throw new OpsWriteError('invalid_input')
     quotaCapUnits = BigInt(body.quotaCapUnits).toString()
+  } else if (body.amountMicros !== undefined) {
+    if (!MICRO_ACTIONS.has(actionType) || body.amountMinor !== undefined) throw new OpsWriteError('invalid_input')
+    if (typeof body.amountMicros !== 'string' || !POSITIVE_INTEGER_RE.test(body.amountMicros)) throw new OpsWriteError('invalid_input')
+    amountMicros = body.amountMicros
   } else {
     if (typeof body.amountMinor !== 'string' || !POSITIVE_INTEGER_RE.test(body.amountMinor)) throw new OpsWriteError('invalid_input')
     amountMinor = body.amountMinor
@@ -69,6 +78,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       actionType,
       currency: isCap ? null : walletCurrency,
       amountMinor,
+      ...(amountMicros ? { amountMicros } : {}),
       quotaCapUnits,
       externalReferenceId,
       originalEntryId,
@@ -115,7 +125,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       if (!['TOPUP', 'COMPENSATION', 'USAGE'].includes(original.kind)) throw new OpsWriteError('invalid_input')
       const micros = BigInt(original.amount_micros)
       const remaining = original.reversed ? 0n : micros < 0n ? -micros : micros
-      const requested = BigInt(amountMinor ?? '0') * microsPerMinor(walletCurrency ?? '')
+      const requested = amountMicros ? BigInt(amountMicros) : BigInt(amountMinor ?? '0') * microsPerMinor(walletCurrency ?? '')
       if (requested > remaining) throw new OpsWriteError('invalid_input', 'REVERSAL_EXCEEDS_REMAINING')
       // 数据库只接受一次正好相反的整笔冲正。
       if (requested !== remaining) throw new OpsWriteError('invalid_input', 'PARTIAL_REVERSAL_NOT_SUPPORTED')
@@ -218,7 +228,7 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
           [
             tenantId,
             params.currency,
-            (BigInt(params.amountMinor ?? '0') * microsPerMinor(params.currency ?? '')).toString(),
+            params.amountMicros ?? (BigInt(params.amountMinor ?? '0') * microsPerMinor(params.currency ?? '')).toString(),
             params.reason,
             staff.staffId,
             `staff_action:${reviewId}`,

@@ -164,7 +164,8 @@
     "deferredLocal": "Moved conflict group to Deferred queue for follow-up verification without altering active ledger records.",
     "evidenceTag": "Evidence Ref",
     "noteTag": "Verification Note",
-    "confirmedConsistent": "Confirmed, and the ledger read it back."
+    "confirmedConsistent": "Confirmed, and the ledger read it back.",
+    "noCertificate": "No certificate details were saved, so this certification stays off your website. Add them under “Certificates”."
   },
   "errors": {
     "status401": "Your session has expired. Please sign in again to adjudicate facts.",

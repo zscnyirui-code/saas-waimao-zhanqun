@@ -42,7 +42,7 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
-import { CERTIFICATE_WORDS } from '@/lib/certificate-words'
+import { CERTIFICATE_WORDS, certificateScopeLine, schemeTitle } from '@/lib/certificate-words'
 import { certificateName } from '@/lib/fact-attributes'
 import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
@@ -53,6 +53,7 @@ import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-te
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
+import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
@@ -649,6 +650,8 @@ export interface AssembledMerchantSitePayload {
   readonly claimOnlyFactIds?: ReadonlySet<string>
   /** Content hub articles whose pages buyers may find from the site. */
   readonly articles?: readonly PublishedArticle[]
+  /** Articles kept off this release because a certification they name has no checked certificate */
+  readonly omittedArticles?: readonly ArticleNeedingCertificate[]
   /** The merchant's own specification names, translated where they were translated. */
   readonly ownSpecNames?: OwnSpecNames
   /** Sign-up labels and names no longer in use: never a heading on the published site. */
@@ -1024,7 +1027,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
         certificateName(`cert_${cert.schemeCode.toLowerCase()}`) ??
           // a certification of the merchant's own naming is called what the merchant calls it
           (cert.schemeCode === 'CERT' || cert.schemeCode.startsWith('OWN_') ? backingFacts.find((f) => f.label)?.label : undefined) ??
-          cert.schemeCode.replace(/^OWN_/, '').replace(/_/g, ' '),
+          schemeTitle(cert.schemeCode),
         40,
       ),
       effectiveValidUntil,
@@ -1036,28 +1039,13 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     verifiedCerts.map((entry) => {
       const words = CERTIFICATE_WORDS[language]
       const { cert, schemeLabel, effectiveValidUntil } = entry
-      const scopeParts: string[] = []
-      if (cert.standard && cert.standard.trim().length > 0) {
-        scopeParts.push(cert.standard.trim())
-      }
-      if (cert.applicableModels && cert.applicableModels.length > 0) {
-        scopeParts.push(`${words.models}: ${cert.applicableModels.join(', ')}`)
-      }
-      const holderTrimmed = cert.holderName.trim()
-      if (holderTrimmed) {
-        if (cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')) {
-          scopeParts.push(`${words.madeBy} (${holderTrimmed})`)
-        } else {
-          scopeParts.push(`${words.holder}: ${holderTrimmed}`)
-        }
-      }
       const dlHref = cert.downloadHref ? normalizePublicHref(cert.downloadHref) : ''
       return {
         name: schemeLabel,
         certificateNo: sanitizePlainText(cert.certNumber, 80),
-        issuer: sanitizePlainText(cert.issuer?.trim() || words.selfDeclared, 80),
+        issuer: sanitizePlainText(cert.issuer?.trim() ?? '', 80),
         validUntil: effectiveValidUntil,
-        scopeNote: sanitizePlainText(scopeParts.join(' · ') || schemeLabel, 220),
+        scopeNote: sanitizePlainText(certificateScopeLine(words, cert) || schemeLabel, 220),
         ...(dlHref ? { downloadHref: dlHref } : {}),
       }
     })
@@ -2357,6 +2345,22 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId, params.activePage?.pageId ?? null],
     )
 
+    // an article that names a certification nobody has checked is not shown; it returns once the check stands (B2-09)
+    const omittedArticles = await articlesNeedingCertificate(tx, session.tenantId)
+    const omittedPages = new Set(omittedArticles.flatMap((article) => article.pageId ?? []))
+    const shownArticles = articleRows.rows.filter((row) => !omittedPages.has(row.pageId))
+    // a publish that keeps the live pages brings back a published article that was left out before
+    const returning = effectiveLive
+      ? (
+          await tx.query<PageRow>(
+            `SELECT p.id, p.route, p.page_type, p.draft_data FROM content_hub_article a
+               JOIN page p ON p.tenant_id = a.tenant_id AND p.id = a.site_page_id
+              WHERE a.tenant_id = $1::uuid AND p.site_id = $2::uuid AND a.status = 'PUBLISHED' AND a.published_release_id IS NOT NULL`,
+            [session.tenantId, siteId],
+          )
+        ).rows.filter((row) => !effectiveLive.pages.has(row.id) && row.id !== effectiveActivePage?.pageId)
+      : []
+
     const ownNameRows = await tx.query<{ key: string; names: Record<string, string> }>(
       'SELECT key, names FROM custom_attribute_def WHERE tenant_id = $1::uuid',
       [session.tenantId],
@@ -2364,7 +2368,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
     const siteRow = siteRes.rows[0] ?? null
     return {
-      articles: articleRows.rows,
+      articles: shownArticles,
+      omittedArticles: omittedArticles.filter((article) => articleRows.rows.some((row) => row.pageId === article.pageId)),
       ownSpecNames: ownNameRows.rows,
       names,
       setupNames,
@@ -2380,9 +2385,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             return docs ? [{ ...row, draft_data: { ...row.draft_data, locales: docs } }] : []
           })
         : effectiveLive
-          ? livePageRows(effectiveLive, effectiveActivePage, activeLocale)
+          ? [...livePageRows(effectiveLive, effectiveActivePage, activeLocale), ...returning]
           : pageRes.rows
-      ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
+      )
+        .filter((row) => !omittedPages.has(row.id))
+        .map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
       redirects: (
         await tx.query<{ from_path: string; to_path: string }>(`SELECT from_path, to_path FROM redirect WHERE tenant_id = $1::uuid AND site_id = $2::uuid`, [
           session.tenantId,
@@ -3537,6 +3544,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     hiddenFactIds: numericHidden,
     claimOnlyFactIds,
     articles: snapshot.articles,
+    omittedArticles: snapshot.omittedArticles,
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [
         row.key,

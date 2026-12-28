@@ -26,7 +26,18 @@ export async function resolveOpsTenantIdentifierInDb(
     return lower
   }
 
-  const rawStr = String(trimmed)
+  const [match, ...others] = await resolveOpsTenantMatchesInDb(db, input)
+  if (!match) throw new AppError('not_found', 'Tenant not found')
+  if (others.length > 0) throw new AppError('conflict', 'Several tenants share this code')
+  return match
+}
+
+/** Every tenant a slug or short code names; two tenants can share a short code. */
+export async function resolveOpsTenantMatchesInDb(
+  db: OpsDb,
+  input: { readonly staffId: string; readonly rawIdentifier: string; readonly reason: string; readonly qaTenantIds?: readonly string[] },
+): Promise<readonly string[]> {
+  const rawStr = String(input.rawIdentifier.trim())
   const upper = rawStr.toUpperCase()
   const lower = rawStr.toLowerCase()
 
@@ -37,13 +48,8 @@ export async function resolveOpsTenantIdentifierInDb(
         WHERE ($1::uuid[] IS NULL OR id = ANY($1::uuid[]))`,
       [input.qaTenantIds ?? null],
     )
-    const matched = res.rows.find((row) => {
-      const idLower = row.id.toLowerCase()
-      return row.slug.toLowerCase() === lower || toShortEntityRef(idLower, 'TNT').toUpperCase() === upper
-    })
-    if (!matched) {
-      throw new AppError('not_found', 'Tenant not found')
-    }
-    return matched.id.toLowerCase()
+    return res.rows
+      .filter((row) => row.slug.toLowerCase() === lower || toShortEntityRef(row.id.toLowerCase(), 'TNT').toUpperCase() === upper)
+      .map((row) => row.id.toLowerCase())
   })
 }

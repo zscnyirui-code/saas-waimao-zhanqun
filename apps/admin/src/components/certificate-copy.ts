@@ -18,7 +18,8 @@ export const CERTIFICATE_COPY = {
     validUntil: 'Valid until (optional)',
     title: 'Certificates',
     intro: 'Each confirmed certification, and whether it is on your website. Changes take effect at the next publish.',
-    missing: 'No certificate details yet. It is not on the certificates list of your website.',
+    missing: 'No certificate details yet, so it stays off your website.',
+    unscanned: 'The file has not passed the virus scan yet, so it cannot be checked. Add the same file again under “Correct details”.',
     states: {
       waiting: 'Waiting for check',
       checked: 'Checked',
@@ -58,7 +59,8 @@ export const CERTIFICATE_COPY = {
     validUntil: '到期日期（选填）',
     title: '证书',
     intro: '每一条已确认的认证，以及它是否在网站上。改动在下次发布时生效。',
-    missing: '还没有证书信息，不会出现在网站的证书列表里。',
+    missing: '还没有证书信息，不会出现在你的网站上。',
+    unscanned: '文件还没有通过病毒扫描，暂时不能核对。请在“修改信息”里重新上传同一个文件。',
     states: {
       waiting: '等待核对',
       checked: '核对通过',

@@ -1,6 +1,9 @@
 // B2-10 到期提醒与 B2-11 使用追踪：一律在读取时按库里的日期和引用现算，不依赖后台任务。
+
 import { AppError, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { classifyHighRiskCategory } from '../lib/fact-evidence-rule'
+import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { displayFactValue, insertVersion } from './pages'
 import type { AdminSession } from './session'
 
@@ -25,6 +28,8 @@ export interface FactTracking {
     readonly state: 'current' | 'expired' | 'replaced' | 'unusable'
     readonly replacement: { readonly factId: string; readonly value: string } | null
     readonly uses: readonly FactUse[]
+    /** a certification with no checked certificate: the next publish does not show it */
+    readonly notShown?: boolean
   })[]
   readonly canSync: boolean
 }
@@ -133,9 +138,11 @@ export async function readFactTracking(db: Db, session: AdminSession, locale = '
       valid_until: string | null
       status: string
       days_left: number | null
+      risk_level: string
+      own_claim: boolean
     }>(
       `SELECT f.id, f.attribute_key, p.name_zh AS subject, f.value, to_char(f.valid_until, 'YYYY-MM-DD') AS valid_until, f.status,
-              f.valid_until - (now() AT TIME ZONE 'UTC')::date AS days_left
+              f.valid_until - (now() AT TIME ZONE 'UTC')::date AS days_left, f.risk_level, ${OWN_CLAIM_SHOWN_SQL} AS own_claim
          FROM fact f LEFT JOIN product p ON p.tenant_id = f.tenant_id AND f.subject_type = 'PRODUCT' AND p.id = f.subject_id
         WHERE f.tenant_id = app_tenant_id()
           AND (f.id = ANY($1::uuid[]) OR (f.status IN ('CONFIRMED', 'EXPIRED') AND f.valid_until <= (now() AT TIME ZONE 'UTC')::date + 30))
@@ -156,7 +163,8 @@ export async function readFactTracking(db: Db, session: AdminSession, locale = '
       }
       if (list.length === 0) continue
       const state = expired ? 'expired' : f.status === 'CONFIRMED' ? 'current' : f.status === 'SUPERSEDED' ? 'replaced' : 'unusable'
-      used.push({ ...base, state, replacement: next.get(f.id) ?? null, uses: list })
+      const notShown = !f.own_claim && classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) === 'certification'
+      used.push({ ...base, state, replacement: next.get(f.id) ?? null, uses: list, notShown })
     }
     // 要处理的排在前面
     used.sort((a, b) => Number(a.state === 'current') - Number(b.state === 'current'))

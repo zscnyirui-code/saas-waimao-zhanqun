@@ -238,7 +238,7 @@ export function WalletAdjustmentPanel({
       actionType: draft.actionType,
       tenantId: draft.tenant.rawTenantId,
       currency: draft.tenant.currency,
-      amountMinor: draft.amountMinor.toString(),
+      ...(draft.amountMicros === undefined ? { amountMinor: draft.amountMinor.toString() } : { amountMicros: draft.amountMicros.toString() }),
       quotaCapUnits: draft.quotaCapUnits?.toString() ?? null,
       externalReferenceId: draft.externalReferenceId,
       originalEntryId: draft.originalEntry?.rawEntryId ?? null,
@@ -597,7 +597,13 @@ export function WalletAdjustmentPanel({
                     setOriginalEntrySafeKey(e.target.value)
                     if (serverBacked) {
                       const entry = eligibleOriginalEntries.find((item) => item.safeKey === e.target.value)
-                      setAmountMajor(entry ? formatMinorToMajorInput(entry.remainingReversibleMinor, entry.currency) : '')
+                      setAmountMajor(
+                        entry?.remainingReversibleMicros !== undefined
+                          ? formatMicrosAmount(entry.remainingReversibleMicros).replaceAll(',', '')
+                          : entry
+                            ? formatMinorToMajorInput(entry.remainingReversibleMinor, entry.currency)
+                            : '',
+                      )
                     }
                     if (draftError?.field === 'originalEntry') setDraftError(null)
                   }}
@@ -605,11 +611,11 @@ export function WalletAdjustmentPanel({
                 >
                   <option value="">{copy.wallet.originalEntryPlaceholder}</option>
                   {eligibleOriginalEntries
-                    .filter((entry) => !serverBacked || entry.remainingReversibleMinor > 0n)
+                    .filter((entry) => !serverBacked || entry.remainingReversibleMinor > 0n || entry.remainingReversibleMicros !== undefined)
                     .map((entry) => (
                       <option key={entry.safeKey} value={entry.safeKey}>
                         {entry.shortRef} · {copy.wallet.entryTypes[entry.entryType]} · {copy.wallet.remainingReversibleHint}
-                        {formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}
+                        {exactOr(entry.remainingReversibleMicros, entry.remainingReversibleMinor, entry.currency)}
                       </option>
                     ))}
                 </select>
@@ -736,7 +742,7 @@ export function WalletAdjustmentPanel({
               const displayValue =
                 item.actionType === 'FREE_QUOTA_CAP_ADJUST'
                   ? `${formatIntegerBigInt(item.quotaCapUnits ?? 0n)} ${copy.wallet.quotaUnitsSuffix}`
-                  : formatMinorCurrency(item.amountMinor, item.currency)
+                  : exactOr(item.amountMicros, item.amountMinor, item.currency)
 
               return (
                 <article
@@ -842,7 +848,9 @@ export function WalletAdjustmentPanel({
                       </td>
                       <td className="px-4 py-3 text-ink">{copy.wallet.entryTypes[entry.entryType]}</td>
                       <td className="px-4 py-3 font-medium tabular-nums text-ink">{exactOr(entry.amountMicros, entry.amountMinor, entry.currency)}</td>
-                      <td className="px-4 py-3 tabular-nums text-ink">{formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}</td>
+                      <td className="px-4 py-3 tabular-nums text-ink">
+                        {exactOr(entry.remainingReversibleMicros, entry.remainingReversibleMinor, entry.currency)}
+                      </td>
                       <td className="px-4 py-3 text-xs text-ink-muted">{entry.externalReferenceId ?? entry.linkedOriginalShortRef ?? '—'}</td>
                       <td className="px-4 py-3 text-xs text-ink-muted">{entry.auditRef}</td>
                       <td className="px-4 py-3 text-xs tabular-nums text-ink-muted">{entry.createdAtUtc8}</td>

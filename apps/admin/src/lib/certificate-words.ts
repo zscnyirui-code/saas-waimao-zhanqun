@@ -20,3 +20,28 @@ export const CERTIFICATE_WORDS: Record<SiteLocale, ReturnType<typeof w>> = {
   th: w('ผู้ถือใบรับรอง', 'ผลิตโดยพันธมิตรที่ได้รับการรับรอง', 'รุ่น', 'การรับรองตนเอง'),
   ko: w('인증 보유자', '인증받은 협력사에서 제조', '적용 모델', '자기 적합성 선언'),
 }
+
+/** The line under a certificate's name on the public page: standard, models and whose certificate it is. */
+export function certificateScopeLine(
+  words: ReturnType<typeof w>,
+  cert: {
+    readonly standard?: string | null
+    readonly applicableModels?: readonly string[] | null
+    readonly holderName: string
+    readonly holderIsSelf?: boolean
+    readonly claimScope?: string | null
+  },
+): string {
+  const holder = cert.holderName.trim()
+  const partner = cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')
+  return [
+    cert.standard?.trim(),
+    cert.applicableModels?.length ? `${words.models}: ${cert.applicableModels.join(', ')}` : '',
+    holder ? (partner ? `${words.madeBy} (${holder})` : `${words.holder}: ${holder}`) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** A scheme code as a title: "OWN_BSCI" reads BSCI, without the prefixes that only mark whose code it is. */
+export const schemeTitle = (code: string): string => code.replace(/^(?:(?:OWN|CERT|X)_)+/, '').replaceAll('_', ' ')
