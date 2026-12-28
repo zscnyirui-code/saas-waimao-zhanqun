@@ -108,7 +108,7 @@ describe('b33 the built site', () => {
     const stack = (name: string) => new RegExp(`--font-${name}: ([^;]+);`).exec(css)?.[1]
     expect(stack('heading')).toBeTruthy()
     const pages = Object.keys(built.files).filter((path) => /(^|\/)(inquiry-basket|quote|quote\/checkout)\/index\.html$/.test(path))
-    expect(pages.length).toBeGreaterThanOrEqual(1)
+    expect(pages.length).toBeGreaterThanOrEqual(3)
     for (const path of pages) {
       const look = file(path).slice(file(path).lastIndexOf('<style>:root'))
       expect(look).toContain(`--bt-font-heading: ${stack('heading')};`)
