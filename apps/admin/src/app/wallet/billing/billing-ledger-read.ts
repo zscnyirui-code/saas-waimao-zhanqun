@@ -1,7 +1,7 @@
 import { getDb } from '@/server/db'
 import type { AdminSession } from '@/server/session'
-import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole } from '../../api/wallet/_shared'
-import type { BillingAdjustmentEntryInput, UsageLineItemInput } from './wallet-billing-model'
+import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toShortWalletCode } from '../../api/wallet/_shared'
+import type { BalanceMovement, BillingAdjustmentEntryInput, UsageLineItemInput } from './wallet-billing-model'
 
 const SANDBOX_TASK = 'sandbox.test_charge'
 // Hundredths of the wallet currency, with their fraction: rows are added exactly and rounded nowhere
@@ -17,27 +17,49 @@ export async function readBillingLedger(session: AdminSession) {
       kind: 'USAGE' | 'ADJUSTMENT' | 'COMPENSATION'
       amount_micros: string
       occurred: string
+      charge_id: string | null
+      run_id: string | null
       charge_kind: string | null
       task_key: string | null
       input_tokens: string | null
       output_tokens: string | null
       reason: string | null
     }>(
-      `SELECT l.id, l.kind, l.amount_micros::text AS amount_micros,
+      // one row per charge: a settled hold may hold several, each with its own reference and amount
+      `SELECT l.id, l.kind, coalesce(-u.amount_micros, l.amount_micros)::text AS amount_micros,
               to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS occurred,
-              u.charge_kind, u.task_key, u.input_tokens::text AS input_tokens, u.output_tokens::text AS output_tokens, l.reason
+              u.id::text AS charge_id, u.run_id::text AS run_id, u.charge_kind, u.task_key,
+              u.input_tokens::text AS input_tokens, u.output_tokens::text AS output_tokens, l.reason
          FROM wallet_ledger l
-         LEFT JOIN LATERAL (SELECT min(x.charge_kind) AS charge_kind, min(x.task_key) AS task_key,
-                                  sum(x.input_tokens) AS input_tokens, sum(x.output_tokens) AS output_tokens
-                             FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id)) u ON true
+         LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND l.kind = 'USAGE' AND (u.id = l.usage_charge_id OR u.hold_id = l.hold_id)
         WHERE l.tenant_id = $1::uuid
           AND l.kind IN ('USAGE', 'ADJUSTMENT', 'COMPENSATION')
           AND l.reverses_entry_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
           AND l.created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' - interval '2 months'
-        ORDER BY l.seq DESC`,
+        ORDER BY l.seq DESC, u.occurred_at DESC, u.id`,
       [session.tenantId],
     )
+    // Every entry, per month: what the balance did, so that a statement ties to it
+    const moved = await tx.query<{ period: string; opening: string; topups: string; other: string; closing: string }>(
+      `WITH entry AS (
+         SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS period, seq, kind, amount_micros, balance_after_micros
+           FROM wallet_ledger WHERE tenant_id = $1::uuid)
+       SELECT period,
+              (array_agg(balance_after_micros - amount_micros ORDER BY seq))[1]::text AS opening,
+              coalesce(sum(amount_micros) FILTER (WHERE kind = 'TOPUP'), 0)::text AS topups,
+              coalesce(sum(amount_micros) FILTER (WHERE kind <> 'TOPUP'), 0)::text AS other,
+              (array_agg(balance_after_micros ORDER BY seq DESC))[1]::text AS closing
+         FROM entry GROUP BY period ORDER BY period`,
+      [session.tenantId],
+    )
+    const movements: BalanceMovement[] = moved.rows.map((r) => ({
+      period: r.period,
+      openingCents: toCents(r.opening),
+      topupCents: toCents(r.topups),
+      otherCents: toCents(r.other),
+      closingCents: toCents(r.closing),
+    }))
 
     const usageItems: UsageLineItemInput[] = []
     const adjustments: BillingAdjustmentEntryInput[] = []
@@ -49,15 +71,17 @@ export async function readBillingLedger(session: AdminSession) {
       }
       const sandbox = row.task_key === SANDBOX_TASK
       const tokens = Number(row.input_tokens ?? 0) + Number(row.output_tokens ?? 0)
+      // the reference the usage ledger and a dispute use for the same charge
+      const reference = row.charge_id ? toShortWalletCode(row.charge_id, 'USG') : row.id
       usageItems.push({
-        id: row.id,
+        id: reference,
         period,
         occurredAt: row.occurred,
         category: row.charge_kind === 'MODEL' ? 'model' : 'pass_through',
         modelOrChannel: sandbox ? 'SANDBOX test charge (no real money)' : (row.task_key ?? row.kind),
         tokensCount: tokens > 0 ? tokens : null,
         unitRateNote: sandbox ? 'SANDBOX' : (row.charge_kind ?? ''),
-        taskId: row.id,
+        taskId: row.charge_id ? toShortWalletCode(row.run_id ?? row.charge_id, 'TSK') : row.id,
         amountCents: Math.round(-toCents(row.amount_micros)),
         // the billing view shows and adds this one: rows are rounded nowhere
         ...(Number.isInteger(toCents(row.amount_micros)) ? {} : { exactCents: -toCents(row.amount_micros) }),
@@ -80,6 +104,7 @@ export async function readBillingLedger(session: AdminSession) {
       sandboxCents: toCents(snapshot.sandboxMicros ?? 0n),
       usageItems,
       adjustments,
+      movements,
     }
   })
 }

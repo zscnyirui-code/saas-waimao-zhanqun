@@ -29,7 +29,6 @@ export interface BankTransferCardProps {
   readonly beneficiaryAccount: SafeBeneficiaryAccountView | null
   readonly availableBalanceMinor: bigint
   readonly recommendedTopupMinor: bigint | null
-  readonly estimateHighMinor: bigint | null
   readonly transferPhase: FirstFundTransferPhase
   readonly amountInput: string
   readonly payerNameInput: string
@@ -60,7 +59,6 @@ export function BankTransferCard({
   beneficiaryAccount,
   availableBalanceMinor,
   recommendedTopupMinor,
-  estimateHighMinor,
   transferPhase,
   amountInput,
   payerNameInput,
@@ -322,18 +320,6 @@ export function BankTransferCard({
                 className="ui-press-outline min-h-11"
               >
                 {copy.transferCard.fillRecommendedButton} ({formatMinorBigInt(recommendedTopupMinor, activeCurrency, locale)})
-              </Button>
-            ) : null}
-            {estimateHighMinor !== null && estimateHighMinor >= minTopupMinor ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-transfer-action="fill-estimate-high"
-                onClick={() => onAmountChange(formatMinorToPlainMajorInput(estimateHighMinor, activeCurrency))}
-                className="ui-press-outline min-h-11"
-              >
-                {copy.transferCard.fillEstimateHighButton}
               </Button>
             ) : null}
           </div>

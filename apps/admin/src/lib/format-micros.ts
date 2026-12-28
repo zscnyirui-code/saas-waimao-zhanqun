@@ -22,3 +22,8 @@ export function topupCreditedText(copy: { readonly topupCreditedTitle: string; r
   const money = (micros: string) => `${credit.currency} ${plainAmountFromMicros(micros, credit.currency)}`
   return template.replace('{amount}', money(credit.amountMicros)).replace('{balance}', money(credit.balanceMicros))
 }
+
+/** The low-balance notice with what is left, in the drawer and in the e-mail */
+export function lowBalanceText(copy: { readonly lowBalanceTitle: string }, low: { readonly currency: string; readonly availableMicros: string }): string {
+  return copy.lowBalanceTitle.replace('{balance}', `${low.currency} ${plainAmountFromMicros(low.availableMicros, low.currency)}`)
+}

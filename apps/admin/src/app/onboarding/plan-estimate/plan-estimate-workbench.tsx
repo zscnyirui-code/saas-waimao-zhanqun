@@ -297,9 +297,8 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
         localeCount: summaryViewModel?.siteLocales.length ?? 1,
         confirmedFactCount: groupedFacts.confirmedCount,
         pendingFactCount: groupedFacts.pendingHighRiskCount + groupedFacts.pendingStandardRiskCount + groupedFacts.pendingEvidence.length,
-        price,
       }),
-    [summaryViewModel?.siteLocales.length, groupedFacts, price],
+    [summaryViewModel?.siteLocales.length, groupedFacts],
   )
 
   const canProceed = canProceedPastFactGate({

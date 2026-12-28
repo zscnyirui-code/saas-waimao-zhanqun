@@ -1,14 +1,23 @@
 // Real wallet figures for the wallet home page: balance, spend this month, category breakdown, budget cap, and latest ledger entries.
 
 import type { Tx } from '@platform/db'
-import { readWalletFinancialSnapshotInTx, requireActiveWalletMemberRole, toBigIntSafe, toIsoString } from '@/app/api/wallet/_shared'
+import {
+  readWalletFinancialSnapshotInTx,
+  requireActiveWalletMemberRole,
+  toBigIntSafe,
+  toIsoString,
+  toShortWalletCode,
+  USAGE_CHARGE_STATE_SQL,
+} from '@/app/api/wallet/_shared'
 import type { WalletOverview, WalletUsageCategoryId } from '@/components/desktop/ops-wallet-workbench'
-import { releaseAbandonedModelCalls } from '@/server/ai-credits'
+import { readTextPrice, releaseAbandonedModelCalls } from '@/server/ai-credits'
 import { AIRWALLEX_SANDBOX_PROVIDER } from '@/server/airwallex-settle'
 import { hasConfiguredDatabaseUrl } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { paymentSandboxAllowed, SANDBOX_PROVIDER, SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
+import { callableKeys } from '@/server/platform-model-routing'
 import type { AdminSession } from '@/server/session'
+import { USAGE_DETAIL_COLUMNS, USAGE_DETAIL_JOINS, type UsageDetailRow, unitPriceLabel } from '@/server/usage-detail'
 
 export function classifyUsageCategory(taskKey: string | null, chargeKind: string | null, budgetScope: string | null): WalletUsageCategoryId {
   const task = (taskKey ?? '').trim().toLowerCase()
@@ -30,24 +39,8 @@ export function classifyUsageCategory(taskKey: string | null, chargeKind: string
   return 'copy'
 }
 
-// Same token counts and pass-through items as a5_execute_metered_usage_charge (migration 1185)
-async function loadTaskPrices(tx: Tx): Promise<Record<string, string>> {
-  const res = await tx.query<{ task_key: string; price: string }>(
-    `SELECT t.task_key,
-            (CASE WHEN i.unit = 'TOKEN'
-                  THEN (t.tokens_in * i.input_price_per_mtok_micros + t.tokens_out * i.output_price_per_mtok_micros + 999999) / 1000000
-                  ELSE i.unit_price_micros END)::text AS price
-       FROM (VALUES ('inquiry.ai_reply_draft', 'platform-text-v1', 4000::bigint, 2000::bigint),
-                    ('catalog.multilingual_translate', 'platform-text-v1', 8000, 6000),
-                    ('weekly_report.ai_summary', 'platform-text-v1', 5000, 2500),
-                    ('social.aggregator_publish', 'aggregator_post', 0, 0)) AS t(task_key, code, tokens_in, tokens_out)
-       JOIN price_item i ON i.price_list_id = a5_price_list_in_effect(now()) AND i.code = t.code`,
-  )
-  return Object.fromEntries(res.rows.map((r) => [r.task_key, r.price]))
-}
-
 /** Every price of the list in force, as published. Company verification is free, whatever an older list says */
-async function loadPublishedPrices(tx: Tx): Promise<NonNullable<WalletOverview['publishedPrices']>> {
+export async function loadPublishedPrices(tx: Tx): Promise<NonNullable<WalletOverview['publishedPrices']>> {
   const res = await tx.query<NonNullable<WalletOverview['publishedPrices']>[number] & Record<string, unknown>>(
     `SELECT code, unit, fee_type AS "feeType", provider, model, data_region AS "dataRegion",
             input_price_per_mtok_micros::text AS "inputMicros", output_price_per_mtok_micros::text AS "outputMicros",
@@ -111,6 +104,31 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
           WHERE l.tenant_id = $1::uuid AND ($2::text IS NULL OR l.kind = $2) ORDER BY l.seq DESC LIMIT ${LEDGER_ROWS + 1}`,
         [session.tenantId, kind],
       )
+    // One row per charge for the export, newest first: the columns of the usage ledger
+    const exportRows = await tx.query<
+      UsageDetailRow & {
+        id: string
+        at: Date | string
+        task_key: string
+        currency: string
+        amount: string
+        balance: string
+        model: string | null
+        status: string
+      }
+    >(
+      `SELECT u.id::text AS id, u.occurred_at AS at, u.task_key, u.currency, u.amount_micros::text AS amount,
+              l.balance_after_micros::text AS balance, p.model, p.input_price_per_mtok_micros::text AS input_price,
+              p.output_price_per_mtok_micros::text AS output_price, p.cached_price_per_mtok_micros::text AS cached_price,
+              ${USAGE_DETAIL_COLUMNS}, ${USAGE_CHARGE_STATE_SQL} AS status
+         FROM usage_charge u
+         JOIN wallet_ledger l ON l.tenant_id = u.tenant_id AND l.kind = 'USAGE' AND (l.usage_charge_id = u.id OR l.hold_id = u.hold_id)
+         LEFT JOIN price_item p ON p.id = u.price_item_id
+         ${USAGE_DETAIL_JOINS}
+        WHERE u.tenant_id = $1::uuid AND l.created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+        ORDER BY l.seq DESC, u.occurred_at DESC, u.id`,
+      [session.tenantId],
+    )
     const [rows, topupRows, chargeRows, monthUsageRows, budgetRes] = await Promise.all([
       ledger(null),
       ledger('TOPUP'),
@@ -167,14 +185,25 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
       autoTopupEnabled: wallet.autoTopupEnabled,
       invoiceCountThisMonth: wallet.invoiceCountThisMonth,
       sandboxMicros: String(wallet.sandboxMicros ?? 0n),
-      monthUsage: monthUsageRows.rows.map((r) => ({
-        at: toIsoString(r.created_at),
+      monthUsage: exportRows.rows.map((r) => ({
+        reference: toShortWalletCode(r.id, 'USG'),
+        at: toIsoString(r.at),
         taskKey: r.task_key,
-        amountMicros: r.amount_micros,
+        model: r.model ?? '',
+        inputTokens: r.input_tokens,
+        cachedTokens: r.cached_tokens,
+        outputTokens: r.output_tokens,
+        unitPrice: unitPriceLabel(r),
+        fxRate: r.fx_rate ?? '',
+        member: r.member_name ?? '',
+        status: r.status,
+        outcome: r.is_blocked ? 'BLOCKED' : r.is_failed ? 'FAILED' : '',
+        amountMicros: r.amount,
+        balanceMicros: r.balance,
         sandbox: r.task_key === SANDBOX_TASK_KEY,
       })),
       canExecuteUsage: role !== 'VIEWER',
-      taskPriceMicros: await loadTaskPrices(tx),
+      textPrice: await readTextPrice(tx, [...(await callableKeys(tx))]),
       publishedPrices: await loadPublishedPrices(tx),
       categoryMicros: {
         copy: String(bucketTotals.copy),

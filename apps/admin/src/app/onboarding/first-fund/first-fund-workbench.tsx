@@ -512,7 +512,6 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         beneficiaryAccount={walletSnapshot.beneficiaryAccount}
         availableBalanceMinor={walletSnapshot.availableBalanceMinor}
         recommendedTopupMinor={estimate?.recommendedTopupMinor ?? null}
-        estimateHighMinor={estimate?.highMinor ?? null}
         transferPhase={transferPhase}
         amountInput={amountInput}
         payerNameInput={payerNameInput}

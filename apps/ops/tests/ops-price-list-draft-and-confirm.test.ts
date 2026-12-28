@@ -112,6 +112,8 @@ describe('price list drafts', () => {
     const dialog = host.querySelector('dialog[open]')!
     expect(dialog.querySelector('[data-price-change="raised"]')?.textContent).toContain('aggregator_post')
     expect(dialog.querySelector('[data-price-change="removed"]')?.textContent).toContain('sms:my')
+    // without a default text price, any model that has no price of its own cannot be charged
+    expect(dialog.querySelector('[data-no-default-price]')?.textContent).toContain('platform-text-v1')
 
     const confirm = [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Publish now')!
     await act(async () => confirm.click())

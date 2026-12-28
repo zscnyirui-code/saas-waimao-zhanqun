@@ -213,7 +213,7 @@ export async function POST(request: Request): Promise<Response> {
       {
         ok: true,
         deduplicated: Boolean(outcome.deduplicated),
-        chargeRef: outcome.usageChargeId ? toShortWalletCode(outcome.usageChargeId, 'CHG') : 'CHG-00000000',
+        chargeRef: outcome.usageChargeId ? toShortWalletCode(outcome.usageChargeId, 'USG') : 'USG-00000000',
         ledgerRef: outcome.ledgerEntryId ? toShortWalletCode(outcome.ledgerEntryId, 'LED') : 'LED-00000000',
         taskKey: outcome.taskKey ?? taskKey,
         chargeKind: outcome.chargeKind ?? 'MODEL',

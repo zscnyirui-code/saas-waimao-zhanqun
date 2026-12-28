@@ -1,9 +1,11 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { AiTermsNote } from '@/components/ai-terms-note'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { readAiTerms } from '@/server/ai-terms'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
@@ -51,6 +53,8 @@ export default async function WalletTopupPage() {
             </Button>
           </div>
         </header>
+
+        <AiTermsNote terms={await readAiTerms(session)} locale={locale} />
 
         {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <WalletTopupWorkbench key={scopeKey} locale={locale} />}
       </div>

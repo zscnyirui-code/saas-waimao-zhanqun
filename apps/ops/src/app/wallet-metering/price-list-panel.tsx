@@ -26,6 +26,8 @@ const COPY = {
     copy: 'Start with a copy of the prices in force',
     confirmTitle: 'Publish this version?',
     confirmBody: 'A published version cannot be edited or withdrawn.',
+    noDefaultPrice:
+      'No default text model price (platform-text-v1) in this version. Only the models listed can be charged: any other model cannot be called, and merchant pages say no price is published for it.',
     close: 'Close',
     cancel: 'Cancel',
     confirm: 'Publish now',
@@ -98,6 +100,7 @@ const COPY = {
     copy: '从当前生效版本的价格复制开始',
     confirmTitle: '确认发布这一版？',
     confirmBody: '版本发布后不能修改，也不能撤回。',
+    noDefaultPrice: '这一版没有默认文本模型价格（platform-text-v1）。只有列出的模型可以扣费：其他模型无法调用，商户页面也会显示尚未公布价格。',
     close: '关闭',
     cancel: '取消',
     confirm: '确认发布',
@@ -358,6 +361,11 @@ function PublishForm({
       >
         <div className="space-y-3 text-xs text-ink">
           <p>{copy.confirmBody}</p>
+          {list.items.some((item) => item.code === 'platform-text-v1') ? null : (
+            <p data-no-default-price="" role="alert" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 font-medium">
+              {copy.noDefaultPrice}
+            </p>
+          )}
           <div>
             <p className="font-medium">{copy.allPrices}</p>
             <ul className="tabular-nums [overflow-wrap:anywhere]">

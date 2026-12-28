@@ -11,8 +11,10 @@ import {
   toIsoString,
   toShortWalletCode,
 } from '@/app/api/wallet/_shared'
+import { AiTermsNote } from '@/components/ai-terms-note'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
+import { readAiTerms } from '@/server/ai-terms'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
@@ -189,6 +191,8 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
             </Button>
           </div>
         </header>
+
+        <AiTermsNote terms={await readAiTerms(session)} locale={locale} />
 
         <WalletGovernancePanel
           key={scopeKey}
