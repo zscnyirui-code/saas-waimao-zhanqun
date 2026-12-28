@@ -45,7 +45,7 @@ describe('wallet walk faults', () => {
       for (const [n, user] of [OWNER_A, OWNER_B, VIEWER_A, STAFF].entries()) {
         await tx.query('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2)', [user, `u${n}@example.test`])
       }
-      await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS')`, [STAFF])
+      await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'PLATFORM_ADMIN')`, [STAFF])
       await tx.query(
         `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
          SELECT v.id, v.slug, v.slug, v.slug, 'MY', p.pack_code, p.version, 'ACTIVE'

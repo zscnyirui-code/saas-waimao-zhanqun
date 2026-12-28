@@ -201,6 +201,22 @@ describe('b37 the payment request mail', () => {
     expect(mails[0]?.text).not.toContain('已付')
   })
 
+  it.each([
+    ['zh-TW', '付款請求', '查看報價與付款方式', '付款提醒'],
+    ['ar', 'طلب دفع', 'اعرض عرض السعر وطرق الدفع', 'تذكير بالدفع'],
+  ])('writes a %s quote in its own language, the reminder too', async (locale, subject, view, reminderSubject) => {
+    const owner = await workspace()
+    const made = await ask(owner, await quoted(owner, locale))
+    expect((await reminder(owner, made.id)).status).toBe(200)
+    expect(mails).toHaveLength(2)
+    expect(mails[0]?.subject).toContain(subject)
+    expect(mails[1]?.subject).toContain(reminderSubject)
+    for (const mail of mails) {
+      expect(mail.text).toContain(view)
+      expect(`${mail.subject}\n${mail.text}`).not.toMatch(/reminder|Amount|Payment|查看报价|请在/)
+    }
+  })
+
   it('says it is queued while mail is not configured, and sends it when asked again', async () => {
     const owner = await workspace()
     vi.stubEnv('RESEND_API_KEY', '')

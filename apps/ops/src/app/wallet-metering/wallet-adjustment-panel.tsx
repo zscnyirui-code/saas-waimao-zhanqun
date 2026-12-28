@@ -110,7 +110,10 @@ export function WalletAdjustmentPanel({
   const reviewReasonId = useId()
   const totpErrorId = useId()
 
-  const [actionType, setActionType] = useState<WalletAdjustmentActionType>('MANUAL_CREDIT')
+  const allowed: readonly WalletAdjustmentActionType[] = snapshot.adjustActions ?? WALLET_ADJUSTMENT_ACTIONS
+  const [chosenAction, setActionType] = useState<WalletAdjustmentActionType>('MANUAL_CREDIT')
+  // a role without manual credit starts on the first kind it has
+  const actionType = allowed.includes(chosenAction) ? chosenAction : (allowed[0] ?? chosenAction)
   const [tenantSafeKey, setTenantSafeKey] = useState<string>(() => snapshot.tenants[0]?.safeKey ?? '')
   const [externalReferenceId, setExternalReferenceId] = useState('')
   const [originalEntrySafeKey, setOriginalEntrySafeKey] = useState('')
@@ -514,10 +517,16 @@ export function WalletAdjustmentPanel({
             {copy.wallet.formHeading}
           </h3>
 
+          {allowed.includes('MANUAL_CREDIT') ? null : (
+            <p data-wallet-role-note="" className="text-xs text-ink-muted">
+              {copy.wallet.financeOnlyNote}
+            </p>
+          )}
+
           <fieldset className="min-w-0 space-y-2 border-0 p-0">
             <legend className="text-xs font-medium text-ink-muted">{copy.wallet.actionLegend}</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {WALLET_ADJUSTMENT_ACTIONS.map((act) => {
+              {allowed.map((act) => {
                 const radioId = `${formHeadingId}-action-${act}`
                 const checked = actionType === act
                 return (
@@ -797,6 +806,10 @@ export function WalletAdjustmentPanel({
                     >
                       {copy.wallet.selfReviewBlocked}
                     </p>
+                  ) : canWrite && !allowed.includes(item.actionType) ? (
+                    <p data-wallet-review-not-yours="" className="text-xs text-ink-muted">
+                      {copy.wallet.financeOnlyNote}
+                    </p>
                   ) : canWrite ? (
                     <div className="flex flex-wrap justify-end">
                       <button
@@ -814,7 +827,7 @@ export function WalletAdjustmentPanel({
                       </button>
                     </div>
                   ) : null}
-                  {canWrite && serverBacked ? (
+                  {canWrite && serverBacked && (isSelfInitiator || allowed.includes(item.actionType)) ? (
                     closingId === item.reviewId ? (
                       <form noValidate onSubmit={(e) => void handleClose(e, item)} className="space-y-2">
                         <label className="block text-xs font-medium text-ink">

@@ -65,7 +65,7 @@ beforeAll(async () => {
     `INSERT INTO user_account (id, email, display_name) VALUES ($1, '1@staff.test', 'ops'), ($2, '3@staff.test', 'support'), ($3, 'a@shop.test', 'a')`,
     [OPS, SUPPORT, OWNER],
   )
-  await sql('app_platform', `INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS'), ($2, 'SUPPORT')`, [OPS, SUPPORT])
+  await sql('app_platform', `INSERT INTO staff_account (user_id, role) VALUES ($1, 'PLATFORM_ADMIN'), ($2, 'SUPPORT')`, [OPS, SUPPORT])
   await sql('app_platform', `INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')`, [TENANT, OWNER])
   await sql(
     'app_platform',
@@ -86,7 +86,7 @@ describe('ops price lists', () => {
     expect((await list()).canWrite).toBe(false)
     expect((await post({ action: 'create', markupBps: 3000, note: 'first list' })).status).toBe(403)
 
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'PLATFORM_ADMIN')
     const listId = (await post({ action: 'create', markupBps: 3000, note: 'first list' })).body.id as string
     expect((await post({ action: 'publish', priceListId: listId, reason: 'go live' })).body.detailCode).toBe('NO_ITEMS')
     const endpointId = (await sql<{ id: string }>('app_platform', 'SELECT id::text AS id FROM model_endpoint'))[0]?.id
@@ -152,7 +152,7 @@ describe('ops price lists', () => {
     expect((await post(rate)).status).toBe(403)
     expect(await sql('app_platform', 'SELECT 1 FROM fx_rate')).toEqual([])
 
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'PLATFORM_ADMIN')
     expect((await post({ ...rate, rate: '0' })).body.detailCode).toBe('INVALID_RATE')
     expect((await post({ ...rate, currency: 'USD' })).status).toBe(400)
     expect((await post(rate)).status).toBe(201)

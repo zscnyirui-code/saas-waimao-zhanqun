@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
+import { detectMessageLanguage } from '@platform/crm-inquiries/inquiry-insight'
 import { extractEmailDomain, inferCompanyDomain } from '@platform/crm-inquiries/spam-and-intake'
 import type { Db, Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
@@ -12,9 +13,11 @@ import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
 import { runPublishRelease } from './editor-publish'
 import { markLiveArticlesPublished } from './marketing-evidence'
+import { FOOTER_WORDS } from './outreach-footer-text'
 import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
+import { isUnsubscribeLanguage, type UnsubscribeLanguage } from './unsubscribe-page-text'
 
 // ============================================================================
 // 1. ISO/IEC 18004 Self-Contained Byte-Mode QR Matrix & SVG Generator (V1..V9, ECC-L)
@@ -1456,6 +1459,16 @@ export interface OutreachUnsubscribeClaims {
   readonly tenantId: string
   readonly sequenceId: string | null
   readonly email: string
+  /** the language of the mail that carries the link; left out when it cannot be told */
+  readonly language?: UnsubscribeLanguage
+}
+
+/** The language a mail body is written in, as far as the unsubscribe page speaks it */
+function mailLanguage(text: string): UnsubscribeLanguage | undefined {
+  const detected = detectMessageLanguage(text)
+  // Han script alone does not say which Chinese: words written differently in the two do
+  if (detected === 'zh') return /[們這個與請價聯絡產歡]/.test(text) ? 'zh-TW' : 'zh-CN'
+  return isUnsubscribeLanguage(detected) ? detected : undefined
 }
 
 const UUID_CHECK_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -1486,6 +1499,7 @@ export function signOutreachUnsubscribeToken(claims: OutreachUnsubscribeClaims, 
       t: claims.tenantId.toLowerCase(),
       s: seqId,
       e: normalizedEmail,
+      ...(claims.language ? { l: claims.language } : {}),
     }),
     'utf8',
   ).toString('base64url')
@@ -1515,13 +1529,14 @@ export function verifyOutreachUnsubscribeToken(rawParam: unknown, env: NodeJS.Pr
       t?: unknown
       s?: unknown
       e?: unknown
+      l?: unknown
     }
     if (parsed.v !== 1 || typeof parsed.t !== 'string' || typeof parsed.e !== 'string') return null
     const tenantId = parsed.t.trim().toLowerCase()
     const email = parsed.e.trim().toLowerCase()
     const sequenceId = typeof parsed.s === 'string' && UUID_CHECK_RE.test(parsed.s) ? parsed.s.toLowerCase() : null
     if (!UUID_CHECK_RE.test(tenantId) || !SIMPLE_EMAIL_CHECK_RE.test(email) || email.length > 320) return null
-    return { tenantId, sequenceId, email }
+    return { tenantId, sequenceId, email, ...(isUnsubscribeLanguage(parsed.l) ? { language: parsed.l } : {}) }
   } catch {
     return null
   }
@@ -1636,18 +1651,18 @@ export function buildRecipientCompliantOutreachEmail(input: {
   const cleanUrl = input.unsubscribeUrl.trim()
   const statutoryDisclosure = verdict.requiredDeclaration
   const cleanProvenance = (input.contactProvenance ?? '').trim()
-  const provenanceLine = cleanProvenance
-    ? `Recorded Contact Provenance: ${cleanProvenance} (${hasOptIn ? 'prior marketing opt-in recorded' : 'prior marketing consent not recorded; 1-click opt-out active'})`
-    : null
+  // the labels follow the draft's language; the statutory declaration stays as it is written
+  const words = FOOTER_WORDS[mailLanguage(body) ?? 'en']
+  const provenanceLine = cleanProvenance ? `${words.provenance}: ${cleanProvenance} (${hasOptIn ? words.optIn : words.noOptIn})` : null
   const textBody = [
     body,
     '',
     '---',
-    `Commercial Sender Legal Entity: ${input.tenantLegalName}`,
-    `Physical Postal Address: ${input.tenantAddressOrCountry}`,
+    `${words.sender}: ${input.tenantLegalName}`,
+    `${words.address}: ${input.tenantAddressOrCountry}`,
     ...(provenanceLine ? [provenanceLine] : []),
-    `Mandatory Country Statutory Disclosure (${verdict.countryIso}): ${statutoryDisclosure}`,
-    `Unsubscribe Instantly (1-Click Opt-Out): ${cleanUrl}`,
+    `${words.disclosure} (${verdict.countryIso}): ${statutoryDisclosure}`,
+    `${words.unsubscribe}: ${cleanUrl}`,
   ].join('\n')
 
   return {
@@ -1995,6 +2010,7 @@ export async function dispatchOutreachBatchViaResend(params: {
   const from = env.RESEND_FROM_EMAIL?.trim() || env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
   const fetchImpl = params.fetchImpl ?? globalThis.fetch
 
+  const language = mailLanguage(params.draftText)
   const batch = params.recipients.slice(0, Math.max(1, params.effectiveDailyCap))
   const cappedCount = Math.max(0, params.recipients.length - batch.length)
   const deliveredEmails: string[] = []
@@ -2006,6 +2022,7 @@ export async function dispatchOutreachBatchViaResend(params: {
         tenantId: params.tenantId,
         sequenceId: params.sequenceId,
         email: recipient.email,
+        ...(language ? { language } : {}),
       },
       env,
     )

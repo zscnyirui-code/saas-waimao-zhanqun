@@ -172,6 +172,9 @@ export interface ThirdPartyFeeMonthlyRow {
 
 export interface WalletMeteringSnapshot {
   readonly canWrite: boolean
+  /** What the server lets this role do (R-046); absent means everything canWrite covers */
+  readonly canAcknowledge?: boolean
+  readonly adjustActions?: readonly WalletAdjustmentActionType[]
   readonly providerConnected: boolean
   readonly tenants: readonly TenantWalletAccount[]
   readonly ledgerEntries: readonly PostedLedgerEntry[]
@@ -249,7 +252,7 @@ export function formatMalaysiaDateTime(isoOrMs: string | number): string {
   return `${datePart} ${timePart} UTC+8`
 }
 
-const READONLY_ROLES = new Set<string>(['OPS_READONLY', 'REVIEWER', 'OPS_SUPPORT', 'SUPPORT', 'FINANCE_OPS', 'VIEWER'])
+const READONLY_ROLES = new Set<string>(['OPS_READONLY', 'REVIEWER', 'OPS_SUPPORT', 'SUPPORT', 'VIEWER'])
 
 export function canRoleMutateWalletMetering(role: string): boolean {
   const normalized = role.trim().toUpperCase()
@@ -1039,6 +1042,10 @@ export function parseWalletMeteringSnapshotPayload(
     ok: true,
     snapshot: {
       canWrite,
+      canAcknowledge: obj.canAcknowledge !== false,
+      ...(Array.isArray(obj.adjustActions)
+        ? { adjustActions: WALLET_ADJUSTMENT_ACTIONS.filter((action) => (obj.adjustActions as unknown[]).includes(action)) }
+        : {}),
       providerConnected,
       tenants,
       ledgerEntries,

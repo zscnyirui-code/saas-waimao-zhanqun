@@ -1,6 +1,7 @@
 // 钱包人工调账（双人复核 + 复核人本人的动态口令）与计量差异登记。
 // 待复核项就是一条 SECOND_PERSON 的 staff_action；批准时在同一事务里落单据，由数据库触发器记钱包流水。
 
+import { WALLET_ADJUSTMENT_ROLES } from '@platform/core'
 import {
   getOpsStaffLoginLockStatusInDb,
   recordOpsStaffLoginInDb,
@@ -15,6 +16,13 @@ export const WALLET_ACTION_TYPES = {
   FREE_QUOTA_CAP_ADJUST: 'FREE_LIMIT_ADJUST',
 } as const
 type WalletAction = keyof typeof WALLET_ACTION_TYPES
+
+/** R-046: each kind of adjustment has its own roles, for asking, approving and refusing alike */
+export const walletActionsFor = (role: string): WalletAction[] =>
+  (Object.keys(WALLET_ACTION_TYPES) as WalletAction[]).filter((action) => (WALLET_ADJUSTMENT_ROLES[action] as readonly string[]).includes(role))
+function requireActionRole(role: string, stored: string): void {
+  if (!walletActionsFor(role).some((action) => WALLET_ACTION_TYPES[action] === stored)) throw new OpsWriteError('forbidden')
+}
 
 export interface WalletActionParams {
   readonly actionType: WalletAction
@@ -45,6 +53,7 @@ const MICRO_ACTIONS: ReadonlySet<string> = new Set(['COMPENSATION_GRANT', 'REVER
 export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContext) {
   const actionType = body.actionType as WalletAction
   if (typeof body.actionType !== 'string' || !Object.hasOwn(WALLET_ACTION_TYPES, actionType)) throw new OpsWriteError('invalid_input')
+  requireActionRole(staff.staffRole, WALLET_ACTION_TYPES[actionType])
   const tenantId = uuidField(body.tenantId)
   const reason = textField(body.reason)
   const key = idempotencyKeyField(body.idempotencyKey)
@@ -175,13 +184,14 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
   const context = { staffId: staff.staffId, reason: APPROVE_NOTE }
   const actionTypes = Object.values(WALLET_ACTION_TYPES)
   await db.asPlatform(context, async (tx) => {
-    const found = await tx.query<{ staff_id: string; status: string }>(
-      `SELECT staff_id::text, status FROM staff_action
+    const found = await tx.query<{ staff_id: string; status: string; action_type: string }>(
+      `SELECT staff_id::text, status, action_type FROM staff_action
         WHERE id = $1::uuid AND target_type = 'wallet_adjustment' AND action_type = ANY($2::text[])`,
       [reviewId, actionTypes],
     )
     const pending = found.rows[0]
     if (!pending) throw new OpsWriteError('not_found')
+    requireActionRole(staff.staffRole, pending.action_type)
     if (pending.status !== 'PENDING_REVIEW') throw new OpsWriteError('conflict')
     if (pending.staff_id === staff.staffId) throw new OpsWriteError('forbidden', 'SELF_REVIEW_FORBIDDEN')
   })
@@ -276,13 +286,15 @@ export async function closeWalletAdjustment({ db, staff, body }: OpsWriteContext
   const reviewReason = textField(body.reviewReason)
   // the row's own audit sits under the tenant, so it carries fixed text; the staff member's words are kept separately
   return db.asPlatform({ staffId: staff.staffId, reason: CLOSE_NOTE }, async (tx) => {
-    const found = await tx.query<{ staff_id: string; tenant_id: string }>(
-      `SELECT staff_id::text, tenant_id::text FROM staff_action
+    const found = await tx.query<{ staff_id: string; tenant_id: string; action_type: string }>(
+      `SELECT staff_id::text, tenant_id::text, action_type FROM staff_action
         WHERE id = $1::uuid AND target_type = 'wallet_adjustment' AND action_type = ANY($2::text[])`,
       [reviewId, Object.values(WALLET_ACTION_TYPES)],
     )
     const request = found.rows[0]
     if (!request) throw new OpsWriteError('not_found')
+    // whoever asked may always take their own request back
+    if (request.staff_id !== staff.staffId) requireActionRole(staff.staffRole, request.action_type)
     const closed = await tx.query(
       `UPDATE staff_action SET status = 'REVOKED', revoked_by = $2::uuid, revoke_reason = $3
         WHERE id = $1::uuid AND status = 'PENDING_REVIEW'

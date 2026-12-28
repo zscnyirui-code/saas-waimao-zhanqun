@@ -2,6 +2,7 @@
 // The database computes merchant prices from the markup, keeps published versions immutable and enforces the 30-day
 // notice for increases (migration 0150). Every change is written to the audit log with the staff member.
 
+import { PRICE_PUBLISH_ROLES } from '@platform/core'
 import type { Tx } from '../../../../packages/db/src/client.ts'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from './ops-api-http'
 import { appendOpsAudit, OPS_WRITE_ROLES, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
@@ -78,6 +79,7 @@ export async function readPriceLists(): Promise<Response> {
     const iso = (v: Date | string | null) => (v ? new Date(v).toISOString() : null)
     return opsJsonOk({
       canWrite: OPS_WRITE_ROLES.has(auth.staff.staffRole),
+      canPublish: mayPublish(auth.staff.staffRole),
       rates: data.rates,
       models: data.models.map((m) => ({ id: m.id, key: m.key, model: m.model, provider: m.provider, dataRegion: m.data_region })),
       lists: data.lists.map((l) => ({
@@ -144,8 +146,12 @@ async function copyInForce(tx: Tx, draftId: string): Promise<number> {
   return copied.rows.length
 }
 
+const mayPublish = (role: string): boolean => (PRICE_PUBLISH_ROLES as readonly string[]).includes(role)
+
 export async function writePriceList({ db, staff, body }: OpsWriteContext) {
   const action = body.action
+  // R-046: drafting stays with the writer roles, publishing is the platform administrator's
+  if (action === 'publish' && !mayPublish(staff.staffRole)) throw new OpsWriteError('forbidden')
   try {
     return await db.asPlatform({ staffId: staff.staffId, reason: REASON }, async (tx) => {
       const audit = (name: string, targetId: string, reason: string, metadata: Record<string, unknown>) =>

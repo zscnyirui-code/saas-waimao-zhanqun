@@ -123,7 +123,7 @@ beforeAll(async () => {
       ('${APPROVER}', 'admin@platform.test', 'Admin Approver', now()),
       ('${QA_REVIEWER}', 'qa@platform.test', 'QA Reviewer', now());
     INSERT INTO staff_account (user_id, role) VALUES
-      ('${INITIATOR}', 'OPERATIONS'),
+      ('${INITIATOR}', 'PLATFORM_ADMIN'),
       ('${APPROVER}', 'PLATFORM_ADMIN'),
       ('${QA_REVIEWER}', 'REVIEWER');
     INSERT INTO session (id, user_id, app, token_hash, login_method, mfa_verified_at, idle_expires_at, expires_at)
@@ -170,7 +170,7 @@ describe('OPS:/wallet-metering stored monthly third-party fees, filters, and QA 
     const currentUtc8Month = formatMalaysiaDateTime(Date.now()).slice(0, 7)
 
     // Credit TENANT_A USD 200.00 and TENANT_B USD 50.00 via real two-person wallet adjustments
-    await signIn(INITIATOR, 'ops1@platform.test', 'OPERATIONS')
+    await signIn(INITIATOR, 'ops1@platform.test', 'PLATFORM_ADMIN')
     const subA = await postAdjustment(
       postAdjustReq({
         actionType: 'MANUAL_CREDIT',
@@ -273,7 +273,7 @@ describe('OPS:/wallet-metering stored monthly third-party fees, filters, and QA 
     const kybLedgerEntry = snap1.snapshot.ledgerEntries.find((e) => e.tenantShortRef === toShortEntityRef(TENANT_A, 'TNT') && e.entryType === 'USAGE_DEBIT')
     expect(kybLedgerEntry).toBeDefined()
 
-    await signIn(INITIATOR, 'ops1@platform.test', 'OPERATIONS')
+    await signIn(INITIATOR, 'ops1@platform.test', 'PLATFORM_ADMIN')
     const revSubmit = await postAdjustment(
       postAdjustReq({
         actionType: 'REVERSAL',
