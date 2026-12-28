@@ -23,11 +23,15 @@ export async function listUntakenChineseNames(db: Db, session: AdminSession): Pr
 }
 
 export async function chineseNameNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<{ text: string; href: string }[]> {
-  const n = (await listUntakenChineseNames(db, session)).length
+  const rows = await listUntakenChineseNames(db, session)
+  const n = rows.length
   if (n === 0) return []
+  // which products, and no advice: a Chinese name may be one meant for internal use
+  const named = rows.slice(0, 5).map((r) => r.sku || r.englishName)
+  const more = n - named.length
   const text =
     ui === 'en'
-      ? `${n} ${n === 1 ? 'product appears with its' : 'products appear with their'} English name on the Chinese page.`
-      : `${n} 个商品在中文页面上显示的是英文名称。`
+      ? `${n} ${n === 1 ? 'product shows its' : 'products show their'} English name on the Chinese page: ${named.join(', ')}${more ? ` and ${more} more` : ''}.`
+      : `${n} 个商品在中文页面上显示英文名称：${named.join('、')}${more ? ` 等` : ''}。`
   return [{ text, href: '/products/chinese-names' }]
 }

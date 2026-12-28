@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The names are listed before anything is saved; one click saves each through the copy route.
+// The names are listed, nothing ticked; only ticked ones are saved, and the outcome names each product.
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -40,12 +40,22 @@ describe('taking the Chinese names', () => {
     expect(host.textContent).toContain('shows no description, selling points or applications')
     expect(fetcher).not.toHaveBeenCalled()
     const button = host.querySelector('button') as HTMLButtonElement
-    expect(button.textContent).toBe('Use these 2 Chinese names')
+    const ticks = () => [...host.querySelectorAll<HTMLInputElement>('input[name="take"]')].map((box) => box.checked)
+    expect(ticks()).toEqual([false, false])
+    expect(button.disabled).toBe(true)
+    expect(button.textContent).toBe('Use 0 Chinese names')
+    expect(host.textContent).toContain('Tick at least one product to save its name.')
+    expect(host.textContent).toContain('Leave names meant for your own use unticked.')
+    expect([...host.querySelectorAll('tbody a')].map((a) => a.getAttribute('href'))).toEqual(rows.map((row) => `/products/new-sku?tab=copy&product=${row.id}`))
+    await act(async () => host.querySelector<HTMLInputElement>('input[name="all"]')?.click())
+    expect(ticks()).toEqual([true, true])
+    expect(button.disabled).toBe(false)
+    expect(button.textContent).toBe('Use 2 Chinese names')
     await act(async () => button.click())
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/merchant/products/p1/copy/zh-CN', '/api/merchant/products/p2/copy/zh-CN'])
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({ expected: null, next: { title: '高棚灯', description: null } })
     expect(host.querySelector('[role="status"]')?.textContent).toBe(
-      'Saved 1. Publish the site to show them. Not saved: RL1. Open the product and save its Chinese copy there.',
+      'Saved: HB150. Publish the site to show them. Not saved: RL1. Open the product and save its Chinese copy there.',
     )
     expect(refresh).toHaveBeenCalled()
   })

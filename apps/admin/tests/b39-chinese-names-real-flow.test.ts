@@ -122,8 +122,8 @@ describe('Chinese names the merchant has and has not saved as copy', () => {
     await copy(shop, rail, 'en', 'Rail Light')
     await copy(shop, rail, 'zh-CN', '展架轨道灯')
 
-    expect(await notice(shop, 'en')).toEqual(['1 product appears with its English name on the Chinese page.'])
-    expect(await notice(shop, 'zh-CN')).toEqual(['1 个商品在中文页面上显示的是英文名称。'])
+    expect(await notice(shop, 'en')).toEqual(['1 product shows its English name on the Chinese page: HB150.'])
+    expect(await notice(shop, 'zh-CN')).toEqual(['1 个商品在中文页面上显示英文名称：HB150。'])
     expect(await rowsShown(shop)).toEqual(['"englishName":"HighBay 150"'])
 
     // another workspace sees none of it and changes nothing
