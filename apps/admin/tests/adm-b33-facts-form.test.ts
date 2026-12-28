@@ -4,7 +4,9 @@ import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AssetsDesktopLive } from '@/app/assets/assets-desktop-live'
+import { CATALOG_COPY } from '@/components/desktop/catalog-data'
 import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
+import { ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh() {}, push() {} }),
@@ -92,4 +94,31 @@ it('says after a photo upload that the photo still needs approval, with the way 
   const note = host.querySelector('[data-approval-next]')
   expect(note?.textContent).toContain('only after you approve it')
   expect(note?.querySelector('a')?.getAttribute('href')).toBe('/assets/direct-upload')
+})
+
+async function saveNewProduct(nameZh: string) {
+  await act(async () => root.render(h(ProductsCatalogWorkbench, { locale: 'en', liveEnabled: true } as never)))
+  const open = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === CATALOG_COPY.en.products.createProduct)
+  await act(async () => open?.click())
+  await flush()
+  const input = document.querySelector<HTMLInputElement>('[data-product-field="nameZh"]')
+  if (!input) throw new Error('no name field')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, nameZh)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-product-live-action="save"]')?.click())
+  await flush()
+}
+
+it('makes an empty URL slug from the name', async () => {
+  await saveNewProduct('Panel Light 40W')
+  expect(posted().find((c) => c.url === '/api/merchant/products')?.body.slug).toBe('panel-light-40w')
+})
+
+it('marks the slug field when nothing can be made from the name', async () => {
+  await saveNewProduct('面板灯')
+  expect(document.querySelector('[data-product-field="slug"]')?.getAttribute('aria-invalid')).toBe('true')
+  expect(document.body.textContent).toContain('Enter a URL slug')
+  expect(posted().filter((c) => c.url === '/api/merchant/products')).toEqual([])
 })
