@@ -11,7 +11,16 @@ import { InquiryNotificationRecoveryPanel } from '@/components/desktop/inquiries
 import { Icon } from '@/components/icons'
 import { AiReplyBox, type AiReplyText, aiReplyKey } from '@/components/inquiries/ai-reply-box'
 import { LiveInquiryThread } from '@/components/inquiries/live-inquiry-thread'
-import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '@/components/inquiries/saved-reply'
+import {
+  changedMeanwhile,
+  lastReplyHeader,
+  newerReply,
+  newestReplyId,
+  replySaveWords,
+  type SeenReply,
+  seenHeader,
+  seenReply,
+} from '@/components/inquiries/saved-reply'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
@@ -218,6 +227,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const spentDraftIds = useRef(new Set<string>())
   /** per inquiry: the saved draft as this screen last saw it, and the drafts this screen wrote itself */
   const seenReplies = useRef(new Map<string, SeenReply>())
+  /** per inquiry, the newest reply this screen knew of when it first loaded it, or sent itself */
+  const lastReplies = useRef(new Map<string, string | null>())
   const writtenDraftIds = useRef(new Set<string>())
   /** the inquiry whose model-written reply the member ticked as checked */
   const [aiCheckedFor, setAiCheckedFor] = useState<string | null>(null)
@@ -381,6 +392,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         const [delivJson, eventsJson] = await Promise.all([safeReadJsonObject(delivRes), safeReadJsonObject(eventsRes)])
         const rawDeliveries = delivRes.ok && Array.isArray(delivJson?.deliveries) ? (delivJson.deliveries as InquiryDeliveryRecordInput[]) : []
         const rawEvents = eventsRes.ok && Array.isArray(eventsJson?.events) ? (eventsJson.events as InquiryLifecycleEventInput[]) : []
+
+        if (delivRes.ok && !lastReplies.current.has(inquiryId)) {
+          lastReplies.current.set(inquiryId, newestReplyId(delivJson?.outboundMessages as { id?: string; kind?: string }[] | undefined))
+        }
 
         updateInquiryById(inquiryId, (prev) => ({
           ...prev,
@@ -657,13 +672,25 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
 
       const res = await fetch(INQUIRY_API_ENDPOINTS.replySend(selectedInquiry.id), {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json', ...seenHeader(seen) },
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+          ...seenHeader(seen),
+          ...lastReplyHeader(lastReplies.current.get(selectedInquiry.id)),
+        },
         body: JSON.stringify({
           draftId: effectiveDraftId,
           // one key per draft: it survives a reload, and the same draft can never be queued twice
           idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, effectiveDraftId.replace(/-/g, '').slice(-24)),
         }),
       })
+      const other = await newerReply(res, locale)
+      if (other) {
+        // they have read it now: the next press is on purpose
+        lastReplies.current.set(selectedInquiry.id, other.id)
+        setFeedback({ kind: 'error', message: other.text })
+        return
+      }
       const payload = await safeReadJsonObject(res)
       const statusUpper = String(payload?.status ?? '').toUpperCase()
 
@@ -676,7 +703,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         return
       }
 
-      const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
+      const outboundObj = payload?.outboundMessage as { id?: string; deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
+      if (outboundObj?.id) lastReplies.current.set(selectedInquiry.id, outboundObj.id)
       if (outboundObj?.status === 'FAILED') {
         // that draft is spent: the next try saves the text as a new one, over no saved reply
         spentDraftIds.current.add(effectiveDraftId)
@@ -1496,7 +1524,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     <p className="type-caption font-medium text-ink">{copy.substates.needs_approval.pendingListTitle}</p>
                     <ul className="list-inside list-disc space-y-1 type-body text-ink">
                       {(selectedInquiry.draft?.pendingFields.length ?? 0) > 0 ? (
-                        selectedInquiry.draft?.pendingFields.map((pf) => <li key={pf.key}>{pf.label}</li>)
+                        selectedInquiry.draft?.pendingFields.map((pf) => <li key={pf.key}>{pf.key === 'ai_check' ? copy.substates.aiCheckItem : pf.label}</li>)
                       ) : (
                         <li>{copy.substates.needs_approval.defaultPendingItem}</li>
                       )}
@@ -2011,7 +2039,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     }
                     data-studio-action="approve-send"
                     // nothing to send yet: it reads as off, and a press opens the editor
-                    aria-disabled={!selectedInquiry.draft?.body.trim() || undefined}
+                    aria-disabled={!draftBody.trim() || undefined}
                     onClick={() => {
                       void executeReplySend()
                     }}
@@ -2136,7 +2164,6 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       buyerEmail: selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail,
                       channelLabel: inquiryChannelText(selectedInquiry.channel, locale),
                       assignedTeam: selectedInquiry.assigneeDisplay ?? undefined,
-                      requestedItems: [],
                       buyerNote: selectedInquiry.message,
                       attachments: selectedInquiry.attachments.map((a) => ({ fileName: a.fileName, sizeLabel: a.sizeLabel })),
                       updatedAtIso: selectedInquiry.receivedAtIso || undefined,

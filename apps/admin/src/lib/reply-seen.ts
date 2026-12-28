@@ -2,6 +2,8 @@
 // It goes in a request header. The mark only detects change (FNV-1a, 64 bit); it is no protection against anybody.
 
 export const REPLY_SEEN_HEADER = 'x-reply-seen'
+/** the newest reply to the buyer a screen knew of when it sends: its id, or 'none' */
+export const LAST_REPLY_HEADER = 'x-reply-last'
 
 /** the saved draft as a screen last saw it; null when there is none */
 export type SeenReply = { readonly subject: string; readonly body: string } | null

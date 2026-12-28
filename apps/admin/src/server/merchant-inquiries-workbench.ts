@@ -23,7 +23,10 @@ import type { AdminSession } from '@/server/session'
 import { replyMark } from '../lib/reply-seen'
 import { hasPendingMark } from './ai-claim-filter'
 import { AI_CHECK_KEY, aiCheckItem, recordReplyCheck, replyNeedsAiCheck } from './ai-confirmation'
+import { assertClaimed } from './inquiry-claim'
 import { newBuyerMessageSql } from './own-inquiry-sql'
+import { mayHaveArrived, STUCK } from './reply-order'
+import { resendConfig } from './verification-mail'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
@@ -674,6 +677,7 @@ export async function saveMerchantInquiryReplyDraft(
     }
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
+    await assertClaimed(tx, inquiryId)
 
     const existingDraft = await tx.query<{ id: string; subject: string | null; body: string; pending_fields: unknown }>(
       `SELECT id, subject, body, pending_fields FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
@@ -741,12 +745,39 @@ export async function saveMerchantInquiryReplyDraft(
   })
 }
 
+export const NEWER_REPLY = 'newer_reply_sent'
+
+/** the latest reply the buyer may have that was made after `seenId` ('none': the member saw no reply) */
+async function newerReplyInTx(tx: Tx, inquiryId: string, seenId: string) {
+  const { rows } = await tx.query<{
+    id: string
+    status: string
+    failure_reason: string | null
+    provider: string | null
+    body_text: string
+    created_at: Date
+    stuck: boolean
+  }>(
+    `SELECT id, status, failure_reason, provider, body_text, created_at, ${STUCK} AS stuck
+       FROM outbound_message
+      WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'
+        AND created_at > coalesce((SELECT s.created_at FROM outbound_message s
+                                    WHERE s.tenant_id = app_tenant_id() AND s.inquiry_id = $1::uuid AND s.id::text = $2), '-infinity')
+      ORDER BY created_at DESC, id DESC`,
+    [inquiryId, seenId],
+  )
+  const mail = resendConfig() !== null
+  const newer = rows.find((r) => mayHaveArrived({ ...r, failureReason: r.failure_reason, stuck: mail && r.stuck }))
+  return newer && { id: newer.id, body: newer.body_text, sentAtIso: new Date(newer.created_at).toISOString() }
+}
+
 export async function approveAndSendMerchantInquiryReply(
   db: Db,
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof sendReplyDraftSchema>,
   seen?: string,
+  lastReply?: string,
 ): Promise<{
   readonly outboundMessage: {
     readonly id: string
@@ -787,6 +818,7 @@ export async function approveAndSendMerchantInquiryReply(
     }
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
+    await assertClaimed(tx, inquiryId)
     const buyerEmail = inq.buyer_email?.trim().toLowerCase() ?? ''
     if (!buyerEmail || !/^[^@\s]+@[^@\s]+$/.test(buyerEmail)) {
       throw new AppError('precondition_failed', 'inquiry does not have a valid buyer email')
@@ -818,6 +850,11 @@ export async function approveAndSendMerchantInquiryReply(
     // whatever was ticked or cleared, a placeholder never reaches a buyer
     if (hasPendingMark(`${draft.subject ?? ''}\n${draft.body}`)) {
       throw new AppError('conflict', 'the reply still holds a [TBD] placeholder', { reason: 'reply_has_placeholder' })
+    }
+    // a reply went to the buyer after the last one this member saw: they read it first, then may send on purpose
+    if (lastReply !== undefined) {
+      const newer = await newerReplyInTx(tx, inquiryId, lastReply)
+      if (newer) throw new AppError('conflict', 'a newer reply has gone to the buyer', { reason: NEWER_REPLY, newer })
     }
 
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'

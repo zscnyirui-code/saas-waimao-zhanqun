@@ -94,7 +94,15 @@ export function AiReplyBox({
         const list = res.ok
           ? (
               (await res.json()) as {
-                products?: { id: string; name_zh?: string; nameZh?: string; model_no?: string | null; modelNo?: string | null; status?: string }[]
+                products?: {
+                  id: string
+                  name_zh?: string
+                  nameZh?: string
+                  sku?: string | null
+                  model_no?: string | null
+                  modelNo?: string | null
+                  status?: string
+                }[]
               }
             ).products
           : null
@@ -102,11 +110,16 @@ export function AiReplyBox({
           setProducts(
             list
               .filter((p) => !p.status || p.status === 'ACTIVE')
-              .map((p) => ({ id: p.id, label: [p.modelNo ?? p.model_no, p.nameZh ?? p.name_zh].filter(Boolean).join(' · ') })),
+              .map((p) => {
+                const code = p.modelNo ?? p.model_no ?? p.sku
+                const name = p.nameZh ?? p.name_zh
+                // the name on file is Chinese: an English screen names the product by its model number or SKU
+                return { id: p.id, label: (locale === 'en' ? (code ?? name) : [code, name].filter(Boolean).join(' · ')) ?? p.id }
+              }),
           )
       })
       .catch(() => null)
-  }, [noProduct])
+  }, [noProduct, locale])
 
   async function link() {
     const res = await fetch(`${path}/products`, {

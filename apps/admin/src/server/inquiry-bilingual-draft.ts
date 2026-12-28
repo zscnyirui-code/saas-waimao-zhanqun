@@ -14,6 +14,7 @@ import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/mercha
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
 import { isProductMentionedInMessage } from './f5-interactions-pg'
+import { assertClaimed } from './inquiry-claim'
 import type { UsableFact } from './marketing-evidence'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
@@ -506,6 +507,7 @@ export async function loadReplyContext(
   if (ctx.role === 'SALES' && ctx.sales_own_only && inq.assignee_id !== session.userId) {
     throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
   }
+  await assertClaimed(tx, inquiryId)
 
   const targetLanguage = opts.language?.trim() || replyLanguageFor(inq.message, inq.language)
   const buyerSiteLocale = toSiteLocale(targetLanguage)

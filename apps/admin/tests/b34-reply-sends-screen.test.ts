@@ -379,3 +379,79 @@ describe('the send route and the mark of the reply on screen', () => {
     expect((await post(unmarked)).http).toBe(200)
   })
 })
+
+describe.each(boxes)('$name when another reply went to the buyer meanwhile', (box) => {
+  it('sends nothing, shows that reply, and sends on the next press', async () => {
+    const id = await seed()
+    await box.open(id)
+    await type(box.body, 'My typed text')
+    const [draft] = await sql<{ id: string }>(
+      `INSERT INTO reply_draft (tenant_id, inquiry_id, author_type, tone, language, subject, body, created_by)
+       VALUES ($1, $2, 'USER', 'DETAILED', 'en', 'S', 'A colleague answered already', $3) RETURNING id::text AS id`,
+      [boss.tenantId, id, boss.userId],
+    )
+    await sql(
+      `INSERT INTO outbound_message (tenant_id, inquiry_id, reply_draft_id, kind, from_email, from_name, to_email, subject, body_text,
+              idempotency_key, approved_by, approved_at)
+       VALUES ($1, $2, $3, 'REPLY', 'a@b.test', 'A', 'jonas@buyer.example.test', 'S', 'A colleague answered already', $4, $5, now())`,
+      [boss.tenantId, id, draft?.id, `b34-other-${crypto.randomUUID()}`, boss.userId],
+    )
+    await press(box.approve)
+    expect((await outbound(id)).map((m) => m.body)).toEqual(['A colleague answered already'])
+    expect(document.body.textContent).toContain('a newer reply has gone to the buyer')
+    expect(document.body.textContent).toContain('A colleague answered already')
+    await press(box.approve)
+    expect((await outbound(id)).map((m) => m.body).sort()).toEqual(['A colleague answered already', 'My typed text'])
+  }, 60_000)
+})
+
+it('the inbox drawer lets own text without a price go out from a box started on the template', async () => {
+  const id = await seed()
+  await sql('DELETE FROM reply_draft WHERE inquiry_id = $1::uuid', [id])
+  await boxes[1]?.open(id)
+  expect(value('[data-inquiry-draft-field="body"]')).toContain('[TBD]')
+  await type('[data-inquiry-draft-field="body"]', 'Thank you, we will call you tomorrow.')
+  await press('[data-inquiry-studio-action="approve-send"]')
+  expect((await outbound(id)).map((m) => m.body)).toEqual(['Thank you, we will call you tomorrow.'])
+}, 60_000)
+
+it('the studio does not show its send button as off while own text is in the box', async () => {
+  const id = await seed()
+  await sql('DELETE FROM reply_draft WHERE inquiry_id = $1::uuid', [id])
+  await boxes[2]?.open(id)
+  await type('[data-draft-body="true"]', 'My own text')
+  const approve = document.querySelector('[data-studio-action="approve-send"]')
+  expect(approve?.getAttribute('aria-disabled')).toBeNull()
+}, 60_000)
+
+it('the inbox drawer asks a sales member to claim an unclaimed inquiry, and writes after the claim', async () => {
+  const id = await seed()
+  await act(async () =>
+    root.render(
+      h(SalesInquiriesDesktop, {
+        locale: 'en',
+        liveEnabled: true,
+        claimFirst: true,
+        escalationHref: '/inquiries/escalation',
+        escalationLabel: 'Escalation',
+        items: [
+          {
+            id,
+            company: 'Jonas',
+            buyerName: 'Jonas',
+            channel: 'WEB_FORM',
+            status: 'processing',
+            mine: false,
+            summary: 'Hello',
+            receivedLabel: 'now',
+          },
+        ],
+      } as never),
+    ),
+  )
+  await press('[data-action="open-inquiry-studio"]')
+  expect(document.querySelector('[data-claim-first]')?.textContent).toContain('Claim it first')
+  for (const gone of ['[data-ai-price]', '[data-action="ai-price"]', '[data-inquiry-studio-action="approve-send"]'])
+    expect(document.querySelector(gone), gone).toBeNull()
+  expect(document.querySelector('[data-inquiry-studio-action="claim"]')).not.toBeNull()
+}, 60_000)

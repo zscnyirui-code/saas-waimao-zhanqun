@@ -154,6 +154,7 @@
     "claimFirst": "请先认领：认领后才能回复这条询盘。",
     "claim": "分给自己",
     "tickMissing": "请先勾选“我已逐句读过”，才能发送。",
+    "aiCheckItem": "请逐句核对 AI 写的内容",
     "readonly_non_assignee": {
       "title": "当前为非负责人只读视图",
       "description": "该询盘由其他销售成员负责或你当前为只读角色；你可查阅买家原文、草稿与时间线，所有编辑与外发操作已隐藏。"

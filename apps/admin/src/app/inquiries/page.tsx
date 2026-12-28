@@ -103,6 +103,7 @@ export default async function InquiriesPage({
           canCreateQuote={!hasWorkspaceData || (await memberMay(session, 'quote.create'))}
           canExport={canExport}
           mayAssign={mayAssign}
+          claimFirst={role === 'SALES'}
           liveEnabled={true}
           initialInbox={initialInbox}
           initialUnanswered={unanswered}

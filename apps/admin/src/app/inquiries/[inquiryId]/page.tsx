@@ -76,6 +76,7 @@ export default async function InquiryDetailPage({
         canReply={mayReply}
         mayAssign={mayAssign}
         claimFirst={role === 'SALES'}
+        currentUserId={session.userId}
         prefill={prefill}
         ai={ai}
       />

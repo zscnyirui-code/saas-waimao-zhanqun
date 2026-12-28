@@ -280,6 +280,60 @@ describe('browser walk of batch 35', () => {
     expect(await requeueDelivery(db, people.boss as never, id, refused, null)).toEqual({ refused: 'newer_reply_sent' })
   })
 
+  const post = (who_: unknown, body: unknown, headers: Record<string, string> = {}) => {
+    who.session = who_ as never
+    const r = new Request('https://admin.test/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    r.headers.set('origin', 'https://admin.test')
+    for (const [k, v] of Object.entries(headers)) r.headers.set(k, v)
+    return r
+  }
+  const sendAs = async (as: unknown, inquiryId: string, draftId: string, lastReply?: string) => {
+    const res = await SEND(post(as, { draftId, idempotencyKey: `b37-send-${crypto.randomUUID()}` }, lastReply ? { 'x-reply-last': lastReply } : {}), {
+      params: Promise.resolve({ inquiryId }),
+    })
+    return { status: res.status, body: (await res.json()) as { reason?: string; newer?: { id: string; body: string }; outboundMessage?: { id: string } } }
+  }
+
+  it('asks a sales member to claim before writing, drafting or sending; an owner needs no claim', async () => {
+    const sales = { tenantId: people.boss.tenantId, userId: uid(190) }
+    await sql("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'sales@x.test', 'sales')", [sales.userId])
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE')", [sales.tenantId, sales.userId])
+    const id = await inquiry(97, 'Hello')
+    const draft = (await save(id)).draft.id
+
+    const put = post(sales, { language: 'en', subject: 'S', body: 'mine', pendingFields: [] })
+    const saved = await SAVE(new Request(put, { method: 'PUT' }), { params: Promise.resolve({ inquiryId: id }) })
+    expect([saved.status, ((await saved.json()) as { reason?: string }).reason]).toEqual([403, 'claim_first'])
+    const sent = await sendAs(sales, id, draft)
+    expect([sent.status, sent.body.reason]).toEqual([403, 'claim_first'])
+    const asked = await POST(post(sales, { requestKey: crypto.randomUUID(), language: 'en', tone: 'DETAILED', uiLocale: 'en' }), {
+      params: Promise.resolve({ inquiryId: id }),
+    })
+    expect(asked.status).toBe(403)
+    const [{ n } = { n: -1 }] = await sql<{ n: number }>('SELECT count(*)::int AS n FROM outbound_message WHERE inquiry_id = $1::uuid', [id])
+    expect(n).toBe(0)
+
+    await sql('UPDATE inquiry SET assignee_id = $2::uuid WHERE id = $1::uuid', [id, sales.userId])
+    expect((await sendAs(sales, id, draft)).status).toBeLessThan(300)
+  })
+
+  it('does not send over a reply the member has not seen, until they send again knowing it', async () => {
+    const id = await inquiry(98, 'Hello')
+    // two members had the inquiry open before anything went out
+    const mine = (await save(id, { body: 'the old answer' })).draft.id
+    const lost = await mail(id, 'FAILED', 'a try that was refused')
+    const theirs = await mail(id, 'QUEUED', 'the newer answer')
+    const refused = await sendAs(people.boss, id, mine, lost)
+    expect(refused.status).toBe(409)
+    expect(refused.body).toMatchObject({ reason: 'newer_reply_sent', newer: { id: theirs, body: 'the newer answer' } })
+    expect((await sendAs(people.boss, id, mine, 'none')).status).toBe(409)
+    const sent = await sendAs(people.boss, id, mine, theirs)
+    expect(sent.status).toBeLessThan(300)
+    // a member who saw the last reply sends without a word
+    const next = (await save(id, { body: 'one more' })).draft.id
+    expect((await sendAs(people.boss, id, next, sent.body.outboundMessage?.id)).status).toBeLessThan(300)
+  })
+
   const product = async (model: string, name: string) =>
     (
       await sql<{ id: string }>("INSERT INTO product (tenant_id, model_no, name_zh, slug, status) VALUES ($1, $2, $3, $4, 'ACTIVE') RETURNING id::text AS id", [
