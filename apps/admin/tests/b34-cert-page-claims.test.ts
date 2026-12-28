@@ -13,6 +13,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 import { POST as marketing } from '@/app/api/r3/marketing/route'
 import { articlesNeedingCertificate, certificationClaimsIn, listDraftCertificationFindings } from '@/server/certification-claims'
 import { runPublishRelease } from '@/server/editor-publish'
+import { readFactTracking } from '@/server/fact-tracking'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { loadHomeDraft } from '@/server/pages'
 import { triggerExplicitSitePublish } from '@/server/site-releases'
@@ -133,7 +134,10 @@ describe('publishing a page with such a sentence', () => {
     expect(await onSite()).toBe(true)
     expect(await articlesNeedingCertificate_()).toEqual([])
 
+    const used = async () => (await readFactTracking(env.db, ws.OWNER)).used.find((f) => f.factId === added)
+    expect(await used()).toMatchObject({ notShown: false })
     await env.sql("UPDATE fact_evidence SET check_status = 'FAILED' WHERE fact_id = $1", [added])
+    expect(await used()).toMatchObject({ notShown: true })
     expect(await articlesNeedingCertificate_()).toMatchObject([{ title, names: expect.arrayContaining(['CE']) }])
     const without = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
     expect(without).toMatchObject({ ok: true })
