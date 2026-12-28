@@ -32,7 +32,7 @@ import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.t
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { attachmentFieldHtml, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
-import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
+import { appendBuyerTemplatePages, type BuyerPagesCompileInput, FONT_STACK } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
@@ -132,16 +132,6 @@ const SOCIAL_PLATFORM_NAMES: Record<SiteSettings['footer']['social'][number]['pl
   whatsapp: 'WhatsApp',
   wechat: 'WeChat',
   zalo: 'Zalo',
-}
-
-const FONT_STACK: Record<string, string> = {
-  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  inter: '"Inter", system-ui, -apple-system, sans-serif',
-  'noto-sans': '"Noto Sans", system-ui, sans-serif',
-  'noto-serif': '"Noto Serif", Georgia, serif',
-  'source-sans': '"Source Sans 3", system-ui, sans-serif',
-  'ibm-plex-sans': '"IBM Plex Sans", system-ui, sans-serif',
-  manrope: '"Manrope", system-ui, sans-serif',
 }
 
 const SHADOW_VALUE: Record<ThemeTokens['shadow'], string> = {

@@ -79,7 +79,7 @@ describe('b33 the built site', () => {
   const logoId = '00000000-0000-4000-8000-00000000b330'
   const built = createStaticSiteRenderer().compileStaticSiteRelease({
     ...demo,
-    buyerPages: { basket: { items: [] } },
+    buyerPages: { basket: { items: [] }, quoteCheckoutEntry: { enabled: true } },
     assets: new Map([
       ...(demo.assets ?? []),
       [logoId, { id: logoId, publicPath: '/assets/brand/logo.abc.png', width: 160, height: 48, altText: '', contentSha256: 'a'.repeat(64) }],
@@ -100,6 +100,20 @@ describe('b33 the built site', () => {
     const basket = file('inquiry-basket/index.html')
     expect(basket).toMatch(/<a class="bt-brand" href="\/"[^>]*><img [^>]*logo\.abc\.png/)
     expect(basket).toContain('--bt-primary: #7a1f5c;')
+  })
+
+  it('gives the basket and quote pages the site fonts', () => {
+    const home = file('index.html')
+    const css = home.includes('--font-heading:') ? home : (Object.entries(built.files).find(([path]) => /assets\/.*\.css$/.test(path))?.[1].content as string)
+    const stack = (name: string) => new RegExp(`--font-${name}: ([^;]+);`).exec(css)?.[1]
+    expect(stack('heading')).toBeTruthy()
+    const pages = Object.keys(built.files).filter((path) => /(^|\/)(inquiry-basket|quote|quote\/checkout)\/index\.html$/.test(path))
+    expect(pages.length).toBeGreaterThanOrEqual(1)
+    for (const path of pages) {
+      const look = file(path).slice(file(path).lastIndexOf('<style>:root'))
+      expect(look).toContain(`--bt-font-heading: ${stack('heading')};`)
+      expect(look).toContain(`--bt-font-body: ${stack('body')};`)
+    }
   })
 
   it('lets the inquiry forms take drawings when the merchant chose files, and only then', () => {

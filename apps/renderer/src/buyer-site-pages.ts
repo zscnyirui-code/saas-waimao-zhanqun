@@ -180,6 +180,17 @@ function isDark(hex: string): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128
 }
 
+/** The font stacks a site theme may name, on its own pages and on the generated ones. */
+export const FONT_STACK: Record<string, string> = {
+  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  inter: '"Inter", system-ui, -apple-system, sans-serif',
+  'noto-sans': '"Noto Sans", system-ui, sans-serif',
+  'noto-serif': '"Noto Serif", Georgia, serif',
+  'source-sans': '"Source Sans 3", system-ui, sans-serif',
+  'ibm-plex-sans': '"IBM Plex Sans", system-ui, sans-serif',
+  manrope: '"Manrope", system-ui, sans-serif',
+}
+
 /** The site's colours, and the logo its own home page shows in place of the written name. */
 function wearSiteLook(html: string, style: string, homeHtml: string | undefined, brandName: string): string {
   const styled = html.replace('</head>', () => `${style}\n</head>`)
@@ -640,12 +651,14 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
     }
   }
 
-  // The generated pages wear the site's own colours and logo; the preset keeps the layout and the status colours.
-  const colour = applyOverrides(theme.tokens, settings.theme.overrides).color
+  // The generated pages wear the site's own colours, fonts and logo; the preset keeps the layout and the status colours.
+  const tokens = applyOverrides(theme.tokens, settings.theme.overrides)
+  const colour = tokens.color
+  const fontStack = (name: string) => FONT_STACK[name] ?? FONT_STACK.system
   const dark = isDark(colour.background)
   const inferred = inferThemePreset(theme, buyerPages?.themePreset)
   const themePreset = dark ? 'midnight-technical' : inferred === 'midnight-technical' ? 'industrial-catalog' : inferred
-  const siteLook = `<style>:root { --bt-bg: ${colour.background}; --bt-surface: ${colour.surface}; --bt-surface-alt: ${colour.surface}; --bt-text: ${colour.text}; --bt-text-muted: ${colour.textMuted}; --bt-primary: ${colour.primary}; --bt-on-primary: ${colour.onPrimary}; --bt-primary-hover: ${colour.primary}; --bt-accent: ${colour.accent}; --bt-on-accent: ${colour.onAccent}; --bt-border: ${colour.border}; --bt-badge-bg: ${colour.surface}; --bt-badge-text: ${colour.text}; } .bt-brand img { display: block; inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }</style>`
+  const siteLook = `<style>:root { --bt-font-heading: ${fontStack(tokens.font.heading)}; --bt-font-body: ${fontStack(tokens.font.body)}; --bt-bg: ${colour.background}; --bt-surface: ${colour.surface}; --bt-surface-alt: ${colour.surface}; --bt-text: ${colour.text}; --bt-text-muted: ${colour.textMuted}; --bt-primary: ${colour.primary}; --bt-on-primary: ${colour.onPrimary}; --bt-primary-hover: ${colour.primary}; --bt-accent: ${colour.accent}; --bt-on-accent: ${colour.onAccent}; --bt-border: ${colour.border}; --bt-badge-bg: ${colour.surface}; --bt-badge-text: ${colour.text}; } .bt-brand img { display: block; inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }</style>`
 
   for (const locale of settings.locales) {
     const brandName = inferBrandName(settings, locale, buyerPages?.brandName)
