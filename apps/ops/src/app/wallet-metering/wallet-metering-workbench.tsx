@@ -113,7 +113,9 @@ export function WalletMeteringWorkbench({
           return
         }
         setSnapshot(parsed.snapshot)
-        setRuntimeState(isSnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
+        // a search or month with no match keeps the page, so the search can be changed
+        const filtered = Boolean(filtersToFetch.keyword.trim()) || filtersToFetch.periodMonth !== 'ALL'
+        setRuntimeState(!filtered && isSnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
       } catch {
         setRuntimeState('error')
       } finally {
