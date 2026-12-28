@@ -9,7 +9,7 @@ import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatc
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
 import { recordReplyDiscard } from './ai-confirmation'
-import { replyOrder } from './reply-order'
+import { FROM_REPLY_BOX, mayHaveArrived, replyOrder } from './reply-order'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
@@ -474,15 +474,25 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   // the buyer has a later reply by now: sending this one again would hand them the outdated answer
   const replaced = async (copy: string): Promise<boolean> => {
     const replies = (
-      await tx.query<{ id: string; status: string; idempotency_key: string | null; at: string; stuck: boolean }>(
-        `SELECT id, status, idempotency_key, (extract(epoch FROM created_at) * 1000000)::bigint::text AS at, ${STUCK} AS stuck
+      await tx.query<{
+        id: string
+        status: string
+        idempotency_key: string | null
+        failure_reason: string | null
+        provider: string | null
+        at: string
+        stuck: boolean
+        from_reply_box: boolean
+      }>(
+        `SELECT id, status, idempotency_key, failure_reason, provider, (extract(epoch FROM created_at) * 1000000)::bigint::text AS at,
+                ${STUCK} AS stuck, ${FROM_REPLY_BOX} AS from_reply_box
            FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'`,
         [inquiryId],
       )
     ).rows
-    const order = replyOrder(replies.map((r) => ({ id: r.id, idempotencyKey: r.idempotency_key, at: Number(r.at) })))
-    // a later row that failed, or was never sent, replaces nothing
-    return replies.some((r) => !DEAD.has(r.status) && !r.stuck && order(r.id) > order(copy))
+    const order = replyOrder(replies.map((r) => ({ id: r.id, idempotencyKey: r.idempotency_key, at: Number(r.at), fromReplyBox: r.from_reply_box })))
+    // a later row the buyer cannot have (refused, or never handed over) replaces nothing
+    return replies.some((r) => mayHaveArrived({ ...r, failureReason: r.failure_reason }) && order(r.id) > order(copy))
   }
   if (existing) {
     if (await replaced(existing.id)) return { refused: 'newer_reply_sent' }

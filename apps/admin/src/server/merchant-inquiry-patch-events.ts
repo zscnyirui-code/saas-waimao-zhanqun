@@ -9,7 +9,7 @@ import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
-import { replyOrder } from './reply-order'
+import { FROM_REPLY_BOX, mayHaveArrived, replyOrder } from './reply-order'
 
 export type CanonicalInquiryStatus = (typeof inquiryMachine.states)[number]
 
@@ -469,8 +469,10 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       failure_reason: string | null
       created_at: Date | string
       sent_at: Date | string | null
+      from_reply_box: boolean
     }>(
-      `SELECT id, kind, status, to_email, subject, idempotency_key, provider, failure_reason, created_at, sent_at
+      `SELECT id, kind, status, to_email, subject, idempotency_key, provider, failure_reason, created_at, sent_at,
+              ${FROM_REPLY_BOX} AS from_reply_box
          FROM outbound_message
         WHERE tenant_id = app_tenant_id()
           AND inquiry_id = $1::uuid
@@ -574,9 +576,10 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
     }))
 
     const NOT_SENT = ['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED']
-    const unified: Array<MerchantInquiryDeliveryItem & { readonly idempotencyKey: string | null }> = [
+    const unified: Array<MerchantInquiryDeliveryItem & { readonly idempotencyKey: string | null; readonly fromReplyBox?: boolean }> = [
       ...outboundMessages.map((o, index) => ({
         idempotencyKey: outRes.rows[index]?.idempotency_key ?? null,
+        fromReplyBox: outRes.rows[index]?.from_reply_box ?? false,
         id: o.id,
         source: 'OUTBOUND_EMAIL' as const,
         channel: 'EMAIL',
@@ -619,15 +622,25 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
     })
 
     // a failed row that already has a live copy (see inquiry-actions) is marked so it is not offered again
-    const order = replyOrder(unified.map((d) => ({ id: d.id, idempotencyKey: d.idempotencyKey, at: Date.parse(d.createdAtIso) })))
-    const items = unified.map(({ idempotencyKey: _key, ...d }) => ({
+    const order = replyOrder(unified.map((d) => ({ id: d.id, idempotencyKey: d.idempotencyKey, at: Date.parse(d.createdAtIso), fromReplyBox: d.fromReplyBox })))
+    // a stuck row is shown as failed above; whether it was handed over is read from the stored row
+    const arrived = new Set(
+      outRes.rows
+        .filter(
+          (r) =>
+            r.kind === 'REPLY' &&
+            mayHaveArrived({ status: r.status, failureReason: r.failure_reason, provider: r.provider, stuck: stuck(r.status, r.created_at) }),
+        )
+        .map((r) => r.id),
+    )
+    const items = unified.map(({ idempotencyKey: _key, fromReplyBox: _box, ...d }) => ({
       ...d,
       resent: unified.some((n) => (n.fallbackOfId === d.id || n.idempotencyKey === `resend:${d.id}`) && !NOT_SENT.includes(n.status)),
       superseded:
         d.source === 'OUTBOUND_EMAIL' &&
         d.kind === 'REPLY' &&
         NOT_SENT.includes(d.status) &&
-        unified.some((n) => n.source === 'OUTBOUND_EMAIL' && n.kind === 'REPLY' && order(n.id) > order(d.id) && !NOT_SENT.includes(n.status)),
+        unified.some((n) => arrived.has(n.id) && order(n.id) > order(d.id)),
     }))
 
     return {
