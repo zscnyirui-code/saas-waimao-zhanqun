@@ -23,6 +23,13 @@ const COPY = {
     or: ' or ',
     note: 'Your review note (4-2000 characters)',
     confirm: 'Confirm and apply',
+    withdraw: 'Withdraw',
+    sendBack: 'Send back',
+    closeReason: 'Reason (4-500 characters, staff only)',
+    withdrawConfirm: 'Withdraw this decision',
+    sendBackConfirm: 'Send this decision back',
+    closeConflict: 'This decision is no longer waiting. Reload the page.',
+    closeFailed: 'Not closed. Try again.',
     saving: 'Saving…',
     conflict: 'The case changed in the meantime. Reload the page.',
     forbidden: 'You cannot confirm this decision.',
@@ -42,6 +49,13 @@ const COPY = {
     or: '或',
     note: '你的复核意见（4 到 2000 字）',
     confirm: '确认并生效',
+    withdraw: '撤回',
+    sendBack: '退回',
+    closeReason: '理由（4 到 500 字，仅员工可见）',
+    withdrawConfirm: '确认撤回',
+    sendBackConfirm: '确认退回',
+    closeConflict: '这项判定已经不在等待复核，请刷新页面。',
+    closeFailed: '没有撤下，请重试。',
     saving: '正在保存……',
     conflict: '案件状态已变化，请刷新页面。',
     forbidden: '你不能确认这项判定。',
@@ -71,6 +85,25 @@ export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & {
       setNotice(res.status === 409 ? c.conflict : res.status === 403 ? c.forbidden : c.failed)
     } catch {
       setNotice(c.failed)
+    }
+    setBusy(false)
+  }
+
+  const onClose = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const reason = String(new FormData(event.currentTarget).get('reason') ?? '')
+    setBusy(true)
+    setNotice(c.saving)
+    try {
+      const res = await fetch(`/api/ops/kyb/actions/${pending.staffActionId}/close`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      })
+      if (res.ok) return window.location.reload()
+      setNotice(res.status === 409 ? c.closeConflict : res.status === 403 ? c.forbidden : c.closeFailed)
+    } catch {
+      setNotice(c.closeFailed)
     }
     setBusy(false)
   }
@@ -128,6 +161,31 @@ export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & {
       ) : (
         <p className="text-ink-muted">{c.waiting(pending.confirmRoles.map((role) => c.roles[role]).join(c.or))}</p>
       )}
+      {pending.canClose ? (
+        <details>
+          <summary className="ui-interactive inline-flex min-h-11 cursor-pointer items-center underline">{pending.own ? c.withdraw : c.sendBack}</summary>
+          <form onSubmit={onClose} className="space-y-3">
+            <label className="block space-y-1 text-xs font-medium text-ink-muted">
+              <span>{c.closeReason}</span>
+              <textarea
+                name="reason"
+                required
+                minLength={4}
+                maxLength={500}
+                rows={2}
+                className="ui-interactive min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-base text-ink"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={busy}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {pending.own ? c.withdrawConfirm : c.sendBackConfirm}
+            </button>
+          </form>
+        </details>
+      ) : null}
       <p role="status" aria-live="polite" className="font-medium">
         {notice}
       </p>

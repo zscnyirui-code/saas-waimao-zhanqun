@@ -507,6 +507,10 @@ export function KybReviewWorkbench({
           } catch {
             rawConflictJson = null
           }
+          if ((rawConflictJson as { reason?: unknown } | null)?.reason === 'decision_waiting') {
+            setValidationError({ errorCode: 'DECISION_WAITING', field: 'role' })
+            return
+          }
           if (serverMode) {
             const latest = parseSingleKybCasePayload((rawConflictJson as { latestCase?: unknown } | null)?.latestCase)
             if (!latest || latest.apiCaseId !== loadedCase.apiCaseId) {

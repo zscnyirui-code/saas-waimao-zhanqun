@@ -114,7 +114,8 @@
       "HIGH_RISK_SCREENING_UNCONNECTED": "Sanctions screening provider is not connected; high-risk verification cases cannot be approved.",
       "FORBIDDEN_READONLY_OR_LOCKED": "Read-only role or locked case prevents mutations; zero write requests were sent.",
       "CASE_NOT_FOUND": "Target business verification case was not found. Refresh the queue and try again.",
-      "WRITE_REQUEST_FAILED": "Failed to submit verification decision. Your local draft remains intact; please try again."
+      "WRITE_REQUEST_FAILED": "Failed to submit verification decision. Your local draft remains intact; please try again.",
+      "DECISION_WAITING": "A decision on this case is already waiting for a second staff member. Reload this page: it is in the box above the case, where it can be confirmed, sent back or withdrawn."
     }
   },
   "conflict": {
