@@ -135,3 +135,37 @@ describe('taking back a waiting KYB decision', () => {
     await closeAs(SECOND, ((await again.json()) as { staffActionId: string }).staffActionId, 'cleanup for next')
   })
 })
+
+describe('one person alone decides only an assessed, not-high case with nothing waiting', () => {
+  const alone = async (key: string, extra: Record<string, unknown> = {}) => {
+    as(FIRST, { ...proposal(key), staffRiskLevel: 'NORMAL', reviewMode: 'NONE', ...extra })
+    const res = await decide(request(), { params: Promise.resolve({ caseId: CASE }) })
+    return { status: res.status, body: (await res.json()) as { reason?: string; status?: string; staffActionId?: string } }
+  }
+  const stored = (level: string | null) => rows('UPDATE kyb_case SET risk_level = $2 WHERE id = $1', [CASE, level])
+  const version = async () => Number((await rows<{ version: number }>('SELECT version FROM kyb_case WHERE id = $1', [CASE]))[0]?.version)
+
+  it('refuses the rest with a reason code and applies the allowed one', async () => {
+    for (const [level, chosen] of [
+      [null, undefined],
+      ['HIGH', undefined],
+      ['HIGH', 'LOW'],
+      ['LOW', 'HIGH'],
+    ] as const) {
+      await stored(level)
+      const res = await alone(`kyb-alone-${level}-${chosen}`, { expectedVersion: await version(), riskLevel: chosen })
+      expect([res.status, res.body.reason]).toEqual([412, 'second_person_required'])
+    }
+
+    await stored('LOW')
+    const expectedVersion = await version()
+    as(SECOND, { ...proposal('kyb-alone-waiting'), expectedVersion })
+    const waiting = (await (await decide(request(), { params: Promise.resolve({ caseId: CASE }) })).json()) as { staffActionId: string }
+    const blocked = await alone('kyb-alone-blocked', { expectedVersion })
+    expect([blocked.status, blocked.body.reason]).toEqual([409, 'decision_waiting'])
+    expect(await version()).toBe(expectedVersion)
+
+    await closeAs(SECOND, waiting.staffActionId)
+    expect(await alone('kyb-alone-allowed', { expectedVersion })).toMatchObject({ status: 200, body: { status: 'EFFECTIVE' } })
+  })
+})

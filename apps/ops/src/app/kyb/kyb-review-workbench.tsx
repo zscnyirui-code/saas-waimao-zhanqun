@@ -500,6 +500,15 @@ export function KybReviewWorkbench({
           ),
         })
 
+        if (resp.status === 412) {
+          const body = (await resp.json().catch(() => null)) as { reason?: unknown } | null
+          setValidationError({
+            errorCode: body?.reason === 'second_person_required' ? 'SECOND_PERSON_REQUIRED' : 'WRITE_REQUEST_FAILED',
+            field: 'role',
+          })
+          return
+        }
+
         if (resp.status === 409) {
           let rawConflictJson: unknown = null
           try {

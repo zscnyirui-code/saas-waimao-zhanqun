@@ -179,6 +179,7 @@ describe('A4 resubmission after a request for more information', () => {
   }
   let decisions = 0
   const askForMore = async () => {
+    await platform("UPDATE kyb_case SET risk_level = 'LOW' WHERE id = $1", [caseId])
     const [row] = await platform<{ version: number }>('SELECT version FROM kyb_case WHERE id = $1', [caseId])
     decisions += 1
     const done = await decideKybCaseInDb(ops(), {
@@ -279,6 +280,7 @@ describe('A4 resubmission after a request for more information', () => {
 
   it('shows the owner only what was written for the merchant, and a neutral sentence when nothing was', async () => {
     const decide = async (decision: 'NEEDS_INFO' | 'REJECTED', merchantRequest?: { note: string }) => {
+      await platform("UPDATE kyb_case SET risk_level = 'LOW' WHERE id = $1", [caseId])
       const [row] = await platform<{ version: number }>('SELECT version FROM kyb_case WHERE id = $1', [caseId])
       decisions += 1
       const done = await decideKybCaseInDb(ops(), {
