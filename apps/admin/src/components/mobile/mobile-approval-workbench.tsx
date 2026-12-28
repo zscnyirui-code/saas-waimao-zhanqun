@@ -141,21 +141,28 @@ function trimNonEmpty(val: unknown): string | null {
   return trimmed ? trimmed : null
 }
 
-function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null {
+export function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null {
   if (!isRecord(payload) || !Array.isArray(payload.quotes)) return null
   const items: PendingQuoteItem[] = []
   for (const row of payload.quotes) {
     if (!isRecord(row) || typeof row.id !== 'string' || typeof row.status !== 'string') continue
     if (!PENDING_QUOTE_STATUS_SET.has(row.status.trim().toUpperCase())) continue
+    const number = trimNonEmpty(row.number)
+    const explicitBuyerName = trimNonEmpty(row.buyerName) ?? trimNonEmpty(row.contactName)
+    const buyerCompany = trimNonEmpty(row.buyerCompany) ?? trimNonEmpty(row.companyName)
+    const rawBuyerEmail = trimNonEmpty(row.buyerEmail) ?? trimNonEmpty(row.contactEmail)
+    const customerName = trimNonEmpty(row.customerName)
+    const buyerName = explicitBuyerName ?? (buyerCompany === null ? customerName : null)
+    const buyerEmail = rawBuyerEmail && rawBuyerEmail !== buyerName ? rawBuyerEmail : null
     items.push({
       id: row.id,
       kind: typeof row.kind === 'string' ? row.kind : 'QUOTE',
       status: row.status,
-      number: trimNonEmpty(row.number),
-      quoteNumber: trimNonEmpty(row.quoteNumber),
-      buyerName: trimNonEmpty(row.buyerName) ?? trimNonEmpty(row.contactName),
-      buyerCompany: trimNonEmpty(row.buyerCompany) ?? trimNonEmpty(row.companyName),
-      buyerEmail: trimNonEmpty(row.buyerEmail) ?? trimNonEmpty(row.contactEmail),
+      number,
+      quoteNumber: trimNonEmpty(row.quoteNumber) ?? number,
+      buyerName,
+      buyerCompany,
+      buyerEmail,
       currency: typeof row.currency === 'string' ? row.currency : 'USD',
       totalMinor: typeof row.totalMinor === 'string' ? row.totalMinor : '0',
       incoterm: typeof row.incoterm === 'string' ? row.incoterm : null,
@@ -238,6 +245,7 @@ export interface MobileApprovalWorkbenchProps {
   readonly persistAutomation?: boolean
   /** What the member's role reaches: a section it cannot read is neither loaded nor shown */
   readonly may?: { readonly quotes: boolean; readonly sendQuote: boolean; readonly facts: boolean; readonly site: boolean }
+  readonly fetchClient?: typeof fetch
 }
 
 const MAY_ALL = { quotes: true, sendQuote: true, facts: true, site: true } as const
@@ -249,6 +257,7 @@ export function MobileApprovalWorkbench({
   autoLoad = false,
   persistAutomation = false,
   may = MAY_ALL,
+  fetchClient,
 }: MobileApprovalWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const rejectNoteInputId = useId()
@@ -326,11 +335,13 @@ export function MobileApprovalWorkbench({
     setSessionSheetOpen(true)
   }, [])
 
+  const requestFetch = useCallback((input: RequestInfo | URL, init?: RequestInit) => (fetchClient ?? fetch)(input, init), [fetchClient])
+
   const loadQuotes = useCallback(async () => {
     if (!may.quotes || !acquireLock('load:quotes')) return
     setQuotesState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
     try {
-      const res = await fetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await requestFetch('/api/merchant/quotes', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (res.status === 401) {
         markSessionExpired()
         setQuotesState((prev) => (prev.status === 'ready' ? prev : { status: 'idle' }))
@@ -351,13 +362,13 @@ export function MobileApprovalWorkbench({
     } finally {
       releaseLock('load:quotes')
     }
-  }, [may.quotes, acquireLock, markSessionExpired, releaseLock])
+  }, [may.quotes, acquireLock, markSessionExpired, releaseLock, requestFetch])
 
   const loadFacts = useCallback(async () => {
     if (!may.facts || !acquireLock('load:facts')) return
     setFactsState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
     try {
-      const res = await fetch('/api/merchant/facts', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await requestFetch('/api/merchant/facts', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (res.status === 401) {
         markSessionExpired()
         setFactsState((prev) => (prev.status === 'ready' ? prev : { status: 'idle' }))
@@ -378,13 +389,13 @@ export function MobileApprovalWorkbench({
     } finally {
       releaseLock('load:facts')
     }
-  }, [may.facts, acquireLock, markSessionExpired, releaseLock])
+  }, [may.facts, acquireLock, markSessionExpired, releaseLock, requestFetch])
 
   const loadSite = useCallback(async () => {
     if (!may.site || !acquireLock('load:site')) return
     setSiteState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
     try {
-      const res = await fetch('/api/releases', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await requestFetch('/api/releases', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (res.status === 401) {
         markSessionExpired()
         setSiteState((prev) => (prev.status === 'ready' ? prev : { status: 'idle' }))
@@ -405,7 +416,7 @@ export function MobileApprovalWorkbench({
     } finally {
       releaseLock('load:site')
     }
-  }, [may.site, acquireLock, markSessionExpired, releaseLock])
+  }, [may.site, acquireLock, markSessionExpired, releaseLock, requestFetch])
 
   const applyAutomation = useCallback(async (res: Response) => {
     const body = (await res.json()) as AutomationSwitch & { tenantPaused?: boolean }
@@ -416,14 +427,14 @@ export function MobileApprovalWorkbench({
   const loadAutomation = useCallback(async () => {
     if (!persistAutomation) return
     try {
-      const res = await fetch('/api/automation/status', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await requestFetch('/api/automation/status', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (res.status === 401) markSessionExpired()
       else if (res.ok) await applyAutomation(res)
       else setAutomationError(true)
     } catch {
       setAutomationError(true)
     }
-  }, [applyAutomation, markSessionExpired, persistAutomation])
+  }, [applyAutomation, markSessionExpired, persistAutomation, requestFetch])
 
   async function handleAutomation(paused: boolean) {
     if (!persistAutomation) {
@@ -435,7 +446,7 @@ export function MobileApprovalWorkbench({
     if (!acquireLock('automation')) return
     setAutomationError(false)
     try {
-      const res = await fetch(`/api/automation/${paused ? 'pause' : 'resume'}`, {
+      const res = await requestFetch(`/api/automation/${paused ? 'pause' : 'resume'}`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
@@ -479,7 +490,7 @@ export function MobileApprovalWorkbench({
     if (!acquireLock(lockKey)) return
     setInspectedQuotes((prev) => ({ ...prev, [quoteId]: { open: true, loading: true, lines: null } }))
     try {
-      const res = await fetch(`/api/merchant/quotes/${quoteId}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await requestFetch(`/api/merchant/quotes/${quoteId}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (res.status === 401) {
         markSessionExpired()
         setInspectedQuotes((prev) => ({ ...prev, [quoteId]: { open: false, loading: false, lines: null } }))
@@ -509,7 +520,7 @@ export function MobileApprovalWorkbench({
       return next
     })
     try {
-      const res = await fetch(`/api/merchant/quotes/${quote.id}/send`, {
+      const res = await requestFetch(`/api/merchant/quotes/${quote.id}/send`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
@@ -561,7 +572,7 @@ export function MobileApprovalWorkbench({
     const combinedNotes = trimmedNote ? `[${quoteRejectReason}] ${reasonText} — ${trimmedNote}` : `[${quoteRejectReason}] ${reasonText}`
 
     try {
-      const res = await fetch(`/api/merchant/quotes/${targetId}`, {
+      const res = await requestFetch(`/api/merchant/quotes/${targetId}`, {
         method: 'PATCH',
         mode: 'same-origin',
         cache: 'no-store',
@@ -597,7 +608,7 @@ export function MobileApprovalWorkbench({
       return next
     })
     try {
-      const res = await fetch(`/api/merchant/facts/${fact.id}/confirm`, {
+      const res = await requestFetch(`/api/merchant/facts/${fact.id}/confirm`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
@@ -636,7 +647,7 @@ export function MobileApprovalWorkbench({
       return next
     })
     try {
-      const res = await fetch(`/api/merchant/facts/${targetId}/reject`, {
+      const res = await requestFetch(`/api/merchant/facts/${targetId}/reject`, {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
@@ -671,7 +682,7 @@ export function MobileApprovalWorkbench({
     if (!acquireLock(lockKey)) return
     setSiteError(null)
     try {
-      const res = await fetch(`/api/releases/${releaseId}/qa-report`, {
+      const res = await requestFetch(`/api/releases/${releaseId}/qa-report`, {
         method: 'GET',
         mode: 'same-origin',
         cache: 'no-store',
@@ -711,7 +722,7 @@ export function MobileApprovalWorkbench({
     setSiteError(null)
     setQaBlockers([])
     try {
-      const res = await fetch('/api/releases', {
+      const res = await requestFetch('/api/releases', {
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',

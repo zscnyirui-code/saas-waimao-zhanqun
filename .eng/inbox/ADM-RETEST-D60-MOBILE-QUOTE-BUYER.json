@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RETEST-D60-MOBILE-QUOTE-BUYER",
+      "title": "Fix mobile pending quote approvals buyer identity end-to-end across /api/merchant/quotes and MobileApprovalWorkbench",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "admin",
+      "fps": ["UI-MB-03"],
+      "accept": "pnpm --filter @platform/admin exec vitest run tests/retest-d60-mobile-quotes-buyer.test.ts tests/adm-mobile-approval-auth-loop.test.ts tests/ub3-deals-mobile-track6-connectors.test.ts"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "ADM-RETEST-D60-MOBILE-QUOTE-BUYER",
+      "title": "Mobile pending quote approvals emit and render buyer name, company, email, and customerName fallback end-to-end",
+      "summary": "Selected and emitted buyerName, buyerCompany, and buyerEmail alongside customerName in listMerchantQuotesAndPaymentsWithCustomers (GET /api/merchant/quotes), added customerName and number fallbacks plus fetchClient injection in MobileApprovalWorkbench, and verified end-to-end against PGlite and happy-dom without mocked quote list JSON."
+    }
+  ]
+}
