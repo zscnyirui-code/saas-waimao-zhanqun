@@ -86,7 +86,10 @@ export async function readPhoto(db: Db, session: AdminSession, assetId: string) 
         WHERE tenant_id = app_tenant_id() AND asset_id = $1::uuid AND purpose = 'RESPONSIVE' ORDER BY width`,
       [assetId],
     )
-    const main = await tx.query("SELECT 1 FROM product_asset WHERE tenant_id = app_tenant_id() AND asset_id = $1::uuid AND role = 'MAIN' AND variant_id IS NULL LIMIT 1", [assetId])
+    const main = await tx.query(
+      "SELECT 1 FROM product_asset WHERE tenant_id = app_tenant_id() AND asset_id = $1::uuid AND role = 'MAIN' AND variant_id IS NULL LIMIT 1",
+      [assetId],
+    )
     return {
       isMainPhoto: main.rows.length > 0,
       canWrite: await can(tx, 'write'),
