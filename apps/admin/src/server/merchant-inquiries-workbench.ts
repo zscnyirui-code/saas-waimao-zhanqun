@@ -22,7 +22,7 @@ import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/r
 import type { AdminSession } from '@/server/session'
 import { replyMark } from '../lib/reply-seen'
 import { hasPendingMark } from './ai-claim-filter'
-import { AI_CHECK_KEY, aiCheckItem, replyNeedsAiCheck } from './ai-confirmation'
+import { AI_CHECK_KEY, aiCheckItem, recordReplyCheck, replyNeedsAiCheck } from './ai-confirmation'
 import { newBuyerMessageSql } from './own-inquiry-sql'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -696,6 +696,7 @@ export async function saveMerchantInquiryReplyDraft(
       (Array.isArray(current?.pending_fields) && current.pending_fields.some((f) => (f as { key?: unknown })?.key === AI_CHECK_KEY))
     if (!input.aiChecked && (flagged || (await replyNeedsAiCheck(tx, inquiryId)))) pendingFields.unshift(aiCheckItem(input.translationLocale))
     const pendingJson = JSON.stringify(pendingFields)
+    if (input.aiChecked) await recordReplyCheck(tx, session.userId, inquiryId)
 
     if (draftId) {
       await tx.query(

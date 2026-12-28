@@ -173,7 +173,15 @@ describe('AI texts, second security review', () => {
     })
     return (await res.json()) as {
       status: string
-      draft: { subject: string; body: string; translation: string; translationDoubt: boolean; confirmed: string[]; requested: string[] }
+      draft: {
+        subject: string
+        body: string
+        translation: string
+        translationDoubt: boolean
+        confirmed: string[]
+        confirmedSpans: [number, number][]
+        requested: string[]
+      }
     }
   }
   const sentValues = () => {
@@ -277,5 +285,67 @@ describe('AI texts, second security review', () => {
     expect(await put(copy('One'), copy('Model text'), { aiChecked: true })).toBe(200)
     // checked once: the next save of the member's own words needs no second tick
     expect(await put(copy('Model text'), copy('Model text, mine'))).toBe(200)
+  })
+  const tickElsewhere = async (inquiryId: string) => {
+    const other = await save(inquiryId, { body: 'A reply a colleague typed', aiChecked: true })
+    expect(await sendDraft(inquiryId, other.draft.id)).toBe(200)
+  }
+
+  it('keeps the tick for a model text saved by API with nothing that says so', async () => {
+    const id = await inquiry(51, 'Hello')
+    await draftWith(id, {})
+    await sql('SELECT pg_sleep(0.01)')
+    const colleague = await save(id, { body: 'Typed by a colleague who did not tick' })
+    expect(await sendDraft(id, colleague.draft.id)).toBe(409)
+    // a tick clears the calls before it
+    await tickElsewhere(id)
+    await draftWith(id, {})
+    const saved = await save(id, { body: 'The model text', pendingFields: [] })
+    expect(saved.draft.pendingFields.map((f) => f.key)).toEqual(['ai_check'])
+    expect(await sendDraft(id, saved.draft.id)).toBe(409)
+  })
+
+  it('does not let one member tick away the draft another member asked for', async () => {
+    const id = await inquiry(52, 'Hello')
+    await draftWith(id, {})
+    // the colleague ticks and sends their own reply afterwards
+    const colleague = uid(70)
+    await sql("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'second@x.test', 'second')", [colleague])
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'ADMIN', 'ACTIVE')", [people.boss.tenantId, colleague])
+    const me = people.boss
+    people.boss = { tenantId: me.tenantId, userId: colleague }
+    await tickElsewhere(id)
+    people.boss = me
+    const saved = await save(id, { body: 'The model text', pendingFields: [] })
+    expect(await sendDraft(id, saved.draft.id)).toBe(409)
+  })
+
+  it('sends the model no number written in pairs or behind a label, and requests none of it', async () => {
+    const message = [
+      'Call 01 23 45 67 89 or 0151 23 45 67 89 or 0151/23456789.',
+      'Mail peter at weber dot test.',
+      'Account 1234567890, BLZ 370 400 44, VAT DE123456789.',
+      'WeChat: peterk_88, WhatsApp 49151000111.',
+      'tel 0151 23456789 pcs. We need 500 pcs by 01.03.2027.',
+    ].join(' ')
+    await draftWith(await inquiry(53, message), {})
+    const wire = JSON.stringify(sentValues())
+    for (const secret of ['45 67', '23456789', 'weber dot', '1234567890', '370 400', 'DE123', 'peterk', '49151000111'])
+      expect(wire, secret).not.toContain(secret)
+    expect(sentValues().requested.map((r) => r.value)).toEqual(['500 pcs', '01.03.2027'])
+  })
+
+  it('marks only what the program put in, and doubts a translation of a reply with an open item', async () => {
+    const id = await inquiry(54, 'Hello')
+    const body = 'Our 60 degrees story. The beam angle is %angle%. The unit price is [TBD].'
+    const result = await draftWith(id, {
+      body: body.replace('60 degrees story', 'story of degrees'),
+      translation: '我们的故事。光束角为 %angle%。单价为 [TBD]。',
+    })
+    const [start, end] = result.draft.confirmedSpans[0] ?? [0, 0]
+    expect(result.draft.confirmedSpans).toHaveLength(1)
+    expect(result.draft.body.slice(start, end)).toBe('60 degrees')
+    expect(result.draft.body).not.toMatch(/[\uE000\uE001]/)
+    expect(result.draft.translationDoubt).toBe(true)
   })
 })

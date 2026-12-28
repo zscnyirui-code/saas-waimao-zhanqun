@@ -6,7 +6,7 @@ import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { AiReplyDraft, AiReplyResult } from '@/lib/ai-types'
 import type { AdminSession } from '@/server/session'
-import { type ClaimKind, isUncheckedCertification, referenceDoubt, screenText, topicOfFact, topicsIn, type ValueRef } from './ai-claim-filter'
+import { type ClaimKind, isUncheckedCertification, referenceDoubt, screenText, takeMarks, topicOfFact, topicsIn, type ValueRef } from './ai-claim-filter'
 import { AI_CHECK_KEY, aiCheckItem } from './ai-confirmation'
 import type { Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
@@ -226,7 +226,9 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
       if (!answer.success) throw new AppError('validation_failed', 'model output does not match the reply schema')
       const foreign = await foreignLinks(db, session, [answer.data.subject, answer.data.body, answer.data.translation])
       const screen = (text: string, placeholder = '') => screenText(text, { ...rules, foreign }, placeholder)
-      const body = screen(answer.data.body, TBD)
+      // the body alone is marked: its confirmed places are shown to the member
+      const marked = screenText(answer.data.body, { ...rules, foreign, mark: true }, TBD)
+      const body = { ...marked, text: takeMarks(marked.text).text }
       const subject = screen(answer.data.subject)
       // the reference is shown only when it holds the same values as the screened reply
       const reference = screen(answer.data.translation, TBD)
@@ -239,12 +241,14 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
       const removed = [...body.removed, ...subject.removed].filter((r, i, all) => all.findIndex((other) => other.claim === r.claim) === i)
       const kinds = new Set<ClaimKind>(removed.map((r) => r.kind))
       if (body.text.includes(TBD) && kinds.size === 0) kinds.add('OTHER')
+      const filled = takeMarks(named(marked.text))
       const written = body.used.filter((v) => !v.asked).map((v) => v.value)
       return {
         confirmed: [...new Set(written)],
-        translationDoubt: translation !== '' && (reference.removed.length > 0 || referenceDoubt(body.text, translation)),
+        translationDoubt: translation !== '' && (body.text.includes(TBD) || reference.removed.length > 0 || referenceDoubt(body.text, translation)),
         subject: named(subject.text || (zh ? '回复您的询盘' : 'Re: your inquiry')),
-        body: named(body.text),
+        body: filled.text,
+        confirmedSpans: filled.spans,
         translation: named(translation),
         translationLocale: request.uiLocale,
         pendingFields: [

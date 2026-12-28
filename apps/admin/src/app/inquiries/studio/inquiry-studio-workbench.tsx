@@ -448,6 +448,12 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const saveBody = (inquiry: NormalizedInquiryStudioItem, payload: { readonly pendingFields: readonly { readonly key: string }[] }) =>
     JSON.stringify(tickedFor(inquiry) ? { ...payload, pendingFields: payload.pendingFields.filter((f) => f.key !== 'ai_check'), aiChecked: true } : payload)
 
+  // what the box shows has gone out: it is not sent a second time until the member changes it
+  const sentAlready = (inquiry: NormalizedInquiryStudioItem) =>
+    inquiry.draft?.status === 'SENT' &&
+    (draftBody || inquiry.draft.body || '').trim() === (inquiry.draft.body || '').trim() &&
+    (draftSubject || inquiry.draft.subject || '').trim() === (inquiry.draft.subject || '').trim()
+
   const screenDraft = (inquiry: NormalizedInquiryStudioItem) => {
     const language = inquiry.draft?.language ?? (detectMessageLanguage(draftBody) ?? 'en').replace(/^zh$/, 'zh-CN')
     return validateReplyDraftInput({
@@ -671,7 +677,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       }
 
       const outboundObj = payload?.outboundMessage as { deliveryEnvironment?: string; status?: string; failureReason?: string | null } | undefined
-      if (outboundObj?.status === 'FAILED') spentDraftIds.current.add(effectiveDraftId)
+      if (outboundObj?.status === 'FAILED') {
+        // that draft is spent: the next try saves the text as a new one, over no saved reply
+        spentDraftIds.current.add(effectiveDraftId)
+        seenReplies.current.set(selectedInquiry.id, null)
+      }
       if (!res.ok || statusUpper === 'FAILED' || outboundObj?.status === 'FAILED') {
         // reason: the address is on the do-not-send list
         const listed = inquiryMailRefusal(String(payload?.reason ?? '')) ? payload?.reason : undefined
@@ -1976,6 +1986,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       sendingReply ||
                       savingDraft ||
                       creatingQuote ||
+                      sentAlready(selectedInquiry) ||
                       (!tickedFor(selectedInquiry) && (selectedInquiry.draft?.pendingFields.some((f) => f.key === 'ai_check') ?? false))
                     }
                     data-studio-action="approve-send"

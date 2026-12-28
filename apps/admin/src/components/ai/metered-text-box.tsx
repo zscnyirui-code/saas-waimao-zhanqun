@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { CostConfirmation, MeteredTextStatus, ModelCharge, RemovedClaim } from '@/lib/ai-types'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -18,6 +18,7 @@ export type MeteredTextAnswer =
       readonly confirmed?: readonly string[]
       /** the drafted text, shown with those records marked */
       readonly preview?: string
+      readonly spans?: ReadonlyArray<readonly [number, number]>
       readonly translationDoubt?: boolean
       readonly warnings?: readonly string[]
       /** the paid-for text, kept so it can be offered again after a reload */
@@ -31,19 +32,27 @@ export type MeteredTextAnswer =
 const running = new Set<string>()
 
 /** Drop the kept answer: its text was saved. */
-/** The text with each confirmed record marked, so that what is not marked reads as unconfirmed */
-function marked(text: string, values: readonly string[]) {
-  const pattern = new RegExp(`(${values.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`)
-  return text.split(pattern).map((part, i) =>
-    i % 2 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed text
-      <mark key={i} data-ai-value="">
-        {part}
-      </mark>
-    ) : (
-      part
-    ),
-  )
+/** The text with the places the program filled marked, so that what is not marked reads as unconfirmed */
+function marked(text: string, spans: ReadonlyArray<readonly [number, number]>) {
+  let at = 0
+  const parts = spans.map(([start, end]) => {
+    const before = text.slice(at, start)
+    at = end
+    return (
+      <Fragment key={start}>
+        {before}
+        <mark data-ai-value="">{text.slice(start, end)}</mark>
+      </Fragment>
+    )
+  })
+  return [...parts, <Fragment key="rest">{text.slice(at)}</Fragment>]
+}
+
+/** Signing out leaves no paid answer in the tab */
+export function forgetAllAiAnswers() {
+  try {
+    for (const key of Object.keys(sessionStorage)) if (/^ai(-reply)?:/.test(key)) sessionStorage.removeItem(key)
+  } catch {}
 }
 
 export function forgetAiAnswer(key: string) {
@@ -203,7 +212,7 @@ export function MeteredTextBox({
               <div data-ai-confirmed="" className="space-y-1">
                 <p className="text-xs text-ink-muted">{t.confirmedTitle}</p>
                 {ok.preview ? (
-                  <p className="whitespace-pre-wrap">{marked(ok.preview, ok.confirmed)}</p>
+                  <p className="whitespace-pre-wrap">{marked(ok.preview, ok.spans ?? [])}</p>
                 ) : (
                   <ul className="list-disc ps-5 text-xs">
                     {ok.confirmed.map((value) => (

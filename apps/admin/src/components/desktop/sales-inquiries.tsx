@@ -704,6 +704,8 @@ export function SalesInquiriesDesktop({
     setDraftBody(draft.body)
     setDraftTranslation(draft.translation)
     setPendingFields(draft.pendingFields)
+    // the tick was given to the text that was there before
+    setAiChecked(false)
   }
 
   async function handleSaveStudioDraft(): Promise<{ id: string; pendingFields: LivePendingField[] } | undefined> {
@@ -783,7 +785,12 @@ export function SalesInquiriesDesktop({
       const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
       setDeliveryStatus(sent.outboundMessage.status ?? null)
-      if (sent.outboundMessage.status !== 'FAILED') clearReplyBox()
+      if (sent.outboundMessage.status === 'FAILED') {
+        // that draft is spent: the next try saves the text as a new one
+        setDraftId(null)
+        seen.current = null
+        wroteDraft.current = false
+      } else clearReplyBox()
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {

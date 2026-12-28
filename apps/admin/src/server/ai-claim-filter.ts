@@ -42,11 +42,13 @@ export interface ScreenRules {
   readonly foreign: readonly string[]
   /** the model numbers of the merchant's products: a value may not be put to another product's name */
   readonly models?: readonly string[]
+  /** wrap each confirmed value put in, so that `takeMarks` can say where it stands */
+  readonly mark?: boolean
 }
 
-const OPEN = 't\\.?b\\.?[dc]\\.?|to be confirmed|to be determined|待定|待确认|待確認|待填|待补|待補'
+const OPEN = 't\\.?b\\.?[dc]\\.?|to be confirmed|to be determined|待定|待确认|待確認|待填|待补充|待補充|待补|待補'
 const PENDING_MARK = new RegExp(
-  `\\[\\s*(?:${OPEN})\\s*\\]|【\\s*(?:${OPEN})\\s*】|（\\s*(?:${OPEN})\\s*）|\\(\\s*(?:${OPEN})\\s*\\)|(?<![A-Za-z])TBD(?![A-Za-z])`,
+  `\\[\\s*(?:${OPEN})\\s*\\]|【\\s*(?:${OPEN})\\s*】|（\\s*(?:${OPEN})\\s*）|\\(\\s*(?:${OPEN})\\s*\\)|(?<![A-Za-z])TBD(?![A-Za-z])|待定`,
   'gi',
 )
 
@@ -228,14 +230,38 @@ export interface Screened {
   readonly used: ValueRef[]
 }
 
+// private-use characters: the model's own are removed before the program adds its pair
+const OPENS = '\uE000'
+const CLOSES = '\uE001'
+const MARKS = /[\uE000\uE001]/g
+
+/** The text without the marks, and where the marked values stand in it */
+export function takeMarks(marked: string): { text: string; spans: [number, number][] } {
+  const spans: [number, number][] = []
+  let text = ''
+  for (const part of marked.split(/([\uE000\uE001])/)) {
+    if (part === OPENS) spans.push([text.length, text.length])
+    else if (part === CLOSES) {
+      const span = spans.at(-1)
+      if (span) span[1] = text.length
+    } else text += part
+  }
+  return { text, spans }
+}
+
 /** The model's text with the values put in, without the sentences it may not write, and what was taken out. */
 export function screenText(text: string, rules: ScreenRules, placeholder = ''): Screened {
   const removed: RemovedClaim[] = []
   const used: ValueRef[] = []
-  const written = (sentence: string) => sentence.replace(REF, (ref, id: string) => rules.values.find((v) => v.id === id)?.value ?? ref)
-  const kept = sentences(withPendingMarks(text)).map((sentence) => {
+  const written = (sentence: string, mark = false) =>
+    sentence.replace(REF, (ref, id: string) => {
+      const value = rules.values.find((v) => v.id === id)
+      if (!value) return ref
+      return mark && !value.asked ? `${OPENS}${value.value}${CLOSES}` : value.value
+    })
+  const kept = sentences(withPendingMarks(text.replace(MARKS, ''))).map((sentence) => {
     const kind = refusalOf(sentence, rules, used)
-    if (!kind) return written(sentence)
+    if (!kind) return written(sentence, rules.mark)
     // the whole sentence is listed, so the member sees what was taken out
     const claim = written(sentence).trim()
     if (!removed.some((r) => r.claim === claim)) removed.push({ claim, kind })

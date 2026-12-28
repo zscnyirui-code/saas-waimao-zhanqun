@@ -96,13 +96,16 @@ export function AiReplyBox({
     // another inquiry is on screen by now: its box is not this draft's
     if (!shown.current) return { status: 'quiet' as const }
     take(result.draft)
-    const { removed, requested, blank, confirmed, translationDoubt, body } = result.draft
-    const told = { removed, requested, blank, confirmed, translationDoubt, preview: body }
+    const { removed, requested, blank, confirmed, translationDoubt, body, confirmedSpans } = result.draft
+    const told = { removed, requested, blank, confirmed, translationDoubt, preview: body, spans: confirmedSpans }
     return { status: 'ok' as const, charge: result.charge, ...told, payload: result.draft }
   }
 
   return (
     <>
+      <p data-ai-privacy="" className="text-xs text-ink-muted">
+        {copy.aiPrivacyNote}
+      </p>
       {status || read ? (
         <MeteredTextBox
           locale={locale}

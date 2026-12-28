@@ -12,6 +12,23 @@ const CARD = /(?<![\p{N}])(?:\d[ -]?){12,18}\d(?![\p{N}])/gu
 // written with dots; a date or a thousands figure does not start this way
 const DOTTED_PHONE = /(?<![\p{L}\p{N}.])(?:0\d{1,4}(?:\.\d{2,9}){1,4}|\d{3}\.\d{3}\.\d{4})(?![\p{L}\p{N}])/gu
 
+// "peter at weber dot test"
+const WORDED_EMAIL = /[\p{L}\p{N}._%+-]+\s+at\s+[\p{L}\p{N}-]+(?:\s+dot\s+[\p{L}\p{N}-]+)+/giu
+// what stands behind a label: an account, a bank code, a VAT number, a messenger id or a telephone number
+const LABELLED = new RegExp(
+  '((?<![\\p{L}])(?:account|acct|a/c|konto(?:nummer)?|kto\\.?|blz|bankleitzahl|sort code|routing|vat|ust-?idnr\\.?|uid|tax (?:id|number)|' +
+    'tel\\.?|telephone|phone|mobile|cell ?phone|fax|handy|telefon|tel[eé]fono|whats ?app|we ?chat|weixin|skype|telegram|line id|' +
+    '账号|帳號|账户|帳戶|税号|稅號|电话|電話|手机|手機|微信)(?![\\p{L}])\\s*(?:id|no\\.?|number|nr\\.?)?\\s*[:：#]?\\s*)' +
+    // the value itself holds a digit or an underscore
+    '((?=[\\w+./()-]*[\\d_])[\\w+(][\\w+./()-]{2,}(?:[ \\t/-]+\\d[\\d./-]*)*)',
+  'giu',
+)
+const BANK_CODE = /(?<![A-Za-z])((?:SWIFT|BIC|Swift|Bic)(?:\s*code)?\s*[:：]?\s*)[A-Z]{6}[A-Z0-9]{2,5}(?![A-Z0-9])/g
+const VAT_NUMBER = /(?<![A-Z0-9])(?:ATU|DE|FR|GB|NL|IT|ES|PL|BE)\s?\d{8,12}(?![A-Z0-9])/g
+// telephone numbers written in groups after a leading 0: "01 23 45 67 89", "0151/23456789"
+const GROUPED_PHONE = /(?<![\p{L}\p{N}.])0\d{0,4}(?:[ ./-]\d{2,9}){1,6}(?![\p{L}\p{N}])/gu
+const DATE = /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/
+
 const PHONE = /(?<![\p{L}\p{N}])(?:(?:\+|00)\d[\d\s().-]{5,}\d|\(?\d{2,4}\)?[\s-]\d{3,4}[\s-]\d{3,4}|1[3-9]\d{9})(?![\p{L}\p{N}])/gu
 
 // name parts that are also everyday words: masked only when written as a name
@@ -52,7 +69,10 @@ function mask(text: string, mark: string, part: string): string {
 export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = []): string {
   let out = text
   for (const value of contacts) if (value?.trim()) out = out.replace(new RegExp(escapeRegExp(value.trim()), 'gi'), '[removed]')
-  for (const pattern of [EMAIL, SPELLED_EMAIL, IBAN, CARD, PHONE, DOTTED_PHONE]) out = out.replace(pattern, '[removed]')
+  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER]) out = out.replace(pattern, '[removed]')
+  out = out.replace(LABELLED, '$1[removed]').replace(BANK_CODE, '$1[removed]')
+  for (const pattern of [PHONE, DOTTED_PHONE]) out = out.replace(pattern, (found) => (DATE.test(found) ? found : '[removed]'))
+  out = out.replace(GROUPED_PHONE, (found) => (!DATE.test(found) && found.replace(/\D/g, '').length >= 8 ? '[removed]' : found))
   // longest first, so a company that carries a person's name is taken whole
   const parts = parties
     .flatMap((party) => variants(party).map((part) => ({ mark: party.mark, part: part.trim() })))

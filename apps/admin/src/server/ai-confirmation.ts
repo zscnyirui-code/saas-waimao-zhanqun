@@ -12,17 +12,33 @@ export function aiCheckItem(locale: string | null | undefined) {
   }
 }
 
-/** A reply was drafted by a model for this inquiry since the last reply that was sent */
+/**
+ * A model drafted a reply for this inquiry and no tick has covered that call. A tick ("inquiry.ai_reply_checked") covers
+ * the calls before it, except another member's later one: one's own draft takes one's own tick.
+ */
 export async function replyNeedsAiCheck(tx: Tx, inquiryId: string): Promise<boolean> {
   const { rows } = await tx.query<{ ok: boolean }>(
     `SELECT EXISTS (
        SELECT 1 FROM audit_log a
         WHERE a.tenant_id = app_tenant_id() AND a.action = 'inquiry.ai_reply_drafted' AND a.target_id = $1::uuid
-          AND a.created_at > coalesce((SELECT max(d.sent_at) FROM reply_draft d WHERE d.tenant_id = a.tenant_id AND d.inquiry_id = $1::uuid), '-infinity')
+          AND NOT EXISTS (SELECT 1 FROM audit_log k
+                WHERE k.tenant_id = a.tenant_id AND k.action = 'inquiry.ai_reply_checked' AND k.target_id = a.target_id
+                  AND k.created_at >= a.created_at
+                  -- my own call needs my tick; a colleague's may be covered by whoever read the text
+                  AND (k.actor_id = a.actor_id OR a.actor_id IS DISTINCT FROM app_user_id()))
      ) AS ok`,
     [inquiryId],
   )
   return rows[0]?.ok === true
+}
+
+/** The member saved a reply of this inquiry saying they read every sentence */
+export async function recordReplyCheck(tx: Tx, userId: string, inquiryId: string) {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)
+     VALUES (app_tenant_id(), 'USER', $1::uuid, 'inquiry.ai_reply_checked', 'INQUIRY', $2::uuid)`,
+    [userId, inquiryId],
+  )
 }
 
 /** A model drafted or translated this language of the product after the saved text last changed */
@@ -33,10 +49,10 @@ export async function productCopyNeedsAiCheck(tx: Tx, productId: string, locale:
        SELECT 1 FROM audit_log a
         WHERE a.tenant_id = app_tenant_id() AND a.action IN ('product.ai_copy_drafted', 'product.ai_copy_translated')
           AND a.target_id = $1::uuid AND a.metadata->>'locale' = $2
-          AND a.created_at > coalesce(
-            (SELECT max(k.created_at) FROM audit_log k
-              WHERE k.tenant_id = a.tenant_id AND k.action = 'product.ai_copy_checked' AND k.target_id = a.target_id AND k.metadata->>'locale' = $2),
-            '-infinity')
+          AND NOT EXISTS (SELECT 1 FROM audit_log k
+                WHERE k.tenant_id = a.tenant_id AND k.action = 'product.ai_copy_checked' AND k.target_id = a.target_id
+                  AND k.metadata->>'locale' = $2 AND k.created_at >= a.created_at
+                  AND (k.actor_id = a.actor_id OR a.actor_id IS DISTINCT FROM app_user_id()))
           -- restoring an old revision rewrites the saved text without anyone having checked the model's
           AND (a.created_at > coalesce(
               (SELECT c.updated_at FROM product_copy c WHERE c.tenant_id = a.tenant_id AND c.product_id = $1::uuid AND c.locale = $2), '-infinity')

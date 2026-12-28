@@ -26,6 +26,10 @@ let inquiryNo = 100
 let failSave = false
 /** what a colleague does in the moment between this box's save and its send */
 let betweenSaveAndSend: (() => Promise<unknown>) | null = null
+/** what the mail provider answers */
+let providerStatus = 200
+/** how many model drafts this test has been given */
+let drafts = 0
 let root: Root
 let host: HTMLDivElement
 
@@ -77,9 +81,33 @@ afterAll(async () => {
 beforeEach(() => {
   failSave = false
   betweenSaveAndSend = null
+  providerStatus = 200
+  drafts = 0
+  vi.stubEnv('RESEND_API_KEY', '')
   who.session = boss
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url === 'https://api.resend.com/emails')
+      return providerStatus === 200 ? Response.json({ id: `mail-${++drafts}-${Math.random()}` }) : Response.json({ message: 'no' }, { status: providerStatus })
+    if (url.includes('/ai-status')) return Response.json({ state: 'ready', upTo: null, price: null })
+    if (url.includes('/ai-draft'))
+      return Response.json({
+        status: 'ok',
+        charge: null,
+        draft: {
+          subject: 'Model subject',
+          body: `Model text ${++drafts}`,
+          translation: '',
+          translationLocale: 'en',
+          pendingFields: [{ key: 'ai_check', kind: 'OTHER', label: 'Read every sentence' }],
+          requested: [],
+          blank: [],
+          removed: [],
+          confirmed: [],
+          confirmedSpans: [],
+          translationDoubt: false,
+        },
+      })
     const match = /^\/api\/merchant\/inquiries\/([0-9a-f-]{36})(\/reply-draft|\/reply-send)?$/.exec(url.split('?')[0] ?? '')
     if (!match) return Response.json({ templates: [], items: [] })
     const [, inquiryId = '', action] = match
@@ -136,7 +164,7 @@ const boxes = [
     approve: '[data-action="send-reply"]',
     notSaved: 'Nothing was sent',
     open: async (id: string) => {
-      await act(async () => root.render(h(MobileInquiryDetail, { inquiryId: id, locale: 'en' })))
+      await act(async () => root.render(h(MobileInquiryDetail, { inquiryId: id, locale: 'en', ai: { state: 'ready', upTo: null, price: null } })))
       await settle()
     },
   },
@@ -247,6 +275,82 @@ describe.each(boxes)('$name sends what is on screen', (box) => {
     },
     60_000,
   )
+})
+
+/** asks the box for a model draft and puts it in, over typed text too */
+async function aiDraft() {
+  if (document.querySelector('[data-action="ai-price"]')) await press('[data-action="ai-price"]')
+  await press('[data-ai-box] button')
+  if (document.querySelector('[data-action="ai-use"]')) await press('[data-action="ai-use"]')
+}
+
+describe.each(boxes)('$name and a second model draft', (box) => {
+  it('does not go out on the tick given to the first one', async () => {
+    const id = await seed()
+    await box.open(id)
+    await aiDraft()
+    await press('[data-ai-check]')
+    await aiDraft()
+    await press(box.approve)
+    expect(await outbound(id)).toEqual([])
+    expect(document.querySelector<HTMLInputElement>('[data-ai-check]')?.checked).toBe(false)
+  }, 60_000)
+
+  it('asks again when the paid answer is put back after a reload', async () => {
+    const id = await seed()
+    await box.open(id)
+    await aiDraft()
+    await press('[data-ai-check]')
+    act(() => root.unmount())
+    root = createRoot(host)
+    await box.open(id)
+    if (document.querySelector('[data-action="ai-price"]')) await press('[data-action="ai-price"]')
+    await press('[data-action="ai-restore"]')
+    if (document.querySelector('[data-action="ai-use"]')) await press('[data-action="ai-use"]')
+    await press(box.approve)
+    expect(await outbound(id)).toEqual([])
+    sessionStorage.clear()
+  }, 60_000)
+})
+
+describe.each(boxes)('$name after a delivery that failed', (box) => {
+  const replies = (id: string) =>
+    sql<{ status: string; body: string }>(
+      `SELECT status, body_text AS body FROM outbound_message WHERE inquiry_id = $1::uuid AND kind = 'REPLY' ORDER BY created_at, id`,
+      [id],
+    )
+  const failFirst = async () => {
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    providerStatus = 422
+    const id = await seed()
+    await box.open(id)
+    await type(box.body, 'First try')
+    await press(box.approve)
+    expect((await replies(id)).map((r) => r.status)).toEqual(['FAILED'])
+    providerStatus = 200
+    return id
+  }
+
+  it('sends the same text again, once', async () => {
+    const id = await failFirst()
+    await press(box.approve)
+    if (document.querySelector(box.approve)) await press(box.approve)
+    expect(await replies(id)).toEqual([
+      { status: 'FAILED', body: 'First try' },
+      { status: 'SENT', body: 'First try' },
+    ])
+  }, 60_000)
+
+  it('sends the edited text', async () => {
+    const id = await failFirst()
+    if (!document.querySelector(box.body)) await press('[data-studio-action="edit-draft"]')
+    await type(box.body, 'Second try')
+    await press(box.approve)
+    expect((await replies(id)).map((r) => [r.status, r.body])).toEqual([
+      ['FAILED', 'First try'],
+      ['SENT', 'Second try'],
+    ])
+  }, 60_000)
 })
 
 describe('the send route and the mark of the reply on screen', () => {

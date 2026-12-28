@@ -1,5 +1,6 @@
 // What the program takes out of model-written text, or warns about (second security review).
 import { describe, expect, it } from 'vitest'
+import { isInternalCostKey, namesClaimScheme } from '@/lib/fact-evidence-rule'
 import { hasPendingMark, protect, screenText, translationProblems, translationWarnings } from '@/server/ai-claim-filter'
 
 const rules = { values: [], names: ['FL-200'], foreign: [] }
@@ -64,4 +65,29 @@ describe('other gaps', () => {
     expect(kept('FL-300 has a beam of {{f1}}.', over)).toBe('')
     expect(kept('FL-200 has a beam of {{f1}}.', over)).toBe('FL-200 has a beam of 60 degrees.')
   })
+})
+
+describe('which facts stay with the merchant', () => {
+  it.each([
+    'purchase_cost',
+    'x_purchase_cost',
+    'cost_price',
+    'unit_cost',
+    'floor_price',
+    'x_supplier_price',
+    'supplier_name',
+    'x_supplier',
+    'profit_margin',
+    'x_成本',
+    'x_进价',
+  ])('hides %s', (key) => expect(isInternalCostKey(key)).toBe(true))
+  it.each(['internal_diameter_mm', 'internal_memory', 'purchase_unit', 'freight_cost', 'supplier_warranty', 'safety_margin_mm', 'base_material', 'unit_price'])(
+    'keeps %s',
+    (key) => expect(isInternalCostKey(key)).toBe(false),
+  )
+})
+
+describe('smaller forms', () => {
+  it.each(['Price: 待定', 'Lead time [待补充]', '交期待定'])('counts %s as an open item', (text) => expect(hasPendingMark(text)).toBe(true))
+  it('reads C.E. marked as a mark', () => expect(namesClaimScheme('C.E. marked housing')).toBe(true))
 })

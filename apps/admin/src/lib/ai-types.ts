@@ -51,6 +51,8 @@ export interface AiReplyDraft {
   readonly requested: readonly string[]
   /** confirmed records the program put into the body: everything else in it is the model's own wording */
   readonly confirmed: readonly string[]
+  /** where in the body those records stand, as [start, end) */
+  readonly confirmedSpans: ReadonlyArray<readonly [number, number]>
   /** the reference translation may not hold everything the reply says */
   readonly translationDoubt: boolean
   /** parts the check left empty */

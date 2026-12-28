@@ -757,7 +757,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
             : prev,
         )
         // gone out: an empty box, and a reload must not put the quote text in again. A failed mail stays for another try.
-        if (out.status !== 'FAILED') {
+        if (out.status === 'FAILED') {
+          // that draft is spent: the next try saves the text as a new one
+          setDraftId(null)
+          seen.current = null
+          wroteDraft.current = false
+        } else {
           setDraftId(null)
           seen.current = null
           setDraftSubject('')
