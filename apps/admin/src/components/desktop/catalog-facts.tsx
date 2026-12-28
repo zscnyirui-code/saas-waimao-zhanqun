@@ -220,7 +220,7 @@ export function FactsDesktopWorkbench({
   reviewDetails,
   canWrite = true,
   forProduct,
-  specNames = {},
+  specNames: givenNames = {},
 }: {
   /** names of the known attribute keys; a key without one is shown as stored */
   specNames?: Readonly<Record<string, string>>
@@ -235,6 +235,9 @@ export function FactsDesktopWorkbench({
   initialSnapshot?: MerchantFactsSnapshotView | null
   reviewDetails?: FactReviewDetails | undefined
 }) {
+  // names of own fields typed since the page was read
+  const [ownNames, setOwnNames] = useState<Record<string, string>>({})
+  const specNames: Readonly<Record<string, string>> = { ...ownNames, ...givenNames }
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
   const f = copy.facts
@@ -340,6 +343,8 @@ export function FactsDesktopWorkbench({
           setLiveError(lt.errorGeneric)
           return
         }
+        // a field defined before (409) keeps the name the page was given for it
+        if (defined.ok) setOwnNames((prev) => ({ ...prev, [key]: ownName }))
       }
       const res = await fetch('/api/merchant/facts', {
         method: 'POST',

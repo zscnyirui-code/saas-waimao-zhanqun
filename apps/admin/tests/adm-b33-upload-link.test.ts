@@ -64,7 +64,9 @@ it('links to the page of the photo just uploaded', async () => {
     return (init?.method === 'PUT' ? PUT : POST)(new NodeRequest(`${ORIGIN}${url}`, { method: init?.method, headers, body }))
   }
   // happy-dom comes with vitest; a DOM of its own here keeps the routes on Node's Request
-  const { Window } = createRequire(createRequire(import.meta.url).resolve('vitest/package.json'))('happy-dom') as typeof import('happy-dom')
+  const { Window } = createRequire(createRequire(import.meta.url).resolve('vitest/package.json'))('happy-dom') as {
+    Window: new () => globalThis.Window & typeof globalThis
+  }
   const window = new Window()
   for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'Event'] as const)
     vi.stubGlobal(name, name === 'window' ? window : (window as unknown as Record<string, unknown>)[name])

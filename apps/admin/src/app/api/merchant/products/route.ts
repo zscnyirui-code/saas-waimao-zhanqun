@@ -3,6 +3,7 @@ import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutat
 import { getDb } from '@/server/db'
 import { createMerchantProduct, createProductSchema, listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { listProductImpact } from '@/server/product-impact-pg'
+import type { AdminSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,18 +23,20 @@ export async function GET(_request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  let session: AdminSession | undefined
   try {
     const auth = await requireJsonMutationSession(request)
     if (auth instanceof Response) return auth
+    session = auth.session
     const parsed = createProductSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
     const product = await createMerchantProduct(await getDb(), auth.session, parsed.data)
     return jsonOk({ product }, 201)
   } catch (error) {
     const specs = isAppError(error) ? (error.details as { unconfirmedSpecs?: string[] } | undefined)?.unconfirmedSpecs : undefined
-    if (specs) {
-      const { namesOfSpecs } = await import('@/server/spec-names')
-      return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs, specNames: namesOfSpecs(specs) })
+    if (specs && session) {
+      const { merchantNamesOfSpecs } = await import('@/server/spec-names')
+      return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs, specNames: await merchantNamesOfSpecs(await getDb(), session, specs) })
     }
     return mapRouteError(error)
   }

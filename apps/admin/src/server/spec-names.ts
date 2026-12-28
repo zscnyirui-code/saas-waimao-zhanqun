@@ -1,8 +1,10 @@
 // Specification names and option names for the public pages, from the platform's known attributes and the industry packs.
 import type { SiteLocale } from '@platform/core'
+import type { Db } from '@platform/db'
 import { type FactEnumLabels, publicSpecLabel, SPEC_OPTION_TRANSLATIONS } from '@platform/renderer'
 import { createDefaultIndustryRegistry, GLOBAL_ATTRIBUTES } from '../../../../packages/industry-packs/src/index.ts'
 import { CERTIFICATE_ATTRIBUTES, certificateName } from '../lib/fact-attributes.ts'
+import type { AdminSession } from './session'
 
 const registry = createDefaultIndustryRegistry()
 const ATTRIBUTES = [...GLOBAL_ATTRIBUTES, ...registry.list().flatMap((pack) => pack.attributes)]
@@ -48,8 +50,29 @@ export function specNames(locale: 'en' | 'zh-CN'): Record<string, string> {
   return Object.fromEntries(keys.map((key) => [key, knownSpecName(key, locale) ?? key]))
 }
 
+/** The workspace's own attribute names. A name kept in one language only is shown in both. */
+async function ownSpecNames(db: Db, session: AdminSession, locale: 'en' | 'zh-CN'): Promise<Record<string, string>> {
+  const res = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ key: string; names: Partial<Record<string, string>> }>('SELECT key, names FROM custom_attribute_def WHERE tenant_id = app_tenant_id()'),
+  )
+  const name = (names: Partial<Record<string, string>>) => names[locale] ?? names.en ?? names['zh-CN'] ?? Object.values(names)[0]
+  return Object.fromEntries(res.rows.flatMap((row) => (name(row.names) ? [[row.key, name(row.names) as string]] : [])))
+}
+
+/** `specNames` plus the workspace's own attributes; the known ones alone if those cannot be read. */
+export async function merchantSpecNames(db: Db, session: AdminSession, locale: 'en' | 'zh-CN'): Promise<Record<string, string>> {
+  const own = await ownSpecNames(db, session, locale).catch(() => ({}))
+  return { ...own, ...specNames(locale) }
+}
+
 /** The names of these keys in both screen languages, for a refusal that names them. */
-export const namesOfSpecs = (keys: readonly string[]) => ({
-  en: keys.map((key) => knownSpecName(key, 'en') ?? key.replaceAll('_', ' ')),
-  'zh-CN': keys.map((key) => knownSpecName(key, 'zh-CN') ?? key.replaceAll('_', ' ')),
-})
+export const namesOfSpecs = (
+  keys: readonly string[],
+  en: Readonly<Record<string, string>> = specNames('en'),
+  zh: Readonly<Record<string, string>> = specNames('zh-CN'),
+) => ({ en: keys.map((key) => en[key] ?? key.replaceAll('_', ' ')), 'zh-CN': keys.map((key) => zh[key] ?? key.replaceAll('_', ' ')) })
+
+/** `namesOfSpecs` with the workspace's own attributes. */
+export async function merchantNamesOfSpecs(db: Db, session: AdminSession, keys: readonly string[]) {
+  return namesOfSpecs(keys, await merchantSpecNames(db, session, 'en'), await merchantSpecNames(db, session, 'zh-CN'))
+}
