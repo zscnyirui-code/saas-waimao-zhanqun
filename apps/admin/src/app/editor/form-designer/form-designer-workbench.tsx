@@ -568,7 +568,9 @@ export function FormDesignerWorkbench({
                     </div>
 
                     {isHidden ? (
-                      <p className="text-xs text-ink-subtle [overflow-wrap:anywhere]">{copy.designer.hiddenCollapsedHint}</p>
+                      <p className="text-xs text-ink-subtle [overflow-wrap:anywhere]">
+                        {field.key === 'attachment' ? copy.designer.hiddenFilesHint : copy.designer.hiddenCollapsedHint}
+                      </p>
                     ) : (
                       <div className="grid min-w-0 grid-cols-1 gap-3 border-t border-line pt-3 md:grid-cols-3">
                         {BUYER_FORM_LOCALES.map((targetLocale) => {

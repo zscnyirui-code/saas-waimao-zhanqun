@@ -43,9 +43,11 @@ function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
   return /^https?:\/\/[^\s/]+/i.exec(configured)?.[0] ?? ''
 }
 
+const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment.balance_due'])
+
 /** The quote or payment request an e-mail is about: its quote number and its page in the admin. */
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
-  const requestId = row.event_type === 'payment.slip_uploaded' ? row.payload.payment_request_id : undefined
+  const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
   const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>

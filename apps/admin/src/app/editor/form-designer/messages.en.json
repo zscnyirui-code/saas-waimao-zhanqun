@@ -49,6 +49,7 @@
     "emailLockedBadge": "Always Required",
     "emailLockedHint": "Business email is the mandatory channel for delivering quotations and inquiry receipts to buyers, so it stays required and cannot be hidden.",
     "fixedFieldHint": "The buyer form always asks for this, so it stays required.",
+    "hiddenFilesHint": "Hidden on contact and home page forms. The product page form and the inquiry basket always let buyers attach files. Switch to Optional to edit the labels.",
     "hiddenCollapsedHint": "This field is hidden and will be completely omitted from the compiled buyer inquiry form. Switch to Optional or Required to edit its trilingual labels.",
     "visibilityGroupLabel": "Field visibility mode",
     "modes": {

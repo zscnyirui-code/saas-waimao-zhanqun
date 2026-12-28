@@ -62,6 +62,7 @@ beforeAll(async () => {
     for (const [event, payload] of [
       ['quote.accepted', { quote_id: QUOTE }],
       ['payment.slip_uploaded', { payment_request_id: REQUEST }],
+      ['payment.succeeded', { payment_request_id: REQUEST }],
     ] as const) {
       const note = await tx.query<{ id: string }>(
         `INSERT INTO notification (tenant_id, user_id, template_key, payload, status, dedupe_key, event_type)
@@ -97,4 +98,6 @@ it('names the quote and links to the record', async () => {
   expect(by('accepted')?.text).toContain(`https://admin.example.test/quotes/editor/${QUOTE}`)
   expect(by('bank slip')?.subject).toContain(quoteNumber)
   expect(by('bank slip')?.text).toContain(`https://admin.example.test/quotes/payments/${REQUEST}`)
+  expect(by('received')?.subject).toContain(quoteNumber)
+  expect(by('received')?.text).toContain(`https://admin.example.test/quotes/payments/${REQUEST}`)
 })

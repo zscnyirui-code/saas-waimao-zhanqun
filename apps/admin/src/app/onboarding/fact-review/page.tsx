@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
-import { merchantSpecNames } from '@/server/spec-names'
+import { merchantSpecNames, specNames } from '@/server/spec-names'
 import { OnboardingFactSwipeWorkbench } from './fact-swipe-workbench'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -30,6 +30,10 @@ export default async function OnboardingFactReviewPage() {
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
+  // the merchant's own attribute names; without a database the built-in ones
+  const names = await getDb()
+    .then((db) => merchantSpecNames(db, session, uiLocale))
+    .catch(() => specNames(uiLocale))
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -53,12 +57,7 @@ export default async function OnboardingFactReviewPage() {
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingFactSwipeWorkbench
-          key={uiLocale}
-          locale={uiLocale}
-          workspaceId={session.tenantId}
-          specNames={await merchantSpecNames(await getDb(), session, uiLocale)}
-        />
+        <OnboardingFactSwipeWorkbench key={uiLocale} locale={uiLocale} workspaceId={session.tenantId} specNames={names} />
       )}
     </AppShell>
   )

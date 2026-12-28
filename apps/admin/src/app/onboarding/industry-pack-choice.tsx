@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import { useContext, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { IndustryPackChoiceState } from '@/server/industry-pack-choice'
 import en from './messages/en.json'
@@ -8,6 +9,8 @@ import zhCN from './messages/zh-CN.json'
 
 export function IndustryPackChoice({ locale, choice }: { readonly locale: 'en' | 'zh-CN'; readonly choice: IndustryPackChoiceState }) {
   const copy = (locale === 'en' ? en : zhCN).l09.packChoice
+  // null outside the app router, where only a full reload can read the page again
+  const router = useContext(AppRouterContext)
   const headingId = useId()
   const [selected, setSelected] = useState(choice.current)
   const [saving, setSaving] = useState(false)
@@ -23,9 +26,10 @@ export function IndustryPackChoice({ locale, choice }: { readonly locale: 'en' |
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ industryCode: selected }),
       })
-      // every step of the wizard reads the pack, so the page is read again
-      if (res.ok) return window.location.reload()
-      setFailed(res.status === 409 ? 'fixed' : res.status === 403 ? 'forbidden' : 'failed')
+      // every step of the wizard reads the pack; a full reload would drop markets and languages ticked but not saved yet
+      if (res.ok && !router) return window.location.reload()
+      if (res.ok) router?.refresh()
+      else setFailed(res.status === 409 ? 'fixed' : res.status === 403 ? 'forbidden' : 'failed')
     } catch {
       setFailed('failed')
     }

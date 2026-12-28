@@ -603,11 +603,11 @@ export function storedPaymentChannel(channels: MerchantQuotesSnapshotView['chann
   return channels?.payoutAccounts?.some((a) => a.currency === currency) ? ({ method: 'BANK_TRANSFER' } as const) : null
 }
 
-/** What to tell the merchant when there is nothing to send: a link can only be added on a host the platform allows. */
 /** Some way to be paid is set up, whatever the currency */
 const canBePaid = (channels: MerchantQuotesSnapshotView['channels'] | undefined) =>
-  Boolean(channels && (storedPaymentChannel(channels) || channels.payoutAccounts?.length))
+  [channels?.pspConnections, channels?.paymentLinks, channels?.payoutAccounts].some((list) => (list?.length ?? 0) > 0)
 
+/** What to tell the merchant when there is nothing to send: a link can only be added on a host the platform allows. */
 export function missingChannelNotice(locale: string, channels: MerchantQuotesSnapshotView['channels'] | undefined) {
   const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
   return channels && channels.enabledLinkDomains.length === 0
