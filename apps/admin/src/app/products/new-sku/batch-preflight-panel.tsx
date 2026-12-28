@@ -1,7 +1,7 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type zhMessages from './messages.zh-CN.json'
 import {
@@ -43,8 +43,36 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
   const [batchReceiptRef, setBatchReceiptRef] = useState<{ batchRef: string; count: number } | null>(null)
   const [batchDegraded, setBatchDegraded] = useState(false)
   const [batchError, setBatchError] = useState(false)
+  const [existing, setExisting] = useState<{ skus: ReadonlySet<string>; slugs: ReadonlySet<string> }>({ skus: new Set(), slugs: new Set() })
+  const [refusedRows, setRefusedRows] = useState('')
+  const [categories, setCategories] = useState<readonly { id: string; nameZh: string }[]>([])
+  const [categoryId, setCategoryId] = useState('')
 
-  const summary = useMemo(() => evaluateBatchSkuPreflight(stagedRows, activePackCode), [stagedRows, activePackCode])
+  const summary = useMemo(() => evaluateBatchSkuPreflight(stagedRows, activePackCode, existing), [stagedRows, activePackCode, existing])
+
+  // What the workspace already holds. When this cannot be read, saving still refuses those rows by name.
+  const loadCatalog = async (): Promise<void> => {
+    try {
+      const res = await fetch('/api/merchant/products', { method: 'GET', cache: 'no-store' })
+      if (!res.ok) return
+      const data = (await res.json()) as {
+        products?: readonly { sku: string | null; slug: string }[]
+        categories?: readonly { id: string; nameZh: string }[]
+      }
+      setExisting({
+        skus: new Set((data.products ?? []).flatMap((p) => (p.sku ? [p.sku] : []))),
+        slugs: new Set((data.products ?? []).map((p) => p.slug)),
+      })
+      setCategories(data.categories ?? [])
+    } catch {
+      // as above
+    }
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once when the panel opens; parsing reads it again
+  useEffect(() => {
+    void loadCatalog()
+  }, [])
 
   const describeRowReasons = (row: BatchPreflightRowResult): string => {
     if (row.verdict === 'QUALIFIED') {
@@ -76,15 +104,18 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
   const handleLoadTemplate = (): void => {
     const tpl = buildStandardBatchTemplateRows(activePackCode)
     setRawImportText(formatBatchRowsAsTsv(tpl))
+    setRefusedRows('')
     setStagedRows(tpl)
     setBatchReceiptRef(null)
     setBatchDegraded(false)
     setBatchError(false)
   }
 
-  const handleParseText = (): void => {
-    const parsed = parseBatchImportText(rawImportText, activePackCode)
+  const handleParseText = (text = rawImportText): void => {
+    void loadCatalog()
+    const parsed = parseBatchImportText(text, activePackCode)
     setStagedRows(parsed)
+    setRefusedRows('')
     setBatchReceiptRef(null)
     setBatchDegraded(false)
     setBatchError(false)
@@ -93,6 +124,7 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
   const handleClearBatch = (): void => {
     setRawImportText('')
     setStagedRows([])
+    setRefusedRows('')
     setBatchReceiptRef(null)
     setBatchDegraded(false)
     setBatchError(false)
@@ -104,6 +136,7 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
     setBatchReceiptRef(null)
     setBatchDegraded(false)
     setBatchError(false)
+    setRefusedRows('')
 
     try {
       // 严格仅发送 summary.publishPayload（仅含 QUALIFIED 条目，绝不混入 BELOW_THRESHOLD 或 FIELD_ANOMALY）
@@ -111,7 +144,7 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(summary.publishPayload),
+        body: JSON.stringify({ ...summary.publishPayload, ...(categoryId ? { categoryId } : {}) }),
       })
 
       if (response.status === 404 || response.status === 501) {
@@ -120,6 +153,16 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
       }
 
       if (!response.ok) {
+        const refused = (await response.json().catch(() => null)) as { existing?: readonly { sku: string; slug?: string }[] } | null
+        const taken = refused?.existing
+        if (taken?.length) {
+          setRefusedRows(taken.map((row) => sanitizeDisplayText(row.sku)).join(', '))
+          setExisting((prev) => ({
+            skus: new Set([...prev.skus, ...taken.filter((row) => !row.slug).map((row) => row.sku)]),
+            slugs: new Set([...prev.slugs, ...taken.flatMap((row) => (row.slug ? [row.slug] : []))]),
+          }))
+          return
+        }
         setBatchError(true)
         return
       }
@@ -166,9 +209,25 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
           <Button type="button" variant="outline" data-action="load-batch-template" onClick={handleLoadTemplate} className="min-h-11">
             {copy.batch.loadTemplateBtn}
           </Button>
-          <Button type="button" variant="secondary" data-action="parse-batch-import" onClick={handleParseText} className="min-h-11">
+          <Button type="button" variant="secondary" data-action="parse-batch-import" onClick={() => handleParseText()} className="min-h-11">
             {copy.batch.parseBtn}
           </Button>
+          <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-ink">
+            {copy.batch.fileLabel}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (!file) return
+                void file.text().then((text) => {
+                  setRawImportText(text)
+                  handleParseText(text)
+                })
+              }}
+              className="max-w-full text-xs"
+            />
+          </label>
           {stagedRows.length > 0 && (
             <Button type="button" variant="ghost" data-action="clear-batch-import" onClick={handleClearBatch} className="min-h-11">
               {copy.batch.clearBtn}
@@ -309,6 +368,35 @@ export function BatchPreflightPanel({ locale, copy, activePackCode }: BatchPrefl
             {submitting ? copy.batch.submittingBatchBtn : copy.batch.submitBatchBtn}
           </Button>
         </div>
+
+        {categories.length > 0 && (
+          <label className="flex flex-wrap items-center gap-2 text-sm text-ink">
+            {copy.batch.categoryLabel}
+            <select
+              name="batchCategoryId"
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+            >
+              <option value="">{copy.batch.noCategory}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nameZh}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {refusedRows && (
+          <div
+            role="alert"
+            className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3.5 text-sm text-danger [overflow-wrap:anywhere]"
+          >
+            {copy.batch.refusedExisting}
+            {refusedRows}
+          </div>
+        )}
 
         {batchReceiptRef && (
           <div role="status" data-batch-publish-receipt="" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3.5 text-sm text-ok">

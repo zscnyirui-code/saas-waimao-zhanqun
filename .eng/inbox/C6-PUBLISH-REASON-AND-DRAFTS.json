@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C6-PUBLISH-REASON-AND-DRAFTS",
+      "title": "Publishing an article or trade show names the missing translations",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "A publish refused for missing translations names language and pages with a link, the page stays for translation, a refused draft can be edited or deleted"
+    },
+    {
+      "op": "task_note",
+      "id": "C6-PUBLISH-REASON-AND-DRAFTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "C6-PUBLISH-REASON-AND-DRAFTS",
+      "title": "Publishing an article or trade show names the missing translations",
+      "summary": "Marketing and trade show routes, draft edit and delete, product names in evidence, plain wording"
+    }
+  ]
+}

@@ -29,11 +29,11 @@ export default async function ExtensionsSettingsPage() {
                 {!policyVerified
                   ? data.commissionPolicyState === 'missing_row'
                     ? isEn
-                      ? 'Phase-1 policy defaults to 0% (Decision 94), but no persisted platform_commission_config record was found; current switch status is unverified.'
-                      : '首期政策基线默认 0%（总控决定 94），但数据库尚无 platform_commission_config 配置记录，当前状态标为未核实。'
+                      ? 'Phase-1 policy defaults to 0%, but no saved commission setting was found; the current status is unverified.'
+                      : '首期政策基线默认 0%，但还没有佣金设置记录，当前状态标为未核实。'
                     : isEn
-                      ? 'Phase-1 policy defaults to 0% (Decision 94), but reading platform_commission_config failed; current switch status is unverified.'
-                      : '首期政策基线默认 0%（总控决定 94），但读取 platform_commission_config 失败，当前状态标为未核实。'
+                      ? 'Phase-1 policy defaults to 0%, but the commission setting could not be read; the current status is unverified.'
+                      : '首期政策基线默认 0%，但佣金设置读取失败，当前状态标为未核实。'
                   : isEn
                     ? `Verified DB config: mode=${data.commissionCollectionMode}, rate=${data.commissionRateBps ?? 0} bps, advance notice=${data.commissionAdvanceNoticeDays ?? 30} days. Platform switch settings do not replace PSP settlement receipts.`
                     : `已核实数据库配置：模式=${data.commissionCollectionMode}，当前费率=${data.commissionRateBps ?? 0} bps，提前公告期=${data.commissionAdvanceNoticeDays ?? 30} 天。平台配置不等同于支付机构（PSP）实际结算或无扣费凭证。`}
@@ -95,8 +95,8 @@ export default async function ExtensionsSettingsPage() {
               <h2 className="text-lg font-semibold text-ink">{isEn ? 'Outside CRM, ERP & Workflow Connectors' : '外部 CRM、ERP 与自动化连接器'}</h2>
               <p className="mt-1 text-xs text-ink-muted">
                 {isEn
-                  ? 'Read-Only Open API v1 (X-API-Key) and Standard Webhooks HMAC-SHA256 HTTPS delivery are connected in PostgreSQL. Native third-party OAuth CRM/ERP connectors are not connected; integrate external systems via governed OSS Trigger.dev (Apache-2.0) or self-hosted n8n.'
-                  : '只读 Open API v1（X-API-Key）与 Standard Webhooks（HMAC-SHA256）HTTPS 签名推送已接通 PostgreSQL。原生第三方 OAuth CRM/ERP 连接器尚未接入；建议使用受治理开源运行时 Trigger.dev（Apache-2.0）或自托管 n8n 对接。'}
+                  ? 'Read-Only Open API v1 (X-API-Key) and Standard Webhooks HMAC-SHA256 HTTPS delivery are available. Native third-party OAuth CRM/ERP connectors are not connected; integrate external systems via governed OSS Trigger.dev (Apache-2.0) or self-hosted n8n.'
+                  : '只读 Open API v1（X-API-Key）与 Standard Webhooks（HMAC-SHA256）HTTPS 签名推送已可用。原生第三方 OAuth CRM/ERP 连接器尚未接入；建议使用受治理开源运行时 Trigger.dev（Apache-2.0）或自托管 n8n 对接。'}
               </p>
             </div>
             <Link

@@ -3,6 +3,8 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
+import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
@@ -44,6 +46,7 @@ interface InquiryDetailPayload {
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
+    readonly contactId?: string | null
     readonly assigneeName?: string | null
     readonly message: string
     readonly receivedAtIso: string
@@ -70,18 +73,13 @@ interface InquiryDetailPayload {
 export interface MobileInquiryDetailProps {
   inquiryId: string
   locale: string
+  /** false: the member may not assign the inquiry to a colleague */
+  mayAssign?: boolean
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
-const LANGUAGE_OPTIONS = [
-  { value: 'en', label: 'English (en)' },
-  { value: 'es', label: 'Español (es)' },
-  { value: 'de', label: 'Deutsch (de)' },
-  { value: 'fr', label: 'Français (fr)' },
-  { value: 'ar', label: 'العربية (ar)' },
-] as const
 
 function formatTimestamp(iso: string): string {
   return iso.length >= 16 ? iso.slice(0, 16).replace('T', ' ') : iso
@@ -99,7 +97,7 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true }: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -126,6 +124,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const [invalidField, setInvalidField] = useState<'subject' | 'body' | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [spamError, setSpamError] = useState<string | null>(null)
+  const [lostReason, setLostReason] = useState('')
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
 
@@ -133,6 +132,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
   const subjectRef = useRef<HTMLInputElement | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
+  // where the cursor was when the body was last left, for a template inserted afterwards
+  const caretRef = useRef<number | null>(null)
   const reqSeqRef = useRef(0)
 
   const loadDetail = useCallback(async () => {
@@ -195,6 +196,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       } else {
         setDraftId(null)
         setDraftStatus(null)
+        setReplyLang(replyLanguageFor(data.inquiry.message, data.inquiry.insight?.language))
         setDraftSubject('')
         setDraftBody('')
         setDraftTranslation('')
@@ -321,6 +323,66 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
       }
       setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'SPAM' } } : prev))
       setStatusMessage(en ? 'Marked as spam and saved.' : '已标为垃圾询盘并保存。')
+    } catch {
+      setSpamError(failed)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  /** Takes it out of spam (or out of the review box) without assigning it; the earlier status comes back. */
+  async function handleNotSpam() {
+    if (!detail || busyAction) return
+    const quarantined = detail.inquiry.status === 'QUARANTINED'
+    setBusyAction('not-spam')
+    setStatusMessage(null)
+    setSpamError(null)
+    const failed = locale === 'en' ? 'Not restored. Check your permission or try again.' : '未恢复，请核对当前成员权限或稍后再试。'
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/${quarantined ? 'release' : 'spam/undo'}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quarantined ? { sourceBox: 'quarantine', targetBox: 'inbox', restore: true } : { restore: true }),
+      })
+      if (!res.ok) {
+        setSpamError(failed)
+        return
+      }
+      await loadDetail()
+      setStatusMessage(locale === 'en' ? 'Restored. It is no longer marked as spam.' : '已恢复，不再标记为垃圾询盘。')
+    } catch {
+      setSpamError(failed)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  /** Closes it as lost; the reason, when given, is stored with it as an internal note. */
+  async function handleMarkLost() {
+    if (!detail || busyAction) return
+    setBusyAction('lost')
+    setStatusMessage(null)
+    setSpamError(null)
+    const failed = locale === 'en' ? 'Not saved. Reload and try again.' : '未保存，请刷新后重试。'
+    const reason = lostReason.trim()
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'LOST', ...(reason ? { note: reason } : {}) }),
+      })
+      if (!res.ok) {
+        setSpamError(failed)
+        return
+      }
+      // only the status changes here: a reply being written stays as it is
+      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'LOST' } } : prev))
+      setStatusMessage(locale === 'en' ? 'Marked lost and saved.' : '已标记流失并保存。')
+      setLostReason('')
     } catch {
       setSpamError(failed)
     } finally {
@@ -695,6 +757,43 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
             </p>
           ) : null}
 
+          {canMutate && (detail.inquiry.status === 'SPAM' || detail.inquiry.status === 'QUARANTINED') ? (
+            <button
+              type="button"
+              className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+              data-action="not-spam"
+              disabled={Boolean(busyAction)}
+              onClick={() => void handleNotSpam()}
+            >
+              {locale === 'en' ? 'Not spam' : '不是垃圾询盘'}
+            </button>
+          ) : null}
+
+          {canMutate && ['NEW', 'IN_PROGRESS', 'QUOTED', 'NEGOTIATING'].includes(detail.inquiry.status) ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-0 flex-1 space-y-1 text-xs text-ink-muted">
+                <span>{locale === 'en' ? 'Why it was lost (optional, kept as an internal note)' : '流失原因（选填，存为内部备注）'}</span>
+                <input
+                  type="text"
+                  maxLength={500}
+                  data-inquiry-lost-reason=""
+                  value={lostReason}
+                  onChange={(e) => setLostReason(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink"
+                />
+              </label>
+              <button
+                type="button"
+                className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+                data-action="mark-lost"
+                disabled={Boolean(busyAction)}
+                onClick={() => void handleMarkLost()}
+              >
+                {locale === 'en' ? 'Mark lost' : '标记流失'}
+              </button>
+            </div>
+          ) : null}
+
           {statusMessage ? (
             <p role="status" className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink">
               {statusMessage}
@@ -834,9 +933,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     onChange={(e) => setReplyLang(e.target.value)}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
-                    {LANGUAGE_OPTIONS.map((opt) => (
+                    {REPLY_LANGUAGES.map((opt) => (
                       <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {locale !== 'en' && 'zhLabel' in opt ? opt.zhLabel : opt.label}
                       </option>
                     ))}
                   </select>
@@ -863,12 +962,26 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                 />
               </div>
 
+              <TemplatePicker
+                locale={locale === 'en' ? 'en' : 'zh-CN'}
+                buyerName={detail.inquiry.buyerName}
+                buyerCompany={detail.inquiry.buyerCompany}
+                onInsert={(subject, body) => {
+                  if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
+                  setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
+                  setInvalidField(null)
+                }}
+              />
+
               <div className="space-y-1.5">
                 <label htmlFor="m-reply-body" className="block text-sm font-medium text-ink">
                   {copy.bodyLabel}
                 </label>
                 <textarea
                   ref={bodyRef}
+                  onBlur={(e) => {
+                    caretRef.current = e.target.selectionStart
+                  }}
                   id="m-reply-body"
                   name="body"
                   rows={5}
@@ -904,7 +1017,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                   <ul className="list-disc space-y-1 ps-5 text-xs text-ink">
                     {pendingFields.map((pf) => (
                       <li key={pf.key}>
-                        {pf.label} ({pf.kind})
+                        {pf.label}
+                        {locale === 'en' ? ` (${pf.kind})` : ''}
                       </li>
                     ))}
                   </ul>
@@ -992,6 +1106,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true }: Mobi
                     key={inquiryId}
                     inquiryId={inquiryId}
                     locale={locale}
+                    mayAssign={mayAssign}
+                    customer={detail.inquiry.contactId ? { company: detail.inquiry.buyerCompany } : null}
                     onAssigned={(assigned, message) => {
                       setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, assigneeName: null, ...assigned } } : prev))
                       setStatusMessage(message)

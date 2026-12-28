@@ -33,7 +33,7 @@
       },
       "portability": {
         "title": "Data Portability Export",
-        "description": "Request a structured export archive of confirmed company records, product facts, and operational data."
+        "description": "A copy of your own account data. When the workspace owner asks, also the company, product, fact, site, customer, inquiry, quote and payment records."
       },
       "rectification": {
         "title": "Data Rectification",
@@ -60,9 +60,8 @@
       "description": "When support closes the request as completed, you can download your data file on this page for 7 days. Re-verify your 6-digit authenticator code to submit.",
       "formatLabel": "Export archive format",
       "formats": {
-        "json": "JSON structured archive (recommended)",
-        "csv": "CSV tabular bundle",
-        "zip": "ZIP consolidated package"
+        "json": "JSON structured file (recommended)",
+        "csv": "CSV table (one row per field)"
       },
       "noteLabel": "Export notes (optional)",
       "notePlaceholder": "e.g. Annual compliance archive or cross-system migration backup",

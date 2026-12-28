@@ -81,6 +81,8 @@ function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
       return copy.checklist.qahold.fixEditor
     case '/site/domains':
       return copy.checklist.qahold.fixDomains
+    case '/site/languages':
+      return copy.checklist.qahold.fixLanguages
     case '/settings/ai/consent':
       return copy.checklist.qahold.fixConsent
     case '/settings':

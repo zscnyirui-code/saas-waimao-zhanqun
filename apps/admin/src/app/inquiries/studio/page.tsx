@@ -58,6 +58,7 @@ export default async function InquiryStudioPage() {
           channel: string
           status: string
           assignee_id: string | null
+          assignee_name: string | null
           subject: string | null
           message: string
           received_at: Date
@@ -72,6 +73,7 @@ export default async function InquiryStudioPage() {
                   channel,
                   ${SHOWN_STATUS_SQL} AS status,
                   assignee_id,
+                  (SELECT u.display_name FROM user_account u WHERE u.id = inquiry.assignee_id) AS assignee_name,
                   subject,
                   message,
                   received_at
@@ -150,6 +152,7 @@ export default async function InquiryStudioPage() {
             channel: row.channel,
             status: row.status,
             isMine: row.assignee_id === session.userId,
+            assigneeDisplay: row.assignee_id && row.assignee_id !== session.userId ? (row.assignee_name ?? copy.list.otherAssigneeBadge) : null,
             subject: piiRedacted ? null : row.subject,
             message: row.message,
             receivedAtIso: row.received_at.toISOString(),

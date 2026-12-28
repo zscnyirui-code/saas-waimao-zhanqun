@@ -54,6 +54,8 @@ export interface PageMetaWorkspaceContext {
   readonly siteDisplayRef: string
   readonly siteDomain: string
   readonly siteNames: Readonly<Record<SeoEditLocale, string>>
+  /** The site's default language: its pages have no language prefix. */
+  readonly siteDefaultLocale?: string
 }
 
 export interface SerpPreviewSnapshot {
@@ -469,6 +471,7 @@ export function buildSerpPreview(input: {
   siteName: string
   titleTemplate: string
   defaultDescription: string
+  defaultLocale?: string | undefined
 }): SerpPreviewSnapshot {
   const trimmedPageTitle = input.pageTitle.trim()
   const trimmedPageDesc = input.pageDescription.trim()
@@ -485,8 +488,10 @@ export function buildSerpPreview(input: {
 
   const safePath = isValidCanonicalPath(input.canonicalPath) ? input.canonicalPath.trim() : '/'
   const segments = safePath === '/' ? [] : safePath.slice(1).split('/').filter(Boolean)
-  const breadcrumbUrl = [input.siteDomain, input.editLocale, ...segments].join(' › ')
-  const canonicalUrl = `https://${input.siteDomain}/${input.editLocale}${safePath === '/' ? '' : safePath}`
+  const prefix = input.editLocale === input.defaultLocale ? [] : [input.editLocale]
+  const breadcrumbUrl = [input.siteDomain, ...prefix, ...segments].join(' › ')
+  const path = `${prefix.map((l) => `/${l}`).join('')}${safePath === '/' ? '' : safePath}`
+  const canonicalUrl = `https://${input.siteDomain}${path || '/'}`
 
   return {
     rawPageTitleLength: trimmedPageTitle.length,

@@ -80,6 +80,8 @@ export type PublishReleaseResult =
       ok: false
       code: 'validation_failed'
       issues: string[]
+      /** Set when the refusal is for pages without a translation */
+      untranslated?: readonly { locale: SiteLocale; route: string }[]
       releaseId?: string
       qaReportId?: string
     }
@@ -200,6 +202,39 @@ function parseApprovedHomePagesFromSpec(specJson: unknown): Map<SiteLocale, Appr
     }
   }
   return out
+}
+
+const fallbackAllowed = (l: SiteLocale) => (OPEN_SITE_LOCALES as readonly string[]).includes(l)
+
+function translationRefusal(untranslated: { locale: SiteLocale; route: string }[], ui: 'en' | 'zh-CN') {
+  if (untranslated.length === 0) return null
+  const list = untranslated.map((u) => `${u.route} (${u.locale})`).join(', ')
+  return {
+    ok: false as const,
+    code: 'validation_failed' as const,
+    untranslated,
+    issues: [
+      ui === 'en'
+        ? `Not published: these pages have no translation yet: ${list}. Fill them in under Site → Languages, or remove that language there.`
+        : `未发布：这些页面还没有译文：${list}。请到“网站 → 网站语言”补齐，或在那里去掉这门语言。`,
+    ],
+  }
+}
+
+/**
+ * The same rule for a publish of the whole site as it stands: a second language that is already live needs every page
+ * translated. One that never went live is left out until its pages are all there.
+ */
+export async function checkSiteTranslations(db: Db, session: AdminSession, siteId: string, defaultLocale: SiteLocale) {
+  const live = await readLiveHomeLocaleContext({ db, session, siteId, activeLocale: defaultLocale })
+  const publishLocales: SiteLocale[] = [defaultLocale]
+  const untranslated: { locale: SiteLocale; route: string }[] = []
+  for (const locale of live.enabledLocales.filter((l) => l !== defaultLocale)) {
+    const missing = fallbackAllowed(locale) ? [] : await untranslatedPages(db, session, [locale])
+    if (missing.length === 0) publishLocales.push(locale)
+    else if (live.approvedLiveHomeByLocale.has(locale)) untranslated.push(...missing)
+  }
+  return { publishLocales, untranslated }
 }
 
 async function readLiveHomeLocaleContext(params: {
@@ -951,7 +986,6 @@ export async function runPublishRelease(
       tx.query<{ default_locale: SiteLocale }>('SELECT default_locale FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid', [siteId, session.tenantId]),
     )
     const defaultLocale = defaultRes.rows[0]?.default_locale ?? locale
-    const fallbackAllowed = (l: SiteLocale) => (OPEN_SITE_LOCALES as readonly string[]).includes(l)
     const publishLocales = [
       ...new Set([
         defaultLocale,
@@ -962,19 +996,11 @@ export async function runPublishRelease(
           : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))),
       ]),
     ]
-    const untranslated = await untranslatedPages(db, session, live ? [] : publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)))
-    if (untranslated.length > 0) {
-      const list = untranslated.map((u) => `${u.route} (${u.locale})`).join(', ')
-      return {
-        ok: false,
-        code: 'validation_failed',
-        issues: [
-          ui === 'en'
-            ? `Not published: these pages have no translation yet: ${list}. Fill them in under Site → Languages, or remove that language there.`
-            : `未发布：这些页面还没有译文：${list}。请到“网站 → 网站语言”补齐，或在那里去掉这门语言。`,
-        ],
-      }
-    }
+    const refusal = translationRefusal(
+      await untranslatedPages(db, session, live ? [] : publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l))),
+      ui,
+    )
+    if (refusal) return refusal
 
     const rawAssembled = await assembleMerchantSiteSpecFromDb({
       db,

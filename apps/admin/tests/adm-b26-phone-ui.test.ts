@@ -19,7 +19,7 @@ vi.mock('@/server/merchant-enforcement', () => ({ loadMerchantEnforcement: async
 vi.mock('@/server/material-gaps', () => ({ loadMaterialGaps: async () => [] }))
 vi.mock('@/server/api-http', () => ({ hasConfiguredDatabaseUrl: () => true, isValidUuid: () => true }))
 vi.mock('@/server/role-gate', () => ({ roleGate: async () => null }))
-vi.mock('@/server/member-may', () => ({ memberMay: async () => true }))
+vi.mock('@/server/member-may', () => ({ memberMay: async () => true, memberRole: async () => 'OWNER' }))
 vi.mock('@/server/inquiry-follow-ups', () => ({ syncFollowUps: async () => undefined }))
 vi.mock('@/server/home-dashboard-pg', () => ({
   canQueryAdminTenantBusinessData: () => true,

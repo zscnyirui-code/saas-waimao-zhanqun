@@ -134,7 +134,8 @@ export async function acceptPublicInquiryInDb(
   db: Db,
   target: PublicInquiryTarget,
   input: PublicInquirySubmission,
-  onStored?: () => void,
+  /** Called once a new inquiry is written, with its id (the buyer role cannot read it back) */
+  onStored?: (inquiryId: string) => void,
 ): Promise<{ readonly accepted: true }> {
   if (db.roles.length !== 1 || db.roles[0] !== 'app_public') {
     throw new AppError('forbidden', 'Edge entry required')
@@ -257,7 +258,7 @@ export async function acceptPublicInquiryInDb(
   }
 
   // D1-06: a repeat of the same submission stores nothing, so the caller must not announce it again.
-  if (stored) onStored?.()
+  if (stored) onStored?.(inquiryId)
   return { accepted: true }
 }
 

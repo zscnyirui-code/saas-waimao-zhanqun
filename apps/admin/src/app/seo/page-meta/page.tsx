@@ -53,6 +53,7 @@ async function loadStoredWorkbench(session: AdminSession) {
       ...buildDefaultPageMetaWorkspace({ rawTenantId: session.tenantId, rawUserId: session.userId }),
       siteApiId: 'current',
       siteDisplayRef: redactRawUuid(site.siteId, 'SITE'),
+      siteDefaultLocale: site.defaultLocale,
       siteDomain: `${tenant?.slug}.${process.env.PLATFORM_SITE_ROOT_DOMAIN || 'residential-agent.com'}`,
       siteNames: { en: tenant?.legal_name || site.siteNames.en, 'zh-CN': nameZh, 'zh-TW': nameZh, es: tenant?.legal_name || site.siteNames.en },
     },

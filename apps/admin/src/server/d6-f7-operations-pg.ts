@@ -5,11 +5,13 @@ import type { Db, Tx } from '@platform/db'
 import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { toPuckData } from '@/editor/puck-data'
 import { visibleInquirySql } from '@/server/own-inquiry-sql'
+import { publishBlockedParams } from '../app/marketing/publish-blocked-params'
 import { isCardImage, isGoogleVisionConfigured, readCardLinesWithVision } from './card-ocr'
 import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
 import { runPublishRelease } from './editor-publish'
+import { markLiveArticlesPublished } from './marketing-evidence'
 import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
@@ -777,6 +779,8 @@ export interface LiveShowPublishOutcome {
   readonly releaseId: string | null
   readonly blockedCode: string | null
   readonly issues: readonly string[]
+  /** Why it did not go live, for the page the form returns to */
+  readonly params?: Readonly<Record<string, string>>
 }
 
 /**
@@ -821,9 +825,11 @@ export async function publishSyncedShowToLiveStorefront(
       releaseId: null,
       blockedCode: published.code,
       issues: 'issues' in published ? published.issues : [published.message],
+      params: publishBlockedParams(published),
     }
   }
 
+  await markLiveArticlesPublished(db, session)
   fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { releaseId: published.releaseId, versionNumber: published.version } })
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -1800,7 +1806,13 @@ export async function listEligibleOutreachRecipientsInTx(
 }
 
 export async function countUnifiedEligibleContactsInTx(tx: Pick<Tx, 'query'>, tenantId: string, audienceSource: string): Promise<number> {
-  return (await listEligibleOutreachRecipientsInTx(tx, tenantId, audienceSource)).length
+  // A campaign's audience is the workspace's, and the number is saved for everyone: count it as a session without a member,
+  // so a restricted member's narrower view does not shrink it. Only the number leaves here.
+  const me = await tx.query<{ id: string }>(`SELECT coalesce(current_setting('app.user_id', true), '') AS id`)
+  await tx.query(`SELECT set_config('app.user_id', '', true)`)
+  const count = (await listEligibleOutreachRecipientsInTx(tx, tenantId, audienceSource)).length
+  await tx.query(`SELECT set_config('app.user_id', $1, true)`, [me.rows[0]?.id ?? ''])
+  return count
 }
 
 export async function loadTenantSenderIdentityInTx(
@@ -2554,7 +2566,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
           warmupDailyCap: computeWarmupDailyCap(warmupStage),
           effectiveDailyCap: computeEffectiveDailyCap(dailyCap, warmupStage),
           enrolledCount: Number(r.enrolled_count ?? 0),
-          eligibleContactsCount: eligibleList.length,
+          eligibleContactsCount: await countUnifiedEligibleContactsInTx(tx, session.tenantId, audienceSource),
           queuedDispatchCount: Number(r.queued_dispatch_count ?? 0),
           sentCount: Number(r.sent_count ?? 0),
           lastDispatchedAt:

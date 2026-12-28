@@ -15,6 +15,7 @@ import { isEnabledAdminLocale } from '@platform/i18n'
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { getLocale } from 'next-intl/server'
 import { refreshPublishedBrandSites } from '@/server/brand-publish'
+import { getDb } from '@/server/db'
 import {
   type EditorPublishTargetInput,
   getConfiguredStorefrontPublishTarget,
@@ -23,6 +24,7 @@ import {
   type PublishReleaseResult as ServerPublishReleaseResult,
   type StorefrontPublishTarget,
 } from '@/server/editor-publish'
+import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import { requireSession } from '@/server/session'
 
 export type { EditorPublishTargetInput }
@@ -343,6 +345,7 @@ export async function executeEditorAtomicPublish(
     }
     return outcome
   }
+  await markLiveArticlesPublished(await getDb(), session)
 
   // B3-09: published brand editions carry the same pages, so refresh them with the new release
   if (artifactMode === 'static_root') {

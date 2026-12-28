@@ -8,7 +8,7 @@
 
 import { AppError, inquiryMachine, type Role } from '@platform/core'
 import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
@@ -66,6 +66,8 @@ export interface MerchantInquiryListItem {
   readonly piiRedacted: boolean
   /** Set when the buyer's data was erased: nothing can be replied. */
   readonly buyerErased?: boolean
+  /** Linked to a saved customer (contact details visible to this role). */
+  readonly hasCustomer?: boolean
   /** How this sender is blocked in this workspace, if it is. */
   readonly senderBlock: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
   readonly insight: InquiryInsight
@@ -220,7 +222,14 @@ const SHOWN_STATUS = SHOWN_STATUS_SQL
 
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
 const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2 OR receipt_ref ILIKE $2
-  OR (NOT $3::boolean AND buyer_email ILIKE $2))`
+  OR (NOT $3::boolean AND buyer_email ILIKE $2)
+  OR array_to_string(inquiry.tags, E'\\n') ILIKE $2
+  OR EXISTS (SELECT 1 FROM outbound_message o
+              WHERE o.tenant_id = inquiry.tenant_id AND o.inquiry_id = inquiry.id AND o.kind = 'REPLY'
+                AND (o.subject ILIKE $2 OR o.body_text ILIKE $2))
+  OR EXISTS (SELECT 1 FROM inbound_message m
+              WHERE m.tenant_id = inquiry.tenant_id AND m.inquiry_id = inquiry.id AND NOT m.automatic
+                AND (m.subject ILIKE $2 OR m.body_text ILIKE $2)))`
 
 export interface InquiryInboxTotals {
   readonly total: number
@@ -258,6 +267,7 @@ export async function listMerchantInboxInquiries(
         channel: string
         status: string
         assignee_id: string | null
+      contact_id: string | null
         message: string
         received_at: Date
         sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
@@ -275,6 +285,7 @@ export async function listMerchantInboxInquiries(
               channel,
               ${SHOWN_STATUS} AS status,
               assignee_id,
+              contact_id,
               message,
               received_at,
               (SELECT 'BLOCK_SENDER_' || b.kind
@@ -355,6 +366,7 @@ export async function listMerchantInboxInquiries(
         receivedAtIso: r.received_at.toISOString(),
         piiRedacted: ctx.piiRedacted,
         ...(isErasedBuyer(r) ? { buyerErased: true } : {}),
+        ...(r.contact_id && !ctx.piiRedacted ? { hasCustomer: true } : {}),
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
         newBuyerMessage: r.new_buyer_message,
@@ -593,6 +605,12 @@ export async function assignMerchantInquiry(
   })
 }
 
+/** The database does not show a restricted member a colleague's inquiry, so ask whether there is one. */
+async function isHiddenInquiry(tx: Tx, inquiryId: string): Promise<boolean> {
+  const res = await tx.query<{ found: boolean }>('SELECT d4_inquiry_is_in_workspace($1::uuid) AS found', [inquiryId])
+  return res.rows[0]?.found === true
+}
+
 export async function saveMerchantInquiryReplyDraft(
   db: Db,
   session: AdminSession,
@@ -623,10 +641,10 @@ export async function saveMerchantInquiryReplyDraft(
       [inquiryId],
     )
     const inq = inqRes.rows[0]
-    if (!inq) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.ownOnly && inq.assignee_id !== session.userId) {
+    if (ctx.ownOnly && (inq ? inq.assignee_id !== session.userId : await isHiddenInquiry(tx, inquiryId))) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
 
     const existingDraft = await tx.query<{ id: string }>(
@@ -721,10 +739,10 @@ export async function approveAndSendMerchantInquiryReply(
       [inquiryId],
     )
     const inq = inqRes.rows[0]
-    if (!inq) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.ownOnly && inq.assignee_id !== session.userId) {
+    if (ctx.ownOnly && (inq ? inq.assignee_id !== session.userId : await isHiddenInquiry(tx, inquiryId))) {
       throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
     }
+    if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
     const buyerEmail = inq.buyer_email?.trim().toLowerCase() ?? ''
     if (!buyerEmail || !/^[^@\s]+@[^@\s]+$/.test(buyerEmail)) {

@@ -810,7 +810,7 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
               ▶ {provider ? `${provider.toUpperCase()} · ${videoId}` : locale === 'zh-CN' ? '未配置视频编号' : 'No video configured'}
             </span>
             <span style={{ fontSize: 12 }}>
-              {locale === 'zh-CN' ? '点击后加载播放器（C1-07 零首屏第三方脚本）' : 'Click-to-load video (zero upfront scripts)'}
+              {locale === 'zh-CN' ? '点击后加载播放器（首屏不加载第三方脚本）' : 'Click-to-load video (zero upfront scripts)'}
             </span>
           </div>
         </section>,

@@ -6,9 +6,10 @@ import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compi
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
-import { formLabelsWithoutTraditional } from './inquiry-form-compile.ts'
+import { formLabelsWithoutTraditional, ownFormTexts } from './inquiry-form-compile.ts'
 import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession, TRACKED_TRANSLATION_LOCALES } from './pages.ts'
+import { ownTextTranslation } from './site-own-texts.ts'
 
 export const TRANSLATABLE_LOCALES = Object.keys(SITE_CHROME) as TranslatedSiteLocale[]
 export const isTranslatableLocale = (v: unknown): v is TranslatedSiteLocale => typeof v === 'string' && (TRANSLATABLE_LOCALES as string[]).includes(v)
@@ -25,6 +26,8 @@ export type TranslationPage = {
   key: string
   type: PageType
   route: string
+  /** The page's own title, to tell custom pages apart */
+  title: string
   strings: (TranslatableString & { target: string })[]
   /** 这门语言已经有整页内容（可能比原文旧） */
   hasTarget: boolean
@@ -39,6 +42,8 @@ export type SiteTranslation = {
   pages: TranslationPage[]
   /** zh-TW sites: inquiry form labels still only in Simplified; they are translated in the form designer. */
   formLabels: string[]
+  /** Other texts the merchant wrote (menu, specification names, form wording), filed under `key`. */
+  ownTexts: { key: string; source: string; target: string }[]
 }
 
 type Zod = {
@@ -201,16 +206,16 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
         ])
       : null
     const stale = new Set(staleRows?.rows.map((r) => r.page_id))
-    const settings =
-      second === 'zh-TW'
-        ? await tx.query<{ settings: unknown }>('SELECT settings FROM site WHERE tenant_id = $1 AND id = $2', [session.tenantId, site.id])
-        : null
+    const settings = second
+      ? (await tx.query<{ settings: unknown }>('SELECT settings FROM site WHERE tenant_id = $1 AND id = $2', [session.tenantId, site.id])).rows[0]?.settings
+      : null
     return {
       siteId: site.id,
       defaultLocale: site.default_locale,
       secondLocale: second,
       canEdit: await canEditPages(tx, session.tenantId),
-      formLabels: formLabelsWithoutTraditional(settings?.rows[0]?.settings),
+      formLabels: second === 'zh-TW' ? formLabelsWithoutTraditional(settings) : [],
+      ownTexts: second ? await ownTexts(tx, session.tenantId, settings, site.default_locale, second) : [],
       pages:
         second && hasHome
           ? sourcePages(pages, site.default_locale).map(({ key, type, route, row, source }) => {
@@ -221,10 +226,55 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
               visitPageText(structuredClone(source), (k, v, _set, maxLength) =>
                 strings.push({ key: k, source: v, target: done.get(k) ?? '', ...(maxLength ? { maxLength } : {}) }),
               )
-              return { key, type, route, strings, hasTarget: target !== null, stale: stale.has(key) }
+              return { key, type, route, title: String(source.root?.props?.title ?? ''), strings, hasTarget: target !== null, stale: stale.has(key) }
             })
           : [],
     }
+  })
+}
+
+async function ownTexts(tx: Tx, tenantId: string, settings: unknown, defaultLocale: SiteLocale, second: SiteLocale): Promise<SiteTranslation['ownTexts']> {
+  const found = new Map<string, string>()
+  const nav = (settings as { header?: { nav?: { label?: Partial<Record<string, string>> }[] } } | null)?.header?.nav
+  for (const { label } of nav ?? []) {
+    const key = label?.en ?? label?.['zh-CN']
+    // the built-in menu has its own wording in every language
+    if (key && !label?.[second] && !BUILTIN_MENU.has(key)) found.set(key, label?.[defaultLocale] ?? key)
+  }
+  const specs = await tx.query<{ names: Partial<Record<string, string>> }>('SELECT names FROM custom_attribute_def WHERE tenant_id = $1 ORDER BY key', [
+    tenantId,
+  ])
+  for (const { names } of specs.rows) {
+    const key = names.en?.trim() || names['zh-CN']?.trim()
+    if (key && !names[second]?.trim()) found.set(key, names[defaultLocale]?.trim() || key)
+  }
+  // Chinese and English form labels are written in the form designer
+  if (second === 'ar') for (const t of ownFormTexts(settings, defaultLocale)) found.set(t.key, t.source)
+  return [...found].map(([key, source]) => ({ key, source, target: ownTextTranslation(settings, second, key) ?? '' }))
+}
+
+const BUILTIN_MENU = new Set(['Home', 'Products', 'Company', 'Contact', '首页', '产品目录', '产品', '公司介绍', '联系我们'])
+
+/** Saves the translations of those texts; an emptied field goes back to the built-in or original wording. */
+export async function saveOwnTexts(db: Db, session: PageSession, values: Readonly<Record<string, string>>): Promise<void> {
+  const state = await loadSiteTranslation(db, session)
+  const second = state?.secondLocale
+  if (!state || !second) throw new AppError('precondition_failed', 'add a second language first')
+  const known = new Set(state.ownTexts.map((t) => t.key))
+  const map = Object.fromEntries(
+    Object.entries(values)
+      .map(([k, v]) => [k, v.trim().slice(0, 300)] as const)
+      .filter(([k, v]) => known.has(k) && v !== ''),
+  )
+  await db.asTenant({ actor: 'MEMBER', ...member(session) }, async (tx) => {
+    if (!(await canEditPages(tx, session.tenantId))) throw new AppError('forbidden', 'no permission to edit the site')
+    await tx.query(
+      `UPDATE site SET settings = jsonb_set(
+           coalesce(settings, jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales))),
+           '{textTranslations}', coalesce(settings->'textTranslations', '{}'::jsonb) || jsonb_build_object($3::text, $4::jsonb))
+        WHERE tenant_id = $1 AND id = $2`,
+      [session.tenantId, state.siteId, second, JSON.stringify(map)],
+    )
   })
 }
 

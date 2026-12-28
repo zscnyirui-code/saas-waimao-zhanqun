@@ -212,7 +212,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink">
-                  {isEn ? 'Sequences, Warmup Protection & First-Email Human Approval (F7-03 / F7-04)' : '主动开发序列、发信保护与首封人工确认（F7-03 / F7-04）'}
+                  {isEn ? 'Sequences, Warmup Protection & First-Email Human Approval' : '主动开发序列、发信保护与首封人工确认'}
                 </h2>
                 <span className="rounded-full bg-canvas px-3 py-1 text-xs font-medium text-ink-muted">
                   {isEn ? 'Tenant Suppression List' : '全局退订/抑制名单'}: {suppressedTotalCount}
@@ -459,7 +459,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">
-                {isEn ? 'Per-Country Compliance Matrix & Required Statutory Disclosures (F7-02)' : '逐国发送准入规则与必带法定声明矩阵（F7-02）'}
+                {isEn ? 'Per-Country Compliance Matrix & Required Statutory Disclosures' : '逐国发送准入规则与必带法定声明矩阵'}
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
                 {isEn
@@ -505,7 +505,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
           <div className="space-y-6">
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-base font-semibold text-ink">
-                {isEn ? 'Import Merchant Own List with Source Declaration (F7-01)' : '导入商户自有名单并声明合法来源（F7-01）'}
+                {isEn ? 'Import Merchant Own List with Source Declaration' : '导入商户自有名单并声明合法来源'}
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
                 {isEn
@@ -669,7 +669,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
             </section>
 
             <section className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-              <h2 className="text-base font-semibold text-ink">{isEn ? 'Immediate Unsubscribe Suppression (F7-03)' : '退订即时全局抑制登记（F7-03）'}</h2>
+              <h2 className="text-base font-semibold text-ink">{isEn ? 'Immediate Unsubscribe Suppression' : '退订即时全局抑制登记'}</h2>
               <ActionForm method="POST" action="/api/r3r4/d6-f7" className="mt-3 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="action" value="record_unsubscribe" />
                 <input type="hidden" name="returnTo" value="/marketing/outreach" />

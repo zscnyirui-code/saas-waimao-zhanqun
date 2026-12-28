@@ -337,7 +337,7 @@ export async function listMerchantQuotesAndPayments(
     // Counted in the database, so the figures stay true when the list holds only the newest quotes
     const totalsRes = await tx.query<{ total: number; awaiting: number }>(
       `SELECT (count(*) FILTER (WHERE ${QUOTE_MATCHES}))::int AS total,
-              (count(*) FILTER (WHERE q.status IN ('SENT', 'VIEWED') AND q.public_token_hash IS NOT NULL AND q.valid_until > now()))::int AS awaiting
+              (count(*) FILTER (WHERE q.status = 'SENT' AND q.public_token_hash IS NOT NULL AND q.valid_until > now()))::int AS awaiting
          FROM quote q WHERE q.tenant_id = app_tenant_id()`,
       [likeTerm(search)],
     )

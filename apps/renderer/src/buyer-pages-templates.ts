@@ -1395,7 +1395,7 @@ function renderDocument(params: {
 }
 
 /** Raise when a change to the published pages only reaches a site by publishing it again; releases record it. */
-export const PAGE_TEMPLATE_VERSION = 1
+export const PAGE_TEMPLATE_VERSION = 2
 
 const STATUS_ATTRS = 'data-form-status class="bt-field-hint" role="status" aria-live="polite"'
 

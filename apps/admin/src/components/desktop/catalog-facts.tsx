@@ -73,6 +73,8 @@ export interface MerchantFactRowView {
   readonly subjectType: string
   readonly subjectId: string | null
   readonly subjectLabel: string | null
+  /** model and name, for a product's fact */
+  readonly subjectProduct?: string
   readonly attributeKey: string
   readonly valueDisplay: string
   readonly riskLevel: string
@@ -85,6 +87,7 @@ export interface MerchantFactRowView {
   readonly editableText?: string | null
   // where a fact read from an uploaded file came from
   readonly sourceFileName?: string
+  readonly sourceReference?: string
   readonly evidenceDocumentRef?: string
   readonly evidenceSourceFile?: string
   readonly evidenceSnippet?: string
@@ -598,7 +601,12 @@ export function FactsDesktopWorkbench({
                   ) : (
                     filteredItems.map((row) => (
                       <tr key={row.id} className="hover:bg-surface-hover">
-                        <td className="px-3 py-3 text-xs text-ink">{specNames[row.attributeKey] ?? row.attributeKey}</td>
+                        <td className="px-3 py-3 text-xs text-ink [overflow-wrap:anywhere]">
+                          {specNames[row.attributeKey] ?? row.attributeKey}
+                          {canWrite && row.status === 'DRAFT' && (row.subjectProduct ?? row.subjectLabel) ? (
+                            <span className="mt-0.5 block text-ink-muted">{row.subjectProduct ?? row.subjectLabel}</span>
+                          ) : null}
+                        </td>
                         <td className="px-3 py-3 text-sm text-ink">
                           {row.valueDisplay}
                           <span className="mt-0.5 block text-xs text-ink-muted">
@@ -607,7 +615,7 @@ export function FactsDesktopWorkbench({
                           </span>
                         </td>
                         <td className="px-3 py-3 text-xs text-ink-muted [overflow-wrap:anywhere]">
-                          {row.sourceFileName ?? '—'}
+                          {row.sourceFileName ?? row.sourceReference ?? '—'}
                           {row.evidencePage ? ` · ${lt.pageLabel} ${row.evidencePage}` : ''}
                         </td>
                         <td className="px-3 py-3 text-xs">
@@ -644,7 +652,7 @@ export function FactsDesktopWorkbench({
                               {lt.confirmAction}
                             </Button>
                           ) : (
-                            <span className="text-xs text-ink-muted">{row.subjectLabel ?? row.subjectType}</span>
+                            <span className="text-xs text-ink-muted">{row.subjectProduct ?? row.subjectLabel ?? row.subjectType}</span>
                           )}
                         </td>
                       </tr>

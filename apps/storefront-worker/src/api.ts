@@ -947,17 +947,17 @@ async function handleFormInquiry(
           ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
           : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
     }
-    let stored = false
+    let storedId: string | undefined
     const receipt = await acceptPublicInquiryInDb(
       pgTarget.pgEdge.edgeDb,
       { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId },
       submission,
-      () => {
-        stored = true
+      (id) => {
+        storedId = id
       },
     )
     void sendInquiryReceipt(pgTarget.pgEdge.edgeDb, pgTarget.site.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
-    if (stored) {
+    if (storedId) {
       pgTarget.pgEdge.onInquiryStored?.(request)
       void dispatchTenantWebhooksForEvent({
         db: pgTarget.pgEdge.edgeDb,
@@ -965,6 +965,7 @@ async function handleFormInquiry(
         tenantId: pgTarget.site.tenantId,
         eventType: 'inquiry.created',
         payload: {
+          inquiryId: storedId,
           channel: 'WEB_FORM',
           buyerName,
           buyerEmail,
@@ -1270,16 +1271,16 @@ async function handleInquiry(
           ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
           : { entryKind, releaseId: resolvedSite.releaseId },
     }
-    let stored = false
-    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, () => {
-      stored = true
+    let storedId: string | undefined
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission, (id) => {
+      storedId = id
     })
     const chatKey = entryKind === 'AI_CHAT_HANDOFF' ? chatKeyHash(optionalStringField(body, 'sessionId')) : null
     if (chatKey) {
       await pgEdge.edgeDb.asPublic({ tenantId: resolvedSite.tenantId }, (tx) => tx.query('SELECT d5_chat_link_inquiry($1, $2)', [chatKey, idempotencyKey]))
     }
     void sendInquiryReceipt(pgEdge.edgeDb, resolvedSite.tenantId, idempotencyKey, attribution.safeLandingPath, request.headers.get('accept-language'))
-    if (stored) {
+    if (storedId) {
       pgEdge.onInquiryStored?.(request)
       void dispatchTenantWebhooksForEvent({
         db: pgEdge.edgeDb,
@@ -1287,6 +1288,7 @@ async function handleInquiry(
         tenantId: resolvedSite.tenantId,
         eventType: 'inquiry.created',
         payload: {
+          inquiryId: storedId,
           channel: 'WEB_FORM',
           entryKind,
           buyerName,

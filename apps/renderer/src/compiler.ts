@@ -44,6 +44,7 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
 import { localizeSystemLabels } from './system-labels.ts'
 import type {
   CompiledReleaseArtifact,
@@ -521,7 +522,7 @@ const CRI_RA_ENUM_LABELS: Readonly<Partial<Record<SiteLocale, Readonly<Record<st
 }
 
 /** B6 通用层与行业包明确定义的对外公开产品规格属性顺序与多语言标签（严禁含成本/底价等内部属性） */
-const DEFAULT_PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = [
+const PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = [
   { key: 'model_number', labels: { en: 'Model Number / SKU', 'zh-CN': '产品型号 / SKU', 'zh-TW': '產品型號 / SKU' } },
   { key: 'dimensions', labels: { en: 'Product Dimensions', 'zh-CN': '外形尺寸', 'zh-TW': '外形尺寸' } },
   { key: 'weight', labels: { en: 'Net Weight', 'zh-CN': '产品净重', 'zh-TW': '產品淨重' } },
@@ -565,11 +566,17 @@ const DEFAULT_PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = [
   { key: 'heating_method', labels: { en: 'Heating Method', 'zh-CN': '加热方式', 'zh-TW': '加熱方式' } },
 ]
 
+const DEFAULT_PUBLIC_SPEC_ATTRIBUTES: readonly CompilePublicSpecAttribute[] = PUBLIC_SPEC_ATTRIBUTES.map((a) => ({
+  ...a,
+  labels: { ...a.labels, ...(SPEC_LABEL_TRANSLATIONS.ar?.[a.key] ? { ar: SPEC_LABEL_TRANSLATIONS.ar[a.key] } : {}) },
+  ...(a.enumLabels ? { enumLabels: { ...SPEC_OPTION_TRANSLATIONS[a.key], ...a.enumLabels } } : {}),
+}))
+
 export type FactEnumLabels = Readonly<Record<string, Partial<Record<SiteLocale, Readonly<Record<string, string>>>>>>
 
 /** The name of a known specification attribute in the page's language, if it has one there */
 export function publicSpecLabel(attributeKey: string, locale: SiteLocale): string | undefined {
-  return DEFAULT_PUBLIC_SPEC_ATTRIBUTES.find((a) => a.key === attributeKey)?.labels?.[locale]
+  return DEFAULT_PUBLIC_SPEC_ATTRIBUTES.find((a) => a.key === attributeKey)?.labels?.[locale] ?? SPEC_LABEL_TRANSLATIONS[locale]?.[attributeKey]
 }
 
 /** A fact as page text: an option code reads as its name, and IP or IK ratings in their usual capitals */
@@ -798,7 +805,9 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           publicSpecAttributes: ctx.publicSpecAttributes,
         })
         if (resolvedRows.length === 0) return ''
-        const rowsHtml = resolvedRows.map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${escapeHtml(row.value)}</td></tr>`).join('')
+        const rowsHtml = resolvedRows
+          .map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${isolatedValue(row.value, ctx.locale)}</td></tr>`)
+          .join('')
         return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rowsHtml}</tbody></table></div></section>`
       }
       const rows =
@@ -806,7 +815,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           ? asArray(source.rows)
               .map((raw) => {
                 const row = asRecord(raw)
-                return `<tr><th scope="row">${escapeHtml(asString(row.label))}</th><td>${escapeHtml(asString(row.value))}</td></tr>`
+                return `<tr><th scope="row">${escapeHtml(asString(row.label))}</th><td>${isolatedValue(asString(row.value), ctx.locale)}</td></tr>`
               })
               .join('')
           : ''
@@ -910,6 +919,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           labelZh: rawCfg.labelZh.trim() || prev?.labelZh || '',
           labelEn: rawCfg.labelEn.trim() || prev?.labelEn || '',
           labelZhTw: rawCfg.labelZhTw?.trim() || prev?.labelZhTw,
+          labelAr: rawCfg.labelAr?.trim() || prev?.labelAr,
           required: Boolean(rawCfg.required) || Boolean(prev?.required),
         })
       }
@@ -918,6 +928,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         const cfg = configuredByKey.get(key)
         if (!cfg) return fallback
         if (ctx.locale === 'zh-TW') return cfg.labelZhTw || fallback
+        if (ctx.locale === 'ar') return cfg.labelAr || fallback
         const primary = (isZh ? cfg.labelZh : cfg.labelEn).trim()
         const secondary = (isZh ? cfg.labelEn : cfg.labelZh).trim()
         return primary || secondary || fallback
@@ -953,7 +964,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const messageLabel = resolveFieldLabel('message', chrome.message)
       const configuredSuccess = (isZh ? inquiryCfg.postSubmitMessageZh : inquiryCfg.postSubmitMessageEn).trim()
       // the saved message is Simplified; a zh-TW page has its own translated block text
-      const effectiveSuccessMsg = ctx.locale === 'zh-TW' ? successMsg : configuredSuccess || successMsg
+      const translatedSuccess = ctx.locale === 'ar' ? inquiryCfg.postSubmitMessageAr : undefined
+      const effectiveSuccessMsg = ctx.locale === 'zh-TW' || ctx.locale === 'ar' ? translatedSuccess || successMsg : configuredSuccess || successMsg
 
       return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
@@ -1195,6 +1207,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
         basketLink: (itemId) => basketLink(itemId, ctx),
         escapeHtml,
+        value: (text) => isolatedValue(text, ctx.locale),
         sanitizeHref,
         resolveVariant: (type, p) => resolveVariant(type, p, ctx),
         resolveLinkHref: (link) => resolveLinkHref(link, ctx),
@@ -1456,6 +1469,8 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
+    // A link in running text takes that text's colour (readable on every theme), never the browser's link blue
+    `.site-main :is(p, li, h1, h2, h3, h4, td, blockquote) a:not([class]) { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }`,
     // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
     `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
     `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
@@ -2201,7 +2216,7 @@ export const SITE_CHROME = {
     contact: 'Contact',
     inquireNow: 'Inquire Now',
     rights: 'All rights reserved.',
-    storefront: 'official B2B export manufacturing storefront.',
+    storefront: 'products and contact details.',
     specifications: 'Specifications',
     productQuoteTitle: 'Request Product Quotation',
     sendInquiry: 'Send Inquiry',
@@ -2225,7 +2240,7 @@ export const SITE_CHROME = {
     contact: '联系我们',
     inquireNow: '立即询盘',
     rights: '保留所有权利。',
-    storefront: '外贸制造官方站点。',
+    storefront: '产品与联系方式。',
     specifications: '技术参数',
     productQuoteTitle: '获取产品报价',
     sendInquiry: '发送询盘',
@@ -2249,7 +2264,7 @@ export const SITE_CHROME = {
     contact: '聯絡我們',
     inquireNow: '立即詢價',
     rights: '保留所有權利。',
-    storefront: '外貿製造官方網站。',
+    storefront: '產品與聯絡方式。',
     specifications: '技術規格',
     productQuoteTitle: '索取產品報價',
     sendInquiry: '送出詢價',
@@ -2273,7 +2288,7 @@ export const SITE_CHROME = {
     contact: 'اتصل بنا',
     inquireNow: 'استفسر الآن',
     rights: 'جميع الحقوق محفوظة.',
-    storefront: 'الموقع الرسمي للتصنيع والتصدير.',
+    storefront: '– المنتجات ومعلومات الاتصال.',
     specifications: 'المواصفات',
     productQuoteTitle: 'اطلب عرض سعر للمنتج',
     sendInquiry: 'إرسال الاستفسار',
@@ -2474,6 +2489,21 @@ function resolveProductGridItems(props: Record<string, unknown>, ctx: CompileCon
   return out
 }
 
+/** A value on a right-to-left page keeps its own order: "20 W" is not read as "W 20". */
+const isolatedValue = (value: string, locale: SiteLocale): string => (isRtl(locale) ? `<bdi>${escapeHtml(value)}</bdi>` : escapeHtml(value))
+
+/** On a right-to-left page each value of a card summary is isolated, so "20 W" is not read as "W 20". */
+function cardSummaryHtml(summary: string, locale: SiteLocale): string {
+  if (!isRtl(locale)) return escapeHtml(summary)
+  return summary
+    .split(' · ')
+    .map((part) => {
+      const [, words = '', value] = /^(الحد الأدنى للطلب )(.+)$/.exec(part) ?? []
+      return `${words}<bdi>${escapeHtml(value ?? part)}</bdi>`
+    })
+    .join(' · ')
+}
+
 function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
   const title = asString(props.title)
   const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
@@ -2492,7 +2522,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
     itemsHtml = selected
       .map((item) => {
         const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
-        const summaryHtml = item.summary ? `<p class="card-summary">${escapeHtml(item.summary)}</p>` : ''
+        const summaryHtml = item.summary ? `<p class="card-summary">${cardSummaryHtml(item.summary, ctx.locale)}</p>` : ''
         const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
         const inquiryLinkHtml = inquiryHref
           ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
@@ -2722,7 +2752,8 @@ function buildPublicProductsByLocale(
         name = detailMeta.localeTitle
       }
       if (!name) continue
-      const summary = [asString(p.powerLabel).trim(), asString(p.moqLabel).trim()].filter(Boolean).join(' · ')
+      const moq = asString(p.moqLabel).trim()
+      const summary = [asString(p.powerLabel).trim(), locale === 'ar' ? moq.replace(/^MOQ /, 'الحد الأدنى للطلب ') : moq].filter(Boolean).join(' · ')
       byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref, categoryIds: p.categoryIds })
     }
 

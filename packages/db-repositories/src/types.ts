@@ -68,6 +68,8 @@ export interface PgDatabaseRepositories {
     readonly value: FactValue
     readonly origin: 'EXTRACTED' | 'OWNER_INPUT' | 'CONSULTANT_INPUT'
     readonly sourceFileId?: string | null
+    /** the quoted line of a file, or the reference a member typed */
+    readonly sourceQuote?: string | null
     readonly validUntil?: string | null
   }): Promise<PgPersistedFactRow>
 

@@ -27,7 +27,7 @@
   "merchantNotified": "Merchant notified",
   "notVerified": "Identity not verified",
   "note": "Requester's note",
-  "format": "Format the member chose (the file is produced as JSON)",
+  "format": "Format the member chose",
   "outcome": "Recorded outcome note",
   "exported": "Data file generated",
   "history": "Steps",
@@ -46,7 +46,7 @@
   "verify": "Record identity as verified",
   "addNote": "Record step",
   "download": "Generate and download data file",
-  "downloadHint": "The file is not sent automatically. When you close the request as completed, the member can download it from their settings for 7 days with a new authenticator code.",
+  "downloadHint": "The file is not sent automatically. When you close the request as completed, the member can download it from their settings for 7 days with a new authenticator code. The copy you download here holds only the member's own records. When an owner asks for portability, the workspace's records go only into the file the owner downloads.",
   "eraseHint": "Nothing is deleted from this page, so an erasure request can only be closed without action. The reply below gets a statement that no data was deleted, with the legal retention periods:",
   "retentionItem": "{category}: at least {years} years",
   "categories": {
@@ -73,5 +73,6 @@
   "buyerExportHint": "Closing as completed creates the data file. The member who filed the request can download it from the customer record for 7 days with a new authenticator code.",
   "buyerEraseKept": "Issued quotes, payment records, the do-not-email entry and the audit log are kept and named in the receipt. Legal minimum retention:",
   "eraseNow": "Erase buyer data and close",
+  "exportTooLarge": "No file was made: the records of this workspace are too large for one download file. Close the request as not actioned; the member is told why.",
   "legalHold": "Nothing was erased. This workspace is under a legal hold (an open official request or payment dispute). Erase after the hold ends, or close the request without action and say why."
 }

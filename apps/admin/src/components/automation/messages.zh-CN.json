@@ -21,9 +21,9 @@
   "autonomyHeading": "自主度等级（严禁 L3 完全无人值守）",
   "tiktokChannelToggle": "包含 TikTok 渠道（固定 L1 人工审批）",
   "guardFeedback": {
-    "l3_forbidden": "平台安全铁律禁止 L3 完全自主无人值守等级（H6-01）。",
-    "level_locked": "该动作受 H6-02 安全策略锁定，不可上调至 L2 自动执行。",
-    "tiktok_fixed_l1": "TikTok 社媒发帖固定为 L1 人工批准，不可升为 L2（H6-02）。",
+    "l3_forbidden": "平台安全铁律禁止 L3 完全自主无人值守等级。",
+    "level_locked": "该动作受安全策略锁定，不可上调至 L2 自动执行。",
+    "tiktok_fixed_l1": "TikTok 社媒发帖固定为 L1 人工批准，不可升为 L2。",
     "email_locked_required": "商务邮箱用于发送买家受理回执，强制锁定为必填字段，不可改为选填或隐藏。",
     "unknown_recipe": "未找到对应的自动化配方。"
   },
@@ -33,7 +33,7 @@
       "workflowCode": "W5 · 询盘处理",
       "trigger": "新询盘进入收件箱满 2 小时仍未首次回复",
       "action": "提醒负责人并基于已确认事实起草 L1 双语回复草稿",
-      "scope": "H6-02 锁定 L1：仅内部提醒与草稿起草，正式回复买家必须经人工批准"
+      "scope": "固定为 L1：仅内部提醒与草稿起草，正式回复买家必须经人工批准"
     },
     "expo-14d-countdown-post": {
       "title": "展会前 14 天 → 发送展会倒计时帖子",
@@ -47,7 +47,7 @@
       "workflowCode": "W9/W4 · 合规同步",
       "trigger": "事实账本中认证证书有效期不足 30 天或已到期",
       "action": "通知合规负责人并在到期时撤下买家站过期证书徽章",
-      "scope": "默认 L1 确认发布，可按 H6-02 签署常设授权升为 L2 到期自动撤下并留审计日志"
+      "scope": "默认 L1 确认发布，可签署常设授权升为 L2 到期自动撤下并留审计日志"
     },
     "buyer-instant-ack-receipt": {
       "title": "买家提交询盘 → 自动发送多语种受理回执",

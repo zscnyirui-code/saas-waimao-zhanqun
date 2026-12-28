@@ -4,6 +4,7 @@
 // 3. 硬性规则 2（部分失败严禁标为 completed）：跨子系统执行删除或导出时，任一子系统失败则整体状态锁定为 partial_failure，列出失败子系统并仅允许对失败子系统单独重试；
 // 4. 边界脱敏与时区统一：全量清洗 36 位原始内部 UUID 为安全短码，所有时间统一格式化为吉隆坡时区（UTC+8）。
 
+import { dataRequestReference } from '@platform/core/data-request-reference'
 import { normalizeToStaffRole } from '@/server/staff-session'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -219,6 +220,8 @@ export function toDsarShortRef(rawId: string, prefix: DsarShortPrefix = 'CSR'): 
   if (!containsDsarRawUuid(trimmed) && /^[A-Z]{2,5}-[A-Z0-9-]{4,24}$/.test(trimmed)) {
     return trimmed
   }
+  // a request is called by the number its requester sees, not by a staff number of its own
+  if (prefix === 'CSR' && trimmed.length === 36 && containsDsarRawUuid(trimmed)) return dataRequestReference(trimmed)
   return `${prefix}-${hashToSafeCode(trimmed, 6)}`
 }
 
@@ -229,7 +232,7 @@ export function toDsarDomKey(rawId: string, prefix = 'csr'): string {
 }
 
 export function scrubDsarRawUuids(value: string, prefix: DsarShortPrefix = 'CSR'): string {
-  return value.replace(RAW_UUID_GLOBAL_RE, (matched) => toDsarShortRef(matched, prefix))
+  return value.replace(RAW_UUID_GLOBAL_RE, (matched) => `${prefix}-${hashToSafeCode(matched, 6)}`)
 }
 
 export function formatDsarUtc8DateTime(isoOrMs: string | number | null | undefined): string {

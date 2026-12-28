@@ -171,8 +171,8 @@ export default async function PartnersAndMultiBrandPage({ searchParams }: { sear
                   </div>
                   <p className="mt-1">
                     {isEn
-                      ? 'The agency white-label hostname above is saved in PostgreSQL on the partner grant record. Custom CNAME reverse-proxy termination and branded admin sign-in pages are not connected; agencies sign in via the standard admin host (/agency).'
-                      : '上方填写的代理商白标域名已真实写入 PostgreSQL 授权记录；但自定义 CNAME 管理台反向代理、TLS 签发与白标登录页尚未接入，代理商当前仍通过标准后台地址（/agency）登录。'}
+                      ? 'The agency white-label hostname above is saved on the partner grant record. Custom CNAME reverse-proxy termination and branded admin sign-in pages are not connected; agencies sign in via the standard admin host (/agency).'
+                      : '上方填写的代理商白标域名已保存到授权记录；但自定义 CNAME 管理台反向代理、TLS 签发与白标登录页尚未接入，代理商当前仍通过标准后台地址（/agency）登录。'}
                   </p>
                 </div>
                 <p className="mt-3 text-xs text-ink-muted">

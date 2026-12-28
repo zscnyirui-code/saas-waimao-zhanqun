@@ -214,7 +214,7 @@
         "title": "Blocked / Unverified",
         "badge": "Hard-Blocked at Gateway & DB",
         "retention": "Missing contractual training opt-out, unverified data-processing terms, or expired tenant eligibility review date.",
-        "rule": "Rejected fail-closed by both the pure gateway routing guard and PostgreSQL admission triggers before any payload leaves the platform."
+        "rule": "Rejected fail-closed by both the pure gateway routing guard and the platform's storage rules before any payload leaves the platform."
       }
     }
   },

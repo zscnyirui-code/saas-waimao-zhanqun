@@ -75,7 +75,7 @@
     "emptyOpenWorkTitle": "No unfinished inquiries or pending follow-ups under this member",
     "emptyOpenWorkBody": "Select an eligible active colleague in the same workspace to receive any subsequent buyer replies, then verify with your 6-digit code to revoke active sessions.",
     "workKinds": {
-      "inquiry": "Pending First Response",
+      "inquiry": "Open inquiry",
       "followup": "Follow-up Task"
     },
     "workColumns": {

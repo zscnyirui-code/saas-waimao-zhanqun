@@ -255,6 +255,8 @@ const LIVE_PRODUCT_COPY = {
     slugLabel: '网址标识 (slug)',
     skuLabel: 'SKU 编码',
     modelNoLabel: '型号',
+    categoryLabel: '分类',
+    noCategory: '不分类',
     moqLabel: '最小起订量 (MOQ)',
     cartonDimensionsLabel: '外箱尺寸 (mm)',
     grossWeightLabel: '整箱毛重 (kg)',
@@ -266,7 +268,7 @@ const LIVE_PRODUCT_COPY = {
     copyDescEnLabel: '英文产品简介 (en)',
     saveAction: '保存产品与文案',
     savingAction: '正在保存…',
-    savedNotice: '产品资料已写入服务端数据库。',
+    savedNotice: '产品资料已保存。',
     errorNotice: '保存未完成，请核对必填字段（slug 仅限小写字母、数字与连字符）或权限。',
     titleRequiredNotice: '请先填写英文标题，才能保存文案。尚未保存任何内容。',
     copyNotSavedNotice: '产品其他资料已保存，但英文文案未保存。请重新打开该产品后再试。',
@@ -310,6 +312,8 @@ const LIVE_PRODUCT_COPY = {
     slugLabel: 'URL Slug',
     skuLabel: 'SKU Code',
     modelNoLabel: 'Model No.',
+    categoryLabel: 'Category',
+    noCategory: 'No category',
     moqLabel: 'Minimum Order Qty (MOQ)',
     cartonDimensionsLabel: 'Carton Size (mm)',
     grossWeightLabel: 'Gross Weight (kg)',
@@ -321,7 +325,7 @@ const LIVE_PRODUCT_COPY = {
     copyDescEnLabel: 'English Description (en)',
     saveAction: 'Save product & copy',
     savingAction: 'Saving…',
-    savedNotice: 'Product and copy saved to PostgreSQL.',
+    savedNotice: 'Product and copy saved.',
     errorNotice: 'Could not save product. Verify required fields (lowercase slug) and permissions.',
     titleRequiredNotice: 'Enter an English title to save the copy. Nothing was saved yet.',
     copyNotSavedNotice: 'The other product details were saved, but the English copy was not. Reopen the product and try again.',
@@ -448,6 +452,7 @@ export function ProductsCatalogWorkbench({
   const [formSlug, setFormSlug] = useState('')
   const [formSku, setFormSku] = useState('')
   const [formModelNo, setFormModelNo] = useState('')
+  const [formCategoryId, setFormCategoryId] = useState('')
   const [formMoq, setFormMoq] = useState('')
   const [formCartonDimensionsMm, setFormCartonDimensionsMm] = useState('')
   const [formGrossWeightKg, setFormGrossWeightKg] = useState('')
@@ -482,6 +487,15 @@ export function ProductsCatalogWorkbench({
     }
   }, [initialSnapshot])
 
+  // A category added in the panel below the list can be chosen at once
+  useEffect(() => {
+    const update = (event: Event) => {
+      const categories = (event as CustomEvent<MerchantProductsSnapshotView['categories']>).detail
+      setSnapshot((prev) => (prev ? { ...prev, categories } : prev))
+    }
+    window.addEventListener('product-categories', update)
+    return () => window.removeEventListener('product-categories', update)
+  }, [])
   const products = snapshot?.products ?? []
 
   const activeEditingProduct = useMemo(() => {
@@ -543,6 +557,7 @@ export function ProductsCatalogWorkbench({
       setFormSlug('')
       setFormSku('')
       setFormModelNo('')
+      setFormCategoryId('')
       setFormMoq('')
       setFormCartonDimensionsMm('')
       setFormGrossWeightKg('')
@@ -562,6 +577,7 @@ export function ProductsCatalogWorkbench({
     setFormSlug(row.slug)
     setFormSku(row.sku ?? '')
     setFormModelNo(row.modelNo ?? '')
+    setFormCategoryId(row.categoryId ?? '')
     setFormMoq(row.tradePackaging?.moq ?? '')
     setFormCartonDimensionsMm(row.tradePackaging?.cartonDimensionsMm ?? '')
     setFormGrossWeightKg(row.tradePackaging?.grossWeightKg ?? '')
@@ -702,6 +718,7 @@ export function ProductsCatalogWorkbench({
             slug: trimmedSlug,
             sku: formSku.trim() || null,
             modelNo: formModelNo.trim() || null,
+            ...(formCategoryId ? { categoryId: formCategoryId } : {}),
             status: 'DRAFT',
             priceDisplay: 'INQUIRY',
             ...createTradeFields,
@@ -755,6 +772,7 @@ export function ProductsCatalogWorkbench({
               slug: trimmedSlug,
               sku: formSku.trim() || null,
               modelNo: formModelNo.trim() || null,
+              ...(editingId !== null && formCategoryId !== (activeEditingProduct?.categoryId ?? '') ? { categoryId: formCategoryId || null } : {}),
               status,
               ...photo,
               ...patchTradeFields,
@@ -1288,6 +1306,24 @@ export function ProductsCatalogWorkbench({
                         className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                       />
                     </label>
+                    {snapshot?.categories.length ? (
+                      <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                        <span>{lt.categoryLabel}</span>
+                        <select
+                          data-product-field="category"
+                          value={formCategoryId}
+                          onChange={(e) => setFormCategoryId(e.target.value)}
+                          className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                        >
+                          <option value="">{lt.noCategory}</option>
+                          {snapshot.categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {category.nameZh}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

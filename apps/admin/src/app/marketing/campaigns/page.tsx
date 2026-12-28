@@ -449,7 +449,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="f8-campaign-type" className="block text-xs font-medium text-ink">
-                    {isEn ? 'Campaign Type (F8-01)' : '活动类型（新品/展会/促销）'}
+                    {isEn ? 'Campaign Type' : '活动类型（新品/展会/促销）'}
                   </label>
                   <select
                     id="f8-campaign-type"
@@ -473,7 +473,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
 
                 <div>
                   <label htmlFor="f8-template-key" className="block text-xs font-medium text-ink">
-                    {isEn ? 'Landing Template (F8-02)' : '落地页模板（F8-02）'}
+                    {isEn ? 'Landing Template' : '落地页模板'}
                   </label>
                   <select
                     id="f8-template-key"

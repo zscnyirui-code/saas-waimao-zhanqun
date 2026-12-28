@@ -665,6 +665,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
     return;
   }
 
+  // Another language is another static page: carry this buyer's link over to it (in the browser only, never in the HTML).
+  document.querySelectorAll('a.bt-lang-pill').forEach(function (pill) {
+    pill.setAttribute('href', withQuoteQuery(pill.getAttribute('href').split('?')[0], quoteCode));
+  });
+
   const checkoutLink = document.getElementById('bt-live-go-checkout');
   if (checkoutLink) {
     checkoutLink.setAttribute('href', withQuoteQuery(checkoutHrefBase, quoteCode));
@@ -883,10 +888,10 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
           isolate(tdQty, line.unit ? plainQuantity(line.quantity) + ' ' + String(line.unit) : plainQuantity(line.quantity));
           const tdPrice = document.createElement('td');
           tdPrice.setAttribute('data-col-label', lblUnit);
-          tdPrice.textContent = formatMinor(data.currency, line.unitPriceMinor);
+          isolate(tdPrice, formatMinor(data.currency, line.unitPriceMinor));
           const tdSub = document.createElement('td');
           tdSub.setAttribute('data-col-label', lblSub);
-          tdSub.textContent = formatMinor(data.currency, line.amountMinor);
+          isolate(tdSub, formatMinor(data.currency, line.amountMinor));
           tr.appendChild(th);
           tr.appendChild(tdSku);
           tr.appendChild(tdQty);

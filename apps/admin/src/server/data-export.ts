@@ -64,9 +64,10 @@ const DATASETS: Readonly<Record<DataExportInput['scope'], Dataset>> = {
     mask: { name: maskName, email: maskEmail, phone: maskPhone },
   },
   PRODUCTS_CATALOG: {
-    columns: ['sku', 'nameZh', 'slug', 'status', 'createdAt'],
-    sql: `SELECT sku, name_zh AS "nameZh", slug, status, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "createdAt"
-            FROM product WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC, id LIMIT $1`,
+    columns: ['sku', 'nameZh', 'slug', 'status', 'createdAt', 'nameEn'],
+    sql: `SELECT sku, name_zh AS "nameZh", slug, status, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "createdAt",
+                 (SELECT c.title FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id AND c.locale = 'en') AS "nameEn"
+            FROM product p WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC, id LIMIT $1`,
     mask: {},
   },
 }

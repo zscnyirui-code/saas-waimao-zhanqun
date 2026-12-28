@@ -112,6 +112,7 @@
       "fixFacts": "Review Facts & Certificates",
       "fixEditor": "Fix Page Layout in Editor",
       "fixDomains": "Fix Domain & Certificate",
+      "fixLanguages": "Open Site Languages",
       "fixConsent": "AI data consent",
       "fixSettings": "Workspace settings",
       "fixSeo": "Inspect SEO Settings"

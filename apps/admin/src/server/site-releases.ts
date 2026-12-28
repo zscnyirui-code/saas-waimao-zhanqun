@@ -3,7 +3,7 @@
 // 以及按指定历史版本新建回滚候选并经 c6_member_publish_release 受控质检切回 LIVE。
 import { randomUUID } from 'node:crypto'
 import type { EdgeKvAdapter } from '@platform/adapters'
-import { AppError, isAppError } from '@platform/core'
+import { AppError, isAppError, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { resolveCnameTarget } from '@platform/db-repositories/site-domain-rollback'
@@ -14,6 +14,8 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
+import { checkSiteTranslations } from '@/server/editor-publish'
+import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
@@ -142,6 +144,8 @@ export type ExplicitPublishOutcome =
       readonly code: 'validation_failed'
       readonly releaseId: string
       readonly qaReportId: string | null
+      /** Set when pages of a live language have no translation; nothing was published */
+      readonly untranslated?: readonly { locale: SiteLocale; route: string }[]
       readonly findings: ReadonlyArray<{
         readonly id: string
         readonly severity: 'BLOCKER' | 'WARNING'
@@ -185,6 +189,22 @@ async function restoreRoute(undo: (() => Promise<void>) | null): Promise<void> {
   await undo?.().catch((err: unknown) => console.error('[releases] route restore failed:', err instanceof Error ? err.message : err))
 }
 
+function translationFinding(untranslated: readonly { locale: SiteLocale; route: string }[], ui: EditorLocale) {
+  const names = new Intl.DisplayNames([ui], { type: 'language' })
+  const languages = [...new Set(untranslated.map((u) => names.of(u.locale) ?? u.locale))].join(ui === 'en' ? ', ' : '、')
+  const pages = [...new Set(untranslated.map((u) => u.route))].join(', ')
+  return {
+    id: 'translation_missing',
+    severity: 'BLOCKER' as const,
+    code: 'translation_missing',
+    message:
+      ui === 'en'
+        ? `There is no ${languages} translation yet for ${pages}. Translate these pages under Site → Languages, then publish again.`
+        : `这些页面还没有${languages}译文：${pages}。请到“网站 → 网站语言”补齐后再发布。`,
+    fixUrl: '/site/languages',
+  }
+}
+
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
   // 调用方传来的是界面语言（手机审批、开通预检页的发布按钮），不是网站内容语言：一律发布网站默认语言
   const uiLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
@@ -214,10 +234,16 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
   const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
   const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
 
+  const { publishLocales, untranslated } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  if (untranslated.length > 0) {
+    return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, untranslated, findings: [translationFinding(untranslated, uiLocale)] }
+  }
+
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
     siteId: siteMeta.id,
+    publishLocales,
     activeLocale,
     activeHomePage: homePage,
     activeHomePageId: homePageId,
@@ -279,6 +305,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       return res.rows[0]
     })
     if (!row) throw new AppError('not_found', 'published release not found')
+    await markLiveArticlesPublished(db, session)
     return { ok: true, release: toReleaseRowView(row) }
   } catch (err) {
     await restoreRoute(undoRoute)

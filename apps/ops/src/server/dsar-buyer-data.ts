@@ -268,6 +268,8 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, buyer: BuyerRef): 
                                 WHERE tenant_id = $1::uuid AND subject_kind = 'BUYER' AND lower(requester_email) = ANY($3::text[]))`,
     [contactId, s.emails],
   )
+  // the owner's stored export of the whole workspace holds this buyer too; the owner can ask again
+  await run('workspaceFiles', `DELETE FROM dsar_export_file WHERE tenant_id = $1::uuid AND holds_workspace`, [])
   // 只保留买家接受报价时系统记下的那条（与接受同一事务写入，时间等于 accepted_at）；买家自己写的一律删除，措辞相同也删
   await run(
     'quoteComments',
@@ -357,6 +359,7 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, buyer: BuyerRef): 
 const LABELS: Record<string, readonly [string, string]> = {
   draftQuotes: ['draft quotes', '报价草稿'],
   dataFiles: ['data files', '数据文件'],
+  workspaceFiles: ['workspace data files', '工作区数据文件'],
   quoteComments: ['buyer comments on quotes', '买家的报价留言'],
   emails: ['e-mails', '邮件'],
   inboundEmails: ['e-mails you received from this buyer', '收到的这位买家的来信'],

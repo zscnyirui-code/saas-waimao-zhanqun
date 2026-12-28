@@ -75,7 +75,7 @@
     "emptyOpenWorkTitle": "该成员名下当前暂无未完成的询盘或待办跟进",
     "emptyOpenWorkBody": "仍需指定一位同工作区合格接手人承接后续可能回流的客户回信，并经动态码验证后立即吊销其活跃登录会话。",
     "workKinds": {
-      "inquiry": "待首响询盘",
+      "inquiry": "未结询盘",
       "followup": "跟进事项"
     },
     "workColumns": {

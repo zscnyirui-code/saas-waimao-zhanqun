@@ -35,7 +35,7 @@ class InviteNotAccepted extends Error {}
  * 调用方必须已经用验证码核实过 email。账号与成员关系在同一事务里建立：
  * 邀请过期、邮箱不符或席位已满时整笔回滚，不留下没有工作区的账号。
  */
-export async function joinInvitedWorkspace(db: Db, email: string, token: string): Promise<boolean> {
+export async function joinInvitedWorkspace(db: Db, email: string, token: string, locale = 'zh-CN'): Promise<boolean> {
   const existing = await db.asAuth({ lookup: { email } }, async (tx) => {
     const res = await tx.query<{ id: string }>('SELECT id FROM user_account WHERE lower(email) = $1 LIMIT 1', [email])
     return res.rows[0]?.id ?? null
@@ -48,7 +48,8 @@ export async function joinInvitedWorkspace(db: Db, email: string, token: string)
           userId,
           email,
           (email.split('@')[0] || email).slice(0, 80),
-          'zh-CN',
+          // mails go out in the language of the page they joined on
+          locale,
         ])
       }
       const res = await tx.query<{ payload: AcceptedInvite }>('SELECT a2_accept_member_invite_by_token($1::bytea) AS payload', [

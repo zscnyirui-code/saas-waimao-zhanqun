@@ -32,6 +32,13 @@ const copy = {
   },
 }
 
+/** The template goes in where the cursor was, or after what is there; typed text is never replaced. */
+export function placeTemplate(current: string, added: string, caret: number | null): string {
+  if (!current.trim()) return added
+  if (caret === null) return `${current.trimEnd()}\n\n${added}`
+  return [current.slice(0, caret).trimEnd(), added, current.slice(caret).trimStart()].filter(Boolean).join('\n\n')
+}
+
 interface Props {
   readonly locale: 'en' | 'zh-CN'
   readonly buyerName: string | null

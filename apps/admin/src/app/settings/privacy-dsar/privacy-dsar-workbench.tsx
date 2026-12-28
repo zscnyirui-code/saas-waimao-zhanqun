@@ -762,7 +762,6 @@ export function PrivacyDsarWorkbench({
                   >
                     <option value="json">{copy.composers.portability.formats.json}</option>
                     <option value="csv">{copy.composers.portability.formats.csv}</option>
-                    <option value="zip">{copy.composers.portability.formats.zip}</option>
                   </select>
                 </div>
                 <div className="space-y-1.5">

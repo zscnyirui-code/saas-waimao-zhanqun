@@ -548,6 +548,7 @@ export async function POST(request: Request): Promise<Response> {
     readonly summary: string
     /** Set on retry: the failed delivery's own data is sent again. */
     readonly data?: Record<string, unknown>
+    redeliveryOf?: string
   } | null = null
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -658,8 +659,9 @@ export async function POST(request: Request): Promise<Response> {
       if (lead.rows.length === 0) return
       await tx.query('UPDATE trade_show_event SET leads_count = leads_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, showId])
       await tx.query(
-        `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message)
-         VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.')`,
+        `INSERT INTO inquiry (tenant_id, channel, buyer_name, buyer_email, buyer_company, buyer_country, subject, message, assignee_id)
+         VALUES ($1::uuid, 'TRADE_SHOW', $2, $3, $4, $5, 'Trade Show Booth Check-In & Catalog Request', 'Captured via trade show badge / business card scan.',
+                 CASE WHEN app_own_inquiries_only() THEN app_user_id() END)`,
         [session.tenantId, buyerName, buyerEmail, companyVal, verifiedCountry],
       )
     } else if (action === 'create_sequence') {
@@ -1463,10 +1465,11 @@ export async function POST(request: Request): Promise<Response> {
         webhook_id: string
         event_type: WebhookEventType
         data: Record<string, unknown> | null
+        envelope_id: string | null
         active: boolean
         subscribed_events: string[]
       }>(
-        `SELECT d.webhook_id::text AS webhook_id, d.event_type, d.payload -> 'data' AS data, w.active, w.subscribed_events
+        `SELECT d.webhook_id::text AS webhook_id, d.event_type, d.payload -> 'data' AS data, d.payload ->> 'deliveryId' AS envelope_id, w.active, w.subscribed_events
            FROM tenant_webhook_delivery d
            JOIN tenant_webhook_endpoint w ON w.tenant_id = d.tenant_id AND w.id = d.webhook_id
           WHERE d.tenant_id = $1::uuid AND d.id = $2::uuid AND d.delivery_status = 'FAILED'`,
@@ -1485,7 +1488,15 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 409, body: { code: 'event_not_subscribed_by_webhook' } }
         return
       }
-      pendingLiveWebhookDispatch = { eventType: failed.event_type, webhookId: failed.webhook_id, summary: '', data: failed.data }
+      // sent again by hand: the automatic retries of this one stop, and the receiver sees the same delivery id
+      await tx.query('UPDATE tenant_webhook_delivery SET next_attempt_at = NULL WHERE tenant_id = $1::uuid AND id = $2::uuid', [session.tenantId, deliveryId])
+      pendingLiveWebhookDispatch = {
+        eventType: failed.event_type,
+        webhookId: failed.webhook_id,
+        summary: '',
+        data: failed.data,
+        redeliveryOf: failed.envelope_id ?? deliveryId,
+      }
     } else {
       errorResp = { status: 400, body: { code: 'unknown_growth_action' } }
     }
@@ -1508,12 +1519,14 @@ export async function POST(request: Request): Promise<Response> {
       readonly webhookId?: string
       readonly summary: string
       readonly data?: Record<string, unknown>
+      readonly redeliveryOf?: string
     } = pendingLiveWebhookDispatch
     const outcomes = await dispatchMemberWebhookEvent({
       db,
       session,
       eventType: dispatchSpec.eventType,
       webhookId: dispatchSpec.webhookId,
+      redeliveryOf: dispatchSpec.redeliveryOf,
       payload: dispatchSpec.data ?? {
         summary: dispatchSpec.summary,
         triggeredBy: session.userId,

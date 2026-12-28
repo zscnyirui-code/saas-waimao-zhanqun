@@ -13,6 +13,7 @@ export type RemediationHref =
   | '/editor/form-designer'
   | '/legal-hold?next=/onboarding/preflight'
   | '/site/domains'
+  | '/site/languages'
   | '/settings/ai/consent'
   | '/settings'
   | '/seo'
@@ -347,7 +348,7 @@ export function parseKybStatusResponse(payload: unknown): { readonly case: KybSt
 }
 
 function normalizeRemediationHref(rawUrl: unknown, code: string): RemediationHref {
-  const allowed: readonly RemediationHref[] = ['/facts', '/editor', '/site/domains', '/settings/ai/consent', '/settings', '/seo']
+  const allowed: readonly RemediationHref[] = ['/facts', '/editor', '/site/domains', '/site/languages', '/settings/ai/consent', '/settings', '/seo']
   if (typeof rawUrl === 'string' && (allowed as readonly string[]).includes(rawUrl)) {
     return rawUrl as RemediationHref
   }

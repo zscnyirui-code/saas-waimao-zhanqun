@@ -46,6 +46,8 @@ export interface MerchantSiteSeoConfig {
   readonly siteDomain: string
   readonly siteNames: Readonly<Record<MetaPersistLocale, string>>
   readonly titleTemplates: Readonly<Record<MetaPersistLocale, string>>
+  /** Pages in the default language have no language prefix. */
+  readonly defaultLocale?: string
 }
 
 export interface MetaPersistWorkspaceSummary {
@@ -362,6 +364,7 @@ function normalizeSiteConfig(rawPayload: Record<string, unknown>): MerchantSiteS
     siteDomain,
     siteNames,
     titleTemplates,
+    ...(typeof siteObj.defaultLocale === 'string' ? { defaultLocale: siteObj.defaultLocale } : {}),
   }
 }
 

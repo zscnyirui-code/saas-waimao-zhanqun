@@ -488,10 +488,26 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                           <span className="text-[11px] text-ink-muted">{d.createdAt.slice(0, 19).replace('T', ' ')} UTC</span>
                         </div>
                         <p className="truncate text-ink-muted">
-                          {d.targetUrl} — {d.payloadSummary}
-                          {d.responseExcerpt ? ` · ${d.responseExcerpt}` : ''}
+                          {d.targetUrl} — {!isEn && d.payloadSummary.startsWith(`Signed ${d.eventType} `) ? `${d.eventType} 签名事件推送` : d.payloadSummary}
+                          {d.responseExcerpt && !['', '{}'].includes(d.responseExcerpt.trim()) ? ` · ${d.responseExcerpt}` : ''}
                         </p>
+                        {d.resendOf ? (
+                          <p data-delivery-resend="" className="text-ink-muted">
+                            {isEn ? `A new sending of delivery ${d.resendOf.slice(0, 8)}.` : `这是对投递 ${d.resendOf.slice(0, 8)} 的又一次发送。`}
+                          </p>
+                        ) : null}
                         <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
+                        {d.deliveryStatus === 'FAILED' ? (
+                          <p data-delivery-retry="" className="text-ink-muted">
+                            {d.nextAttemptAt
+                              ? isEn
+                                ? `Attempts: ${d.attempts}. Sent again automatically after ${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC.`
+                                : `已发送 ${d.attempts} 次，${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC 之后自动重发。`
+                              : isEn
+                                ? `Attempts: ${d.attempts}. No further automatic attempts.`
+                                : `已发送 ${d.attempts} 次，不再自动重发。`}
+                          </p>
+                        ) : null}
                         {d.deliveryStatus === 'FAILED' && apiData.canManage ? (
                           <form method="POST" action="/api/r3r4/growth">
                             <input type="hidden" name="action" value="retry_webhook_delivery" />
@@ -501,7 +517,7 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                               type="submit"
                               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
                             >
-                              {isEn ? 'Retry delivery' : '重新投递'}
+                              {isEn ? 'Send again' : '重新发送'}
                             </button>
                           </form>
                         ) : null}
