@@ -13,6 +13,7 @@ import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
+import { isInternalFact } from './internal-facts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
 
@@ -418,10 +419,11 @@ export async function generateMerchantInquiryBilingualDraft(
       variant_model: string | null
       risk_level: string
       own_claim: boolean
+      custom_names: Partial<Record<string, string>> | null
     }>(
-      `SELECT id, attribute_key, value, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model,
+      `SELECT custom_names, id, attribute_key, value, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model,
               risk_level, own_claim
-         FROM (SELECT f.id, f.attribute_key, f.value, f.status, f.valid_until, f.updated_at, f.risk_level,
+         FROM (SELECT d.names AS custom_names, f.id, f.attribute_key, f.value, f.status, f.valid_until, f.updated_at, f.risk_level,
                       ${OWN_CLAIM_SHOWN_SQL} AS own_claim,
                       coalesce(f.product_id, v.product_id) AS product_id,
                       v.model_no AS variant_model,
@@ -429,6 +431,7 @@ export async function generateMerchantInquiryBilingualDraft(
                  FROM fact f
                  LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.variant_id
                  LEFT JOIN certificate c ON c.tenant_id = f.tenant_id AND c.id = f.certificate_id
+                 LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
                 WHERE f.tenant_id = app_tenant_id()
                   AND f.status = 'CONFIRMED'
                   AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
@@ -444,6 +447,8 @@ export async function generateMerchantInquiryBilingualDraft(
     const usableFacts: UsableTenantFact[] = []
     for (const row of factsRes.rows) {
       if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
+      // costs, margins and suppliers stay with the merchant
+      if (isInternalFact(row.attribute_key, row.custom_names)) continue
       // a certification staff have not checked, or have refused, is not told to a buyer
       if (!row.own_claim && classifyHighRiskCategory({ attributeKey: row.attribute_key, riskLevel: row.risk_level }) === 'certification') continue
       const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)

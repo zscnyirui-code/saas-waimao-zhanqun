@@ -4,6 +4,7 @@
 // 经确认公开的技术下载附件（product_asset / PUBLIC CLEAN source_file）及已确认 FAQ，
 // 组装完整的 SiteSpec 与 BuyerPagesCompileInput 供数据库受控发布质检（1012/1013 c6_member_publish_release）与静态站点编译器使用；
 // 未确认（DRAFT / PENDING / REJECTED / SUPERSEDED）或已到期（valid_until <= UTC today）事实与证书严禁外发。
+
 import { createHash } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
@@ -55,6 +56,7 @@ import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.t
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
+import { isInternalFact } from './internal-facts.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
@@ -2207,6 +2209,20 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       )
     ).rows
 
+    // every fact of this kind, whatever its state: a page block may still point at one
+    const internalFactIds = new Set(
+      (
+        await tx.query<{ id: string; attribute_key: string; names: Record<string, string> | null }>(
+          `SELECT f.id, f.attribute_key, cad.names FROM fact f
+             LEFT JOIN custom_attribute_def cad ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
+            WHERE f.tenant_id = $1::uuid`,
+          [session.tenantId],
+        )
+      ).rows
+        .filter((f) => isInternalFact(f.attribute_key, f.names))
+        .map((f) => f.id),
+    )
+
     const passedFactEvidences = (
       await tx.query<PassedFactEvidenceRow>(
         `SELECT e.fact_id, e.kind, e.certificate_id, e.source_file_id, e.check_status
@@ -2400,11 +2416,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       products: productRes.rows,
       variants: variantRows,
       copies: copyRows,
-      productFacts: productFactRows,
+      productFacts: productFactRows.filter((f) => !internalFactIds.has(f.id)),
       confirmedTierProductIds,
       productAssetDownloads: productAssetDownloadRows,
       productMainPhotos: productMainPhotoRows,
-      confirmedFacts,
+      confirmedFacts: confirmedFacts.filter((f) => !internalFactIds.has(f.id)),
+      internalFactIds,
       passedFactEvidences,
       activeCertificates,
       publicSourceFiles,
@@ -2598,11 +2615,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
   }
 
-  const claimOnlyFactIds = new Set(
-    snapshot.confirmedFacts
+  // what no page may cite: certifications not to be said in the merchant's name, and what stays with the merchant
+  const claimOnlyFactIds = new Set([
+    ...snapshot.internalFactIds,
+    ...snapshot.confirmedFacts
       .filter((f) => !f.own_claim_shown && classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) === 'certification')
       .map((f) => f.id),
-  )
+  ])
 
   // 3. 将本租户已确认上架商品（status = 'ACTIVE'）生成买家商品详情页与商品目录页，统一引用已确认事实
   const copyByKey = new Map<string, ProductCopyRow>()

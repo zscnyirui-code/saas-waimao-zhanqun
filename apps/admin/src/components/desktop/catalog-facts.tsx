@@ -6,6 +6,7 @@
 // 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { InternalFactLabel } from '@/components/internal-fact-label'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -652,6 +653,7 @@ export function FactsDesktopWorkbench({
                       >
                         <td className="px-3 py-3 text-xs text-ink [overflow-wrap:anywhere]">
                           {specNames[row.attributeKey] ?? row.attributeKey}
+                          <InternalFactLabel attributeKey={row.attributeKey} name={specNames[row.attributeKey]} locale={normLocale} />
                           {canWrite && row.status === 'DRAFT' && (row.subjectProduct ?? row.subjectLabel) ? (
                             <span className="mt-0.5 block text-ink-muted">{row.subjectProduct ?? row.subjectLabel}</span>
                           ) : null}

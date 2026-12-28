@@ -8,6 +8,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { InternalFactLabel } from '@/components/internal-fact-label'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { evidenceHref, factLacksEvidence } from '@/lib/fact-evidence-rule'
@@ -339,6 +340,7 @@ export function FactReviewQueue({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono type-caption font-medium text-ink [overflow-wrap:anywhere]">
                         {specNames[item.attributeKey] ?? item.attributeKey}
+                        <InternalFactLabel attributeKey={item.attributeKey} name={specNames[item.attributeKey]} locale={locale} />
                       </span>
                       <span
                         className={`inline-flex rounded-[var(--radius-pill)] px-2 py-0.5 type-caption font-medium ${
@@ -370,6 +372,7 @@ export function FactReviewQueue({
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                   <p className="font-mono type-caption text-ink-muted">{specNames[selected.attributeKey] ?? selected.attributeKey}</p>
+                  <InternalFactLabel attributeKey={selected.attributeKey} name={specNames[selected.attributeKey]} locale={locale} />
                   <p className="type-body-strong text-ink">{selected.valueDisplay}</p>
                   {selected.subjectProduct ? <p className="type-caption text-ink-muted">{selected.subjectProduct}</p> : null}
                 </div>

@@ -10,6 +10,7 @@ import { inspectTextForHardcodedClaims } from '@/components/editor/fact-guard'
 import { deepEqual } from '@/editor/tree'
 import { certificateName } from '../lib/fact-attributes.ts'
 import { classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
+import { isInternalFact } from './internal-facts.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { displayFactValue } from './pages.ts'
 
@@ -215,10 +216,11 @@ export async function uncheckedCertifications(tx: Tx, tenantId: string): Promise
 /** 本租户已确认且按 UTC 日界未到期的事实（未核对的认证声明除外）；ids 为空时取最近确认的 100 条供挑选 */
 export async function loadUsableFacts(tx: Tx, tenantId: string, ids: readonly string[] | null): Promise<UsableFact[]> {
   if (ids !== null && ids.length === 0) return []
-  const res = await tx.query<CitableRow>(
-    `SELECT f.id::text AS id, f.attribute_key, f.value, f.unit, f.confirmed_at::text AS confirmed_at, f.risk_level,
+  const res = await tx.query<CitableRow & { names: Partial<Record<string, string>> | null }>(
+    `SELECT f.id::text AS id, f.attribute_key, f.value, f.unit, f.confirmed_at::text AS confirmed_at, f.risk_level, d.names,
             ${OWN_CLAIM_SHOWN_SQL} AS own_claim
        FROM fact f
+       LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
       WHERE f.tenant_id = $1::uuid AND f.status = 'CONFIRMED'
         AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
         AND ($2::uuid[] IS NULL OR f.id = ANY($2::uuid[]))
@@ -227,7 +229,7 @@ export async function loadUsableFacts(tx: Tx, tenantId: string, ids: readonly st
     [tenantId, ids],
   )
   return res.rows
-    .filter((r) => !uncheckedClaim(r))
+    .filter((r) => !uncheckedClaim(r) && !isInternalFact(r.attribute_key, r.names))
     .map((r) => ({ id: r.id, attributeKey: r.attribute_key, value: r.value, unit: r.unit, confirmedAt: r.confirmed_at }))
 }
 

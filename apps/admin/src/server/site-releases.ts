@@ -1,6 +1,7 @@
 // Slice 3（C6 站点发布台）：
 // 读取站点草稿页摘要与发布历史（含质检状态与回滚溯源）、显式触发受控发布（含未确认/UTC 到期事实阻断报告保留）
 // 以及按指定历史版本新建回滚候选并经 c6_member_publish_release 受控质检切回 LIVE。
+
 import { randomUUID } from 'node:crypto'
 import type { EdgeKvAdapter } from '@platform/adapters'
 import { AppError, isAppError, type SiteLocale } from '@platform/core'
@@ -29,6 +30,7 @@ import {
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
+import { isInternalFact } from './internal-facts'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
 
@@ -436,6 +438,21 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
 async function rollbackBlockers(db: Db, session: AdminSession, assembled: AssembledMerchantSitePayload, ui: 'en' | 'zh-CN') {
   const findings = await releaseCertificationFindings(db, session, assembled, ui, undefined, { rollback: true })
   return findings.filter((finding) => finding.severity === 'BLOCKER')
+}
+
+/** A cost, margin or supplier fact was already confirmed when this release went out, so its stored files may hold it. */
+export async function mayShowInternalFacts(db: Db, session: AdminSession, releaseId: string): Promise<boolean> {
+  const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ attribute_key: string; names: Record<string, string> | null }>(
+      `SELECT f.attribute_key, d.names
+         FROM site_release r
+         JOIN fact f ON f.tenant_id = r.tenant_id AND f.confirmed_at <= coalesce(r.published_at, r.created_at)
+         LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
+      [releaseId],
+    ),
+  )
+  return rows.some((f) => isInternalFact(f.attribute_key, f.names))
 }
 
 /**
