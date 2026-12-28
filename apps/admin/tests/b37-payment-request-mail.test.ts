@@ -16,6 +16,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, re
 
 import { POST as newLink } from '@/app/api/merchant/quotes/[quoteId]/new-link/route'
 import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/route'
+import { POST as withdrawQuote } from '@/app/api/merchant/quotes/[quoteId]/withdraw/route'
 import { POST as createQuote } from '@/app/api/merchant/quotes/route'
 import { POST as createRequest } from '@/app/api/payment-requests/route'
 
@@ -135,7 +136,7 @@ describe('b37 the payment request mail', () => {
     const res = await route[method](request(`/api/payment-requests/${requestId}/mail`, method, method === 'GET' ? undefined : {}), {
       params: Promise.resolve({ requestId }),
     })
-    return { status: res.status, body: (await res.json()) as { buyerMail?: string; canSend?: boolean } }
+    return { status: res.status, body: (await res.json()) as { buyerMail?: string; canSend?: boolean; blocked?: string } }
   }
 
   beforeAll(async () => {
@@ -227,7 +228,7 @@ describe('b37 the payment request mail', () => {
     const made = await ask(owner, quote)
     expect(made.status).toBe(201)
     expect(made.buyerMail).toBe('suppressed')
-    expect((await mailRoute(owner, made.id, 'POST')).body.buyerMail).toBe('suppressed')
+    expect((await mailRoute(owner, made.id, 'POST')).body).toMatchObject({ buyerMail: 'suppressed', canSend: false })
     expect(mails).toHaveLength(0)
   })
 
@@ -236,8 +237,13 @@ describe('b37 the payment request mail', () => {
     const [sales, finance, viewer] = [await member(owner.tenantId, 'SALES'), await member(owner.tenantId, 'FINANCE'), await member(owner.tenantId, 'VIEWER')]
     const stranger = await workspace()
     const made = await ask(owner, await quoted(owner))
-    mails.length = 0
     for (const who of [owner, sales, finance, viewer]) {
+      // one request takes only three mails a day, so each member starts from none
+      await tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL SESSION AUTHORIZATION postgres')
+        await tx.query('DELETE FROM outbound_message WHERE tenant_id = $1', [owner.tenantId])
+      })
+      mails.length = 0
       const may = (
         await tdb.admin.transaction(async (tx) => {
           await tx.query('SET LOCAL ROLE app_platform')
@@ -263,5 +269,96 @@ describe('b37 the payment request mail', () => {
     )
     expect(seen.rows[0]?.n).toBe(0)
     await expect(reads(stranger, tokenIn(mails[0]?.text ?? ''))).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  const replaceLink = (owner: Session, quoteId: string) => {
+    ctx.session = owner
+    return newLink(request(`/api/merchant/quotes/${quoteId}/new-link`, 'POST', {}), { params: Promise.resolve({ quoteId }) })
+  }
+  /** Moves a date into the past, which no route does */
+  const age = (table: 'quote' | 'payment_request', column: 'valid_until' | 'expires_at', id: string) =>
+    tdb.admin.transaction(async (tx) => {
+      await tx.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`)
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`UPDATE ${table} SET ${column} = now() - interval '1 minute' WHERE id = $1`, [id])
+      await tx.query('RESET ROLE')
+      await tx.query(`ALTER TABLE ${table} ENABLE TRIGGER USER`)
+    })
+
+  for (const [name, first] of [
+    ['a waiting mail', 'unconfigured'],
+    ['a mail the provider may have taken', 'fault'],
+  ] as const) {
+    it(`never resends ${name} with a link that was replaced`, async () => {
+      const owner = await workspace()
+      const quote = await quoted(owner)
+      if (first === 'unconfigured') vi.stubEnv('RESEND_API_KEY', '')
+      else provider = 503
+      const made = await ask(owner, quote)
+      expect(made.buyerMail).toBe(first === 'unconfigured' ? 'queued' : 'unconfirmed')
+      await replaceLink(owner, quote.id)
+      provider = 200
+      mails.length = 0
+      vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+      expect((await mailRoute(owner, made.id, 'POST')).body.buyerMail).toBe('sent')
+      expect(mails).toHaveLength(1)
+      expect(await reads(owner, tokenIn(mails[0]?.text ?? ''))).toMatchObject({ quoteNumber: quote.number })
+      expect((await rows(owner.tenantId)).map((r) => r.status)).toEqual(['FAILED', 'SENT'])
+    })
+  }
+
+  for (const [why, blocked] of [
+    ['the request is past its due date', 'request_expired'],
+    ['the quote is past its validity', 'quote_not_open'],
+    ['the quote was withdrawn', 'link_withdrawn'],
+  ] as const) {
+    it(`sends nothing when ${why}, and says so`, async () => {
+      const owner = await workspace()
+      const quote = await quoted(owner)
+      vi.stubEnv('RESEND_API_KEY', '')
+      const made = await ask(owner, quote)
+      vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+      if (why.includes('due date')) await age('payment_request', 'expires_at', made.id)
+      else if (why.includes('validity')) await age('quote', 'valid_until', quote.id)
+      else {
+        ctx.session = owner
+        const res = await withdrawQuote(request(`/api/merchant/quotes/${quote.id}/withdraw`, 'POST', {}), {
+          params: Promise.resolve({ quoteId: quote.id }),
+        })
+        expect(res.status).toBe(200)
+      }
+      const res = await mailRoute(owner, made.id, 'POST')
+      // a withdrawn quote cancels nothing else here: either way no mail leaves and the panel names the reason
+      expect(res.body).toMatchObject({ canSend: false, blocked })
+      expect(mails).toHaveLength(0)
+      // the database refuses as well, whatever the caller thinks
+      const claimed = await createEntryDb(tdb.appDriver, 'admin').asTenant({ ...owner, actor: 'MEMBER' }, (tx) =>
+        tx.query("SELECT c.id FROM outbound_message o, LATERAL e3_claim_payment_mail(o.id, 'resend') c WHERE o.kind = 'PAYMENT_REQUEST'"),
+      )
+      expect(claimed.rows).toEqual([])
+    })
+  }
+
+  it('stops at three mails for one request in a day', async () => {
+    const owner = await workspace()
+    const made = await ask(owner, await quoted(owner))
+    for (let press = 0; press < 5; press++) await mailRoute(owner, made.id, 'POST')
+    expect(mails).toHaveLength(3)
+    expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'sent', canSend: false, blocked: 'daily_limit' })
+  })
+
+  it('says a timed out or refused-by-fault mail may not have arrived', async () => {
+    const owner = await workspace()
+    provider = 503
+    expect((await ask(owner, await quoted(owner))).buyerMail).toBe('unconfirmed')
+  })
+
+  it('marks a waiting mail as not sent when the buyer unsubscribes', async () => {
+    const owner = await workspace()
+    vi.stubEnv('RESEND_API_KEY', '')
+    const made = await ask(owner, await quoted(owner, 'en', 'later@example.test'))
+    await sql("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, 'later@example.test', 'UNSUBSCRIBE')", [owner.tenantId])
+    expect((await rows(owner.tenantId)).map((r) => r.status)).toEqual(['SUPPRESSED'])
+    expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'suppressed', canSend: false, blocked: 'suppressed' })
   })
 })

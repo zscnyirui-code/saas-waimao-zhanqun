@@ -13,12 +13,18 @@ import type { AdminSession } from './session'
 import { resendConfig } from './verification-mail'
 
 /** none: nothing was queued for this request; no_email: the quote has no buyer address; paused: platform sending is paused */
-export type BuyerMailState = 'sent' | 'queued' | 'failed' | 'suppressed' | 'no_email' | 'paused' | 'none'
+export type BuyerMailState = 'sent' | 'queued' | 'failed' | 'unconfirmed' | 'suppressed' | 'no_email' | 'paused' | 'none'
+
+/** Why no mail can leave for this request now */
+export type BuyerMailBlock = 'not_pending' | 'request_expired' | 'quote_not_open' | 'link_withdrawn' | 'suppressed' | 'daily_limit'
+
+const DAILY_LIMIT = 3
 
 export interface BuyerMail {
   readonly buyerMail: BuyerMailState
   /** the member may send (or send again) now */
   readonly canSend: boolean
+  readonly blocked?: BuyerMailBlock
 }
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
@@ -36,6 +42,8 @@ interface Facts {
   may_send: boolean
   may_read: boolean
   paused: boolean
+  blocker: 'ok' | Exclude<BuyerMailBlock, 'suppressed' | 'daily_limit'>
+  suppressed: boolean
 }
 
 interface Row {
@@ -46,6 +54,10 @@ interface Row {
   from_name: string | null
   to_email: string
   failure_reason: string | null
+  /** the link in this text still opens the quote */
+  current: boolean
+  /** counts against the daily limit */
+  recent: boolean
 }
 
 async function facts(tx: Tx, requestId: string): Promise<Facts> {
@@ -57,7 +69,9 @@ async function facts(tx: Tx, requestId: string): Promise<Facts> {
                              ORDER BY v.revision DESC LIMIT 1), ${SELLER_LEGAL_NAME_SQL}) AS seller, coalesce(i.buyer_email, c.email) IS NOT NULL AS has_email,
                   app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS may_send,
                   app_member_can(app_tenant_id(), 'payment_request.create', 'read') AS may_read,
-                  EXISTS (SELECT 1 FROM inquiry_setting s WHERE s.tenant_id = r.tenant_id AND s.sending_paused_at IS NOT NULL) AS paused
+                  EXISTS (SELECT 1 FROM inquiry_setting s WHERE s.tenant_id = r.tenant_id AND s.sending_paused_at IS NOT NULL) AS paused,
+                  e3_payment_mail_blocker(r.id) AS blocker,
+                  EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = r.tenant_id AND s.email = lower(coalesce(i.buyer_email, c.email))) AS suppressed
              FROM payment_request r
              JOIN quote q ON q.tenant_id = r.tenant_id AND q.id = r.quote_id
              JOIN tenant t ON t.id = r.tenant_id
@@ -76,7 +90,9 @@ async function facts(tx: Tx, requestId: string): Promise<Facts> {
 async function attempts(tx: Tx, requestId: string): Promise<Row[]> {
   return (
     await tx.query<Row>(
-      `SELECT id, status, subject, body_text, from_name, to_email, failure_reason FROM outbound_message
+      `SELECT id, status, subject, body_text, from_name, to_email, failure_reason, e3_payment_mail_link_current(body_text) AS current,
+              created_at > now() - interval '24 hours' AND failure_reason IS DISTINCT FROM 'link_replaced' AS recent
+         FROM outbound_message
         WHERE tenant_id = app_tenant_id() AND kind = 'PAYMENT_REQUEST' AND starts_with(idempotency_key, 'payreq:' || $1::text || ':')
         ORDER BY created_at, id`,
       [requestId],
@@ -84,29 +100,44 @@ async function attempts(tx: Tx, requestId: string): Promise<Row[]> {
   ).rows
 }
 
-function view(f: Facts, last: Row | undefined): BuyerMail {
-  const canSend = f.may_send && f.status === 'PENDING' && f.has_email && !f.paused
+const mayHaveArrived = (row: Row) => row.status === 'FAILED' && new RegExp(MAYBE_ACCEPTED).test(row.failure_reason ?? '')
+
+function blockOf(f: Facts, rows: readonly Row[]): BuyerMailBlock | undefined {
+  const last = rows.at(-1)
+  if (f.blocker !== 'ok') return f.blocker
+  if (f.suppressed && last) return 'suppressed'
+  // a waiting mail is handed over as it is, which adds none
+  if (!(last?.status === 'QUEUED' && last.current) && rows.filter((r) => r.recent).length >= DAILY_LIMIT) return 'daily_limit'
+  return undefined
+}
+
+function view(f: Facts, rows: readonly Row[]): BuyerMail {
+  const last = rows.at(-1)
+  const blocked = blockOf(f, rows)
+  const canSend = f.may_send && f.has_email && !f.paused && !blocked
   const buyerMail: BuyerMailState = last
-    ? last.status === 'FAILED' || last.status === 'BOUNCED' || last.status === 'COMPLAINED'
-      ? 'failed'
-      : last.status === 'QUEUED'
-        ? 'queued'
-        : last.status === 'SUPPRESSED'
-          ? 'suppressed'
-          : 'sent'
+    ? mayHaveArrived(last)
+      ? 'unconfirmed'
+      : last.status === 'FAILED' || last.status === 'BOUNCED' || last.status === 'COMPLAINED'
+        ? 'failed'
+        : last.status === 'QUEUED'
+          ? 'queued'
+          : last.status === 'SUPPRESSED'
+            ? 'suppressed'
+            : 'sent'
     : !f.has_email
       ? 'no_email'
       : f.paused
         ? 'paused'
         : 'none'
-  return { buyerMail, canSend }
+  return { buyerMail, canSend, ...(blocked ? { blocked } : {}) }
 }
 
 export async function readPaymentRequestMail(db: Db, session: AdminSession, requestId: string): Promise<BuyerMail> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const f = await facts(tx, requestId)
     if (!f.may_read) throw new AppError('forbidden', 'insufficient permission to read payment requests')
-    return view(f, (await attempts(tx, requestId)).at(-1))
+    return view(f, await attempts(tx, requestId))
   })
 }
 
@@ -138,8 +169,8 @@ async function compose(tx: Tx, session: AdminSession, f: Facts) {
 }
 
 /**
- * Queues the mail for one request and hands it to the provider. A waiting mail is sent as it is; otherwise a new attempt
- * is queued. `automatic` is the send on creating the request: it happens only while there is no attempt yet.
+ * Queues the mail for one request and hands it to the provider. A waiting mail whose link still opens is sent as it is;
+ * otherwise a new attempt is queued. Nothing else sends a waiting mail: the merchant has to ask again. `automatic` is the send on creating the request: it happens only while there is no attempt yet.
  */
 export async function sendPaymentRequestMail(db: Db, session: AdminSession, requestId: string, automatic = false): Promise<BuyerMail> {
   const memberCtx = { ...session, actor: 'MEMBER' } as const
@@ -150,14 +181,15 @@ export async function sendPaymentRequestMail(db: Db, session: AdminSession, requ
     if (f.status !== 'PENDING') throw new AppError('conflict', 'only PENDING payment requests can be mailed')
     const before = await attempts(tx, requestId)
     const last = before.at(-1)
-    if (last && (automatic || last.status === 'QUEUED')) return last.status === 'QUEUED' ? last : undefined
+    if (blockOf(f, before) || (automatic && last)) return undefined
+    if (last?.status === 'QUEUED' && last.current) return last
     if (!f.has_email || f.paused) return undefined
     // a failure that may still have been accepted is sent again as the same mail, under the same provider key
-    const repeat = last?.status === 'FAILED' && new RegExp(MAYBE_ACCEPTED).test(last.failure_reason ?? '')
-    const mail = repeat ? { subject: last.subject, text: last.body_text, tokenHash: '00'.repeat(32) } : await compose(tx, session, f)
+    const repeat = last && mayHaveArrived(last) && last.current
+    const mail = repeat ? { subject: last.subject, text: last.body_text, tokenHash: null } : await compose(tx, session, f)
     const sender = await replySenderInTx(tx, 'payments@platform-mail.example')
     const res = await tx.query<Row>(
-      `SELECT id, status, subject, body_text, from_name, to_email, failure_reason
+      `SELECT id, status, subject, body_text, from_name, to_email, failure_reason, true AS current, true AS recent
          FROM e3_queue_payment_mail($1::uuid, $2::int, $3, $4, $5, $6, decode($7, 'hex'))`,
       [requestId, before.length + 1, sender.fromEmail, f.seller, mail.subject, mail.text, mail.tokenHash],
     )
@@ -173,13 +205,7 @@ export async function sendPaymentRequestMail(db: Db, session: AdminSession, requ
       const row = res.rows[0]
       if (!row) return undefined
       // the first attempt with these very words that may have reached the provider keeps naming the send
-      const key = (await attempts(tx, requestId)).find(
-        (a) =>
-          a.body_text === queued.body_text &&
-          a.to_email === queued.to_email &&
-          a.status === 'FAILED' &&
-          new RegExp(MAYBE_ACCEPTED).test(a.failure_reason ?? ''),
-      )
+      const key = (await attempts(tx, requestId)).find((a) => a.body_text === queued.body_text && a.to_email === queued.to_email && mayHaveArrived(a))
       return { ...row, key: key?.id ?? queued.id }
     })
     if (claimed) {

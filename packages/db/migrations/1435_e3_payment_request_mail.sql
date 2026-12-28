@@ -10,6 +10,7 @@ CREATE TABLE quote_link_alias (
   quote_id   uuid NOT NULL,
   token_hash bytea NOT NULL CHECK (octet_length(token_hash) = 32),
   for_hash   bytea NOT NULL CHECK (octet_length(for_hash) = 32),
+  body_sha   bytea NOT NULL CHECK (octet_length(body_sha) = 32),  -- which mail text carries this token
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, token_hash),
   FOREIGN KEY (tenant_id, quote_id) REFERENCES quote (tenant_id, id) ON DELETE CASCADE
@@ -36,6 +37,34 @@ ALTER TABLE outbound_message ADD CONSTRAINT outbound_message_kind_check CHECK (k
 ALTER TABLE outbound_message DROP CONSTRAINT outbound_message_inquiry_shape;
 ALTER TABLE outbound_message ADD CONSTRAINT outbound_message_inquiry_shape CHECK ((inquiry_id IS NULL) = (kind IN ('DSAR_ACK', 'PAYMENT_REQUEST')));
 
+-- Why a request cannot be mailed now, or 'ok': the link in the mail must show the quote and the request.
+CREATE FUNCTION e3_payment_mail_blocker(p_request uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT coalesce((
+    SELECT CASE WHEN r.status <> 'PENDING' THEN 'not_pending'
+                WHEN r.expires_at <= now() THEN 'request_expired'
+                WHEN NOT coalesce(q.status = 'ACCEPTED' OR (q.status IN ('SENT', 'VIEWED') AND q.valid_until > now()), false) THEN 'quote_not_open'
+                WHEN q.public_token_hash IS NULL THEN 'link_withdrawn'
+                ELSE 'ok' END
+      FROM payment_request r JOIN quote q ON q.tenant_id = r.tenant_id AND q.id = r.quote_id
+     WHERE r.tenant_id = app_tenant_id() AND r.id = p_request), 'not_pending')
+$$;
+
+-- Whether the link written into this mail text still opens the quote
+CREATE FUNCTION e3_payment_mail_link_current(p_body text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT EXISTS (SELECT 1 FROM quote_link_alias a JOIN quote q ON q.tenant_id = a.tenant_id AND q.id = a.quote_id AND q.public_token_hash = a.for_hash
+                  WHERE a.tenant_id = app_tenant_id() AND a.body_sha = sha256(convert_to(p_body, 'UTF8')))
+$$;
+
+-- An unsubscribe stops a waiting payment mail for good, and the merchant reads that
+CREATE FUNCTION trg_suppression_stops_payment_mail() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  UPDATE outbound_message SET status = 'SUPPRESSED', failure_reason = 'suppressed:' || lower(NEW.reason)
+   WHERE tenant_id = NEW.tenant_id AND to_email = NEW.email AND kind = 'PAYMENT_REQUEST' AND status = 'QUEUED';
+  RETURN NEW;
+END $$;
+CREATE TRIGGER suppression_stops_payment_mail AFTER INSERT ON suppression_list
+  FOR EACH ROW EXECUTE FUNCTION trg_suppression_stops_payment_mail();
+
 -- One row per attempt, keyed 'payreq:<request>:<attempt>', so a doubled click queues one. For a member who may request
 -- payment; the address is the quote's own buyer. An address on the do-not-send list is recorded as SUPPRESSED (0540 guard).
 CREATE FUNCTION e3_queue_payment_mail(p_request uuid, p_attempt int, p_from_email text, p_from_name text, p_subject text, p_body text,
@@ -47,6 +76,7 @@ DECLARE
   v_to text;
 BEGIN
   IF NOT app_member_can(app_tenant_id(), 'payment_request.create', 'write')
+     OR e3_payment_mail_blocker(p_request) <> 'ok'
      OR EXISTS (SELECT 1 FROM inquiry_setting s WHERE s.tenant_id = app_tenant_id() AND s.sending_paused_at IS NOT NULL) THEN
     RETURN;
   END IF;
@@ -55,12 +85,25 @@ BEGIN
     JOIN quote q ON q.tenant_id = r.tenant_id AND q.id = r.quote_id
     LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
     LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
-   WHERE r.tenant_id = app_tenant_id() AND r.id = p_request AND r.status = 'PENDING';
-  IF v_to IS NULL OR v_link IS NULL OR v_to !~ '^[^@[:space:]]+@[^@[:space:]]+$' THEN
+   WHERE r.tenant_id = app_tenant_id() AND r.id = p_request;
+  IF v_to IS NULL OR v_to !~ '^[^@[:space:]]+@[^@[:space:]]+$' THEN
     RETURN;
   END IF;
-  INSERT INTO quote_link_alias (tenant_id, quote_id, token_hash, for_hash) VALUES (app_tenant_id(), v_quote, p_token_hash, v_link)
+  -- at most 3 mails for one request in 24 hours; a row retired below was never sent
+  IF (SELECT count(*) FROM outbound_message o
+       WHERE o.tenant_id = app_tenant_id() AND o.kind = 'PAYMENT_REQUEST' AND starts_with(o.idempotency_key, 'payreq:' || p_request || ':')
+         AND o.created_at > now() - interval '24 hours' AND o.failure_reason IS DISTINCT FROM 'link_replaced') >= 3 THEN
+    RETURN;
+  END IF;
+  UPDATE outbound_message o SET status = 'FAILED', failure_reason = 'link_replaced'
+   WHERE o.tenant_id = app_tenant_id() AND o.kind = 'PAYMENT_REQUEST' AND starts_with(o.idempotency_key, 'payreq:' || p_request || ':')
+     AND o.status = 'QUEUED' AND NOT e3_payment_mail_link_current(o.body_text);
+  -- no token: the words of an earlier attempt are sent again, and already have theirs
+  IF p_token_hash IS NOT NULL THEN
+    INSERT INTO quote_link_alias (tenant_id, quote_id, token_hash, for_hash, body_sha)
+    VALUES (app_tenant_id(), v_quote, p_token_hash, v_link, sha256(convert_to(p_body, 'UTF8')))
     ON CONFLICT DO NOTHING;
+  END IF;
   RETURN QUERY
     INSERT INTO outbound_message (tenant_id, kind, from_email, from_name, to_email, reply_to_email, subject, body_text, idempotency_key)
     VALUES (app_tenant_id(), 'PAYMENT_REQUEST', p_from_email, left(p_from_name, 200), v_to,
@@ -78,6 +121,8 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
    WHERE o.tenant_id = app_tenant_id() AND o.id = p_id AND o.kind = 'PAYMENT_REQUEST' AND o.status = 'QUEUED'
      AND (o.provider IS NULL OR (o.provider = p_provider AND o.updated_at < now() - interval '2 minutes'))
      AND app_member_can(app_tenant_id(), 'payment_request.create', 'write')
+     AND e3_payment_mail_blocker(split_part(o.idempotency_key, ':', 2)::uuid) = 'ok'
+     AND e3_payment_mail_link_current(o.body_text)
      AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = o.tenant_id AND s.email = o.to_email)
      AND NOT EXISTS (SELECT 1 FROM inquiry_setting s WHERE s.tenant_id = o.tenant_id AND s.sending_paused_at IS NOT NULL)
   RETURNING *
@@ -94,10 +139,14 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 
 REVOKE ALL ON FUNCTION e3_queue_payment_mail(uuid, int, text, text, text, text, bytea), e3_claim_payment_mail(uuid, text),
-  e3_record_payment_mail(uuid, text, text) FROM PUBLIC;
+  e3_record_payment_mail(uuid, text, text), e3_payment_mail_blocker(uuid), e3_payment_mail_link_current(text),
+  trg_suppression_stops_payment_mail() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION e3_queue_payment_mail(uuid, int, text, text, text, text, bytea), e3_claim_payment_mail(uuid, text),
-  e3_record_payment_mail(uuid, text, text) TO app_user;
+  e3_record_payment_mail(uuid, text, text), e3_payment_mail_blocker(uuid), e3_payment_mail_link_current(text) TO app_user;
 ALTER FUNCTION e3_queue_payment_mail(uuid, int, text, text, text, text, bytea) OWNER TO app_platform;
 ALTER FUNCTION e3_claim_payment_mail(uuid, text) OWNER TO app_platform;
 ALTER FUNCTION e3_record_payment_mail(uuid, text, text) OWNER TO app_platform;
+ALTER FUNCTION e3_payment_mail_blocker(uuid) OWNER TO app_platform;
+ALTER FUNCTION e3_payment_mail_link_current(text) OWNER TO app_platform;
+ALTER FUNCTION trg_suppression_stops_payment_mail() OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
