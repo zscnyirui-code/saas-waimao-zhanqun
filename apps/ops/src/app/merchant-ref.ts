@@ -15,3 +15,8 @@ export function toMerchantRef(uuid: string, prefix: 'TNT' | 'KYB'): string {
   }
   return `${prefix}-${(hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6)}`
 }
+
+/** The merchant reads the same code as TNT- (sign-up) or WSP- / ORG- (settings pages). */
+export function asTenantRefQuery(query: string): string {
+  return query.trim().replace(/^(?:WSP|WS|ORG)-(?=[A-Z0-9]{6}$)/i, 'TNT-')
+}

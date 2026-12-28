@@ -96,6 +96,8 @@ export interface OpsLiveSectionData {
   readonly staff?: OpsVerifiedStaff
   readonly tenants?: readonly OpsTenantRecord[]
   readonly tenantWallets?: Readonly<Record<string, string>>
+  /** bank transfer codes, so that a merchant can be found by the one they read out */
+  readonly tenantPaymentCodes?: Readonly<Record<string, string>>
   readonly reports?: readonly OpsAbuseReportRecord[]
   readonly auditLogs?: readonly OpsAuditLogRecord[]
   readonly staffDirectory?: readonly OpsStaffDirectoryEntry[]

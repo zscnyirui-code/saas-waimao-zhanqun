@@ -648,7 +648,7 @@ export async function listOpsTenantsFromDb(
     params.push(`%${search.toLowerCase()}%`)
     const idx = params.length
     clauses.push(
-      `(lower(t.slug) LIKE $${idx} OR lower(t.legal_name) LIKE $${idx} OR lower(t.display_name_zh) LIKE $${idx} OR lower(t.id::text) LIKE $${idx} OR EXISTS (SELECT 1 FROM site_domain sd WHERE sd.tenant_id = t.id AND lower(sd.hostname) LIKE $${idx}))`,
+      `(lower(t.slug) LIKE $${idx} OR lower(t.legal_name) LIKE $${idx} OR lower(t.display_name_zh) LIKE $${idx} OR lower(t.id::text) LIKE $${idx} OR EXISTS (SELECT 1 FROM site_domain sd WHERE sd.tenant_id = t.id AND lower(sd.hostname) LIKE $${idx}) OR EXISTS (SELECT 1 FROM wallet w WHERE w.tenant_id = t.id AND lower(w.remittance_code) LIKE $${idx}))`,
     )
   }
 
