@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FixPlaceLink, type PublishNoticeView, publishNoticesOf } from '@/components/publish-notices'
 import { type ChannelConfirmState, type EmailDeliveryMode, InquiryChannelSelector } from './inquiry-channel-selector'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -96,7 +97,8 @@ export function OnboardingPreflightDoneWorkbench({
 
   // done / L11 发布回执与待办状态
   const [publishedRelease, setPublishedRelease] = useState<ReleaseRowView | null>(null)
-  const [leftOut, setLeftOut] = useState<readonly string[]>([])
+  const [notices, setNotices] = useState<readonly PublishNoticeView[]>([])
+  const [mentions, setMentions] = useState<readonly ServerPublishValidationFinding[]>([])
   const [viewingDonePanel, setViewingDonePanel] = useState(false)
   const [kybState, setKybState] = useState<KybLoadState>({ phase: 'loading', kybCase: null })
   const [isRefreshingTodos, setIsRefreshingTodos] = useState(false)
@@ -208,7 +210,11 @@ export function OnboardingPreflightDoneWorkbench({
         if (controller.signal.aborted || seq !== checklistSeqRef.current) return
         // what would block the next publish, read by the same rules as a refused publish
         const draft = parsePublishReleaseOutcome(422, { ok: false, code: 'validation_failed', findings: releasesPayload?.draftFindings })
-        if (!draft.ok && draft.kind === 'validation_failed' && draft.findings.length > 0) setServerPublishBlockers(draft.findings)
+        const found = !draft.ok && draft.kind === 'validation_failed' ? draft.findings : []
+        const blocking = found.filter((f) => f.severity === 'BLOCKER')
+        if (blocking.length > 0) setServerPublishBlockers(blocking)
+        // shown with the warnings: they never stop a publish
+        setMentions(found.filter((f) => f.severity === 'WARNING'))
         if (!parsedReleases) {
           setQaState({ phase: 'error', releasesSnapshot: null, qaReport: null })
           return
@@ -403,6 +409,7 @@ export function OnboardingPreflightDoneWorkbench({
         releasesSnapshot: qaState.releasesSnapshot,
         qaReport: qaState.qaReport,
         serverPublishBlockers,
+        mentions,
         legalConsentActive,
         pendingAgreements,
         domainsPhase: domainsState.phase,
@@ -433,6 +440,7 @@ export function OnboardingPreflightDoneWorkbench({
       qaState.qaReport,
       qaState.releasesSnapshot,
       serverPublishBlockers,
+      mentions,
     ],
   )
 
@@ -460,8 +468,7 @@ export function OnboardingPreflightDoneWorkbench({
 
       const outcome = parsePublishReleaseOutcome(res.status, payload)
       if (outcome.ok) {
-        const lines = (payload as { leftOut?: unknown }).leftOut
-        setLeftOut(Array.isArray(lines) ? lines.filter((line) => typeof line === 'string') : [])
+        setNotices(publishNoticesOf((payload as { notices?: unknown }).notices))
         setPublishedRelease(outcome.release)
         setViewingDonePanel(true)
         setServerPublishBlockers([])
@@ -536,13 +543,14 @@ export function OnboardingPreflightDoneWorkbench({
     <div data-onboarding-preflight-root data-preflight-state={effectiveState} className="mt-5 max-w-6xl space-y-6">
       {publishedRelease !== null && viewingDonePanel ? (
         <>
-          {leftOut.map((line) => (
+          {notices.map((notice) => (
             <p
-              key={line}
+              key={notice.text}
               role="alert"
               className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn [overflow-wrap:anywhere]"
             >
-              {line}
+              {notice.text}
+              {notice.href ? <FixPlaceLink href={notice.href} locale={locale} /> : null}
             </p>
           ))}
           <PostPublishDonePanel

@@ -252,7 +252,8 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string, 
   const branded = applyBrand(assembled, { ...brand, siteSlug }, { ...logo, assetId: brand.logoAssetId }, sha256)
   // B2-09: the brand's name and tagline are merchant text like the rest of the site
   const claims = await releaseCertificationFindings(db, session, branded, uiLocale)
-  if (claims.length > 0) throw new BrandFailure('unchecked_claim', claims[0]?.message)
+  const blocker = claims.find((claim) => claim.severity === 'BLOCKER')
+  if (blocker) throw new BrandFailure('unchecked_claim', blocker.message)
   await compileAndCutoverStorefrontRelease({
     target,
     repos: createPgDatabaseRepositories(db),

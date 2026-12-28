@@ -8,6 +8,9 @@ export type PreflightPillarKey = (typeof PREFLIGHT_PILLAR_KEYS)[number]
 export type PillarCheckStatus = 'loading' | 'error' | 'pass' | 'warning' | 'blocked'
 export type PreflightOverallState = 'loading' | 'error' | 'qahold' | 'ready' | 'done'
 export type RemediationHref =
+  | `/editor?pageId=${string}`
+  | `/facts?product=${string}`
+  | '/products/catalog'
   | '/facts'
   | '/editor'
   | '/editor/form-designer'
@@ -348,7 +351,18 @@ export function parseKybStatusResponse(payload: unknown): { readonly case: KybSt
 }
 
 function normalizeRemediationHref(rawUrl: unknown, code: string): RemediationHref {
-  const allowed: readonly RemediationHref[] = ['/facts', '/editor', '/site/domains', '/site/languages', '/settings/ai/consent', '/settings', '/seo']
+  // a finding about a text leads to that page or that product
+  if (typeof rawUrl === 'string' && /^\/(editor\?pageId=|facts\?product=)[\w=&?-]+$/.test(rawUrl)) return rawUrl as RemediationHref
+  const allowed: readonly RemediationHref[] = [
+    '/facts',
+    '/editor',
+    '/products/catalog',
+    '/site/domains',
+    '/site/languages',
+    '/settings/ai/consent',
+    '/settings',
+    '/seo',
+  ]
   if (typeof rawUrl === 'string' && (allowed as readonly string[]).includes(rawUrl)) {
     return rawUrl as RemediationHref
   }
@@ -444,6 +458,8 @@ export interface PreflightEvaluationInput {
   readonly releasesSnapshot: ReleasesSnapshotView | null
   readonly qaReport: ReleaseQaReportView | null
   readonly serverPublishBlockers: readonly ServerPublishValidationFinding[]
+  /** what the next publish would mention without refusing it */
+  readonly mentions?: readonly ServerPublishValidationFinding[]
   readonly legalConsentActive: boolean
   /** Agreement kinds and versions in force that are not signed yet, as stored. */
   readonly pendingAgreements?: string | null
@@ -693,6 +709,17 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
   }
 
   const statuses = [qaStatus, legalStatus, domainStatus, contactStatus]
+  ;(input.mentions ?? []).forEach((finding, index) => {
+    warnings.push({
+      slotKey: `mention-${index}-${finding.code}`,
+      pillar: 'qa_report',
+      code: finding.code,
+      location: null,
+      message: finding.message,
+      fixHref: finding.fixHref,
+    })
+  })
+
   let overallState: Exclude<PreflightOverallState, 'done'> = 'ready'
   if (statuses.includes('loading')) {
     overallState = 'loading'

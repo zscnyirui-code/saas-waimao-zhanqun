@@ -1,8 +1,10 @@
 import { rollbackSiteReleaseAtomicInDb } from '@platform/db-repositories/site-domain-rollback'
+import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { rollbackCertificationBlockers } from '@/server/site-releases'
 import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
 
 export const dynamic = 'force-dynamic'
@@ -21,6 +23,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ rel
 
     const parsed = rollbackReleaseBodySchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
+
+    // the same certification check as the console's rollback
+    const uiLocale = await getLocale().catch(() => 'en')
+    const findings = await rollbackCertificationBlockers(await getDb(), auth.session, releaseId, uiLocale === 'zh-CN' ? 'zh-CN' : 'en')
+    if (findings.length > 0) return jsonOk({ ok: false, code: 'validation_failed', findings }, 422)
 
     const deps = getSiteApiRuntimeDeps()
     const outcome = await rollbackSiteReleaseAtomicInDb(await getDb(), {
