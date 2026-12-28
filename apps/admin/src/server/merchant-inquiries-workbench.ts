@@ -11,9 +11,11 @@ import { deriveInquiryInsight, type InquiryInsight } from '@platform/crm-inquiri
 import type { Db, Tx } from '@platform/db'
 import { extractUnboundContactFormQuantity, type OwnInquiryFormQuantity } from '@platform/db-repositories/own-inquiry-message'
 import { z } from 'zod'
+import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
+import { sellerNameInTx } from '@/server/buyer-seller-name'
 import { BUYER_ERASED, isErasedBuyer } from '@/server/erased-inquiry'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
@@ -865,7 +867,8 @@ export async function approveAndSendMerchantInquiryReply(
       `SELECT from_name FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'RECEIPT'`,
       [inquiryId],
     )
-    const fromName = receipt.rows[0]?.from_name ?? ctx.tenantName
+    // without one, the company's name in the language the buyer wrote in
+    const fromName = receipt.rows[0]?.from_name ?? ((await sellerNameInTx(tx, replyLanguageFor(inq.message, null))).name || ctx.tenantName)
     // D3-11: with inbound mail configured the database makes this inquiry's own address the reply-to
     const inboundDomain = process.env.INBOUND_MAIL_DOMAIN?.trim()
     if (inboundDomain && process.env.RESEND_API_KEY?.trim()) {

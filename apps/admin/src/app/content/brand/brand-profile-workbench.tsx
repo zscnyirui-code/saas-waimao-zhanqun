@@ -675,7 +675,7 @@ export function BrandProfileWorkbench({
                   <p className="type-caption text-ink-muted">{copy.formSection.legalNameHint}</p>
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-1.5">
+                <div id="company-display-name" className="flex min-w-0 scroll-mt-24 flex-col gap-1.5">
                   <label htmlFor={displayNameId} className="type-body-strong text-ink">
                     {copy.formSection.displayNameLabel}
                   </label>

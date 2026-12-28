@@ -3,6 +3,7 @@
 //   1. 全程通过 getDb() + db.asTenant({ ...session, actor: 'MEMBER' }) 执行行级安全（RLS）与租户隔离，跨租户访问一律返回 404；
 //   2. 金额全程采用无损整数字符串 + BigInt 最小货币单位运算，数据库侧统一 ::text 读取，严禁 IEEE-754 浮点运算；
 //   3. 对未接入外部真实 PSP 网关（B-007）或外发邮件凭据（B-008）的字段与回执诚实返回 null 与 UNCONNECTED_* 标识，绝不伪造外部网关回执或争议胜败裁决。
+
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
@@ -16,7 +17,9 @@ import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
 import { resendConfig, sendMail, sendMailWithReceipt } from '@/server/verification-mail'
 import { screenUpload } from '@/server/virus-scan'
+import { sellerNameInTx } from './buyer-seller-name'
 import { KEPT, SENT_BACK } from './order-tracking'
+import { replySenderInTx } from './reply-dispatch'
 
 const POSITIVE_MINOR_RE = /^[1-9][0-9]{0,18}$/
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/
@@ -1096,12 +1099,14 @@ async function mailBuyerReceipt(db: Db, session: AdminSession, requestId: string
     const suppressed = await tx.query(`SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND lower(email) = lower($1)`, [pr.buyer_email])
     if (suppressed.rows.length > 0) return null
     const { remainingMinor } = summarizeReconciliationAndPaid(pr, slips)
-    return { pr, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id), receivedMinor: BigInt(slip.amountMinor), remainingMinor }
+    return { pr, email: pr.buyer_email, ...(await buyerSender(tx, pr.quote_id)), receivedMinor: BigInt(slip.amountMinor), remainingMinor }
   })
   if (!due) return false
   const reference = due.pr.quote_number ?? 'your quote'
   return sendMail({
     email: due.email,
+    fromName: due.seller,
+    replyTo: due.replyTo,
     subject: `Payment received: ${reference} from ${due.seller}`,
     text: [
       `${due.seller} has received your payment for ${reference} (${due.pr.label}).`,
@@ -1121,12 +1126,14 @@ async function mailBuyerSlipRejected(db: Db, session: AdminSession, requestId: s
     if (!pr.buyer_email || slip?.status !== 'REJECTED' || slip.source !== 'BUYER') return null
     const suppressed = await tx.query(`SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND lower(email) = lower($1)`, [pr.buyer_email])
     if (suppressed.rows.length > 0) return null
-    return { pr, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id) }
+    return { pr, email: pr.buyer_email, ...(await buyerSender(tx, pr.quote_id)) }
   })
   if (!due) return false
   const reference = due.pr.quote_number ?? 'your quote'
   return sendMail({
     email: due.email,
+    fromName: due.seller,
+    replyTo: due.replyTo,
     subject: `Payment slip not accepted: ${reference} from ${due.seller}`,
     text: [
       `${due.seller} did not accept the payment slip you uploaded for ${reference} (${due.pr.label}).`,
@@ -1135,14 +1142,11 @@ async function mailBuyerSlipRejected(db: Db, session: AdminSession, requestId: s
   })
 }
 
-async function sellerName(tx: Tx, quoteId: string): Promise<string> {
-  const res = await tx.query<{ name: string }>(
-    `SELECT coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = t.id AND v.quote_id = $1::uuid
-                       ORDER BY v.revision DESC LIMIT 1), t.legal_name) AS name
-       FROM tenant t WHERE t.id = app_tenant_id()`,
-    [quoteId],
-  )
-  return res.rows[0]?.name ?? ''
+/** Who the buyer's mail is from, in the quote's language, and where an answer goes */
+async function buyerSender(tx: Tx, quoteId: string) {
+  const quote = await tx.query<{ locale: string }>('SELECT locale FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [quoteId])
+  const seller = (await sellerNameInTx(tx, quote.rows[0]?.locale ?? 'en')).name
+  return { seller, replyTo: (await replySenderInTx(tx, '')).replyToEmail }
 }
 
 export async function submitOrReconcileBankSlip(db: Db, session: AdminSession, requestId: string, input: z.infer<typeof createBankSlipSchema>) {
@@ -2080,13 +2084,15 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
     // taken before the mail leaves: 3 in 24 hours per request, however many press at once
     const reserved = (await tx.query<{ id: string | null }>('SELECT e3_reserve_reminder($1::uuid)::text AS id', [pr.id])).rows[0]?.id
     if (!reserved) throw new AppError('conflict', 'the reminder limit for this request is reached', { reason: 'reminder_daily_limit' })
-    return { pr, honesty, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id), remainingMinor, viewUrl, locale, reserved }
+    return { pr, honesty, email: pr.buyer_email, ...(await buyerSender(tx, pr.quote_id)), remainingMinor, viewUrl, locale, reserved }
   })
 
   const { pr, honesty } = due
   const note = input.note?.trim()
   const sent = await sendMailWithReceipt({
     email: due.email,
+    fromName: due.seller,
+    replyTo: due.replyTo,
     ...paymentReminderMail({
       locale: due.locale ?? 'en',
       seller: due.seller,

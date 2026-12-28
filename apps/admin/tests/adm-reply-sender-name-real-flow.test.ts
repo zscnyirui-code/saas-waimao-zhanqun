@@ -78,4 +78,29 @@ describe('buyer mail sender name', () => {
       ])
     }
   })
+
+  it('without a confirmation, takes the name of the language the buyer wrote in', async () => {
+    const edge = createEntryDb(tdb.appDriver, 'edge')
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const owner = { userId: OWNER_A, tenantId: TENANT_A } as Parameters<typeof listMerchantInboxInquiries>[1]
+    for (const [key, message, name] of [
+      ['no-receipt-en', 'Hello, we need your price and lead time for our project', 'Alpha Lighting Ltd'],
+      ['no-receipt-zh', '您好，请问价格和交期', '甲照明'],
+    ] as const) {
+      const buyerEmail = `${key}@buyer-co.de`
+      await acceptPublicInquiryInDb(
+        edge,
+        { tenantId: TENANT_A },
+        { idempotencyKey: `${key}-intake`, message, consent: { explicit: true }, buyerName: 'Anna', buyerEmail },
+      )
+      const id = (await listMerchantInboxInquiries(db, owner)).items.find((i) => i.buyerEmail === buyerEmail)?.id as string
+      const { draft } = await saveMerchantInquiryReplyDraft(db, owner, id, { language: 'en', subject: 'Re', body: 'Hello', pendingFields: [] })
+      await approveAndSendMerchantInquiryReply(db, owner, id, { draftId: draft.id, idempotencyKey: `${key}-reply` })
+      const sent = await tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (await tx.query("SELECT from_name FROM outbound_message WHERE inquiry_id = $1 AND kind = 'REPLY'", [id])).rows
+      })
+      expect(sent).toEqual([{ from_name: name }])
+    }
+  })
 })

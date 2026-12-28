@@ -22,7 +22,8 @@ import { POST as createQuote } from '@/app/api/merchant/quotes/route'
 import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
 import { POST as remind } from '@/app/api/payment-requests/[requestId]/remind/route'
 import { POST as createRequest } from '@/app/api/payment-requests/route'
-import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
+import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
+import { readMerchantPaymentRequestDetail, submitOrReconcileBankSlip } from '@/server/payment-request-detail-api'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const BUYER = 'buyer@example.test'
@@ -215,6 +216,94 @@ describe('b37 the payment request mail', () => {
       expect(mail.text).toContain(view)
       expect(`${mail.subject}\n${mail.text}`).not.toMatch(/reminder|Amount|Payment|查看报价|请在/)
     }
+  })
+
+  describe('one company name per language (b39)', () => {
+    const chineseRegistered = (who: Session, names: object = { 'zh-CN': '北门灯饰有限公司' }) =>
+      sql(
+        `INSERT INTO company_profile (tenant_id, legal_names) VALUES ($1, $2::jsonb)
+         ON CONFLICT (tenant_id) DO UPDATE SET legal_names = EXCLUDED.legal_names`,
+        [who.tenantId, JSON.stringify(names)],
+      )
+    const issuedSeller = async (quoteId: string) =>
+      (await sql<{ s: string }>("SELECT document->>'sellerLegalName' AS s FROM quote_version WHERE quote_id = $1", [quoteId]))[0]?.s
+    async function draft(who: Session, locale: string) {
+      ctx.session = who
+      const contact = randomUUID()
+      await sql(`INSERT INTO contact (id, tenant_id, name, email) VALUES ($1, $2, 'Buyer', $3)`, [contact, who.tenantId, `${contact}@example.test`])
+      const res = await createQuote(
+        request('/api/merchant/quotes', 'POST', {
+          currency: 'USD',
+          locale,
+          contactId: contact,
+          lines: [{ description: 'LED panel', quantity: '1', unit: 'pcs', unitPriceMinor: '100' }],
+        }),
+      )
+      return ((await res.json()) as { quote: { id: string } }).quote.id
+    }
+    const detail = async (who: Session, quoteId: string) => (await readMerchantQuoteDetail(createEntryDb(tdb.appDriver, 'admin'), who, quoteId)).quote
+
+    it('keeps the legal name on an English quote beside the English one, and mails in the English one', async () => {
+      const owner = await workspace()
+      await chineseRegistered(owner)
+      const quote = await quoted(owner)
+      expect(await issuedSeller(quote.id)).toBe('Link Co (北门灯饰有限公司)')
+      const made = await ask(owner, quote)
+      expect((await reminder(owner, made.id)).status).toBe(200)
+      expect(mails).toHaveLength(2)
+      for (const mail of mails) {
+        expect(mail.subject).toContain('Link Co')
+        expect(`${mail.from}\n${mail.subject}\n${mail.text}`).not.toContain('北门')
+        expect(mail.from).toBe('"Link Co" <no-reply@mail.neutral-host.test>')
+        expect(mail.reply_to).toMatch(/@example\.test$/)
+      }
+      // the currency once
+      expect(mails[0]?.text.match(/USD/g)).toHaveLength(1)
+
+      await submitOrReconcileBankSlip(createEntryDb(tdb.appDriver, 'admin'), owner, made.id, {
+        amountMinor: '240000',
+        currency: 'USD',
+        reconcile: true,
+        reconcileNote: 'seen on the statement',
+      })
+      const received = mails.at(-1)
+      expect(received?.subject).toContain('Payment received')
+      expect(received?.subject).toContain('Link Co')
+      expect(received?.text).not.toContain('北门')
+      expect(received?.from).toBe('"Link Co" <no-reply@mail.neutral-host.test>')
+      expect(received?.reply_to).toMatch(/@example\.test$/)
+    })
+
+    it('uses the Chinese legal name in Chinese', async () => {
+      const owner = await workspace()
+      await chineseRegistered(owner)
+      const quote = await quoted(owner, 'zh-CN')
+      expect(await issuedSeller(quote.id)).toBe('北门灯饰有限公司')
+      await ask(owner, quote)
+      expect(mails[0]?.from).toContain('北门灯饰有限公司')
+    })
+
+    it('tells the merchant before sending when there is no English name, and never invents one', async () => {
+      const owner = await workspace()
+      await chineseRegistered(owner)
+      await sql("UPDATE tenant SET legal_name = '北门灯饰有限公司', display_name_zh = '北门灯饰' WHERE id = $1", [owner.tenantId])
+      const english = await draft(owner, 'en')
+      expect(await detail(owner, english)).toMatchObject({ sellerNameMissing: true })
+      expect(await detail(owner, await draft(owner, 'zh-CN'))).not.toHaveProperty('sellerNameMissing')
+      // sending is not blocked
+      expect((await sendQuote(request(`/api/merchant/quotes/${english}/send`, 'POST', {}), { params: Promise.resolve({ quoteId: english }) })).status).toBe(200)
+      expect(await issuedSeller(english)).toBe('北门灯饰有限公司')
+      expect(await detail(owner, english)).not.toHaveProperty('sellerNameMissing')
+
+      // a display name in English is a confirmed English name
+      await sql('UPDATE company_profile SET short_names = $2::jsonb WHERE tenant_id = $1', [owner.tenantId, '{"en":"Northgate Lighting"}'])
+      const next = await draft(owner, 'en')
+      expect(await detail(owner, next)).not.toHaveProperty('sellerNameMissing')
+      await sendQuote(request(`/api/merchant/quotes/${next}/send`, 'POST', {}), { params: Promise.resolve({ quoteId: next }) })
+      expect(await issuedSeller(next)).toBe('Northgate Lighting (北门灯饰有限公司)')
+      // what was sent stays as it was
+      expect(await issuedSeller(english)).toBe('北门灯饰有限公司')
+    })
   })
 
   it('says it is queued while mail is not configured, and sends it when asked again', async () => {
