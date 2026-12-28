@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RETEST-D44-CANONICAL-ROLES",
+      "title": "Unify canonical role codes and bilingual display names across /settings/members-audit and /team/roles-invite (D-44)",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A2",
+      "accept": "GET /api/settings/members-audit and GET /api/team/roles-invite preserve OWNER, ADMIN, SALES, EDITOR, FINANCE, VIEWER without collapsing SALES/EDITOR/FINANCE to member; /settings/members-audit and /team/roles-invite render identical en & zh-CN canonical role labels matching /settings/members, /settings/security, and /team/member-offboard 1:1 while keeping locked synthetic member tests passing."
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-RETEST-D44-CANONICAL-ROLES",
+      "text": "Preserved canonical sales, editor, and finance role codes in members-audit-pg.ts and team-roles-invite-model.ts; aligned bilingual canonical role labels, capability matrix rows, filters, and invite/member role selects across /settings/members-audit and /team/roles-invite; verified real PGlite end-to-end flows and locked unit suites."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "ADM-RETEST-D44-CANONICAL-ROLES",
+      "title": "Canonical role parity across /settings/members-audit and /team/roles-invite (D-44)",
+      "summary": "Unified OWNER/ADMIN/SALES/EDITOR/FINANCE/VIEWER role mapping and bilingual display names across GET /api/settings/members-audit, GET /api/team/roles-invite, /settings/members-audit, and /team/roles-invite without collapsing specialist roles to Member."
+    }
+  ]
+}

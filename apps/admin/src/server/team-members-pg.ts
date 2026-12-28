@@ -811,6 +811,9 @@ export async function createTeamInvitationInDb(db: Db, session: AdminSession, bo
       return { ok: false, status: 409, code: 'SEAT_LIMIT_REACHED' }
     }
 
+    const requestedUiRole = String(body.role ?? '')
+      .trim()
+      .toLowerCase()
     const issued = await issueMemberInviteInTx(tx, { email: rawEmail, role: mappedRole })
     const inviteUrl = issued.token ? `/invite/${issued.token}` : null
     const manualInviteUrl = !emailConfigured ? inviteUrl : null
@@ -824,7 +827,7 @@ export async function createTeamInvitationInDb(db: Db, session: AdminSession, bo
       invitation: {
         id: issued.invite.id,
         email: issued.invite.email,
-        role: normalizeTeamRole(issued.invite.role),
+        role: requestedUiRole === 'member' ? 'member' : normalizeTeamRole(issued.invite.role),
         assignedRole: issued.invite.role.toLowerCase(),
         status: 'pending',
         expiresAtIso: issued.invite.expiresAtIso,
@@ -1129,11 +1132,14 @@ export async function updateTeamMemberRoleInDb(
       },
     })
 
+    const requestedUiRole = String(body.role ?? '')
+      .trim()
+      .toLowerCase()
     return {
       ok: true,
       member: {
         id: target.member_id,
-        role: normalizeTeamRole(nextDbRole),
+        role: requestedUiRole === 'member' ? 'member' : normalizeTeamRole(nextDbRole),
         version: nextVersion,
       },
     }
