@@ -14,7 +14,7 @@
   "syncingQueueAction": "同步中…",
   "selectQuoteGroupLabel": "切换待审报价单",
   "approvalEmptyTitle": "当前没有待审批报价单",
-  "approvalEmptyBody": "业务员提交超权限折扣或正式形式发票草稿后，阶梯价对比、付款条款与锁定收款账户会在此显示供您审批。",
+  "approvalEmptyBody": "外贸业务提交超权限折扣或正式形式发票草稿后，阶梯价对比、付款条款与锁定收款账户会在此显示供您审批。",
   "approvalChecklist": {
     "tier": "阶梯价与整单折扣核对：—",
     "terms": "付款条款校验（T/T 定金与尾款）：—",
@@ -74,7 +74,7 @@
   },
   "revisionDialog": {
     "title": "退回并保存修订草稿说明",
-    "description": "填写退回调整要求并保存至当前报价草稿备注，原报价金额、条款与行项目将完整保留供业务员对照修订。",
+    "description": "填写退回调整要求并保存至当前报价草稿备注，原报价金额、条款与行项目将完整保留供外贸业务对照修订。",
     "closeLabel": "关闭退回修订弹层",
     "originalHeading": "原报价信息对照",
     "reasonLegend": "常用退回关注点（可选）",

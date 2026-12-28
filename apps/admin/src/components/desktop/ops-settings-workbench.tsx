@@ -104,7 +104,7 @@ const COPY = {
     permNone: '—',
     rbacNotesTitle: '权限分层说明',
     rbacNoteOwnerQ: '所有者与管理员的边界是什么？',
-    rbacNoteOwnerA: '账户删除与退款仅限所有者或财务角色按职责执行，管理员不可替代所有者删除企业账户。',
+    rbacNoteOwnerA: '账户删除与退款仅限所有者或财务专员按职责执行，管理员不可替代所有者删除企业账户。',
     rbacNoteGrantQ: '“可授权”项如何生效？',
     rbacNoteGrantA: '编辑发布站点、业务直接发报价等动作默认需复核，须由所有者或管理员显式授权后方可放开。',
     // D19 企业验证
@@ -290,7 +290,7 @@ const COPY = {
     permNone: '—',
     rbacNotesTitle: 'Permission Policy Notes',
     rbacNoteOwnerQ: 'How do Owner and Admin responsibilities differ?',
-    rbacNoteOwnerA: 'Account deletion and refunds are restricted to Owner and Finance roles; Admins cannot delete the company account.',
+    rbacNoteOwnerA: 'Account deletion and refunds are restricted to the Owner and Finance Specialists; Admins cannot delete the company account.',
     rbacNoteGrantQ: 'How do Grantable permissions work?',
     rbacNoteGrantA: 'Actions like publishing by Editors or sending quotes by Sales require explicit approval from an Owner or Admin.',
     verificationStatusTitle: 'Business Verification Status',

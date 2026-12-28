@@ -1,5 +1,6 @@
 import { FONT_FAMILIES } from '@platform/sitespec'
 import Link from 'next/link'
+import { LIVE_ASSETS_COPY } from '@/app/assets/assets-live-model'
 import { Button } from '@/components/ui/button'
 import type { loadSiteStyle } from '@/server/site-style'
 import en from '../messages/en.json'
@@ -94,8 +95,14 @@ export function SiteStyleForm({
               </label>
               {style.logoAssetId ? (
                 <div className="flex flex-wrap items-center gap-4">
-                  {/* biome-ignore lint/performance/noImgElement: private tenant image served by an authenticated route */}
-                  <img src={`/api/brands/logo/${style.logoAssetId}`} alt={t.currentLogo} className="h-12 w-auto max-w-full" />
+                  {style.logoRefused ? (
+                    <p className="text-danger">
+                      {t.currentLogo}: {LIVE_ASSETS_COPY[locale].scanRefused}
+                    </p>
+                  ) : (
+                    // biome-ignore lint/performance/noImgElement: private tenant image served by an authenticated route
+                    <img src={`/api/brands/logo/${style.logoAssetId}`} alt={t.currentLogo} className="h-12 w-auto max-w-full" />
+                  )}
                   <label className="flex min-h-11 items-center gap-2">
                     <input type="checkbox" name="removeLogo" />
                     {t.removeLogo}

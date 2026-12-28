@@ -19,6 +19,7 @@
     "ADMIN": "Admin",
     "EDITOR": "Content Editor",
     "SALES": "Sales Specialist",
+    "FINANCE": "Finance Specialist",
     "VIEWER": "Read-only Viewer"
   },
   "groups": {

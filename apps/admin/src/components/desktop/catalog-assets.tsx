@@ -350,7 +350,9 @@ export function AssetsDesktopWorkbench({
             )
           } else {
             const failReason = result.reason?.trim() || lt.uploadFailedDefault
-            setUploadQueue((prev) => prev.map((q) => (q.queueId === queueId ? { ...q, status: 'failed', progress: 40, message: failReason } : q)))
+            setUploadQueue((prev) =>
+              prev.map((q) => (q.queueId === queueId ? { ...q, status: result.refused ? 'rejected' : 'failed', progress: 40, message: failReason } : q)),
+            )
           }
         } catch {
           setUploadQueue((prev) => prev.map((q) => (q.queueId === queueId ? { ...q, status: 'failed', progress: 40, message: lt.uploadFailedDefault } : q)))
@@ -417,7 +419,9 @@ export function AssetsDesktopWorkbench({
             )
           } else {
             const failReason = result.reason?.trim() || lt.uploadFailedDefault
-            setUploadQueue((prev) => prev.map((q) => (q.queueId === item.queueId ? { ...q, status: 'failed', progress: 40, message: failReason } : q)))
+            setUploadQueue((prev) =>
+              prev.map((q) => (q.queueId === item.queueId ? { ...q, status: result.refused ? 'rejected' : 'failed', progress: 40, message: failReason } : q)),
+            )
           }
         } catch {
           setUploadQueue((prev) =>

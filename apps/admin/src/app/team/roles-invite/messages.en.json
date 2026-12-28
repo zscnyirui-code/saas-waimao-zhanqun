@@ -67,7 +67,7 @@
     "owner": "Full organization governance across site publishing, quote approvals, wallet billing, and owner appointments.",
     "admin": "Operates site publishing, quote approvals, and non-owner team management; cannot modify owners.",
     "sales": "Follows up on buyer inquiries, drafts replies, and prepares trade quotations without billing or team administration.",
-    "editor": "Maintains product catalog, fact verification, multilingual site pages, and publishing workflows.",
+    "editor": "Maintains product catalog, fact verification, and multilingual site pages; publishing needs a grant.",
     "finance": "Manages wallet top-ups, payment channels, bank slip reconciliation, invoices, and refund settlements.",
     "member": "Edits site drafts and handles assigned inquiries and quote drafts without billing or team administration.",
     "viewer": "Read-only access to authorized dashboards and directories with zero write or outbound permissions."

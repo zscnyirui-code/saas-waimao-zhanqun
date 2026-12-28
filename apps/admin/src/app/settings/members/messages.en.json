@@ -115,8 +115,8 @@
   },
   "salesVisibility": {
     "title": "Inquiry visibility",
-    "label": "Sales see only the inquiries assigned to them",
-    "description": "When on, a sales member cannot open or list inquiries that are unassigned or assigned to someone else. Owner and admins still see everything.",
+    "label": "Sales Specialists see only the inquiries assigned to them",
+    "description": "When on, a Sales Specialist cannot open or list inquiries that are unassigned or assigned to someone else. Owner and admins still see everything.",
     "saved": "Saved.",
     "failed": "Could not save. The setting is unchanged."
   }

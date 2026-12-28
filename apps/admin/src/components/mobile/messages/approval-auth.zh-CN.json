@@ -62,7 +62,7 @@
     "actionError": "报价审批操作未完成，请核对行项目单价或账号权限后重试。",
     "rejectSheet": {
       "title": "退回报价草稿调整",
-      "description": "请选择退回原因并补充修改要求，意见将写入草稿备注供业务员修订。",
+      "description": "请选择退回原因并补充修改要求，意见将写入草稿备注供外贸业务修订。",
       "reasonGroupLabel": "退回原因",
       "reasons": {
         "price_margin": "阶梯单价或毛利率需重新核算",

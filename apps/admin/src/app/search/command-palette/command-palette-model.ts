@@ -6,7 +6,7 @@
 
 export const COMMAND_GROUPS = ['navigation', 'inquiries_customers', 'products_models', 'quotes_payments', 'settings_compliance'] as const
 
-export const MERCHANT_ROLES = ['OWNER', 'ADMIN', 'EDITOR', 'SALES', 'VIEWER'] as const
+export const MERCHANT_ROLES = ['OWNER', 'ADMIN', 'EDITOR', 'SALES', 'FINANCE', 'VIEWER'] as const
 
 export const MAX_RECENT_VISITS = 5
 
@@ -109,7 +109,7 @@ export function parseMerchantRole(raw: unknown): MerchantMemberRole {
   if (normalized === 'READ_ONLY' || normalized === 'READONLY' || normalized === 'VIEWER') {
     return 'VIEWER'
   }
-  if (normalized === 'OWNER' || normalized === 'ADMIN' || normalized === 'EDITOR' || normalized === 'SALES') {
+  if (normalized === 'OWNER' || normalized === 'ADMIN' || normalized === 'EDITOR' || normalized === 'SALES' || normalized === 'FINANCE') {
     return normalized
   }
   return 'VIEWER'
@@ -536,6 +536,8 @@ export function getLocalCommandCatalog(locale: CommandPaletteLocale): CommandCat
 }
 
 export function filterCommandsByRole(items: readonly CommandCatalogItem[], role: MerchantMemberRole): CommandCatalogItem[] {
+  // Of the write commands, Finance may only create a quote
+  if (role === 'FINANCE') return items.filter((item) => !item.requiresWrite || item.href === '/quotes/editor')
   if (canExecuteWriteCommands(role)) {
     return [...items]
   }
