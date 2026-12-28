@@ -15,6 +15,7 @@ import {
   KYB_CASE_DECISION_READ_ROLES,
   KYB_CASE_DECISION_WRITE_ROLES,
   KYB_DECISION_WAITING,
+  KYB_SECOND_PERSON_REQUIRED,
   type OpsKybCaseSnapshot,
   type OpsKybCaseStatus,
   type OpsKybDecisionStatus,
@@ -414,7 +415,7 @@ export async function submitOpsKybDecisionFromApi(
   })
 }
 
-export { KYB_DECISION_WAITING }
+export { KYB_DECISION_WAITING, KYB_SECOND_PERSON_REQUIRED }
 
 // The row's own audit sits under the tenant, so it carries fixed text; the staff member's words are kept separately.
 const CLOSE_NOTE = '运营台企业验证判定：撤回或退回'

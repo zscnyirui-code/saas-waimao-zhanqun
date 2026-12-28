@@ -53,9 +53,9 @@ beforeAll(async () => {
       [TENANT_A, TENANT_B],
     )
     await tx.query(
-      `INSERT INTO kyb_case (id, tenant_id, legal_name, registration_country, registration_no, legal_representative, registered_address, status, submitted_at) VALUES
-         ($1, $3, 'Penang Optics Sdn Bhd', 'MY', '202001001122', 'Lim Wei', '12 George Town', 'IN_REVIEW', now() - interval '2 hours'),
-         ($2, $4, 'Johor Ceramics Sdn Bhd', 'MY', '202001009988', 'Ahmad Zaki', '88 Johor Bahru', 'IN_REVIEW', now() - interval '1 hour')`,
+      `INSERT INTO kyb_case (id, tenant_id, legal_name, registration_country, registration_no, legal_representative, registered_address, status, submitted_at, risk_level) VALUES
+         ($1, $3, 'Penang Optics Sdn Bhd', 'MY', '202001001122', 'Lim Wei', '12 George Town', 'IN_REVIEW', now() - interval '2 hours', 'LOW'),
+         ($2, $4, 'Johor Ceramics Sdn Bhd', 'MY', '202001009988', 'Ahmad Zaki', '88 Johor Bahru', 'IN_REVIEW', now() - interval '1 hour', 'LOW')`,
       [CASE_A, CASE_B, TENANT_A, TENANT_B],
     )
     await tx.query(

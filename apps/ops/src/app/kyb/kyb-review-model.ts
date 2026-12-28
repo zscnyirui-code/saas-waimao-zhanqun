@@ -48,6 +48,7 @@ export type KybValidationErrorCode =
   | 'CASE_NOT_FOUND'
   | 'WRITE_REQUEST_FAILED'
   | 'DECISION_WAITING'
+  | 'SECOND_PERSON_REQUIRED'
 
 export const MIN_KYB_REVIEW_REASON_LENGTH = 4
 export const MAX_KYB_REVIEW_REASON_LENGTH = 2000
