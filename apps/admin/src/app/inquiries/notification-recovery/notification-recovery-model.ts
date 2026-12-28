@@ -30,6 +30,7 @@ export interface NormalizedDeliveryRecord {
   readonly isRecoverableFailure: boolean
   /** A newer queued or delivered copy exists, so there is nothing left to recover on this row. */
   readonly resent?: boolean
+  readonly superseded?: boolean
 }
 
 export interface ParsedInquiryDeliveriesSnapshot {
@@ -357,8 +358,9 @@ export function parseDeliveriesSnapshotPayload(
       retryCount,
       lastAttemptAtIso: ts.iso,
       lastAttemptAtDisplay: ts.display,
-      isRecoverableFailure: isRecoverableDeliveryStatus(status) && !resent,
+      isRecoverableFailure: isRecoverableDeliveryStatus(status) && !resent && rec.superseded !== true,
       resent,
+      superseded: rec.superseded === true,
     })
   })
 
@@ -385,7 +387,7 @@ export function buildSnapshotWithRecountedRecords(base: {
   let queuedCount = 0
 
   for (const r of base.records) {
-    if (r.status === 'failed' || r.status === 'bounced') failedCount += r.resent ? 0 : 1
+    if (r.status === 'failed' || r.status === 'bounced') failedCount += r.resent || r.superseded ? 0 : 1
     else if (r.status === 'delivered') deliveredCount += 1
     else if (r.status === 'queued') queuedCount += 1
   }

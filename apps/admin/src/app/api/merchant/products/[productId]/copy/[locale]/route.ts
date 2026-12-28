@@ -24,11 +24,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ prod
     const path = target.safeParse(await params)
     if (!path.success) return failure('invalid_input')
 
-    const copy = await readMerchantProductCopy(await getDb(), session, path.data.productId, path.data.locale)
+    const db = await getDb()
+    const copy = await readMerchantProductCopy(db, session, path.data.productId, path.data.locale)
+    // model text the member has not ticked (after a restore, say): the page shows the tick before the save is tried
+    const unticked = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+      productCopyNeedsAiCheck(tx, path.data.productId, path.data.locale),
+    )
+    const needsAiCheck = unticked ? { needsAiCheck: true } : {}
     // 商品存在但尚未保存这一语言的文案，不回退到其他语言或内部名称。
-    if (copy === null) return Response.json({ copy: null }, { headers })
+    if (copy === null) return Response.json({ copy: null, ...needsAiCheck }, { headers })
     const { locale, title, description, sellingPoints, applications } = copy
-    return Response.json({ copy: { locale, title, description, sellingPoints, applications } }, { headers })
+    return Response.json({ copy: { locale, title, description, sellingPoints, applications }, ...needsAiCheck }, { headers })
   } catch (e) {
     if (isAppError(e) && (e.code === 'unauthenticated' || e.code === 'forbidden' || e.code === 'invalid_input' || e.code === 'not_found'))
       return failure(e.code)

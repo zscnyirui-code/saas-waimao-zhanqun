@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { formatExactMicros } from '@/app/wallet/exact-amount'
 import type { CostConfirmation, MeteredTextStatus, ModelCharge, RemovedClaim } from '@/lib/ai-types'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -73,7 +74,10 @@ export function aiHttpRefusal(status: number): MeteredTextAnswer {
   return { status: 'refused', reason }
 }
 
-const money = (currency: string, micros: string | number) => `${currency} ${(Number(micros) / 1_000_000).toFixed(4)}`
+const perMtok = (price: { inputUsdMicrosPerMtok: string; outputUsdMicrosPerMtok: string }) => ({
+  input: (Number(price.inputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
+  output: (Number(price.outputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
+})
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '')
 
 /**
@@ -103,6 +107,10 @@ export function MeteredTextBox({
   onRestore?: (payload: unknown) => void
 }) {
   const t = locale === 'en' ? en : zhCN
+  // the ledger's own rounding: every stored digit
+  const money = (currency: string, micros: string | number) =>
+    // at least four decimals, the way these amounts have been shown
+    formatExactMicros(String(micros), locale === 'en' ? 'en' : 'zh-CN', currency).replace(/(\.\d*)?$/, (fraction) => `.${fraction.slice(1).padEnd(4, '0')}`)
   const reasons = t.reasons as Record<string, string>
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<MeteredTextAnswer | 'failed' | null>(null)
@@ -171,13 +179,15 @@ export function MeteredTextBox({
       <button type="button" data-action={action} disabled={!ready || busy || disabled} onClick={() => void start()} className={buttonClass}>
         {busy ? t.working : label}
       </button>
-      {priced?.upTo ? <p className="text-xs text-ink-muted">{fill(t.cost, { amount: money(priced.upTo.currency, priced.upTo.amountMicros) })}</p> : null}
-      {priced?.price ? (
+      {priced?.upTo ? (
         <p className="text-xs text-ink-muted">
-          {fill(t.price, {
-            input: (Number(priced.price.inputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
-            output: (Number(priced.price.outputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
-          })}
+          {fill(priced.backup ? t.costWithBackup : t.cost, { amount: money(priced.upTo.currency, priced.upTo.amountMicros) })}
+        </p>
+      ) : null}
+      {priced?.price ? <p className="text-xs text-ink-muted">{fill(t.price, perMtok(priced.price))}</p> : null}
+      {priced?.backup ? (
+        <p data-ai-backup="" className="text-xs text-ink-muted">
+          {fill(t.backupPrice, perMtok(priced.backup))}
         </p>
       ) : null}
       {status && !ready ? (
@@ -291,7 +301,7 @@ export function MeteredTextBox({
         <p data-ai-budget="" className="text-sm text-ink">
           {t.budgetHelp}{' '}
           {mayTopUp ? (
-            <Link href="/wallet/cost-cap" target="_blank" className="text-brand underline">
+            <Link href="/wallet/transfer" target="_blank" className="text-brand underline">
               {t.budgetLink}
             </Link>
           ) : null}

@@ -1,6 +1,6 @@
 // C5-03 产品文案机器翻译：GET 报价与可用状态（含源语言），POST 翻译已保存的源文。只回草稿，不写任何文案。
 import { OPEN_SITE_LOCALES } from '@platform/core'
-import { productTextRequestSchema, readProductTranslationStatus, translateProductCopy } from '@/server/ai-product-text'
+import { discardProductCopy, productTextRequestSchema, readProductTranslationStatus, translateProductCopy } from '@/server/ai-product-text'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
@@ -31,6 +31,20 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
       return jsonFailure('invalid_input')
     }
     return jsonOk(await translateProductCopy(await getDb(), auth.session, productId, body.data))
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+/** "Keep my text": the model's text was not taken, so saving asks for no tick */
+export async function DELETE(request: Request, { params }: Params): Promise<Response> {
+  try {
+    const auth = await requireJsonMutationSession(request)
+    if (auth instanceof Response) return auth
+    const { productId, locale } = await params
+    if (!isValidUuid(productId) || !locales.includes(locale)) return jsonFailure('invalid_input')
+    await discardProductCopy(await getDb(), auth.session, productId, locale)
+    return jsonOk({ discarded: true })
   } catch (error) {
     return mapRouteError(error)
   }

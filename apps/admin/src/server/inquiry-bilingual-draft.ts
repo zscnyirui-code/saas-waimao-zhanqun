@@ -13,6 +13,7 @@ import { classifyHighRiskCategory, isInternalCostKey } from '@/lib/fact-evidence
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
+import { isProductMentionedInMessage } from './f5-interactions-pg'
 import type { UsableFact } from './marketing-evidence'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
@@ -114,7 +115,8 @@ function draftFactValue(attributeKey: string, raw: unknown, locale: SiteLocale):
 }
 
 export function factName(fact: UsableTenantFact, locale: SiteLocale): string {
-  const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey)
+  // a merchant's own field is stored with the prefix x_
+  const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey.replace(/^x_/, ''))
   return fact.owner ? `${fact.owner} ${label}` : label
 }
 
@@ -384,12 +386,53 @@ export async function selectUsableFacts(
   return { usableFacts, rawFacts }
 }
 
+/** Active products named in a message: by model, SKU or full name; failing that, by the looser rule for comments. */
+async function productsNamedIn(tx: Tx, message: string) {
+  const { rows } = await tx.query<{
+    id: string
+    name_en: string | null
+    label: string
+    models: string[]
+    sku: string | null
+    model_no: string | null
+    name_zh: string
+    slug: string
+    titles: Record<string, string>
+  }>(
+    `SELECT p.id, p.sku, p.model_no, p.name_zh, p.slug,
+              (SELECT c.title FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id AND c.locale = 'en') AS name_en,
+              coalesce((SELECT jsonb_object_agg(c.locale, c.title) FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id), '{}') AS titles,
+              coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
+              array_remove(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id), NULL) AS models
+         FROM product p WHERE p.tenant_id = app_tenant_id() AND p.status = 'ACTIVE' ORDER BY p.sort_order, p.created_at DESC LIMIT 500`,
+  )
+  const named = (p: (typeof rows)[number], names: boolean) =>
+    isProductMentionedInMessage(
+      { id: p.id, sku: p.sku, modelNo: p.model_no, slug: p.slug, nameZh: names ? p.name_zh : '', titlesByLocale: names ? p.titles : {} },
+      message,
+    )
+  const lower = message.toLowerCase()
+  const exact = rows.filter(
+    (p) => named(p, false) || [p.name_zh, ...Object.values(p.titles)].some((n) => n.trim().length >= 3 && lower.includes(n.trim().toLowerCase())),
+  )
+  // the loose rule shares two words with many catalogue titles: used only while it points at a few products
+  const loose = exact.length > 0 ? exact : rows.filter((p) => named(p, true))
+  return loose.length <= 5 ? loose : []
+}
+
 /** The inquiry, its named products and the confirmed facts a reply may use; refuses a member who may not reply to it. */
 export async function loadReplyContext(
   tx: Tx,
   session: AdminSession,
   inquiryId: string,
-  opts: { readonly language?: string | undefined; readonly merchantLocale: MerchantTranslationLocale; readonly lock: boolean; readonly factLimit?: number },
+  opts: {
+    readonly language?: string | undefined
+    readonly merchantLocale: MerchantTranslationLocale
+    readonly lock: boolean
+    readonly factLimit?: number
+    /** with no product linked, take the tenant's active products the message names */
+    readonly matchByMessage?: boolean
+  },
 ) {
   const memberRes = await tx.query<{
     role: Role
@@ -488,11 +531,12 @@ export async function loadReplyContext(
                    WHERE btrim(code) <> '' AND position(E'\\n- ' || lower(btrim(code)) || ' (' in lower(i.message)) > 0)))`,
     [inquiryId],
   )
-  const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
+  const products = productRes.rows.length > 0 || !opts.matchByMessage ? productRes.rows : await productsNamedIn(tx, inq.message)
+  const productLabels = new Map(products.map((p) => [p.id, p.label]))
 
-  const models = productRes.rows.flatMap((p) => p.models)
+  const models = products.flatMap((p) => p.models)
   const { usableFacts, rawFacts } = await selectUsableFacts(tx, productLabels, models, buyerSiteLocale, merchantSiteLocale, opts.factLimit)
-  return { ctx, inq, targetLanguage, buyerSiteLocale, products: productRes.rows, usableFacts, rawFacts }
+  return { ctx, inq, targetLanguage, buyerSiteLocale, products, usableFacts, rawFacts }
 }
 
 export async function generateMerchantInquiryBilingualDraft(

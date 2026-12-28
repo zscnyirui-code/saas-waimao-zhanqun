@@ -11,7 +11,7 @@ import { createCostCapPreflightHoldInTx, readCostCapWorkspaceInTx, saveCostCapPo
 export const dynamic = 'force-dynamic'
 
 const SaveCostCapPolicySchema = z.strictObject({
-  singleTaskConfirmThresholdMinor: z.number().int().min(0).max(1_000_000_000).nullable(),
+  singleTaskConfirmThresholdMinor: z.number().min(0).max(1_000_000_000).nullable(),
   dailyInquiryCapMinor: z.number().int().min(0).max(1_000_000_000).default(0),
   dailySiteChatCapMinor: z.number().int().min(0).max(1_000_000_000).default(0),
 })

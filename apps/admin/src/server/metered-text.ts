@@ -14,6 +14,7 @@ import {
   checkModelCall,
   listCostMicros,
   type ModelCharge,
+  readTextPrice,
   releaseModelCall,
   reserveModelCall,
   type Shortfall,
@@ -35,6 +36,8 @@ export interface PromptSpec {
 }
 
 export interface MeteredTextTask extends PromptSpec {
+  /** the page states "up to" before the click: never charge more than was reserved */
+  readonly chargeWithinStated?: boolean
   /** stored on the model call and on the charge */
   readonly code: string
   /** which of the merchant's model choices answers */
@@ -210,7 +213,9 @@ async function recordTenantAiCall(
         ],
       )
     }
-    const { capped, charge } = bill ? await chargeModelCall(tx, session, billed, info.holdId) : { capped: false, charge: null }
+    const { capped, charge } = bill
+      ? await chargeModelCall(tx, session, billed, info.holdId, { withinAmount: task.chargeWithinStated === true })
+      : { capped: false, charge: null }
     return { modelCallId: info.accepted ? (billed.at(-1)?.modelCallId ?? null) : null, capped, charge }
   })
 }
@@ -347,6 +352,9 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
 }
 
 /** The same conditions as runMeteredTextTask, without reserving or calling anything */
+/** The estimate behind "up to": the request is built again at the click, so the stated amount leaves it some room */
+export const statedTokens = (tokens: Tokens): Tokens => ({ ...tokens, inputTokens: tokens.inputTokens + 500 })
+
 export async function readMeteredTextStatus(db: Db, session: PageSession, task: MeteredTextTask, worstCase: Tokens, env?: Env): Promise<MeteredTextStatus> {
   const off = (state: MeteredTextStatus['state']): MeteredTextStatus => ({ state, upTo: null, price: null })
   const resolved = await resolveModels(db, session, task.route, env, task.dataLevel)
@@ -363,6 +371,13 @@ export async function readMeteredTextStatus(db: Db, session: PageSession, task: 
       if (!price || check.refused === 'price_unavailable') return off('no_price')
       return { state: check.short === 'budget' ? 'over_budget' : 'no_credits', upTo: null, price, canTopUp }
     }
-    return { state: 'ready', upTo: { amountMicros: String(check.worst), currency: check.currency }, price, canTopUp }
+    let backup: MeteredTextStatus['backup']
+    for (const key of endpointKeys.slice(1)) {
+      const other = await readTextPrice(tx, [key])
+      if (!other || !found) continue
+      if (other.inputUsdMicrosPerMtok > found.inputUsdMicrosPerMtok || other.outputUsdMicrosPerMtok > found.outputUsdMicrosPerMtok)
+        backup = { inputUsdMicrosPerMtok: String(other.inputUsdMicrosPerMtok), outputUsdMicrosPerMtok: String(other.outputUsdMicrosPerMtok) }
+    }
+    return { state: 'ready', upTo: { amountMicros: String(check.worst), currency: check.currency }, price, canTopUp, ...(backup ? { backup } : {}) }
   })
 }

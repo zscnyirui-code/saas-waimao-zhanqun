@@ -1,6 +1,9 @@
+import { z } from 'zod'
 import { aiReplyRequestSchema, draftAiReply } from '@/server/ai-reply-draft'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { inquiryMutation } from '@/server/inquiry-action-http'
+import { discardAiReply } from '@/server/inquiry-actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,4 +20,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ inq
   } catch (error) {
     return mapRouteError(error)
   }
+}
+
+/** "Keep my text": the model's draft was not taken, so it asks for no tick */
+export function DELETE(request: Request, { params }: { params: Promise<{ inquiryId: string }> }): Promise<Response> {
+  return inquiryMutation(request, params, z.strictObject({}), (db, session, ids) => discardAiReply(db, session, ids.inquiryId ?? ''))
 }

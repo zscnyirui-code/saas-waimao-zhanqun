@@ -9,7 +9,7 @@
   "removedTitle": "Taken out:",
   "failed": "The request did not reach the server. Nothing you typed was changed.",
   "reasons": {
-    "no_model": "No AI model is connected to this site, so there is nothing to write with.",
+    "no_model": "No AI model is connected to this site, so there is nothing to write with. Ask platform support to connect one.",
     "not_allowed": "The chosen model cannot be used now. Check the model choice and the data consent in settings.",
     "model_not_allowed": "The chosen model cannot be used now. Check the model choice and the data consent in settings.",
     "no_price": "No price is published for this model yet, so it cannot be used.",
@@ -45,10 +45,12 @@
   "interrupted": "The last request was interrupted before its answer arrived. It may have been charged: check the wallet before asking again.",
   "restore": "Use the last AI answer (already paid)",
   "budgetHelp": "The workspace owner or a finance member can raise the monthly budget.",
-  "budgetLink": "Open cost caps",
+  "budgetLink": "Open monthly budget",
   "askForTopUp": "Ask the workspace owner or a finance member to top up.",
   "warningTitle": "Read every sentence before you use this: the AI may have added promises, prices, origin or certificate claims.",
   "confirmedTitle": "Highlighted or listed below comes from your confirmed records. Everything else was written by the AI and is not confirmed.",
   "translationDoubt": "The reference translation may be incomplete. Have someone who reads the language check the reply.",
-  "warningsTitle": "A “not” or a number word may not carry over. Have someone who reads the language check:"
+  "warningsTitle": "A “not” or a number word may not carry over. Have someone who reads the language check:",
+  "costWithBackup": "Up to {amount} per request. A dearer backup model may be used if the first one fails; you are charged for what the model actually uses, never more than this.",
+  "backupPrice": "Backup model: USD {input} per million input tokens, USD {output} per million output tokens."
 }

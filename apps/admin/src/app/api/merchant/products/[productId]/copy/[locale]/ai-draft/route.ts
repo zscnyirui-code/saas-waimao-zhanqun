@@ -1,6 +1,6 @@
 // B4-07 文案起草：GET 报价与可用状态，POST 经按量计费路径起草。只回草稿，不写任何文案；没接模型时如实回“不可用”。
 import { OPEN_SITE_LOCALES } from '@platform/core'
-import { draftProductCopy, productTextRequestSchema, readProductCopyStatus } from '@/server/ai-product-text'
+import { discardProductCopy, draftProductCopy, productTextRequestSchema, readProductCopyStatus } from '@/server/ai-product-text'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
@@ -35,6 +35,20 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
       return jsonFailure('external_unavailable', 503, { reason: 'model_unconfigured' })
     }
     return jsonOk(result)
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+/** "Keep my text": the model's text was not taken, so saving asks for no tick */
+export async function DELETE(request: Request, { params }: Params): Promise<Response> {
+  try {
+    const auth = await requireJsonMutationSession(request)
+    if (auth instanceof Response) return auth
+    const { productId, locale } = await params
+    if (!isValidUuid(productId) || !locales.includes(locale)) return jsonFailure('invalid_input')
+    await discardProductCopy(await getDb(), auth.session, productId, locale)
+    return jsonOk({ discarded: true })
   } catch (error) {
     return mapRouteError(error)
   }

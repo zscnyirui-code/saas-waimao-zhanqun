@@ -38,7 +38,7 @@
     "savingBtn": "保存中…",
     "savedStatus": "成本上限设置已保存。确认阈值从现在起对按量计费的 AI 功能生效。",
     "saveError": "保存成本上限设置失败，请稍后重试。",
-    "invalidAmountError": "请输入大于或等于 0 且最多两位小数的合法金额。",
+    "invalidAmountError": "请输入大于或等于 0 且最多两位小数的合法金额（单次任务阈值最多六位）。",
     "readOnlyHint": "当前角色仅可查看成本上限设置，需所有者或财务专员修改。"
   },
   "preflight": {

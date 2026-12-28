@@ -14,7 +14,7 @@ import { maskPeople, type NamedParty, unmask } from './ai-privacy'
 import { companyNameFor } from './company-names'
 import { factName, loadReplyContext, MODEL_FACT_LIMIT } from './inquiry-bilingual-draft'
 import { REPLY_DRAFT_METERED } from './metered-tasks'
-import { type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
+import { type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask, statedTokens } from './metered-text'
 import type { Env } from './platform-model-routing'
 import { readQuoteReplyPrefill } from './quote-reply-prefill'
 
@@ -23,6 +23,7 @@ export const REPLY_DRAFT_TASK: MeteredTextTask = {
   route: REPLY_DRAFT_METERED.route,
   dataLevel: REPLY_DRAFT_METERED.dataLevel,
   permission: 'inquiry.reply',
+  chargeWithinStated: true,
   auditAction: 'inquiry.ai_reply_drafted',
   targetType: 'INQUIRY',
   schemaName: 'reply_draft',
@@ -113,6 +114,7 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
       merchantLocale: request.uiLocale,
       lock: false,
       factLimit: MODEL_FACT_LIMIT,
+      matchByMessage: true,
     })
     const quote = await tx.query<{ id: string }>(
       `SELECT id::text AS id FROM quote WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status IN ('SENT', 'VIEWED', 'ACCEPTED')
@@ -173,13 +175,15 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
     values: [...values, ...(quote?.values ?? [])].map(({ id, label, value }) => ({ id, label, value })),
     requested: asked.map(({ id, value }) => ({ id, value })),
   }
-  return { variables, rules: { values: [...values, ...(quote?.values ?? []), ...asked], names, models: loaded.models }, parties, seller }
+  const rules = { values: [...values, ...(quote?.values ?? []), ...asked], names, models: loaded.models }
+  return { variables, rules, parties, seller, noProduct: loaded.products.length === 0 }
 }
 
 export async function readAiReplyStatus(db: Db, session: AdminSession, inquiryId: string, uiLocale: 'zh-CN' | 'en', env?: Env): Promise<MeteredTextStatus> {
   // the estimate of a detailed reply in English; the reservation is computed again from the actual request
-  const { variables } = await readContext(db, session, inquiryId, { language: 'en', tone: 'DETAILED', uiLocale })
-  return readMeteredTextStatus(db, session, REPLY_DRAFT_TASK, worstCaseTokens(variables), env)
+  const { variables, noProduct } = await readContext(db, session, inquiryId, { language: 'en', tone: 'DETAILED', uiLocale })
+  const status = await readMeteredTextStatus(db, session, REPLY_DRAFT_TASK, statedTokens(worstCaseTokens(variables)), env)
+  return noProduct ? { ...status, noProduct: true } : status
 }
 
 const PENDING_LABEL: Record<'zh-CN' | 'en', Record<ClaimKind, string>> = {

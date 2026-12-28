@@ -151,6 +151,9 @@
       "liveSentDescription": "已由发信通道受理投递，可在右侧分渠道送达面板持续追踪最终回执。",
       "sentAtLabel": "入队或提交时间"
     },
+    "claimFirst": "请先认领：认领后才能回复这条询盘。",
+    "claim": "分给自己",
+    "tickMissing": "请先勾选“我已逐句读过”，才能发送。",
     "readonly_non_assignee": {
       "title": "当前为非负责人只读视图",
       "description": "该询盘由其他销售成员负责或你当前为只读角色；你可查阅买家原文、草稿与时间线，所有编辑与外发操作已隐藏。"
@@ -275,6 +278,7 @@
       "suppressed": "该地址在“不再发送”名单中，未排入任何邮件。",
       "auto_mail": "自动回执和转发邮件不能手动重发。",
       "channel_unsupported": "此处只能重试邮件投递。",
+      "newer_reply_sent": "该询盘已发出更新的回复，这一封不会再发送。",
       "already_resent": "该投递已重发过，且那一次也失败了。请重新加载后重试较新的记录。",
       "quarantined": "该询盘已标记为垃圾，没有发送任何邮件。",
       "sending_paused": "本工作区的平台代发已暂停。"

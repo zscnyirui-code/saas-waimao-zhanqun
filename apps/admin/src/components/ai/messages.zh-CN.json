@@ -9,7 +9,7 @@
   "removedTitle": "已删去：",
   "failed": "请求没有送达服务器。您已输入的内容没有改动。",
   "reasons": {
-    "no_model": "本站尚未接入 AI 模型，无法代写。",
+    "no_model": "本站尚未接入 AI 模型，无法代写。请联系平台客服接入。",
     "not_allowed": "所选模型现在不能使用。请在设置中检查模型选择和数据同意书。",
     "model_not_allowed": "所选模型现在不能使用。请在设置中检查模型选择和数据同意书。",
     "no_price": "该模型还没有公布价格，暂不能使用。",
@@ -45,10 +45,12 @@
   "interrupted": "上一次请求在结果返回前中断，可能已经扣费：再次请求前请先查看钱包。",
   "restore": "用上一次的 AI 结果（已付费）",
   "budgetHelp": "工作区所有者或财务成员可以提高每月预算。",
-  "budgetLink": "打开成本上限",
+  "budgetLink": "打开月度预算",
   "askForTopUp": "请让工作区所有者或财务成员充值。",
   "warningTitle": "使用前请逐句阅读：AI 可能加入了承诺、价格、原产地或认证说法。",
   "confirmedTitle": "下面高亮或列出的内容取自您已确认的资料，其余都是 AI 写的，未经确认。",
   "translationDoubt": "参考译文可能不完整，请让懂这门语言的人核对回复。",
-  "warningsTitle": "以下内容的否定词或数量词可能没有对上，请让懂这门语言的人核对："
+  "warningsTitle": "以下内容的否定词或数量词可能没有对上，请让懂这门语言的人核对：",
+  "costWithBackup": "每次最多 {amount}。首选模型失败时可能改用更贵的备用模型；按模型实际用量扣费，绝不超过此金额。",
+  "backupPrice": "备用模型：每百万输入 token USD {input}，每百万输出 token USD {output}。"
 }

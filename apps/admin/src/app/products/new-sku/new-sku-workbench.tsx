@@ -32,6 +32,7 @@ export interface NewSkuWorkbenchProps {
   readonly initialSection?: WorkbenchSection
   /** the product whose texts a link asked for */
   readonly initialProductId?: string
+  readonly canEditCopy?: boolean
 }
 
 function resolveFieldDomId(fieldKey: string): string {
@@ -72,7 +73,7 @@ function resolveFieldDomId(fieldKey: string): string {
   }
 }
 
-export function NewSkuWorkbench({ locale, initialContext, initialSection = 'single', initialProductId }: NewSkuWorkbenchProps) {
+export function NewSkuWorkbench({ locale, initialContext, initialSection = 'single', initialProductId, canEditCopy }: NewSkuWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const [activeSection, setActiveSection] = useState<WorkbenchSection>(initialSection)
@@ -1008,6 +1009,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
       {activeSection === 'copy' && (
         <div role="tabpanel" aria-labelledby="workbench-tab-copy" className="min-w-0">
           <TrilingualCopyPanel
+            {...(canEditCopy === undefined ? {} : { canEdit: canEditCopy })}
             copy={copy}
             products={productTargets}
             selectedProductRef={selectedProductRef}

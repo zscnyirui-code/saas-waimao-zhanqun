@@ -81,6 +81,8 @@ export interface MobileInquiryDetailProps {
   locale: string
   /** false: the member may not assign the inquiry to a colleague */
   mayAssign?: boolean
+  /** a sales member claims an unclaimed inquiry before answering it, as in the studio */
+  claimFirst?: boolean
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
   /** What the AI draft costs or why it cannot run; absent: no AI draft here */
@@ -125,7 +127,15 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true, prefill = null, ai = null }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({
+  inquiryId,
+  locale,
+  canReply = true,
+  mayAssign = true,
+  claimFirst = false,
+  prefill = null,
+  ai = null,
+}: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -786,7 +796,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
   const isErased = detail?.inquiry.buyerErased === true
-  const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
+  const unclaimed = claimFirst && !detail?.inquiry.assigneeId
+  const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden && !unclaimed)
   typedRef.current = Boolean(draftSubject.trim() || draftBody.trim() || draftTranslation.trim())
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
@@ -938,6 +949,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
             <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">
               <p className="text-sm text-warn">{canMutate ? copy.escalationNotice : copy.unassignedNotice}</p>
+            </section>
+          ) : null}
+
+          {canReply && !isReadOnly && unclaimed ? (
+            <section data-claim-first="" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
+              <p className="text-sm text-ink">{copy.claimFirstNotice}</p>
             </section>
           ) : null}
 
@@ -1282,7 +1299,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   </button>
                   {sendBlocked ? (
                     <p id="m-reply-send-blocked" className="w-full text-xs text-warn">
-                      {copy.sendBlockedPending}
+                      {openItems.length > 0 ? copy.sendBlockedPending : copy.sendBlockedTick}
                     </p>
                   ) : null}
                 </div>

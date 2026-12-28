@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { AiReplyResult, MeteredTextStatus } from '@/lib/ai-types'
-import { aiHttpRefusal, MeteredTextBox } from '../ai/metered-text-box'
+import { aiHttpRefusal, forgetAiAnswer, MeteredTextBox } from '../ai/metered-text-box'
 import en from '../mobile/mobile-inquiries-messages.en.json'
 import zhCN from '../mobile/mobile-inquiries-messages.zh-CN.json'
 
@@ -40,6 +40,11 @@ export function AiReplyBox({
   const [read, setRead] = useState<MeteredTextStatus | { state: 'no_role' } | 'unread' | null>(null)
   const [reading, setReading] = useState(false)
   const [offer, setOffer] = useState<AiReplyText | null>(null)
+  const [products, setProducts] = useState<readonly { id: string; label: string }[] | null>(null)
+  const [productId, setProductId] = useState('')
+  const [linked, setLinked] = useState(false)
+  const current = read ?? status
+  const noProduct = typeof current === 'object' && current !== null && 'noProduct' in current && current.noProduct === true
   const shown = useRef(true)
   const typed = useRef(hasText)
   typed.current = hasText
@@ -68,6 +73,48 @@ export function AiReplyBox({
     if (res?.status === 403) return setRead({ state: 'no_role' })
     // unreadable: no price is shown and the server still decides on the request
     setRead(value?.state ? value : 'unread')
+  }
+
+  const path = `/api/merchant/inquiries/${encodeURIComponent(inquiryId)}`
+
+  // nothing of the offered text is used: it asks for no tick, and it is not offered again
+  function keepMine() {
+    setOffer(null)
+    forgetAiAnswer(aiReplyKey(inquiryId))
+    void fetch(`${path}/ai-draft`, { method: 'DELETE', mode: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null)
+  }
+
+  useEffect(() => {
+    if (!noProduct) return
+    void fetch('/api/merchant/products', { mode: 'same-origin', cache: 'no-store' })
+      .then(async (res) => {
+        const list = res.ok
+          ? (
+              (await res.json()) as {
+                products?: { id: string; name_zh?: string; nameZh?: string; model_no?: string | null; modelNo?: string | null; status?: string }[]
+              }
+            ).products
+          : null
+        if (list && shown.current)
+          setProducts(
+            list
+              .filter((p) => !p.status || p.status === 'ACTIVE')
+              .map((p) => ({ id: p.id, label: [p.modelNo ?? p.model_no, p.nameZh ?? p.name_zh].filter(Boolean).join(' · ') })),
+          )
+      })
+      .catch(() => null)
+  }, [noProduct])
+
+  async function link() {
+    const res = await fetch(`${path}/products`, {
+      method: 'POST',
+      mode: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId }),
+    }).catch(() => null)
+    if (!res?.ok) return
+    setLinked(true)
+    await readStatus()
   }
 
   function apply(draft: AiReplyText) {
@@ -106,10 +153,48 @@ export function AiReplyBox({
       <p data-ai-privacy="" className="text-xs text-ink-muted">
         {copy.aiPrivacyNote}
       </p>
+      {noProduct ? (
+        <div data-ai-no-product="" className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-ink">
+          <p>{copy.aiNoProduct}</p>
+          {products?.length ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="min-w-0 flex-1 space-y-1">
+                <span className="block text-xs font-medium">{copy.aiLinkProductLabel}</span>
+                <select
+                  name="aiLinkProduct"
+                  value={productId}
+                  onChange={(e) => setProductId(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-2 text-sm"
+                >
+                  <option value="">-</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                data-action="ai-link-product"
+                disabled={!productId}
+                onClick={() => void link()}
+                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium disabled:opacity-50"
+              >
+                {copy.aiLinkProduct}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : linked ? (
+        <p data-ai-product-linked="" role="status" className="text-xs text-ink-muted">
+          {copy.aiProductLinked}
+        </p>
+      ) : null}
       {status || read ? (
         <MeteredTextBox
           locale={locale}
-          status={status ?? (read === 'unread' ? null : read)}
+          status={current === 'unread' ? null : (current ?? null)}
           label={copy.aiDraftAction}
           run={request}
           disabled={disabled}
@@ -144,7 +229,7 @@ export function AiReplyBox({
             <button
               type="button"
               data-action="ai-keep"
-              onClick={() => setOffer(null)}
+              onClick={keepMine}
               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink"
             >
               {copy.aiKeepMine}

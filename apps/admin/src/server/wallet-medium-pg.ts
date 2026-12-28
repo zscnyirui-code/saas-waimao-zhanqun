@@ -633,7 +633,7 @@ export async function readCostCapWorkspaceInTx(tx: Tx, session: AdminSession): P
     [session.tenantId],
   )
   const rawThreshold = walletThresholdRes.rows[0]?.estimate_confirm_threshold_micros ?? null
-  const singleTaskConfirmThresholdMinor = rawThreshold !== null ? Number(toBigIntSafe(rawThreshold) / factor) : null
+  const singleTaskConfirmThresholdMinor = rawThreshold !== null ? Number(toBigIntSafe(rawThreshold)) / Number(factor) : null
 
   const dailyBudgetRes = await tx.query<{ scope: 'INQUIRY' | 'SITE_CHAT'; limit_micros: string }>(
     `SELECT scope, limit_micros::text AS limit_micros
@@ -808,7 +808,8 @@ export async function saveCostCapPolicyInTx(
   const factor = microsPerMinorUnit(currency)
   const thresholdMicros =
     input.singleTaskConfirmThresholdMinor !== null && input.singleTaskConfirmThresholdMinor > 0
-      ? String(BigInt(input.singleTaskConfirmThresholdMinor) * factor)
+      ? // below one cent too: the database stores micros
+        String(Math.round(input.singleTaskConfirmThresholdMinor * Number(factor)))
       : null
 
   await tx.query('UPDATE wallet SET estimate_confirm_threshold_micros = $2::bigint WHERE tenant_id = $1::uuid', [session.tenantId, thresholdMicros])

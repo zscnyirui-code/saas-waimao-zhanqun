@@ -22,10 +22,11 @@ export async function replyNeedsAiCheck(tx: Tx, inquiryId: string): Promise<bool
        SELECT 1 FROM audit_log a
         WHERE a.tenant_id = app_tenant_id() AND a.action = 'inquiry.ai_reply_drafted' AND a.target_id = $1::uuid
           AND NOT EXISTS (SELECT 1 FROM audit_log k
-                WHERE k.tenant_id = a.tenant_id AND k.action = 'inquiry.ai_reply_checked' AND k.target_id = a.target_id
-                  AND k.created_at >= a.created_at
-                  -- my own call needs my tick; a colleague's may be covered by whoever read the text
-                  AND (k.actor_id = a.actor_id OR a.actor_id IS DISTINCT FROM app_user_id()))
+                WHERE k.tenant_id = a.tenant_id AND k.target_id = a.target_id AND k.created_at >= a.created_at
+                  -- my own call needs my tick (or my word that I did not take the text); a colleague's may be covered by
+                  -- whoever read the text
+                  AND ((k.action = 'inquiry.ai_reply_checked' AND (k.actor_id = a.actor_id OR a.actor_id IS DISTINCT FROM app_user_id()))
+                    OR (k.action = 'inquiry.ai_reply_discarded' AND k.metadata->>'call' = a.id::text)))
      ) AS ok`,
     [inquiryId],
   )
@@ -50,9 +51,9 @@ export async function productCopyNeedsAiCheck(tx: Tx, productId: string, locale:
         WHERE a.tenant_id = app_tenant_id() AND a.action IN ('product.ai_copy_drafted', 'product.ai_copy_translated')
           AND a.target_id = $1::uuid AND a.metadata->>'locale' = $2
           AND NOT EXISTS (SELECT 1 FROM audit_log k
-                WHERE k.tenant_id = a.tenant_id AND k.action = 'product.ai_copy_checked' AND k.target_id = a.target_id
-                  AND k.metadata->>'locale' = $2 AND k.created_at >= a.created_at
-                  AND (k.actor_id = a.actor_id OR a.actor_id IS DISTINCT FROM app_user_id()))
+                WHERE k.tenant_id = a.tenant_id AND k.target_id = a.target_id AND k.metadata->>'locale' = $2 AND k.created_at >= a.created_at
+                  AND ((k.action = 'product.ai_copy_checked' AND (k.actor_id = a.actor_id OR a.actor_id IS DISTINCT FROM app_user_id()))
+                    OR (k.action = 'product.ai_copy_discarded' AND k.metadata->>'call' = a.id::text)))
           -- restoring an old revision rewrites the saved text without anyone having checked the model's
           AND (a.created_at > coalesce(
               (SELECT c.updated_at FROM product_copy c WHERE c.tenant_id = a.tenant_id AND c.product_id = $1::uuid AND c.locale = $2), '-infinity')
@@ -70,5 +71,31 @@ export async function recordProductCopyCheck(tx: Tx, session: { tenantId: string
     `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
      VALUES (app_tenant_id(), 'USER', $1::uuid, 'product.ai_copy_checked', 'PRODUCT', $2::uuid, jsonb_build_object('locale', $3::text))`,
     [session.userId, productId, locale],
+  )
+}
+
+/** The member turned the model's reply down and keeps their own text: their latest call, and only that one, asks for no tick */
+export async function recordReplyDiscard(tx: Tx, userId: string, inquiryId: string) {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     SELECT app_tenant_id(), 'USER', $1::uuid, 'inquiry.ai_reply_discarded', 'INQUIRY', $2::uuid, jsonb_build_object('call', a.id::text)
+       FROM audit_log a
+      WHERE a.tenant_id = app_tenant_id() AND a.action = 'inquiry.ai_reply_drafted' AND a.target_id = $2::uuid AND a.actor_id = $1::uuid
+      ORDER BY a.created_at DESC LIMIT 1`,
+    [userId, inquiryId],
+  )
+}
+
+/** The same for one language of a product's text */
+export async function recordProductCopyDiscard(tx: Tx, userId: string, productId: string, locale: string) {
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     SELECT app_tenant_id(), 'USER', $1::uuid, 'product.ai_copy_discarded', 'PRODUCT', $2::uuid,
+            jsonb_build_object('locale', $3::text, 'call', a.id::text)
+       FROM audit_log a
+      WHERE a.tenant_id = app_tenant_id() AND a.action IN ('product.ai_copy_drafted', 'product.ai_copy_translated')
+        AND a.target_id = $2::uuid AND a.actor_id = $1::uuid AND a.metadata->>'locale' = $3
+      ORDER BY a.created_at DESC LIMIT 1`,
+    [userId, productId, locale],
   )
 }

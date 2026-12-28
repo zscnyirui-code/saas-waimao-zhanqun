@@ -43,6 +43,7 @@
       "auto_mail": "自动回执和转发邮件不能手动重发，未排入任何邮件。",
       "fallback_unsupported": "团队提醒不能改发到其他地址，请重发给原收件人。",
       "channel_unsupported": "此处只能重新排队邮件提醒，未排入任何消息。",
+      "newer_reply_sent": "该询盘已发出更新的回复，这一封不会再发送。",
       "already_resent": "该投递已重发过，且那一次也失败了。请刷新后重发较新的记录。",
       "quarantined": "该询盘已标记为垃圾，没有发送任何邮件。",
       "sending_paused": "本工作区的平台代发已暂停，未排入任何邮件。",
@@ -89,7 +90,8 @@
     "failed": "投递失败",
     "bounced": "邮箱退信",
     "complained": "收件人已投诉",
-    "resent": "已重发"
+    "resent": "已重发",
+    "superseded": "已由更新的回复取代"
   },
   "channels": {
     "email": "邮件通知",

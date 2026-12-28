@@ -18,11 +18,12 @@ import {
   translationWarnings,
   type ValueRef,
 } from './ai-claim-filter'
+import { recordProductCopyDiscard } from './ai-confirmation'
 import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
 import { factName, MODEL_FACT_LIMIT, selectUsableFacts } from './inquiry-bilingual-draft'
 import { PRODUCT_COPY_METERED, PRODUCT_TRANSLATE_METERED } from './metered-tasks'
-import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
+import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask, statedTokens } from './metered-text'
 import type { Env } from './platform-model-routing'
 
 export type CopyLocale = (typeof OPEN_SITE_LOCALES)[number]
@@ -35,6 +36,7 @@ export interface ProductText {
 }
 
 const COMMON = {
+  chargeWithinStated: true,
   // H1-12: the merchant's "site building and writing" model, under the INTERNAL consent rules of the data sent
   route: PRODUCT_COPY_METERED.route,
   dataLevel: PRODUCT_COPY_METERED.dataLevel,
@@ -296,7 +298,7 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
 
 export async function readProductCopyStatus(db: Db, session: AdminSession, productId: string, locale: CopyLocale, env?: Env): Promise<MeteredTextStatus> {
   const { variables } = await copyContext(db, session, productId, locale)
-  return readMeteredTextStatus(db, session, PRODUCT_COPY_TASK, worstCaseTokens(variables, COPY_OUTPUT_TOKENS), env)
+  return readMeteredTextStatus(db, session, PRODUCT_COPY_TASK, statedTokens(worstCaseTokens(variables, COPY_OUTPUT_TOKENS)), env)
 }
 
 export async function draftProductCopy(db: Db, session: AdminSession, productId: string, request: ProductTextRequest, env?: Env): Promise<ProductTextResult> {
@@ -403,7 +405,7 @@ export async function readProductTranslationStatus(
     db,
     session,
     PRODUCT_TRANSLATE_TASK,
-    worstCaseTokens(variables, offered ? TRANSLATE_OUTPUT_TOKENS(offered) : 0),
+    statedTokens(worstCaseTokens(variables, offered ? TRANSLATE_OUTPUT_TOKENS(offered) : 0)),
     env,
   )
   return { status, sourceLocale: offered?.locale ?? null }
@@ -458,4 +460,11 @@ export async function translateProductCopy(
   )
   if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }
   return refusal(result)
+}
+
+export async function discardProductCopy(db: Db, session: AdminSession, productId: string, locale: string): Promise<void> {
+  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+    await readProduct(tx, productId)
+    await recordProductCopyDiscard(tx, session.userId, productId, locale)
+  })
 }

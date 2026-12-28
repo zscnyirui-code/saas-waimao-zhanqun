@@ -234,6 +234,7 @@ const LIVE_INQ_COPY = {
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
     sendBlockedPending: '请先确认上方的待确认项，才能发送。',
+    sendBlockedTick: '请先勾选“我已逐句读过”，才能发送。',
     approveQueueAction: '批准并排入平台代发队列',
     noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
     templateStart: '框里的起始文字是固定模板，不是 AI 写的。',
@@ -294,6 +295,7 @@ const LIVE_INQ_COPY = {
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
     sendBlockedPending: 'Confirm the pending items above before sending.',
+    sendBlockedTick: 'Tick “I have read every sentence” before sending.',
     approveQueueAction: 'Approve & queue reply',
     noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
     templateStart: 'The starting text in the box is a fixed template, not written by AI.',
@@ -1673,7 +1675,7 @@ export function SalesInquiriesDesktop({
                       </Button>
                       {sendBlocked ? (
                         <p id="studio-send-blocked" className="w-full text-xs text-warn">
-                          {lt.sendBlockedPending}
+                          {openItems.length > 0 ? lt.sendBlockedPending : lt.sendBlockedTick}
                         </p>
                       ) : null}
                     </div>

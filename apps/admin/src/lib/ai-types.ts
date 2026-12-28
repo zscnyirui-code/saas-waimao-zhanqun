@@ -37,6 +37,10 @@ export interface MeteredTextStatus {
   readonly upTo: { readonly amountMicros: string; readonly currency: string } | null
   /** published merchant price per million tokens, USD micros */
   readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
+  /** a dearer model that answers when the first one fails */
+  readonly backup?: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string }
+  /** a reply draft has no product to write about */
+  readonly noProduct?: boolean
   /** whether this member may open the wallet's top-up page */
   readonly canTopUp?: boolean
 }

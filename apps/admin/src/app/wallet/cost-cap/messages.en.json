@@ -38,7 +38,7 @@
     "savingBtn": "Saving...",
     "savedStatus": "Cost-cap policy saved. The threshold applies to metered AI features from now on.",
     "saveError": "Unable to save cost-cap policy. Please retry.",
-    "invalidAmountError": "Enter a valid non-negative amount with up to two decimal places.",
+    "invalidAmountError": "Enter a valid non-negative amount with up to two decimal places (the single-task threshold: up to six).",
     "readOnlyHint": "Read-only role: only workspace owners or finance members can update cost-cap thresholds."
   },
   "preflight": {

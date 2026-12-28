@@ -69,7 +69,16 @@ export default async function InquiryDetailPage({
           </Link>
         </div>
       ) : null}
-      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={mayReply} mayAssign={mayAssign} prefill={prefill} ai={ai} />
+      <MobileInquiryDetail
+        key={randomUUID()}
+        inquiryId={inquiryId}
+        locale={locale}
+        canReply={mayReply}
+        mayAssign={mayAssign}
+        claimFirst={role === 'SALES'}
+        prefill={prefill}
+        ai={ai}
+      />
       <InquiryCollaboration key={inquiryId} inquiryId={inquiryId} locale={locale} />
     </AppShell>
   )

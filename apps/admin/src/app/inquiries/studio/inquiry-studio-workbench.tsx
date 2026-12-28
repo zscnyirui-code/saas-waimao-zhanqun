@@ -779,8 +779,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
   }
 
-  const handleClaimAndQuote = async () => {
-    if (!selectedInquiry || creatingQuote) return
+  const handleClaim = async (): Promise<boolean> => {
+    if (!selectedInquiry) return false
     try {
       const res = await fetch(`${INQUIRY_API_ENDPOINTS.list}/${encodeURIComponent(selectedInquiry.id)}/assign`, {
         method: 'POST',
@@ -789,15 +789,19 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       })
       if (!res.ok) {
         setFeedback({ kind: 'error', message: copy.feedback.actionError })
-        return
+        return false
       }
     } catch {
       setFeedback({ kind: 'error', message: copy.feedback.actionError })
-      return
+      return false
     }
-    updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, isMine: true }))
+    updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, isMine: true, subState: null }))
     setFeedback({ kind: 'none' })
-    await handleCreateQuote()
+    return true
+  }
+
+  const handleClaimAndQuote = async () => {
+    if (!creatingQuote && (await handleClaim())) await handleCreateQuote()
   }
 
   const handleSaveInternalNote = async (event: FormEvent<HTMLFormElement>) => {
@@ -1387,7 +1391,18 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-surface-muted p-4"
                 >
                   <h3 className="type-h3 text-ink">{copy.substates.readonly_non_assignee.title}</h3>
-                  <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.substates.readonly_non_assignee.description}</p>
+                  {selectedInquiry.assigneeDisplay || actorRole === 'viewer' ? (
+                    <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.substates.readonly_non_assignee.description}</p>
+                  ) : (
+                    <>
+                      <p data-claim-first="" className="type-body text-ink [overflow-wrap:anywhere]">
+                        {copy.substates.claimFirst}
+                      </p>
+                      <Button type="button" variant="outline" data-studio-action="claim" className="min-h-11" onClick={() => void handleClaim()}>
+                        {copy.substates.claim}
+                      </Button>
+                    </>
+                  )}
                 </div>
               ) : null}
 
@@ -1979,6 +1994,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       />
                     </div>
                   ) : null}
+                  {selectedInquiry.draft?.pendingFields.some((f) => f.key === 'ai_check') && !tickedFor(selectedInquiry) ? (
+                    <p data-studio-tick-missing="" className="w-full text-xs text-warn">
+                      {copy.substates.tickMissing}
+                    </p>
+                  ) : null}
                   <Button
                     type="button"
                     variant="default"
@@ -1990,10 +2010,12 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       (!tickedFor(selectedInquiry) && (selectedInquiry.draft?.pendingFields.some((f) => f.key === 'ai_check') ?? false))
                     }
                     data-studio-action="approve-send"
+                    // nothing to send yet: it reads as off, and a press opens the editor
+                    aria-disabled={!selectedInquiry.draft?.body.trim() || undefined}
                     onClick={() => {
                       void executeReplySend()
                     }}
-                    className="ui-press-primary min-h-11"
+                    className="ui-press-primary min-h-11 aria-disabled:opacity-50"
                   >
                     {sendingReply ? copy.primaryActions.approvingSend : copy.primaryActions.approveSend}
                   </Button>

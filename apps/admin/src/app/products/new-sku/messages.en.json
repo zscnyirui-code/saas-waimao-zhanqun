@@ -218,6 +218,7 @@
     "savingCopyBtn": "Saving Copy…",
     "aiManualDegraded": "AI translation and drafting service is not connected. No automatic translation was generated; please write copy manually from confirmed product facts.",
     "copySavedReceipt": "Saved localized copy draft for locale: ",
+    "noRole": "Your role can read product texts but not edit them. Ask the workspace owner or an administrator.",
     "copySaveDegraded": "Localized copy persistence endpoint is unavailable (404/501); all manual edits remain intact in the editor.",
     "copyConflictNotice": "Remote copy baseline changed (409). Reload the product copy to reconcile before saving.",
     "copyLoadError": "Could not read stored copy for this locale; manual local editing remains available.",

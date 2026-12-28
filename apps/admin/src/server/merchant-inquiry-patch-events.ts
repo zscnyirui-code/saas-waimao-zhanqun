@@ -386,6 +386,8 @@ export interface MerchantInquiryDeliveryItem {
   readonly failedAtIso: string | null
   /** A newer live copy of this failed row exists. */
   readonly resent?: boolean
+  /** a failed reply that a later reply of this inquiry replaced: not to be sent again */
+  readonly superseded?: boolean
 }
 
 export interface MerchantInquiryDeliveriesView {
@@ -569,6 +571,7 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       failedAtIso: toIsoOrNull(d.failed_at),
     }))
 
+    const NOT_SENT = ['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED']
     const unified: Array<MerchantInquiryDeliveryItem & { readonly idempotencyKey: string | null }> = [
       ...outboundMessages.map((o, index) => ({
         idempotencyKey: outRes.rows[index]?.idempotency_key ?? null,
@@ -616,9 +619,12 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
     // a failed row that already has a live copy (see inquiry-actions) is marked so it is not offered again
     const items = unified.map(({ idempotencyKey: _key, ...d }) => ({
       ...d,
-      resent: unified.some(
-        (n) => (n.fallbackOfId === d.id || n.idempotencyKey === `resend:${d.id}`) && !['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED'].includes(n.status),
-      ),
+      resent: unified.some((n) => (n.fallbackOfId === d.id || n.idempotencyKey === `resend:${d.id}`) && !NOT_SENT.includes(n.status)),
+      superseded:
+        d.source === 'OUTBOUND_EMAIL' &&
+        d.kind === 'REPLY' &&
+        NOT_SENT.includes(d.status) &&
+        unified.some((n) => n.source === 'OUTBOUND_EMAIL' && n.kind === 'REPLY' && n.createdAtIso > d.createdAtIso && !NOT_SENT.includes(n.status)),
     }))
 
     return {
@@ -626,7 +632,7 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
       items,
       // the reply studio lists these rows; its status set has no "suppressed" or "skipped"
       deliveries: items
-        .filter((d) => !d.resent)
+        .filter((d) => !d.resent && !d.superseded)
         .map((d) => ({
           id: d.id,
           channel: d.channel.toLowerCase(),

@@ -34,6 +34,8 @@ export interface TrilingualCopyPanelProps {
   readonly selectedProductRef: string
   readonly onSelectProductRef: (productRef: string) => void
   readonly onMainAssetConfirmedChange?: (confirmed: boolean) => void
+  /** false: the role may not edit product texts; the server refuses the write either way */
+  readonly canEdit?: boolean
 }
 
 function buildInitialDraftMap(): Record<TrilingualLocale, ProductLocaleCopyDraft> {
@@ -52,7 +54,14 @@ function buildInitialBaselineMap(): Record<TrilingualLocale, ProductLocaleCopyAp
   }
 }
 
-export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSelectProductRef, onMainAssetConfirmedChange }: TrilingualCopyPanelProps) {
+export function TrilingualCopyPanel({
+  copy,
+  products,
+  selectedProductRef,
+  onSelectProductRef,
+  onMainAssetConfirmedChange,
+  canEdit = true,
+}: TrilingualCopyPanelProps) {
   const [activeCopyLocale, setActiveCopyLocale] = useState<TrilingualLocale>('en')
   const [draftsByLocale, setDraftsByLocale] = useState<Record<TrilingualLocale, ProductLocaleCopyDraft>>(buildInitialDraftMap)
   const [baselinesByLocale, setBaselinesByLocale] = useState<Record<TrilingualLocale, ProductLocaleCopyApiSnapshot | null>>(buildInitialBaselineMap)
@@ -74,6 +83,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   // languages whose boxes hold model text not yet saved, and the member's tick on each
   const [aiMade, setAiMade] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
   const [aiChecked, setAiChecked] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
+  const [saveForbidden, setSaveForbidden] = useState(false)
   // bumped after a save: the saved source and the estimate may have changed
   const [aiTick, setAiTick] = useState(0)
 
@@ -95,6 +105,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     const nextDrafts = buildInitialDraftMap()
     const nextBaselines = buildInitialBaselineMap()
     const nextLoadErrors: Partial<Record<TrilingualLocale, boolean>> = {}
+    const unticked: Partial<Record<TrilingualLocale, boolean>> = {}
 
     await Promise.all(
       TRILINGUAL_LOCALES.map(async (loc) => {
@@ -110,7 +121,8 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
             }
             return
           }
-          const payload = (await res.json()) as { copy?: ProductLocaleCopyApiSnapshot | null }
+          const payload = (await res.json()) as { copy?: ProductLocaleCopyApiSnapshot | null; needsAiCheck?: boolean }
+          if (payload.needsAiCheck) unticked[loc] = true
           const snap = payload.copy ?? null
           nextBaselines[loc] = snap
           nextDrafts[loc] = fromCopyApiSnapshot(loc, snap)
@@ -131,7 +143,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     setConflictByLocale({})
     setAiManualDegradedByLocale({})
     setTitleErrorByLocale({})
-    setAiMade({})
+    setAiMade(unticked)
     setAiChecked({})
     setAiOffers({})
   }, [])
@@ -194,6 +206,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     return () => controller.abort()
   }, [rawProductId, assetsReloadTick, onMainAssetConfirmedChange])
 
+  const noRole = !canEdit || saveForbidden || draftStatus?.state === 'no_role'
   const currentDraft = draftsByLocale[activeCopyLocale]
   const currentBaseline = baselinesByLocale[activeCopyLocale]
 
@@ -232,6 +245,13 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     })
     return () => controller.abort()
   }, [rawProductId, activeCopyLocale, aiTick, aiPath])
+
+  // nothing of the offered text is used: saving asks for no tick, and it is not offered again
+  const keepMine = (locale: TrilingualLocale) => {
+    setOffer(locale, null)
+    for (const kind of ['ai-draft', 'ai-translate'] as const) forgetAiAnswer(aiKey(kind, locale))
+    void fetch(aiPath(locale, 'ai-draft'), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null)
+  }
 
   const putModelText = (next: ProductLocaleCopyDraft) => {
     setDraftsByLocale((prev) => ({ ...prev, [next.locale]: next }))
@@ -365,6 +385,11 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
         }),
       })
 
+      if (res.status === 403) {
+        setSaveForbidden(true)
+        return
+      }
+
       if (res.status === 404 || res.status === 501) {
         setSaveDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
         return
@@ -473,6 +498,11 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
 
         <div role="tabpanel" aria-labelledby={`copy-tab-${activeCopyLocale}`} className="min-w-0">
           <div data-active-copy-editor={activeCopyLocale} lang={activeCopyLocale} className="space-y-4">
+            {noRole && (
+              <p role="status" data-copy-no-role="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-sm text-warn">
+                {copy.copy.noRole}
+              </p>
+            )}
             {aiManualDegradedByLocale[activeCopyLocale] && (
               <div
                 role="status"
@@ -522,6 +552,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
               </label>
               <input
                 id="copy-title-input"
+                readOnly={noRole}
                 name="copyTitle"
                 type="text"
                 required
@@ -550,6 +581,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
               </label>
               <textarea
                 id="copy-description-input"
+                readOnly={noRole}
                 name="copyDescription"
                 rows={3}
                 value={currentDraft.description}
@@ -566,6 +598,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
                 </label>
                 <textarea
                   id="copy-selling-points-input"
+                  readOnly={noRole}
                   name="copySellingPoints"
                   rows={4}
                   value={currentDraft.sellingPointsText}
@@ -581,6 +614,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
                 </label>
                 <textarea
                   id="copy-applications-input"
+                  readOnly={noRole}
                   name="copyApplications"
                   rows={4}
                   value={currentDraft.applicationsText}
@@ -594,7 +628,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
             <div key={`${rawProductId ?? ''}:${activeCopyLocale}`} className="space-y-2">
               <MeteredTextBox
                 locale={copy === zhCopy ? 'zh-CN' : 'en'}
-                status={draftStatus}
+                status={noRole ? { state: 'no_role' } : draftStatus}
                 action="request-ai-copy"
                 {...(rawProductId ? { storageKey: aiKey('ai-draft', activeCopyLocale) } : {})}
                 onRestore={(kept) => takeModelText(activeCopyLocale, kept as ProductText)}
@@ -604,7 +638,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
               {translation?.sourceLocale ? (
                 <MeteredTextBox
                   locale={copy === zhCopy ? 'zh-CN' : 'en'}
-                  status={translation.status}
+                  status={noRole ? { state: 'no_role' } : translation.status}
                   action="request-ai-translation"
                   storageKey={aiKey('ai-translate', activeCopyLocale)}
                   onRestore={(kept) => takeModelText(activeCopyLocale, kept as ProductText)}
@@ -625,7 +659,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
                     <Button type="button" data-action="ai-use" onClick={() => putModelText(aiOffer)} className="min-h-11">
                       {copy.copy.aiUseText}
                     </Button>
-                    <Button type="button" variant="outline" data-action="ai-keep" onClick={() => setOffer(activeCopyLocale, null)} className="min-h-11">
+                    <Button type="button" variant="outline" data-action="ai-keep" onClick={() => keepMine(activeCopyLocale)} className="min-h-11">
                       {copy.copy.aiKeepMine}
                     </Button>
                   </div>
@@ -645,7 +679,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
               <Button
                 type="button"
                 data-action="save-locale-copy"
-                disabled={savingCopy || (aiMade[activeCopyLocale] === true && !aiChecked[activeCopyLocale])}
+                disabled={noRole || savingCopy || (aiMade[activeCopyLocale] === true && !aiChecked[activeCopyLocale])}
                 aria-busy={savingCopy || undefined}
                 onClick={() => void handleSaveCurrentLocale()}
                 className="min-h-11"

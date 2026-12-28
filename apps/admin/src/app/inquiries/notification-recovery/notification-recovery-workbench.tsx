@@ -629,7 +629,7 @@ export function InquiryNotificationRecoveryWorkbench({
                         <span
                           className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium ${getStatusPillClass(record.status)}`}
                         >
-                          {record.resent ? copy.statuses.resent : copy.statuses[record.status]}
+                          {record.resent ? copy.statuses.resent : record.superseded ? copy.statuses.superseded : copy.statuses[record.status]}
                         </span>
                       </div>
                       <p className="type-body-strong text-ink">
@@ -798,7 +798,7 @@ export function InquiryNotificationRecoveryWorkbench({
                         <span
                           className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium ${getStatusPillClass(record.status)}`}
                         >
-                          {record.resent ? copy.statuses.resent : copy.statuses[record.status]}
+                          {record.resent ? copy.statuses.resent : record.superseded ? copy.statuses.superseded : copy.statuses[record.status]}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-ink-muted [overflow-wrap:anywhere]">
@@ -826,7 +826,7 @@ export function InquiryNotificationRecoveryWorkbench({
                     <span
                       className={`inline-flex items-center rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium ${getStatusPillClass(record.status)}`}
                     >
-                      {record.resent ? copy.statuses.resent : copy.statuses[record.status]}
+                      {record.resent ? copy.statuses.resent : record.superseded ? copy.statuses.superseded : copy.statuses[record.status]}
                     </span>
                   </div>
                   <p className="type-body-strong text-ink">{record.targetEmail || copy.table.redactedRecipient}</p>

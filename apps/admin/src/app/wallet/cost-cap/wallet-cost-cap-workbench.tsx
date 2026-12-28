@@ -92,6 +92,22 @@ function parsePolicyInputToMinor(raw: string, currency: string): { readonly ok: 
   return { ok: true, minor: Number(parsed.cents) }
 }
 
+// The single-task threshold is stored in micros, and one AI text costs well under a cent: up to six decimals
+function formatThresholdInput(minor: number | null | undefined, currency: string): string {
+  if (minor === null || minor === undefined || minor <= 0) return ''
+  if (currency.toUpperCase() === 'VND') return String(minor)
+  const [whole, fraction = ''] = (Math.round(minor * 10_000) / 1_000_000).toFixed(6).split('.')
+  return `${whole}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`
+}
+
+function parseThresholdInput(raw: string, currency: string): { readonly ok: true; readonly minor: number } | { readonly ok: false } {
+  const trimmed = raw.trim()
+  if (currency.toUpperCase() === 'VND' || !/^\d{1,8}\.\d{3,6}$/.test(trimmed)) return parsePolicyInputToMinor(raw, currency)
+  const [whole = '0', fraction = ''] = trimmed.split('.')
+  const minor = Number(BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, '0'))) / 10_000
+  return minor <= 1_000_000_000 ? { ok: true, minor } : { ok: false }
+}
+
 function statusBadgeTone(status: CostCapJobStatus): string {
   switch (status) {
     case 'BREACHED_PENDING_CONFIRM':
@@ -133,7 +149,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
   const [hasEvaluatedPreflight, setHasEvaluatedPreflight] = useState(false)
 
   // PostgreSQL 成本上限持久化配置表单状态
-  const [singleTaskThresholdInput, setSingleTaskThresholdInput] = useState(() => formatPolicyMinorToInput(initialPolicy?.singleTaskConfirmThresholdMinor, unit))
+  const [singleTaskThresholdInput, setSingleTaskThresholdInput] = useState(() => formatThresholdInput(initialPolicy?.singleTaskConfirmThresholdMinor, unit))
   const [dailyInquiryCapInput, setDailyInquiryCapInput] = useState(() => formatPolicyMinorToInput(initialPolicy?.dailyInquiryCapMinor, unit))
   const [dailySiteChatCapInput, setDailySiteChatCapInput] = useState(() => formatPolicyMinorToInput(initialPolicy?.dailySiteChatCapMinor, unit))
   const [policyFieldErrors, setPolicyFieldErrors] = useState<Partial<Record<'singleTask' | 'dailyInquiry' | 'dailySiteChat', boolean>>>({})
@@ -191,7 +207,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
     event.preventDefault()
     if (policySaving || !canManagePolicy) return
 
-    const parsedSingle = parsePolicyInputToMinor(singleTaskThresholdInput, unit)
+    const parsedSingle = parseThresholdInput(singleTaskThresholdInput, unit)
     const parsedInquiry = parsePolicyInputToMinor(dailyInquiryCapInput, unit)
     const parsedChat = parsePolicyInputToMinor(dailySiteChatCapInput, unit)
 
@@ -229,7 +245,7 @@ export function WalletCostCapWorkbench(props: WalletCostCapWorkbenchProps) {
         dailyInquiryCapMinor?: number
         dailySiteChatCapMinor?: number
       }
-      setSingleTaskThresholdInput(formatPolicyMinorToInput(data.singleTaskConfirmThresholdMinor ?? null, unit))
+      setSingleTaskThresholdInput(formatThresholdInput(data.singleTaskConfirmThresholdMinor ?? null, unit))
       setDailyInquiryCapInput(formatPolicyMinorToInput(data.dailyInquiryCapMinor ?? 0, unit))
       setDailySiteChatCapInput(formatPolicyMinorToInput(data.dailySiteChatCapMinor ?? 0, unit))
       setPolicySaveStatus('saved')
