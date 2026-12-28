@@ -141,6 +141,12 @@ describe('batch 33: the next step', () => {
       walk(tree)
       expect(narrowed).toEqual(['new-messages', 'new-messages'])
     }
+    // a member who may not open inquiries gets no line either
+    const editor = uid(53)
+    await asPlatform(`INSERT INTO user_account (id, email, display_name) VALUES ($1, 'e@b33.test', 'E')`, [editor])
+    await asPlatform(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'EDITOR', 'ACTIVE')`, [LIVE.tenantId, editor])
+    const editorHome = await render(HomePage as never, { tenantId: LIVE.tenantId, userId: editor } as never)
+    expect(editorHome.querySelector('[data-todo="new-messages"]')).toBeNull()
     // nothing new: no line
     const quiet = await render(HomePage as never, DRAFT)
     expect(quiet.querySelector('[data-todo="new-messages"]')).toBeNull()

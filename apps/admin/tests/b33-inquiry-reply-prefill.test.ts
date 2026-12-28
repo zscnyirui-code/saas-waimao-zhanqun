@@ -87,5 +87,17 @@ describe('b33 reply text from a quote', () => {
     expect(await readQuoteReplyPrefill(db, a.sales as never, mine, quoteId)).toBeNull()
     expect(await readQuoteReplyPrefill(db, b.owner as never, mine, quoteId)).toBeNull()
     expect(await readQuoteReplyPrefill(db, a.owner as never, mine, 'free text')).toBeNull()
+
+    const state = async (set: string) => {
+      await tdb.admin.exec('ALTER TABLE quote DISABLE TRIGGER USER')
+      await sql(`UPDATE quote SET ${set} WHERE id = $1`, [quoteId])
+      await tdb.admin.exec('ALTER TABLE quote ENABLE TRIGGER USER')
+      return readQuoteReplyPrefill(db, a.owner as never, mine, quoteId)
+    }
+    // withdrawn, then replaced by a revision: the old total is never offered
+    const [{ hash } = { hash: '' }] = (await sql(`SELECT encode(public_token_hash, 'hex') AS hash FROM quote WHERE id = $1`, [quoteId])) as { hash: string }[]
+    expect(await state(`public_token_hash = NULL`)).toBeNull()
+    expect(await state(`public_token_hash = decode('${hash}', 'hex')`)).not.toBeNull()
+    expect(await state(`status = 'REVISED', revised_at = now()`)).toBeNull()
   })
 })

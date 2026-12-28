@@ -19,7 +19,12 @@ BEGIN
       ON CONFLICT (tenant_id, user_id, dedupe_key) DO NOTHING
       RETURNING id
     LOOP
-      PERFORM a6_queue_mail(v_id);
+      -- its own block: a mail that cannot be queued must not take the bell notice with it
+      BEGIN
+        PERFORM a6_queue_mail(v_id);
+      EXCEPTION WHEN OTHERS THEN
+        RAISE WARNING 'bank slip mail not queued for claim %: %', NEW.id, SQLERRM;
+      END;
     END LOOP;
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'bank slip notification failed for claim %: %', NEW.id, SQLERRM;

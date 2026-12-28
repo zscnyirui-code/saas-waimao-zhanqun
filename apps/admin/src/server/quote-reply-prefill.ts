@@ -16,7 +16,7 @@ export interface ReplyPrefill {
 
 /**
  * The reply text for /inquiries/<id>?quote=<quote id>. Written here from the saved quote, never from the address: only a quote the
- * member may see, made for this inquiry, already sent and still valid.
+ * member may see, made for this inquiry, sent, not withdrawn or replaced, and still valid.
  */
 export async function readQuoteReplyPrefill(db: Db, session: AdminSession, inquiryId: string, quoteId: string): Promise<ReplyPrefill | null> {
   if (!isValidUuid(inquiryId) || !isValidUuid(quoteId)) return null
@@ -25,7 +25,7 @@ export async function readQuoteReplyPrefill(db: Db, session: AdminSession, inqui
   const linked = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ token_sha256: string | null }>(
       `SELECT encode(public_token_hash, 'hex') AS token_sha256 FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND inquiry_id = $2::uuid
-          AND status <> 'DRAFT' AND (valid_until IS NULL OR valid_until > now())`,
+          AND (status = 'ACCEPTED' OR (status IN ('SENT', 'VIEWED') AND public_token_hash IS NOT NULL)) AND (valid_until IS NULL OR valid_until > now())`,
       [quoteId, inquiryId],
     ),
   )

@@ -96,7 +96,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
            count(*)::int AS inq_all,
            count(*) FILTER (WHERE first_replied_at IS NULL AND NOT is_test AND status IN ('NEW', 'IN_PROGRESS')
              AND ${visibleInquirySql('inquiry')})::int AS unreplied,
-           count(*) FILTER (WHERE NOT is_test AND status <> 'SPAM' AND ${newBuyerMessageSql('inquiry')}
+           count(*) FILTER (WHERE app_member_can($1, 'inquiry.view', 'read') AND NOT is_test AND status <> 'SPAM' AND ${newBuyerMessageSql('inquiry')}
              AND ${visibleInquirySql('inquiry')})::int AS new_messages
          FROM inquiry
          WHERE tenant_id = $1`,

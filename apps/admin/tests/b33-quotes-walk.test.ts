@@ -230,6 +230,19 @@ describe('batch 33 quotes and payments', () => {
           WHERE n.event_type = 'payment.slip_uploaded' AND d.channel = 'EMAIL'`,
       )
     expect(await mails()).toEqual([{ tenant_id: B, user_id: OTHER.userId }])
+
+    // a mail that cannot be queued takes neither the slip nor the bell notice with it
+    await tdb.admin.exec(`CREATE FUNCTION b33_no_mail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no mail'; END $$;
+      CREATE TRIGGER b33_no_mail BEFORE INSERT ON notification_delivery FOR EACH ROW EXECUTE FUNCTION b33_no_mail()`)
+    await stored(
+      `INSERT INTO bank_transfer_claim (id, tenant_id, payment_request_id, currency, amount_minor, payer_reference, slip_storage_key,
+         slip_sha256, slip_mime_type, slip_size_bytes)
+       VALUES ($1, $2, $3, 'USD', 100000, 'REF-C', 'slips/b/slip2.pdf', repeat('cd', 32), 'application/pdf', 2048)`,
+      [id('b', 72), B, id('b', 62)],
+    )
+    await tdb.admin.exec('DROP TRIGGER b33_no_mail ON notification_delivery; DROP FUNCTION b33_no_mail()')
+    const bells = await stored(`SELECT id FROM notification WHERE dedupe_key = $1`, [`payment.slip_uploaded:${id('b', 72)}`])
+    expect(bells).toHaveLength(1)
   })
 
   it.each([
