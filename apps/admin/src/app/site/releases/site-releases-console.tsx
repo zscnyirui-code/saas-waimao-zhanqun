@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
+import publishEn from '@/app/editor/publish-messages/en.json'
+import publishZhCN from '@/app/editor/publish-messages/zh-CN.json'
 import { Button } from '@/components/ui/button'
 import receiptEn from './delivery-receipt-messages.en.json'
 import receiptZhCN from './delivery-receipt-messages.zh-CN.json'
@@ -176,6 +178,7 @@ export function SiteReleasesConsole({
   canPublish = true,
   initialSchedule = null,
   outdatedNotice = null,
+  siteHostname = null,
 }: {
   readonly locale: string
   readonly canPublish?: boolean
@@ -184,6 +187,8 @@ export function SiteReleasesConsole({
   readonly initialSchedule?: ScheduledPublishView | null
   /** shown until this page publishes or rolls back: the live pages use older templates */
   readonly outdatedNotice?: string | null
+  /** where publishing puts this workspace's site */
+  readonly siteHostname?: string | null
 }) {
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const t = COPY[lang]
@@ -200,6 +205,8 @@ export function SiteReleasesConsole({
   const [drawerTarget, setDrawerTarget] = useState<QaReportDrawerTarget | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
+  const [publishedVersion, setPublishedVersion] = useState<number | null>(null)
+  const publishCopy = lang === 'en' ? publishEn : publishZhCN
   const qaTriggerRef = useRef<HTMLElement | null>(null)
 
   const releases = snapshot?.releases ?? []
@@ -282,6 +289,7 @@ export function SiteReleasesConsole({
     setErrorMsg(null)
     setQaBlockers([])
     setFailedBrandSites([])
+    setPublishedVersion(null)
     try {
       const res = await fetch('/api/releases', {
         method: 'POST',
@@ -304,6 +312,7 @@ export function SiteReleasesConsole({
         return
       }
       applyPromotedRelease(payload.release)
+      setPublishedVersion(payload.release.version)
       setFailedBrandSites(payload.failedBrandSites ?? [])
     } catch {
       setErrorMsg(t.errorGeneric)
@@ -318,6 +327,7 @@ export function SiteReleasesConsole({
     setErrorMsg(null)
     setQaBlockers([])
     setFailedBrandSites([])
+    setPublishedVersion(null)
     try {
       const res = await fetch(`/api/releases/${releaseId}/rollback`, {
         method: 'POST',
@@ -395,6 +405,26 @@ export function SiteReleasesConsole({
             <p className="mt-1 text-base font-semibold text-ink">{snapshot?.site?.locales.join(', ') || '—'}</p>
           </div>
         </div>
+
+        {publishedVersion !== null ? (
+          <div
+            role="status"
+            data-publish-status="ok"
+            className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
+          >
+            <p className="font-medium">{publishCopy.okTitle.replace('{version}', String(publishedVersion))}</p>
+            {siteHostname ? (
+              <>
+                <p className="break-all font-mono text-xs text-ink-muted">{publishCopy.activeHostname.replace('{hostname}', siteHostname)}</p>
+                <Button asChild className="min-h-11">
+                  <a data-publish-open-site="" href={`https://${siteHostname}`} target="_blank" rel="noopener">
+                    {publishCopy.openSite}
+                  </a>
+                </Button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
 
         {qaBlockers.length > 0 ? (
           <div

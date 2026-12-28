@@ -101,29 +101,45 @@ type MarketsPhase =
   | { readonly kind: 'saved' }
   | { readonly kind: 'error'; readonly reason: ErrorKey }
 
+export interface StoredMarkets {
+  readonly targetMarkets: readonly string[]
+  readonly siteLocales: readonly string[]
+}
+
 export function OnboardingMarketsConfirm({
   locale,
   onContinue,
   unsaved,
+  stored,
+  autoSave = false,
+  onStored,
+  onRefused,
 }: {
   readonly locale: 'en' | 'zh-CN'
   readonly onContinue: () => void
   readonly unsaved?: UnsavedSave
+  /** what the server holds for this workspace; null when nothing was saved yet */
+  readonly stored?: StoredMarkets | null
+  /** the industry is confirmed, so Next also saves the shown choice when nothing is stored */
+  readonly autoSave?: boolean
+  readonly onStored?: (next: StoredMarkets) => void
+  readonly onRefused?: () => void
 }) {
   const t = COPY[locale]
   const step1Session = useOnboardingStep1Session()
   const activeSession = step1Session?.session ?? null
 
-  const [markets, setMarkets] = useState<string[]>(['DE', 'US'])
-  const [locales, setLocales] = useState<string[]>(['en', 'zh-CN'])
-  const [defaultLocale, setDefaultLocale] = useState<string>('en')
+  const [markets, setMarkets] = useState<string[]>(() => (stored?.targetMarkets.length ? [...stored.targetMarkets] : ['DE', 'US']))
+  const [locales, setLocales] = useState<string[]>(() => (stored?.siteLocales.length ? [...stored.siteLocales] : ['en', 'zh-CN']))
+  // the stored list starts with the default language
+  const [defaultLocale, setDefaultLocale] = useState<string>(() => stored?.siteLocales[0] ?? 'en')
   const [loadedSession, setLoadedSession] = useState<OnboardingStep1Session | null>(null)
   const [phase, setPhase] = useState<MarketsPhase>({ kind: 'idle' })
   const pendingRef = useRef<AbortController | null>(null)
   const touchedRef = useRef(false)
   // Read by the wizard's Next button: the save to run first while a choice here is not stored
   useEffect(() => {
-    if (unsaved) unsaved.current = () => (touchedRef.current ? handleSave() : Promise.resolve(true))
+    if (unsaved) unsaved.current = (shown) => (touchedRef.current || (shown && autoSave && !stored) ? handleSave() : Promise.resolve(true))
     return () => {
       if (unsaved) unsaved.current = null
     }
@@ -205,6 +221,7 @@ export function OnboardingMarketsConfirm({
         if (s.targetMarkets.length > 0) setMarkets(s.targetMarkets)
         if (s.siteLocales.length > 0) setLocales(s.siteLocales)
         if (s.defaultLocale) setDefaultLocale(s.defaultLocale)
+        if (s.targetMarkets.length > 0) onStored?.({ targetMarkets: s.targetMarkets, siteLocales: s.siteLocales })
       }
       touchedRef.current = false
       setPhase({ kind: 'loaded' })
@@ -276,10 +293,12 @@ export function OnboardingMarketsConfirm({
       }
       if (res.status === 403) {
         setPhase({ kind: 'error', reason: 'forbidden' })
-        return false
+        // nothing was typed by a member who may not save: Next goes on
+        return !touchedRef.current
       }
       if (res.status === 409) {
         setPhase({ kind: 'error', reason: 'conflict' })
+        onRefused?.()
         return false
       }
       if (res.status !== 200) {
@@ -303,6 +322,7 @@ export function OnboardingMarketsConfirm({
       setLocales(parsed.data.session.siteLocales)
       setDefaultLocale(parsed.data.session.defaultLocale)
       touchedRef.current = false
+      onStored?.({ targetMarkets: parsed.data.session.targetMarkets, siteLocales: parsed.data.session.siteLocales })
       setPhase({ kind: 'saved' })
       return true
     } catch {

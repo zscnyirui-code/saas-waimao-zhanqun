@@ -12,7 +12,7 @@ import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OnboardingContentPolicyCard, type StoredContentPolicy } from './onboarding-content-policy'
 import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
-import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
+import { OnboardingMarketsConfirm, type StoredMarkets } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider, type UnsavedSave } from './onboarding-step1-context'
 import { ParseProgressDisclosure } from './parse-progress'
 import { resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
@@ -165,7 +165,8 @@ export function OnboardingWizard({
 
   function stepState(idx: number): StepperItemState {
     if (saved) {
-      if (idx !== stepIndex) return store.done[STEP_ORDER[idx] as StepKey] ? 'done' : 'upcoming'
+      const done = store.done[STEP_ORDER[idx] as StepKey] || (STEP_ORDER[idx] === 'industry' && industryConfirmed && storedMarkets !== null)
+      if (idx !== stepIndex) return done ? 'done' : 'upcoming'
     } else if (idx < stepIndex) return 'done'
     if (idx === stepIndex) {
       if ((currentStep === 'industry' && localeError) || (currentStep === 'upload' && urlError)) return 'error'
@@ -200,10 +201,19 @@ export function OnboardingWizard({
     if (saved) window.history.replaceState(window.history.state, '', `?step=${STEP_ORDER[index]}`)
   }
 
+  // what step 1 has stored, kept here because the step is unmounted when the member moves on
+  const [adoptedModel, setAdoptedModel] = useState<string | null>(null)
+  const [modelMissing, setModelMissing] = useState(false)
+  const [storedMarkets, setStoredMarkets] = useState<StoredMarkets | null>(() =>
+    saved?.targetMarkets.length ? { targetMarkets: saved.targetMarkets, siteLocales: saved.siteLocales } : null,
+  )
+  // sign-up set the industry pack; the business type is still to be chosen
+  const needsModel = Boolean(saved?.industryCode && !saved.industrySaved && adoptedModel === null)
+  const industryConfirmed = Boolean(saved && saved.session?.status !== 'COMPLETED' && (saved.industrySaved || adoptedModel !== null))
   const unsavedIndustry: UnsavedSave = useRef(null)
   const unsavedMarkets: UnsavedSave = useRef(null)
 
-  async function handleNext() {
+  async function handleNext(fromNext = false) {
     if (!validateCurrentStep()) {
       if (currentStep === 'industry') setFocusRequest({ field: 'locale' })
       if (currentStep === 'upload') setFocusRequest({ field: 'url' })
@@ -211,7 +221,9 @@ export function OnboardingWizard({
     }
     // a choice on step 1 that is not stored yet is saved first; a refused save keeps the step, and says why
     if (currentStep === 'industry') {
-      for (const save of [unsavedIndustry, unsavedMarkets]) if (save.current && !(await save.current())) return
+      // the shown markets and languages cannot be stored before the business type is: say so once, then let the member skip
+      if (needsModel && !modelMissing) return setModelMissing(true)
+      for (const save of [unsavedIndustry, unsavedMarkets]) if (save.current && !(await save.current(fromNext))) return
     }
     if (saved && currentStep === 'upload' && sourceUrl.trim()) {
       if (!(await store.addUrl(sourceUrl.trim()))) return
@@ -286,7 +298,17 @@ export function OnboardingWizard({
 
             {saved ? (
               <>
-                <SavedChoices locale={uiLanguage} saved={saved} />
+                <SavedChoices
+                  locale={uiLanguage}
+                  saved={{
+                    ...saved,
+                    ...storedMarkets,
+                    businessType: adoptedModel ?? saved.businessType,
+                    industrySaved: saved.industrySaved || adoptedModel !== null,
+                  }}
+                  missing={modelMissing && needsModel}
+                  onAdopted={setAdoptedModel}
+                />
                 {directory}
               </>
             ) : (
@@ -413,7 +435,15 @@ export function OnboardingWizard({
             {saved?.industryCode && !saved.industrySaved ? null : (
               <OnboardingIndustryConfirm locale={uiLanguage} unsaved={unsavedIndustry} onContinue={() => void handleNext()} />
             )}
-            <OnboardingMarketsConfirm locale={uiLanguage} unsaved={unsavedMarkets} onContinue={() => void handleNext()} />
+            <OnboardingMarketsConfirm
+              locale={uiLanguage}
+              unsaved={unsavedMarkets}
+              stored={storedMarkets}
+              autoSave={industryConfirmed}
+              onStored={setStoredMarkets}
+              onRefused={() => setModelMissing(needsModel)}
+              onContinue={() => void handleNext()}
+            />
           </section>
         ) : null}
 
@@ -858,7 +888,7 @@ export function OnboardingWizard({
             {copy.actions.prev}
           </Button>
           {stepIndex < STEP_ORDER.length - 1 ? (
-            <Button type="button" data-onboarding-action="next" className="min-h-11" onClick={() => void handleNext()}>
+            <Button type="button" data-onboarding-action="next" className="min-h-11" onClick={() => void handleNext(true)}>
               {copy.actions.next}
             </Button>
           ) : (
