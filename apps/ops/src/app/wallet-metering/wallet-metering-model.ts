@@ -175,6 +175,8 @@ export interface WalletMeteringSnapshot {
   /** What the server lets this role do (R-046); absent means everything canWrite covers */
   readonly canAcknowledge?: boolean
   readonly adjustActions?: readonly WalletAdjustmentActionType[]
+  /** Roles held by some other staff member */
+  readonly peerStaffRoles?: readonly string[]
   readonly providerConnected: boolean
   readonly tenants: readonly TenantWalletAccount[]
   readonly ledgerEntries: readonly PostedLedgerEntry[]
@@ -1043,6 +1045,7 @@ export function parseWalletMeteringSnapshotPayload(
     snapshot: {
       canWrite,
       canAcknowledge: obj.canAcknowledge !== false,
+      ...(Array.isArray(obj.peerStaffRoles) ? { peerStaffRoles: obj.peerStaffRoles.filter((role): role is string => typeof role === 'string') } : {}),
       ...(Array.isArray(obj.adjustActions)
         ? { adjustActions: WALLET_ADJUSTMENT_ACTIONS.filter((action) => (obj.adjustActions as unknown[]).includes(action)) }
         : {}),

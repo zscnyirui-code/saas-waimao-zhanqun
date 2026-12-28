@@ -403,7 +403,11 @@ export async function readOpsWalletMeteringSnapshotPayload(
       }
     })
 
+    // who else on the team could be the second person; the system account is nobody
+    const peers = await tx.query<{ role: string }>('SELECT DISTINCT role FROM staff_account WHERE NOT is_system AND user_id <> $1::uuid', [input.staff.staffId])
+
     return {
+      peerStaffRoles: peers.rows.map((r) => r.role),
       canWrite,
       canAcknowledge,
       adjustActions,

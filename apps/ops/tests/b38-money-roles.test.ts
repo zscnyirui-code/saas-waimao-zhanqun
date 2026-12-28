@@ -146,6 +146,13 @@ describe('who may act on prices and money', () => {
     })
   })
 
+  it('tells the page which roles some other staff member has, so it can say who is missing', async () => {
+    await as('PLATFORM_ADMIN')
+    const body = (await (await snapshot(new Request(`${ORIGIN}/api/ops/wallet-metering`))).json()) as { peerStaffRoles?: string[] }
+    // the administrator asking is not their own second person, and the system account is nobody
+    expect(body.peerStaffRoles?.sort()).toEqual(['FINANCE_OPS', 'OPERATIONS', 'REVIEWER', 'SUPPORT'])
+  })
+
   it('holds the same line in the database', async () => {
     const may = async (what: string) => {
       const out: Role[] = []
@@ -166,6 +173,16 @@ describe('who may act on prices and money', () => {
     expect(await may('发布价目表')).toEqual(['PLATFORM_ADMIN'])
     for (const what of ['人工入账', '处理退款申请', '冲正或调整钱包流水']) expect([what, await may(what)]).toEqual([what, MONEY])
     expect(await may('发放补偿额度')).toEqual(['PLATFORM_ADMIN', 'FINANCE_OPS', 'OPERATIONS'])
+    // the platform's own system account is stored as an administrator, and still decides nothing about money
+    for (const what of ['人工入账', '处理退款申请', '冲正或调整钱包流水', '发放补偿额度']) {
+      await expect(
+        tdb.admin.transaction(async (tx) => {
+          await tx.query('SET LOCAL ROLE app_platform')
+          await tx.query('SELECT a5_require_staff($1, $2)', ['00000000-0000-4000-8000-000000000000', what])
+        }),
+        what,
+      ).rejects.toThrow(/R-046/)
+    }
     // duties R-046 does not name keep any staff member, as before
     expect(await may('登记数据处理活动')).toEqual(ROLES)
   })
