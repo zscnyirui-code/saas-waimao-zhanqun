@@ -170,6 +170,15 @@ export async function decideCertificateCheckInDb(
                jsonb_build_object('status', $4::text, 'reason', $5::text))`,
       [certificate.tenant_id, input.staffId, certificateId, status, status === 'FAILED' ? reason : null],
     )
+    // the owner and those who manage facts hear it: bell, and a mail queued for the notification sweep
+    await tx.query(
+      `SELECT a6_emit(c.tenant_id, 'certificate.expiring', 'certificate.check:' || c.id || ':' || clock_timestamp()::text,
+                      jsonb_build_object('kind', 'certificate_check', 'result', $2::text, 'reason', $3::text,
+                        'name', replace(regexp_replace(c.scheme_code, '^OWN_', ''), '_', ' ') || ' ' || c.cert_number),
+                      ARRAY['fact.manage'])
+         FROM certificate c WHERE c.id = $1::uuid`,
+      [certificateId, status, status === 'FAILED' ? reason : null],
+    )
     return { status }
   })
 }

@@ -1,5 +1,6 @@
 import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import { z } from 'zod'
+import { certificateCheckText } from '../../lib/certificate-form'
 import { lowBalanceText, topupCreditedText } from '../../lib/format-micros'
 
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
@@ -29,6 +30,7 @@ export interface RawNotificationItem {
   inquiryRef?: { id: string; unread: boolean }
   handover?: { count: number }
   budgetWarning?: boolean
+  certificateCheck?: { name: string; passed: boolean; reason: string | null }
   eventType: string | null
   createdAt: string
   paymentRequestId?: string
@@ -80,6 +82,8 @@ export interface NotificationDrawerMessages {
   handoverAssigned: string
   changelogDestinationLabel: string
   budgetWarning: string
+  certificateChecked: string
+  certificateRefused: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -130,6 +134,7 @@ const rawNotificationItemSchema = z.object({
   inquiryRef: z.object({ id: z.guid(), unread: z.boolean() }).optional(),
   handover: z.object({ count: z.number().int().positive() }).optional(),
   budgetWarning: z.boolean().optional(),
+  certificateCheck: z.object({ name: z.string(), passed: z.boolean(), reason: z.string().nullable() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -275,25 +280,27 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     return {
       id: raw.id,
       category,
-      title: raw.handover
-        ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
-        : raw.budgetWarning
-          ? copy.budgetWarning
-          : raw.inquiry
-            ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
-              raw.eventType === 'inquiry.buyer_replied'
-              ? eventTitle
-              : inquiryAlertTitle(locale, raw.inquiry)
-            : raw.bankAccount
-              ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
-                  .replace('{bank}', raw.bankAccount.bankName)
-                  .replace('{tail}', raw.bankAccount.accountLast4)
-                  .replace('{currency}', raw.bankAccount.currency)
-              : raw.topup
-                ? topupCreditedText(copy, raw.topup)
-                : raw.lowBalance
-                  ? lowBalanceText(copy, raw.lowBalance)
-                  : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+      title: raw.certificateCheck
+        ? certificateCheckText(copy, raw.certificateCheck)
+        : raw.handover
+          ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
+          : raw.budgetWarning
+            ? copy.budgetWarning
+            : raw.inquiry
+              ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
+                raw.eventType === 'inquiry.buyer_replied'
+                ? eventTitle
+                : inquiryAlertTitle(locale, raw.inquiry)
+              : raw.bankAccount
+                ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
+                    .replace('{bank}', raw.bankAccount.bankName)
+                    .replace('{tail}', raw.bankAccount.accountLast4)
+                    .replace('{currency}', raw.bankAccount.currency)
+                : raw.topup
+                  ? topupCreditedText(copy, raw.topup)
+                  : raw.lowBalance
+                    ? lowBalanceText(copy, raw.lowBalance)
+                    : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       // The buyer link is shown once, to the approver: tell the author who has it
       body: pickNoticeText(raw.notice?.body, locale) ?? (raw.eventType === 'quote.approval_approved' ? copy.approvedQuoteLinkHint : undefined),
       createdAt: raw.createdAt,

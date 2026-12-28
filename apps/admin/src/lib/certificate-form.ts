@@ -83,3 +83,12 @@ export function certificateState(checks: readonly string[], validUntil: string |
   soon.setUTCDate(soon.getUTCDate() + 30)
   return validUntil && validUntil <= soon.toISOString().slice(0, 10) ? 'expiring' : 'checked'
 }
+
+/** The wording of a staff decision, for the bell and the mail. */
+export function certificateCheckText(
+  copy: { readonly certificateChecked: string; readonly certificateRefused: string },
+  check: { readonly name: string; readonly passed: boolean; readonly reason: string | null },
+): string {
+  if (check.passed) return copy.certificateChecked.replace('{name}', () => check.name)
+  return copy.certificateRefused.replace('{name}', () => check.name).replace('{reason}', () => check.reason ?? '')
+}

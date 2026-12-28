@@ -506,4 +506,38 @@ describe('a certificate from the merchant to the public page', () => {
     expect(await decideOn(await itemFor(number), 'PASS')).toBe(200)
     expect(await read()).toMatchObject({ citable: 1, unchecked: [] })
   }, 180_000)
+
+  it('tells the owner and those who manage facts when a certificate is refused and when it is checked', async () => {
+    const file = await evidenceFile(shopD, 'notice-file')
+    const factId = await fact(shopD, 'cert_fcc', 'yes')
+    const details = { number: 'NOTE-1', holderName: 'Own Works', holderIsSelf: true }
+    expect((await confirm(shopD, factId, { evidence: { sourceFileId: file.id, reference: 'NOTE-1' }, certificate: details })).status).toBe(200)
+    await sql("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'ed@shop.test', 'ed') ON CONFLICT DO NOTHING", [uid(43)])
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'EDITOR', 'ACTIVE')", [shopD.tenantId, uid(43)])
+    await sql("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'vw@shop.test', 'vw') ON CONFLICT DO NOTHING", [uid(44)])
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'VIEWER', 'ACTIVE')", [shopD.tenantId, uid(44)])
+    const notices = () =>
+      sql<{ user_id: string; payload: { kind: string; name: string; result: string; reason: string | null } }>(
+        `SELECT user_id::text AS user_id, payload FROM notification WHERE tenant_id = $1 AND payload->>'kind' = 'certificate_check'
+            AND payload->>'name' = 'FCC NOTE-1' ORDER BY created_at, user_id`,
+        [shopD.tenantId],
+      )
+    await staffCookie(OPS, 'OPERATIONS')
+    expect(await decideOn(await itemFor('NOTE-1'), 'REFUSE', 'The number is not on the report')).toBe(200)
+    const refused = await notices()
+    expect(refused.map((n) => n.user_id)).toEqual([shopD.userId, uid(43)])
+    expect(refused[0]?.payload).toMatchObject({ result: 'FAILED', reason: 'The number is not on the report' })
+    const mail = await sql(
+      `SELECT 1 FROM notification_delivery d JOIN notification n ON n.id = d.notification_id
+        WHERE n.tenant_id = $1 AND n.payload->>'name' = 'FCC NOTE-1' AND d.channel = 'EMAIL'`,
+      [shopD.tenantId],
+    )
+    expect(mail).toHaveLength(2)
+
+    // corrected and passed: told again
+    expect((await record(shopD, factId, { certificate: { ...details, issuer: 'TUV' } })).status).toBe(200)
+    await staffCookie(OPS, 'OPERATIONS')
+    expect(await decideOn(await itemFor('NOTE-1'), 'PASS')).toBe(200)
+    expect((await notices()).filter((n) => n.payload.result === 'PASSED')).toHaveLength(2)
+  }, 180_000)
 })
