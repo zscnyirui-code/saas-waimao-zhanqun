@@ -152,6 +152,9 @@ export async function verifyWebhookTargetUrlAndDns(
     return isBlockedWebhookIpAddress(host) ? { ok: false, reason: `ssrf_blocked_literal_ip:${host}` } : { ok: true, url: parsed }
   }
 
+  // a stand-in receiver under a reserved test domain: nothing leaves this machine, so no DNS request either
+  if (options?.allowRfc2606WhenFetchMocked && isRfc2606ReservedTestDomain(host)) return { ok: true, url: parsed }
+
   const lookupFn: WebhookDnsLookupFn = options?.lookupImpl ?? ((h: string) => nodeDnsLookup(h, { all: true, verbatim: true }))
 
   try {
@@ -166,9 +169,6 @@ export async function verifyWebhookTargetUrlAndDns(
     }
     return { ok: true, url: parsed }
   } catch (err) {
-    if (options?.allowRfc2606WhenFetchMocked && isRfc2606ReservedTestDomain(host)) {
-      return { ok: true, url: parsed }
-    }
     const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code ?? '') : ''
     return { ok: false, reason: `dns_lookup_failed${code ? `:${code}` : ''}` }
   }
