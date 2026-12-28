@@ -1,4 +1,5 @@
 // 平台运营台 /wallet-metering 真库快照读取：租户钱包余额、流水、待复核调账、供应商日对账与第三方按次费用月度垫付回收台账（含 qaTenantIds 隔离与筛选）。
+import { asTenantRefQuery } from '@/app/merchant-ref'
 import { toShortEntityRef } from '@/app/wallet-metering/wallet-metering-model'
 import type { getOpsDb } from '@/server/db'
 import { OPS_WRITE_ROLES } from '@/server/ops-finance-write'
@@ -61,14 +62,25 @@ export async function readOpsWalletMeteringSnapshotPayload(
   const kw = input.keyword?.trim().toLowerCase() ?? ''
 
   return db.asPlatform({ staffId: input.staff.staffId, reason: '运营台读取租户钱包余额与流水快照' }, async (tx) => {
-    const tenantRefIds = await idsByShortRef(
+    // a transfer code is at least six characters; shorter text would match unrelated codes
+    const byTransferCode =
+      kw.length < 6
+        ? []
+        : (
+            await tx.query<{ tenant_id: string }>(
+              `SELECT tenant_id::text FROM wallet WHERE position($1::text in lower(remittance_code)) > 0 AND ($2::uuid[] IS NULL OR tenant_id = ANY($2::uuid[]))`,
+              [kw, scopedTenantIds],
+            )
+          ).rows.map((r) => r.tenant_id)
+    const byWorkspaceCode = await idsByShortRef(
       tx,
-      kw,
+      asTenantRefQuery(kw).toLowerCase(),
       'TNT',
       'SELECT id::text FROM tenant WHERE ($1::uuid[] IS NULL OR id = ANY($1::uuid[])) ORDER BY created_at DESC, id',
       [scopedTenantIds],
       Number.POSITIVE_INFINITY,
     )
+    const tenantRefIds = [...byWorkspaceCode, ...byTransferCode]
 
     const tenantsRes = await tx.query<{
       tenant_id: string

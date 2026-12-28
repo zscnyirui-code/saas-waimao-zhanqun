@@ -59,7 +59,7 @@
   "close": "Close ticket",
   "list": {
     "title": "Support tickets",
-    "searchHint": "Subject, merchant or ticket number",
+    "searchHint": "Subject, merchant, merchant code or ticket number",
     "allStatuses": "All statuses",
     "apply": "Apply",
     "number": "Ticket",

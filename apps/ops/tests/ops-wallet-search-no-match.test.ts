@@ -37,5 +37,6 @@ it('keeps the search box when the keyword matches nothing', async () => {
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
   expect(host.querySelector<HTMLInputElement>('input[name="keyword"]')?.value).toBe('nobody')
   expect(host.querySelector('[data-wallet-metering-state="empty"]')).toBeNull()
+  expect(host.querySelector('[data-wallet-metering-no-match]')?.textContent).toContain('Nothing found')
   await act(async () => root.unmount())
 })
