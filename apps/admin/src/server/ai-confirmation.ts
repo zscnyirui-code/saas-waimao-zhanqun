@@ -74,14 +74,13 @@ export async function recordProductCopyCheck(tx: Tx, session: { tenantId: string
   )
 }
 
-/** The member turned the model's reply down and keeps their own text: their latest call, and only that one, asks for no tick */
+/** The member turned the model's reply down and keeps their own text: none of their calls so far asks for their tick */
 export async function recordReplyDiscard(tx: Tx, userId: string, inquiryId: string) {
   await tx.query(
     `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
      SELECT app_tenant_id(), 'USER', $1::uuid, 'inquiry.ai_reply_discarded', 'INQUIRY', $2::uuid, jsonb_build_object('call', a.id::text)
        FROM audit_log a
-      WHERE a.tenant_id = app_tenant_id() AND a.action = 'inquiry.ai_reply_drafted' AND a.target_id = $2::uuid AND a.actor_id = $1::uuid
-      ORDER BY a.created_at DESC LIMIT 1`,
+      WHERE a.tenant_id = app_tenant_id() AND a.action = 'inquiry.ai_reply_drafted' AND a.target_id = $2::uuid AND a.actor_id = $1::uuid`,
     [userId, inquiryId],
   )
 }
@@ -94,8 +93,7 @@ export async function recordProductCopyDiscard(tx: Tx, userId: string, productId
             jsonb_build_object('locale', $3::text, 'call', a.id::text)
        FROM audit_log a
       WHERE a.tenant_id = app_tenant_id() AND a.action IN ('product.ai_copy_drafted', 'product.ai_copy_translated')
-        AND a.target_id = $2::uuid AND a.actor_id = $1::uuid AND a.metadata->>'locale' = $3
-      ORDER BY a.created_at DESC LIMIT 1`,
+        AND a.target_id = $2::uuid AND a.actor_id = $1::uuid AND a.metadata->>'locale' = $3`,
     [userId, productId, locale],
   )
 }

@@ -338,9 +338,10 @@ export async function selectUsableFacts(
     confirmed_at: string | null
     risk_level: string
     own_claim: boolean
+    custom_names: Partial<Record<string, string>> | null
   }>(
-    `SELECT id, attribute_key, value, unit, confirmed_at::text AS confirmed_at, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model, risk_level, own_claim
-         FROM (SELECT f.id, f.attribute_key, f.value, f.unit, f.confirmed_at, f.status, f.valid_until, f.updated_at, f.risk_level,
+    `SELECT custom_names, id, attribute_key, value, unit, confirmed_at::text AS confirmed_at, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model, risk_level, own_claim
+         FROM (SELECT d.names AS custom_names, f.id, f.attribute_key, f.value, f.unit, f.confirmed_at, f.status, f.valid_until, f.updated_at, f.risk_level,
                       ${OWN_CLAIM_SHOWN_SQL} AS own_claim,
                       coalesce(f.product_id, v.product_id) AS product_id,
                       v.model_no AS variant_model,
@@ -348,6 +349,7 @@ export async function selectUsableFacts(
                  FROM fact f
                  LEFT JOIN product_variant v ON v.tenant_id = f.tenant_id AND v.id = f.variant_id
                  LEFT JOIN certificate c ON c.tenant_id = f.tenant_id AND c.id = f.certificate_id
+                 LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
                 WHERE f.tenant_id = app_tenant_id()
                   AND f.status = 'CONFIRMED'
                   AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
@@ -365,7 +367,8 @@ export async function selectUsableFacts(
   for (const row of factsRes.rows) {
     if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
     // costs, margins and suppliers stay with the merchant: no template and no model reads them
-    if (isInternalCostKey(row.attribute_key)) continue
+    // the merchant's own field has a key that says nothing: its typed names are read too
+    if ([row.attribute_key, ...Object.values(row.custom_names ?? {})].some((name) => isInternalCostKey(name ?? ''))) continue
     // a certification staff have not checked, or have refused, is not told to a buyer
     if (!row.own_claim && classifyHighRiskCategory({ attributeKey: row.attribute_key, riskLevel: row.risk_level }) === 'certification') continue
     const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)

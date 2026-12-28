@@ -152,6 +152,7 @@ async function recordTenantAiCall(
     latencyMs: number
     idempotencyKey: string
     holdId: string | undefined
+    confirmedMicros?: string | undefined
     auditMetadata?: Readonly<Record<string, string>> | undefined
   },
   bill: boolean,
@@ -214,7 +215,7 @@ async function recordTenantAiCall(
       )
     }
     const { capped, charge } = bill
-      ? await chargeModelCall(tx, session, billed, info.holdId, { withinAmount: task.chargeWithinStated === true })
+      ? await chargeModelCall(tx, session, billed, info.holdId, { withinAmount: task.chargeWithinStated === true, confirmedMicros: info.confirmedMicros })
       : { capped: false, charge: null }
     return { modelCallId: info.accepted ? (billed.at(-1)?.modelCallId ?? null) : null, capped, charge }
   })
@@ -307,7 +308,16 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
       input.session,
       task,
       input.targetId,
-      { answers, accepted, refused, latencyMs: Date.now() - startedAt, idempotencyKey, holdId, auditMetadata: input.auditMetadata },
+      {
+        answers,
+        accepted,
+        refused,
+        latencyMs: Date.now() - startedAt,
+        idempotencyKey,
+        holdId,
+        confirmedMicros: input.confirmedMicros,
+        auditMetadata: input.auditMetadata,
+      },
       input.bill === true,
     )
   }

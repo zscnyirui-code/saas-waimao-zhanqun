@@ -147,23 +147,21 @@ export function namesClaimScheme(text: string): boolean {
   })
 }
 
-// What the merchant pays or earns and who supplies them, for the merchant's eyes only. Whole keys, so that an ordinary
-// fact with one of these words (internal_diameter_mm, purchase_unit, freight_cost, supplier_warranty) stays usable.
-const INTERNAL_COST_RE = new RegExp(
-  `^(?:x[_.-])?(?:${[
-    '(?:unit_|total_|factory_|material_|production_|manufacturing_|landed_|internal_|product_|net_)?(?:cost|costs|costing|cogs)(?:_price)?',
-    '(?:purchase|buying|procurement|supplier|vendor|factory|internal|floor|bottom)_(?:price|cost)',
-    '(?:profit|gross|net)?_?(?:margin|markup)(?:_(?:rate|percent|pct|bps))?',
-    'profit',
-    '(?:supplier|vendor)(?:_(?:name|code|id|contact|email|phone))?',
-    'internal_(?:margin|note|notes)',
-    '.*(?:成本|进价|進價|进货价|進貨價|底价|底價|利润|利潤|供应商|供應商|采购价|採購價).*',
-  ].join('|')})(?:[_.-](?:usd|eur|cny|rmb))?$`,
-  'i',
-)
+// What the merchant pays or earns and who supplies them, for the merchant's eyes only. Any word of the key or of the
+// name the merchant typed; only the ordinary facts named first keep such a word.
+const ORDINARY_NAMES_RE = /(?:internal[_.-](?:diameter|memory)|purchase[_.-]unit|freight[_.-]cost|supplier[_.-]warranty|safety[_.-]margin)/g
+const INTERNAL_COST_RE =
+  /(?:^|[_.-])(?:costs?|costing|cogs|purchase|procurement|buy_?price|floor_?price|bottom_?price|base_?price|supplier|vendor|margin|markup|profit|rebate|commission|internal)(?:$|[_.-])|采购|採購|成本|进价|進價|进货价|進貨價|底价|底價|利润|利潤|供应商|供應商|佣金/
 
-/** A cost, margin or supplier fact: never told to a buyer and never sent to a model */
-export const isInternalCostKey = (attributeKey: string) => INTERNAL_COST_RE.test(attributeKey.trim())
+/** A cost, margin or supplier fact: never told to a buyer and never sent to a model. Takes a key or a typed name. */
+export const isInternalCostKey = (name: string) =>
+  INTERNAL_COST_RE.test(
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[\s()（）:：/]+/g, '_')
+      .replace(ORDINARY_NAMES_RE, ''),
+  )
 
 export function factNeedsEvidence(fact: FactClaim): boolean {
   return classifyHighRiskCategory(fact) !== 'standard'

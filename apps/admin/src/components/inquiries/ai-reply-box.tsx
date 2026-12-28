@@ -46,6 +46,7 @@ export function AiReplyBox({
   const current = read ?? status
   const noProduct = typeof current === 'object' && current !== null && 'noProduct' in current && current.noProduct === true
   const shown = useRef(true)
+  const applied = useRef(false)
   const typed = useRef(hasText)
   typed.current = hasText
 
@@ -81,6 +82,8 @@ export function AiReplyBox({
   function keepMine() {
     setOffer(null)
     forgetAiAnswer(aiReplyKey(inquiryId))
+    // the box already holds model text: what is kept is that text, and it still takes the tick
+    if (applied.current) return
     void fetch(`${path}/ai-draft`, { method: 'DELETE', mode: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null)
   }
 
@@ -119,6 +122,7 @@ export function AiReplyBox({
 
   function apply(draft: AiReplyText) {
     setOffer(null)
+    applied.current = true
     onApply(draft)
   }
 

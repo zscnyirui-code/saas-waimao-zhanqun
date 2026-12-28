@@ -269,7 +269,7 @@ async function coveringGrant(tx: Tx, tenantId: string, short: bigint): Promise<s
 }
 
 /** The most that may still be charged against a hold: its ceiling, as far as the wallet can pay it */
-async function holdRoom(tx: Tx, tenantId: string, holdId: string, withinAmount: boolean): Promise<bigint> {
+async function holdRoom(tx: Tx, tenantId: string, holdId: string, limits: { withinAmount?: boolean; confirmedMicros?: string | undefined }): Promise<bigint> {
   const res = await tx.query<{ ceiling: string; amount: string }>(
     'SELECT ceiling_micros::text AS ceiling, amount_micros::text AS amount FROM hold WHERE tenant_id = $1::uuid AND id = $2::uuid',
     [tenantId, holdId],
@@ -279,7 +279,8 @@ async function holdRoom(tx: Tx, tenantId: string, holdId: string, withinAmount: 
   const wallet = await readWalletFinancialSnapshotInTx(tx, tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
   const payable = BigInt(hold.amount) + (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
-  const ceiling = BigInt(withinAmount ? hold.amount : hold.ceiling)
+  let ceiling = BigInt(limits.withinAmount ? hold.amount : hold.ceiling)
+  if (limits.confirmedMicros && BigInt(limits.confirmedMicros) < ceiling) ceiling = BigInt(limits.confirmedMicros)
   return payable < ceiling ? payable : ceiling
 }
 
@@ -314,11 +315,11 @@ export async function chargeModelCall(
   session: PageSession,
   calls: readonly BilledCall[],
   holdId?: string,
-  /** a task that stated "up to" is charged no more than what was reserved */
-  options: { readonly withinAmount?: boolean } = {},
+  /** a task that stated "up to" is charged no more than what was reserved, nor than the amount the member confirmed */
+  options: { readonly withinAmount?: boolean; readonly confirmedMicros?: string | undefined } = {},
 ): Promise<{ capped: boolean; charge: ModelCharge | null }> {
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
-  let room = holdId ? await holdRoom(tx, session.tenantId, holdId, options.withinAmount === true) : null
+  let room = holdId ? await holdRoom(tx, session.tenantId, holdId, options) : null
   let capped = false
   const due: { call: BilledCall; q: Quote }[] = []
   for (const call of calls) {

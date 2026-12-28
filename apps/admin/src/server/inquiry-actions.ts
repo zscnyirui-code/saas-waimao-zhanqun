@@ -9,6 +9,7 @@ import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatc
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
 import { recordReplyDiscard } from './ai-confirmation'
+import { replyOrder } from './reply-order'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
@@ -475,14 +476,16 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   }
   if (failed.kind !== 'REPLY' || !failed.reply_draft_id) return { refused: 'auto_mail' }
   // the buyer has a later reply by now: sending this one again would hand them the outdated answer
-  const newer = await tx.query(
-    `SELECT 1 FROM outbound_message o
-      WHERE o.tenant_id = app_tenant_id() AND o.inquiry_id = $1::uuid AND o.kind = 'REPLY' AND o.status NOT IN ('FAILED', 'BOUNCED', 'SUPPRESSED')
-        AND o.created_at > (SELECT f.created_at FROM outbound_message f WHERE f.tenant_id = app_tenant_id() AND f.id = $2::uuid)`,
-    [inquiryId, deliveryId],
-  )
-  // a row still queued is not a failure: it keeps its own way out
-  if (failed.status !== 'QUEUED' && newer.rows.length) return { refused: 'newer_reply_sent' }
+  const replies = (
+    await tx.query<{ id: string; status: string; idempotency_key: string | null; at: string; stuck: boolean }>(
+      `SELECT id, status, idempotency_key, (extract(epoch FROM created_at) * 1000000)::bigint::text AS at, ${STUCK} AS stuck
+         FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'`,
+      [inquiryId],
+    )
+  ).rows
+  const order = replyOrder(replies.map((r) => ({ id: r.id, idempotencyKey: r.idempotency_key, at: Number(r.at) })))
+  // a later row that failed, or was never sent, replaces nothing
+  if (replies.some((r) => !DEAD.has(r.status) && !r.stuck && order(r.id) > order(deliveryId))) return { refused: 'newer_reply_sent' }
   const target = fallbackEmail ?? failed.to_email
   const blocked = await tx.query('SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND email = $1', [target])
   if (blocked.rows.length) return { refused: 'suppressed' }

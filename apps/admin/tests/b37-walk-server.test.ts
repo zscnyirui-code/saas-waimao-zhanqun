@@ -5,6 +5,7 @@ import { POST as LINK } from '@/app/api/merchant/inquiries/[inquiryId]/products/
 import { PUT as SAVE } from '@/app/api/merchant/inquiries/[inquiryId]/reply-draft/route'
 import { POST as SEND } from '@/app/api/merchant/inquiries/[inquiryId]/reply-send/route'
 import { PUT as POLICY } from '@/app/api/wallet/cost-cap/route'
+import { isInternalCostKey } from '@/lib/fact-evidence-rule'
 import { readAiReplyStatus } from '@/server/ai-reply-draft'
 import { requeueDelivery } from '@/server/inquiry-actions'
 import { listMerchantInquiryDeliveries } from '@/server/merchant-inquiry-patch-events'
@@ -306,5 +307,58 @@ describe('browser walk of batch 35', () => {
       { t: '4321' },
     ])
     await POLICY(request({ singleTaskConfirmThresholdMinor: null }, 'PUT'))
+  })
+
+  it('keeps the order of the original replies when one of two failed ones is resent', async () => {
+    const id = await inquiry(66, 'Hello')
+    const first = await mail(id, 'FAILED', 'first text')
+    const second = await mail(id, 'FAILED', 'corrected text')
+    const db = await who.getDb()
+    const press = (row: string) => requeueDelivery(db, people.boss as never, id, row, null)
+    // the earlier one has a later reply, but nothing later was sent
+    expect(await press(first)).toHaveProperty('deliveryId')
+    // its copy is newer by the clock, not by the order of the replies
+    expect(await press(second)).toHaveProperty('deliveryId')
+  })
+
+  it('"Keep my text" covers every open call of that member', async () => {
+    const id = await inquiry(67, 'Hello')
+    await draftWith(id, { body: 'One' })
+    await draftWith(id, { body: 'Two' })
+    who.session = people.boss
+    expect((await DISCARD(request({}, 'DELETE'), { params: Promise.resolve({ inquiryId: id }) })).status).toBe(200)
+    expect((await save(id, { body: 'My own words' })).draft.pendingFields).toEqual([])
+  })
+
+  it('hides costs and suppliers by any word of the key, and by the name the merchant typed', async () => {
+    for (const key of [
+      'x_bom_cost',
+      'raw_material_cost',
+      'x_cost_per_unit',
+      'x_gross_profit',
+      'x_dealer_margin',
+      'x_commission_rate',
+      'x_supplier_company',
+      'purchase_price_2025',
+    ])
+      expect(isInternalCostKey(key), key).toBe(true)
+    for (const key of ['internal_diameter_mm', 'internal_memory', 'purchase_unit', 'freight_cost', 'supplier_warranty', 'safety_margin_mm'])
+      expect(isInternalCostKey(key), key).toBe(false)
+    const names = ['出厂成本价', '利润', '进价', '供应商', 'Gross profit']
+    for (const [i, name] of names.entries()) {
+      await sql(`INSERT INTO custom_attribute_def (tenant_id, key, names, value_type) VALUES ($1, $2, $3::jsonb, 'text')`, [
+        people.boss.tenantId,
+        `x_attr_h${i}`,
+        JSON.stringify({ 'zh-CN': name }),
+      ])
+      await sql(
+        `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+         VALUES ($1, 'COMPANY', $2, $3::jsonb, 'OWNER_INPUT', 'CONFIRMED', $4, now())`,
+        [people.boss.tenantId, `x_attr_h${i}`, JSON.stringify({ t: 'text', text: `secret-${i}` }), people.boss.userId],
+      )
+    }
+    const id = await inquiry(68, 'Hello')
+    await draftWith(id, {})
+    expect(sent.at(-1)).not.toContain('secret-')
   })
 })

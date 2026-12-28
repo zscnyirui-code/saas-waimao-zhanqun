@@ -3,11 +3,13 @@
 //   - PATCH /api/merchant/inquiries/[inquiryId]：更新询盘状态（兼容数据库大写枚举与前端工作台小写阶段别名）与追加内部协作备注（NOTE 事件）；
 //   - GET /api/merchant/inquiries/[inquiryId]/deliveries：读取本询盘关联的平台代发邮件投递记录与当前成员本人通知站外渠道送达记录；
 //   - GET /api/merchant/inquiries/[inquiryId]/events：读取本询盘完整事件时间线（稳定排序、VIEWER 安全脱敏）。
+
 import { AppError, canTransition, inquiryMachine, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
+import { replyOrder } from './reply-order'
 
 export type CanonicalInquiryStatus = (typeof inquiryMachine.states)[number]
 
@@ -617,6 +619,7 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
     })
 
     // a failed row that already has a live copy (see inquiry-actions) is marked so it is not offered again
+    const order = replyOrder(unified.map((d) => ({ id: d.id, idempotencyKey: d.idempotencyKey, at: Date.parse(d.createdAtIso) })))
     const items = unified.map(({ idempotencyKey: _key, ...d }) => ({
       ...d,
       resent: unified.some((n) => (n.fallbackOfId === d.id || n.idempotencyKey === `resend:${d.id}`) && !NOT_SENT.includes(n.status)),
@@ -624,7 +627,7 @@ export async function listMerchantInquiryDeliveries(db: Db, session: AdminSessio
         d.source === 'OUTBOUND_EMAIL' &&
         d.kind === 'REPLY' &&
         NOT_SENT.includes(d.status) &&
-        unified.some((n) => n.source === 'OUTBOUND_EMAIL' && n.kind === 'REPLY' && n.createdAtIso > d.createdAtIso && !NOT_SENT.includes(n.status)),
+        unified.some((n) => n.source === 'OUTBOUND_EMAIL' && n.kind === 'REPLY' && order(n.id) > order(d.id) && !NOT_SENT.includes(n.status)),
     }))
 
     return {

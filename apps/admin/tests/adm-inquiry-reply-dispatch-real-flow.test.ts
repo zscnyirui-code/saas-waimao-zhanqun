@@ -142,13 +142,20 @@ describe('reply dispatch', () => {
 
   it('sends the stuck queued row itself once, also when pressed twice at the same moment', async () => {
     ctx.session = { tenantId: A.tenant, userId: A.owner }
-    const stuck = (await rows())[0]?.id as string
+    // the first row is stuck too, but later replies went out since: it is no longer sent
+    const outdated = (await rows())[0]?.id as string
+    await age('outbound_message', outdated)
+    vi.stubEnv('RESEND_API_KEY', '')
+    await reply('latest', 'reply-key-latest-queued')
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
+    const stuck = (await rows()).at(-1)?.id as string
     await age('outbound_message', stuck)
     const before = calls.length
+    expect((await press(outdated)).status).toBe(409)
     await Promise.all([press(stuck), press(stuck)])
     expect(calls).toHaveLength(before + 1)
-    expect(calls.at(-1)).toMatchObject({ key: stuck, body: { text: 'first', from: '"Acme" <inquiries@mail.platform.example>' } })
-    expect((await rows())[0]).toMatchObject({ id: stuck, status: 'SENT' })
+    expect(calls.at(-1)).toMatchObject({ key: stuck, body: { text: 'latest', from: '"Acme" <inquiries@mail.platform.example>' } })
+    expect((await rows()).at(-1)).toMatchObject({ id: stuck, status: 'SENT' })
 
     // another tenant cannot reach it
     ctx.session = { tenantId: B.tenant, userId: B.owner }

@@ -250,6 +250,8 @@ export function TrilingualCopyPanel({
   const keepMine = (locale: TrilingualLocale) => {
     setOffer(locale, null)
     for (const kind of ['ai-draft', 'ai-translate'] as const) forgetAiAnswer(aiKey(kind, locale))
+    // the boxes already hold model text: what is kept is that text, and it still takes the tick
+    if (aiMade[locale]) return
     void fetch(aiPath(locale, 'ai-draft'), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => null)
   }
 
