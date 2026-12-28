@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-QUOTE-PRICE-WORDS",
+      "title": "Quote prices are read back in words before they are sent",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "The editor and the review say the amount in the currency; stored values are unchanged"
+    },
+    {
+      "op": "task_note",
+      "id": "E1-QUOTE-PRICE-WORDS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "E1-QUOTE-PRICE-WORDS",
+      "title": "Quote prices are read back in words before they are sent",
+      "summary": "Prices in quotes are read back in the currency before sending."
+    }
+  ]
+}

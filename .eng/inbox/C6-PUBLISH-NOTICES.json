@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C6-PUBLISH-NOTICES",
+      "title": "Publish warnings appear where people publish",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "The same notices show on the releases page, the schedule form and the phone sheet without blocking"
+    },
+    {
+      "op": "task_note",
+      "id": "C6-PUBLISH-NOTICES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "C6-PUBLISH-NOTICES",
+      "title": "Publish warnings appear where people publish",
+      "summary": "Publish warnings shown on the publish pages."
+    }
+  ]
+}

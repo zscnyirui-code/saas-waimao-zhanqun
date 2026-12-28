@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-CATALOG-PHOTO-CHINESE-NAMES",
+      "title": "Normal photo size in the product list and chosen Chinese product names",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "One product no longer fills the screen; only ticked products get a zh-CN title"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-CATALOG-PHOTO-CHINESE-NAMES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "C1-CATALOG-PHOTO-CHINESE-NAMES",
+      "title": "Normal photo size in the product list and chosen Chinese product names",
+      "summary": "Product list photos sized normally; Chinese product names taken over per product."
+    }
+  ]
+}

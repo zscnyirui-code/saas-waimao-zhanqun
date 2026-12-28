@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A4-KYB-ONE-FORM",
+      "title": "One company verification form, with drafts kept and the top-up rule stated first",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A4",
+      "deps": [],
+      "accept": "Verification exists once; an interrupted form is restored; personal data leaves the browser with the session"
+    },
+    {
+      "op": "task_note",
+      "id": "A4-KYB-ONE-FORM",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "A4-KYB-ONE-FORM",
+      "title": "One company verification form, with drafts kept and the top-up rule stated first",
+      "summary": "One verification form, clearer setup steps, drafts kept."
+    }
+  ]
+}
