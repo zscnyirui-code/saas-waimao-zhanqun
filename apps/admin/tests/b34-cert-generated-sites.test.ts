@@ -32,10 +32,9 @@ describe('the platform’s own texts pass the certification check', () => {
     'generated site of the %s pack',
     async (code) => {
       // only a published pack can be chosen
-      const published = await env.sql(
-        `SELECT 1 FROM industry_pack p JOIN pack_version v ON v.pack_id = p.id WHERE p.code = $1 AND v.status = 'PUBLISHED'`,
-        [code],
-      )
+      const published = await env.sql(`SELECT 1 FROM industry_pack p JOIN pack_version v ON v.pack_id = p.id WHERE p.code = $1 AND v.status = 'PUBLISHED'`, [
+        code,
+      ])
       if (published.length === 0) return
       const ws = await env.workspace(`sweep-${code.replaceAll('_', '-')}`)
       const { tenantId } = ws.OWNER
