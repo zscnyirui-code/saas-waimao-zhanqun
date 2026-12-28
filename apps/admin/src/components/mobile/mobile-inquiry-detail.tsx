@@ -16,7 +16,7 @@ import { inboxReturnHref } from '../inbox-search'
 import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
-import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
+import { changedMeanwhile, lastReplyHeader, newerReply, newestReplyId, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -83,6 +83,8 @@ export interface MobileInquiryDetailProps {
   mayAssign?: boolean
   /** a sales member claims an unclaimed inquiry before answering it, as in the studio */
   claimFirst?: boolean
+  /** the signed-in member, to tell their own claim from a colleague's */
+  currentUserId?: string
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
   /** What the AI draft costs or why it cannot run; absent: no AI draft here */
@@ -133,6 +135,7 @@ export function MobileInquiryDetail({
   canReply = true,
   mayAssign = true,
   claimFirst = false,
+  currentUserId,
   prefill = null,
   ai = null,
 }: MobileInquiryDetailProps) {
@@ -185,6 +188,8 @@ export function MobileInquiryDetail({
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
   const seen = useRef<SeenReply>(null)
+  /** the newest reply this screen has shown, or sent itself */
+  const lastReply = useRef<string | null>(null)
   /** the saved draft was written by this screen, not only read */
   const wroteDraft = useRef(false)
   const prefillRef = useRef(prefill)
@@ -272,6 +277,7 @@ export function MobileInquiryDetail({
       }
       unsaved.current = false
       seen.current = seenReply(open)
+      lastReply.current = newestReplyId(data.outboundMessages)
       wroteDraft.current = false
       if (quoted) {
         prefillRef.current = null
@@ -704,12 +710,19 @@ export function MobileInquiryDetail({
         mode: 'same-origin',
         cache: 'no-store',
         // the mark of the reply on screen: the server sends nothing if the saved one is no longer it
-        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current), ...lastReplyHeader(lastReply.current) },
         body: JSON.stringify({ draftId: sendId, idempotencyKey }),
       })
       if (res.status === 403) {
         setReplyForbidden(true)
         setReplyError(copy.errorReplyForbidden)
+        return
+      }
+      const other = await newerReply(res, locale)
+      if (other) {
+        // they have read it now: the next press is on purpose
+        lastReply.current = other.id
+        setReplyError(other.text)
         return
       }
       if (res.status === 409) {
@@ -727,6 +740,7 @@ export function MobileInquiryDetail({
       }
       if (sent.outboundMessage) {
         const out = sent.outboundMessage
+        lastReply.current = out.id
         setSendReceipt({ status: out.status, deliveryEnvironment: out.deliveryEnvironment, toEmail: out.toEmail })
         setDraftStatus(sent.draft?.status ?? 'SENT')
         setDetail((prev) =>
@@ -796,7 +810,10 @@ export function MobileInquiryDetail({
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
   const isErased = detail?.inquiry.buyerErased === true
-  const unclaimed = claimFirst && !detail?.inquiry.assigneeId
+  const assignee = detail?.inquiry.assigneeId
+  const unclaimed = claimFirst && (!assignee || (currentUserId !== undefined && assignee !== currentUserId))
+  /** nobody has it: the member takes it right where they are told to */
+  const claimable = Boolean(detail && canReply && !isReadOnly && !replyForbidden && claimFirst && !assignee)
   const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden && !unclaimed)
   typedRef.current = Boolean(draftSubject.trim() || draftBody.trim() || draftTranslation.trim())
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
@@ -954,7 +971,18 @@ export function MobileInquiryDetail({
 
           {canReply && !isReadOnly && unclaimed ? (
             <section data-claim-first="" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
-              <p className="text-sm text-ink">{copy.claimFirstNotice}</p>
+              <p className="text-sm text-ink">{assignee ? copy.otherAssigneeNotice : copy.claimFirstNotice}</p>
+              {claimable ? (
+                <button
+                  type="button"
+                  data-action="claim-inline"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleAssignSelf()}
+                  className="ui-interactive mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
+                >
+                  {copy.assignSelfAction}
+                </button>
+              ) : null}
             </section>
           ) : null}
 
@@ -1326,7 +1354,7 @@ export function MobileInquiryDetail({
               </div>
 
               <div className="space-y-2.5">
-                {canMutate ? (
+                {canMutate || claimable ? (
                   <button
                     type="button"
                     data-action="assign-self"

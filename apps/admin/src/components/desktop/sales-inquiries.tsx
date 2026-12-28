@@ -39,7 +39,7 @@ import { AiReplyBox, type AiReplyText, aiReplyKey } from '../inquiries/ai-reply-
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
-import { changedMeanwhile, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
+import { changedMeanwhile, lastReplyHeader, newerReply, newestReplyId, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
@@ -100,7 +100,6 @@ function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state
     buyerEmail: selected?.email ?? '—',
     channelLabel: selected ? channelText(selected.channel, locale) : c.pendingChannel,
     assignedTeam: selected?.owner,
-    requestedItems: [],
     buyerNote: selected?.summary ?? null,
     attachments: [],
   }
@@ -198,6 +197,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     ...(item.status === 'LOST' ? { lost: true } : {}),
     ...(item.hasCustomer ? { hasCustomer: true } : {}),
     mine: item.isMine,
+    assigned: Boolean(item.assigneeId),
     insight: item.insight,
     newBuyerMessage: item.newBuyerMessage,
   }
@@ -223,6 +223,8 @@ const LIVE_INQ_COPY = {
     // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
     loadInbox: '读取收件箱',
     claimInquiry: '认领接单',
+    claimFirstNotice: '请先认领：认领后才能回复这条询盘。',
+    otherAssignee: '这条询盘已分配给同事，只有负责人可以回复。',
     erasedNotice: '买家的数据已删除，无法再回复这条询盘。',
     signedOut: '登录已失效，请重新登录。',
     signInAction: '重新登录',
@@ -284,6 +286,8 @@ const LIVE_INQ_COPY = {
   en: {
     loadInbox: 'Load inbox',
     claimInquiry: 'Claim inquiry',
+    claimFirstNotice: 'Claim it first: only its assignee replies to this inquiry.',
+    otherAssignee: 'Only the assignee replies to this inquiry, and it is assigned to a colleague.',
     erasedNotice: "The buyer's data has been erased, so this inquiry cannot be replied to.",
     signedOut: 'Your session has expired. Please sign in again.',
     signInAction: 'Sign in',
@@ -355,6 +359,8 @@ interface FollowupOverride {
 export interface SalesInquiriesDesktopProps {
   /** false hides the matching buttons; the server refuses the same */
   readonly canReply?: boolean
+  /** a sales member claims an inquiry before answering it, as on the phone and in the studio */
+  readonly claimFirst?: boolean
   /** false hides "create quote", which needs quote.create besides canReply */
   readonly canCreateQuote?: boolean
   readonly canExport?: boolean
@@ -392,6 +398,7 @@ export function SalesInquiriesDesktop({
   onInquiryStatusChange,
   onConvertToQuote,
   canReply = true,
+  claimFirst = false,
   canExport = true,
   canCreateQuote = true,
   mayAssign = true,
@@ -467,6 +474,8 @@ export function SalesInquiriesDesktop({
   const [draftId, setDraftId] = useState<string | null>(null)
   const seen = useRef<SeenReply>(null)
   const seenLanguage = useRef<string | null>(null)
+  /** the newest reply this screen has shown, or sent itself */
+  const lastReply = useRef<string | null>(null)
   /** the saved draft was written by this screen, not only read */
   const wroteDraft = useRef(false)
   const [draftSubject, setDraftSubject] = useState('')
@@ -477,8 +486,11 @@ export function SalesInquiriesDesktop({
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   // the member's tick on a model-written reply; ai_check is the one pending item only that tick clears
   const [aiChecked, setAiChecked] = useState(false)
-  const openItems = pendingFields.filter((f) => f.key !== 'ai_check')
-  const needsTick = openItems.length < pendingFields.length
+  /** the box started from the template, whose price reads [TBD]: its open item goes with the placeholder */
+  const templatePrice = useRef(false)
+  const shownPending = templatePrice.current && !draftBody.includes('[TBD]') ? pendingFields.filter((f) => f.key !== 'unit_price') : pendingFields
+  const openItems = shownPending.filter((f) => f.key !== 'ai_check')
+  const needsTick = openItems.length < shownPending.length
   const sendBlocked = openItems.length > 0 || (needsTick && !aiChecked)
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
@@ -519,6 +531,10 @@ export function SalesInquiriesDesktop({
   const selected = assigned.view
     ? null
     : (filtered.find((r) => r.id === selectedId) ?? (studioOpen ? effectiveItems?.find((r) => r.id === selectedId) : undefined) ?? filtered[0] ?? null)
+
+  const unclaimed = Boolean(claimFirst && liveEnabled && selected && !selected.mine)
+  /** writing, drafting and sending a reply to the selected inquiry */
+  const mayWrite = canReply && !unclaimed
 
   function clearFollowupFeedback() {
     setFollowupReceipt(null)
@@ -596,7 +612,9 @@ export function SalesInquiriesDesktop({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
+      if (!res.ok) setStudioError(lt.assignFailed)
       if (res.ok) {
+        setStudioError(null)
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
         const nextStatus: ConcreteInquiryStatus = selected.status === 'new' ? 'processing' : selected.status
         setStatusOverrides((prev) => ({
@@ -651,10 +669,11 @@ export function SalesInquiriesDesktop({
           translation: string | null
           pendingFields: LivePendingField[]
         } | null
-        outboundMessages: Array<{ kind?: string; deliveryEnvironment: string; status?: string }>
+        outboundMessages: Array<{ id?: string; kind?: string; deliveryEnvironment: string; status?: string }>
         thread?: readonly InquiryThreadEntry[]
       }
       setFullMessage(data.inquiry.message)
+      lastReply.current = newestReplyId(data.outboundMessages)
       setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
       // a sent (or discarded) draft is history: it never comes back as text to edit
       if (data.draft?.status === 'SENT' || data.draft?.status === 'DISCARDED') {
@@ -666,6 +685,7 @@ export function SalesInquiriesDesktop({
         wroteDraft.current = false
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
+        templatePrice.current = false
         setDraftBody(data.draft.body)
         setDraftTranslation(data.draft.translation ?? '')
         setPendingFields(data.draft.pendingFields ?? [])
@@ -674,6 +694,7 @@ export function SalesInquiriesDesktop({
         seenLanguage.current = null
         setDraftId(null)
         setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
+        templatePrice.current = true
         setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
         setDraftTranslation(lt.defaultTranslation)
         setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: locale === 'en' ? 'Unit Price' : '单价' }])
@@ -701,6 +722,7 @@ export function SalesInquiriesDesktop({
   }
 
   function applyAiDraft(draft: AiReplyText) {
+    templatePrice.current = false
     unsaved.current = true
     setDraftSubject(draft.subject)
     setDraftBody(draft.body)
@@ -732,7 +754,7 @@ export function SalesInquiriesDesktop({
           body,
           translation: draftTranslation.trim() || null,
           translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
-          pendingFields: aiChecked ? openItems : pendingFields,
+          pendingFields: aiChecked ? openItems : shownPending,
           ...(aiChecked ? { aiChecked: true } : {}),
         }),
       })
@@ -773,18 +795,26 @@ export function SalesInquiriesDesktop({
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current), ...lastReplyHeader(lastReply.current) },
         body: JSON.stringify({
           draftId: sendId,
           idempotencyKey: `ui-reply-${sendId.slice(0, 18)}`,
         }),
       })
+      const other = await newerReply(res, locale)
+      if (other) {
+        // they have read it now: the next press is on purpose
+        lastReply.current = other.id
+        setStudioError(other.text)
+        return
+      }
       if (!res.ok) {
         // 412: there is no buyer email address to send to
         setStudioError(res.status === 412 ? lt.noBuyerEmail : ((await refusedSendText(res, locale)) ?? lt.errorGeneric))
         return
       }
-      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
+      const sent = (await res.json()) as { outboundMessage: { id?: string; deliveryEnvironment: string; status?: string } }
+      lastReply.current = sent.outboundMessage.id ?? lastReply.current
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
       setDeliveryStatus(sent.outboundMessage.status ?? null)
       if (sent.outboundMessage.status === 'FAILED') {
@@ -1532,7 +1562,25 @@ export function SalesInquiriesDesktop({
                 </p>
               ) : liveEnabled && selected ? (
                 <div className="space-y-2.5">
-                  {canReply ? (
+                  {canReply && unclaimed ? (
+                    <div data-claim-first="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-ink">
+                      <p>{selected.assigned ? lt.otherAssignee : lt.claimFirstNotice}</p>
+                      {selected.assigned ? null : (
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          className="mt-2 min-h-11"
+                          data-inquiry-studio-action="claim"
+                          disabled={studioBusy}
+                          onClick={() => void handleClaimSelected()}
+                        >
+                          {lt.claimInquiry}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                  {mayWrite ? (
                     <>
                       <AiReplyBox
                         key={selected.id}
@@ -1557,7 +1605,7 @@ export function SalesInquiriesDesktop({
                       type="text"
                       data-inquiry-draft-field="subject"
                       value={draftSubject}
-                      readOnly={!canReply}
+                      readOnly={!mayWrite}
                       onChange={(e) => {
                         unsaved.current = true
                         setDraftSubject(e.target.value)
@@ -1571,7 +1619,7 @@ export function SalesInquiriesDesktop({
                       rows={3}
                       data-inquiry-draft-field="body"
                       value={draftBody}
-                      readOnly={!canReply}
+                      readOnly={!mayWrite}
                       onChange={(e) => {
                         unsaved.current = true
                         setDraftBody(e.target.value)
@@ -1585,7 +1633,7 @@ export function SalesInquiriesDesktop({
                       rows={2}
                       data-inquiry-draft-field="translation"
                       value={draftTranslation}
-                      readOnly={!canReply}
+                      readOnly={!mayWrite}
                       onChange={(e) => {
                         unsaved.current = true
                         setDraftTranslation(e.target.value)
@@ -1605,7 +1653,7 @@ export function SalesInquiriesDesktop({
                           </li>
                         ))}
                       </ul>
-                      {canReply ? (
+                      {mayWrite ? (
                         <Button
                           type="button"
                           variant="outline"
@@ -1639,7 +1687,7 @@ export function SalesInquiriesDesktop({
                     </p>
                   ) : null}
 
-                  {canReply && (needsTick || aiChecked) ? (
+                  {mayWrite && (needsTick || aiChecked) ? (
                     <AiCheckTick
                       locale={locale}
                       checked={aiChecked}
@@ -1650,7 +1698,7 @@ export function SalesInquiriesDesktop({
                     />
                   ) : null}
 
-                  {canReply ? (
+                  {mayWrite ? (
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       <Button
                         type="button"

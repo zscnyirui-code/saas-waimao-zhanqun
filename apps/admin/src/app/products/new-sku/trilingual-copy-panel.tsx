@@ -70,6 +70,8 @@ export function TrilingualCopyPanel({
   const [savedReceiptLocale, setSavedReceiptLocale] = useState<TrilingualLocale | null>(null)
   const [saveDegradedByLocale, setSaveDegradedByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
   const [conflictByLocale, setConflictByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
+  /** the role may not read product texts at all */
+  const [noAccess, setNoAccess] = useState(false)
   const [loadErrorByLocale, setLoadErrorByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
   const [aiManualDegradedByLocale, setAiManualDegradedByLocale] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
 
@@ -116,6 +118,7 @@ export function TrilingualCopyPanel({
             signal,
           })
           if (!res.ok) {
+            if (res.status === 403) setNoAccess(true)
             if (res.status !== 404 && res.status !== 501) {
               nextLoadErrors[loc] = true
             }
@@ -429,6 +432,16 @@ export function TrilingualCopyPanel({
       setSavingCopy(false)
     }
   }
+
+  if (noAccess)
+    return (
+      <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 className="text-lg font-bold text-ink">{copy.copy.heading}</h2>
+        <p role="status" data-copy-no-access="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 text-sm text-warn">
+          {copy.copy.noAccess}
+        </p>
+      </section>
+    )
 
   return (
     <div className="space-y-6">

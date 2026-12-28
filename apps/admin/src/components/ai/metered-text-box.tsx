@@ -74,9 +74,11 @@ export function aiHttpRefusal(status: number): MeteredTextAnswer {
   return { status: 'refused', reason }
 }
 
+// the price as published, to the digits the wallet shows
+const usdPerMtok = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: false })
 const perMtok = (price: { inputUsdMicrosPerMtok: string; outputUsdMicrosPerMtok: string }) => ({
-  input: (Number(price.inputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
-  output: (Number(price.outputUsdMicrosPerMtok) / 1_000_000).toFixed(2),
+  input: usdPerMtok.format(Number(price.inputUsdMicrosPerMtok) / 1_000_000),
+  output: usdPerMtok.format(Number(price.outputUsdMicrosPerMtok) / 1_000_000),
 })
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '')
 

@@ -6,6 +6,9 @@ import { MAYBE_ACCEPTED } from './reply-dispatch'
 export const FROM_REPLY_BOX = `EXISTS (SELECT 1 FROM inquiry_event e WHERE e.tenant_id = app_tenant_id() AND e.inquiry_id = outbound_message.inquiry_id
   AND e.type = 'REPLY_SENT' AND e.payload->>'outboundMessageId' = outbound_message.id::text)`
 
+/** A row left QUEUED this long while mail is configured was never handed over (see mayHaveArrived). */
+export const STUCK = `(status = 'QUEUED' AND updated_at < now() - interval '2 minutes')`
+
 /** Sent or on its way, or possibly accepted: a lost answer, or handed over and still waiting. */
 export function mayHaveArrived(row: { status: string; failureReason: string | null; provider: string | null; stuck: boolean }): boolean {
   if (row.status === 'FAILED') return new RegExp(MAYBE_ACCEPTED).test(row.failureReason ?? '')

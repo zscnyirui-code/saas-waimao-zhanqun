@@ -9,7 +9,8 @@ import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatc
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
 import { recordReplyDiscard } from './ai-confirmation'
-import { FROM_REPLY_BOX, mayHaveArrived, replyOrder } from './reply-order'
+import { assertClaimed } from './inquiry-claim'
+import { FROM_REPLY_BOX, mayHaveArrived, replyOrder, STUCK } from './reply-order'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
@@ -429,9 +430,6 @@ export interface RequeuedDelivery {
 
 type Requeue = RequeuedDelivery | { readonly refused: ResendRefusal }
 
-/** A row left QUEUED for more than 2 minutes while mail is configured was never sent: resend sends that row itself. */
-const STUCK = `(status = 'QUEUED' AND updated_at < now() - interval '2 minutes')`
-
 const DEAD = new Set(['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED'])
 
 function queued(id: string, status: string, email: string | null, at: Date): Requeue {
@@ -459,6 +457,7 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
     )
   ).rows[0]
   if (!failed) return null
+  if (failed.kind === 'REPLY') await assertClaimed(tx, inquiryId)
 
   // One resend per failed message: a second press finds the first one (the inquiry row lock orders them).
   const key = `resend:${deliveryId}`
