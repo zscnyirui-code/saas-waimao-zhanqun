@@ -17,7 +17,11 @@ export async function waitingCertificateNotices(db: Db, session: AdminSession, u
          JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
         WHERE c.tenant_id = app_tenant_id() AND (c.valid_until IS NULL OR c.valid_until > (now() AT TIME ZONE 'UTC')::date)
           AND EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.check_status = 'PENDING')
-          AND NOT EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.check_status = 'PASSED')`,
+          AND NOT EXISTS (SELECT 1 FROM fact_evidence e WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.check_status = 'PASSED')
+          -- the rule of 1437: after a refusal it is hidden until the next pass, however often it is edited
+          AND coalesce((SELECT a.metadata ->> 'status' FROM audit_log a
+                         WHERE a.tenant_id = c.tenant_id AND a.target_id = c.id AND a.action = 'certificate.check'
+                         ORDER BY a.created_at DESC LIMIT 1), '') <> 'FAILED'`,
     )
     return res.rows
   })

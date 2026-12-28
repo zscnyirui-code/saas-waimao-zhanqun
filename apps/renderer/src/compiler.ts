@@ -34,7 +34,7 @@ import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidge
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { attachmentFieldHtml, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput, FONT_STACK } from './buyer-site-pages.ts'
-import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
+import { certificateAttr, certificateBlockAttr, markCertificateOnlyPages } from './certificate-marks.ts'
 import { ALL_BLOCKS, FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
@@ -3881,6 +3881,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
     content: formatSitemapXml(plan.baseUrl, sitemapRoutes, input.today),
     contentType: 'application/xml; charset=utf-8',
   }
+  markCertificateOnlyPages(files, plan.baseUrl)
 
   return {
     files,
