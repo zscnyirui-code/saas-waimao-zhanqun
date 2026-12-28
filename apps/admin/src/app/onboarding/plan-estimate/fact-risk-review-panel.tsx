@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { evidenceHref } from '@/lib/fact-evidence-rule'
 import type enMessages from './messages.en.json'
 import type { GroupedCandidateFacts, PanelPhase, SafeCandidateFactItem } from './plan-estimate-model'
 
@@ -92,7 +93,7 @@ export function FactRiskReviewPanel({
               max={100}
               label={f.progressLabel}
               valueText={effectiveTotalHigh === 0 ? '0 / 0' : `${resolvedHigh} / ${effectiveTotalHigh}`}
-              hint={highAllClear ? f.progressReadyHint : f.progressPendingHint}
+              hint={highAllClear ? (grouped.pendingEvidence.length > 0 ? f.progressReadyEvidenceHint : f.progressReadyHint) : f.progressPendingHint}
             />
           </div>
 
@@ -145,7 +146,7 @@ export function FactRiskReviewPanel({
 
             {grouped.pendingHighRisk.length === 0 ? (
               <p role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs font-medium text-ok">
-                {f.highGroupClear}
+                {grouped.pendingEvidence.length > 0 ? f.highGroupClearEvidence : f.highGroupClear}
               </p>
             ) : (
               <ul className="space-y-2.5">
@@ -175,6 +176,12 @@ export function FactRiskReviewPanel({
                         ) : null}
                       </div>
 
+                      {fact.lacksEvidence ? (
+                        <Link href={evidenceHref(fact.id)} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                          {f.addEvidence}
+                        </Link>
+                      ) : null}
+
                       <Button
                         type="button"
                         data-fact-confirm-btn={fact.displayRef}
@@ -191,6 +198,38 @@ export function FactRiskReviewPanel({
               </ul>
             )}
           </div>
+
+          {grouped.pendingEvidence.length > 0 ? (
+            <div data-fact-risk-group="EVIDENCE" className="space-y-3 rounded-[var(--radius-control)] border border-warn/30 bg-canvas p-4">
+              <div className="space-y-1">
+                <h3 className="type-h3 text-ink">{f.evidenceGroupTitle}</h3>
+                <p className="text-xs text-ink-muted">{f.evidenceGroupDesc}</p>
+              </div>
+              <ul className="space-y-2.5">
+                {grouped.pendingEvidence.map((fact) => (
+                  <li
+                    key={fact.id}
+                    data-fact-row={fact.displayRef}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-line bg-surface p-3.5"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-muted">{f.subjectTypes[fact.subjectCategory]}</span>
+                        <span className="font-mono text-xs text-ink-subtle">{fact.displayRef}</span>
+                        {fact.subjectLabel ? <span className="text-xs font-medium text-ink">{fact.subjectLabel}</span> : null}
+                      </div>
+                      <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
+                        {fact.attributeLabel}: <span className="font-normal text-ink">{fact.valueDisplay}</span>
+                      </p>
+                    </div>
+                    <Button asChild variant="outline" className="min-h-11 shrink-0">
+                      <Link href={evidenceHref(fact.id)}>{f.addEvidence}</Link>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           {/* 分组 2：常规候选事实（非阻塞） */}
           <div data-fact-risk-group="STANDARD" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">

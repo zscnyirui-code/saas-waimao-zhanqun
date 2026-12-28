@@ -45,7 +45,7 @@ const zhCN = {
       emptyCta: '去发布网站',
       conversationTitle: '对话与双语工作台',
       conversationEmptyTitle: '选择一条询盘查看来信与双语对照',
-      conversationEmptyBody: '左侧选中询盘后，可查看买家原文、精准中文译文、AI 诉求拆解与已确认事实引用；价格、交期与证书适用范围须由业务员人工核验。',
+      conversationEmptyBody: '左侧选中询盘后，可查看买家原文、精准中文译文、AI 诉求拆解与已确认事实引用；价格、交期与证书适用范围须由外贸业务人工核验。',
       aiRuleBadge: '仅引用已确认事实 · AI 不自行承诺价格和交期',
       buyerInfoTitle: '买家信息',
       buyerFields: {

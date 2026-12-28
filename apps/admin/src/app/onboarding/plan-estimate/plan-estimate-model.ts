@@ -1,7 +1,9 @@
 // RSC-safe 纯领域模型（服务端与客户端共享、零硬编码色值）：
 // 承载 /onboarding/plan-estimate 的 API 载荷校验、原始 36 位 UUID 脱敏、
 // 六类外贸独立站页面按标准公布价目表的 Token/USD 区间核算，以及候选事实风险分级门禁计算。
+
 import { z } from 'zod'
+import { factNeedsEvidence } from '@/lib/fact-evidence-rule'
 
 export const PLANNED_SITE_PAGE_KEYS = ['home', 'products', 'company', 'certificates', 'faq', 'contact'] as const
 export type PlannedSitePageKey = (typeof PLANNED_SITE_PAGE_KEYS)[number]
@@ -62,7 +64,9 @@ export function normalizeCheckpoint(raw: string | null | undefined): OnboardingC
 export function formatAttributeLabel(attributeKey: string): string {
   const safe = redactUuidText(attributeKey)
   if (!safe) return 'attribute'
+  // x_ marks the merchant's own field; it is not part of its name
   return safe
+    .replace(/^x_/, '')
     .split('_')
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -127,6 +131,8 @@ const rawFactItemSchema = z.object({
   effectiveExpired: z.boolean(),
   validUntil: z.string().nullable(),
   updatedAtIso: z.string(),
+  // whether anything attached is already enough to confirm
+  evidence: z.array(z.object({ counts: z.boolean() }).passthrough()).optional(),
 })
 
 const merchantFactsSnapshotSchema = z.object({
@@ -303,11 +309,15 @@ export interface SafeCandidateFactItem {
   readonly valueDisplay: string
   readonly riskTier: FactRiskTier
   readonly validUntil: string | null
+  /** the server refuses to confirm it until evidence is attached */
+  readonly lacksEvidence: boolean
 }
 
 export interface GroupedCandidateFacts {
   readonly pendingHighRisk: readonly SafeCandidateFactItem[]
   readonly pendingStandardRisk: readonly SafeCandidateFactItem[]
+  /** not part of the gate, but unusable until evidence is attached */
+  readonly pendingEvidence: readonly SafeCandidateFactItem[]
   readonly pendingHighRiskCount: number
   readonly pendingStandardRiskCount: number
   readonly confirmedCount: number
@@ -332,6 +342,7 @@ export function isPendingCandidateFact(item: Pick<RawMerchantFactItem, 'status' 
 export function groupCandidateFactsByRisk(items: readonly RawMerchantFactItem[]): GroupedCandidateFacts {
   const pendingHighRisk: SafeCandidateFactItem[] = []
   const pendingStandardRisk: SafeCandidateFactItem[] = []
+  const pendingEvidence: SafeCandidateFactItem[] = []
   let confirmedCount = 0
 
   for (const item of items) {
@@ -341,8 +352,9 @@ export function groupCandidateFactsByRisk(items: readonly RawMerchantFactItem[])
     if (!isPendingCandidateFact(item)) continue
 
     const riskTier = classifyFactRiskTier(item.riskLevel)
-    const nextOrdinal = riskTier === 'HIGH' ? pendingHighRisk.length + 1 : pendingStandardRisk.length + 1
-    const displayRef = `${riskTier === 'HIGH' ? 'HIGH' : 'STD'}-${String(nextOrdinal).padStart(2, '0')}`
+    const lacksEvidence = factNeedsEvidence(item) && !item.evidence?.some((e) => e.counts)
+    const [bucket, prefix] = riskTier === 'HIGH' ? [pendingHighRisk, 'HIGH'] : lacksEvidence ? [pendingEvidence, 'EVD'] : [pendingStandardRisk, 'STD']
+    const displayRef = `${prefix}-${String(bucket.length + 1).padStart(2, '0')}`
     const cleanedSubject = redactUuidText(item.subjectLabel)
 
     const safeItem: SafeCandidateFactItem = {
@@ -353,16 +365,17 @@ export function groupCandidateFactsByRisk(items: readonly RawMerchantFactItem[])
       attributeLabel: formatAttributeLabel(item.attributeKey),
       valueDisplay: redactUuidText(item.valueDisplay) || '-',
       riskTier,
+      lacksEvidence,
       validUntil: item.validUntil ? redactUuidText(item.validUntil) : null,
     }
 
-    if (riskTier === 'HIGH') pendingHighRisk.push(safeItem)
-    else pendingStandardRisk.push(safeItem)
+    bucket.push(safeItem)
   }
 
   return {
     pendingHighRisk,
     pendingStandardRisk,
+    pendingEvidence,
     pendingHighRiskCount: pendingHighRisk.length,
     pendingStandardRiskCount: pendingStandardRisk.length,
     confirmedCount,

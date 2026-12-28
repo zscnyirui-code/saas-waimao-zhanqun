@@ -4,6 +4,8 @@
 import { type ComponentProps, useState } from 'react'
 import { AssetsDesktopWorkbench } from '@/components/desktop/catalog-assets'
 import type { LiveAssetGroup, LiveWorkbenchAssetItem } from './assets-live-model'
+import uploadEn from './direct-upload/messages.en.json'
+import uploadZhCN from './direct-upload/messages.zh-CN.json'
 
 type Props = ComponentProps<typeof AssetsDesktopWorkbench>
 
@@ -19,6 +21,7 @@ export interface StoredAsset {
   usedCount: number
   sha256: string
   thumbnailUrl: string | null
+  scanRefused?: boolean
 }
 
 function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
@@ -41,6 +44,7 @@ function toLive(row: StoredAsset): LiveWorkbenchAssetItem {
     fingerprint: row.sha256,
     thumbnailUrl: row.thumbnailUrl,
     persistedToCloud: true,
+    scanRefused: row.scanRefused,
     folderName: row.folderName ?? null,
   }
 }
@@ -60,8 +64,12 @@ const upload = async (file: File, group: LiveAssetGroup, locale: string, folderN
       ...(folderName ? { folderName } : {}),
     }),
   })
+  const virus = async (res: Response) =>
+    res.status === 422 && ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason === 'virus_found'
+      ? { ok: false, refused: true, reason: (locale === 'en' ? uploadEn : uploadZhCN).queue.virusFound }
+      : null
   if (first.status === 404 || first.status === 501) return { ok: false, storageUnconnected: true }
-  if (!first.ok) return { ok: false }
+  if (!first.ok) return (await virus(first)) ?? { ok: false }
   const target = (await first.json()) as { uploadUrl: string; uploadHeaders: Record<string, string> }
   const second = await fetch(target.uploadUrl, { method: 'PUT', mode: 'same-origin', headers: target.uploadHeaders, body: file })
   // 415：文件字节与声明的类型不符（改了扩展名等），说清原因而不是让人反复重试
@@ -73,7 +81,7 @@ const upload = async (file: File, group: LiveAssetGroup, locale: string, folderN
           ? 'The file content does not match its type, so nothing was stored. Choose a real JPG / PNG / WebP / PDF file.'
           : '文件内容与类型不符，未保存任何内容。请选择真正的 JPG / PNG / WebP / PDF 文件。',
     }
-  return { ok: second.ok }
+  return (await virus(second)) ?? { ok: second.ok }
 }
 
 export function AssetsDesktopLive({ stored, ...props }: Props & { stored: readonly StoredAsset[] }) {

@@ -5,6 +5,16 @@
 // 4. 彻底清洗所有 36 字符 UUID，确保渲染层零原始 UUID 泄露；
 // 5. 严格校验 POST /api/merchant/facts/[factId]/confirm 后的 GET 回读状态一致性。
 
+import {
+  type HighRiskCategory,
+  isOriginAttribute,
+  type StoredEvidenceView,
+  classifyHighRiskCategory as sharedCategory,
+  validateEvidenceReference,
+} from '@/lib/fact-evidence-rule'
+
+export { type HighRiskCategory, type StoredEvidenceView, validateEvidenceReference }
+
 export interface AdjudicableFactRow {
   id: string
   subjectType: string
@@ -27,6 +37,7 @@ export interface AdjudicableFactRow {
   sourceFileName?: string | null
   sourcePage?: number | null
   sourceExcerpt?: string | null
+  evidence?: readonly StoredEvidenceView[]
 }
 
 export interface AdjudicableFactsSnapshot {
@@ -43,8 +54,6 @@ export interface AdjudicableFactsSnapshot {
 export type AdjudicationOutcome = 'adopt-a' | 'adopt-b' | 'keep-both' | 'reject' | 'defer'
 
 export type ConfirmableOutcome = 'adopt-a' | 'adopt-b' | 'keep-both'
-
-export type HighRiskCategory = 'origin' | 'certification' | 'compliance' | 'general-high' | 'standard'
 
 export type NormalizedRiskTier = 'HIGH' | 'MEDIUM' | 'LOW'
 
@@ -65,11 +74,6 @@ export interface AdjudicationConflictGroup {
 }
 
 const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
-const UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
-
-const ORIGIN_ATTR_RE = /(?:^|[_.-])(?:country_of_origin|origin_country|place_of_origin|origin|coo|made_in|manufacturing_country)(?:$|[_.-])/i
-const CERT_ATTR_RE = /(?:^|[_.-])(?:cert|certificate|certification|ul|ce|rohs|fcc|iso|tuv|reach|fda|cb|iecee|etl|csa)(?:$|[_.-])/i
-const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|ear|itar|sanction|customs_hs|compliance|dual_use)(?:$|[_.-])/i
 
 const SINGLE_VALUED_ATTRIBUTES = new Set([
   'country_of_origin',
@@ -109,14 +113,14 @@ export function scrubUuidText(input: string | null | undefined, fallback = '—'
   return scrubbed.length > 0 ? scrubbed : fallback
 }
 
+// This page asked for a reference for any key carrying one of these before the rule was shared, and keeps doing so.
+const STRICT_ATTR_RE = /(?:^|[_.-])(?:ul|ce|iso|reach|cb|ear)(?:$|[_.-])/i
+
 export function classifyHighRiskCategory(fact: Pick<AdjudicableFactRow, 'attributeKey' | 'riskLevel'>): HighRiskCategory {
-  const key = fact.attributeKey.trim().toLowerCase()
-  if (ORIGIN_ATTR_RE.test(key)) return 'origin'
-  if (CERT_ATTR_RE.test(key)) return 'certification'
-  if (COMPLIANCE_ATTR_RE.test(key)) return 'compliance'
-  const upperRisk = fact.riskLevel.trim().toUpperCase()
-  if (upperRisk === 'HIGH' || upperRisk === 'CRITICAL') return 'general-high'
-  return 'standard'
+  const shared = sharedCategory(fact)
+  if (shared !== 'standard' && shared !== 'general-high') return shared
+  const short = STRICT_ATTR_RE.exec(fact.attributeKey.trim())?.[0].replace(/[_.-]/g, '').toLowerCase()
+  return short ? (short === 'ear' ? 'compliance' : 'certification') : shared
 }
 
 export function isHighRiskOriginOrCertFact(fact: Pick<AdjudicableFactRow, 'attributeKey' | 'riskLevel'>): boolean {
@@ -137,14 +141,6 @@ function riskTierRank(tier: NormalizedRiskTier): number {
   return 2
 }
 
-export function validateEvidenceReference(evidenceRef: string | null | undefined): boolean {
-  if (!evidenceRef) return false
-  const trimmed = evidenceRef.trim()
-  if (trimmed.length < 4 || trimmed.length > 120) return false
-  if (UUID_TEST_RE.test(trimmed)) return false
-  return /[A-Za-z0-9]/.test(trimmed)
-}
-
 export function isConfirmationBlockedByEvidence(fact: AdjudicableFactRow, providedEvidenceRef?: string | null): boolean {
   if (!isHighRiskOriginOrCertFact(fact)) return false
   if (validateEvidenceReference(providedEvidenceRef)) return false
@@ -160,7 +156,7 @@ export function canKeepBothScopedEntries(attributeKey: string, sourceA: Adjudica
   if (sourceA.origin) return false
   const normalizedKey = attributeKey.trim().toLowerCase()
   if (SINGLE_VALUED_ATTRIBUTES.has(normalizedKey)) return false
-  if (ORIGIN_ATTR_RE.test(normalizedKey)) return false
+  if (isOriginAttribute(normalizedKey)) return false
   return true
 }
 
@@ -187,7 +183,11 @@ function buildSafeGroupKey(subjectType: string, subjectId: string | null, attrib
   return `grp-${safeSubject}-${safeScope}-${safeAttr}`
 }
 
-export function buildAdjudicationConflictGroups(items: readonly AdjudicableFactRow[]): AdjudicationConflictGroup[] {
+/** An id as a link carries it: with or without hyphens. */
+export const sameFactId = (a: string, b: string | undefined) => a.replaceAll('-', '').toLowerCase() === b?.replaceAll('-', '').toLowerCase()
+
+/** `preferredId` is the draft a link asked for: it leads its group even when a newer draft exists. */
+export function buildAdjudicationConflictGroups(items: readonly AdjudicableFactRow[], preferredId?: string): AdjudicationConflictGroup[] {
   const buckets = new Map<string, AdjudicableFactRow[]>()
   for (const row of items) {
     const bucketKey = `${row.subjectType.trim().toUpperCase()}::${(row.subjectId ?? 'GLOBAL').trim().toLowerCase()}::${row.attributeKey.trim().toLowerCase()}`
@@ -200,7 +200,7 @@ export function buildAdjudicationConflictGroups(items: readonly AdjudicableFactR
 
   for (const groupRows of buckets.values()) {
     const sortedByRecent = [...groupRows].sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso))
-    const drafts = sortedByRecent.filter(isPendingDraft)
+    const drafts = sortedByRecent.filter(isPendingDraft).sort((a, b) => Number(sameFactId(b.id, preferredId)) - Number(sameFactId(a.id, preferredId)))
     const baselines = sortedByRecent.filter((r) => !isPendingDraft(r) && isBaselineCandidate(r))
 
     let sourceA: AdjudicableFactRow | null = null

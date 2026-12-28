@@ -33,6 +33,7 @@ export interface LiveWorkbenchAssetItem {
   folderName?: string | null
   persistedToCloud?: boolean
   thumbnailUrl?: string | null
+  scanRefused?: boolean
 }
 
 export interface AssetsUploadResult {
@@ -40,6 +41,8 @@ export interface AssetsUploadResult {
   reason?: string
   storageUnconnected?: boolean
   persistedId?: string
+  /** The file itself was refused, so sending it again cannot help */
+  refused?: boolean
 }
 
 export type UploadQueueStatus = 'uploading' | 'uploaded' | 'staged_local' | 'duplicate' | 'failed' | 'rejected'
@@ -112,6 +115,7 @@ export interface LiveAssetsCopy {
   origins: Record<LiveAssetOrigin, string>
   cloudPersistedBadge: string
   localStagedBadge: string
+  scanRefused: string
   highlightedBadge: string
   viewDetailAction: string
   queueTitle: string
@@ -192,6 +196,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     },
     cloudPersistedBadge: '已写入云端目录',
     localStagedBadge: '仅本地预检（未写入云端）',
+    scanRefused: '未通过病毒扫描，已拒收。',
     highlightedBadge: '已定位原素材',
     viewDetailAction: '查看详情',
     queueTitle: '上传预检与传输队列',
@@ -278,6 +283,7 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     },
     cloudPersistedBadge: 'Stored in cloud catalog',
     localStagedBadge: 'Local preflight only (not in cloud)',
+    scanRefused: 'Refused by the virus scan.',
     highlightedBadge: 'Located match',
     viewDetailAction: 'View details',
     queueTitle: 'Upload preflight & transfer queue',

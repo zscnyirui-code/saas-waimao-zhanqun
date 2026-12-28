@@ -502,14 +502,14 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                                     : '只有所有者、管理员或获得发布授权的编辑可以执行此操作。'}
                                 </p>
                               )
-                            ) : (
+                            ) : a.sitePageId ? (
                               <Link
-                                href={a.sitePageId ? `/editor?pageId=${a.sitePageId}&locale=${a.locale}` : '/editor'}
+                                href={`/editor?pageId=${a.sitePageId}&locale=${a.locale}`}
                                 className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-brand hover:bg-surface-hover"
                               >
                                 {isEn ? 'Open in Site Editor' : '在站点编辑器查看'}
                               </Link>
-                            )}
+                            ) : null}
                           </>
                         ) : null}
 

@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { screenUpload } from '@/server/virus-scan'
+import { refusedByScan, screenUpload } from '@/server/virus-scan'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 export const MAX_RENDITION_WIDTH = 1600
@@ -56,6 +56,7 @@ interface PhotoRow {
   confirmed_at: Date | string | null
   confirmed_by: string | null
   scan_status: string | null
+  scan_reason: string | null
 }
 
 async function findPhoto(tx: Queryable, assetId: string, lock: boolean): Promise<PhotoRow> {
@@ -63,7 +64,7 @@ async function findPhoto(tx: Queryable, assetId: string, lock: boolean): Promise
   if (lock) await tx.query('SELECT 1 FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE', [assetId])
   const res = await tx.query<PhotoRow>(
     `SELECT a.kind, a.origin, a.sha256, a.width, a.height, a.alt_text, a.focal_x, a.focal_y, a.rights_issues, a.source_file_id,
-            s.file_name, s.category, s.data_level, s.data_level_confirmed_at AS confirmed_at, s.scan_status,
+            s.file_name, s.category, s.data_level, s.data_level_confirmed_at AS confirmed_at, s.scan_status, s.scan_reason,
             coalesce(u.display_name, u.email) AS confirmed_by
        FROM asset a
        LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
@@ -101,6 +102,8 @@ export async function readPhoto(db: Db, session: AdminSession, assetId: string) 
           ? { by: row.confirmed_by ?? '', atIso: new Date(row.confirmed_at).toISOString() }
           : null,
       scanPassed: row.scan_status === 'CLEAN',
+      scanRefused: refusedByScan(row),
+      nameRefused: row.scan_status === 'REJECTED' && !refusedByScan(row),
       renditions: renditions.rows,
     }
   })

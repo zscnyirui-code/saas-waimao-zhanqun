@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { factLacksEvidence, factNeedsEvidence } from '@/lib/fact-evidence-rule'
 import { ConfirmAdjudicationDialog, RejectExtractionDialog, type RejectReasonCode } from './adjudication-decision-dialog'
 import {
+  type AdjudicableFactRow,
   type AdjudicableFactsSnapshot,
   type AdjudicationConflictGroup,
   type AdjudicationOutcome,
@@ -11,30 +13,40 @@ import {
   type ConfirmableOutcome,
   formatFactReferenceCode,
   isConfirmationBlockedByEvidence,
+  type StoredEvidenceView,
+  sameFactId,
   scrubUuidText,
   validateEvidenceReference,
   verifyConfirmReadback,
 } from './fact-adjudicate-model'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
-import { SourceComparisonPanel } from './source-comparison-panel'
+import { type EvidenceFileOption, evidenceLine, SourceComparisonPanel } from './source-comparison-panel'
 
 export interface FactAdjudicateWorkbenchProps {
   locale: string
   initialSnapshot?: AdjudicableFactsSnapshot | null
   canWrite?: boolean
+  /** the claim an "Add evidence" link was pressed on */
+  requestedFactId?: string
+  /** readable attribute names, as the facts list shows them */
+  specNames?: Readonly<Record<string, string>>
 }
 
 type QueueFilter = 'all' | 'high-risk' | 'deferred'
 
-type ErrorCode = '401' | '403' | '409' | '503' | 'network' | 'readback-mismatch'
+type ErrorCode = '401' | '403' | '409' | '503' | 'network' | 'readback-mismatch' | 'evidence-required' | 'evidence-file' | 'evidence-unchecked'
 
 interface AdjudicationReceipt {
   groupKey: string
   referenceCode: string
   outcome: AdjudicationOutcome
+  /** two different values were on the table */
+  conflict?: boolean
   readbackStatus: 'consistent' | 'mismatch' | 'local'
   evidenceRef?: string
+  /** what the ledger read back as stored with this confirmation */
+  storedEvidence?: readonly StoredEvidenceView[] | undefined
   note?: string
 }
 
@@ -49,8 +61,24 @@ type RetryAction =
       targetFactId: string
       requiresPostConfirm: boolean
       stored: boolean
+      conflict?: boolean
       evidenceRef: string
+      evidence?: { sourceFileId: string; reference: string } | undefined
     }
+
+async function confirmErrorCode(res: Response, sentFile: boolean): Promise<ErrorCode> {
+  if (res.status === 404 && sentFile) return 'evidence-file'
+  if (res.status === 409) {
+    let reason: unknown
+    try {
+      reason = ((await res.json()) as { reason?: unknown }).reason
+    } catch {}
+    if (reason === 'evidence_required') return 'evidence-required'
+    if (reason === 'evidence_file_rejected') return 'evidence-file'
+    if (reason === 'evidence_not_checked') return 'evidence-unchecked'
+  }
+  return mapHttpStatusToErrorCode(res.status)
+}
 
 function isConflictGroupDeferred(group: AdjudicationConflictGroup, deferredKeys: Readonly<Record<string, boolean>>): boolean {
   if (deferredKeys[group.groupKey]) return true
@@ -66,7 +94,7 @@ function mapHttpStatusToErrorCode(status: number): ErrorCode {
   return 'network'
 }
 
-export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = true }: FactAdjudicateWorkbenchProps) {
+export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = true, requestedFactId, specNames = {} }: FactAdjudicateWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
 
   const [snapshot, setSnapshot] = useState<AdjudicableFactsSnapshot | null>(initialSnapshot ?? null)
@@ -74,6 +102,8 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   const [submitting, setSubmitting] = useState<boolean>(false)
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all')
   const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null)
+  // 'found' once the requested claim is selected; otherwise why nothing is
+  const [linked, setLinked] = useState<'found' | 'confirmed' | 'unknown' | null>(null)
   const [deferredKeys, setDeferredKeys] = useState<Record<string, boolean>>({})
   const [evidenceByGroup, setEvidenceByGroup] = useState<Record<string, string>>({})
   const [evidenceErrorByGroup, setEvidenceErrorByGroup] = useState<Record<string, boolean>>({})
@@ -83,7 +113,21 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   const [activeError, setActiveError] = useState<ErrorCode | null>(null)
   const [retryAction, setRetryAction] = useState<RetryAction | null>(null)
 
+  const [evidenceFiles, setEvidenceFiles] = useState<readonly EvidenceFileOption[]>([])
+  const [fileByGroup, setFileByGroup] = useState<Record<string, string>>({})
+  const [fileErrorByGroup, setFileErrorByGroup] = useState<Record<string, boolean>>({})
+
   const evidenceInputRef = useRef<HTMLInputElement>(null)
+  const fileSelectRef = useRef<HTMLSelectElement>(null)
+  const inFlightRef = useRef(false)
+
+  const loadEvidenceFiles = useCallback(async () => {
+    try {
+      const response = await fetch('/api/merchant/facts/evidence-files', { method: 'GET', cache: 'no-store' })
+      if (!response.ok) return
+      setEvidenceFiles(((await response.json()) as { files: EvidenceFileOption[] }).files)
+    } catch {}
+  }, [])
 
   const fetchSnapshot = useCallback(async (): Promise<{ ok: true; data: AdjudicableFactsSnapshot } | { ok: false; code: ErrorCode }> => {
     try {
@@ -120,7 +164,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     void loadInitialOrRefresh()
   }, [initialSnapshot, loadInitialOrRefresh])
 
-  const allGroups = useMemo(() => buildAdjudicationConflictGroups(snapshot?.items ?? []), [snapshot])
+  const allGroups = useMemo(() => buildAdjudicationConflictGroups(snapshot?.items ?? [], requestedFactId), [snapshot, requestedFactId])
 
   const filteredGroups = useMemo(() => {
     if (queueFilter === 'high-risk') {
@@ -136,7 +180,19 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     })
   }, [allGroups, deferredKeys, queueFilter])
 
+  const nothingPicked = Boolean(requestedFactId) && linked !== 'found' && !selectedGroupKey
+
   useEffect(() => {
+    if (requestedFactId && linked === null) {
+      if (!snapshot) return
+      const group = allGroups.find((g) => g.sourceA && sameFactId(g.sourceA.id, requestedFactId) && g.sourceA.status.trim().toUpperCase() === 'DRAFT')
+      if (group) setSelectedGroupKey(group.groupKey)
+      // only this workspace's rows are listed, so another workspace's claim is unknown here
+      const row = snapshot.items.find((item) => sameFactId(item.id, requestedFactId))
+      setLinked(group ? 'found' : row?.status.trim().toUpperCase() === 'CONFIRMED' ? 'confirmed' : 'unknown')
+      return
+    }
+    if (nothingPicked) return
     if (filteredGroups.length === 0) {
       if (allGroups.length === 0) setSelectedGroupKey(null)
       return
@@ -145,15 +201,44 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     if (!existsInFiltered) {
       setSelectedGroupKey(filteredGroups[0]?.groupKey ?? null)
     }
-  }, [allGroups.length, filteredGroups, selectedGroupKey])
+  }, [allGroups, filteredGroups, selectedGroupKey, requestedFactId, linked, nothingPicked, snapshot])
 
   const activeGroup: AdjudicationConflictGroup | null = useMemo(() => {
+    if (nothingPicked) return null
     if (!selectedGroupKey) return filteredGroups[0] ?? null
     return allGroups.find((g) => g.groupKey === selectedGroupKey) ?? filteredGroups[0] ?? null
-  }, [allGroups, filteredGroups, selectedGroupKey])
+  }, [allGroups, filteredGroups, selectedGroupKey, nothingPicked])
 
   const activeEvidence = activeGroup ? (evidenceByGroup[activeGroup.groupKey] ?? '') : ''
   const activeEvidenceError = activeGroup ? Boolean(evidenceErrorByGroup[activeGroup.groupKey]) : false
+  const activeFileId = activeGroup ? (fileByGroup[activeGroup.groupKey] ?? '') : ''
+  const activeFile = evidenceFiles.find((file) => file.id === activeFileId) ?? null
+  const activeFileError = activeGroup ? Boolean(fileErrorByGroup[activeGroup.groupKey]) : false
+  // a file is asked for only on rows the server stores
+  const picksFile = canWrite && Boolean(activeGroup?.requiresEvidence && (activeGroup.sourceA?.origin || activeGroup.sourceB?.origin))
+
+  useEffect(() => {
+    if (picksFile && snapshot) void loadEvidenceFiles()
+  }, [picksFile, snapshot, loadEvidenceFiles])
+
+  /** The evidence that would be stored with this value; undefined when none is sent. */
+  function evidenceFor(fact: AdjudicableFactRow) {
+    if (!fact.origin || !factNeedsEvidence(fact) || !activeFile || !validateEvidenceReference(activeEvidence)) return undefined
+    return { sourceFileId: activeFile.id, reference: activeEvidence.trim() }
+  }
+
+  function handleFileChange(fileId: string) {
+    if (!activeGroup) return
+    setFileByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: fileId }))
+    if (fileId) setFileErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: false }))
+  }
+
+  /** A file stored from the form is selected for the claim it was uploaded on. */
+  async function handleUploaded(groupKey: string, fileId: string) {
+    await loadEvidenceFiles()
+    setFileByGroup((prev) => ({ ...prev, [groupKey]: fileId }))
+    setFileErrorByGroup((prev) => ({ ...prev, [groupKey]: false }))
+  }
 
   function handleEvidenceChange(value: string) {
     if (!activeGroup) return
@@ -171,12 +256,23 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     const targetAlreadyConfirmed = targetFact.status.trim().toUpperCase() === 'CONFIRMED' || targetFact.effectiveStatus === 'confirmed'
     const needsPostConfirm = outcome !== 'adopt-b' || !targetAlreadyConfirmed
 
-    if (needsPostConfirm && isConfirmationBlockedByEvidence(targetFact, activeEvidence)) {
-      setEvidenceErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: true }))
-      evidenceInputRef.current?.focus()
-      return
+    // a stored row is enough with what is attached already; otherwise it needs both a file and a number
+    const stored = Boolean(targetFact.origin)
+    if (
+      needsPostConfirm &&
+      (stored && factNeedsEvidence(targetFact) ? factLacksEvidence(targetFact) : isConfirmationBlockedByEvidence(targetFact, activeEvidence))
+    ) {
+      const badNumber = !validateEvidenceReference(activeEvidence)
+      const noFile = stored && !activeFile
+      if (badNumber || noFile) {
+        setEvidenceErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: badNumber }))
+        setFileErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: noFile }))
+        ;(badNumber ? evidenceInputRef : fileSelectRef).current?.focus()
+        return
+      }
     }
 
+    setFileErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: false }))
     setEvidenceErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: false }))
     setPendingConfirmOutcome(outcome)
   }
@@ -188,8 +284,12 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       targetFactId: string
       requiresPostConfirm: boolean
       stored: boolean
+      conflict?: boolean
       evidenceRef: string
+      evidence?: { sourceFileId: string; reference: string } | undefined
     }) => {
+      if (inFlightRef.current) return
+      inFlightRef.current = true
       setSubmitting(true)
       setActiveError(null)
       setPendingConfirmOutcome(null)
@@ -203,11 +303,12 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({}),
+            body: JSON.stringify(params.evidence ? { evidence: params.evidence } : {}),
           })
 
           if (!confirmRes.ok) {
-            const errCode = mapHttpStatusToErrorCode(confirmRes.status)
+            const errCode = await confirmErrorCode(confirmRes, Boolean(params.evidence))
+            if (errCode === 'evidence-file') void loadEvidenceFiles()
             setActiveError(errCode)
             setRetryAction({ kind: 'confirm-decision', ...params })
             setSubmitting(false)
@@ -240,6 +341,9 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
         }
 
         setSnapshot(readback.data)
+        // a stored row's receipt names only what the ledger read back, never what was merely typed
+        const typedRef = !params.stored && params.evidenceRef ? scrubUuidText(params.evidenceRef, '') : undefined
+        const storedEvidence = params.requiresPostConfirm ? readback.data.items.find((item) => item.id === params.targetFactId)?.evidence : undefined
         const verification = verifyConfirmReadback(readback.data, params.targetFactId)
         if (!verification.consistent) {
           setActiveError('readback-mismatch')
@@ -249,7 +353,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             referenceCode: formatFactReferenceCode(params.targetFactId),
             outcome: params.outcome,
             readbackStatus: 'mismatch',
-            evidenceRef: params.evidenceRef ? scrubUuidText(params.evidenceRef, '') : undefined,
+            evidenceRef: typedRef,
           })
           setSubmitting(false)
           return
@@ -266,18 +370,29 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
           groupKey: params.groupKey,
           referenceCode: formatFactReferenceCode(params.targetFactId),
           outcome: params.outcome,
+          conflict: Boolean(params.conflict),
           readbackStatus: 'consistent',
-          evidenceRef: params.evidenceRef ? scrubUuidText(params.evidenceRef, '') : undefined,
+          evidenceRef: typedRef,
+          storedEvidence,
         })
       } catch {
         setActiveError('network')
         setRetryAction({ kind: 'confirm-decision', ...params })
       } finally {
+        inFlightRef.current = false
         setSubmitting(false)
       }
     },
-    [fetchSnapshot],
+    [fetchSnapshot, loadEvidenceFiles],
   )
+
+  /** The confirm dialog names only the number and file that will really be recorded. */
+  function dialogEvidence() {
+    const target = pendingConfirmOutcome === 'adopt-b' ? activeGroup?.sourceB : activeGroup?.sourceA
+    if (!target?.origin) return { evidenceRef: activeEvidence, evidenceFileName: null }
+    const sent = evidenceFor(target)
+    return { evidenceRef: sent?.reference ?? '', evidenceFileName: sent ? (activeFile?.fileName ?? null) : null }
+  }
 
   function handleConfirmModalSubmit() {
     if (!activeGroup || !pendingConfirmOutcome) return
@@ -292,7 +407,9 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       targetFactId: targetFact.id,
       requiresPostConfirm,
       stored: Boolean(targetFact.origin),
+      conflict: activeGroup.hasValueConflict,
       evidenceRef: activeEvidence.trim(),
+      evidence: requiresPostConfirm ? evidenceFor(targetFact) : undefined,
     })
   }
 
@@ -464,17 +581,22 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     if (code === '403') return copy.errors.status403
     if (code === '409') return copy.errors.status409
     if (code === '503') return copy.errors.status503
+    if (code === 'evidence-required') return copy.errors.evidenceRequired
+    if (code === 'evidence-file') return copy.errors.evidenceFile
+    if (code === 'evidence-unchecked') return copy.errors.evidenceUnchecked
     if (code === 'readback-mismatch') return copy.errors.readbackMismatch
     return copy.errors.network
   }
 
   function resolveReceiptMessage(rec: AdjudicationReceipt): string {
-    if (rec.outcome === 'adopt-a') return copy.receipt.adoptAConsistent
+    if (rec.outcome === 'adopt-a') return rec.conflict ? copy.receipt.adoptAConsistent : copy.receipt.confirmedConsistent
     if (rec.outcome === 'adopt-b') return copy.receipt.adoptBConsistent
     if (rec.outcome === 'keep-both') return copy.receipt.keepBothConsistent
     if (rec.outcome === 'reject') return rec.readbackStatus === 'consistent' ? copy.receipt.rejectedStored : copy.receipt.rejectedLocal
     return copy.receipt.deferredLocal
   }
+
+  const attributeName = (key: string) => specNames[key] ?? key.replace(/^x_/, '')
 
   const highRiskCount = allGroups.filter((g) => g.requiresEvidence).length
   const deferredCount = allGroups.filter((g) => isConflictGroupDeferred(g, deferredKeys)).length
@@ -539,12 +661,27 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
               {copy.receipt.evidenceTag}: {receipt.evidenceRef}
             </p>
           ) : null}
+          {receipt.storedEvidence?.length ? (
+            <ul data-receipt-evidence="" className="mt-1 space-y-0.5 text-xs text-ink-muted [overflow-wrap:anywhere]">
+              {receipt.storedEvidence.map((item) => (
+                <li key={item.id}>
+                  {copy.receipt.evidenceTag}: {evidenceLine(item, copy)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {receipt.note ? (
             <p className="mt-1 text-xs text-ink-muted">
               {copy.receipt.noteTag}: {receipt.note}
             </p>
           ) : null}
         </output>
+      ) : null}
+
+      {nothingPicked && (linked === 'confirmed' || linked === 'unknown') ? (
+        <p role="status" data-linked-fact={linked} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm text-ink">
+          {copy.linked[linked]}
+        </p>
       ) : null}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -624,7 +761,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
                       </div>
                       <p className="mt-2 text-sm font-semibold text-ink [overflow-wrap:anywhere]">{group.subjectLabel}</p>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-xs text-ink-muted">{group.attributeKey}</span>
+                        <span className="text-xs text-ink-muted">{attributeName(group.attributeKey)}</span>
                         {group.requiresEvidence ? <span className="text-xs font-medium text-warning">{copy.queue.evidenceRequiredBadge}</span> : null}
                       </div>
                     </button>
@@ -639,9 +776,17 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
           <SourceComparisonPanel
             canWrite={canWrite}
             group={activeGroup}
+            attributeName={activeGroup ? attributeName(activeGroup.attributeKey) : ''}
+            onUploaded={handleUploaded}
             evidenceRef={activeEvidence}
             evidenceError={activeEvidenceError}
             evidenceInputRef={evidenceInputRef}
+            picksFile={picksFile}
+            files={evidenceFiles}
+            fileId={activeFileId}
+            fileError={activeFileError}
+            fileSelectRef={fileSelectRef}
+            onFileChange={handleFileChange}
             submitting={submitting}
             copy={copy}
             onEvidenceChange={handleEvidenceChange}
@@ -656,7 +801,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
         open={pendingConfirmOutcome !== null}
         outcome={pendingConfirmOutcome}
         group={activeGroup}
-        evidenceRef={activeEvidence}
+        {...dialogEvidence()}
         submitting={submitting}
         copy={copy}
         onClose={() => setPendingConfirmOutcome(null)}

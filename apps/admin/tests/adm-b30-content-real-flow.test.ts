@@ -449,3 +449,53 @@ describe('the release console and the scheduled publish', () => {
     expect(await state(late)).toBe('PUBLISHED')
   }, 180_000)
 })
+
+describe('reaching the monthly cap', () => {
+  it('keeps every draft page with its translation, and raising the cap publishes it in one press', async () => {
+    const C = await seller('b32-cap')
+    const cap = (monthlyCap: number) => post(C, { action: 'update_content_policy', publishMode: 'ONE_CLICK_CONFIRM', monthlyCap: String(monthlyCap) })
+    const row = async (id: string) =>
+      (await sql<{ status: string; page: string | null }>('SELECT status, site_page_id::text AS page FROM content_hub_article WHERE id = $1', [id]))[0]
+    await cap(2)
+    const [a, b, c, d] = [
+      await article(C, 'School classrooms', 'Glare limits and dimming groups for teaching rooms with tall windows.'),
+      await article(C, 'Hotel corridors', 'Night setback, emergency spacing and quiet drivers along guest floors.'),
+      await article(C, 'Harbour yards', 'Salt spray, mast height and surge protection around open quays.'),
+      await article(C, 'Library stacks', 'Vertical illuminance on spines, occupancy sensing between narrow shelves.'),
+    ] as const
+    for (const id of [a, b, c]) await post(C, { action: 'review_article_facts', articleId: id, factIds: [C.factId] })
+    await translateEverything(C)
+    await post(C, { action: 'one_click_publish_article', articleId: a })
+    expect((await row(a))?.status).toBe('PUBLISHED')
+    const pageB = (await row(b))?.page
+    expect(pageB).toBeTruthy()
+
+    // publishing C reaches the cap
+    await post(C, { action: 'one_click_publish_article', articleId: c })
+    expect((await row(c))?.status).toBe('PUBLISHED')
+    expect((await row(b))?.page).toBe(pageB)
+    // the cap saved at the number already published, then publish and review pressed at the cap
+    await cap(2)
+    for (const action of ['one_click_publish_article', 'review_article_facts']) {
+      const refused = await post(C, { action, articleId: b, factIds: [C.factId] })
+      expect(refused.searchParams.get('error')).toBe('monthly_article_cap_reached')
+    }
+    expect((await row(b))?.page).toBe(pageB)
+    const [{ slug } = { slug: '' }] = await sql<{ slug: string }>('SELECT slug FROM content_hub_article WHERE id = $1', [b])
+    expect((await worker.fetch(new Request(`https://${C.host}/resources/${slug}`))).status).toBe(404)
+
+    // a reviewed article that has no page offers no editor link
+    await sql(
+      'UPDATE content_hub_article SET fact_verified = true, fact_verified_at = now(), fact_verified_by = $2, reviewed_content_sha256 = content_sha256 WHERE id = $1',
+      [d, C.userId],
+    )
+    expect((await row(d))?.page).toBeNull()
+    expect(await hub(C)).not.toContain('href="/editor"')
+
+    await cap(5)
+    await post(C, { action: 'one_click_publish_article', articleId: b })
+    expect((await row(b))?.status).toBe('PUBLISHED')
+    for (const prefix of ['', '/ar']) expect((await worker.fetch(new Request(`https://${C.host}${prefix}/resources/${slug}`))).status).toBe(200)
+    expect(await (await worker.fetch(new Request(`https://${C.host}/ar/resources/${slug}`))).text()).toContain('ترجمة')
+  }, 180_000)
+})

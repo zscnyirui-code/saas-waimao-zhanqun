@@ -103,6 +103,7 @@ export function ConfirmAdjudicationDialog({
   outcome,
   group,
   evidenceRef,
+  evidenceFileName,
   submitting,
   copy,
   onClose,
@@ -112,20 +113,29 @@ export function ConfirmAdjudicationDialog({
   outcome: ConfirmableOutcome | null
   group: AdjudicationConflictGroup | null
   evidenceRef: string
+  evidenceFileName: string | null
   submitting: boolean
   copy: AdjudicateMessages
   onClose: () => void
   onConfirm: () => void
 }) {
   const title =
-    outcome === 'adopt-b' ? copy.confirmDialog.adoptBTitle : outcome === 'keep-both' ? copy.confirmDialog.keepBothTitle : copy.confirmDialog.adoptATitle
+    outcome === 'adopt-b'
+      ? copy.confirmDialog.adoptBTitle
+      : outcome === 'keep-both'
+        ? copy.confirmDialog.keepBothTitle
+        : group?.hasValueConflict
+          ? copy.confirmDialog.adoptATitle
+          : copy.confirmDialog.confirmTitle
 
   const subtitle =
     outcome === 'adopt-b'
       ? copy.confirmDialog.adoptBSubtitle
       : outcome === 'keep-both'
         ? copy.confirmDialog.keepBothSubtitle
-        : copy.confirmDialog.adoptASubtitle
+        : group?.hasValueConflict
+          ? copy.confirmDialog.adoptASubtitle
+          : copy.confirmDialog.confirmSubtitle
 
   const targetValue =
     outcome === 'adopt-b'
@@ -134,7 +144,7 @@ export function ConfirmAdjudicationDialog({
         ? `${scrubUuidText(group?.sourceA?.valueDisplay)} + ${scrubUuidText(group?.sourceB?.valueDisplay)}`
         : scrubUuidText(group?.sourceA?.valueDisplay)
 
-  const cleanEvidence = scrubUuidText(evidenceRef, '')
+  const cleanEvidence = [scrubUuidText(evidenceRef, ''), scrubUuidText(evidenceFileName, '')].filter(Boolean).join(' · ')
 
   return (
     <NativeModalFrame open={open} dialogType="confirm" title={title} subtitle={subtitle} onClose={onClose}>

@@ -209,7 +209,7 @@ export function AiPanel({
           {t('aiFailed', { message: failure })}
         </p>
       ) : null}
-      {result && !result.ok ? (
+      {result && !result.ok && !result.confirm ? (
         <div role="alert" className="mt-3 rounded-[var(--radius-control)] bg-danger-soft p-3 text-sm">
           <p className="font-medium text-danger">{t('aiRejected')}</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-danger">
@@ -217,7 +217,13 @@ export function AiPanel({
               <li key={i}>{i}</li>
             ))}
           </ul>
-          {result.confirm && submittedInstruction ? (
+        </div>
+      ) : null}
+      {result && !result.ok && result.confirm ? (
+        <div role="status" data-ai-question="true" className="mt-3 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-sm text-ink">
+          <p className="font-medium">{t('aiConfirmTitle')}</p>
+          <p className="mt-1">{result.issues.join(' ')}</p>
+          {submittedInstruction ? (
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <button type="button" data-ai-confirm="true" className={BTN} onClick={() => void propose(submittedInstruction, result.confirm?.amountMicros)}>
                 {t('aiConfirmRun')}

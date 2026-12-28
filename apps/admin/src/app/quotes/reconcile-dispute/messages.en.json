@@ -31,7 +31,7 @@
       "viewer": "Read-only Viewer"
     },
     "financeRoleNoticeTitle": "Finance-only write protection is active",
-    "financeRoleNoticeBody": "Your account holds a non-finance role with read-only access to bank slip status. Only an Owner or Finance Specialist can submit reconciliations or refunds."
+    "financeRoleNoticeBody": "Your account is not an Owner or Finance Specialist and has read-only access to bank slip status. Only an Owner or Finance Specialist can submit reconciliations or refunds."
   },
   "receipts": {
     "centerTitle": "Transaction & Evidence Receipts",

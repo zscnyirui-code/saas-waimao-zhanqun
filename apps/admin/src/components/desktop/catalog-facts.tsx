@@ -16,6 +16,7 @@ import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { evidenceHref, factLacksEvidence, type StoredEvidenceView } from '@/lib/fact-evidence-rule'
 import type { FactReviewDetails } from '@/server/merchant-fact-review'
 import {
   CATALOG_COPY,
@@ -93,6 +94,8 @@ export interface MerchantFactRowView {
   readonly evidenceSnippet?: string
   readonly evidencePage?: number
   readonly evidenceStatus?: 'insufficient'
+  /** what is stored as evidence for this fact */
+  readonly evidence?: readonly StoredEvidenceView[]
 }
 
 export interface MerchantFactsSnapshotView {
@@ -132,6 +135,10 @@ const LIVE_FACT_COPY = {
     submitting: '正在保存…',
     errorHighRisk: '高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。',
     errorGeneric: '操作未完成，请核对属性键格式或权限。',
+    errorEvidence: '未确认：这条事实需要一份证明文件和它的编号。',
+    addEvidence: '补充证据',
+    evidenceStatus: { PENDING: '已附证据，尚未核验', PASSED: '核对通过', FAILED: '核对发现不一致' },
+    evidenceFileGone: '文件已不在',
     awaitingReview: '待人工确认候选事实',
     ledgerTitle: '事实账本',
     emptyTab: '此状态下没有事实',
@@ -167,6 +174,10 @@ const LIVE_FACT_COPY = {
     submitting: 'Saving…',
     errorHighRisk: 'High-risk facts require verified supporting evidence before confirmation.',
     errorGeneric: 'Could not complete fact operation. Verify key format and permissions.',
+    errorEvidence: 'Not confirmed: this fact needs a supporting file and its number.',
+    addEvidence: 'Add evidence',
+    evidenceStatus: { PENDING: 'Evidence attached, not checked', PASSED: 'Check passed', FAILED: 'Check found a mismatch' },
+    evidenceFileGone: 'File no longer stored',
     awaitingReview: 'Awaiting human review',
     ledgerTitle: 'Fact ledger',
     emptyTab: 'No facts with this status',
@@ -352,7 +363,8 @@ export function FactsDesktopWorkbench({
         body: JSON.stringify({}),
       })
       if (res.status === 409) {
-        setLiveError(lt.errorHighRisk)
+        const refused = (await res.json().catch(() => null)) as { reason?: string } | null
+        setLiveError(refused?.reason?.startsWith('evidence_') ? lt.errorEvidence : lt.errorHighRisk)
         return false
       }
       if (!res.ok) {
@@ -617,6 +629,15 @@ export function FactsDesktopWorkbench({
                         <td className="px-3 py-3 text-xs text-ink-muted [overflow-wrap:anywhere]">
                           {row.sourceFileName ?? row.sourceReference ?? '—'}
                           {row.evidencePage ? ` · ${lt.pageLabel} ${row.evidencePage}` : ''}
+                          {row.evidence?.map((item) => (
+                            <span key={item.id} data-fact-evidence="" className="mt-0.5 block">
+                              {[
+                                item.reference,
+                                item.fileName ?? lt.evidenceFileGone,
+                                lt.evidenceStatus[item.checkStatus as keyof typeof lt.evidenceStatus] ?? lt.evidenceStatus.PENDING,
+                              ].join(' · ')}
+                            </span>
+                          ))}
                         </td>
                         <td className="px-3 py-3 text-xs">
                           <span
@@ -639,7 +660,11 @@ export function FactsDesktopWorkbench({
                           </span>
                         </td>
                         <td className="px-3 py-3 text-right">
-                          {canWrite && row.status === 'DRAFT' ? (
+                          {canWrite && row.status === 'DRAFT' && factLacksEvidence(row) ? (
+                            <Link href={evidenceHref(row.id)} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                              {lt.addEvidence}
+                            </Link>
+                          ) : canWrite && row.status === 'DRAFT' ? (
                             <Button
                               type="button"
                               variant="outline"

@@ -19,6 +19,7 @@
     "ADMIN": "管理员",
     "EDITOR": "内容编辑",
     "SALES": "外贸业务",
+    "FINANCE": "财务专员",
     "VIEWER": "只读成员"
   },
   "groups": {

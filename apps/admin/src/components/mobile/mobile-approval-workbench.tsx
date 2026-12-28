@@ -8,6 +8,7 @@ import approvalsZh from '@/app/automation/approvals/messages.zh-CN.json'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
+import { evidenceHref } from '@/lib/fact-evidence-rule'
 import enCopy from './messages/approval-auth.en.json'
 import zhCopy from './messages/approval-auth.zh-CN.json'
 import { MobileSessionExpiredBanner, MobileSessionExpiredSheet } from './mobile-auth-loop'
@@ -290,6 +291,7 @@ export function MobileApprovalWorkbench({
 
   // 事实确认与标记复核
   const [factErrors, setFactErrors] = useState<Readonly<Record<string, string>>>({})
+  const [evidenceFactIds, setEvidenceFactIds] = useState<Readonly<Record<string, boolean>>>({})
   const [flaggedFactIds, setFlaggedFactIds] = useState<Readonly<Record<string, boolean>>>({})
   const [factConfirmedReceipt, setFactConfirmedReceipt] = useState<string | null>(null)
   const [factRejectedReceipt, setFactRejectedReceipt] = useState<string | null>(null)
@@ -621,7 +623,13 @@ export function MobileApprovalWorkbench({
         return
       }
       if (res.status === 409) {
-        setFactErrors((prev) => ({ ...prev, [fact.id]: copy.facts.conflictError }))
+        let reason: unknown
+        try {
+          reason = ((await res.json()) as { reason?: unknown }).reason
+        } catch {}
+        const evidence = typeof reason === 'string' && reason.startsWith('evidence_')
+        if (evidence) setEvidenceFactIds((prev) => ({ ...prev, [fact.id]: true }))
+        setFactErrors((prev) => ({ ...prev, [fact.id]: evidence ? copy.facts.evidenceError : copy.facts.conflictError }))
         return
       }
       if (!res.ok) {
@@ -1180,6 +1188,11 @@ export function MobileApprovalWorkbench({
                       <p data-fact-error={fact.id} role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
                         {factError}
                       </p>
+                    ) : null}
+                    {evidenceFactIds[fact.id] ? (
+                      <Link href={evidenceHref(fact.id)} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline">
+                        {copy.facts.addEvidence}
+                      </Link>
                     ) : null}
 
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

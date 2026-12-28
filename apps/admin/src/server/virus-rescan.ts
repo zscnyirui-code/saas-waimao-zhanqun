@@ -3,7 +3,7 @@
 // Safe to run again and again. Each update runs inside the owning workspace's context.
 import { createHash } from 'node:crypto'
 import type { Db } from '@platform/db'
-import { InfectedUpload, screenUpload } from './virus-scan.ts'
+import { InfectedUpload, screenUpload, VIRUS_REASON } from './virus-scan.ts'
 
 const WORKFLOW = 'intake.virus_rescan'
 const PAGE = 100
@@ -54,7 +54,7 @@ export async function rescanPendingUploads(
         } catch (error) {
           if (!(error instanceof InfectedUpload)) throw error
           verdict = 'REJECTED'
-          reason = `virus found: ${error.signature}`.slice(0, 500)
+          reason = `${VIRUS_REASON}${error.signature}`.slice(0, 500)
         }
       }
       if (verdict === 'PENDING') {

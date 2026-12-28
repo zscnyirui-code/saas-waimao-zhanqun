@@ -61,7 +61,9 @@
     "rejectTrigger": "驳回此事实",
     "highRiskBlocked": "高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。",
     "confirmReceipt": "已由服务端确认并生效，当前事实可供站点与产品引用。",
-    "alreadyConfirmed": "该条目已由服务端确认生效。"
+    "alreadyConfirmed": "该条目已由服务端确认生效。",
+    "evidenceNeeded": "确认前，这条事实需要一份证明文件和它的编号。",
+    "addEvidence": "补充证据"
   },
   "confirmDialog": {
     "title": "二次确认此事实条目",

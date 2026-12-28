@@ -1,6 +1,6 @@
 {
   "pageTitle": "事实来源对照与冲突裁决",
-  "pageSubtitle": "左右并排核验新抽取文档候选事实与既有目录档案，原产地与高风险资质项必须登记证书或报关单证编号方可确认生效。",
+  "pageSubtitle": "左右并排对照新抽取的候选事实与既有目录档案。原产地、证书及其他高风险声明，须选择已上传的文件并填写编号后才能确认。",
   "nav": {
     "factsLedger": "返回事实台账",
     "incoterms": "常用贸易术语"
@@ -89,12 +89,30 @@
   },
   "evidence": {
     "guardTitle": "高风险事实强制单证门禁",
-    "originHint": "原产地声明涉及海关税则与合规责任，确认前必须填写原产地证、报关单或官方核验文号。",
-    "certificationHint": "认证与合规资质必须填写检测报告编号、认证证书号或发证机构备案号方可确认生效。",
+    "originHint": "原产地声明涉及海关税则与合规责任。请选择已上传的原产地证、报关单或官方备案文件，并填写编号。文件按原样附上，没有人核验。",
+    "certificationHint": "请选择已上传的检测报告、认证证书或备案文件，并填写编号。文件按原样附上，没有人核验。",
     "inputLabel": "证据文号 / 证书编号（必填）",
     "optionalInputLabel": "证据文号 / 备查单据号（选填）",
     "placeholder": "例如：CO-VN-2026-88901 或 TUV-CE-2026-5509",
-    "errorMissing": "原产地及高风险资质项必须填写不少于 4 位的有效证书或证据单据编号，未附证据禁止确认。"
+    "errorMissing": "确认前请填写证书或单据编号（不少于 4 位，须含字母或数字）。",
+    "optionalNotSaved": "仅供您决定时参考，不会保存。",
+    "fileLabel": "证明文件（必选）",
+    "filePlaceholder": "请选择已上传的文件",
+    "errorMissingFile": "确认前请选择能证明这条声明的文件。",
+    "uploadFile": "或直接上传新文件（不超过 7MB）",
+    "statusPending": "已附证据，尚未核验",
+    "statusPassed": "核对通过",
+    "statusFailed": "核对发现不一致",
+    "fileGone": "文件已不在",
+    "uploading": "正在上传并检查…",
+    "uploadEmpty": "所选文件是空的，请换一个文件。",
+    "uploadTooLarge": "单个文件不能超过 7MB。",
+    "uploadVirus": "已拒收：病毒扫描在此文件中发现恶意内容，文件没有保存。",
+    "uploadMacro": "已拒收：不接受带宏的文件，请上传不含宏的副本。",
+    "uploadWrongFormat": "已拒收：文件内容与扩展名不符，请上传原始文件。",
+    "uploadUnsupported": "已拒收：不支持这种文件类型，请用 PDF、Excel、CSV、Word 或图片。",
+    "uploadForbidden": "你的账号不能在这里上传文件。",
+    "uploadFailed": "上传没有成功，请重试。"
   },
   "actions": {
     "adoptA": "采用来源 A",
@@ -102,7 +120,9 @@
     "keepBoth": "两条都保留（分域并存）",
     "keepBothDisabledHint": "同一属性只能有一个已确认值",
     "reject": "拒绝此次抽取",
-    "defer": "稍后核实"
+    "defer": "稍后核实",
+    "confirmEvidence": "用这份证据确认",
+    "confirmValue": "确认这个值"
   },
   "confirmDialog": {
     "adoptATitle": "确认采用来源 A 并写入生效台账",
@@ -116,7 +136,9 @@
     "noEvidenceProvided": "未填写附加单证号",
     "cancel": "取消返回",
     "submit": "确认裁决并核验回读",
-    "submitting": "正在提交并校验回读…"
+    "submitting": "正在提交并校验回读…",
+    "confirmTitle": "确认这个值",
+    "confirmSubtitle": "确认后它成为已确认事实，并从账本回读核对。"
   },
   "rejectDialog": {
     "title": "拒绝无效抽取记录",
@@ -140,7 +162,8 @@
     "rejectedLocal": "已记录拒绝抽取核查备注（该草稿未确认入账；服务端草稿驳回写库接口接入后将同步状态）。",
     "deferredLocal": "已将该冲突项移入「稍后核实」队列，未改动线上生效台账。",
     "evidenceTag": "关联单证号",
-    "noteTag": "核查备注"
+    "noteTag": "核查备注",
+    "confirmedConsistent": "已确认，账本回读一致。"
   },
   "errors": {
     "status401": "登录会话已失效，请重新登录后继续裁决。",
@@ -149,6 +172,13 @@
     "status503": "事实台账服务暂时不可用，请稍后点击重试。",
     "network": "网络请求异常，未能完成台账同步，请重试。",
     "readbackMismatch": "裁决回读不一致告警：服务端回读状态仍未更新为已确认，请立即重新核验台账状态。",
-    "retry": "立即重试"
+    "retry": "立即重试",
+    "evidenceRequired": "未确认：这条声明需要一份证明文件和它的编号。",
+    "evidenceFile": "未确认，也没有保存任何内容：这个文件不能用，请换一个文件。",
+    "evidenceUnchecked": "未确认：这条声明还需要完成证据核对，目前还没有这项功能。您选的文件和编号没有保存。"
+  },
+  "linked": {
+    "unknown": "要补证据的那条事实不在本工作区。当前没有选中任何事实，请从队列里选择。",
+    "confirmed": "要补证据的那条事实已经确认过了。当前没有选中任何事实，请从队列里选择。"
   }
 }

@@ -4,6 +4,8 @@
 const DEFAULT_PUBLIC_ORIGIN = 'https://www.example.invalid'
 const EXPIRES_WINDOW_DAYS = 180
 
+const isLoopback = (hostname: string) => /^(localhost|127\.[\d.]+|0\.0\.0\.0|\[::1?\])$/i.test(hostname)
+
 function resolveHttpsOrigin(request?: Request): string {
   const configured = process.env.WWW_PUBLIC_URL?.trim()
   if (configured) {
@@ -18,12 +20,14 @@ function resolveHttpsOrigin(request?: Request): string {
   if (request) {
     try {
       const parsed = new URL(request.url)
-      if (parsed.protocol === 'https:') return parsed.origin
+      // Behind the proxy request.url holds the address the server listens on, so the Host it passes on comes first.
+      // X-Forwarded-Host is not read: the proxy does not clear what a visitor sends there
       const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
-      const host = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() || request.headers.get('host')?.trim()
-      if (forwardedProto === 'https' && host && /^[A-Za-z0-9.-]+(?::\d+)?$/.test(host)) {
+      const host = request.headers.get('host')?.trim()
+      if (forwardedProto === 'https' && host && /^[A-Za-z0-9.-]+(?::\d+)?$/.test(host) && !isLoopback(new URL(`https://${host}`).hostname)) {
         return `https://${host}`
       }
+      if (parsed.protocol === 'https:' && !isLoopback(parsed.hostname)) return parsed.origin
     } catch {
       // 忽略无法解析的请求 URL
     }
@@ -58,6 +62,7 @@ export function GET(request?: Request): Response {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'public, max-age=86400',
+      Vary: 'Host, X-Forwarded-Proto',
       'X-Content-Type-Options': 'nosniff',
     },
   })

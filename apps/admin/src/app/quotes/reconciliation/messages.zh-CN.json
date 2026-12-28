@@ -93,7 +93,7 @@
       "pspUnconnectedBtn": "支付机构未连接",
       "offlineNoOnlineRefundBtn": "线下流水免原路退",
       "refundableExhaustedBtn": "可退余额已用尽",
-      "roleRestrictedBtn": "需财务角色授权"
+      "roleRestrictedBtn": "需财务专员授权"
     }
   },
   "matchReceipt": {
@@ -166,7 +166,7 @@
     "noteFieldPlaceholder": "补充买家沟通记录编号或退货协议摘要",
     "submitBtn": "下一步：本人二次验证并提交退款",
     "pspUnconnectedBtn": "支付机构未连接",
-    "roleRestrictedBtn": "需财务角色授权",
+    "roleRestrictedBtn": "需财务专员授权",
     "errors": {
       "PSP_UNCONNECTED": "当前未连接在线支付机构，无法发起原路退款。",
       "ROLE_UNAUTHORIZED": "当前账号角色无原路退款权限，需店主或财务专员操作。",

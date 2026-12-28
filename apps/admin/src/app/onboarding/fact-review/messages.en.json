@@ -63,9 +63,10 @@
     "evidenceRegionLabel": "Page Region",
     "evidenceSnippetLabel": "Source Excerpt",
     "evidenceUnattachedNotice": "This entry was drafted manually or has no attached layout region crop. Verify against your primary records before confirming.",
-    "evidenceMissingBoxNotice": "No verified certificate or test report region is attached. High-risk and origin/certification claims cannot be confirmed without evidence.",
+    "evidenceMissingBoxNotice": "No supporting file and number are attached. Certificate, origin and other high-risk claims cannot be confirmed without them.",
+    "addEvidenceForClaim": "Add evidence for this claim",
     "insufficientEvidenceTitle": "Insufficient Evidence - Confirmation Blocked",
-    "insufficientEvidenceBody": "Claims covering certificates, test standards, country of origin, or high-risk capacity require verified supporting documents in the Fact Ledger first. Both the Confirm button and right-swipe gesture are locked; swipe left or click Skip & Flag to continue reviewing other cards.",
+    "insufficientEvidenceBody": "Claims about certificates, test standards, country of origin or high-risk capacity need a supporting file and its number first. Open the Fact Ledger to add them. The Confirm button and right swipe are locked; swipe left or click Skip & Flag to go on with the other cards.",
     "missingPhotoTitle": "Authentic Real-Shot Photo Missing",
     "missingPhotoBody": "This product or factory item has no authentic photograph attached. Stock photography and AI-generated images are never substituted for real products or workshops. Upload genuine on-site photos in the Asset Library.",
     "shortcutHint": "Controls: use the buttons below, press Right Arrow to confirm or Left Arrow to skip & flag while the card is focused, or swipe right/left on touch screens.",
@@ -87,7 +88,7 @@
       "edited": "Value saved. It is still unconfirmed."
     },
     "errors": {
-      "evidence_blocked": "Confirmation is blocked because required supporting evidence is missing. Upload supporting documents in the Fact Ledger or click Skip & Flag to continue.",
+      "evidence_blocked": "Not confirmed: this claim needs a supporting file and its number. Add them from the Fact Ledger, or click Skip & Flag to continue.",
       "conflict": "Server verification rejected confirmation (missing verified evidence on high-risk claim or expired validity date). Pending count is unchanged.",
       "forbidden": "Your account does not have permission to confirm fact ledger entries. Contact a workspace owner or admin.",
       "login": "Your session has expired. Sign in again to continue confirming candidate facts.",

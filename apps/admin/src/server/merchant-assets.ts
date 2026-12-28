@@ -4,6 +4,7 @@ import type { Db, Queryable } from '@platform/db'
 import type { AssetOriginKind, EditorMediaAsset } from '@/editor/factual-photo-guard'
 import { getDefaultStorefrontPublishBundle, PUBLIC_PHOTO_SQL } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { refusedByScan } from '@/server/virus-scan'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 
@@ -21,11 +22,13 @@ interface AssetRow {
   sha256: string
   used: number
   created_at: Date | string
+  scan_status: string | null
+  scan_reason: string | null
 }
 
 // 原始文件名记在 source_file 里；没有来源文件的素材用对象键的最后一段
 const SELECT_ASSET = `SELECT a.id, s.file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.sha256,
-         (SELECT count(*)::int FROM product_asset p WHERE p.tenant_id=a.tenant_id AND p.asset_id=a.id) AS used, a.created_at
+         (SELECT count(*)::int FROM product_asset p WHERE p.tenant_id=a.tenant_id AND p.asset_id=a.id) AS used, a.created_at, s.scan_status, s.scan_reason
     FROM asset a LEFT JOIN source_file s ON s.tenant_id=a.tenant_id AND s.id=a.source_file_id
    WHERE a.tenant_id=$1`
 
@@ -46,6 +49,7 @@ export async function listLibraryAssets(db: Db, session: AdminSession) {
     group: row.tags.find((tag) => ['product', 'factory', 'certificate', 'general'].includes(tag)) ?? null,
     folderName: row.tags.find((tag) => tag.startsWith('folder:'))?.slice(7) ?? null,
     sha256: row.sha256,
+    scanRefused: refusedByScan(row),
     usedCount: row.used,
     createdAtIso: new Date(row.created_at).toISOString(),
     // 页面会把地址里的带横线 UUID 换成短码，所以缩略图地址用不带横线的写法

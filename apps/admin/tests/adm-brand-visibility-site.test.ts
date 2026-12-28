@@ -144,7 +144,8 @@ describe('published site follows the stored brand field visibility', () => {
     expect(b).toContain('sales-b@neutral-host.test')
     expect(b).toContain('1987')
     expect(b).toContain('assets/brand/logo.')
-    expect(b).toContain('Registered Maker b Ltd')
+    expect(b).toContain('Maker b')
+    expect(b).not.toContain('Registered Maker b Ltd')
     expect(b).not.toContain('@maker-b.example')
 
     await save('a', { ...hidden, contactEmail: 'private', factoryAddress: 'private' })

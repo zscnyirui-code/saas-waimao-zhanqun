@@ -36,7 +36,11 @@ export function ArticleDraftEditor({ article, isEn }: { readonly article: Conten
             {isEn ? 'Body Markdown (optional)' : '正文（选填）'}
             <textarea name="bodyMarkdown" rows={6} defaultValue={article.bodyMarkdown} className={field} />
           </label>
-          <p className="text-xs text-ink-muted">{isEn ? 'The new text is checked again when you publish.' : '新的文字会在发布时重新核验。'}</p>
+          <p className="text-xs text-ink-muted">
+            {isEn
+              ? 'The new text is checked again when you publish. A page already made from the old text, with its translation and editor changes, is removed.'
+              : '新的文字会在发布时重新核验。按旧文字生成的页面（含译文和编辑器里的改动）会一并删除。'}
+          </p>
           <button type="submit" className={submit}>
             {isEn ? 'Save Changes' : '保存修改'}
           </button>

@@ -350,7 +350,9 @@ export function AssetsDesktopWorkbench({
             )
           } else {
             const failReason = result.reason?.trim() || lt.uploadFailedDefault
-            setUploadQueue((prev) => prev.map((q) => (q.queueId === queueId ? { ...q, status: 'failed', progress: 40, message: failReason } : q)))
+            setUploadQueue((prev) =>
+              prev.map((q) => (q.queueId === queueId ? { ...q, status: result.refused ? 'rejected' : 'failed', progress: 40, message: failReason } : q)),
+            )
           }
         } catch {
           setUploadQueue((prev) => prev.map((q) => (q.queueId === queueId ? { ...q, status: 'failed', progress: 40, message: lt.uploadFailedDefault } : q)))
@@ -417,7 +419,9 @@ export function AssetsDesktopWorkbench({
             )
           } else {
             const failReason = result.reason?.trim() || lt.uploadFailedDefault
-            setUploadQueue((prev) => prev.map((q) => (q.queueId === item.queueId ? { ...q, status: 'failed', progress: 40, message: failReason } : q)))
+            setUploadQueue((prev) =>
+              prev.map((q) => (q.queueId === item.queueId ? { ...q, status: result.refused ? 'rejected' : 'failed', progress: 40, message: failReason } : q)),
+            )
           }
         } catch {
           setUploadQueue((prev) =>
@@ -873,6 +877,7 @@ export function AssetsDesktopWorkbench({
                         {formatStorageBytes(asset.sizeBytes)} · {formatUpdatedTimestamp(asset.updatedAt, normLocale)}
                       </p>
                       <p className="type-caption text-ink-muted">{asset.persistedToCloud === false ? lt.localStagedBadge : lt.cloudPersistedBadge}</p>
+                      {asset.scanRefused ? <p className="type-caption text-danger">{lt.scanRefused}</p> : null}
                     </div>
                     <Button
                       type="button"
@@ -964,7 +969,10 @@ export function AssetsDesktopWorkbench({
                           data-asset-highlighted={highlighted ? 'true' : undefined}
                           className={highlighted ? 'border-b border-brand bg-brand-soft' : 'border-b border-line'}
                         >
-                          <td className="px-3 py-3 text-sm font-medium text-ink [overflow-wrap:anywhere]">{asset.name}</td>
+                          <td className="px-3 py-3 text-sm font-medium text-ink [overflow-wrap:anywhere]">
+                            {asset.name}
+                            {asset.scanRefused ? <p className="type-caption text-danger">{lt.scanRefused}</p> : null}
+                          </td>
                           <td className="px-3 py-3 text-sm text-ink-muted">{lt.groups[asset.group]}</td>
                           <td className="px-3 py-3 text-sm text-ink-muted">{lt.origins[originKey]}</td>
                           <td className="px-3 py-3 text-sm tabular-nums text-ink-muted">{formatStorageBytes(asset.sizeBytes)}</td>
@@ -1083,6 +1091,7 @@ export function AssetsDesktopWorkbench({
           <div className="space-y-2.5">
             {selectedAsset ? (
               <>
+                {selectedAsset.scanRefused ? <p className="type-body text-danger">{lt.scanRefused}</p> : null}
                 <DataRow label={lt.detailFields.fileName} value={selectedAsset.name} />
                 <DataRow label={lt.detailFields.group} value={lt.groups[selectedAsset.group]} />
                 <DataRow label={lt.detailFields.origin} value={lt.origins[selectedAsset.origin ?? 'UPLOADED']} />

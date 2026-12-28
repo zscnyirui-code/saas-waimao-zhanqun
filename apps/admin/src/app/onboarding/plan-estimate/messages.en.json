@@ -116,7 +116,7 @@
   "facts": {
     "badge": "Risk-Grouped Fact Review",
     "title": "Review Candidate Facts by Risk Tier (Writes to Fact Ledger)",
-    "description": "Extracted and imported claims remain in candidate draft status until confirmed. 100% of high-risk candidate facts (certifications, capacity, patents, founding year, customer cases, origin) must be confirmed before proceeding.",
+    "description": "Extracted and imported claims stay candidate drafts until confirmed. High-risk candidate facts must be confirmed before proceeding. Certificates, origin and similar claims can only be confirmed with evidence.",
     "loading": "Loading candidate facts from the fact ledger...",
     "errorTitle": "Unable to load candidate fact ledger",
     "errorDescription": "The next step remains locked until we can verify that all high-risk candidate facts are resolved. Retry loading the fact ledger below.",
@@ -130,7 +130,7 @@
       "confirmedActive": "Confirmed Active Facts"
     },
     "highGroupTitle": "High-Risk Candidate Facts (Mandatory Gate: Resolve 100% to Proceed)",
-    "highGroupDesc": "Covers compliance certificates, factory capacity, patents, and origin claims; server confirmation enforces valid supporting evidence and expiry dates.",
+    "highGroupDesc": "Facts marked high-risk, such as capacity or patents. The server checks the supporting evidence and expiry date when you confirm.",
     "highGroupClear": "Zero pending high-risk candidate facts remain. The high-risk verification gate is clear.",
     "standardGroupTitle": "Standard Candidate Facts (Confirm Now or Batch-Edit Later in Fact Ledger)",
     "standardGroupDesc": "Covers general colors, dimensions, MOQ, and packaging attributes; pending standard facts do not block editor access.",
@@ -151,11 +151,16 @@
       "STANDARD": "Standard Spec"
     },
     "errors": {
-      "conflict": "This high-risk fact lacks verified supporting evidence or has passed its expiration date. Attach and verify the certificate in the Fact Ledger first.",
+      "conflict": "Not confirmed. This fact needs a supporting file and its number, or it has passed its expiration date. Open the Fact Ledger to check.",
       "login": "Your session has expired. Sign in again to confirm facts.",
       "forbidden": "Your account does not have permission to confirm facts in the ledger.",
       "failed": "Could not confirm this fact right now. The item remains in your pending queue - please try again."
-    }
+    },
+    "addEvidence": "Add evidence",
+    "evidenceGroupTitle": "Claims That Need Evidence",
+    "evidenceGroupDesc": "Certificates, origin and similar claims need evidence before they can be used. Add it now or later; setup can go on.",
+    "progressReadyEvidenceHint": "No high-risk claim blocks setup. Claims listed below still need evidence before they can be used.",
+    "highGroupClearEvidence": "No high-risk claim is waiting here."
   },
   "footer": {
     "gateLockedLoading": "Verifying high-risk candidate fact status...",
@@ -164,7 +169,8 @@
     "gateLockedPendingSuffix": " high-risk candidate fact(s) to unlock the next step.",
     "gateUnlocked": "100% of high-risk candidate facts are resolved. Proceed to the site editor to generate and preview your draft.",
     "backOnboarding": "Back to Onboarding",
-    "proceedCta": "Proceed to Editor"
+    "proceedCta": "Proceed to Editor",
+    "gateUnlockedEvidencePending": "You can go on to the site editor. {count} claim(s) above need evidence before they can be used."
   },
   "routeState": {
     "loadingLabel": "Loading site plan, standard-rate cost estimate, and candidate fact review...",

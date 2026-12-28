@@ -140,6 +140,7 @@
       },
       "factsProposed": "{count} candidate facts from this file are waiting for your review. The file has not been virus-scanned.",
       "factsProposedScanned": "{count} candidate facts from this file are waiting for your review. The file passed the virus scan.",
+      "scanRefused": "Refused by the virus scan.",
       "reviewFactsLink": "Review facts",
       "readCodes": {
         "UNREADABLE": "This file could not be read: it is damaged, password protected or uses an unsupported layout. Upload a corrected copy.",

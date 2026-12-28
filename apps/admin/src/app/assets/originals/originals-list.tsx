@@ -42,7 +42,11 @@ export function OriginalsList({ copy, files, canDelete }: { copy: typeof en; fil
     }).catch(() => null)
     setBusy(false)
     dialog.current?.close()
-    if (!res?.ok) return setError(res?.status === 409 ? copy.inUse : copy.failed)
+    if (res?.status === 409) {
+      const refused = ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'refused_logo_in_use'
+      return setError(refused ? copy.refusedLogoInUse : copy.inUse)
+    }
+    if (!res?.ok) return setError(copy.failed)
     router.refresh()
   }
 

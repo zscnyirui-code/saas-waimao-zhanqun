@@ -94,6 +94,8 @@
     "validUntilPrefix": "Valid until UTC ",
     "longTermValid": "No expiry date",
     "flaggedBadge": "Flagged for review",
+    "evidenceError": "Not confirmed: this fact needs a supporting file and its number.",
+    "addEvidence": "Add evidence",
     "confirmAction": "Confirm fact",
     "confirmingAction": "Confirming…",
     "rejectAction": "Flag issue",
