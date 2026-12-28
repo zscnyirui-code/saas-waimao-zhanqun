@@ -1,6 +1,6 @@
 // B2-09, C6-02: a certification written into page, product or article text needs a checked certificate of the merchant's
 // own. Without one the site is not published and the publish checks say which sentence. Real migrations and publishing.
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -149,6 +149,31 @@ describe('publishing a page with such a sentence', () => {
     expect(again, JSON.stringify(again)).toMatchObject({ ok: true })
     expect(await onSite()).toBe(true)
   }, 120_000)
+
+  it('shows no issuer when the merchant recorded none', async () => {
+    const factId = await env.confirmed(ws, 'cert_ukca', 'UKCA')
+    const file = await env.file(ws, 'ukca.pdf')
+    const certificate = (
+      await env.sql<{ id: string }>(
+        `INSERT INTO certificate (tenant_id, scheme_code, cert_number, holder_name, holder_is_self, claim_scope, valid_until, source_file_id, created_by)
+         VALUES ($1, 'UKCA', 'UKCA-9', 'Claim Pages Co', true, 'AS_HOLDER', '2099-01-01', $2, $3) RETURNING id`,
+        [ws.OWNER.tenantId, file, ws.OWNER.userId],
+      )
+    )[0]?.id
+    await env.sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, certificate_id, check_status, check_result, checked_at, created_by)
+       VALUES ($1, $2, 'CERTIFICATE', $3, 'PASSED', '{}', now(), $4)`,
+      [ws.OWNER.tenantId, factId, certificate, ws.OWNER.userId],
+    )
+    const release = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
+    if (!release.ok) throw new Error(JSON.stringify(release))
+    const page = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith(path.join('factory', 'index.html')))
+      .map((f) => readFileSync(path.join(root, f), 'utf8'))
+      .find((html) => html.includes('UKCA-9'))
+    expect(page).toBeTruthy()
+    expect(page).not.toContain('Self-declaration')
+  }, 60_000)
 
   const articlesNeedingCertificate_ = () => env.db.asTenant({ ...ws.OWNER, actor: 'MEMBER' }, (tx) => articlesNeedingCertificate(tx, ws.OWNER.tenantId))
 })

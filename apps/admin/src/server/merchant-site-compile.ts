@@ -1056,7 +1056,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       return {
         name: schemeLabel,
         certificateNo: sanitizePlainText(cert.certNumber, 80),
-        issuer: sanitizePlainText(cert.issuer?.trim() || words.selfDeclared, 80),
+        issuer: sanitizePlainText(cert.issuer?.trim() ?? '', 80),
         validUntil: effectiveValidUntil,
         scopeNote: sanitizePlainText(scopeParts.join(' · ') || schemeLabel, 220),
         ...(dlHref ? { downloadHref: dlHref } : {}),
