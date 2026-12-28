@@ -4,9 +4,10 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
-import { specNames } from '@/server/spec-names'
+import { merchantSpecNames } from '@/server/spec-names'
 import { OnboardingFactSwipeWorkbench } from './fact-swipe-workbench'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -52,7 +53,12 @@ export default async function OnboardingFactReviewPage() {
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingFactSwipeWorkbench key={uiLocale} locale={uiLocale} workspaceId={session.tenantId} specNames={specNames(uiLocale)} />
+        <OnboardingFactSwipeWorkbench
+          key={uiLocale}
+          locale={uiLocale}
+          workspaceId={session.tenantId}
+          specNames={await merchantSpecNames(await getDb(), session, uiLocale)}
+        />
       )}
     </AppShell>
   )
