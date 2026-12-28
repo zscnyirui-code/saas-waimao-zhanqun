@@ -125,7 +125,12 @@ export interface ScrubbedRollbackBlockedFinding {
   readonly severity: QaFindingSeverity
   readonly code: string
   readonly scrubbedMessage: string
-  readonly fixHref: QaRemediationHref | `/editor?pageId=${string}` | `/facts?product=${string}` | '/products/catalog'
+  readonly fixHref:
+    | QaRemediationHref
+    | `/editor?pageId=${string}`
+    | `/facts?product=${string}`
+    | `/products/new-sku?tab=copy&product=${string}`
+    | '/products/catalog'
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -543,9 +548,12 @@ export function parseRollbackBlockedFindings(rawPayload: unknown): readonly Scru
     const code = typeof entry.code === 'string' ? entry.code : 'validation_failed'
     const rawFix = typeof entry.fixUrl === 'string' ? entry.fixUrl : '/facts'
     // the screens a finding may lead to, the same as on the release list
-    const fixHref = /^\/(seo|site\/pages|editor|facts|products\/catalog|editor\?pageId=[\w=&-]+|facts\?product=[\w-]+)$/.test(rawFix)
-      ? (rawFix as ScrubbedRollbackBlockedFinding['fixHref'])
-      : '/facts'
+    const fixHref =
+      /^\/(seo|site\/pages|editor|facts|products\/catalog|editor\?pageId=[\w=&-]+|facts\?product=[\w-]+|products\/new-sku\?tab=copy&product=[\w-]+)$/.test(
+        rawFix,
+      )
+        ? (rawFix as ScrubbedRollbackBlockedFinding['fixHref'])
+        : '/facts'
     items.push({
       slotKey: `blocked-${items.length + 1}`,
       severity: entry.severity === 'WARNING' ? 'WARNING' : 'BLOCKER',

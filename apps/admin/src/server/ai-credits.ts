@@ -1,9 +1,14 @@
 // Wallet credits for the editor AI (A5-03, A5-08, A5-14): no model call without enough credits, and every call is charged
 // at the published price. Sandbox test credit never pays for a model (migration 1178).
 
+import type { Permission } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx } from '@/app/api/wallet/_shared'
+import type { CostConfirmation, ModelCallRefusal, ModelCharge } from '@/lib/ai-types'
+import { EDITOR_AI_TASK, METERED_TASKS } from './metered-tasks.ts'
 import type { PageSession } from './pages.ts'
+
+export type { CostConfirmation, ModelCallRefusal, ModelCharge }
 
 export interface Tokens {
   readonly inputTokens: number
@@ -80,9 +85,11 @@ async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): 
   return res.rows[0]
 }
 
-export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required'
+/** Task codes of the metered model calls; their holds are settled or given back by the call itself */
+export const MODEL_TASK_CODES: readonly string[] = METERED_TASKS.map((t) => t.key)
 
-type Call = { endpointKeys: readonly string[]; worstCase: Tokens }
+/** taskKey and permission default to the editor AI edit's */
+type Call = { endpointKeys: readonly string[]; worstCase: Tokens; taskKey?: string; permission?: Permission }
 /** Why a call was refused for money: which limit, what it needs at most and what is left of that limit */
 export interface Shortfall {
   readonly cause: 'credits' | 'budget'
@@ -95,13 +102,6 @@ export interface Shortfall {
 type Check =
   | { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint; shortfall?: Shortfall }
   | { priced: readonly string[]; worst: bigint; currency: string; overrunApproved: boolean }
-
-/** What the merchant is asked to confirm before a task starts */
-export interface CostConfirmation {
-  readonly amountMicros: string
-  readonly thresholdMicros: string
-  readonly currency: string
-}
 
 /**
  * A5-09 (D-48): the saved per-task confirmation threshold when a task of this amount is over it, otherwise null. The one
@@ -118,7 +118,10 @@ export async function confirmThresholdExceeded(tx: Tx, tenantId: string, amountM
 
 /** Whether a call of this size may start now; reads only */
 export async function checkModelCall(tx: Tx, session: PageSession, call: Call): Promise<Check> {
-  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, $2, 'write') AS allowed`, [
+    session.tenantId,
+    call.permission ?? 'page.edit',
+  ])
   if (can.rows[0]?.allowed !== true) return { refused: 'read_only' }
   const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
@@ -190,7 +193,9 @@ export async function reserveModelCall(
   tx: Tx,
   session: PageSession,
   call: Call & { idempotencyKey: string; confirmedMicros?: string },
-): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal; confirm?: CostConfirmation; shortfall?: Shortfall }> {
+): Promise<
+  { holdId: string; endpointKeys: readonly string[]; confirmed: boolean } | { refused: ModelCallRefusal; confirm?: CostConfirmation; shortfall?: Shortfall }
+> {
   await releaseAbandonedModelCalls(tx, session.tenantId)
   const check = await checkModelCall(tx, session, call)
   if ('refused' in check) {
@@ -198,19 +203,19 @@ export async function reserveModelCall(
     return { refused: check.refused, ...(check.shortfall ? { shortfall: check.shortfall } : {}) }
   }
   const { priced, worst, currency } = check
-  // Over the threshold the merchant says yes first, to an amount no smaller than this estimate, which also caps the charge.
-  // A one-off overrun permission for this call is such a yes already
+  // Over the threshold the merchant says yes first, to an amount no smaller than this estimate, and the estimate then caps the
+  // charge. A one-off overrun permission for this call is such a yes already. The client's figure is read here only
   const threshold = check.overrunApproved ? null : await confirmThresholdExceeded(tx, session.tenantId, worst)
   if (threshold !== null && worst > BigInt(call.confirmedMicros ?? 0)) {
     return { refused: 'confirm_required', confirm: { amountMicros: String(worst), thresholdMicros: String(threshold), currency } }
   }
   const hold = await tx.query<{ id: string }>(
     `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
-     VALUES ($1::uuid, $2, $3::bigint, 'site.patch', $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
-    [session.tenantId, currency, worst.toString(), call.idempotencyKey],
+     VALUES ($1::uuid, $2, $3::bigint, $5, $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
+    [session.tenantId, currency, worst.toString(), call.idempotencyKey, call.taskKey ?? EDITOR_AI_TASK.key],
   )
   const holdId = hold.rows[0]?.id
-  return holdId ? { holdId, endpointKeys: priced } : { refused: 'duplicate_request' }
+  return holdId ? { holdId, endpointKeys: priced, confirmed: threshold !== null } : { refused: 'duplicate_request' }
 }
 
 /** What the supplier charges for these tokens by the price list, in USD micros; undefined while no price is published */
@@ -232,9 +237,9 @@ export async function releaseAbandonedModelCalls(tx: Tx, tenantId: string): Prom
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [tenantId])
   await tx.query(
     `UPDATE hold h SET status = 'RELEASED'
-      WHERE h.tenant_id = $1::uuid AND h.status = 'ACTIVE' AND h.task_key = 'site.patch' AND h.created_at < now() - interval '15 minutes'
+      WHERE h.tenant_id = $1::uuid AND h.status = 'ACTIVE' AND h.task_key = ANY($2::text[]) AND h.created_at < now() - interval '15 minutes'
         AND NOT EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = h.tenant_id AND u.hold_id = h.id)`,
-    [tenantId],
+    [tenantId, MODEL_TASK_CODES],
   )
 }
 
@@ -265,14 +270,8 @@ async function coveringGrant(tx: Tx, tenantId: string, short: bigint): Promise<s
   return res.rows[0]?.id
 }
 
-/** What the wallet was debited for one request */
-export interface ModelCharge {
-  readonly amountMicros: number
-  readonly currency: string
-}
-
 /** The most that may still be charged against a hold: its ceiling, as far as the wallet can pay it */
-async function holdRoom(tx: Tx, tenantId: string, holdId: string): Promise<bigint> {
+async function holdRoom(tx: Tx, tenantId: string, holdId: string, withinAmount: boolean): Promise<bigint> {
   const res = await tx.query<{ ceiling: string; amount: string }>(
     'SELECT ceiling_micros::text AS ceiling, amount_micros::text AS amount FROM hold WHERE tenant_id = $1::uuid AND id = $2::uuid',
     [tenantId, holdId],
@@ -282,7 +281,8 @@ async function holdRoom(tx: Tx, tenantId: string, holdId: string): Promise<bigin
   const wallet = await readWalletFinancialSnapshotInTx(tx, tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
   const payable = BigInt(hold.amount) + (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
-  return payable < BigInt(hold.ceiling) ? payable : BigInt(hold.ceiling)
+  const ceiling = BigInt(withinAmount ? hold.amount : hold.ceiling)
+  return payable < ceiling ? payable : ceiling
 }
 
 /** The same price with the supplier cost lowered until the amount is at most `limit` */
@@ -301,7 +301,9 @@ export interface BilledCall extends Tokens {
   readonly endpointKey: string
   readonly idempotencyKey: string
   readonly modelCallId: string | null
-  /** the answer was refused by review; it is charged all the same and marked so (A5-11, A5-12) */
+  /** default: the editor AI edit's */
+  readonly taskKey?: string
+  /** the answer was refused; it is charged all the same and marked so (A5-11, A5-12) */
   readonly blocked?: boolean
 }
 
@@ -314,9 +316,11 @@ export async function chargeModelCall(
   session: PageSession,
   calls: readonly BilledCall[],
   holdId?: string,
+  /** a task that stated "up to", or whose estimate the member confirmed, is charged no more than what was reserved */
+  options: { readonly withinAmount?: boolean } = {},
 ): Promise<{ capped: boolean; charge: ModelCharge | null }> {
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
-  let room = holdId ? await holdRoom(tx, session.tenantId, holdId) : null
+  let room = holdId ? await holdRoom(tx, session.tenantId, holdId, options.withinAmount === true) : null
   let capped = false
   const due: { call: BilledCall; q: Quote }[] = []
   for (const call of calls) {
@@ -341,8 +345,8 @@ export async function chargeModelCall(
       `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
                                  price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
                                  fx_rate_id, fx_rate, amount_micros, hold_id, is_blocked)
-       VALUES ($1::uuid, $2, $3, 'MODEL', 'site.patch', $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
-               $13::bigint, $14::uuid, $15::numeric, $16::bigint, $17::uuid, $18)
+       VALUES ($1::uuid, $2, $3, 'MODEL', $18, $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
+               $13::bigint, $14::uuid, $15::numeric, $16::bigint, $17::uuid, $19)
        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
       [
         session.tenantId,
@@ -362,6 +366,7 @@ export async function chargeModelCall(
         q.fx_rate,
         q.amount,
         holdId ?? null,
+        call.taskKey ?? EDITOR_AI_TASK.key,
         call.blocked === true,
       ],
     )

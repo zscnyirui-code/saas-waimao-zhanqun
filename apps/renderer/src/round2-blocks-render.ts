@@ -11,6 +11,12 @@ export interface Round2RenderHelpers {
   /** Escaped, and on a right-to-left page isolated so a number and its unit keep their order. */
   readonly value: (text: string) => string
   readonly viewDetailsLabel: string
+  /** "Search" in the page's language */
+  readonly searchLabel?: string
+  /** The merchant's own directory page at /search, when the site has one */
+  readonly directoryHref?: string
+  /** The product list's own words in the page's language */
+  readonly catalogLabels?: { readonly count: (n: number) => string; readonly apply: string; readonly reset: string }
   /** Field names of the consult form in the page's language */
   readonly formLabels?: { readonly name: string; readonly email: string; readonly message: string; readonly close: string }
   readonly sanitizeHref: (raw: string) => string
@@ -242,7 +248,12 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         return `<article class="card catalog-card">${img}<h3>${h.escapeHtml(asString(item.name))}</h3>${spec ? `<p>${h.value(spec)}</p>` : ''}${moq ? `<p class="catalog-moq">MOQ: ${h.value(moq)}</p>` : ''}${h.basketLink(asString(item.id))}</article>`
       })
       .join('')
-    body = `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" action="${h.escapeHtml(searchRoute)}">${totalCount !== undefined ? `<p class="catalog-count">${totalCount} products</p>` : ''}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button><a class="btn btn-secondary" href="${h.escapeHtml(searchRoute)}">Reset</a></div></form></search><div class="card-grid">${cards}</div></div>`
+    const words = h.catalogLabels ?? { count: (n: number) => `${n} products`, apply: 'Apply filters', reset: 'Reset' }
+    const count = totalCount !== undefined && totalCount > 0 ? `<p class="catalog-count">${h.escapeHtml(words.count(totalCount))}</p>` : ''
+    // the list filters itself on its own address; reset goes back to the directory when the site has one
+    body = groups
+      ? `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" data-catalog-filter="true">${count}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(words.apply)}</button><a class="btn btn-secondary" href="${h.escapeHtml(h.directoryHref ?? '?')}">${h.escapeHtml(words.reset)}</a></div></form></search><div class="card-grid">${cards}</div></div>`
+      : `${count}<div class="card-grid">${cards}</div>`
   } else if (variant === 'pagination') {
     const cur = typeof props.currentPage === 'number' ? props.currentPage : 1
     const tot = Math.max(cur, typeof props.totalPages === 'number' ? props.totalPages : 1)
@@ -384,7 +395,7 @@ function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: R
       dialogInner = renderVideoClickPlaceholder(props.video, props.videoPoster, title, h)
     } else if (variant === 'search') {
       const qId = h.escapeHtml(`${blockId}:search-q`)
-      dialogInner = `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form></search>`
+      dialogInner = `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">${h.escapeHtml(h.searchLabel ?? 'Search')}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${h.escapeHtml(h.searchLabel ?? 'Search')}</button></form></search>`
     } else if (variant === 'lightbox') {
       const imgs = asArray(props.items)
         .map((raw) => {

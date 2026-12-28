@@ -20,7 +20,13 @@ import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { replyMark } from '../lib/reply-seen'
+import { hasPendingMark } from './ai-claim-filter'
+import { AI_CHECK_KEY, aiCheckItem, recordReplyCheck, replyNeedsAiCheck } from './ai-confirmation'
+import { assertClaimed } from './inquiry-claim'
 import { newBuyerMessageSql } from './own-inquiry-sql'
+import { mayHaveArrived, STUCK } from './reply-order'
+import { resendConfig } from './verification-mail'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
@@ -43,6 +49,8 @@ export const saveReplyDraftSchema = z.strictObject({
   translation: z.string().trim().min(1).max(40_000).nullable().optional(),
   translationLocale: z.enum(['zh-CN', 'en', 'vi']).nullable().optional(),
   pendingFields: z.array(pendingFieldSchema).max(30),
+  /** the member ticked "I have checked prices, terms and certificates" for a model-written reply */
+  aiChecked: z.boolean().optional(),
 })
 
 export const sendReplyDraftSchema = z.strictObject({
@@ -638,6 +646,7 @@ export async function saveMerchantInquiryReplyDraft(
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof saveReplyDraftSchema>,
+  seen?: string,
 ): Promise<{ readonly draft: MerchantReplyDraftView }> {
   const hasTranslation = input.translation !== undefined && input.translation !== null
   const hasTranslationLocale = input.translationLocale !== undefined && input.translationLocale !== null
@@ -668,15 +677,30 @@ export async function saveMerchantInquiryReplyDraft(
     }
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
+    await assertClaimed(tx, inquiryId)
 
-    const existingDraft = await tx.query<{ id: string }>(
-      `SELECT id FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
+    const existingDraft = await tx.query<{ id: string; subject: string | null; body: string; pending_fields: unknown }>(
+      `SELECT id, subject, body, pending_fields FROM reply_draft WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status = 'DRAFT' ORDER BY updated_at DESC LIMIT 1 FOR UPDATE`,
       [inquiryId],
     )
 
-    let draftId = existingDraft.rows[0]?.id ?? ''
+    const current = existingDraft.rows[0]
+    // `seen` is the mark of the reply the member had in front of them; a repeat of a save that already landed is no change
+    if (seen !== undefined && seen !== replyMark(current) && replyMark(input) !== replyMark(current)) {
+      throw new AppError('conflict', 'the reply was changed meanwhile', { reason: 'draft_changed' })
+    }
+
+    let draftId = current?.id ?? ''
     const tone = input.tone ?? 'DETAILED'
-    const pendingJson = JSON.stringify(input.pendingFields)
+    // a model-drafted reply stays unsendable until the member says they checked it: leaving the item out is not saying so
+    const pendingFields = input.pendingFields.filter((f) => f.key !== AI_CHECK_KEY)
+    // only the member's tick lifts the item: not leaving it out, and not another reply going out in between
+    const flagged =
+      pendingFields.length < input.pendingFields.length ||
+      (Array.isArray(current?.pending_fields) && current.pending_fields.some((f) => (f as { key?: unknown })?.key === AI_CHECK_KEY))
+    if (!input.aiChecked && (flagged || (await replyNeedsAiCheck(tx, inquiryId)))) pendingFields.unshift(aiCheckItem(input.translationLocale))
+    const pendingJson = JSON.stringify(pendingFields)
+    if (input.aiChecked) await recordReplyCheck(tx, session.userId, inquiryId)
 
     if (draftId) {
       await tx.query(
@@ -713,7 +737,7 @@ export async function saveMerchantInquiryReplyDraft(
         body: input.body,
         translation: input.translation ?? null,
         translationLocale: input.translationLocale ?? null,
-        pendingFields: input.pendingFields,
+        pendingFields,
         sentVia: null,
         sentAtIso: null,
       },
@@ -721,11 +745,39 @@ export async function saveMerchantInquiryReplyDraft(
   })
 }
 
+export const NEWER_REPLY = 'newer_reply_sent'
+
+/** the latest reply the buyer may have that was made after `seenId` ('none': the member saw no reply) */
+async function newerReplyInTx(tx: Tx, inquiryId: string, seenId: string) {
+  const { rows } = await tx.query<{
+    id: string
+    status: string
+    failure_reason: string | null
+    provider: string | null
+    body_text: string
+    created_at: Date
+    stuck: boolean
+  }>(
+    `SELECT id, status, failure_reason, provider, body_text, created_at, ${STUCK} AS stuck
+       FROM outbound_message
+      WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'
+        AND created_at > coalesce((SELECT s.created_at FROM outbound_message s
+                                    WHERE s.tenant_id = app_tenant_id() AND s.inquiry_id = $1::uuid AND s.id::text = $2), '-infinity')
+      ORDER BY created_at DESC, id DESC`,
+    [inquiryId, seenId],
+  )
+  const mail = resendConfig() !== null
+  const newer = rows.find((r) => mayHaveArrived({ ...r, failureReason: r.failure_reason, stuck: mail && r.stuck }))
+  return newer && { id: newer.id, body: newer.body_text, sentAtIso: new Date(newer.created_at).toISOString() }
+}
+
 export async function approveAndSendMerchantInquiryReply(
   db: Db,
   session: AdminSession,
   inquiryId: string,
   input: z.infer<typeof sendReplyDraftSchema>,
+  seen?: string,
+  lastReply?: string,
 ): Promise<{
   readonly outboundMessage: {
     readonly id: string
@@ -766,6 +818,7 @@ export async function approveAndSendMerchantInquiryReply(
     }
     if (!inq) throw new AppError('not_found', 'inquiry not found')
     if (isErasedBuyer(inq)) throw new AppError('precondition_failed', "the buyer's data was erased", { reason: BUYER_ERASED })
+    await assertClaimed(tx, inquiryId)
     const buyerEmail = inq.buyer_email?.trim().toLowerCase() ?? ''
     if (!buyerEmail || !/^[^@\s]+@[^@\s]+$/.test(buyerEmail)) {
       throw new AppError('precondition_failed', 'inquiry does not have a valid buyer email')
@@ -787,8 +840,21 @@ export async function approveAndSendMerchantInquiryReply(
     const draft = draftRes.rows[0]
     if (!draft) throw new AppError('not_found', 'reply draft not found')
     if (draft.status !== 'DRAFT') throw new AppError('conflict', 'reply draft has already been sent or discarded')
+    // `seen` is the mark of the reply on the sender's screen: a colleague's save since then is not sent in their name
+    if (seen !== undefined && seen !== replyMark(draft)) {
+      throw new AppError('conflict', 'the reply was changed meanwhile', { reason: 'draft_changed' })
+    }
     if (Array.isArray(draft.pending_fields) && draft.pending_fields.length > 0) {
       throw new AppError('conflict', 'unresolved pending commercial fields must be completed before sending')
+    }
+    // whatever was ticked or cleared, a placeholder never reaches a buyer
+    if (hasPendingMark(`${draft.subject ?? ''}\n${draft.body}`)) {
+      throw new AppError('conflict', 'the reply still holds a [TBD] placeholder', { reason: 'reply_has_placeholder' })
+    }
+    // a reply went to the buyer after the last one this member saw: they read it first, then may send on purpose
+    if (lastReply !== undefined) {
+      const newer = await newerReplyInTx(tx, inquiryId, lastReply)
+      if (newer) throw new AppError('conflict', 'a newer reply has gone to the buyer', { reason: NEWER_REPLY, newer })
     }
 
     const safeSlug = ctx.tenantSlug.replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'merchant'

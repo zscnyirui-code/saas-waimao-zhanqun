@@ -1,7 +1,7 @@
 // Model routing limited to what this deployment can call, and which model the next AI action of this merchant uses:
 // model_choice, then the STANDARD preset, then the configured default. Consent and eligibility come from the same
 // routing view the page shows, read at call time, so a withdrawn consent stops the call.
-import { type PlatformModelConfig, parsePlatformModels, requiresCnConsent } from '@platform/core'
+import { type DataLevel, type PlatformModelConfig, parsePlatformModels, requiresCnConsent } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { RoutingTaskKey } from '@/app/settings/model/routing/task-routing-matrix-model'
 import { type ModelRoutingView, type RouteRefusal, RouteRefusedError, readModelRouting, saveModelChoice } from './model-routing-pg'
@@ -77,7 +77,14 @@ export async function saveCallableChoice(
   return saveModelChoice(db, session, task, primaryKey, fallbackKey)
 }
 
-export async function resolveModels(db: Db | null, session: PageSession, task: RoutingTaskKey, env: Env = process.env): Promise<ResolvedModels> {
+/** `level`: what the caller actually sends, when that is more than the task's own level (product data under "site") */
+export async function resolveModels(
+  db: Db | null,
+  session: PageSession,
+  task: RoutingTaskKey,
+  env: Env = process.env,
+  level?: DataLevel,
+): Promise<ResolvedModels> {
   const config = platformConfig(env)
   const first = config?.models[0]
   const apiKey = env.AI_GATEWAY_API_KEY?.trim()
@@ -91,15 +98,31 @@ export async function resolveModels(db: Db | null, session: PageSession, task: R
   const wanted = picked.length > 0 ? picked : [callable.find((m) => m.model === first.model)?.endpointKey]
   const option = (key: string | undefined) => route?.options.find((o) => o.key === key)
   const usable = wanted.flatMap((key) => callable.filter((m) => m.endpointKey === key && option(key)?.refusal === null))
-  if (usable.length > 0) return call(usable)
+  if (usable.length > 0) {
+    const allowed = level && requiresCnConsent(level) ? await consented(db, session, usable, level) : usable
+    return allowed.length > 0 ? call(allowed) : { ok: false, reason: 'consent_required' }
+  }
   if (wanted[0]) return { ok: false, reason: option(wanted[0])?.refusal ?? 'endpoint_unavailable' }
   if (picked.length > 0) return { ok: false, reason: 'endpoint_unavailable' }
   // The default is not registered yet: a mainland China address still needs this merchant's consent
-  if (config.dataRegion === 'CN' && requiresCnConsent('INTERNAL')) {
+  const sends = level ?? (task === 'reply' ? 'PERSONAL' : 'INTERNAL')
+  if (config.dataRegion === 'CN' && requiresCnConsent(sends)) {
     const covered = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
-      tx.query<{ ok: boolean }>("SELECT app_cn_consent_covers(app_tenant_id(), $1, 'INTERNAL') AS ok", [config.provider]),
+      tx.query<{ ok: boolean }>('SELECT app_cn_consent_covers(app_tenant_id(), $1, $2) AS ok', [config.provider, sends]),
     )
     if (!covered.rows[0]?.ok) return { ok: false, reason: 'consent_required' }
   }
   return call([{ endpointKey: first.key, model: first.model }])
+}
+
+/** Without a signed consent, candidates hosted in mainland China drop out */
+async function consented(db: Db, session: PageSession, candidates: readonly CallableModel[], level: DataLevel): Promise<CallableModel[]> {
+  const res = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ key: string }>(
+      `SELECT key FROM model_endpoint WHERE key = ANY($1::text[]) AND (data_region <> 'CN' OR app_cn_consent_covers(app_tenant_id(), provider, $2))`,
+      [candidates.map((c) => c.endpointKey), level],
+    ),
+  )
+  const allowed = new Set(res.rows.map((r) => r.key))
+  return candidates.filter((c) => allowed.has(c.endpointKey))
 }

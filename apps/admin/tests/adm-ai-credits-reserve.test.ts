@@ -457,4 +457,24 @@ describe('the editor AI and the wallet', () => {
     expect(Number(hold?.settled)).toBeLessThanOrEqual(Number(hold?.ceiling))
     expect(await balance('boss')).toBe(before - Number(hold?.settled))
   })
+
+  it('never charges more than the amount the member confirmed', async () => {
+    who.session = people.boss ?? null
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query('UPDATE wallet SET estimate_confirm_threshold_micros = 1 WHERE tenant_id = $1::uuid', [people.boss?.tenantId])
+    })
+    const ask = (confirmed?: string) => aiProposeAction(toPuckData(demoHomePage('en')), 'Change the headline to LED', 'en', undefined, confirmed)
+    const asked = (await ask()) as { ok: boolean; confirm?: { amountMicros: string } }
+    expect(asked.confirm).toBeDefined()
+    const before = await balance('boss')
+    provider = async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ ops: [{ op: 'replace', path: '/root/props/title', value: 'LED' }], summary: 's' }) } }],
+        usage: { prompt_tokens: 100_000, completion_tokens: 500 },
+      })
+    const done = await ask(asked.confirm?.amountMicros)
+    expect(done).toMatchObject({ ok: true, mode: 'gateway', chargeCapped: true })
+    expect(before - (await balance('boss'))).toBeLessThanOrEqual(Number(asked.confirm?.amountMicros))
+  })
 })

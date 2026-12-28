@@ -7,6 +7,7 @@ import { InquiryCollaboration } from '@/components/inquiry-collaboration/panel'
 import en from '@/components/mobile/mobile-inquiries-messages.en.json'
 import zhCN from '@/components/mobile/mobile-inquiries-messages.zh-CN.json'
 import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
+import { readAiReplyStatus } from '@/server/ai-reply-draft'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isPrefetch, markInquiryNoticeRead } from '@/server/inquiry-notice-read'
@@ -52,6 +53,9 @@ export default async function InquiryDetailPage({
   const mayReply = await memberMay(session, 'inquiry.reply')
   const prefill = mayReply && typeof quoteId === 'string' ? await readQuoteReplyPrefill(await getDb(), session, inquiryId, quoteId).catch(() => null) : null
 
+  const ai =
+    mayReply && isValidUuid(inquiryId) ? await readAiReplyStatus(await getDb(), session, inquiryId, locale === 'en' ? 'en' : 'zh-CN').catch(() => null) : null
+
   return (
     <AppShell current="/inquiries" title={title}>
       {quoteHref ? (
@@ -65,7 +69,17 @@ export default async function InquiryDetailPage({
           </Link>
         </div>
       ) : null}
-      <MobileInquiryDetail key={randomUUID()} inquiryId={inquiryId} locale={locale} canReply={mayReply} mayAssign={mayAssign} prefill={prefill} />
+      <MobileInquiryDetail
+        key={randomUUID()}
+        inquiryId={inquiryId}
+        locale={locale}
+        canReply={mayReply}
+        mayAssign={mayAssign}
+        claimFirst={role === 'SALES'}
+        currentUserId={session.userId}
+        prefill={prefill}
+        ai={ai}
+      />
       <InquiryCollaboration key={inquiryId} inquiryId={inquiryId} locale={locale} />
     </AppShell>
   )

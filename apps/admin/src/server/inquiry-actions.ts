@@ -1,5 +1,6 @@
 // D1-04 / D2-03 / D2-09 / D3-10: quarantine review, spam marking and undo, and re-queueing failed deliveries.
 // Everything runs as the signed-in member (DB_ENTRY=admin), so RLS, column grants and the mail triggers apply.
+
 import { createHash } from 'node:crypto'
 import { AppError, type inquiryMachine, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
@@ -7,6 +8,9 @@ import { z } from 'zod'
 import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
+import { recordReplyDiscard } from './ai-confirmation'
+import { assertClaimed } from './inquiry-claim'
+import { FROM_REPLY_BOX, mayHaveArrived, replyOrder, STUCK } from './reply-order'
 
 type Tx = Parameters<Parameters<Db['asTenant']>[1]>[0]
 
@@ -37,6 +41,7 @@ export type ResendRefusal =
   | 'fallback_unsupported'
   | 'channel_unsupported'
   | 'already_resent'
+  | 'newer_reply_sent'
   | 'sending_paused'
   | 'quarantined'
 
@@ -385,6 +390,31 @@ export function undoSpam(db: Db, session: AdminSession, inquiryId: string, resto
   })
 }
 
+/** An active product of this workspace is linked to the inquiry, so that a reply draft has its facts */
+export function linkInquiryProduct(db: Db, session: AdminSession, inquiryId: string, productId: string) {
+  return onInquiry(db, session, inquiryId, async (tx) => {
+    await assertClaimed(tx, inquiryId)
+    const product = await tx.query("SELECT 1 FROM product WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'", [productId])
+    if (!product.rows.length) throw new AppError('not_found', 'product not found')
+    await tx.query(
+      `UPDATE inquiry SET product_ids = array_append(product_ids, $2::uuid)
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND NOT ($2::uuid = ANY(product_ids))`,
+      [inquiryId, productId],
+    )
+    await audit(tx, inquiryId, 'inquiry.product_linked', { productId })
+    return { linked: true as const }
+  })
+}
+
+/** The member keeps their own text instead of the model's */
+export function discardAiReply(db: Db, session: AdminSession, inquiryId: string) {
+  return onInquiry(db, session, inquiryId, async (tx) => {
+    await assertClaimed(tx, inquiryId)
+    await recordReplyDiscard(tx, session.userId, inquiryId)
+    return { discarded: true as const }
+  })
+}
+
 // ---------------------------------------------------------------- resend and retry
 
 export interface RequeuedDelivery {
@@ -401,9 +431,6 @@ export interface RequeuedDelivery {
 }
 
 type Requeue = RequeuedDelivery | { readonly refused: ResendRefusal }
-
-/** A row left QUEUED for more than 2 minutes while mail is configured was never sent: resend sends that row itself. */
-const STUCK = `(status = 'QUEUED' AND updated_at < now() - interval '2 minutes')`
 
 const DEAD = new Set(['FAILED', 'BOUNCED', 'SUPPRESSED', 'SKIPPED'])
 
@@ -432,6 +459,7 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
     )
   ).rows[0]
   if (!failed) return null
+  if (failed.kind === 'REPLY') await assertClaimed(tx, inquiryId)
 
   // One resend per failed message: a second press finds the first one (the inquiry row lock orders them).
   const key = `resend:${deliveryId}`
@@ -441,13 +469,43 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
       [key],
     )
   ).rows[0]
-  if (existing) return queued(existing.id, existing.status, existing.to_email, existing.created_at)
+  // a copy still waiting is about to be sent by this press, so it is checked like a new one
+  if (existing && existing.status !== 'QUEUED') return queued(existing.id, existing.status, existing.to_email, existing.created_at)
+
+  // the buyer has a later reply by now: sending this one again would hand them the outdated answer
+  const replaced = async (copy: string): Promise<boolean> => {
+    const replies = (
+      await tx.query<{
+        id: string
+        status: string
+        idempotency_key: string | null
+        failure_reason: string | null
+        provider: string | null
+        at: string
+        stuck: boolean
+        from_reply_box: boolean
+      }>(
+        `SELECT id, status, idempotency_key, failure_reason, provider, (extract(epoch FROM created_at) * 1000000)::bigint::text AS at,
+                ${STUCK} AS stuck, ${FROM_REPLY_BOX} AS from_reply_box
+           FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'`,
+        [inquiryId],
+      )
+    ).rows
+    const order = replyOrder(replies.map((r) => ({ id: r.id, idempotencyKey: r.idempotency_key, at: Number(r.at), fromReplyBox: r.from_reply_box })))
+    // a later row the buyer cannot have (refused, or never handed over) replaces nothing
+    return replies.some((r) => mayHaveArrived({ ...r, failureReason: r.failure_reason }) && order(r.id) > order(copy))
+  }
+  if (existing) {
+    if (await replaced(existing.id)) return { refused: 'newer_reply_sent' }
+    return queued(existing.id, existing.status, existing.to_email, existing.created_at)
+  }
 
   const unsent = failed.stuck && failed.kind === 'REPLY' && fallbackEmail === null && resendConfig() !== null
   if (!unsent && failed.status !== 'FAILED' && failed.status !== 'BOUNCED') {
     return { refused: failed.status === 'SUPPRESSED' ? 'suppressed' : 'not_failed' }
   }
   if (failed.kind !== 'REPLY' || !failed.reply_draft_id) return { refused: 'auto_mail' }
+  if (await replaced(deliveryId)) return { refused: 'newer_reply_sent' }
   const target = fallbackEmail ?? failed.to_email
   const blocked = await tx.query('SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND email = $1', [target])
   if (blocked.rows.length) return { refused: 'suppressed' }

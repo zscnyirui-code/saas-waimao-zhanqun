@@ -346,7 +346,7 @@ function formatProductDisplay(prod: ActiveTenantProduct, lang: 'en' | 'zh-CN'): 
   return baseTitle
 }
 
-function isProductMentionedInMessage(prod: ActiveTenantProduct, bodyText: string): boolean {
+export function isProductMentionedInMessage(prod: ActiveTenantProduct, bodyText: string): boolean {
   const lower = bodyText.toLowerCase()
   for (const code of [prod.sku, prod.modelNo]) {
     const trimmed = code?.trim()

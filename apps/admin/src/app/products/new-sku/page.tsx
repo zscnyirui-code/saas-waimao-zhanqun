@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import enMessages from './messages.en.json'
@@ -19,9 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: copy.pageTitle }
 }
 
-export default async function NewSkuBatchGatePage(props?: { searchParams?: Promise<{ tab?: string | string[] }> }) {
+export default async function NewSkuBatchGatePage(props?: { searchParams?: Promise<{ tab?: string | string[]; product?: string | string[] }> }) {
   const session = await requireSession()
-  const tab = (await props?.searchParams)?.tab
+  const { tab, product } = (await props?.searchParams) ?? {}
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -31,6 +32,18 @@ export default async function NewSkuBatchGatePage(props?: { searchParams?: Promi
     rawTenantId: session.tenantId,
     rawUserId: session.userId,
   })
+
+  const canEditCopy = unprovisionedDemo
+    ? undefined
+    : await getDb()
+        .then((db) =>
+          db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+            tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS ok`),
+          ),
+        )
+        .then((res) => res.rows[0]?.ok === true)
+        // unknown: the server still refuses the write
+        .catch(() => undefined)
 
   return (
     <div data-current-nav="/products" className="min-h-dvh bg-canvas text-ink">
@@ -55,7 +68,13 @@ export default async function NewSkuBatchGatePage(props?: { searchParams?: Promi
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <NewSkuWorkbench locale={locale} initialContext={initialContext} initialSection={tab === 'batch' ? 'batch' : 'single'} />
+          <NewSkuWorkbench
+            locale={locale}
+            initialContext={initialContext}
+            {...(canEditCopy === undefined ? {} : { canEditCopy })}
+            initialSection={tab === 'batch' || tab === 'copy' ? tab : 'single'}
+            initialProductId={typeof product === 'string' ? product : undefined}
+          />
         )}
       </main>
     </div>

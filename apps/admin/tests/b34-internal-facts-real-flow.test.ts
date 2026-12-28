@@ -15,6 +15,7 @@ import { generateMerchantInquiryBilingualDraft } from '@/server/inquiry-bilingua
 import { loadUsableFacts } from '@/server/marketing-evidence'
 import { createHomeDraft } from '@/server/pages'
 import { rollbackSiteRelease } from '@/server/site-releases'
+import { loadSiteTranslation } from '@/server/site-translation'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
@@ -117,6 +118,7 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
 
     const owner = { tenantId, userId: ownerId }
     await define(owner, { key: 'x_attr_03', names: { en: 'Ex-works cost', 'zh-CN': '出厂成本价' }, valueType: 'text' })
+    await define(owner, { key: 'x_attr_06', names: { en: 'Canopy finish' }, valueType: 'text' })
     await define(owner, { key: 'x_attr_05', names: { en: 'Dealer tier' }, valueType: 'text' })
     const repos = createPgDatabaseRepositories(db)
     const product = await createExtendedPgRepositories(db).upsertProductInDb({
@@ -178,6 +180,7 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
     })
     const reply = JSON.stringify(await generateMerchantInquiryBilingualDraft(db, owner, inquiryId, { tone: 'DETAILED', language: 'en' } as never))
     expect(reply).toContain('PUBLIC-DIAMETER')
+    expect(reply).toContain('CHOSEN-TIER')
     expect(reply).not.toContain('SECRET-')
 
     await db.asTenant({ ...owner, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -205,6 +208,8 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
     expect(shown).toContain('CHOSEN-TIER')
     expect(await pageOnly()).not.toMatchObject(refused)
     expect(await choose(owner, 'x_attr_05', false)).toBe(200)
+    const redrafted = await generateMerchantInquiryBilingualDraft(db, owner, inquiryId, { tone: 'DETAILED', language: 'en' } as never)
+    expect(JSON.stringify(redrafted)).not.toContain('CHOSEN-TIER')
     // the live pages still cite it: publishing one page would carry them over
     expect(await pageOnly()).toMatchObject(refused)
     await publish()
@@ -223,7 +228,9 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
         return (await tx.query<T>(text, [...params])).rows
       })
     await platform("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'other@seller.example', 'Other')", [stranger.userId])
-    await platform("INSERT INTO tenant (id, slug, legal_name, display_name_zh, country) VALUES ($1, 'other-seller', 'Other Ltd', '别家', 'CN')", [stranger.tenantId])
+    await platform("INSERT INTO tenant (id, slug, legal_name, display_name_zh, country) VALUES ($1, 'other-seller', 'Other Ltd', '别家', 'CN')", [
+      stranger.tenantId,
+    ])
     await platform("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [stranger.tenantId, stranger.userId])
     expect(await choose(stranger, 'x_attr_03', true)).toBe(404)
     const touched = await db.asTenant({ ...stranger, actor: 'MEMBER' }, (tx) =>
@@ -239,6 +246,14 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
       { key: 'x_attr_03', buyerVisible: true },
       { key: 'x_attr_03', buyerVisible: false },
     ])
+
+    // no translation is asked for a name buyers never see
+    await platform("UPDATE site SET locales = ARRAY['en','ar'] WHERE id = $1", [siteId])
+    const asked = (await loadSiteTranslation(db, owner))?.ownTexts.map((t) => t.key) ?? []
+    expect(asked).toContain('Canopy finish')
+    expect(asked).not.toContain('Ex-works cost')
+    expect(asked).not.toContain('Dealer tier')
+    await platform("UPDATE site SET locales = ARRAY['en','zh-CN'] WHERE id = $1", [siteId])
 
     // a second release, then back to the first: rebuilt from today's facts
     await publish()

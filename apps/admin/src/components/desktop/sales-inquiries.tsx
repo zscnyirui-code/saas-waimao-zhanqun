@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
+import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { Icon } from '@/components/icons'
 import {
   forgetUnanswered,
@@ -33,9 +34,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { forgetAiAnswer } from '../ai/metered-text-box'
+import { AiReplyBox, type AiReplyText, aiReplyKey } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
+import { changedMeanwhile, lastReplyHeader, newerReply, newestReplyId, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
 import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
@@ -96,7 +100,6 @@ function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state
     buyerEmail: selected?.email ?? '—',
     channelLabel: selected ? channelText(selected.channel, locale) : c.pendingChannel,
     assignedTeam: selected?.owner,
-    requestedItems: [],
     buyerNote: selected?.summary ?? null,
     attachments: [],
   }
@@ -194,6 +197,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     ...(item.status === 'LOST' ? { lost: true } : {}),
     ...(item.hasCustomer ? { hasCustomer: true } : {}),
     mine: item.isMine,
+    assigned: Boolean(item.assigneeId),
     insight: item.insight,
     newBuyerMessage: item.newBuyerMessage,
   }
@@ -219,6 +223,8 @@ const LIVE_INQ_COPY = {
     // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
     loadInbox: '读取收件箱',
     claimInquiry: '认领接单',
+    claimFirstNotice: '请先认领：认领后才能回复这条询盘。',
+    otherAssignee: '这条询盘已分配给同事，只有负责人可以回复。',
     erasedNotice: '买家的数据已删除，无法再回复这条询盘。',
     signedOut: '登录已失效，请重新登录。',
     signInAction: '重新登录',
@@ -230,8 +236,11 @@ const LIVE_INQ_COPY = {
     clearPendingAction: '我已核实并填清全部价格与交期承诺',
     saveDraftAction: '保存回复草稿',
     sendBlockedPending: '请先确认上方的待确认项，才能发送。',
+    sendBlockedTick: '请先勾选“我已逐句读过”，才能发送。',
     approveQueueAction: '批准并排入平台代发队列',
     noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
+    templateStart: '框里的起始文字是固定模板，不是 AI 写的。',
+    writeReply: '写回复（可用 AI 起草）',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
     sentReceipt: '邮件服务已接收，回复已发给买家。',
     failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
@@ -277,6 +286,8 @@ const LIVE_INQ_COPY = {
   en: {
     loadInbox: 'Load inbox',
     claimInquiry: 'Claim inquiry',
+    claimFirstNotice: 'Claim it first: only its assignee replies to this inquiry.',
+    otherAssignee: 'Only the assignee replies to this inquiry, and it is assigned to a colleague.',
     erasedNotice: "The buyer's data has been erased, so this inquiry cannot be replied to.",
     signedOut: 'Your session has expired. Please sign in again.',
     signInAction: 'Sign in',
@@ -288,8 +299,11 @@ const LIVE_INQ_COPY = {
     clearPendingAction: 'Mark commercial fields verified & completed',
     saveDraftAction: 'Save reply draft',
     sendBlockedPending: 'Confirm the pending items above before sending.',
+    sendBlockedTick: 'Tick “I have read every sentence” before sending.',
     approveQueueAction: 'Approve & queue reply',
     noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
+    templateStart: 'The starting text in the box is a fixed template, not written by AI.',
+    writeReply: 'Write the reply (AI draft available)',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
     sentReceipt: 'The mail service accepted your reply to the buyer.',
     failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
@@ -345,6 +359,8 @@ interface FollowupOverride {
 export interface SalesInquiriesDesktopProps {
   /** false hides the matching buttons; the server refuses the same */
   readonly canReply?: boolean
+  /** a sales member claims an inquiry before answering it, as on the phone and in the studio */
+  readonly claimFirst?: boolean
   /** false hides "create quote", which needs quote.create besides canReply */
   readonly canCreateQuote?: boolean
   readonly canExport?: boolean
@@ -382,6 +398,7 @@ export function SalesInquiriesDesktop({
   onInquiryStatusChange,
   onConvertToQuote,
   canReply = true,
+  claimFirst = false,
   canExport = true,
   canCreateQuote = true,
   mayAssign = true,
@@ -455,12 +472,26 @@ export function SalesInquiriesDesktop({
   const [fullMessage, setFullMessage] = useState<string | null>(null)
   const [studioThread, setStudioThread] = useState<{ id: string; entries: readonly InquiryThreadEntry[] } | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
+  const seen = useRef<SeenReply>(null)
+  const seenLanguage = useRef<string | null>(null)
+  /** the newest reply this screen has shown, or sent itself */
+  const lastReply = useRef<string | null>(null)
+  /** the saved draft was written by this screen, not only read */
+  const wroteDraft = useRef(false)
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
   const [draftTranslation, setDraftTranslation] = useState('')
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
+  // the member's tick on a model-written reply; ai_check is the one pending item only that tick clears
+  const [aiChecked, setAiChecked] = useState(false)
+  /** the box started from the template, whose price reads [TBD]: its open item goes with the placeholder */
+  const templatePrice = useRef(false)
+  const shownPending = templatePrice.current && !draftBody.includes('[TBD]') ? pendingFields.filter((f) => f.key !== 'unit_price') : pendingFields
+  const openItems = shownPending.filter((f) => f.key !== 'ai_check')
+  const needsTick = openItems.length < shownPending.length
+  const sendBlocked = openItems.length > 0 || (needsTick && !aiChecked)
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
@@ -500,6 +531,10 @@ export function SalesInquiriesDesktop({
   const selected = assigned.view
     ? null
     : (filtered.find((r) => r.id === selectedId) ?? (studioOpen ? effectiveItems?.find((r) => r.id === selectedId) : undefined) ?? filtered[0] ?? null)
+
+  const unclaimed = Boolean(claimFirst && liveEnabled && selected && !selected.mine)
+  /** writing, drafting and sending a reply to the selected inquiry */
+  const mayWrite = canReply && !unclaimed
 
   function clearFollowupFeedback() {
     setFollowupReceipt(null)
@@ -577,7 +612,9 @@ export function SalesInquiriesDesktop({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
+      if (!res.ok) setStudioError(lt.assignFailed)
       if (res.ok) {
+        setStudioError(null)
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
         const nextStatus: ConcreteInquiryStatus = selected.status === 'new' ? 'processing' : selected.status
         setStatusOverrides((prev) => ({
@@ -597,11 +634,15 @@ export function SalesInquiriesDesktop({
 
   function clearReplyBox() {
     unsaved.current = false
+    seen.current = null
+    seenLanguage.current = null
+    wroteDraft.current = false
     setDraftId(null)
     setDraftSubject('')
     setDraftBody('')
     setDraftTranslation('')
     setPendingFields([])
+    setAiChecked(false)
   }
 
   async function loadStudioDetail(inquiryId: string) {
@@ -609,6 +650,7 @@ export function SalesInquiriesDesktop({
     setStudioBusy(true)
     setStudioError(null)
     setDeliveryEnv(null)
+    setAiChecked(false)
     try {
       const res = await fetch(`/api/merchant/inquiries/${inquiryId}`, {
         method: 'GET',
@@ -621,29 +663,38 @@ export function SalesInquiriesDesktop({
         draft: {
           id: string
           status?: string
+          language?: string
           subject: string | null
           body: string
           translation: string | null
           pendingFields: LivePendingField[]
         } | null
-        outboundMessages: Array<{ kind?: string; deliveryEnvironment: string; status?: string }>
+        outboundMessages: Array<{ id?: string; kind?: string; deliveryEnvironment: string; status?: string }>
         thread?: readonly InquiryThreadEntry[]
       }
       setFullMessage(data.inquiry.message)
+      lastReply.current = newestReplyId(data.outboundMessages)
       setStudioThread(data.thread ? { id: inquiryId, entries: data.thread } : null)
       // a sent (or discarded) draft is history: it never comes back as text to edit
       if (data.draft?.status === 'SENT' || data.draft?.status === 'DISCARDED') {
         clearReplyBox()
       } else if (data.draft) {
         unsaved.current = false
+        seen.current = seenReply(data.draft)
+        seenLanguage.current = data.draft.language ?? null
+        wroteDraft.current = false
         setDraftId(data.draft.id)
         setDraftSubject(data.draft.subject ?? '')
+        templatePrice.current = false
         setDraftBody(data.draft.body)
         setDraftTranslation(data.draft.translation ?? '')
         setPendingFields(data.draft.pendingFields ?? [])
       } else {
+        seen.current = null
+        seenLanguage.current = null
         setDraftId(null)
         setDraftSubject(`Re: Inquiry from ${data.inquiry.buyerName ?? 'Buyer'}`)
+        templatePrice.current = true
         setDraftBody('Thank you for your inquiry. Please find our technical confirmation below. Unit price: [TBD].')
         setDraftTranslation(lt.defaultTranslation)
         setPendingFields([{ key: 'unit_price', kind: 'PRICE', label: locale === 'en' ? 'Unit Price' : '单价' }])
@@ -670,48 +721,69 @@ export function SalesInquiriesDesktop({
     }
   }
 
+  function applyAiDraft(draft: AiReplyText) {
+    templatePrice.current = false
+    unsaved.current = true
+    setDraftSubject(draft.subject)
+    setDraftBody(draft.body)
+    setDraftTranslation(draft.translation)
+    setPendingFields(draft.pendingFields)
+    // the tick was given to the text that was there before
+    setAiChecked(false)
+  }
+
   async function handleSaveStudioDraft(): Promise<{ id: string; pendingFields: LivePendingField[] } | undefined> {
     if (!liveEnabled || !selected || studioBusy) return
     setStudioBusy(true)
     setStudioError(null)
+    // what goes to the buyer is what the box shows, so a filled-in default is shown too
+    const subject = draftSubject.trim() || 'Re: Export Inquiry'
+    const body = draftBody.trim() || 'Thank you for your inquiry.'
+    setDraftSubject((typed) => (typed.trim() ? typed : subject))
     try {
       const res = await fetch(`/api/merchant/inquiries/${selected.id}/reply-draft`, {
         method: 'PUT',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
         body: JSON.stringify({
           // the language of what was typed, not of the dashboard
-          language: (detectMessageLanguage(draftBody) ?? 'en').replace(/^zh$/, 'zh-CN'),
+          language: (detectMessageLanguage(draftBody) ?? seenLanguage.current ?? 'en').replace(/^zh$/, 'zh-CN'),
           tone: 'DETAILED',
-          subject: draftSubject.trim() || 'Re: Export Inquiry',
-          body: draftBody.trim() || 'Thank you for your inquiry.',
+          subject,
+          body,
           translation: draftTranslation.trim() || null,
           translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
-          pendingFields,
+          pendingFields: aiChecked ? openItems : shownPending,
+          ...(aiChecked ? { aiChecked: true } : {}),
         }),
       })
       if (!res.ok) {
-        setStudioError(lt.errorGeneric)
+        const words = replySaveWords(locale)
+        setStudioError((await changedMeanwhile(res)) ? words.changed : words.notSaved)
         return
       }
       const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
       setDraftId(saved.draft.id)
       setPendingFields(saved.draft.pendingFields)
       unsaved.current = false
+      seen.current = seenReply({ subject, body })
+      forgetAiAnswer(aiReplyKey(selected.id))
+      wroteDraft.current = true
       return saved.draft
     } catch {
-      setStudioError(lt.errorGeneric)
+      setStudioError(replySaveWords(locale).notSaved)
     } finally {
       setStudioBusy(false)
     }
   }
 
   async function handleApproveAndQueueReply() {
-    if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy || !draftBody.trim()) return
+    if (!liveEnabled || !selected || sendBlocked || studioBusy || !draftBody.trim()) return
     // What is on screen is what goes out: a new or changed reply is saved first
     let sendId = draftId
-    if (!sendId || unsaved.current) {
+    // one that was only read is saved too: a change somebody else made meanwhile is told instead of sent
+    if (!sendId || unsaved.current || !wroteDraft.current) {
       const saved = await handleSaveStudioDraft()
       if (!saved || saved.pendingFields?.length) return
       sendId = saved.id
@@ -723,21 +795,34 @@ export function SalesInquiriesDesktop({
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current), ...lastReplyHeader(lastReply.current) },
         body: JSON.stringify({
           draftId: sendId,
           idempotencyKey: `ui-reply-${sendId.slice(0, 18)}`,
         }),
       })
+      const other = await newerReply(res, locale)
+      if (other) {
+        // they have read it now: the next press is on purpose
+        lastReply.current = other.id
+        setStudioError(other.text)
+        return
+      }
       if (!res.ok) {
         // 412: there is no buyer email address to send to
         setStudioError(res.status === 412 ? lt.noBuyerEmail : ((await refusedSendText(res, locale)) ?? lt.errorGeneric))
         return
       }
-      const sent = (await res.json()) as { outboundMessage: { deliveryEnvironment: string; status?: string } }
+      const sent = (await res.json()) as { outboundMessage: { id?: string; deliveryEnvironment: string; status?: string } }
+      lastReply.current = sent.outboundMessage.id ?? lastReply.current
       setDeliveryEnv(sent.outboundMessage.deliveryEnvironment)
       setDeliveryStatus(sent.outboundMessage.status ?? null)
-      if (sent.outboundMessage.status !== 'FAILED') clearReplyBox()
+      if (sent.outboundMessage.status === 'FAILED') {
+        // that draft is spent: the next try saves the text as a new one
+        setDraftId(null)
+        seen.current = null
+        wroteDraft.current = false
+      } else clearReplyBox()
     } catch {
       setStudioError(lt.errorGeneric)
     } finally {
@@ -1298,6 +1383,19 @@ export function SalesInquiriesDesktop({
                   <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                     <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
                     <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
+                    {liveEnabled && canReply && !readOnlyRole ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 min-h-11"
+                        data-action="write-reply"
+                        disabled={!!assigned.view}
+                        onClick={studioFocus.openFrom(handleOpenStudio)}
+                      >
+                        {lt.writeReply}
+                      </Button>
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -1464,13 +1562,50 @@ export function SalesInquiriesDesktop({
                 </p>
               ) : liveEnabled && selected ? (
                 <div className="space-y-2.5">
+                  {canReply && unclaimed ? (
+                    <div data-claim-first="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-ink">
+                      <p>{selected.assigned ? lt.otherAssignee : lt.claimFirstNotice}</p>
+                      {selected.assigned ? null : (
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          className="mt-2 min-h-11"
+                          data-inquiry-studio-action="claim"
+                          disabled={studioBusy}
+                          onClick={() => void handleClaimSelected()}
+                        >
+                          {lt.claimInquiry}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                  {mayWrite ? (
+                    <>
+                      <AiReplyBox
+                        key={selected.id}
+                        locale={locale}
+                        inquiryId={selected.id}
+                        language={(detectMessageLanguage(fullMessage ?? selected.summary) ?? 'en').replace(/^zh$/, 'zh-CN')}
+                        tone="DETAILED"
+                        disabled={studioBusy}
+                        hasText={() => draftId !== null || unsaved.current}
+                        onApply={applyAiDraft}
+                      />
+                      {draftId === null && !unsaved.current && draftBody ? (
+                        <p data-template-start="" className="text-xs text-ink-muted">
+                          {lt.templateStart}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : null}
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                     <span>{lt.subjectLabel}</span>
                     <input
                       type="text"
                       data-inquiry-draft-field="subject"
                       value={draftSubject}
-                      readOnly={!canReply}
+                      readOnly={!mayWrite}
                       onChange={(e) => {
                         unsaved.current = true
                         setDraftSubject(e.target.value)
@@ -1484,7 +1619,7 @@ export function SalesInquiriesDesktop({
                       rows={3}
                       data-inquiry-draft-field="body"
                       value={draftBody}
-                      readOnly={!canReply}
+                      readOnly={!mayWrite}
                       onChange={(e) => {
                         unsaved.current = true
                         setDraftBody(e.target.value)
@@ -1498,7 +1633,7 @@ export function SalesInquiriesDesktop({
                       rows={2}
                       data-inquiry-draft-field="translation"
                       value={draftTranslation}
-                      readOnly={!canReply}
+                      readOnly={!mayWrite}
                       onChange={(e) => {
                         unsaved.current = true
                         setDraftTranslation(e.target.value)
@@ -1507,18 +1642,18 @@ export function SalesInquiriesDesktop({
                     />
                   </label>
 
-                  {pendingFields.length > 0 ? (
+                  {openItems.length > 0 ? (
                     <div className="space-y-1.5 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-2.5 text-xs text-warn">
                       <p className="font-medium">{lt.pendingHeading}</p>
                       <ul className="list-disc pl-4">
-                        {pendingFields.map((pf) => (
+                        {openItems.map((pf) => (
                           <li key={pf.key}>
                             {locale === 'en' ? `[${pf.kind}] ` : ''}
                             {pf.label}
                           </li>
                         ))}
                       </ul>
-                      {canReply ? (
+                      {mayWrite ? (
                         <Button
                           type="button"
                           variant="outline"
@@ -1527,7 +1662,7 @@ export function SalesInquiriesDesktop({
                           data-inquiry-studio-action="clear-pending-fields"
                           onClick={() => {
                             unsaved.current = true
-                            setPendingFields([])
+                            setPendingFields(pendingFields.filter((f) => f.key === 'ai_check'))
                           }}
                         >
                           {lt.clearPendingAction}
@@ -1552,7 +1687,18 @@ export function SalesInquiriesDesktop({
                     </p>
                   ) : null}
 
-                  {canReply ? (
+                  {mayWrite && (needsTick || aiChecked) ? (
+                    <AiCheckTick
+                      locale={locale}
+                      checked={aiChecked}
+                      onChange={(checked) => {
+                        unsaved.current = true
+                        setAiChecked(checked)
+                      }}
+                    />
+                  ) : null}
+
+                  {mayWrite ? (
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       <Button
                         type="button"
@@ -1569,15 +1715,15 @@ export function SalesInquiriesDesktop({
                         variant="default"
                         size="sm"
                         data-inquiry-studio-action="approve-send"
-                        disabled={studioBusy || pendingFields.length > 0 || !draftBody.trim()}
-                        aria-describedby={pendingFields.length > 0 ? 'studio-send-blocked' : undefined}
+                        disabled={studioBusy || sendBlocked || !draftBody.trim()}
+                        aria-describedby={sendBlocked ? 'studio-send-blocked' : undefined}
                         onClick={() => void handleApproveAndQueueReply()}
                       >
                         {lt.approveQueueAction}
                       </Button>
-                      {pendingFields.length > 0 ? (
+                      {sendBlocked ? (
                         <p id="studio-send-blocked" className="w-full text-xs text-warn">
-                          {lt.sendBlockedPending}
+                          {openItems.length > 0 ? lt.sendBlockedPending : lt.sendBlockedTick}
                         </p>
                       ) : null}
                     </div>

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { type FormEvent, useActionState, useEffect, useRef, useState } from 'react'
+import { forgetAllAiAnswers } from '@/components/ai/metered-text-box'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { requestCode, verifyCode } from './actions'
 import {
@@ -70,6 +71,8 @@ function LoginFormBody({
   signupHref = '/signup',
   onResetToEmail,
 }: LoginFormBodyProps) {
+  // whoever signs in next in this tab finds no paid AI answer of the member before
+  useEffect(forgetAllAiAnswers, [])
   const t = useTranslations('auth')
   const locale = useLocale()
   const loginCopy = locale === 'en' ? enCopy : zhCnCopy

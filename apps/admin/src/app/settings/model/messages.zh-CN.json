@@ -228,6 +228,8 @@
     "backup": "备用",
     "notCallable": "这个模型现在调用不了。",
     "usedByEditor": "网站编辑器的 AI 改版使用此项。未选择时用平台默认模型。",
+    "usedByReply": "用于 AI 回复起草。",
+    "usedByProducts": "用于 AI 产品文案与翻译。",
     "notYetUsed": "目前还没有 AI 功能为此任务调用模型。",
     "sources": {
       "choice": "你的选择",

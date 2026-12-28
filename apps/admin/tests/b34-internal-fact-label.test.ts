@@ -51,12 +51,13 @@ describe('internal fact label', () => {
       'Margen',
     ],
     ...['Internal price', 'internal_cost_usd', 'Internal note', 'BOM cost', '成本价', '供应商'],
+    ...['供货厂家', '上游工厂', 'Internal remark', '内部备注', '1688 link', '1688链接'],
   ])('rule: %s stays with the merchant', (name) => expect(isInternalFact('x_a', { en: name })).toBe(true))
 
   it.each([
     ...['Internal volume (L)', 'Internal dimensions', 'Minimum purchase quantity', '最小采购量', 'Supplier type', 'Shipping cost', 'Margin of error'],
     ...['Internal diameter', 'internal_memory', 'Freight cost', 'Purchase unit', 'Supplier warranty', 'Safety margin', 'Gross weight', 'Sample cost'],
-    ...['Cost-effective design', '运费成本', '供应商保修', 'Costume size', 'Profile'],
+    ...['Low cost', 'Low-cost', '低成本设计', 'Model 1688', 'Cost-effective design', '运费成本', '供应商保修', 'Costume size', 'Profile'],
   ])('rule: %s is public', (name) => expect(isInternalFact('x_a', { en: name })).toBe(false))
 
   it("takes the merchant's own choice over the words", () => {

@@ -19,7 +19,7 @@ export function publishNoticesOf(value: unknown): PublishNoticeView[] {
 export function FixPlaceLink({ href, locale }: { href: string; locale: string }) {
   return (
     <Link href={href} data-fix-place={href} className="ml-2 inline-flex min-h-11 items-center font-medium text-brand underline">
-      {locale === 'en' ? 'Open' : '打开'}
+      {href.startsWith('/products/new-sku?tab=copy') ? (locale === 'en' ? 'Edit product texts' : '修改商品文案') : locale === 'en' ? 'Open' : '打开'}
     </Link>
   )
 }

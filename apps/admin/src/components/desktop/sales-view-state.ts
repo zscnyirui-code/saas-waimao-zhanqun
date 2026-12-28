@@ -35,6 +35,8 @@ export interface DesktopInquiryRow {
   summary: string
   status: InquiryStatus
   mine: boolean
+  /** a member has it, me or a colleague */
+  assigned?: boolean
   receivedLabel: string
   channel: string
   email: string

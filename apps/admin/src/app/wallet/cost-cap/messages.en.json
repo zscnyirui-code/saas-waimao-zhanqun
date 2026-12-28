@@ -1,14 +1,14 @@
 {
   "pageTitle": "Cost Caps: Confirmation Threshold, Daily Caps and Holds",
-  "pageSubtitle": "AI site editing asks you first when an edit is estimated above your threshold. You can also check a planned task against 1.5x its budget and set wallet balance aside for it; no long-running task is charged yet.",
+  "pageSubtitle": "AI features (site editing, reply drafts, product text and translation) ask you first when a request is estimated above your threshold. You can also check a planned task against 1.5x its budget and set wallet balance aside for it; no long-running task is charged yet.",
   "nav": {
     "backToWallet": "Back to Wallet Overview",
     "openBilling": "Billing & Sample Statements",
     "openTransfer": "Transfer Slip & Monthly Budget"
   },
   "notices": {
-    "externalBillingTitle": "Your threshold applies to AI site editing; online card payment is not connected yet",
-    "externalBillingBody": "AI site editing is metered and charged to your wallet: an edit estimated above the single-task threshold asks you to confirm before a model is called, and your total monthly budget applies. The daily inquiry and site chat caps are saved and apply once those tasks are charged. Holds and approve, pause or release decisions made on this page are saved to the server and recorded in the workspace audit log; no task runs from them. Online card payment is not connected yet (top up via offline transfer slip).",
+    "externalBillingTitle": "Your threshold applies to AI features; online card payment is not connected yet",
+    "externalBillingBody": "AI site editing is metered and charged to your wallet, and so are reply drafts, product text and translation: a request estimated above the single-task threshold asks you to confirm before a model is called, and your total monthly budget applies. The daily inquiry and site chat caps are saved and apply once those tasks are charged. Holds and approve, pause or release decisions made on this page are saved to the server and recorded in the workspace audit log; no task runs from them. Online card payment is not connected yet (top up via offline transfer slip).",
     "externalBillingCta": "Open Transfer Slip & Monthly Budget Guard",
     "freeCoreTitle": "Circuit-Breaker Holds Never Affect Free Storefront or Buyer Inquiries",
     "freeCoreBody": "Storefront hosting, SSL certificates, product catalogs, manual editing and the buyer inquiry inbox are not metered and stay online whatever is set here."
@@ -27,7 +27,7 @@
   },
   "policy": {
     "sectionTitle": "Single-Task Confirmation Threshold & Daily Automation Caps",
-    "sectionSubtitle": "The threshold applies to AI site editing now. The daily caps are saved and apply once inquiry handling and site chat are charged. Leave blank or enter 0 for none.",
+    "sectionSubtitle": "The threshold applies to every metered AI feature now. The daily caps are saved and apply once inquiry handling and site chat are charged. Leave blank or enter 0 for none.",
     "singleTaskThresholdLabel": "Single-Task Confirmation Threshold (CNY)",
     "singleTaskThresholdPlaceholder": "e.g., 50.00",
     "dailyInquiryCapLabel": "Daily Inquiry Handling Cap (CNY)",
@@ -36,9 +36,9 @@
     "dailySiteChatCapPlaceholder": "e.g., 150.00",
     "saveBtn": "Save Cost-Cap Policy",
     "savingBtn": "Saving...",
-    "savedStatus": "Cost-cap policy saved. The threshold applies to AI site editing from now on.",
+    "savedStatus": "Cost-cap policy saved. The threshold applies to metered AI features from now on.",
     "saveError": "Unable to save cost-cap policy. Please retry.",
-    "invalidAmountError": "Enter a valid non-negative amount with up to two decimal places.",
+    "invalidAmountError": "Enter a valid non-negative amount with up to two decimal places (the single-task threshold: up to six).",
     "readOnlyHint": "Read-only role: only workspace owners or finance members can update cost-cap thresholds."
   },
   "preflight": {

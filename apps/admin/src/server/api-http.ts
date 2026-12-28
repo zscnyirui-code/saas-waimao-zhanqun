@@ -48,7 +48,16 @@ function isHandledCode(code: ErrorCode): code is ApiFailureCode {
 }
 
 // The only error details a browser is told: the page words each one itself
-const CLIENT_REASONS: ReadonlySet<unknown> = new Set(['infected', 'buyer_erased', 'previous_accepted', 'payment_open', 'request_refunded'])
+const CLIENT_REASONS: ReadonlySet<unknown> = new Set([
+  'infected',
+  'buyer_erased',
+  'previous_accepted',
+  'payment_open',
+  'request_refunded',
+  'reply_has_placeholder',
+  'draft_changed',
+  'claim_first',
+])
 
 export function mapRouteError(error: unknown): Response {
   if (error instanceof InfectedUpload) return jsonFailure('validation_failed', 422, { reason: error.code })

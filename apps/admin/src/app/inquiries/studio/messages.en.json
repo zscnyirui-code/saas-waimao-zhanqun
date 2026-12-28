@@ -151,6 +151,10 @@
       "liveSentDescription": "The outbound transport accepted the message. Track per-channel delivery confirmation in the right-hand panel.",
       "sentAtLabel": "Queued / Submitted At"
     },
+    "claimFirst": "Claim it first: only its assignee replies to this inquiry.",
+    "claim": "Assign to me",
+    "tickMissing": "Tick “I have read every sentence” before sending.",
+    "aiCheckItem": "Read every sentence the AI wrote",
     "readonly_non_assignee": {
       "title": "Read-only view for non-assignee or viewer role",
       "description": "This inquiry is assigned to another teammate or your role is read-only. You can inspect the thread and timeline with zero write controls."
@@ -275,6 +279,7 @@
       "suppressed": "This address is on the do-not-send list, so nothing was queued.",
       "auto_mail": "Automatic receipts and forwards cannot be resent by hand.",
       "channel_unsupported": "Only email deliveries can be retried here.",
+      "newer_reply_sent": "A newer reply of this inquiry was already sent, so this one is not sent again.",
       "already_resent": "This delivery was already resent and that copy failed too. Reload and retry the newer entry.",
       "quarantined": "This inquiry is marked as spam, so nothing was sent.",
       "sending_paused": "Platform sending is paused for this workspace."

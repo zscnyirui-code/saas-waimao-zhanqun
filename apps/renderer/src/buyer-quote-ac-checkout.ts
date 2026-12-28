@@ -380,9 +380,8 @@ const CHECKOUT_AC_COPY: Readonly<Record<CheckoutCopyLang, BuyerCheckoutAcCopy>> 
     verifyConfirmReturnCta: '核对一致，返回收银台继续付款',
     verifySwitchMismatchCta: '收到的账号不一致 · 立即登记举报',
     mismatchBadge: '防电诈高危警示',
-    mismatchStopAlertTitle: '立即停止转账（Stop Transfer）',
-    mismatchStopAlertBody: (tail) =>
-      `请立即停止转账（Stop Transfer）！若您在邮件、聊天附件或线下单据中看到的银行账号尾号不是 ${tail}，切勿汇出任何款项，并在下方提交安全举报。`,
+    mismatchStopAlertTitle: '立即停止转账',
+    mismatchStopAlertBody: (tail) => `请立即停止转账！若您在邮件、聊天附件或线下单据中看到的银行账号尾号不是 ${tail}，切勿汇出任何款项，并在下方提交安全举报。`,
     mismatchFormLabel: '可疑收款账号尾号或异常单据说明 *',
     mismatchFormPlaceholder: '请填写对方提供的异常账号尾号、发件邮箱或沟通渠道说明...',
     mismatchFormError: '请填写您收到的异常账号或差异情况以便安全团队冻结核查。',
@@ -479,9 +478,8 @@ const CHECKOUT_AC_COPY: Readonly<Record<CheckoutCopyLang, BuyerCheckoutAcCopy>> 
     verifyConfirmReturnCta: '核對一致，返回收銀台繼續付款',
     verifySwitchMismatchCta: '收到的帳號不一致 · 立即登記檢舉',
     mismatchBadge: '防詐騙高風險警示',
-    mismatchStopAlertTitle: '立即停止轉帳（Stop Transfer）',
-    mismatchStopAlertBody: (tail) =>
-      `請立即停止轉帳（Stop Transfer）！若您在郵件、通訊附件或線下單據中看到的銀行帳號尾碼不是 ${tail}，切勿匯出任何款項，並於下方送出安全檢舉。`,
+    mismatchStopAlertTitle: '立即停止轉帳',
+    mismatchStopAlertBody: (tail) => `請立即停止轉帳！若您在郵件、通訊附件或線下單據中看到的銀行帳號尾碼不是 ${tail}，切勿匯出任何款項，並於下方送出安全檢舉。`,
     mismatchFormLabel: '可疑收款帳號尾碼或異常單據說明 *',
     mismatchFormPlaceholder: '請填寫對方提供的異常帳號尾碼、寄件信箱或聯繫管道說明...',
     mismatchFormError: '請填寫您收到的異常帳號或差異情況以便安全團隊凍結查核。',

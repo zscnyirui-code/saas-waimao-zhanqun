@@ -1,4 +1,5 @@
 // A5-17 / A5-18：退款与账单争议工作台聚合只读接口 GET /api/wallet/refund-dispute（直连 wallet/usage_charge/hold，如实返回 pspConnected=false）。
+import { MODEL_TASK_CODES } from '@/server/ai-credits'
 import { jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import {
@@ -75,12 +76,12 @@ export async function GET(_request?: Request): Promise<Response> {
            FROM hold
           WHERE tenant_id = $1::uuid
             -- a model call settles or releases its own hold: only an abandoned or already decided one is the merchant's to judge
-            AND (task_key <> 'site.patch' OR (status = 'ACTIVE' AND created_at <= now() - interval '15 minutes')
+            AND (task_key <> ALL($2::text[]) OR (status = 'ACTIVE' AND created_at <= now() - interval '15 minutes')
                  OR EXISTS (SELECT 1 FROM audit_log d WHERE d.tenant_id = hold.tenant_id AND d.target_type = 'hold' AND d.target_id = hold.id
                              AND d.action IN ('wallet.hold_released', 'wallet.hold_overage_authorized')))
           ORDER BY created_at DESC
           LIMIT 25`,
-        [session.tenantId],
+        [session.tenantId, MODEL_TASK_CODES],
       )
 
       return {

@@ -104,6 +104,8 @@ function buildStarterTemplateBlock(params: {
     defaults.title = isZh ? pageMeta.titleZh : pageMeta.titleEn
   } else if (blockType === 'Hero') {
     defaults.headline = isZh ? pageMeta.titleZh : pageMeta.titleEn
+  } else if (blockType === 'CertificateWall') {
+    defaults.title = isZh ? '资质认证' : 'Certifications'
   } else if (blockType === 'InquiryForm') {
     defaults.title = isZh ? '获取报价与工程方案' : 'Request a Quote'
     defaults.submitLabel = isZh ? '发送询盘' : 'Send Inquiry'
@@ -167,6 +169,8 @@ function buildTemplateLocalePageData(params: {
       content.push(reused)
       return
     }
+    // the contact page asks through one form; more of them stay only where the merchant already has them
+    if (pageMeta.kind === 'contact' && (bType === 'ContactForm' || bType === 'Consult')) return
     const created = buildStarterTemplateBlock({
       blockType: bType,
       baseId: `tpl-${industrySlug}-${pageMeta.kind}-${idx + 1}`,
@@ -181,6 +185,18 @@ function buildTemplateLocalePageData(params: {
     if (!consumedRefs.has(blk)) {
       content.push(blk)
     }
+  }
+
+  // a checked certificate is shown on the home page under every template; with none the block draws nothing
+  if (pageMeta.kind === 'home' && !content.some((b) => b.type === 'CertificateWall')) {
+    const wall = buildStarterTemplateBlock({
+      blockType: 'CertificateWall',
+      baseId: `tpl-${industrySlug}-${pageMeta.kind}-certificates`,
+      usedIds,
+      pageMeta,
+      locale,
+    })
+    if (wall) content.push(wall)
   }
 
   const hasCoreInquiryEntry = content.some((b) => {

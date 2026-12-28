@@ -387,7 +387,7 @@ const COPY: Readonly<Record<DsarCopyLang, BuyerDsarImprintCopy>> = {
     dsarEntryBannerBody: '您可随时就个人商务联系信息提出查阅、结构化可携带导出、更正或删除申请。',
     dsarEntryBannerCta: '进入数据权利申请页',
     imprintEyebrow: '经营者法定信息披露',
-    imprintTitle: '企业法定信息披露（Imprint）',
+    imprintTitle: '企业法定信息披露',
     imprintSubtitle: '以下经营主体信息严格源自已确认企业档案，不展示任何未经证实的占位信息。',
     imprintEntityLabel: '企业法定名称',
     imprintAddressLabel: '法定注册地址',
@@ -491,7 +491,7 @@ const COPY: Readonly<Record<DsarCopyLang, BuyerDsarImprintCopy>> = {
     dsarEntryBannerBody: '您可隨時針對個人商務聯絡資訊提出查閱、結構化可攜匯出、更正或刪除之申請。',
     dsarEntryBannerCta: '前往資料權利申請專頁',
     imprintEyebrow: '經營者法定資訊揭露',
-    imprintTitle: '企業法定資訊揭露（Imprint）',
+    imprintTitle: '企業法定資訊揭露',
     imprintSubtitle: '以下經營主體資訊全數源自已查核企業檔案，絕不顯示未經核實之空白佔位欄位。',
     imprintEntityLabel: '公司法定名稱',
     imprintAddressLabel: '法定註冊營業處所',
@@ -719,7 +719,7 @@ export function maskDsarReceiptId(rawReceiptId: string | undefined): string {
 }
 
 /**
- * 核验商户法定信息（Imprint）三项必填要素（法定名称、注册地址、工商/商业注册号）是否全部非空有效。
+ * 核验商户法定信息三项必填要素（法定名称、注册地址、工商/商业注册号）是否全部非空有效。
  */
 export function isConfirmedImprintProfileComplete(profile: BuyerImprintProfile | undefined | null): boolean {
   if (!profile || typeof profile !== 'object') {

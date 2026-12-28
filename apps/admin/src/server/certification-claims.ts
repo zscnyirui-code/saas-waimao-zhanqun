@@ -109,9 +109,12 @@ const BEFORE_WEAK_RE = /(?:(?<!\p{L})(?:carries|carry|has|have|with|bears?|holds
 const PHRASE_END_RE = /^\s*(?:\([^)]{0,30}\))?\s*(?:$|[.!。！；;,，、/&+|·:：)）]|(?:and|or|y|und|et|和|及|与|與)(?!\p{L}))/iu
 const IN_LIST_RE = /^\s*(?:(?:[,/&+、，|·]|and|or|y|und|和|及|与|與)\s*)?$/iu
 const DENIED_RE =
-  /(?:(?<!\p{L})(?:no|not|without|never)\s+(?:(?:an?|any|the)\s+)?|(?<!\p{L})(?:do|does|did)\s*(?:not|n['’]t)\s+(?:hold|have|carry|claim)\s+(?:(?:an?|any|the)\s+)?|(?:没有|沒有|并无|並無|尚无|尚無|无|無|未通过|未通過|未获得|未獲得|未取得|不具备|不具備|未持有))\s*$/iu
+  /(?:(?<!\p{L})(?:no|not|without|never)\s+(?:(?:an?|any|the)\s+)?|(?<!\p{L})(?:do|does|did)\s*(?:not|n['’]t)\s+(?:hold|have|carry|claim)\s+(?:(?:an?|any|the)\s+)?|(?:不含|不带|不帶|不包含|不附带|不附帶|没有|沒有|并无|並無|尚无|尚無|无|無|未通过|未通過|未获得|未獲得|未取得|不具备|不具備|未持有))\s*$/iu
 // "CE certification is not included"
 const DENIED_AFTER_RE = /^\s*(?:(?:certification|certificate|marking|mark|approval|listing)s?\s+)?(?:(?:is|are|was|were)\s+not|isn['’]t|aren['’]t)(?!\p{L})/iu
+// "CE certificates can be supplied by the buyer": somebody else's to bring, not said to be held
+const BROUGHT_BY_OTHERS_RE =
+  /^(?:\s*(?:(?:certification|certificate|marking|mark|report|declaration)s?\s+)?(?:(?:can|may|must|should|will|shall|is|are)\s+)?(?:be\s+)?(?:supplied|provided|arranged|obtained|handled)\s+by\s+(?:the\s+|your\s+)?(?:buyer|customer|importer|client)s?(?!['’\p{L}])|(?:认证|認證|证书|證書)?(?:可)?由(?:买家|買家|客户|客戶|进口商|進口商))/iu
 // asked, hoped for, on its way or on request: not said to be held
 const DOUBT_RE =
   /[?？]\s*$|[吗嗎][。？]?$|(?<!\p{L})(?:not\s+(?:yet|available)|(?:up)?on\s+request|will\s+(?:be|get|have)|apply(?:ing)?\s+for|applying|pending|in\s+progress|planned)(?!\p{L})|正在|申请中|申請中|尚未|即将|即將|计划|計劃|暂无|暫無/iu
@@ -140,7 +143,7 @@ function markLevels(sentence: string, badge: boolean, saidAsPartner: boolean, ow
     const isBadge = badge && !small && bare(sentence) === bare(mark.spelled)
     const inList = !small && (listed(marks[i - 1], mark) || listed(mark, marks[i + 1]))
     const claimed = beside || (!own && (mark.system || isBadge || inList || saidAsPartner))
-    const unsure = doubted || DENIED_AFTER_RE.test(after)
+    const unsure = doubted || DENIED_AFTER_RE.test(after) || BROUGHT_BY_OTHERS_RE.test(after)
     // plainly said not to be held: nothing to tell the merchant
     if (denied && !unsure) return []
     if (mark.vague) return [{ mark, level: 'warn' }]
@@ -151,9 +154,12 @@ function markLevels(sentence: string, badge: boolean, saidAsPartner: boolean, ow
   })
 }
 
+const LEGAL_ENDING_RE = /(?:(?:[\s,，]+(?:co|ltd|limited|inc|llc|gmbh|corp|corporation|company|sdn|bhd|pte|pty|plc|s\.a|b\.v)\.?)+|(?:股份)?有限公司)$/i
+
 /** Takes the workspace's own names out, and says which of them are nothing but a mark ("KC"). */
 function withoutNames(sentence: string, names: readonly string[]): { text: string; ownMarks: ReadonlySet<string> } {
-  const trimmed = names.map((name) => name.trim()).filter((name) => name.length > 1)
+  // a company is also called by its name without the legal ending
+  const trimmed = names.flatMap((name) => [name.trim(), name.trim().replace(LEGAL_ENDING_RE, '')]).filter((name) => name.length > 1)
   const isMark = (name: string) => marksIn(name).some((mark) => mark.spelled === name)
   const text = trimmed
     .filter((name) => !isMark(name))
@@ -382,7 +388,8 @@ async function draftTexts(tx: Tx, tenantId: string): Promise<{ settings: Merchan
       })),
     ),
     products: products.rows.map((p) => ({
-      where: { kind: 'product' as const, name: p.name, href: `/facts?product=${p.id}` },
+      // the title and description are edited with the other texts of the product, not with its facts
+      where: { kind: 'product' as const, name: p.name, href: `/products/new-sku?tab=copy&product=${p.id}` },
       locale: p.locale,
       content: [p.title, p.description],
     })),

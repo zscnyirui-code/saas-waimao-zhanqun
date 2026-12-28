@@ -6,13 +6,16 @@
 // - 严守 L1 人工确认铁律：未确认的价格与交期一律记入 pending_fields，以 author_type = 'AI' 持久化至 reply_draft 并写审计日志。
 
 import { AppError, type FactValue, formatFactValue, isFactUsable, type Role, type SiteLocale } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import { classifyHighRiskCategory, isInternalFact } from '@/lib/fact-evidence-rule'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
+import { isProductMentionedInMessage } from './f5-interactions-pg'
+import { assertClaimed } from './inquiry-claim'
+import type { UsableFact } from './marketing-evidence'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
 
@@ -40,6 +43,11 @@ export const generateReplyDraftSchema = z.strictObject({
 export type GenerateReplyDraftInput = z.infer<typeof generateReplyDraftSchema>
 
 interface UsableTenantFact {
+  /** a staff check of this certification stands (own-claim.ts); says nothing about other facts */
+  /** the product the fact is about; null for the company's */
+  readonly productId?: string | null
+  readonly variantModel?: string | null
+  readonly ownClaim?: boolean
   readonly id: string
   readonly attributeKey: string
   /** Model the fact belongs to; set only when the reader needs it to tell the facts apart. */
@@ -48,7 +56,7 @@ interface UsableTenantFact {
   readonly merchantFormatted: string
 }
 
-function toSiteLocale(raw: string): SiteLocale {
+export function toSiteLocale(raw: string): SiteLocale {
   const lower = raw.trim().toLowerCase()
   if (lower.startsWith('es')) return 'es'
   if (lower.startsWith('de')) return 'de'
@@ -107,8 +115,9 @@ function draftFactValue(attributeKey: string, raw: unknown, locale: SiteLocale):
   return safeFormatFactValue(raw, locale)
 }
 
-function factName(fact: UsableTenantFact, locale: SiteLocale): string {
-  const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey)
+export function factName(fact: UsableTenantFact, locale: SiteLocale): string {
+  // a merchant's own field is stored with the prefix x_
+  const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey.replace(/^x_/, ''))
   return fact.owner ? `${fact.owner} ${label}` : label
 }
 
@@ -304,126 +313,37 @@ function composeMerchantTranslation(params: {
   return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
 }
 
-export async function generateMerchantInquiryBilingualDraft(
-  db: Db,
-  session: AdminSession,
-  inquiryId: string,
-  input: GenerateReplyDraftInput,
-): Promise<{ readonly draft: MerchantReplyDraftView }> {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-    const memberRes = await tx.query<{
-      role: Role
-      can_view: boolean
-      can_reply: boolean
-      sales_own_only: boolean
-      legal_name: string
-      display_name_zh: string | null
-      short_names: Record<string, string> | null
-      legal_names: Record<string, string> | null
-      field_visibility: Record<string, string> | null
-    }>(
-      `SELECT m.role,
-              app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
-              app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS can_reply,
-              t.sales_sees_own_inquiries_only AS sales_own_only,
-              t.legal_name,
-              t.display_name_zh,
-              p.short_names,
-              p.legal_names,
-              p.field_visibility
-         FROM membership m
-         JOIN tenant t ON t.id = m.tenant_id
-         LEFT JOIN company_profile p ON p.tenant_id = t.id
-        WHERE m.tenant_id = app_tenant_id()
-          AND m.user_id = app_user_id()
-          AND m.status = 'ACTIVE'
-          AND t.status IN ('ONBOARDING', 'ACTIVE')`,
-    )
-    const ctx = memberRes.rows[0]
-    if (!ctx?.can_view || !ctx.can_reply) {
-      throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
-    }
+/** A model picks what the buyer asked about, so it gets far more than a template lists */
+export const MODEL_FACT_LIMIT = 60
 
-    const inqRes = await tx.query<{
-      id: string
-      buyer_name: string | null
-      buyer_company: string | null
-      language: string | null
-      message: string
-      assignee_id: string | null
-      requested_quantity: string | null
-    }>(
-      `SELECT id,
-              buyer_name,
-              buyer_company,
-              language,
-              message,
-              assignee_id,
-              CASE
-                WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number'
-                THEN intake_signals->>'requestedQuantity'
-                ELSE NULL
-              END AS requested_quantity
-         FROM inquiry
-        WHERE tenant_id = app_tenant_id()
-          AND id = $1::uuid
-          AND is_test = false
-        FOR UPDATE`,
-      [inquiryId],
-    )
-    const inq = inqRes.rows[0]
-    if (!inq) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.role === 'SALES' && ctx.sales_own_only && inq.assignee_id !== session.userId) {
-      throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
-    }
-
-    const targetLanguage = input.language?.trim() || replyLanguageFor(inq.message, inq.language)
-    const buyerSiteLocale = toSiteLocale(targetLanguage)
-    const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
-    const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'
-    const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
-
-    // The products this inquiry names: the product page it came from, its stored items, and every basket line
-    // (the published basket sends its lines only in the message, as "- MODEL (name): quantity"; the page a basket
-    // was opened from is not one of its lines).
-    const productRes = await tx.query<{ id: string; label: string; models: string[] }>(
-      `SELECT p.id,
-              coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
-              array_remove(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id), NULL) AS models
-         FROM inquiry i
-         JOIN product p ON p.tenant_id = i.tenant_id
-        WHERE i.tenant_id = app_tenant_id()
-          AND i.id = $1::uuid
-          AND ((p.id = ANY(i.viewed_product_ids) AND i.intake_signals->>'entryKind' IS DISTINCT FROM 'INQUIRY_CART')
-            OR p.id = ANY(i.product_ids)
-            OR EXISTS (SELECT 1 FROM inquiry_item it WHERE it.tenant_id = i.tenant_id AND it.inquiry_id = i.id AND it.product_id = p.id)
-            OR (i.intake_signals->>'entryKind' = 'INQUIRY_CART' AND EXISTS (
-                  SELECT 1
-                    FROM unnest(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.sku FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)
-                                || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)) AS code
-                   WHERE btrim(code) <> '' AND position(E'\\n- ' || lower(btrim(code)) || ' (' in lower(i.message)) > 0)))`,
-      [inquiryId],
-    )
-    const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
-
-    const utcToday = new Date().toISOString().slice(0, 10)
-    // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
-    const factsRes = await tx.query<{
-      id: string
-      attribute_key: string
-      value: unknown
-      status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
-      valid_until: string | null
-      product_id: string | null
-      variant_model: string | null
-      risk_level: string
-      own_claim: boolean
-      custom_names: Partial<Record<string, string>> | null
-      buyer_visible: boolean | null
-    }>(
-      `SELECT custom_names, buyer_visible, id, attribute_key, value, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model,
-              risk_level, own_claim
-         FROM (SELECT d.names AS custom_names, d.buyer_visible, f.id, f.attribute_key, f.value, f.status, f.valid_until, f.updated_at, f.risk_level,
+/** Confirmed, unexpired company facts plus those of the given products, at most 8 for the company and for each product. */
+export async function selectUsableFacts(
+  tx: Tx,
+  productLabels: ReadonlyMap<string, string>,
+  models: readonly string[],
+  buyerSiteLocale: SiteLocale,
+  merchantSiteLocale: SiteLocale,
+  perOwner = 8,
+) {
+  const utcToday = new Date().toISOString().slice(0, 10)
+  // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
+  const factsRes = await tx.query<{
+    id: string
+    attribute_key: string
+    value: unknown
+    status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
+    valid_until: string | null
+    product_id: string | null
+    variant_model: string | null
+    unit: string | null
+    confirmed_at: string | null
+    risk_level: string
+    own_claim: boolean
+    custom_names: Partial<Record<string, string>> | null
+    buyer_visible: boolean | null
+  }>(
+    `SELECT custom_names, buyer_visible, id, attribute_key, value, unit, confirmed_at::text AS confirmed_at, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model, risk_level, own_claim
+         FROM (SELECT d.names AS custom_names, d.buyer_visible, f.id, f.attribute_key, f.value, f.unit, f.confirmed_at, f.status, f.valid_until, f.updated_at, f.risk_level,
                       ${OWN_CLAIM_SHOWN_SQL} AS own_claim,
                       coalesce(f.product_id, v.product_id) AS product_id,
                       v.model_no AS variant_model,
@@ -439,29 +359,205 @@ export async function generateMerchantInquiryBilingualDraft(
                     OR f.product_id = ANY($1::uuid[])
                     OR v.product_id = ANY($1::uuid[])
                     OR (c.id IS NOT NULL AND (cardinality(c.applicable_models) = 0 OR c.applicable_models && $2::text[])))) ranked
-        WHERE rank <= 8
+        WHERE rank <= $3
         ORDER BY product_id NULLS LAST, updated_at DESC, id ASC`,
-      [[...productLabels.keys()], productRes.rows.flatMap((p) => p.models)],
-    )
+    [[...productLabels.keys()], models, perOwner],
+  )
 
-    const usableFacts: UsableTenantFact[] = []
-    for (const row of factsRes.rows) {
-      if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
-      // costs, margins and suppliers stay with the merchant
-      if (isInternalFact(row.attribute_key, row.custom_names, row.buyer_visible)) continue
-      // a certification staff have not checked, or have refused, is not told to a buyer
-      if (!row.own_claim && classifyHighRiskCategory({ attributeKey: row.attribute_key, riskLevel: row.risk_level }) === 'certification') continue
-      const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
-      const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
-      if (!buyerFormatted) continue
-      usableFacts.push({
-        id: row.id,
-        attributeKey: row.attribute_key,
-        owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
-        buyerFormatted,
-        merchantFormatted: merchantFormatted || buyerFormatted,
-      })
-    }
+  const usableFacts: UsableTenantFact[] = []
+  const rawFacts: UsableFact[] = []
+  for (const row of factsRes.rows) {
+    if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
+    // costs, margins and suppliers stay with the merchant: no template and no model reads them
+    if (isInternalFact(row.attribute_key, row.custom_names, row.buyer_visible)) continue
+    // a certification staff have not checked, or have refused, is not told to a buyer
+    if (!row.own_claim && classifyHighRiskCategory({ attributeKey: row.attribute_key, riskLevel: row.risk_level }) === 'certification') continue
+    const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
+    const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
+    if (!buyerFormatted) continue
+    rawFacts.push({ id: row.id, attributeKey: row.attribute_key, value: row.value, unit: row.unit, confirmedAt: row.confirmed_at ?? '' })
+    usableFacts.push({
+      id: row.id,
+      attributeKey: row.attribute_key,
+      owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
+      productId: row.product_id,
+      variantModel: row.variant_model,
+      buyerFormatted,
+      merchantFormatted: merchantFormatted || buyerFormatted,
+      ownClaim: row.own_claim,
+    })
+  }
+  return { usableFacts, rawFacts }
+}
+
+/** Active products named in a message: by model, SKU or full name; failing that, by the looser rule for comments. */
+async function productsNamedIn(tx: Tx, message: string) {
+  const { rows } = await tx.query<{
+    id: string
+    name_en: string | null
+    label: string
+    models: string[]
+    sku: string | null
+    model_no: string | null
+    name_zh: string
+    slug: string
+    titles: Record<string, string>
+  }>(
+    `SELECT p.id, p.sku, p.model_no, p.name_zh, p.slug,
+              (SELECT c.title FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id AND c.locale = 'en') AS name_en,
+              coalesce((SELECT jsonb_object_agg(c.locale, c.title) FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id), '{}') AS titles,
+              coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
+              array_remove(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id), NULL) AS models
+         FROM product p WHERE p.tenant_id = app_tenant_id() AND p.status = 'ACTIVE' ORDER BY p.sort_order, p.created_at DESC LIMIT 500`,
+  )
+  const named = (p: (typeof rows)[number], names: boolean) =>
+    isProductMentionedInMessage(
+      { id: p.id, sku: p.sku, modelNo: p.model_no, slug: p.slug, nameZh: names ? p.name_zh : '', titlesByLocale: names ? p.titles : {} },
+      message,
+    )
+  const lower = message.toLowerCase()
+  const exact = rows.filter(
+    (p) => named(p, false) || [p.name_zh, ...Object.values(p.titles)].some((n) => n.trim().length >= 3 && lower.includes(n.trim().toLowerCase())),
+  )
+  // the loose rule shares two words with many catalogue titles: used only while it points at a few products
+  const loose = exact.length > 0 ? exact : rows.filter((p) => named(p, true))
+  return loose.length <= 5 ? loose : []
+}
+
+/** The inquiry, its named products and the confirmed facts a reply may use; refuses a member who may not reply to it. */
+export async function loadReplyContext(
+  tx: Tx,
+  session: AdminSession,
+  inquiryId: string,
+  opts: {
+    readonly language?: string | undefined
+    readonly merchantLocale: MerchantTranslationLocale
+    readonly lock: boolean
+    readonly factLimit?: number
+    /** with no product linked, take the tenant's active products the message names */
+    readonly matchByMessage?: boolean
+  },
+) {
+  const memberRes = await tx.query<{
+    role: Role
+    can_view: boolean
+    can_reply: boolean
+    sales_own_only: boolean
+    legal_name: string
+    display_name_zh: string | null
+    short_names: Record<string, string> | null
+    legal_names: Record<string, string> | null
+    field_visibility: Record<string, string> | null
+  }>(
+    `SELECT m.role,
+              app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
+              app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS can_reply,
+              t.sales_sees_own_inquiries_only AS sales_own_only,
+              t.legal_name,
+              t.display_name_zh,
+              p.short_names,
+              p.legal_names,
+              p.field_visibility
+         FROM membership m
+         JOIN tenant t ON t.id = m.tenant_id
+         LEFT JOIN company_profile p ON p.tenant_id = t.id
+        WHERE m.tenant_id = app_tenant_id()
+          AND m.user_id = app_user_id()
+          AND m.status = 'ACTIVE'
+          AND t.status IN ('ONBOARDING', 'ACTIVE')`,
+  )
+  const ctx = memberRes.rows[0]
+  if (!ctx?.can_view || !ctx.can_reply) {
+    throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
+  }
+
+  const inqRes = await tx.query<{
+    id: string
+    buyer_name: string | null
+    buyer_company: string | null
+    language: string | null
+    message: string
+    assignee_id: string | null
+    requested_quantity: string | null
+    buyer_email: string | null
+    buyer_phone: string | null
+  }>(
+    `SELECT id,
+              buyer_name,
+              buyer_company,
+              language,
+              message,
+              assignee_id,
+              buyer_email,
+              buyer_phone,
+              CASE
+                WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number'
+                THEN intake_signals->>'requestedQuantity'
+                ELSE NULL
+              END AS requested_quantity
+         FROM inquiry
+        WHERE tenant_id = app_tenant_id()
+          AND id = $1::uuid
+          AND is_test = false
+        ${opts.lock ? 'FOR UPDATE' : ''}`,
+    [inquiryId],
+  )
+  const inq = inqRes.rows[0]
+  if (!inq) throw new AppError('not_found', 'inquiry not found')
+  if (ctx.role === 'SALES' && ctx.sales_own_only && inq.assignee_id !== session.userId) {
+    throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
+  }
+  await assertClaimed(tx, inquiryId)
+
+  const targetLanguage = opts.language?.trim() || replyLanguageFor(inq.message, inq.language)
+  const buyerSiteLocale = toSiteLocale(targetLanguage)
+  const merchantLocale = opts.merchantLocale
+  const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
+
+  // The products this inquiry names: the product page it came from, its stored items, and every basket line
+  // (the published basket sends its lines only in the message, as "- MODEL (name): quantity"; the page a basket
+  // was opened from is not one of its lines).
+  const productRes = await tx.query<{ id: string; name_en: string | null; label: string; models: string[] }>(
+    `SELECT p.id,
+              (SELECT c.title FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id AND c.locale = 'en') AS name_en,
+              coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
+              array_remove(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id), NULL) AS models
+         FROM inquiry i
+         JOIN product p ON p.tenant_id = i.tenant_id
+        WHERE i.tenant_id = app_tenant_id()
+          AND i.id = $1::uuid
+          AND ((p.id = ANY(i.viewed_product_ids) AND i.intake_signals->>'entryKind' IS DISTINCT FROM 'INQUIRY_CART')
+            OR p.id = ANY(i.product_ids)
+            OR EXISTS (SELECT 1 FROM inquiry_item it WHERE it.tenant_id = i.tenant_id AND it.inquiry_id = i.id AND it.product_id = p.id)
+            OR (i.intake_signals->>'entryKind' = 'INQUIRY_CART' AND EXISTS (
+                  SELECT 1
+                    FROM unnest(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.sku FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)
+                                || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)) AS code
+                   WHERE btrim(code) <> '' AND position(E'\\n- ' || lower(btrim(code)) || ' (' in lower(i.message)) > 0)))`,
+    [inquiryId],
+  )
+  const products = productRes.rows.length > 0 || !opts.matchByMessage ? productRes.rows : await productsNamedIn(tx, inq.message)
+  const productLabels = new Map(products.map((p) => [p.id, p.label]))
+
+  const models = products.flatMap((p) => p.models)
+  const { usableFacts, rawFacts } = await selectUsableFacts(tx, productLabels, models, buyerSiteLocale, merchantSiteLocale, opts.factLimit)
+  return { ctx, inq, targetLanguage, buyerSiteLocale, products, usableFacts, rawFacts }
+}
+
+export async function generateMerchantInquiryBilingualDraft(
+  db: Db,
+  session: AdminSession,
+  inquiryId: string,
+  input: GenerateReplyDraftInput,
+): Promise<{ readonly draft: MerchantReplyDraftView }> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
+    const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'
+    const { ctx, inq, targetLanguage, buyerSiteLocale, usableFacts } = await loadReplyContext(tx, session, inquiryId, {
+      language: input.language,
+      merchantLocale,
+      lock: true,
+    })
 
     const buyerFallback =
       buyerSiteLocale === 'es'

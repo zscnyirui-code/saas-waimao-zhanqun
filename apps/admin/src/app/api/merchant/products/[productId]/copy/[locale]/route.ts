@@ -3,6 +3,7 @@ import { ERROR_CODES, isAppError, OPEN_SITE_LOCALES } from '@platform/core'
 import { readMerchantProductCopy } from '@platform/db-repositories/merchant-product-copy'
 import { saveMerchantDraftProductCopy } from '@platform/db-repositories/merchant-product-copy-write'
 import { z } from 'zod'
+import { productCopyNeedsAiCheck, recordProductCopyCheck } from '@/server/ai-confirmation'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -23,11 +24,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ prod
     const path = target.safeParse(await params)
     if (!path.success) return failure('invalid_input')
 
-    const copy = await readMerchantProductCopy(await getDb(), session, path.data.productId, path.data.locale)
+    const db = await getDb()
+    const copy = await readMerchantProductCopy(db, session, path.data.productId, path.data.locale)
+    // model text the member has not ticked (after a restore, say): the page shows the tick before the save is tried
+    const unticked = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+      productCopyNeedsAiCheck(tx, path.data.productId, path.data.locale),
+    )
+    const needsAiCheck = unticked ? { needsAiCheck: true } : {}
     // 商品存在但尚未保存这一语言的文案，不回退到其他语言或内部名称。
-    if (copy === null) return Response.json({ copy: null }, { headers })
+    if (copy === null) return Response.json({ copy: null, ...needsAiCheck }, { headers })
     const { locale, title, description, sellingPoints, applications } = copy
-    return Response.json({ copy: { locale, title, description, sellingPoints, applications } }, { headers })
+    return Response.json({ copy: { locale, title, description, sellingPoints, applications }, ...needsAiCheck }, { headers })
   } catch (e) {
     if (isAppError(e) && (e.code === 'unauthenticated' || e.code === 'forbidden' || e.code === 'invalid_input' || e.code === 'not_found'))
       return failure(e.code)
@@ -44,7 +51,7 @@ const snapshot = z.strictObject({
   sellingPoints: z.array(text),
   applications: z.array(text),
 })
-const edit = z.strictObject({ expected: snapshot.nullable(), next: snapshot, keepListed: z.literal(true).optional() })
+const edit = z.strictObject({ expected: snapshot.nullable(), next: snapshot, keepListed: z.literal(true).optional(), aiChecked: z.literal(true).optional() })
 const firstSaveLimit = 65_536
 
 function invalidBody(status: 413 | 415) {
@@ -98,12 +105,25 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
 
     const body = await readEdit(request)
     if (body instanceof Response) return body
-    const { expected, next, keepListed } = body
+    const { expected, next, keepListed, aiChecked } = body
     const { productId, locale } = path.data
     if (next.locale !== locale || (expected !== null && expected.locale !== locale)) return failure('invalid_input')
 
+    // 模型起草或翻译过的语言，保存前须由成员确认已核对；请求里不带确认就不写。
+    if (!aiChecked) {
+      const unchecked = await (await getDb())
+        .asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => productCopyNeedsAiCheck(tx, productId, locale))
+        // 不是本工作区的有效成员：交给下面的保存拒绝（403）；其他错误照常抛出
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.message.includes('ACTIVE 成员')) return false
+          throw error
+        })
+      if (unchecked) return Response.json({ error: 'invalid_state', reason: 'ai_check_required' }, { status: ERROR_CODES.invalid_state, headers })
+    }
+
     // 不在路由中先读后写；由仓储在同一事务内核权、锁定草稿并比较基线。
     const changed = await saveMerchantDraftProductCopy(await getDb(), session, productId, expected, next, ...(keepListed ? [{ keepListed }] : []))
+    if (aiChecked) await (await getDb()).asTenant({ ...session, actor: 'MEMBER' }, (tx) => recordProductCopyCheck(tx, session, productId, locale))
     return Response.json({ changed }, { headers })
   } catch (e) {
     if (isAppError(e)) {

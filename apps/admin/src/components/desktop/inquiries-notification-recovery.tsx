@@ -28,7 +28,8 @@ export interface InquiryNotificationRecoveryData {
   buyerEmail: string
   channelLabel: string
   assignedTeam?: string
-  requestedItems: readonly InquiryRequestedProduct[]
+  /** left out where the screen does not know them: no list is better than an empty one */
+  requestedItems?: readonly InquiryRequestedProduct[]
   buyerNote?: string | null
   attachments?: readonly InquiryAttachmentItem[]
   updatedAtIso?: string
@@ -104,6 +105,7 @@ export function InquiryNotificationRecoveryPanel({
   onBackToList,
 }: InquiryNotificationRecoveryPanelProps) {
   const copy = getInquiryNotificationCopy(locale)
+  const requested = data.requestedItems
   const stateCopy = copy.states[data.state]
   const style = getBannerStyle(data.state)
   const heading = data.state === 'presales_assigned' ? copy.followupHeading : copy.detailHeading
@@ -141,26 +143,28 @@ export function InquiryNotificationRecoveryPanel({
 
       {/* 桌面双栏 / 手机单栏详情 */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-          <h3 className="type-h3 text-ink">
-            {copy.requestedProductsHeading} ({data.requestedItems.length})
-          </h3>
-          {data.requestedItems.length === 0 ? (
-            <p className="type-body text-ink-muted">{copy.noRequestedProducts}</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {data.requestedItems.map((item) => (
-                <li key={`${item.sku}-${item.quantityLabel}`} className="py-2 first:pt-0 last:pb-0 [overflow-wrap:anywhere]">
-                  <p className="type-body-strong text-ink">{item.sku}</p>
-                  <p className="type-caption text-ink-muted">
-                    {item.quantityLabel}
-                    {item.specLabel ? ` · ${item.specLabel}` : ''}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {requested ? (
+          <div className="min-w-0 space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+            <h3 className="type-h3 text-ink">
+              {copy.requestedProductsHeading} ({requested.length})
+            </h3>
+            {requested.length === 0 ? (
+              <p className="type-body text-ink-muted">{copy.noRequestedProducts}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {requested.map((item) => (
+                  <li key={`${item.sku}-${item.quantityLabel}`} className="py-2 first:pt-0 last:pb-0 [overflow-wrap:anywhere]">
+                    <p className="type-body-strong text-ink">{item.sku}</p>
+                    <p className="type-caption text-ink-muted">
+                      {item.quantityLabel}
+                      {item.specLabel ? ` · ${item.specLabel}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
 
         <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
           <h3 className="type-h3 text-ink">{copy.noteAndAttachmentsHeading}</h3>

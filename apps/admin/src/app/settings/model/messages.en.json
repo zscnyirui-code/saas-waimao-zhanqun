@@ -228,6 +228,8 @@
     "backup": "Backup",
     "notCallable": "This model cannot be called now.",
     "usedByEditor": "Used by the AI edit in the site editor. With no choice, the platform default model is used.",
+    "usedByReply": "Used by AI reply drafts.",
+    "usedByProducts": "Used by AI product text and translation.",
     "notYetUsed": "No AI feature calls a model for this task yet.",
     "sources": {
       "choice": "Your choice",

@@ -111,6 +111,36 @@ const UNSTATED = [
   'href="https://www.instagram.com/"',
 ]
 
+/** A product on sale and a certificate that has been checked */
+const stock = async (shop: Shop) => {
+  const add = async (sql: string, params: unknown[]) => (await asPlatform<{ id: string }>(`${sql} RETURNING id`, params))[0]?.id as string
+  await add("INSERT INTO product (tenant_id, name_zh, slug, status, sku) VALUES ($1, 'HighBay 150', 'highbay-150', 'ACTIVE', 'HB150')", [shop.tenantId])
+  const certificate = await add(
+    `INSERT INTO certificate (tenant_id, scheme_code, cert_number, holder_name, holder_is_self, claim_scope, applicable_models)
+     VALUES ($1, 'CE', 'CE-778', 'Shop', true, 'AS_HOLDER', ARRAY['HB150'])`,
+    [shop.tenantId],
+  )
+  const member = <T>(sql: string, params: unknown[]) => db.asTenant({ ...shop, actor: 'MEMBER' }, async (tx) => (await tx.query<T>(sql, params)).rows)
+  const [fact] = await member<{ id: string }>(
+    `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, risk_level)
+     VALUES ($1, 'COMPANY', 'cert_ce', jsonb_build_object('t', 'text', 'text', 'CE-778'), 'OWNER_INPUT', 'DRAFT', 'HIGH') RETURNING id`,
+    [shop.tenantId],
+  )
+  await asPlatform(
+    `INSERT INTO fact_evidence (tenant_id, fact_id, kind, certificate_id, check_status, checked_at, check_result)
+     VALUES ($1, $2, 'CERTIFICATE', $3, 'PASSED', now(), '{}')`,
+    [shop.tenantId, fact?.id, certificate],
+  )
+  await member("UPDATE fact SET status = 'CONFIRMED', confirmed_by = $2, confirmed_at = now() WHERE id = $1", [fact?.id, shop.userId])
+  const [product] = await asPlatform<{ id: string }>('SELECT id FROM product WHERE tenant_id = $1', [shop.tenantId])
+  const [moq] = await member<{ id: string }>(
+    `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, origin, status, risk_level)
+     VALUES ($1, 'PRODUCT', $2, 'moq', '{"t":"number","n":50,"unit":"pcs"}'::jsonb, 'OWNER_INPUT', 'DRAFT', 'MEDIUM') RETURNING id`,
+    [shop.tenantId, product?.id],
+  )
+  await member("UPDATE fact SET status = 'CONFIRMED', confirmed_by = $2, confirmed_at = now() WHERE id = $1", [moq?.id, shop.userId])
+}
+
 /** The English words in a block's starting props */
 const wordsOf = (value: unknown): string[] => {
   if (typeof value === 'string') return /^[A-Z][^/#:{}]{2,}$/.test(value) ? [value] : []
@@ -125,6 +155,7 @@ describe('a new merchant under every template', () => {
       env.session = shop
       if (locale === 'zh-CN') await asPlatform("INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, 'zh-CN', ARRAY['zh-CN'])", [shop.tenantId])
       await generate(shop, locale)
+      await stock(shop)
       const current = await loadTemplateSnapshot(db, shop)
       await saveSiteTemplate(db, shop, current.siteId, {
         themeId,
@@ -147,6 +178,12 @@ describe('a new merchant under every template', () => {
         storefrontTarget: target,
       })
       expect(result).toMatchObject({ ok: true })
+      // a card says what its number is, as the product page does
+      const list = files.get('products/index.html') as string
+      expect(list).toContain(locale === 'zh-CN' ? '最小起订量 (MOQ)：50 pcs' : 'Minimum Order Quantity (MOQ): 50 pcs')
+      expect(list).not.toContain('<p>50 pcs</p>')
+      // headings of the basket page are in one language
+      if (locale === 'zh-CN') expect(files.get('inquiry-basket/index.html')).not.toContain('Submit RFQ')
       const html = [...files].filter(([path]) => path.endsWith('.html'))
       expect(html.length).toBeGreaterThan(5)
       if (locale === 'zh-CN') {
@@ -161,6 +198,14 @@ describe('a new merchant under every template', () => {
       }
       const found = html.flatMap(([path, text]) => UNSTATED.filter((phrase) => text.includes(phrase)).map((phrase) => `${path}: ${phrase}`))
       expect(found).toEqual([])
+      // the checked certificate is on the home page or the product page, and one form asks on the contact page
+      const prefix = ''
+      expect([files.get(`${prefix}index.html`), files.get(`${prefix}products/highbay-150/index.html`)].join('')).toMatch(/>CE</)
+      const contact = files.get('contact/index.html') ?? ''
+      expect(contact.match(/<form[^>]*data-inquiry-form/g)).toHaveLength(1)
+      expect(contact).not.toContain('block-consult')
+      expect(html.map(([path]) => path)).not.toContain('products/flagship/index.html')
+      for (const route of ['/factory', '/certifications', '/oem', '/resources']) expect(files.get('index.html')).toContain(`href="${route}"`)
       // a page left with nothing to show is not built, and nothing links to it
       expect(html.map(([path]) => path)).not.toContain('downloads/index.html')
       expect(html.filter(([, text]) => text.includes('href="/downloads"')).map(([path]) => path)).toEqual([])

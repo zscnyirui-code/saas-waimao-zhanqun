@@ -22,4 +22,31 @@ export const EDITOR_AI_TASK: MeteredTask = {
   zh: '编辑器 AI 修改',
 }
 
-export const METERED_TASKS: readonly MeteredTask[] = [EDITOR_AI_TASK]
+export const REPLY_DRAFT_METERED: MeteredTask = {
+  key: 'reply.draft',
+  route: 'reply',
+  dataLevel: 'PERSONAL',
+  href: '/inquiries',
+  en: 'AI reply draft',
+  zh: 'AI 回复起草',
+}
+
+export const PRODUCT_COPY_METERED: MeteredTask = {
+  key: 'product.copy',
+  route: 'site',
+  dataLevel: 'INTERNAL',
+  href: '/products',
+  en: 'Product text draft',
+  zh: '产品文案起草',
+}
+
+export const PRODUCT_TRANSLATE_METERED: MeteredTask = {
+  key: 'product.translate',
+  route: 'site',
+  dataLevel: 'INTERNAL',
+  href: '/products',
+  en: 'Product text translation',
+  zh: '产品文案翻译',
+}
+
+export const METERED_TASKS: readonly MeteredTask[] = [EDITOR_AI_TASK, REPLY_DRAFT_METERED, PRODUCT_COPY_METERED, PRODUCT_TRANSLATE_METERED]

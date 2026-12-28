@@ -1,31 +1,54 @@
-// B4-07 文案起草：后台还没有接模型起草。这里只做身份、权限与对象校验，然后如实回“不可用”，不写任何文案。
+// B4-07 文案起草：GET 报价与可用状态，POST 经按量计费路径起草。只回草稿，不写任何文案；没接模型时如实回“不可用”。
 import { OPEN_SITE_LOCALES } from '@platform/core'
-import { z } from 'zod'
-import { isValidUuid, jsonFailure, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
+import { discardProductCopy, draftProductCopy, productTextRequestSchema, readProductCopyStatus } from '@/server/ai-product-text'
+import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
 
-const locales = z.enum(OPEN_SITE_LOCALES)
+const locales = OPEN_SITE_LOCALES as readonly string[]
+type Params = { params: Promise<{ productId: string; locale: string }> }
 
-export async function POST(request: Request, { params }: { params: Promise<{ productId: string; locale: string }> }): Promise<Response> {
+export async function GET(_request: Request, { params }: Params): Promise<Response> {
+  try {
+    const session = await requireApiSession()
+    if (session instanceof Response) return session
+    const { productId, locale } = await params
+    if (!isValidUuid(productId) || !locales.includes(locale)) return jsonFailure('invalid_input')
+    return jsonOk({ status: await readProductCopyStatus(await getDb(), session, productId, locale as (typeof OPEN_SITE_LOCALES)[number]) })
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+export async function POST(request: Request, { params }: Params): Promise<Response> {
   try {
     const auth = await requireJsonMutationSession(request)
     if (auth instanceof Response) return auth
     const { productId, locale } = await params
-    const body = z.strictObject({ locale: locales }).safeParse(auth.body)
-    if (!isValidUuid(productId) || !locales.safeParse(locale).success || !body.success || body.data.locale !== locale) {
+    const body = productTextRequestSchema.safeParse(auth.body)
+    if (!isValidUuid(productId) || !locales.includes(locale) || !body.success || body.data.locale !== locale) {
       return jsonFailure('invalid_input')
     }
-    const refusal = await (await getDb()).asTenant({ ...auth.session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
-      if (perm.rows[0]?.allowed !== true) return 'forbidden' as const
-      const product = await tx.query(`SELECT 1 FROM product WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [productId])
-      return product.rows.length ? null : ('not_found' as const)
-    })
-    if (refusal) return jsonFailure(refusal)
-    const configured = ['AI_GATEWAY_API_KEY', 'AI_GATEWAY_BASE_URL', 'AI_GATEWAY_MODEL'].every((key) => Boolean(process.env[key]?.trim()))
-    return jsonFailure('external_unavailable', 503, { reason: configured ? 'drafting_not_available' : 'model_unconfigured' })
+    const result = await draftProductCopy(await getDb(), auth.session, productId, body.data)
+    if (result.status === 'refused' && result.reason === 'no_credentials') {
+      return jsonFailure('external_unavailable', 503, { reason: 'model_unconfigured' })
+    }
+    return jsonOk(result)
+  } catch (error) {
+    return mapRouteError(error)
+  }
+}
+
+/** "Keep my text": the model's text was not taken, so saving asks for no tick */
+export async function DELETE(request: Request, { params }: Params): Promise<Response> {
+  try {
+    const auth = await requireJsonMutationSession(request)
+    if (auth instanceof Response) return auth
+    const { productId, locale } = await params
+    if (!isValidUuid(productId) || !locales.includes(locale)) return jsonFailure('invalid_input')
+    await discardProductCopy(await getDb(), auth.session, productId, locale)
+    return jsonOk({ discarded: true })
   } catch (error) {
     return mapRouteError(error)
   }

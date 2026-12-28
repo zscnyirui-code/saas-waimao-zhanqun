@@ -691,6 +691,14 @@ export function EditorClient({
     return res.ok
   }
 
+  /** Said when a page is copied or moved to the address only the not-found page is served at */
+  const notFoundRouteRefusal = (route: string) =>
+    !['/404', '/not-found'].includes(route)
+      ? null
+      : zh
+        ? `${route} 是站点“找不到页面”专用地址，其他页面放在这里访客永远看不到。请换一个路径。`
+        : `${route} is kept for the site's not-found page: visitors would never see another page there. Choose a different path.`
+
   const handleDuplicatePage = async (sourcePageId: string, newRoute: string): Promise<void> => {
     const scope = duplicateScope.current
     if (!scope || scope.pending || isReadOnlyRef.current) return
@@ -708,7 +716,9 @@ export function EditorClient({
       if (res?.ok === false) {
         setLifecycleNotice({
           kind: 'error',
-          text: zh ? '复制失败，请核对页面路径和编辑权限。' : 'Could not duplicate the page. Check the path and your edit permissions.',
+          text:
+            notFoundRouteRefusal(newRoute) ??
+            (zh ? '复制失败，请核对页面路径和编辑权限。' : 'Could not duplicate the page. Check the path and your edit permissions.'),
         })
         return
       }
@@ -743,7 +753,12 @@ export function EditorClient({
     const res = await renamePageRouteAction(pageId, newRoute, version, locale)
     if (res?.ok === false) {
       if ('conflict' in res) return { kind: 'error', text: t('saveConflict', { version: res.currentVersion }) }
-      return { kind: 'error', text: zh ? '路由更改失败，请核对路径和编辑权限。' : 'Could not change the route. Check the path and your edit permissions.' }
+      return {
+        kind: 'error',
+        text:
+          notFoundRouteRefusal(newRoute) ??
+          (zh ? '路由更改失败，请核对路径和编辑权限。' : 'Could not change the route. Check the path and your edit permissions.'),
+      }
     }
     // 原路径不变时也可能成功，只有实际回执列出的路径才有 301。
     if (

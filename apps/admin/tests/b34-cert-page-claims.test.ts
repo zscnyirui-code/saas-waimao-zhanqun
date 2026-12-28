@@ -110,6 +110,13 @@ describe('what a sentence says about certifications, at two levels', () => {
     expect(found('Halal certified by Halal Foods', 'block', own)).toEqual(['Halal'])
   })
 
+  it('knows a company by its name without the legal ending', () => {
+    for (const legal of ['CE Lighting Co., Ltd.', 'CE Lighting Sdn Bhd', 'CE Lighting Limited', 'CE Lighting Inc.', 'CE Lighting GmbH']) {
+      expect(certificationClaimsIn('Lights from CE Lighting.', { ...NOTHING, names: [legal] }, { badge: false }), legal).toEqual([])
+    }
+    expect(found('CE Lighting lamps are CE certified.', 'block', { ...NOTHING, names: ['CE Lighting Co., Ltd.'] })).toEqual(['CE'])
+  })
+
   // the walker's sentences and the earlier ones, in one table
   const WORKSPACE = { own: [], partner: [], names: ['KC', 'CE Lighting'] }
   it.each([
@@ -134,6 +141,11 @@ describe('what a sentence says about certifications, at two levels', () => {
     ['We have no CE certificate', 'none'],
     ['We do not hold a CE mark.', 'none'],
     ['Not yet CE certified', 'warn'],
+    ['CE certificates can be supplied by the buyer', 'warn'],
+    ['CE认证可由买家提供', 'warn'],
+    ['本产品不含CE认证', 'none'],
+    ['不带CE认证', 'none'],
+    ['CE certified, supplied by the buyer’s agent', 'block'],
   ])('%s -> %s', (text, level) => {
     const claims = certificationClaimsIn(text, WORKSPACE, { badge: false })
     expect(claims.some((c) => c.level === 'block') ? 'block' : claims.length ? 'warn' : 'none', text).toBe(level)
@@ -203,6 +215,7 @@ describe('the preflight screen', () => {
     for (const href of [
       '/editor?pageId=6a8a0165-d6ad-4ac7-ba41-543c89ab91bb&locale=en',
       '/facts?product=0e884324-2857-4750-ac5d-f76c0bd41e99',
+      '/products/new-sku?tab=copy&product=0e884324-2857-4750-ac5d-f76c0bd41e99',
       '/products/catalog',
     ])
       expect(answer(href)).toMatchObject({ severity: 'WARNING', fixHref: href })
@@ -215,6 +228,7 @@ describe('the rollback refusal', () => {
     for (const fixUrl of [
       '/editor?pageId=6a8a0165-d6ad-4ac7-ba41-543c89ab91bb&locale=en',
       '/facts?product=0e884324-2857-4750-ac5d-f76c0bd41e99',
+      '/products/new-sku?tab=copy&product=0e884324-2857-4750-ac5d-f76c0bd41e99',
       '/products/catalog',
     ])
       expect(parseRollbackBlockedFindings({ findings: [{ code: 'unchecked_certification_claim', message: 'm', fixUrl }] })[0]?.fixHref).toBe(fixUrl)

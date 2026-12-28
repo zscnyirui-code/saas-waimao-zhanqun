@@ -30,6 +30,9 @@ export interface NewSkuWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialContext: NewSkuWorkspaceContext
   readonly initialSection?: WorkbenchSection
+  /** the product whose texts a link asked for */
+  readonly initialProductId?: string
+  readonly canEditCopy?: boolean
 }
 
 function resolveFieldDomId(fieldKey: string): string {
@@ -70,7 +73,7 @@ function resolveFieldDomId(fieldKey: string): string {
   }
 }
 
-export function NewSkuWorkbench({ locale, initialContext, initialSection = 'single' }: NewSkuWorkbenchProps) {
+export function NewSkuWorkbench({ locale, initialContext, initialSection = 'single', initialProductId, canEditCopy }: NewSkuWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const [activeSection, setActiveSection] = useState<WorkbenchSection>(initialSection)
@@ -161,13 +164,15 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
         setProductTargets(list)
         setCategories(prodData?.categories ?? [])
         if (list.length > 0) {
-          setSelectedProductRef((curr) => curr || (list[0]?.productRef ?? ''))
+          // a product that was asked for and is not listed selects nothing, never another one
+          const first = initialProductId ? list.find((item) => item.rawProductId === initialProductId) : list[0]
+          setSelectedProductRef((curr) => curr || (first?.productRef ?? ''))
         }
       }
     })
 
     return () => controller.abort()
-  }, [syncTick, applyPackChange])
+  }, [syncTick, applyPackChange, initialProductId])
 
   const activePackRule = useMemo(() => {
     return packOptions.find((p) => p.packCode === draft.packCode) ?? resolveIndustryPackRule(draft.packCode)
@@ -1004,6 +1009,7 @@ export function NewSkuWorkbench({ locale, initialContext, initialSection = 'sing
       {activeSection === 'copy' && (
         <div role="tabpanel" aria-labelledby="workbench-tab-copy" className="min-w-0">
           <TrilingualCopyPanel
+            {...(canEditCopy === undefined ? {} : { canEdit: canEditCopy })}
             copy={copy}
             products={productTargets}
             selectedProductRef={selectedProductRef}

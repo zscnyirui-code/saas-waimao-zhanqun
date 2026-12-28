@@ -5,13 +5,18 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
+import { AiCheckTick } from '@/components/ai/ai-check-tick'
+import type { MeteredTextStatus } from '@/lib/ai-types'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { forgetAiAnswer } from '../ai/metered-text-box'
 import { inboxReturnHref } from '../inbox-search'
+import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
+import { changedMeanwhile, lastReplyHeader, newerReply, newestReplyId, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -76,8 +81,14 @@ export interface MobileInquiryDetailProps {
   locale: string
   /** false: the member may not assign the inquiry to a colleague */
   mayAssign?: boolean
+  /** a sales member claims an unclaimed inquiry before answering it, as in the studio */
+  claimFirst?: boolean
+  /** the signed-in member, to tell their own claim from a colleague's */
+  currentUserId?: string
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
+  /** What the AI draft costs or why it cannot run; absent: no AI draft here */
+  ai?: MeteredTextStatus | null
   /** Reply text the server wrote from a quote; placed in the box once, after anything already there. */
   prefill?: {
     readonly subject: string
@@ -118,7 +129,16 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true, prefill = null }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({
+  inquiryId,
+  locale,
+  canReply = true,
+  mayAssign = true,
+  claimFirst = false,
+  currentUserId,
+  prefill = null,
+  ai = null,
+}: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -138,6 +158,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const [draftTranslation, setDraftTranslation] = useState('')
   const [draftTranslationLocale, setDraftTranslationLocale] = useState<'zh-CN' | 'en' | 'vi'>(locale === 'en' ? 'en' : 'zh-CN')
   const [pendingFields, setPendingFields] = useState<readonly PendingField[]>([])
+  // the member's tick on a model-written reply; ai_check is the one pending item only that tick clears
+  const [aiChecked, setAiChecked] = useState(false)
+  const openItems = pendingFields.filter((f) => f.key !== 'ai_check')
+  const needsTick = openItems.length < pendingFields.length
+  const sendBlocked = openItems.length > 0 || (needsTick && !aiChecked)
 
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [replyForbidden, setReplyForbidden] = useState(false)
@@ -148,6 +173,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const [lostReason, setLostReason] = useState('')
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
+  // read when an AI draft arrives: the member may have typed while the model wrote
+  const typedRef = useRef(false)
+  /** the box holds the free template exactly as it came: making it again loses nothing */
+  const templateOnly = useRef(false)
+  const [askTemplate, setAskTemplate] = useState(false)
 
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -157,6 +187,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const caretRef = useRef<number | null>(null)
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
+  const seen = useRef<SeenReply>(null)
+  /** the newest reply this screen has shown, or sent itself */
+  const lastReply = useRef<string | null>(null)
+  /** the saved draft was written by this screen, not only read */
+  const wroteDraft = useRef(false)
   const prefillRef = useRef(prefill)
   // taken from the tab's storage once, however often the detail is read
   const linkRef = useRef<Promise<string | null> | null>(null)
@@ -241,6 +276,9 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields([])
       }
       unsaved.current = false
+      seen.current = seenReply(open)
+      lastReply.current = newestReplyId(data.outboundMessages)
+      wroteDraft.current = false
       if (quoted) {
         prefillRef.current = null
         const saved = open?.body ?? ''
@@ -249,6 +287,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           setDraftSubject(open?.subject || quoted.subject)
           setDraftBody(next)
           unsaved.current = true
+          templateOnly.current = false
         }
         setLinkMissingFor(/\/quote\?token\b/.test(next) ? null : (quoted.quoteId ?? null))
       }
@@ -458,7 +497,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         method: 'PUT',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current) },
         body: JSON.stringify({
           language: replyLang,
           tone,
@@ -466,7 +505,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           body: params.body.trim(),
           translation: trimmedTranslation ? trimmedTranslation : null,
           translationLocale: trimmedTranslation ? draftTranslationLocale : null,
-          pendingFields: params.nextPending,
+          pendingFields: aiChecked ? params.nextPending.filter((f) => f.key !== 'ai_check') : params.nextPending,
+          ...(aiChecked ? { aiChecked: true } : {}),
         }),
       })
       if (res.status === 403) {
@@ -475,7 +515,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorReplyGeneric)
+        const words = replySaveWords(locale)
+        setReplyError((await changedMeanwhile(res)) ? words.changed : params.actionTag === 'send' ? words.notSaved : copy.errorReplyGeneric)
         return
       }
       const saved = (await res.json()) as {
@@ -501,10 +542,13 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
+        forgetAiAnswer(`ai-reply:${detail.inquiry.id}`)
+        seen.current = seenReply(saved.draft)
+        wroteDraft.current = true
         return saved.draft
       }
     } catch {
-      setReplyError(copy.errorReplyGeneric)
+      setReplyError(params.actionTag === 'send' ? replySaveWords(locale).notSaved : copy.errorReplyGeneric)
     } finally {
       setBusyAction(null)
     }
@@ -512,6 +556,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
 
   async function handleGenerateDraft() {
     if (!detail || busyAction) return
+    setAskTemplate(false)
     setBusyAction('generate')
     setReplyError(null)
     setStatusMessage(null)
@@ -567,14 +612,31 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
             : targetTranslationLocale,
         )
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : [])
+        setAiChecked(false)
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
+        templateOnly.current = true
+        seen.current = seenReply(saved.draft)
+        wroteDraft.current = true
       }
     } catch {
       setReplyError(copy.errorReplyGeneric)
     } finally {
       setBusyAction(null)
     }
+  }
+
+  function applyAiDraft(draft: AiReplyText) {
+    unsaved.current = true
+    templateOnly.current = false
+    setDraftSubject(draft.subject)
+    setDraftBody(draft.body)
+    setDraftTranslation(draft.translation)
+    setDraftTranslationLocale(draft.translationLocale)
+    setPendingFields(draft.pendingFields)
+    setAiChecked(false)
+    setInvalidField(null)
+    setAskTemplate(false)
   }
 
   async function handleSaveDraft() {
@@ -608,13 +670,13 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       subject: draftSubject,
       body: draftBody,
       translation: draftTranslation,
-      nextPending: [],
+      nextPending: pendingFields.filter((f) => f.key === 'ai_check'),
       actionTag: 'clear-pending',
     })
   }
 
   async function handleSendReply() {
-    if (!detail || pendingFields.length > 0 || busyAction || replyForbidden) return
+    if (!detail || sendBlocked || busyAction || replyForbidden) return
     if (!draftSubject.trim()) {
       setInvalidField('subject')
       setReplyError(copy.validationSubjectRequired)
@@ -628,9 +690,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       return
     }
 
-    // What is on screen is what goes out: a new or changed reply is saved first
+    // What is on screen is what goes out: a new or changed reply is saved first. One that was only read is saved too,
+    // so that a change somebody else made meanwhile is told instead of sent.
     let sendId = draftId
-    if (!sendId || unsaved.current) {
+    if (!sendId || unsaved.current || !wroteDraft.current) {
       const saved = await persistDraft({ subject: draftSubject, body: draftBody, translation: draftTranslation, nextPending: pendingFields, actionTag: 'send' })
       if (!saved || saved.pendingFields?.length) return
       sendId = saved.id
@@ -646,12 +709,20 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         method: 'POST',
         mode: 'same-origin',
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        // the mark of the reply on screen: the server sends nothing if the saved one is no longer it
+        headers: { 'Content-Type': 'application/json', ...seenHeader(seen.current), ...lastReplyHeader(lastReply.current) },
         body: JSON.stringify({ draftId: sendId, idempotencyKey }),
       })
       if (res.status === 403) {
         setReplyForbidden(true)
         setReplyError(copy.errorReplyForbidden)
+        return
+      }
+      const other = await newerReply(res, locale)
+      if (other) {
+        // they have read it now: the next press is on purpose
+        lastReply.current = other.id
+        setReplyError(other.text)
         return
       }
       if (res.status === 409) {
@@ -669,6 +740,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       }
       if (sent.outboundMessage) {
         const out = sent.outboundMessage
+        lastReply.current = out.id
         setSendReceipt({ status: out.status, deliveryEnvironment: out.deliveryEnvironment, toEmail: out.toEmail })
         setDraftStatus(sent.draft?.status ?? 'SENT')
         setDetail((prev) =>
@@ -709,8 +781,14 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
             : prev,
         )
         // gone out: an empty box, and a reload must not put the quote text in again. A failed mail stays for another try.
-        if (out.status !== 'FAILED') {
+        if (out.status === 'FAILED') {
+          // that draft is spent: the next try saves the text as a new one
           setDraftId(null)
+          seen.current = null
+          wroteDraft.current = false
+        } else {
+          setDraftId(null)
+          seen.current = null
           setDraftSubject('')
           setDraftBody('')
           setDraftTranslation('')
@@ -732,7 +810,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
 
   const isReadOnly = detail?.inquiry.piiRedacted === true
   const isErased = detail?.inquiry.buyerErased === true
-  const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
+  const assignee = detail?.inquiry.assigneeId
+  const unclaimed = claimFirst && (!assignee || (currentUserId !== undefined && assignee !== currentUserId))
+  /** nobody has it: the member takes it right where they are told to */
+  const claimable = Boolean(detail && canReply && !isReadOnly && !replyForbidden && claimFirst && !assignee)
+  const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden && !unclaimed)
+  typedRef.current = Boolean(draftSubject.trim() || draftBody.trim() || draftTranslation.trim())
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
 
@@ -883,6 +966,23 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
             <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">
               <p className="text-sm text-warn">{canMutate ? copy.escalationNotice : copy.unassignedNotice}</p>
+            </section>
+          ) : null}
+
+          {canReply && !isReadOnly && unclaimed ? (
+            <section data-claim-first="" className="rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4">
+              <p className="text-sm text-ink">{assignee ? copy.otherAssigneeNotice : copy.claimFirstNotice}</p>
+              {claimable ? (
+                <button
+                  type="button"
+                  data-action="claim-inline"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleAssignSelf()}
+                  className="ui-interactive mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
+                >
+                  {copy.assignSelfAction}
+                </button>
+              ) : null}
             </section>
           ) : null}
 
@@ -1051,6 +1151,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   aria-describedby={invalidField === 'subject' && replyError ? replyErrorId : undefined}
                   onChange={(e) => {
                     unsaved.current = true
+                    templateOnly.current = false
                     setDraftSubject(e.target.value)
                     if (invalidField === 'subject') setInvalidField(null)
                   }}
@@ -1064,11 +1165,28 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 buyerCompany={detail.inquiry.buyerCompany}
                 onInsert={(subject, body) => {
                   unsaved.current = true
+                  templateOnly.current = false
                   if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
                   setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
                   setInvalidField(null)
                 }}
               />
+
+              {/* the server read no AI status before the claim: the box reads it itself, and what was typed stays */}
+              {(ai || claimFirst) && canMutate && detail ? (
+                <AiReplyBox
+                  key={detail.inquiry.id}
+                  locale={locale}
+                  inquiryId={detail.inquiry.id}
+                  {...(ai ? { status: ai } : {})}
+                  readAtOnce={claimFirst && !ai}
+                  language={replyLang}
+                  tone={tone}
+                  disabled={busyAction !== null}
+                  hasText={() => typedRef.current}
+                  onApply={applyAiDraft}
+                />
+              ) : null}
 
               <div className="space-y-1.5">
                 <label htmlFor="m-reply-body" className="block text-sm font-medium text-ink">
@@ -1087,6 +1205,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   aria-describedby={invalidField === 'body' && replyError ? replyErrorId : undefined}
                   onChange={(e) => {
                     unsaved.current = true
+                    templateOnly.current = false
                     setDraftBody(e.target.value)
                     if (invalidField === 'body') setInvalidField(null)
                   }}
@@ -1105,18 +1224,19 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   value={draftTranslation}
                   onChange={(e) => {
                     unsaved.current = true
+                    templateOnly.current = false
                     setDraftTranslation(e.target.value)
                   }}
                   className="w-full rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-base text-ink"
                 />
               </div>
 
-              {pendingFields.length > 0 ? (
+              {openItems.length > 0 ? (
                 <div className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-canvas p-3.5">
                   <p className="text-sm font-semibold text-warn">{copy.pendingTitle}</p>
                   <p className="text-xs text-ink-muted">{copy.pendingHint}</p>
                   <ul className="list-disc space-y-1 ps-5 text-xs text-ink">
-                    {pendingFields.map((pf) => (
+                    {openItems.map((pf) => (
                       <li key={pf.key}>
                         {pf.label}
                         {locale === 'en' ? ` (${pf.kind})` : ''}
@@ -1137,13 +1257,53 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 </div>
               ) : null}
 
+              {canMutate && (needsTick || aiChecked) ? (
+                <AiCheckTick
+                  locale={locale}
+                  checked={aiChecked}
+                  onChange={(checked) => {
+                    unsaved.current = true
+                    setAiChecked(checked)
+                  }}
+                />
+              ) : null}
+
+              {canMutate && askTemplate ? (
+                <div
+                  data-template-ask=""
+                  role="status"
+                  className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-ink"
+                >
+                  <p className="font-medium">{copy.templateReplaceTitle}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-action="template-replace"
+                      onClick={() => void handleGenerateDraft()}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
+                    >
+                      {copy.templateReplaceAction}
+                    </button>
+                    <button
+                      type="button"
+                      data-action="template-keep"
+                      onClick={() => setAskTemplate(false)}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink"
+                    >
+                      {copy.aiKeepMine}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               {canMutate ? (
                 <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                  <p className="w-full text-xs text-ink-muted">{copy.templateHint}</p>
                   <button
                     type="button"
                     data-action="generate-draft"
                     disabled={busyAction !== null}
-                    onClick={() => void handleGenerateDraft()}
+                    onClick={() => (typedRef.current && !templateOnly.current ? setAskTemplate(true) : void handleGenerateDraft())}
                     className="ui-interactive ui-press-outline inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
                   >
                     {copy.generateDraftAction}
@@ -1160,16 +1320,16 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   <button
                     type="button"
                     data-action="send-reply"
-                    disabled={busyAction !== null || pendingFields.length > 0}
-                    aria-describedby={pendingFields.length > 0 ? 'm-reply-send-blocked' : undefined}
+                    disabled={busyAction !== null || sendBlocked}
+                    aria-describedby={sendBlocked ? 'm-reply-send-blocked' : undefined}
                     onClick={() => void handleSendReply()}
                     className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
                   >
                     {busyAction === 'send' ? copy.sendingLabel : copy.sendReplyAction}
                   </button>
-                  {pendingFields.length > 0 ? (
+                  {sendBlocked ? (
                     <p id="m-reply-send-blocked" className="w-full text-xs text-warn">
-                      {copy.sendBlockedPending}
+                      {openItems.length > 0 ? copy.sendBlockedPending : copy.sendBlockedTick}
                     </p>
                   ) : null}
                 </div>
@@ -1196,7 +1356,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
               </div>
 
               <div className="space-y-2.5">
-                {canMutate ? (
+                {canMutate || claimable ? (
                   <button
                     type="button"
                     data-action="assign-self"

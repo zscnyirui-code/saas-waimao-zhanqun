@@ -24,7 +24,7 @@ import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
-import { compileStaticSiteRelease, siteChrome } from '@platform/renderer/compiler'
+import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import {
@@ -502,6 +502,8 @@ interface ProductCopyRow {
   locale: string
   title: string
   description: string | null
+  selling_points: string[] | null
+  applications: string[] | null
 }
 
 interface ProductFactRow {
@@ -2070,7 +2072,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       ).rows
       copyRows = (
         await tx.query<ProductCopyRow>(
-          `SELECT product_id, locale, title, description
+          `SELECT product_id, locale, title, description, selling_points, applications
            FROM product_copy
            WHERE tenant_id = $1::uuid AND product_id = ANY($2::uuid[])`,
           [session.tenantId, productIds],
@@ -2665,6 +2667,25 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return undefined
   }
 
+  // selling points and applications, as the page's own text: the publish checks read it like the description
+  const productPointsFor = (product: ProductRow, locale: SiteLocale) => {
+    const copy = copyByKey.get(`${product.id}:${locale}`) ?? copyByKey.get(`${product.id}:${defaultLocale}`)
+    const chrome = siteChrome(locale)
+    return (
+      [
+        [chrome.sellingPoints, copy?.selling_points],
+        [chrome.applications, copy?.applications],
+      ] as const
+    ).flatMap(([heading, list]) => {
+      const items = (list ?? []).filter((item) => item.trim().length > 0).slice(0, 20)
+      if (items.length === 0) return []
+      return [
+        { type: 'h' as const, level: 2 as const, children: [{ text: heading }] },
+        { type: 'ul' as const, items: items.map((item) => [{ text: sanitizePlainText(item, 200) }]) },
+      ]
+    })
+  }
+
   const effectiveStorageTarget = params.storefrontTarget !== undefined ? params.storefrontTarget : resolveEffectiveStorefrontPublishTarget()
   const readRenditionObject = async (storageKey: string): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null> => {
     if (effectiveStorageTarget?.storage?.getObject) {
@@ -2798,6 +2819,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             },
           },
         ]
+        const points = productPointsFor(product, loc)
+        if (points.length > 0) {
+          content.push({ type: 'RichText', props: { id: 'product-points', _v: 1, content: { blocks: points }, width: 'normal' } })
+        }
         if (productFacts.length > 0) {
           content.push({
             type: 'SpecTable',
@@ -2859,6 +2884,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
     // "Certified" alone says nothing on a card: a certificate whose value does not name it is written with its name
     const cardSummary = (fact: ProductFactRow, locale: SiteLocale) => {
+      // a minimum order is a number that needs its name: the one the product page's table gives it
+      const label = fact.attribute_key === 'moq' ? publicSpecLabel('moq', locale) : undefined
+      if (label) {
+        const value = formatBuyerFactValue(snapshot.confirmedFacts.find((f) => f.id === fact.id)?.value, locale)
+        if (value !== '') return sanitizePlainText(`${label}${locale.startsWith('zh') ? '：' : ': '}${value}`, 140)
+      }
       const name = certificateName(fact.attribute_key)
       const value = name ? formatBuyerFactValue(snapshot.confirmedFacts.find((f) => f.id === fact.id)?.value, locale) : ''
       if (!name || value === '' || value.includes(name)) return { $fact: fact.id }
