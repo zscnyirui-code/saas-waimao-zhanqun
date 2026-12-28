@@ -481,9 +481,13 @@ function matchesTodoFilter(key: TodoCategoryKey, entry: Record<string, unknown>)
   const rawStatus = typeof entry.status === 'string' ? entry.status.trim().toUpperCase() : ''
   const rawQaStatus = typeof entry.qaStatus === 'string' ? entry.qaStatus.trim().toUpperCase() : ''
   switch (key) {
-    case 'unrepliedInquiries':
+    case 'unrepliedInquiries': {
+      if (typeof entry.unreplied === 'boolean') return entry.unreplied
+      if (typeof entry.firstRepliedAtIso === 'string' && entry.firstRepliedAtIso.trim() !== '') return false
+      if (typeof entry.firstRepliedAt === 'string' && entry.firstRepliedAt.trim() !== '') return false
       if (!rawStatus) return true
-      return rawStatus === 'NEW' || rawStatus === 'UNREPLIED'
+      return rawStatus === 'NEW' || rawStatus === 'IN_PROGRESS' || rawStatus === 'UNREPLIED'
+    }
     case 'factsToConfirm':
       if (!rawStatus) return true
       return rawStatus === 'PENDING' || rawStatus === 'CANDIDATE'
@@ -566,6 +570,12 @@ export function resolveFallbackTodoFromHttp(descriptor: TodoCategoryDescriptor, 
       : { key, href, status: 'ready', count: Math.trunc(direct), errorRef: null }
   }
   if (isRecord(root)) {
+    if (key === 'unrepliedInquiries') {
+      const unrepliedCount = extractStrictNonNegativeNumber((isRecord(root.counts) ? root.counts.unreplied : undefined) ?? root.matched)
+      if (unrepliedCount !== null) {
+        return { key, href, status: 'ready', count: Math.trunc(unrepliedCount), errorRef: null }
+      }
+    }
     const explicit = extractStrictNonNegativeNumber(root.count ?? root.total ?? root.value)
     if (explicit !== null) {
       return { key, href, status: 'ready', count: Math.trunc(explicit), errorRef: null }

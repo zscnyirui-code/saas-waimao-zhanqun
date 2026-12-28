@@ -71,6 +71,8 @@ export interface MerchantInquiryListItem {
   readonly insight: InquiryInsight
   /** D3-11: the buyer wrote by mail and nobody has replied since. */
   readonly newBuyerMessage?: boolean
+  readonly firstRepliedAtIso?: string | null
+  readonly unreplied?: boolean
 }
 
 export interface MerchantReplyDraftView {
@@ -245,7 +247,8 @@ export async function listMerchantInboxInquiries(
     const ctx = await resolveInquiryViewerContext(tx)
 
     const matching = [likeTerm(search), ctx.piiRedacted]
-    const groupStatuses = statusesOf(group)
+    const unrepliedOnly = group?.trim().toLowerCase() === 'unreplied'
+    const groupStatuses = unrepliedOnly ? null : statusesOf(group)
     const rowsRes = await tx.query<
       {
         id: string
@@ -256,10 +259,12 @@ export async function listMerchantInboxInquiries(
         buyer_email: string | null
         buyer_phone: string | null
         channel: string
+        raw_status: string
         status: string
         assignee_id: string | null
         message: string
         received_at: Date
+        first_replied_at: Date | null
         sender_block: 'BLOCK_SENDER_EMAIL' | 'BLOCK_SENDER_DOMAIN' | null
         new_buyer_message: boolean
       } & InsightRow
@@ -273,10 +278,12 @@ export async function listMerchantInboxInquiries(
               buyer_email,
               buyer_phone,
               channel,
+              inquiry.status AS raw_status,
               ${SHOWN_STATUS} AS status,
               assignee_id,
               message,
               received_at,
+              first_replied_at,
               (SELECT 'BLOCK_SENDER_' || b.kind
                  FROM inquiry_sender_block b
                 WHERE b.tenant_id = inquiry.tenant_id
@@ -294,9 +301,10 @@ export async function listMerchantInboxInquiries(
           AND ($1::boolean = false OR assignee_id = app_user_id())
           AND ${INQUIRY_MATCHES}
           AND ($4::text[] IS NULL OR ${SHOWN_STATUS} = ANY($4))
+          AND (NOT $5::boolean OR (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS')))
         ORDER BY received_at DESC, id DESC
-        LIMIT $5 OFFSET $6`,
-      [ctx.ownOnly, ...matching, groupStatuses, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
+        LIMIT $6 OFFSET $7`,
+      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
     )
     // #24：首页数字数整张表，不受上面列表 100 条的限制，垃圾询盘不算。
     const counted = await tx.query<{ unreplied: number; last7Days: number }>(
@@ -319,7 +327,10 @@ export async function listMerchantInboxInquiries(
       SPAM: number
     }>(
       `SELECT count(*)::int AS total,
-              (count(*) FILTER (WHERE $4::text[] IS NULL OR ${SHOWN_STATUS} = ANY($4)))::int AS matched,
+              (count(*) FILTER (
+                WHERE ($4::text[] IS NULL OR ${SHOWN_STATUS} = ANY($4))
+                  AND (NOT $5::boolean OR (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS')))
+              ))::int AS matched,
               (count(*) FILTER (WHERE received_at >= now() - interval '7 days'))::int AS recent,
               (count(*) FILTER (WHERE status = 'NEW'))::int AS "NEW",
               (count(*) FILTER (WHERE status = 'QUOTED'))::int AS "QUOTED",
@@ -329,7 +340,7 @@ export async function listMerchantInboxInquiries(
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
           AND ${INQUIRY_MATCHES}`,
-      [ctx.ownOnly, ...matching, groupStatuses],
+      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly],
     )
     const { total = 0, matched = 0, recent = 0, ...statusCounts } = countRes.rows[0] ?? {}
 
@@ -353,6 +364,8 @@ export async function listMerchantInboxInquiries(
         isMine: r.assignee_id === session.userId,
         messagePreview: r.message.slice(0, 200),
         receivedAtIso: r.received_at.toISOString(),
+        firstRepliedAtIso: r.first_replied_at ? r.first_replied_at.toISOString() : null,
+        unreplied: r.first_replied_at === null && (r.raw_status === 'NEW' || r.raw_status === 'IN_PROGRESS'),
         piiRedacted: ctx.piiRedacted,
         ...(isErasedBuyer(r) ? { buyerErased: true } : {}),
         senderBlock: r.sender_block,
