@@ -49,7 +49,7 @@ beforeAll(async () => {
       `INSERT INTO user_account (id, email, display_name) VALUES ($1, '1@staff.test', 'ops'), ($2, '3@staff.test', 'support'), ($3, 'a@shop.test', 'a'), ($4, 'b@shop.test', 'b')`,
       [OPS, SUPPORT, OWNER_A, OWNER_B],
     )
-    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS'), ($2, 'SUPPORT')`, [OPS, SUPPORT])
+    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'FINANCE_OPS'), ($2, 'SUPPORT')`, [OPS, SUPPORT])
     await tx.query(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE'), ($3, $4, 'OWNER', 'ACTIVE')`, [
       TENANT_A,
       OWNER_A,
@@ -77,7 +77,7 @@ describe('the refuse form', () => {
     ['en', TENANT_A, 'Refuse this transfer', 'Internal reason', 'Note the merchant will read', 'Enter an internal reason'],
     ['zh-CN', TENANT_B, '拒绝这笔转账', '内部原因', '给商户看的说明', '请填写内部原因'],
   ])('%s: names its fields, holds back an empty submit, then refuses that transfer', async (locale, tenantId, open, reason, note, invalid) => {
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'FINANCE_OPS')
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const posts: string[] = []
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {

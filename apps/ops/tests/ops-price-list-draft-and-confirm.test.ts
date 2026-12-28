@@ -45,13 +45,16 @@ beforeAll(async () => {
   await tdb.admin.exec(`
     SET ROLE app_platform;
     INSERT INTO user_account(id, email, display_name, email_verified_at) VALUES ('${OPS}', 'ops@platform.test', 'Ops', now());
-    INSERT INTO staff_account(user_id, role) VALUES ('${OPS}', 'OPERATIONS');
+    INSERT INTO staff_account(user_id, role) VALUES ('${OPS}', 'PLATFORM_ADMIN');
     RESET ROLE;
   `)
   const now = Math.floor(Date.now() / 1000)
   jar.set(
     OPS_SESSION_COOKIE,
-    await signOpsSession({ staffId: OPS, email: 'ops@platform.test', role: 'OPS_RISK' as OpsStaffRole, mfaVerified: true, iat: now, exp: now + 3600 }, SECRET),
+    await signOpsSession(
+      { staffId: OPS, email: 'ops@platform.test', role: 'PLATFORM_ADMIN' as OpsStaffRole, mfaVerified: true, iat: now, exp: now + 3600 },
+      SECRET,
+    ),
   )
   const first = (await post({ action: 'create', markupBps: 3000, note: 'first list' })).body.id as string
   for (const [code, feeType, unitCost] of [

@@ -66,7 +66,7 @@ beforeAll(async () => {
       `INSERT INTO user_account (id, email, display_name) VALUES ($1, '1@staff.test', 'ops'), ($2, '3@staff.test', 'support'), ($3, 'a@shop.test', 'a'), ($4, 'b@shop.test', 'b')`,
       [OPS, SUPPORT, OWNER_A, OWNER_B],
     )
-    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS'), ($2, 'SUPPORT')`, [OPS, SUPPORT])
+    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'FINANCE_OPS'), ($2, 'SUPPORT')`, [OPS, SUPPORT])
     await tx.query(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE'), ($3, $4, 'OWNER', 'ACTIVE')`, [
       TENANT_A,
       OWNER_A,
@@ -106,7 +106,7 @@ describe('ops bank transfer refusal', () => {
     const body = { tenantId: TENANT_A, reason: 'slip shows another payee, checked with bank', merchantNote: 'No money arrived for this slip.' }
     expect((await refuse(ref, body)).status).toBe(403)
 
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'FINANCE_OPS')
     expect((await refuse(ref, { ...body, tenantId: TENANT_B })).status).toBe(404)
     expect((await refuse(ref, { ...body, merchantNote: '' })).status).toBe(400)
     expect((await refuse(ref, { ...body, reason: '' })).status).toBe(400)
@@ -140,7 +140,7 @@ describe('ops bank transfer refusal', () => {
   })
 
   it('confirm and refuse pressed together: one wins', async () => {
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'FINANCE_OPS')
     const ref = (await list()).topups.find((t) => t.tenantId === TENANT_B)?.topupRef ?? ''
     const [a, b] = await Promise.all([
       confirm(ref, { tenantId: TENANT_B, bankReference: 'MBB-0003', amountMinor: '70000', reason: 'matched bank statement' }),

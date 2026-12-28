@@ -24,7 +24,7 @@ const LETTER_ID = 'd3000000-0000-4000-8000-000000000002'
 const LETTER_REJECT_ID = 'd3000000-0000-4000-8000-000000000003'
 
 const STAFF = {
-  initiator: { id: 'e3000000-0000-4000-8000-000000000001', email: 'initiator@example.test', role: 'OPERATIONS' },
+  initiator: { id: 'e3000000-0000-4000-8000-000000000001', email: 'initiator@example.test', role: 'PLATFORM_ADMIN' },
   approver: { id: 'e3000000-0000-4000-8000-000000000002', email: 'approver@example.test', role: 'PLATFORM_ADMIN' },
   support: { id: 'e3000000-0000-4000-8000-000000000003', email: 'support@example.test', role: 'SUPPORT' },
   finance: { id: 'e3000000-0000-4000-8000-000000000004', email: 'finance@example.test', role: 'FINANCE_OPS' },

@@ -41,6 +41,7 @@ const COPY = {
     refuse: 'Refuse transfer',
     refuseInvalid: 'Enter an internal reason and a note for the merchant, at least 4 characters each.',
     refuseFailed: 'The transfer was not refused. Reload the page and check its state.',
+    financeOnly: 'Finance or a platform administrator confirms or refuses this transfer.',
     alertsTitle: 'Online payment alerts',
     alertsSubtitle: 'Refunds, disputes and payments that were not credited (last 90 days). Nothing here changes a balance by itself.',
     sandbox: 'SANDBOX',
@@ -71,6 +72,7 @@ const COPY = {
     refuse: '拒绝转账',
     refuseInvalid: '请填写内部原因和给商户的说明，各不少于 4 字。',
     refuseFailed: '没有拒绝成功。请刷新页面查看这笔充值的状态。',
+    financeOnly: '这笔转账由财务或平台管理员确认或拒绝。',
     alertsTitle: '在线支付告警',
     alertsSubtitle: '退款、争议和未能入账的付款（近 90 天）。这里的内容不会自动改动任何余额。',
     sandbox: '沙盒',
@@ -226,7 +228,13 @@ function TopupForm({
           </button>
         </form>
       ) : null}
-      {canWrite ? <RefuseForm copy={copy} item={item} domPrefix={domPrefix} onRefused={onConfirmed} /> : null}
+      {canWrite ? (
+        <RefuseForm copy={copy} item={item} domPrefix={domPrefix} onRefused={onConfirmed} />
+      ) : (
+        <p data-topup-not-yours="" className="text-xs text-ink-muted">
+          {copy.financeOnly}
+        </p>
+      )}
     </article>
   )
 }

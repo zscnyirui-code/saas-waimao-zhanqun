@@ -32,7 +32,7 @@ const PRIVATE_REPORT = 'd4000000-0000-4000-8000-000000000001'
 const PAGE_REPORT = 'd4000000-0000-4000-8000-000000000002'
 
 const STAFF = {
-  initiator: { id: 'e4000000-0000-4000-8000-000000000001', email: 'initiator@example.test', role: 'OPERATIONS' },
+  initiator: { id: 'e4000000-0000-4000-8000-000000000001', email: 'initiator@example.test', role: 'PLATFORM_ADMIN' },
   approver: { id: 'e4000000-0000-4000-8000-000000000002', email: 'approver@example.test', role: 'PLATFORM_ADMIN' },
   guesser: { id: 'e4000000-0000-4000-8000-000000000003', email: 'guesser@example.test', role: 'PLATFORM_ADMIN' },
   unenrolled: { id: 'e4000000-0000-4000-8000-000000000004', email: 'unenrolled@example.test', role: 'PLATFORM_ADMIN' },

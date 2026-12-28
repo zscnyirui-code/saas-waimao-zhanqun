@@ -55,10 +55,10 @@ let fx: TestDb
 let root: string
 const secret = randomBytes(32).toString('hex')
 
-async function as(staffId: string, role: 'OPERATIONS' | 'SUPPORT') {
+async function as(staffId: string, role: 'PLATFORM_ADMIN' | 'SUPPORT') {
   const now = Math.floor(Date.now() / 1000)
   state.token = await signOpsSession(
-    { staffId, email: `${role === 'OPERATIONS' ? 'ops' : 'support'}@example.test`, role, mfaVerified: true, iat: now - 5, exp: now + 3600 },
+    { staffId, email: `${role === 'PLATFORM_ADMIN' ? 'ops' : 'support'}@example.test`, role, mfaVerified: true, iat: now - 5, exp: now + 3600 },
     secret,
   )
 }
@@ -114,7 +114,7 @@ beforeAll(async () => {
       `INSERT INTO user_account (id, email, display_name) VALUES ($1, 'ops@example.test', 'ops'), ($2, 'support@example.test', 'support'), ($3, 'a@shop.test', 'a'), ($4, 'ops2@example.test', 'ops2')`,
       [OPS, SUPPORT, OWNER_A, OPS_2],
     )
-    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS'), ($2, 'SUPPORT'), ($3, 'OPERATIONS')`, [OPS, SUPPORT, OPS_2])
+    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'PLATFORM_ADMIN'), ($2, 'SUPPORT'), ($3, 'PLATFORM_ADMIN')`, [OPS, SUPPORT, OPS_2])
     await tx.query(
       `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
        VALUES ($1, 'b27-ops-a', 'A Co', 'A Co', 'MY', 'lighting', '1.0', 'ACTIVE'), ($2, 'b27-ops-b', 'B Co', 'B Co', 'MY', 'lighting', '1.0', 'ACTIVE')`,
@@ -160,7 +160,7 @@ afterAll(async () => {
 
 describe('top-up slip on the Ops confirmation card', () => {
   it('opens for staff who confirm top-ups, is audited and shown on the card', async () => {
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'PLATFORM_ADMIN')
     const list = await topups()
     expect(list.topups.find((t) => t.topupRef === ref(TOPUP_A))?.hasSlip).toBe(true)
     expect(list.topups.find((t) => t.topupRef === ref(TOPUP_B))?.hasSlip).toBe(false)
@@ -191,7 +191,7 @@ describe('top-up slip on the Ops confirmation card', () => {
     expect((await slip(TOPUP_A)).status).toBe(403)
     expect((await topups()).topups.some((t) => t.hasSlip)).toBe(false)
 
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'PLATFORM_ADMIN')
     expect((await slip(TOPUP_B)).status).toBe(404)
     expect((await slip(TOPUP_FOREIGN)).status).toBe(404)
     expect(await rows(`SELECT 1 AS one FROM audit_log WHERE action = 'wallet.transfer_slip.open' AND tenant_id = '${TENANT_B}'`)).toEqual([])
@@ -203,7 +203,7 @@ describe('KYB case page figures', () => {
   const casePage = (check: (host: HTMLElement) => void) => mounted(() => KybCasePage({ params: Promise.resolve({ caseId: CASE_A }) }), check)
 
   it('counts every queue before any tab is clicked, and the declared owners once a view is approved', async () => {
-    await as(OPS, 'OPERATIONS')
+    await as(OPS, 'PLATFORM_ADMIN')
     await casePage((host) => {
       const count = (bucket: string) => host.querySelector(`[data-kyb-queue-filter="${bucket}"] span:last-child`)?.textContent
       expect([count('PENDING'), count('NEEDS_INFO'), count('RESOLVED')]).toEqual(['1', '0', '1'])

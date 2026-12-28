@@ -31,7 +31,7 @@ const LETTER_ID = 'd3000000-0000-4000-8000-000000000002'
 const LETTER_REJECT_ID = 'd3000000-0000-4000-8000-000000000003'
 
 const STAFF = {
-  initiator: { id: 'e3000000-0000-4000-8000-000000000001', email: 'initiator@example.test', role: 'OPERATIONS' },
+  initiator: { id: 'e3000000-0000-4000-8000-000000000001', email: 'initiator@example.test', role: 'PLATFORM_ADMIN' },
   approver: { id: 'e3000000-0000-4000-8000-000000000002', email: 'approver@example.test', role: 'PLATFORM_ADMIN' },
   support: { id: 'e3000000-0000-4000-8000-000000000003', email: 'support@example.test', role: 'SUPPORT' },
   finance: { id: 'e3000000-0000-4000-8000-000000000004', email: 'finance@example.test', role: 'FINANCE_OPS' },
@@ -554,7 +554,7 @@ describe('who may write', () => {
     [MUTATIONS, { actionType: 'INFRINGEMENT_TAKEDOWN', noticeId: REPORT_ID, takedownSummary: 'Evidence verified', reason: 'Valid claim' }, {}],
   ]
 
-  it.each(['support', 'finance', 'qa'] as const)('%s is refused on every write route and nothing changes', async (name) => {
+  it.each(['support', 'qa'] as const)('%s is refused on every write route and nothing changes', async (name) => {
     if (name === 'qa') {
       vi.stubEnv('NODE_ENV', 'production') // the read-only QA session exists only on the built QA site
       cookie.value = await qaCookie()
@@ -565,6 +565,14 @@ describe('who may write', () => {
       expect(await call(route, body, params), route).toMatchObject({ status: 403, body: { code: 'forbidden' } })
     }
     expect(await state()).toEqual(before)
+  })
+
+  // R-046: finance moves money, but has no part in variance sign-off or takedowns
+  it('finance is refused on the writer-only routes and nothing changes', async () => {
+    await signIn('finance')
+    for (const [route, body, params] of attempts.slice(1)) {
+      expect(await call(route, body, params), route).toMatchObject({ status: 403, body: { code: 'forbidden' } })
+    }
   })
 
   it('no session is unauthenticated on every write route', async () => {

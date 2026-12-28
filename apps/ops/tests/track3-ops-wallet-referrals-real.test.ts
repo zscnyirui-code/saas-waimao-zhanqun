@@ -362,10 +362,10 @@ describe('Track 3 · OPS:/wallet-metering REVIEWER RBAC guard, URL filter hydrat
 
   it('confirms a pending bank transfer in BankTopupPanel and live-refreshes WalletMeteringWorkbench balance without page reload loss', async () => {
     await setCookieSession({
-      staffId: STAFF_OPERATIONS,
-      email: 'operations@track3.test',
-      role: 'OPS_RISK',
-      staffRole: 'OPERATIONS',
+      staffId: STAFF_FINANCE,
+      email: 'finance@track3.test',
+      role: 'OPS_READONLY',
+      staffRole: 'FINANCE_OPS',
     })
     localeRef.value = 'en'
 
