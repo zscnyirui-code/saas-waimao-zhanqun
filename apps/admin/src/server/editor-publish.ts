@@ -37,6 +37,7 @@ import {
   type DefaultStorefrontPublishBundle,
   getConfiguredStorefrontPublishTarget,
   getDefaultStorefrontPublishBundle,
+  type LiveSiteContent,
   loadConfirmedFactsForSiteSpec,
   normalizePageDataForCompile,
   resetDefaultStorefrontPublishBundle,
@@ -63,6 +64,18 @@ export interface EditorPublishTargetInput {
   readonly siteId?: string | null
   readonly pageId?: string | null
   readonly expectedDraftVersion?: number | null
+}
+
+export interface PublishActionOptions {
+  readonly target?: unknown
+  readonly hasExplicitTarget?: boolean
+  readonly storefrontTarget?: StorefrontPublishTarget | null
+  /** Publish the target page only: every other page and the site settings stay as they are live, whatever the drafts hold */
+  readonly onlyTargetPage?: boolean
+  /** The session the caller already resolved for this action; read here when absent. */
+  readonly session?: AdminSession
+  /** Content Hub article page explicitly approved for this publish transaction (verified facts + under monthly cap). */
+  readonly publishingArticlePageId?: string
 }
 
 export type PublishReleaseResult =
@@ -510,8 +523,9 @@ async function prepareGuardedEditorPublish(params: {
   readonly targetInput: unknown
   readonly ui: 'zh-CN' | 'en'
   readonly asOf?: Date
+  readonly publishingArticlePageId?: string
 }): Promise<GuardedPreparationOutcome> {
-  const { session, data, locale, targetInput, ui, asOf } = params
+  const { session, data, locale, targetInput, ui, asOf, publishingArticlePageId } = params
 
   const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
   if (!parsed.ok) {
@@ -678,6 +692,30 @@ async function prepareGuardedEditorPublish(params: {
         }
       }
 
+      const heldArticleRes = await tx.query<{ id: string }>(
+        `SELECT id::text AS id
+           FROM content_hub_article
+          WHERE tenant_id = $1::uuid
+            AND site_page_id = $2::uuid
+            AND status <> 'PUBLISHED'
+          LIMIT 1`,
+        [session.tenantId, pageRow.id],
+      )
+      if (heldArticleRes.rows.length > 0 && publishingArticlePageId !== pageRow.id) {
+        return {
+          ok: false,
+          result: {
+            ok: false,
+            code: 'validation_failed',
+            issues: [
+              ui === 'en'
+                ? `Article page ${pageRow.route} is still a Content Hub draft and must be confirmed and published from Content Hub.`
+                : `文章页面 ${pageRow.route} 仍处于内容中心草稿状态，需在内容中心确认后再发布。`,
+            ],
+          },
+        }
+      }
+
       if (pageRow.draft_version !== expectedDraftVersion) {
         return {
           ok: false,
@@ -797,19 +835,105 @@ function isPgConflictError(err: unknown): boolean {
   return false
 }
 
-export async function runPublishRelease(
-  data: unknown,
-  localeInput: unknown,
-  options?: {
-    readonly target?: unknown
-    readonly hasExplicitTarget?: boolean
-    readonly storefrontTarget?: StorefrontPublishTarget | null
-    /** Publish the target page only: every other page and the site settings stay as they are live, whatever the drafts hold */
-    readonly onlyTargetPage?: boolean
-    /** The session the caller already resolved for this action; read here when absent. */
-    readonly session?: AdminSession
-  },
-): Promise<PublishReleaseResult> {
+async function readBlockedUnpublishedArticles(
+  db: Db,
+  session: AdminSession,
+  publishingArticlePageId: string | undefined,
+): Promise<{ readonly pageIds: ReadonlySet<string>; readonly routes: ReadonlySet<string> }> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ page_id: string | null; blocked_route: string | null }>(
+      `SELECT cha.site_page_id::text AS page_id,
+              CASE
+                WHEN NOT EXISTS (
+                  SELECT 1
+                    FROM content_hub_article pub
+                   WHERE pub.tenant_id = cha.tenant_id
+                     AND pub.slug = cha.slug
+                     AND pub.status = 'PUBLISHED'
+                )
+                AND ($2::uuid IS NULL OR NOT EXISTS (
+                  SELECT 1
+                    FROM page p
+                   WHERE p.tenant_id = cha.tenant_id
+                     AND p.id = $2::uuid
+                     AND p.route = '/resources/' || cha.slug
+                ))
+                THEN '/resources/' || cha.slug
+                ELSE NULL
+              END AS blocked_route
+         FROM content_hub_article cha
+        WHERE cha.tenant_id = $1::uuid
+          AND cha.status <> 'PUBLISHED'
+          AND ($2::uuid IS NULL OR cha.site_page_id IS DISTINCT FROM $2::uuid)`,
+      [session.tenantId, publishingArticlePageId ?? null],
+    )
+    return {
+      pageIds: new Set(res.rows.flatMap((r) => (r.page_id ? [r.page_id] : []))),
+      routes: new Set(res.rows.flatMap((r) => (r.blocked_route ? [r.blocked_route] : []))),
+    }
+  })
+}
+
+function withoutBlockedArticleReleaseFiles(
+  target: StorefrontPublishTarget,
+  blockedRoutes: ReadonlySet<string>,
+  locales: readonly string[],
+): StorefrontPublishTarget {
+  if (blockedRoutes.size === 0) return target
+  const blockedSlugs = new Set<string>()
+  for (const route of blockedRoutes) {
+    const slug = route.replace(/^\/+|\/+$/g, '')
+    if (!slug) continue
+    blockedSlugs.add(slug)
+    for (const loc of locales) {
+      blockedSlugs.add(`${loc}/${slug}`)
+    }
+  }
+  if (blockedSlugs.size === 0) return target
+
+  const decodeText = (content: string | Uint8Array): string => (typeof content === 'string' ? content : new TextDecoder().decode(content))
+  const isBlockedUrl = (url: string): boolean => blockedSlugs.has(url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/+|\/+$/g, ''))
+
+  return {
+    ...target,
+    siteEngine: {
+      ...target.siteEngine,
+      async publishStaticRelease(release) {
+        const files = { ...release.files }
+        for (const s of blockedSlugs) {
+          delete files[`${s}/index.html`]
+        }
+        const sitemap = files['sitemap.xml']
+        if (sitemap) {
+          const xml = decodeText(sitemap.content)
+          const blocks = xml.match(/ *<url>[\s\S]*?<\/url>\n?/g) ?? []
+          const locOf = (block: string) => /<loc>([^<]+)<\/loc>/.exec(block)?.[1] ?? ''
+          const kept = blocks.filter((block) => !isBlockedUrl(locOf(block)))
+          const [head = ''] = xml.split(/ *<url>|<\/urlset>/, 1)
+          const entries = kept.map((block) => `${block.trimEnd()}\n`).join('')
+          files['sitemap.xml'] = { ...sitemap, content: `${head}${entries}</urlset>` }
+        }
+        for (const [filePath, indexFile] of Object.entries(files)) {
+          if (!/^search-index\..+\.json$/.test(filePath)) continue
+          try {
+            const docs = JSON.parse(decodeText(indexFile.content)) as { route?: string }[]
+            if (Array.isArray(docs)) {
+              files[filePath] = {
+                ...indexFile,
+                content: JSON.stringify(docs.filter((d) => !isBlockedUrl(d.route ?? '-'))),
+              }
+            }
+          } catch {
+            // keep malformed index untouched
+          }
+        }
+        return target.siteEngine.publishStaticRelease({ ...release, files })
+      },
+    },
+  }
+}
+
+export async function runPublishRelease(data: unknown, localeInput: unknown, options?: PublishActionOptions): Promise<PublishReleaseResult> {
   const session = options?.session ?? (await requireSession())
   const ui = await uiLocaleOf()
   const parsedLocale = parseEditorLocale(localeInput)
@@ -823,6 +947,10 @@ export async function runPublishRelease(
   const locale = parsedLocale
   const useTargetGuard = options?.hasExplicitTarget === true || options?.target !== undefined
   const gateAsOf = options?.storefrontTarget?.now ? options.storefrontTarget.now() : undefined
+  const publishingArticlePageId =
+    typeof options?.publishingArticlePageId === 'string' && UUID_RE.test(options.publishingArticlePageId.trim())
+      ? options.publishingArticlePageId.trim()
+      : undefined
   let dbRef: Db | null = null
 
   try {
@@ -842,6 +970,7 @@ export async function runPublishRelease(
         targetInput: options?.target,
         ui,
         asOf: gateAsOf,
+        ...(publishingArticlePageId ? { publishingArticlePageId } : {}),
       })
       if (!prepared.ok) {
         return prepared.result
@@ -920,7 +1049,21 @@ export async function runPublishRelease(
       }
     }
 
-    const live = options?.onlyTargetPage ? await loadLiveSiteContent(db, session, siteId) : null
+    const blockedArticles = await readBlockedUnpublishedArticles(db, session, publishingArticlePageId)
+    const rawLive = options?.onlyTargetPage ? await loadLiveSiteContent(db, session, siteId) : null
+    const evictedLiveRoutes = new Set<string>(blockedArticles.routes)
+    let live: LiveSiteContent | null = null
+    if (rawLive) {
+      const filteredLivePages = new Map<string, LiveSiteContent['pages'] extends ReadonlyMap<string, infer V> ? V : never>()
+      for (const [id, page] of rawLive.pages.entries()) {
+        if (blockedArticles.pageIds.has(id) || blockedArticles.routes.has(page.route)) {
+          evictedLiveRoutes.add(page.route)
+          continue
+        }
+        filteredLivePages.set(id, page)
+      }
+      live = { ...rawLive, pages: filteredLivePages }
+    }
     const siteFirst: PublishReleaseResult = {
       ok: false,
       code: 'live_site_required',
@@ -962,7 +1105,9 @@ export async function runPublishRelease(
           : liveHomeCtx.enabledLocales.filter((l) => fallbackAllowed(l) || liveHomeCtx.approvedLiveHomeByLocale.has(l))),
       ]),
     ]
-    const untranslated = await untranslatedPages(db, session, live ? [] : publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)))
+    const untranslated = (await untranslatedPages(db, session, live ? [] : publishLocales.filter((l) => l !== defaultLocale && !fallbackAllowed(l)))).filter(
+      (u) => !blockedArticles.routes.has(u.route),
+    )
     if (untranslated.length > 0) {
       const list = untranslated.map((u) => `${u.route} (${u.locale})`).join(', ')
       return {
@@ -984,6 +1129,7 @@ export async function runPublishRelease(
       publishLocales,
       storefrontTarget,
       ...(live ? { live } : {}),
+      ...(publishingArticlePageId ? { publishingArticlePageId } : {}),
       carriedDocs: [...liveHomeCtx.approvedLiveHomeByLocale.values()].map((entry) => entry.document),
       ...(activePageId
         ? {
@@ -1001,8 +1147,9 @@ export async function runPublishRelease(
           }),
     })
 
+    const onLiveTarget = live ? withoutBlockedArticleReleaseFiles(storefrontTarget, evictedLiveRoutes, live.locales) : storefrontTarget
     const onLive = live
-      ? await buildOnLiveRelease({ db, session, siteId, route: activeRoute ?? '/', assembled: rawAssembled, target: storefrontTarget, locales: live.locales })
+      ? await buildOnLiveRelease({ db, session, siteId, route: activeRoute ?? '/', assembled: rawAssembled, target: onLiveTarget, locales: live.locales })
       : null
     if (live && !onLive) return siteFirst
     const assembled = onLive

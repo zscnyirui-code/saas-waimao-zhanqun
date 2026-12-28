@@ -1690,9 +1690,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   readonly live?: LiveSiteContent
   /** D-22 rollback / live release snapshot: override live theme (id + overrides) and brand logo snapshot */
   readonly visualSnapshot?: ReleaseVisualSnapshot
+  /** Content Hub article page explicitly approved for this publish transaction (verified facts + under monthly cap) */
+  readonly publishingArticlePageId?: string
 }): Promise<AssembledMerchantSitePayload> {
   const { db, session, siteId, activeLocale } = params
   const effectiveVisualSnapshot = params.visualSnapshot ?? params.live?.visualSnapshot
+  const publishingArticlePageId =
+    typeof params.publishingArticlePageId === 'string' && SNAPSHOT_UUID_RE.test(params.publishingArticlePageId.trim())
+      ? params.publishingArticlePageId.trim()
+      : null
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const tenantRes = await tx.query<TenantRow>(
@@ -1711,10 +1717,47 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const pageRes = await tx.query<PageRow>(
       `SELECT id, route, page_type, draft_data
        FROM page
-       WHERE tenant_id = $1::uuid AND site_id = $2::uuid
+       WHERE tenant_id = $1::uuid
+         AND site_id = $2::uuid
+         AND NOT EXISTS (
+           SELECT 1
+             FROM content_hub_article cha
+            WHERE cha.tenant_id = page.tenant_id
+              AND cha.site_page_id = page.id
+              AND cha.status <> 'PUBLISHED'
+              AND ($3::uuid IS NULL OR page.id <> $3::uuid)
+         )
        ORDER BY created_at ASC, id ASC`,
-      [session.tenantId, siteId],
+      [session.tenantId, siteId, publishingArticlePageId],
     )
+    const blockedArticlePagesRes = await tx.query<{ page_id: string | null; blocked_route: string | null }>(
+      `SELECT cha.site_page_id::text AS page_id,
+              CASE
+                WHEN NOT EXISTS (
+                  SELECT 1
+                    FROM content_hub_article pub
+                   WHERE pub.tenant_id = cha.tenant_id
+                     AND pub.slug = cha.slug
+                     AND pub.status = 'PUBLISHED'
+                )
+                AND ($2::uuid IS NULL OR NOT EXISTS (
+                  SELECT 1
+                    FROM page p
+                   WHERE p.tenant_id = cha.tenant_id
+                     AND p.id = $2::uuid
+                     AND p.route = '/resources/' || cha.slug
+                ))
+                THEN '/resources/' || cha.slug
+                ELSE NULL
+              END AS blocked_route
+         FROM content_hub_article cha
+        WHERE cha.tenant_id = $1::uuid
+          AND cha.status <> 'PUBLISHED'
+          AND ($2::uuid IS NULL OR cha.site_page_id IS DISTINCT FROM $2::uuid)`,
+      [session.tenantId, publishingArticlePageId],
+    )
+    const blockedArticlePageIds = new Set(blockedArticlePagesRes.rows.flatMap((r) => (r.page_id ? [r.page_id] : [])))
+    const blockedArticleRoutes = new Set(blockedArticlePagesRes.rows.flatMap((r) => (r.blocked_route ? [r.blocked_route] : [])))
     const chatRes = await tx.query(`SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`, [
       session.tenantId,
     ])
@@ -2006,14 +2049,25 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       )
     ).rows
 
+    const effectiveActivePage =
+      params.activePage && !blockedArticlePageIds.has(params.activePage.pageId) && !blockedArticleRoutes.has(params.activePage.route)
+        ? params.activePage
+        : undefined
+    const effectiveLive: LiveSiteContent | undefined = params.live
+      ? {
+          ...params.live,
+          pages: new Map([...params.live.pages.entries()].filter(([id, page]) => !blockedArticlePageIds.has(id) && !blockedArticleRoutes.has(page.route))),
+        }
+      : undefined
+
     // Photos placed on a page (hero, image, gallery…), whether or not a product uses them too
     const pagePhotoIds = imageAssetIds([
       ...(params.publishedDocs
-        ? [...params.publishedDocs.values()]
-        : params.live
-          ? [...params.live.pages.values()].map((page) => page.locales)
+        ? pageRes.rows.map((row) => params.publishedDocs?.get(row.id))
+        : effectiveLive
+          ? [...effectiveLive.pages.values()].map((page) => page.locales)
           : pageRes.rows.map((row) => row.draft_data)),
-      params.activePage?.document,
+      effectiveActivePage?.document,
       params.activeHomePage,
       ...(params.carriedDocs ?? []),
     ])
@@ -2046,8 +2100,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     const siteRow = siteRes.rows[0] ?? null
     return {
       utcToday,
+      effectiveActivePage,
       tenant: tenantRes.rows[0] ?? null,
-      site: siteRow && params.live ? { ...siteRow, settings: params.live.settings, locales: [...params.live.locales] } : siteRow,
+      site: siteRow && effectiveLive ? { ...siteRow, settings: effectiveLive.settings, locales: [...effectiveLive.locales] } : siteRow,
       profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
@@ -2055,8 +2110,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             const docs = params.publishedDocs?.get(row.id)
             return docs ? [{ ...row, draft_data: { ...row.draft_data, locales: docs } }] : []
           })
-        : params.live
-          ? livePageRows(params.live, params.activePage, activeLocale)
+        : effectiveLive
+          ? livePageRows(effectiveLive, effectiveActivePage, activeLocale)
           : pageRes.rows
       ).map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })),
       redirects: (
@@ -2066,7 +2121,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         ])
       ).rows
         // a page renamed in the drafts keeps its live address, so its new redirect waits with it
-        .filter((row) => ![...(params.live?.pages.values() ?? [])].some((page) => page.route === row.from_path)),
+        .filter((row) => ![...(effectiveLive?.pages.values() ?? [])].some((page) => page.route === row.from_path)),
       categories: categoryRes.rows,
       products: productRes.rows,
       variants: variantRows,
@@ -2115,14 +2170,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const authoredSpecPages: AuthoredSpecPageEntry[] = []
 
   // 1. 组装商户已入库草稿页（当前目标页若为首页则合并首页当前语种；若为非首页则保持已入库首页原样并仅更新目标页当前语种）
+  const activePageForCompile = snapshot.effectiveActivePage
   const persistedHome = snapshot.pages.find((p) => p.page_type === 'HOME')
   const isPublishingNonHomePage = params.activePage !== undefined && params.activePage.pageType !== 'HOME'
-  const effectiveActiveHomeDoc = !isPublishingNonHomePage ? (params.activePage?.document ?? params.activeHomePage) : undefined
+  const effectiveActiveHomeDoc = !isPublishingNonHomePage ? (activePageForCompile?.document ?? params.activeHomePage) : undefined
 
   if (effectiveActiveHomeDoc) {
-    const authoredHomeId = params.activePage?.pageId ?? params.activeHomePageId ?? persistedHome?.id ?? null
+    const authoredHomeId = activePageForCompile?.pageId ?? params.activeHomePageId ?? persistedHome?.id ?? null
     const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
-    const rawHomeRoute = params.activePage?.route ?? params.activeHomeRoute
+    const rawHomeRoute = activePageForCompile?.route ?? params.activeHomeRoute
     const homeRoute = rawHomeRoute && isValidRoute(rawHomeRoute, 'HOME') ? rawHomeRoute : '/'
     authoredSpecPages.push({
       id: authoredHomeId,
@@ -2193,15 +2249,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     if ((SINGLETON_PAGE_TYPES as readonly string[]).includes(pageType) && presentTypes.has(pageType)) continue
     if (!isValidRoute(row.route, pageType) || usedRoutes.has(row.route)) continue
 
-    const isTargetRow = isPublishingNonHomePage && params.activePage?.pageId === row.id
+    const isTargetRow = isPublishingNonHomePage && activePageForCompile?.pageId === row.id
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
-    if (isTargetRow && params.activePage) {
-      docLocales[activeLocale] = normalizePageDataForCompile(params.activePage.document)
+    if (isTargetRow && activePageForCompile) {
+      docLocales[activeLocale] = normalizePageDataForCompile(activePageForCompile.document)
       authoredSpecPages.push({
         id: row.id,
         route: row.route,
         locale: activeLocale,
-        document: params.activePage.document,
+        document: activePageForCompile.document,
       })
     }
     for (const [loc, doc] of Object.entries(row.draft_data?.locales ?? {})) {
@@ -2892,7 +2948,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       sitePage.document && typeof sitePage.document === 'object'
         ? (sitePage.document as { locales?: Partial<Record<SiteLocale, PageData>> }).locales
         : undefined
-    const isTargetPage = isPublishingNonHomePage && params.activePage?.pageId === sitePage.id
+    const isTargetPage = isPublishingNonHomePage && activePageForCompile?.pageId === sitePage.id
     const docForLocale = isTargetPage
       ? pageDoc?.[activeLocale]
       : (pageDoc?.[defaultLocale] ?? pageDoc?.[activeLocale] ?? locales.map((loc) => pageDoc?.[loc]).find((d): d is PageData => d !== undefined))

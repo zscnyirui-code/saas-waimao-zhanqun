@@ -1823,6 +1823,7 @@ export async function POST(request: Request): Promise<Response> {
         hasExplicitTarget: true,
         target: { siteId: job.siteId, pageId: job.pageId, expectedDraftVersion: job.draftVersion },
         onlyTargetPage: job.kind === 'campaign' && job.onlyTargetPage,
+        publishingArticlePageId: job.kind === 'article' ? job.pageId : undefined,
       })
     } catch (err) {
       if (job.kind === 'article') {
