@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I7-SECURITY-TXT-PUBLIC-ADDRESS",
+      "title": "security.txt names the public address behind the proxy",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "I7",
+      "deps": [],
+      "accept": "Behind the proxy /.well-known/security.txt names the public website address in Contact, Canonical and Policy, never the address the server listens on."
+    },
+    {
+      "op": "task_note",
+      "id": "I7-SECURITY-TXT-PUBLIC-ADDRESS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "I7-SECURITY-TXT-PUBLIC-ADDRESS",
+      "title": "security.txt names the public address behind the proxy",
+      "summary": "Behind the proxy /.well-known/security.txt names the public website address in Contact, Canonical and Policy, never the address the server listens on."
+    }
+  ]
+}
