@@ -97,6 +97,7 @@
     "pendingHint": "为避免错报价格、交期或认证，请人工核实正文中的商业条款后再点击下方确认。",
     "clearPendingAction": "我已核实并填清全部商业条款",
     "sendReplyAction": "批准并发送回复",
+    "sendBlockedPending": "请先确认上方的待确认项，才能发送。",
     "sendingLabel": "正在提交...",
     "draftSavedStatus": "回复草稿已保存到服务端。",
     "assignSelfSuccess": "已将此询盘分给自己，状态已更新。",
