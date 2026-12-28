@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C5-AI-PRODUCT-TRANSLATION",
+      "title": "AI translation of product text",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C5",
+      "deps": [],
+      "accept": "An editor translates product text for a stated price; changed values, negations and number words are flagged; saving needs the tick."
+    },
+    {
+      "op": "task_note",
+      "id": "C5-AI-PRODUCT-TRANSLATION",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "C5-AI-PRODUCT-TRANSLATION",
+      "title": "AI translation of product text",
+      "summary": "AI translation of product text with warnings for changed meaning. Not run against a real model."
+    }
+  ]
+}
