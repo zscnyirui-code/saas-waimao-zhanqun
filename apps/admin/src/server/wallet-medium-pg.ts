@@ -18,7 +18,7 @@ import {
   toShortWalletCode,
 } from '@/app/api/wallet/_shared'
 import type { CostCapJobInput, CostCapJobStatus } from '@/app/wallet/cost-cap/wallet-cost-cap-model'
-import { confirmThresholdExceeded } from '@/server/ai-credits'
+import { confirmThresholdExceeded, MODEL_TASK_CODES } from '@/server/ai-credits'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
@@ -721,12 +721,12 @@ export async function readCostCapWorkspaceInTx(tx: Tx, session: AdminSession): P
           LIMIT 1
        ) latest_dec ON true
       WHERE h.tenant_id = $1::uuid
-        -- the queue is for holds waiting on a decision: a finished one is in the usage ledger, and an AI edit's own
-        -- reservation is settled or given back by the edit itself
-        AND h.status <> 'SETTLED' AND h.task_key <> 'site.patch'
+        -- the queue is for holds waiting on a decision: a finished one is in the usage ledger, and a model call's own
+        -- reservation is settled or given back by the call itself
+        AND h.status <> 'SETTLED' AND h.task_key <> ALL($2::text[])
       ORDER BY h.created_at DESC
       LIMIT 50`,
-    [session.tenantId],
+    [session.tenantId, MODEL_TASK_CODES],
   )
 
   // wallet-cost-cap-model formats cents at 100 cents per major unit (10,000 micros per cent)

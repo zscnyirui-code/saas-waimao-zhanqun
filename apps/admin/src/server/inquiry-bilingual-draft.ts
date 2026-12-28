@@ -6,12 +6,13 @@
 // - 严守 L1 人工确认铁律：未确认的价格与交期一律记入 pending_fields，以 author_type = 'AI' 持久化至 reply_draft 并写审计日志。
 
 import { AppError, type FactValue, formatFactValue, isFactUsable, type Role, type SiteLocale } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
 import { companyNameFor } from './company-names'
+import type { UsableFact } from './marketing-evidence'
 import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
 
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
@@ -46,7 +47,7 @@ interface UsableTenantFact {
   readonly merchantFormatted: string
 }
 
-function toSiteLocale(raw: string): SiteLocale {
+export function toSiteLocale(raw: string): SiteLocale {
   const lower = raw.trim().toLowerCase()
   if (lower.startsWith('es')) return 'es'
   if (lower.startsWith('de')) return 'de'
@@ -105,7 +106,7 @@ function draftFactValue(attributeKey: string, raw: unknown, locale: SiteLocale):
   return safeFormatFactValue(raw, locale)
 }
 
-function factName(fact: UsableTenantFact, locale: SiteLocale): string {
+export function factName(fact: UsableTenantFact, locale: SiteLocale): string {
   const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey)
   return fact.owner ? `${fact.owner} ${label}` : label
 }
@@ -302,25 +303,25 @@ function composeMerchantTranslation(params: {
   return `[Merchant English translation (${toneLabel} -> ${params.buyerLanguage})] To ${buyerLabel}: ${qtyPart}${focusPart}${factsPart}Pending manual verification before send: [${pendingPart}].`
 }
 
-export async function generateMerchantInquiryBilingualDraft(
-  db: Db,
+/** The inquiry, its named products and the confirmed facts a reply may use; refuses a member who may not reply to it. */
+export async function loadReplyContext(
+  tx: Tx,
   session: AdminSession,
   inquiryId: string,
-  input: GenerateReplyDraftInput,
-): Promise<{ readonly draft: MerchantReplyDraftView }> {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-    const memberRes = await tx.query<{
-      role: Role
-      can_view: boolean
-      can_reply: boolean
-      sales_own_only: boolean
-      legal_name: string
-      display_name_zh: string | null
-      short_names: Record<string, string> | null
-      legal_names: Record<string, string> | null
-      field_visibility: Record<string, string> | null
-    }>(
-      `SELECT m.role,
+  opts: { readonly language?: string | undefined; readonly merchantLocale: MerchantTranslationLocale; readonly lock: boolean },
+) {
+  const memberRes = await tx.query<{
+    role: Role
+    can_view: boolean
+    can_reply: boolean
+    sales_own_only: boolean
+    legal_name: string
+    display_name_zh: string | null
+    short_names: Record<string, string> | null
+    legal_names: Record<string, string> | null
+    field_visibility: Record<string, string> | null
+  }>(
+    `SELECT m.role,
               app_member_can(app_tenant_id(), 'inquiry.view', 'read') AS can_view,
               app_member_can(app_tenant_id(), 'inquiry.reply', 'write') AS can_reply,
               t.sales_sees_own_inquiries_only AS sales_own_only,
@@ -336,27 +337,31 @@ export async function generateMerchantInquiryBilingualDraft(
           AND m.user_id = app_user_id()
           AND m.status = 'ACTIVE'
           AND t.status IN ('ONBOARDING', 'ACTIVE')`,
-    )
-    const ctx = memberRes.rows[0]
-    if (!ctx?.can_view || !ctx.can_reply) {
-      throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
-    }
+  )
+  const ctx = memberRes.rows[0]
+  if (!ctx?.can_view || !ctx.can_reply) {
+    throw new AppError('forbidden', 'insufficient permission to draft inquiry reply')
+  }
 
-    const inqRes = await tx.query<{
-      id: string
-      buyer_name: string | null
-      buyer_company: string | null
-      language: string | null
-      message: string
-      assignee_id: string | null
-      requested_quantity: string | null
-    }>(
-      `SELECT id,
+  const inqRes = await tx.query<{
+    id: string
+    buyer_name: string | null
+    buyer_company: string | null
+    language: string | null
+    message: string
+    assignee_id: string | null
+    requested_quantity: string | null
+    buyer_email: string | null
+    buyer_phone: string | null
+  }>(
+    `SELECT id,
               buyer_name,
               buyer_company,
               language,
               message,
               assignee_id,
+              buyer_email,
+              buyer_phone,
               CASE
                 WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number'
                 THEN intake_signals->>'requestedQuantity'
@@ -366,26 +371,26 @@ export async function generateMerchantInquiryBilingualDraft(
         WHERE tenant_id = app_tenant_id()
           AND id = $1::uuid
           AND is_test = false
-        FOR UPDATE`,
-      [inquiryId],
-    )
-    const inq = inqRes.rows[0]
-    if (!inq) throw new AppError('not_found', 'inquiry not found')
-    if (ctx.role === 'SALES' && ctx.sales_own_only && inq.assignee_id !== session.userId) {
-      throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
-    }
+        ${opts.lock ? 'FOR UPDATE' : ''}`,
+    [inquiryId],
+  )
+  const inq = inqRes.rows[0]
+  if (!inq) throw new AppError('not_found', 'inquiry not found')
+  if (ctx.role === 'SALES' && ctx.sales_own_only && inq.assignee_id !== session.userId) {
+    throw new AppError('forbidden', 'inquiry is not assigned to current sales member')
+  }
 
-    const targetLanguage = input.language?.trim() || replyLanguageFor(inq.message, inq.language)
-    const buyerSiteLocale = toSiteLocale(targetLanguage)
-    const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
-    const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'
-    const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
+  const targetLanguage = opts.language?.trim() || replyLanguageFor(inq.message, inq.language)
+  const buyerSiteLocale = toSiteLocale(targetLanguage)
+  const merchantLocale = opts.merchantLocale
+  const merchantSiteLocale: SiteLocale = merchantLocale === 'zh-CN' ? 'zh-CN' : 'en'
 
-    // The products this inquiry names: the product page it came from, its stored items, and every basket line
-    // (the published basket sends its lines only in the message, as "- MODEL (name): quantity"; the page a basket
-    // was opened from is not one of its lines).
-    const productRes = await tx.query<{ id: string; label: string; models: string[] }>(
-      `SELECT p.id,
+  // The products this inquiry names: the product page it came from, its stored items, and every basket line
+  // (the published basket sends its lines only in the message, as "- MODEL (name): quantity"; the page a basket
+  // was opened from is not one of its lines).
+  const productRes = await tx.query<{ id: string; name_en: string | null; label: string; models: string[] }>(
+    `SELECT p.id,
+              (SELECT c.title FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id AND c.locale = 'en') AS name_en,
               coalesce(nullif(btrim(p.model_no), ''), nullif(btrim(p.sku), ''), p.slug) AS label,
               array_remove(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id), NULL) AS models
          FROM inquiry i
@@ -400,23 +405,25 @@ export async function generateMerchantInquiryBilingualDraft(
                     FROM unnest(ARRAY[p.model_no, p.sku] || ARRAY(SELECT v.sku FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)
                                 || ARRAY(SELECT v.model_no FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id)) AS code
                    WHERE btrim(code) <> '' AND position(E'\\n- ' || lower(btrim(code)) || ' (' in lower(i.message)) > 0)))`,
-      [inquiryId],
-    )
-    const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
+    [inquiryId],
+  )
+  const productLabels = new Map(productRes.rows.map((p) => [p.id, p.label]))
 
-    const utcToday = new Date().toISOString().slice(0, 10)
-    // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
-    const factsRes = await tx.query<{
-      id: string
-      attribute_key: string
-      value: unknown
-      status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
-      valid_until: string | null
-      product_id: string | null
-      variant_model: string | null
-    }>(
-      `SELECT id, attribute_key, value, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model
-         FROM (SELECT f.id, f.attribute_key, f.value, f.status, f.valid_until, f.updated_at,
+  const utcToday = new Date().toISOString().slice(0, 10)
+  // Company facts, plus the facts of the named products only; at most 8 for the company and for each product.
+  const factsRes = await tx.query<{
+    id: string
+    attribute_key: string
+    value: unknown
+    status: 'DRAFT' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'SUPERSEDED'
+    valid_until: string | null
+    product_id: string | null
+    variant_model: string | null
+    unit: string | null
+    confirmed_at: string | null
+  }>(
+    `SELECT id, attribute_key, value, unit, confirmed_at::text AS confirmed_at, status, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, product_id, variant_model
+         FROM (SELECT f.id, f.attribute_key, f.value, f.unit, f.confirmed_at, f.status, f.valid_until, f.updated_at,
                       coalesce(f.product_id, v.product_id) AS product_id,
                       v.model_no AS variant_model,
                       row_number() OVER (PARTITION BY coalesce(f.product_id, v.product_id) ORDER BY f.updated_at DESC, f.id) AS rank
@@ -432,23 +439,42 @@ export async function generateMerchantInquiryBilingualDraft(
                     OR (c.id IS NOT NULL AND (cardinality(c.applicable_models) = 0 OR c.applicable_models && $2::text[])))) ranked
         WHERE rank <= 8
         ORDER BY product_id NULLS LAST, updated_at DESC, id ASC`,
-      [[...productLabels.keys()], productRes.rows.flatMap((p) => p.models)],
-    )
+    [[...productLabels.keys()], productRes.rows.flatMap((p) => p.models)],
+  )
 
-    const usableFacts: UsableTenantFact[] = []
-    for (const row of factsRes.rows) {
-      if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
-      const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
-      const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
-      if (!buyerFormatted) continue
-      usableFacts.push({
-        id: row.id,
-        attributeKey: row.attribute_key,
-        owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
-        buyerFormatted,
-        merchantFormatted: merchantFormatted || buyerFormatted,
-      })
-    }
+  const usableFacts: UsableTenantFact[] = []
+  const rawFacts: UsableFact[] = []
+  for (const row of factsRes.rows) {
+    if (!isFactUsable({ status: row.status, valid_until: row.valid_until }, utcToday)) continue
+    const buyerFormatted = draftFactValue(row.attribute_key, row.value, buyerSiteLocale)
+    const merchantFormatted = draftFactValue(row.attribute_key, row.value, merchantSiteLocale)
+    if (!buyerFormatted) continue
+    rawFacts.push({ id: row.id, attributeKey: row.attribute_key, value: row.value, unit: row.unit, confirmedAt: row.confirmed_at ?? '' })
+    usableFacts.push({
+      id: row.id,
+      attributeKey: row.attribute_key,
+      owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
+      buyerFormatted,
+      merchantFormatted: merchantFormatted || buyerFormatted,
+    })
+  }
+  return { ctx, inq, targetLanguage, buyerSiteLocale, products: productRes.rows, usableFacts, rawFacts }
+}
+
+export async function generateMerchantInquiryBilingualDraft(
+  db: Db,
+  session: AdminSession,
+  inquiryId: string,
+  input: GenerateReplyDraftInput,
+): Promise<{ readonly draft: MerchantReplyDraftView }> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const tone: ReplyDraftTone = input.tone ?? 'DETAILED'
+    const merchantLocale: MerchantTranslationLocale = input.translationLocale ?? input.uiLocale ?? 'zh-CN'
+    const { ctx, inq, targetLanguage, buyerSiteLocale, usableFacts } = await loadReplyContext(tx, session, inquiryId, {
+      language: input.language,
+      merchantLocale,
+      lock: true,
+    })
 
     const buyerFallback =
       buyerSiteLocale === 'es'

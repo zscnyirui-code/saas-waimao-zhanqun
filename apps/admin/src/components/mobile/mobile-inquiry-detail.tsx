@@ -9,6 +9,9 @@ import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
+import type { AiReplyResult } from '@/server/ai-reply-draft'
+import type { MeteredTextStatus } from '@/server/metered-text'
+import { MeteredTextBox } from '../ai/metered-text-box'
 import { inboxReturnHref } from '../inbox-search'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
@@ -78,6 +81,8 @@ export interface MobileInquiryDetailProps {
   mayAssign?: boolean
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
+  /** What the AI draft costs or why it cannot run; absent: no AI draft here */
+  ai?: MeteredTextStatus | null
   /** Reply text the server wrote from a quote; placed in the box once, after anything already there. */
   prefill?: {
     readonly subject: string
@@ -118,7 +123,7 @@ function normalizeTone(raw: string | null | undefined): ReplyTone {
  * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
  * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
  */
-export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true, prefill = null }: MobileInquiryDetailProps) {
+export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAssign = true, prefill = null, ai = null }: MobileInquiryDetailProps) {
   const allCopy = locale === 'en' ? en : zhCN
   const copy = allCopy.detail
   const statusMap = allCopy.list.status as Record<string, string>
@@ -148,6 +153,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const [lostReason, setLostReason] = useState('')
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
+  /** an AI draft waiting for the member to take it over text already in the box */
+  const [aiOffer, setAiOffer] = useState<Extract<AiReplyResult, { status: 'ok' }>['draft'] | null>(null)
+  // read when the answer arrives: the member may have typed while the model wrote
+  const typedRef = useRef(false)
 
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -577,6 +586,41 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     }
   }
 
+  function applyAiDraft(draft: Extract<AiReplyResult, { status: 'ok' }>['draft']) {
+    unsaved.current = true
+    setDraftSubject(draft.subject)
+    setDraftBody(draft.body)
+    setDraftTranslation(draft.translation)
+    setDraftTranslationLocale(draft.translationLocale)
+    setPendingFields(draft.pendingFields)
+    setInvalidField(null)
+    setAiOffer(null)
+  }
+
+  async function requestAiDraft(requestKey: string, confirmedMicros?: string) {
+    if (!detail) return null
+    setAiOffer(null)
+    const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/ai-draft`, {
+      method: 'POST',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requestKey,
+        language: replyLang,
+        tone,
+        uiLocale: locale === 'en' ? 'en' : 'zh-CN',
+        ...(confirmedMicros ? { confirmedMicros } : {}),
+      }),
+    })
+    if (!res.ok) return null
+    const result = (await res.json()) as AiReplyResult
+    if (result.status !== 'ok') return result
+    if (typedRef.current) setAiOffer(result.draft)
+    else applyAiDraft(result.draft)
+    return { status: 'ok' as const, charge: result.charge, removed: result.draft.removed }
+  }
+
   async function handleSaveDraft() {
     if (!draftSubject.trim()) {
       setInvalidField('subject')
@@ -733,6 +777,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const isReadOnly = detail?.inquiry.piiRedacted === true
   const isErased = detail?.inquiry.buyerErased === true
   const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden)
+  typedRef.current = Boolean(draftSubject.trim() || draftBody.trim() || draftTranslation.trim())
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
 
@@ -1069,6 +1114,35 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   setInvalidField(null)
                 }}
               />
+
+              {ai && canMutate ? (
+                <MeteredTextBox locale={locale} status={ai} label={copy.aiDraftAction} run={requestAiDraft} disabled={busyAction !== null} />
+              ) : null}
+              {aiOffer ? (
+                <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">
+                  <p className="font-medium">{copy.aiOfferTitle}</p>
+                  <p className="[overflow-wrap:anywhere]">{aiOffer.subject}</p>
+                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{aiOffer.body}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-action="ai-use"
+                      onClick={() => applyAiDraft(aiOffer)}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
+                    >
+                      {copy.aiUseDraft}
+                    </button>
+                    <button
+                      type="button"
+                      data-action="ai-keep"
+                      onClick={() => setAiOffer(null)}
+                      className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink"
+                    >
+                      {copy.aiKeepMine}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               <div className="space-y-1.5">
                 <label htmlFor="m-reply-body" className="block text-sm font-medium text-ink">

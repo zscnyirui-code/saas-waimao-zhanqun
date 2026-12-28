@@ -1,0 +1,26 @@
+{
+  "cost": "按公开价目表，单次最多 {amount}，按模型实际用量扣费。",
+  "price": "公开价格：每百万输入 token USD {input}，每百万输出 token USD {output}。",
+  "working": "正在撰写…",
+  "confirm": "确认最多花费 {amount} 并继续",
+  "confirmNeeded": "本次最多花费 {amount}，超过您设定的确认阈值 {threshold}。尚未调用模型，也未扣费。",
+  "charged": "已扣费 {amount}。",
+  "topUp": "去充值",
+  "removedTitle": "以下内容没有已确认事实或已保存资料支持，已删去：",
+  "failed": "请求没有送达服务器。您已输入的内容没有改动。",
+  "reasons": {
+    "no_model": "本站尚未接入 AI 模型，无法代写。",
+    "not_allowed": "所选模型现在不能使用。请在设置中检查模型选择和数据同意书。",
+    "no_credentials": "本站尚未接入 AI 模型，无法代写。",
+    "model_not_allowed": "所选模型现在不能使用。请在设置中检查模型选择和数据同意书。",
+    "no_price": "该模型还没有公布价格，暂不能使用。",
+    "price_unavailable": "该模型还没有公布价格，暂不能使用。",
+    "no_credits": "钱包余额不足。",
+    "insufficient_balance": "钱包余额或预算不足。您已输入的内容没有改动。",
+    "over_budget": "本月预算已用完。",
+    "read_only": "您的角色不能使用此功能。",
+    "duplicate_request": "这个请求正在处理中。",
+    "gateway_error": "模型没有回应，本次未扣费。请重试。",
+    "output_rejected": "模型返回的内容无法使用，没有填入任何内容。本次用量已扣费。"
+  }
+}

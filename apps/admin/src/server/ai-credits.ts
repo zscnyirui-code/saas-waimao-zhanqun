@@ -1,6 +1,7 @@
 // Wallet credits for the editor AI (A5-03, A5-08, A5-14): no model call without enough credits, and every call is charged
 // at the published price. Sandbox test credit never pays for a model (migration 1178).
 
+import type { Permission } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx } from '@/app/api/wallet/_shared'
 import type { PageSession } from './pages.ts'
@@ -54,7 +55,11 @@ async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): 
 
 export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required'
 
-type Call = { endpointKeys: readonly string[]; worstCase: Tokens }
+/** Task codes of the metered model calls; their holds are settled or given back by the call itself */
+export const MODEL_TASK_CODES = ['site.patch', 'reply.draft', 'product.copy', 'product.translate'] as const
+
+/** taskKey and permission default to the editor AI edit's */
+type Call = { endpointKeys: readonly string[]; worstCase: Tokens; taskKey?: string; permission?: Permission }
 type Check =
   | { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint }
   | { priced: readonly string[]; worst: bigint; currency: string; overrunApproved: boolean }
@@ -81,7 +86,10 @@ export async function confirmThresholdExceeded(tx: Tx, tenantId: string, amountM
 
 /** Whether a call of this size may start now; reads only */
 export async function checkModelCall(tx: Tx, session: PageSession, call: Call): Promise<Check> {
-  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, $2, 'write') AS allowed`, [
+    session.tenantId,
+    call.permission ?? 'page.edit',
+  ])
   if (can.rows[0]?.allowed !== true) return { refused: 'read_only' }
   const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
@@ -153,8 +161,8 @@ export async function reserveModelCall(
   }
   const hold = await tx.query<{ id: string }>(
     `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
-     VALUES ($1::uuid, $2, $3::bigint, 'site.patch', $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
-    [session.tenantId, currency, worst.toString(), call.idempotencyKey],
+     VALUES ($1::uuid, $2, $3::bigint, $5, $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
+    [session.tenantId, currency, worst.toString(), call.idempotencyKey, call.taskKey ?? 'site.patch'],
   )
   const holdId = hold.rows[0]?.id
   return holdId ? { holdId, endpointKeys: priced } : { refused: 'duplicate_request' }
@@ -179,9 +187,9 @@ export async function releaseAbandonedModelCalls(tx: Tx, tenantId: string): Prom
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [tenantId])
   await tx.query(
     `UPDATE hold h SET status = 'RELEASED'
-      WHERE h.tenant_id = $1::uuid AND h.status = 'ACTIVE' AND h.task_key = 'site.patch' AND h.created_at < now() - interval '15 minutes'
+      WHERE h.tenant_id = $1::uuid AND h.status = 'ACTIVE' AND h.task_key = ANY($2::text[]) AND h.created_at < now() - interval '15 minutes'
         AND NOT EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = h.tenant_id AND u.hold_id = h.id)`,
-    [tenantId],
+    [tenantId, MODEL_TASK_CODES],
   )
 }
 
@@ -248,6 +256,8 @@ export interface BilledCall extends Tokens {
   readonly endpointKey: string
   readonly idempotencyKey: string
   readonly modelCallId: string | null
+  /** default: the editor AI edit's */
+  readonly taskKey?: string
 }
 
 /**
@@ -286,7 +296,7 @@ export async function chargeModelCall(
       `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
                                  price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
                                  fx_rate_id, fx_rate, amount_micros, hold_id)
-       VALUES ($1::uuid, $2, $3, 'MODEL', 'site.patch', $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
+       VALUES ($1::uuid, $2, $3, 'MODEL', $18, $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
                $13::bigint, $14::uuid, $15::numeric, $16::bigint, $17::uuid)
        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
       [
@@ -307,6 +317,7 @@ export async function chargeModelCall(
         q.fx_rate,
         q.amount,
         holdId ?? null,
+        call.taskKey ?? 'site.patch',
       ],
     )
     if (!charged.rows[0]) continue

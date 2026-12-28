@@ -1,0 +1,26 @@
+{
+  "cost": "Up to {amount} per request, by the published price list. You are charged for what the model actually uses.",
+  "price": "Published price: USD {input} per million input tokens, USD {output} per million output tokens.",
+  "working": "Writing…",
+  "confirm": "Confirm up to {amount} and continue",
+  "confirmNeeded": "This request can cost up to {amount}, above your confirmation threshold of {threshold}. Nothing was called or charged yet.",
+  "charged": "Charged {amount}.",
+  "topUp": "Top up",
+  "removedTitle": "Taken out because no confirmed fact or saved data backs it:",
+  "failed": "The request did not reach the server. Nothing you typed was changed.",
+  "reasons": {
+    "no_model": "No AI model is connected to this site, so there is nothing to write with.",
+    "not_allowed": "The chosen model cannot be used now. Check the model choice and the data consent in settings.",
+    "no_credentials": "No AI model is connected to this site, so there is nothing to write with.",
+    "model_not_allowed": "The chosen model cannot be used now. Check the model choice and the data consent in settings.",
+    "no_price": "No price is published for this model yet, so it cannot be used.",
+    "price_unavailable": "No price is published for this model yet, so it cannot be used.",
+    "no_credits": "Your wallet does not have enough credit for this.",
+    "insufficient_balance": "Your wallet does not have enough credit or budget for this. Nothing you typed was changed.",
+    "over_budget": "Your monthly budget is used up.",
+    "read_only": "Your role cannot use this.",
+    "duplicate_request": "This request is already running.",
+    "gateway_error": "The model did not answer. You were not charged. Try again.",
+    "output_rejected": "The model's answer could not be used, so nothing was filled in. Its usage was charged."
+  }
+}

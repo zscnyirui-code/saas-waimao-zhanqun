@@ -92,9 +92,10 @@ export async function resolveModels(db: Db | null, session: PageSession, task: R
   if (wanted[0]) return { ok: false, reason: option(wanted[0])?.refusal ?? 'endpoint_unavailable' }
   if (picked.length > 0) return { ok: false, reason: 'endpoint_unavailable' }
   // The default is not registered yet: a mainland China address still needs this merchant's consent
-  if (config.dataRegion === 'CN' && requiresCnConsent('INTERNAL')) {
+  const level = task === 'reply' ? 'PERSONAL' : 'INTERNAL'
+  if (config.dataRegion === 'CN' && requiresCnConsent(level)) {
     const covered = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
-      tx.query<{ ok: boolean }>("SELECT app_cn_consent_covers(app_tenant_id(), $1, 'INTERNAL') AS ok", [config.provider]),
+      tx.query<{ ok: boolean }>('SELECT app_cn_consent_covers(app_tenant_id(), $1, $2) AS ok', [config.provider, level]),
     )
     if (!covered.rows[0]?.ok) return { ok: false, reason: 'consent_required' }
   }
