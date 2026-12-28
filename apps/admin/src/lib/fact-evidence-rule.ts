@@ -24,11 +24,12 @@ const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|itar|
 // Short words that are also everyday ones (max_reach_mm, x_ear_cushion, x_iso_view): a claim only as the whole key or beside one of these.
 const SHORT_WORDS = new Set(['reach', 'ear', 'iso', 'ce', 'cb', 'ul'])
 const CLAIM_NEIGHBOUR_RE =
-  /^(?:cert.*|report|compliance|compliant|mark|marks|marking|marked|listed|listing|declaration|conformity|approval|approved|registration|scheme|file|svhc|eccn|classification|export|eu|rohs|fcc|reach|ce|cb|ul)$/
+  /^(?:cert.*|report|compliance|compliant|mark|marks|marking|marked|listed|listing|declaration|conformity|approval|approved|registration|scheme|file|svhc|eccn|classification|number|no|status|export|eu|rohs|fcc|reach|ce|cb|ul)$/
 
 /** The short word that makes this key a claim, if one does. */
 function shortClaimWord(key: string): string | undefined {
-  const words = key.split(/[_.-]/)
+  // a merchant's own field carries the prefix x_: "CE" is stored as x_ce
+  const words = key.replace(/^x[_.-]/, '').split(/[_.-]/)
   return words.find(
     (word, i) =>
       SHORT_WORDS.has(word) &&
