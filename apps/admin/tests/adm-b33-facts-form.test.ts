@@ -1,0 +1,74 @@
+// @vitest-environment happy-dom
+// Batch 33: a fact's attribute is picked by name; a name of the merchant's own becomes a defined field.
+import { act, createElement as h } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh() {}, push() {} }),
+  usePathname: () => '/facts',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+const network = vi.fn<typeof fetch>()
+let host: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  network.mockReset().mockImplementation(async () => Response.json({ error: 'x' }, { status: 500 }))
+  vi.stubGlobal('fetch', network)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
+afterEach(async () => {
+  await act(async () => root.unmount())
+  document.body.innerHTML = ''
+  vi.unstubAllGlobals()
+})
+
+const names = { cert_ce: 'CE', country_of_origin: 'Country of origin', wattage: 'Power', cert_iso_9001: 'ISO 9001' }
+const flush = () => act(async () => new Promise((done) => setTimeout(done, 30)))
+async function add(attribute: string) {
+  const el = document.querySelector<HTMLElement>('[data-fact-live-action="open-create"]')
+  await act(async () => el?.click())
+  await flush()
+  for (const [field, value] of [
+    ['attributeKey', attribute],
+    ['textValue', 'Certificate 123'],
+  ]) {
+    const input = document.querySelector<HTMLInputElement>(`[data-fact-field="${field}"]`)
+    if (!input) throw new Error(`no ${field}`)
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-fact-live-action="submit-draft"]')?.click())
+  await flush()
+}
+const posted = () => network.mock.calls.map(([url, init]) => ({ url: String(url), body: JSON.parse(String(init?.body ?? 'null')) }))
+const render = () => act(async () => root.render(h(FactsDesktopWorkbench, { locale: 'en', incotermsTitle: 'x', liveEnabled: true, specNames: names })))
+
+it('lists certificates and origin first and sends the key of the chosen name', async () => {
+  await render()
+  await add('CE')
+  const input = document.querySelector<HTMLInputElement>('[data-fact-field="attributeKey"]')
+  const list = document.getElementById(input?.getAttribute('list') ?? '')
+  expect([...(list?.querySelectorAll('option') ?? [])].map((o) => o.value)).toEqual(['CE', 'ISO 9001', 'Country of origin', 'Power'])
+  expect(posted().map((c) => c.url)).toEqual(['/api/merchant/facts'])
+  expect(posted()[0]?.body.attributeKey).toBe('cert_ce')
+})
+
+it('defines a field of the merchant own with the typed name before adding the fact', async () => {
+  network.mockImplementation(async (url) => (String(url).includes('custom') ? Response.json({ id: 'a' }, { status: 201 }) : Response.json({}, { status: 500 })))
+  await render()
+  await add('Salt spray certificate')
+  expect(posted()[0]).toMatchObject({
+    url: '/api/catalog/custom-attributes',
+    body: { key: 'x_salt_spray_certificate', names: { en: 'Salt spray certificate' } },
+  })
+  expect(posted()[1]?.body.attributeKey).toBe('x_salt_spray_certificate')
+})

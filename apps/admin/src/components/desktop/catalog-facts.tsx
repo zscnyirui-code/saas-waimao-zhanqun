@@ -5,7 +5,7 @@
 // 初始渲染 main#main 内零 form/input/textarea/select（新建候选事实与 UploadDropzone 均置于打开后的 Sheet Portal 中）、零自动 fetch、
 // 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
 import Link from 'next/link'
-import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -16,6 +16,7 @@ import { SortableHeader } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { attributeKeyFor, CERTIFICATE_ATTRIBUTES } from '@/lib/fact-attributes'
 import { evidenceHref, factLacksEvidence, type StoredEvidenceView } from '@/lib/fact-evidence-rule'
 import type { FactReviewDetails } from '@/server/merchant-fact-review'
 import {
@@ -128,13 +129,14 @@ const LIVE_FACT_COPY = {
     statusRejected: '已驳回',
     createSheetTitle: '录入企业或产品候选事实',
     createSheetDesc: '新录入条目统一以候选状态（DRAFT）保存，经有权限成员人工确认后方可被页面与商品详情引用。',
-    attrKeyLabel: '属性键（小写英文与下划线，例如 workshop_summary）',
+    attrKeyLabel: '属性名称',
+    attrKeyHint: '从列表中选择（认证、原产国、常用参数）；列表里没有时直接输入你自己的名称。',
     textValueLabel: '事实文本内容',
     validUntilLabel: '有效截止日期（UTC YYYY-MM-DD，可选）',
     submitDraft: '保存为候选事实',
     submitting: '正在保存…',
     errorHighRisk: '高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。',
-    errorGeneric: '操作未完成，请核对属性键格式或权限。',
+    errorGeneric: '操作未完成，请核对填写内容或权限。',
     errorEvidence: '未确认：这条事实需要一份证明文件和它的编号。',
     addEvidence: '补充证据',
     evidenceStatus: { PENDING: '已附证据，尚未核验', PASSED: '核对通过', FAILED: '核对发现不一致' },
@@ -167,13 +169,14 @@ const LIVE_FACT_COPY = {
     statusRejected: 'Rejected',
     createSheetTitle: 'Add Company or Product Candidate Fact',
     createSheetDesc: 'Entries are saved as candidate drafts and require explicit human confirmation before storefront usage.',
-    attrKeyLabel: 'Attribute key (lowercase snake_case, e.g. workshop_summary)',
+    attrKeyLabel: 'Attribute',
+    attrKeyHint: 'Choose from the list (certificates, country of origin, usual specs), or type your own name.',
     textValueLabel: 'Fact text value',
     validUntilLabel: 'Valid until date (UTC YYYY-MM-DD, optional)',
     submitDraft: 'Save candidate fact',
     submitting: 'Saving…',
     errorHighRisk: 'High-risk facts require verified supporting evidence before confirmation.',
-    errorGeneric: 'Could not complete fact operation. Verify key format and permissions.',
+    errorGeneric: 'Could not complete fact operation. Check what you entered and your permissions.',
     errorEvidence: 'Not confirmed: this fact needs a supporting file and its number.',
     addEvidence: 'Add evidence',
     evidenceStatus: { PENDING: 'Evidence attached, not checked', PASSED: 'Check passed', FAILED: 'Check found a mismatch' },
@@ -197,6 +200,12 @@ const FACT_SORT_VALUES: Readonly<Record<FactSortKey, SortAccessor<MerchantFactRo
   value: (row) => row.valueDisplay,
   source: (row) => row.sourceFileName ?? '',
   confidence: (row) => row.effectiveStatus,
+}
+
+/** Certificates and the country of origin first, then the other known specs, each name once. */
+function listedAttributes(names: Readonly<Record<string, string>>): string[] {
+  const first = [...CERTIFICATE_ATTRIBUTES.map(([key]) => key), 'country_of_origin']
+  return [...new Set([...first, ...Object.keys(names)].flatMap((key) => (names[key] && names[key] !== key ? [names[key]] : [])))]
 }
 
 const RISK_NAMES: Readonly<Record<string, readonly [zh: string, en: string]>> = { HIGH: ['高', 'High'], MEDIUM: ['中', 'Medium'], LOW: ['低', 'Low'] }
@@ -243,6 +252,7 @@ export function FactsDesktopWorkbench({
   const [createOpen, setCreateOpen] = useState(false)
   // whom the open create sheet is about; null is the company
   const [createFor, setCreateFor] = useState<{ readonly id: string; readonly name: string } | null>(null)
+  const attributeListId = useId()
   const [attrKey, setAttrKey] = useState('')
   const [textVal, setTextVal] = useState('')
   const [validUntil, setValidUntil] = useState('')
@@ -303,15 +313,34 @@ export function FactsDesktopWorkbench({
 
   async function handleCreateDraft() {
     if (!liveEnabled || liveBusy) return
-    const key = attrKey.trim()
     const val = textVal.trim()
-    if (!key || !val) {
+    if (!attrKey.trim() || !val) {
       setLiveError(lt.errorGeneric)
       return
     }
     setLiveBusy(true)
     setLiveError(null)
     try {
+      const { key, ownName } = attributeKeyFor(attrKey, specNames)
+      if (ownName) {
+        // the merchant's own field keeps the typed name as its label; a field already defined keeps its own
+        const defined = await fetch('/api/catalog/custom-attributes', {
+          method: 'POST',
+          mode: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key,
+            names: { [normLocale]: ownName },
+            valueType: 'text',
+            subjectTypes: ['COMPANY', 'PRODUCT', 'VARIANT'],
+          }),
+        })
+        if (!defined.ok && defined.status !== 409) {
+          setLiveError(lt.errorGeneric)
+          return
+        }
+      }
       const res = await fetch('/api/merchant/facts', {
         method: 'POST',
         mode: 'same-origin',
@@ -587,8 +616,8 @@ export function FactsDesktopWorkbench({
             </div>
           ) : (
             <div className="relative overflow-x-auto rounded-[var(--radius-control)] border border-line">
-              <table className="w-full min-w-[560px] border-collapse text-left">
-                <thead>
+              <table className="w-full border-collapse text-left md:min-w-[560px] max-md:block">
+                <thead className="max-md:hidden">
                   <tr className="border-b border-line bg-surface-muted">
                     {FACT_SORT_KEYS.map((colKey) => (
                       <SortableHeader key={colKey} sort={sort.dirFor(colKey)} onSort={() => sort.toggle(colKey)}>
@@ -600,10 +629,10 @@ export function FactsDesktopWorkbench({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-line max-md:block">
                   {filteredItems.length === 0 ? (
                     <tr>
-                      <td colSpan={FACT_SORT_KEYS.length + 1} className="px-5 py-10 text-center">
+                      <td colSpan={FACT_SORT_KEYS.length + 1} className="px-5 py-10 text-center max-md:block">
                         <div className="mx-auto max-w-md space-y-1.5">
                           <p className="type-body-strong text-ink">{snapshot ? lt.emptyTab : f.tableEmptyTitle}</p>
                           <p className="type-body text-ink-muted">{snapshot ? lt.emptyTabBody : f.tableEmptyBody}</p>
@@ -612,7 +641,10 @@ export function FactsDesktopWorkbench({
                     </tr>
                   ) : (
                     filteredItems.map((row) => (
-                      <tr key={row.id} className="hover:bg-surface-hover">
+                      <tr
+                        key={row.id}
+                        className="hover:bg-surface-hover max-md:block max-md:py-2 max-md:[&>td]:block max-md:[&>td]:py-1 max-md:[&>td]:text-left"
+                      >
                         <td className="px-3 py-3 text-xs text-ink [overflow-wrap:anywhere]">
                           {specNames[row.attributeKey] ?? row.attributeKey}
                           {canWrite && row.status === 'DRAFT' && (row.subjectProduct ?? row.subjectLabel) ? (
@@ -743,10 +775,20 @@ export function FactsDesktopWorkbench({
                 <input
                   type="text"
                   data-fact-field="attributeKey"
+                  list={attributeListId}
+                  aria-describedby={`${attributeListId}-hint`}
                   value={attrKey}
                   onChange={(e) => setAttrKey(e.target.value)}
                   className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                 />
+                <span id={`${attributeListId}-hint`} className="font-normal text-ink-muted">
+                  {lt.attrKeyHint}
+                </span>
+                <datalist id={attributeListId}>
+                  {listedAttributes(specNames).map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                 <span>{lt.textValueLabel}</span>
