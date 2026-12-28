@@ -12,7 +12,7 @@ const COPY = {
     done: 'Assigned to',
     denied: 'Only an owner or admin can assign an inquiry to a colleague.',
     failed: 'Not assigned. Try again.',
-    handoff: "Hand this customer over (customer's Handoff)",
+    handoff: 'Hand this customer over to a colleague',
   },
   'zh-CN': {
     label: '分给同事',
@@ -21,7 +21,7 @@ const COPY = {
     done: '已分给',
     denied: '只有老板或管理员可以把询盘分给同事。',
     failed: '没有分配成功，请重试。',
-    handoff: '移交这个客户（客户的“移交”）',
+    handoff: '把这个客户移交给同事',
   },
 } as const
 

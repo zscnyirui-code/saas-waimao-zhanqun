@@ -1109,7 +1109,8 @@ export function buildCampaignSocialBundle(params: {
 }
 
 /**
- * After any publish: a reviewed draft whose text is now on the live site is published, whichever button put it there.
+ * After any publish: an article reviewed again after publishing whose new text is now live is published again.
+ * An article never published by the hub is left out of other publishes, so it is never marked here.
  * The release is already out, so a failure here is only logged.
  */
 export async function markLiveArticlesPublished(db: Db, session: { readonly tenantId: string; readonly userId: string }): Promise<void> {
@@ -1119,7 +1120,7 @@ export async function markLiveArticlesPublished(db: Db, session: { readonly tena
         `SELECT id::text AS id, site_page_id::text AS page_id, content_kind AS "contentKind", locale, title, summary,
                 body_markdown AS "bodyMarkdown", gated_download AS "gatedDownload"
            FROM content_hub_article
-          WHERE tenant_id = $1::uuid AND status = 'DRAFT' AND fact_verified AND site_page_id IS NOT NULL`,
+          WHERE tenant_id = $1::uuid AND status = 'DRAFT' AND fact_verified AND site_page_id IS NOT NULL AND published_release_id IS NOT NULL`,
         [session.tenantId],
       )
       for (const { id, page_id, ...article } of drafts.rows) {
