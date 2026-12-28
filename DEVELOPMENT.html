@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-28">2026-12-28</time> · gemini：Mobile pending quote approvals emit and render buyer name, company, email, and customerName fallback end-to-end（ADM-RETEST-D60-MOBILE-QUOTE-BUYER）</h3>
+      <p>Selected and emitted buyerName, buyerCompany, and buyerEmail alongside customerName in listMerchantQuotesAndPaymentsWithCustomers (GET /api/merchant/quotes), added customerName and number fallbacks plus fetchClient injection in MobileApprovalWorkbench, and verified end-to-end against PGlite and happy-dom without mocked quote list JSON.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-27">2026-12-27</time> · claude：Owner export holds the workspace; failed webhooks are sent again（G6-EXPORT-AND-WEBHOOK-RETRY）</h3>
       <p>Migrations 1423 and 1428, export builder, retry in the minute job, member language, one request number</p>
     </article>
