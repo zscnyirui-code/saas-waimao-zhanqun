@@ -24,7 +24,7 @@ import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
-import { compileStaticSiteRelease, siteChrome } from '@platform/renderer/compiler'
+import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import {
@@ -2884,6 +2884,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
     // "Certified" alone says nothing on a card: a certificate whose value does not name it is written with its name
     const cardSummary = (fact: ProductFactRow, locale: SiteLocale) => {
+      // a minimum order is a number that needs its name: the one the product page's table gives it
+      const label = fact.attribute_key === 'moq' ? publicSpecLabel('moq', locale) : undefined
+      if (label) {
+        const value = formatBuyerFactValue(snapshot.confirmedFacts.find((f) => f.id === fact.id)?.value, locale)
+        if (value !== '') return sanitizePlainText(`${label}${locale.startsWith('zh') ? '：' : ': '}${value}`, 140)
+      }
       const name = certificateName(fact.attribute_key)
       const value = name ? formatBuyerFactValue(snapshot.confirmedFacts.find((f) => f.id === fact.id)?.value, locale) : ''
       if (!name || value === '' || value.includes(name)) return { $fact: fact.id }
