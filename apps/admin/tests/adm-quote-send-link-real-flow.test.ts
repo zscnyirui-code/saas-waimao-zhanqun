@@ -251,8 +251,8 @@ describe('ADM-QUOTE-SEND-LINK-REAL', () => {
     })
     return (sendReplies[0]?.body.quote as { id: string }).id
   }
-  const EN = { open: 'New quote', save: 'Save draft', send: 'Approve & send' }
-  const ZH = { open: '新建报价单', save: '保存草稿', send: '批准并发送' }
+  const EN = { open: 'New quote', save: 'Save draft', send: 'Approve & create link' }
+  const ZH = { open: '新建报价单', save: '保存草稿', send: '批准并生成链接' }
 
   function quoteRow(code: string): HTMLTableRowElement {
     const row = Array.from(host.querySelectorAll('tbody tr')).find((tr) => tr.querySelector('th')?.textContent?.trim() === code)
@@ -280,7 +280,7 @@ describe('ADM-QUOTE-SEND-LINK-REAL', () => {
     })
 
     it.each([
-      ['en', 'Approve & Send', 'Confirm & Issue Quote'],
+      ['en', 'Approve & create link', 'Confirm & Issue Quote'],
       ['zh-CN', null, null],
     ] as const)('/mobile/quotes (%s) keeps the returned link on screen while the queue moves to the next quote', async (locale, approve, confirm) => {
       const owner = await workspace()

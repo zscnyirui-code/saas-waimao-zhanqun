@@ -63,7 +63,7 @@
     "sendPaymentOpenError": "Not sent: the previous version has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."
   },
   "sendDialog": {
-    "title": "Confirm Quote Approval & Send",
+    "title": "Confirm Approval and Buyer Link",
     "description": "Review recipient, send language, validity date, Incoterms, total amount, and structured line items. Nothing is sent until you confirm.",
     "closeLabel": "Close send confirmation dialog",
     "summaryHeading": "Key Terms Verification",
@@ -97,7 +97,7 @@
     "revisionSaved": "Revision draft note saved. Original quote line items and trade terms remain intact for review."
   },
   "rejectAction": "Return for Edit",
-  "approveAction": "Approve & Send",
+  "approveAction": "Approve & create link",
   "sampleTitle": "Quick Sample Payment Draft",
   "sampleSubtitle": "Calculate sample fee + courier shipping draft. Hosted checkout links (Airwallex / PayPal) activate after T2 approval.",
   "currencyLabel": "Currency",

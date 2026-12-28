@@ -63,7 +63,7 @@
     "sendPaymentOpenError": "未发送：上一版有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。"
   },
   "sendDialog": {
-    "title": "确认批准并发送报价单",
+    "title": "确认批准并生成买家链接",
     "description": "请逐项核对接收买家、发送语种、有效期、贸易术语、总金额与明细摘要；确认前不会向买家发出任何报价。",
     "closeLabel": "关闭发送确认弹层",
     "summaryHeading": "发送前关键条款核对",
@@ -97,7 +97,7 @@
     "revisionSaved": "已保存退回修订草稿说明，原报价明细与贸易条款已完整保留供核对。"
   },
   "rejectAction": "退回调整",
-  "approveAction": "批准并发送买家",
+  "approveAction": "批准并生成链接",
   "sampleTitle": "简化样品单极速开单",
   "sampleSubtitle": "快速核算样品费 + 快递费草稿；实际托管收银链接（Airwallex / PayPal）在 T2 审核通过后开放。",
   "currencyLabel": "结算币种",

@@ -31,8 +31,8 @@ import { createHomeDraft } from '@/server/pages'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const TEXT = {
-  en: { open: 'New quote', save: 'Save draft', send: 'Approve & send' },
-  'zh-CN': { open: '新建报价单', save: '保存草稿', send: '批准并发送' },
+  en: { open: 'New quote', save: 'Save draft', send: 'Approve & create link' },
+  'zh-CN': { open: '新建报价单', save: '保存草稿', send: '批准并生成链接' },
 } as const
 
 describe('ADM-QUOTE-SEND-LINK-REAL review findings', () => {
