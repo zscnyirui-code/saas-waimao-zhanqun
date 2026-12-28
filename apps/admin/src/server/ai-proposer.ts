@@ -11,6 +11,7 @@ import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
 import {
   type BilledCall,
+  type CostConfirmation,
   chargeModelCall,
   checkModelCall,
   listCostMicros,
@@ -54,7 +55,8 @@ export type ProposeEditorAiResult =
       charge?: ModelCharge | null
       proposal: AiProposal
     }
-  | { ok: false; issues: string[] }
+  /** confirm: nothing was called or charged; the same request with this amount confirmed goes ahead */
+  | { ok: false; issues: string[]; confirm?: CostConfirmation }
 
 export interface ProposeEditorAiInput {
   db: Db | null
@@ -71,6 +73,8 @@ export interface ProposeEditorAiInput {
   env?: Readonly<Record<string, string | undefined>>
   idempotencyKey?: string
   userCountry?: string | null
+  /** the estimate the merchant agreed to, when the edit is over the saved per-task threshold */
+  confirmedMicros?: string
 }
 
 // A placeholder the model altered or made up: none may reach the page, unless the merchant's own text already reads like that
@@ -292,8 +296,20 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     if (resolved.ok && input.bill && input.db) {
       const worstCase = worstCaseTokens(input.page, checked.instruction)
       const reserved = await input.db.asTenant(memberCtx, (tx) =>
-        reserveModelCall(tx, input.session, { endpointKeys: resolved.candidates.map((c) => c.endpointKey), worstCase, idempotencyKey }),
+        reserveModelCall(tx, input.session, {
+          endpointKeys: resolved.candidates.map((c) => c.endpointKey),
+          worstCase,
+          idempotencyKey,
+          ...(input.confirmedMicros ? { confirmedMicros: input.confirmedMicros } : {}),
+        }),
       )
+      if ('refused' in reserved && reserved.confirm) {
+        const { amountMicros, thresholdMicros, currency } = reserved.confirm
+        const money = (micros: string) => `${currency} ${(Number(micros) / 1_000_000).toFixed(6)}`
+        const ui = input.uiLocale ?? (input.locale === 'en' ? 'en' : 'zh-CN')
+        const message = MESSAGES[ui].editor.aiConfirmNeeded.replace('{amount}', money(amountMicros)).replace('{threshold}', money(thresholdMicros))
+        return { ok: false, issues: [message], confirm: reserved.confirm }
+      }
       if ('refused' in reserved) {
         gateway = null
         unavailable = reserved.refused
