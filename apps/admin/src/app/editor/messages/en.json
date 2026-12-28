@@ -24,5 +24,11 @@
   "openProducts": "Open Products",
   "openContent": "Open the Content hub",
   "companyPageLocked": "The company page cannot be edited here yet, so nothing typed would be saved. The company details it lists are changed under Facts; its headings cannot be changed yet.",
-  "openCompany": "Open Facts"
+  "openCompany": "Open Facts",
+  "backToEditor": "Back to the other pages",
+  "pageWithoutLanguage": "Page {route} has no content in {language} yet.",
+  "addPageLanguage": "Add the {language} text under Site → Languages, where this page is translated.",
+  "noWayToAddPageLanguage": "There is no way to add this page in {language} yet.",
+  "openLanguages": "Open Languages",
+  "editWrittenLanguage": "Edit the {language} version"
 }
