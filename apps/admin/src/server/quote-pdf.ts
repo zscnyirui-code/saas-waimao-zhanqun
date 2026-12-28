@@ -1,7 +1,8 @@
 // 已存报价的 PDF（仓库没有 PDF 库）：A4、Helvetica 排西文与数字，中文用 PDF 阅读器内置的 STSong-Light（Adobe-GB1）。
 // 只画库里已保存的内容；已发出的单据内容由数据库冻结。
 import { AppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
+import { decryptPayoutDetails, fieldKey } from '@platform/db-repositories/payout-details'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { readMerchantQuoteDetail, SELLER_LEGAL_NAME_SQL } from '@/server/merchant-quotes-payments'
 import { quoteShownStatusSql, trimQuantity } from '@/server/quote-editor-server'
@@ -36,6 +37,14 @@ const LABELS = {
     leadTime: 'Lead time',
     notes: 'Notes',
     terms: 'Terms',
+    payTo: 'Bank account for payment',
+    holder: 'Account holder',
+    bank: 'Bank',
+    bankCountry: 'Bank country',
+    bankAddress: 'Bank address',
+    accountNumber: 'Account number',
+    currency: 'Currency',
+    noBank: 'Bank details are not shown on this document. Confirm the payment account with the seller before you pay.',
   },
   zh: {
     QUOTE: '报价单 Quotation',
@@ -63,6 +72,14 @@ const LABELS = {
     leadTime: '交货周期',
     notes: '备注',
     terms: '条款',
+    payTo: '收款账户',
+    holder: '户名',
+    bank: '开户银行',
+    bankCountry: '开户银行所在国家/地区',
+    bankAddress: '银行地址',
+    accountNumber: '账号',
+    currency: '币种',
+    noBank: '本单据未显示收款账户，付款前请与卖方确认收款账户。',
   },
 } as const
 
@@ -163,6 +180,23 @@ export function renderTextPdf(lines: readonly { readonly text: string; readonly 
   return buildPdf(pages.map((commands) => commands.join('\n')))
 }
 
+/** The account frozen on the quote, or null (1348 decides); a number that cannot be read is left out, and not logged */
+async function readDocumentBankAccount(tx: Tx, tenantId: string, quoteId: string) {
+  const row = (
+    await tx.query<{ holder_name: string; bank_name: string; bank_country: string; swift_bic: string | null; currency: string; details_enc: Uint8Array }>(
+      `SELECT holder_name, bank_name, bank_country, swift_bic, currency, details_enc FROM public.e1_quote_document_bank_account($1::uuid)`,
+      [quoteId],
+    )
+  ).rows[0]
+  const key = fieldKey()
+  if (!row || !key) return null
+  try {
+    return { ...row, ...decryptPayoutDetails(row.details_enc, key, tenantId) }
+  } catch {
+    return null
+  }
+}
+
 export async function renderMerchantQuotePdf(
   db: Db,
   session: AdminSession,
@@ -188,7 +222,8 @@ export async function renderMerchantQuotePdf(
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`,
       [quoteId],
     )
-    return res.rows[0]
+    const bank = kind === 'pi' ? await readDocumentBankAccount(tx, session.tenantId, quoteId) : null
+    return res.rows[0] && { ...res.rows[0], bank }
   })
   if (!extra) throw new AppError('not_found', 'quote not found')
 
@@ -258,6 +293,26 @@ export async function renderMerchantQuotePdf(
   rule()
   right(`${t.total}: ${money(quote.totalMinor)}`, 545, 13)
   y -= 30
+
+  if (kind === 'pi' && quote.status !== 'DRAFT') {
+    const { bank } = extra
+    if (bank) {
+      space(130) // heading and first lines stay together
+      text(t.payTo, 11)
+      for (const [label, value] of [
+        [t.holder, bank.holder_name],
+        [t.bank, bank.bank_name],
+        [t.bankCountry, bank.bank_country.trim()],
+        [t.bankAddress, bank.bankAddress],
+        [t.accountNumber, bank.accountNumber],
+        ['SWIFT/BIC', bank.swift_bic],
+        [t.currency, bank.currency],
+      ]) {
+        if (value) text(`${label}: ${value}`)
+      }
+    } else text(t.noBank)
+    y -= 6
+  }
 
   for (const [label, value] of [
     [t.paymentTerms, quote.paymentTerms],
