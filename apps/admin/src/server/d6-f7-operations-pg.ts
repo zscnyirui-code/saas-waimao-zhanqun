@@ -13,6 +13,7 @@ import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
 import { runPublishRelease } from './editor-publish'
 import { markLiveArticlesPublished } from './marketing-evidence'
+import { FOOTER_WORDS } from './outreach-footer-text'
 import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
@@ -1650,18 +1651,18 @@ export function buildRecipientCompliantOutreachEmail(input: {
   const cleanUrl = input.unsubscribeUrl.trim()
   const statutoryDisclosure = verdict.requiredDeclaration
   const cleanProvenance = (input.contactProvenance ?? '').trim()
-  const provenanceLine = cleanProvenance
-    ? `Recorded Contact Provenance: ${cleanProvenance} (${hasOptIn ? 'prior marketing opt-in recorded' : 'prior marketing consent not recorded; 1-click opt-out active'})`
-    : null
+  // the labels follow the draft's language; the statutory declaration stays as it is written
+  const words = FOOTER_WORDS[mailLanguage(body) ?? 'en']
+  const provenanceLine = cleanProvenance ? `${words.provenance}: ${cleanProvenance} (${hasOptIn ? words.optIn : words.noOptIn})` : null
   const textBody = [
     body,
     '',
     '---',
-    `Commercial Sender Legal Entity: ${input.tenantLegalName}`,
-    `Physical Postal Address: ${input.tenantAddressOrCountry}`,
+    `${words.sender}: ${input.tenantLegalName}`,
+    `${words.address}: ${input.tenantAddressOrCountry}`,
     ...(provenanceLine ? [provenanceLine] : []),
-    `Mandatory Country Statutory Disclosure (${verdict.countryIso}): ${statutoryDisclosure}`,
-    `Unsubscribe Instantly (1-Click Opt-Out): ${cleanUrl}`,
+    `${words.disclosure} (${verdict.countryIso}): ${statutoryDisclosure}`,
+    `${words.unsubscribe}: ${cleanUrl}`,
   ].join('\n')
 
   return {

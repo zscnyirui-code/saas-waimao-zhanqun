@@ -9,7 +9,7 @@ vi.mock('@/server/db', () => ({
 }))
 
 import { GET } from '@/app/api/public/unsubscribe/[token]/route'
-import { dispatchOutreachBatchViaResend, signOutreachUnsubscribeToken } from '@/server/d6-f7-operations-pg'
+import { buildRecipientCompliantOutreachEmail, dispatchOutreachBatchViaResend, signOutreachUnsubscribeToken } from '@/server/d6-f7-operations-pg'
 
 const claims = { tenantId: 'a1000000-3838-4000-8000-000000000001', sequenceId: null, email: 'buyer@example.test' }
 const open = async (token: string, accept?: string) => {
@@ -84,5 +84,33 @@ describe('the unsubscribe page', () => {
     // the language a broken link claims is not believed, and it answers like any other
     expect(german).toEqual(await open('u1.nothing.at-all', 'de'))
     expect((await open('u1.nothing.at-all')).html).toContain('Invalid or expired unsubscribe link')
+  })
+})
+
+describe('the footer of an outreach mail', () => {
+  const url = 'https://admin.neutral-host.test/api/public/unsubscribe/u1.a.b'
+  const footer = (draftText: string) =>
+    buildRecipientCompliantOutreachEmail({
+      recipientCountryCode: 'US',
+      hasExplicitOptIn: false,
+      tenantLegalName: 'Acme GmbH',
+      tenantAddressOrCountry: '12 Harbour Road, Penang 10200',
+      unsubscribeUrl: url,
+      draftText,
+      contactProvenance: 'trade fair',
+    })
+
+  it.each([
+    ['Guten Tag, wir haben ein neues Angebot für Sie und die Preise.', 'Absender', 'Postanschrift', 'Abmelden'],
+    ['您好，这是我们的最新产品目录。', '发件企业', '通信地址', '一键退订'],
+    ['您好，這是我們的最新產品目錄。', '寄件企業', '通訊地址', '一鍵取消訂閱'],
+    ['مرحباً، هذا هو كتالوجنا الجديد.', 'المُرسِل', 'العنوان البريدي', 'إلغاء الاشتراك'],
+    ['Hello, this is our new catalog for your shop.', 'Commercial Sender Legal Entity', 'Physical Postal Address', 'Unsubscribe Instantly'],
+    ['OK 2026', 'Commercial Sender Legal Entity', 'Physical Postal Address', 'Unsubscribe Instantly'],
+  ])('follows the draft: %s', (draft, sender, address, out) => {
+    const { textBody, statutoryDisclosure } = footer(draft)
+    for (const line of [sender, address, out]) expect(textBody).toContain(line)
+    for (const kept of ['Acme GmbH', '12 Harbour Road, Penang 10200', url, 'trade fair', statutoryDisclosure]) expect(textBody).toContain(kept)
+    if (sender !== 'Commercial Sender Legal Entity') expect(textBody).not.toMatch(/Commercial Sender|Unsubscribe Instantly|Physical Postal|Recorded Contact/)
   })
 })
