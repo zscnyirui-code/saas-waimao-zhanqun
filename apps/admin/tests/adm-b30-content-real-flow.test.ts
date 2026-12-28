@@ -316,7 +316,21 @@ describe('the release console and the scheduled publish', () => {
     } as never)) as { id: string }
     await repos.confirmFactInDb({ tenantId: A.tenantId, actor: { type: 'USER', id: A.userId }, factId: fact.id })
     id = await article(A, 'Commissioning a warehouse')
+    const custom = (await repos.createDraftFactInDb({
+      ...owner(A),
+      subjectType: 'COMPANY',
+      subjectId: null,
+      attributeKey: 'x_mounting',
+      origin: 'OWNER_INPUT',
+      value: { t: 'text', text: 'Wall bracket' },
+    } as never)) as { id: string }
+    await repos.confirmFactInDb({ tenantId: A.tenantId, actor: { type: 'USER', id: A.userId }, factId: custom.id })
+    await sql(
+      `INSERT INTO custom_attribute_def(tenant_id, key, names, value_type, created_by) VALUES ($1, 'x_mounting', '{"en":"Mounting type"}', 'text', $2)`,
+      [A.tenantId, A.userId],
+    )
     const screen = await hub(A)
+    expect(screen).toContain('Mounting type: Wall bracket')
     expect(screen).not.toMatch(/<input[^>]*name="factIds"[^>]*checked=""[^>]*class="size-4 shrink-0"/)
     expect(screen).not.toContain('Moq')
     expect(screen).toContain('Minimum Order Quantity (MOQ): 50')
@@ -379,6 +393,12 @@ describe('the release console and the scheduled publish', () => {
     await translateEverything(A)
     expect((await consolePublish()).status).toBe(200)
     expect(await state(id)).toBe('PUBLISHED')
+    // the release that puts it up already lists it, in both languages
+    for (const list of ['/resources', '/ar/resources']) {
+      const res = await worker.fetch(new Request(`https://${A.host}${list}`))
+      expect(res.status, list).toBe(200)
+      expect(await res.text(), list).toContain(`href="${list}/commissioning`)
+    }
     const screen = await hub(A)
     expect(screen).not.toContain('value="delete_article_draft"')
     expect(screen).not.toContain('Mark as Published')

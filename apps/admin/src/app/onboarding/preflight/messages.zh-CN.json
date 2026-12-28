@@ -112,6 +112,7 @@
       "fixFacts": "去核对事实与证书",
       "fixEditor": "去编辑器修正版面",
       "fixDomains": "去排查域名与证书",
+      "fixLanguages": "去网站语言补齐译文",
       "fixConsent": "AI 数据处理授权",
       "fixSettings": "工作区设置",
       "fixSeo": "去检查搜索优化设置"

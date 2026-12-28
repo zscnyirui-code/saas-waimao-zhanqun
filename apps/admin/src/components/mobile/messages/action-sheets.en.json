@@ -27,8 +27,8 @@
   "inquiryMore": {
     "title": "More Inquiry Actions",
     "description": "Choose a quick action for this inquiry.",
-    "assign": "Assign to teammate",
-    "assignDesc": "Reassign this inquiry to another team member",
+    "assign": "Assign to me",
+    "assignDesc": "Take this inquiry over yourself",
     "copyLink": "Copy inquiry link",
     "copyLinkDesc": "Copy direct URL to share internally",
     "export": "Export inquiries",

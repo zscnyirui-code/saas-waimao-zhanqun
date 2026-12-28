@@ -139,6 +139,7 @@
     "publishReceiptPrefix": "Release passed QA and is now live: ",
     "qaBlockedTitle": "Release blocked by database QA gate — live storefront unchanged",
     "openFactsFixLink": "Open Fact Ledger to resolve blockers",
+    "openLanguagesFixLink": "Open Site Languages to translate",
     "siteActionError": "Could not complete site action. Verify publish permissions and site setup.",
     "publishSheet": {
       "title": "Confirm controlled site publish",

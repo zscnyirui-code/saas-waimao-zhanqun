@@ -302,6 +302,7 @@ export function MobileApprovalWorkbench({
     readonly findings: readonly QaFindingItem[]
   } | null>(null)
   const [qaBlockers, setQaBlockers] = useState<readonly QaFindingItem[]>([])
+  const translationsMissing = qaBlockers.some((finding) => finding.fixUrl === '/site/languages')
   const [publishReceipt, setPublishReceipt] = useState<string | null>(null)
   const [siteError, setSiteError] = useState<string | null>(null)
 
@@ -1338,10 +1339,10 @@ export function MobileApprovalWorkbench({
                     ))}
                   </ul>
                   <Link
-                    href="/facts"
+                    href={translationsMissing ? '/site/languages' : '/facts'}
                     className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-brand hover:bg-surface-hover"
                   >
-                    {copy.site.openFactsFixLink}
+                    {translationsMissing ? copy.site.openLanguagesFixLink : copy.site.openFactsFixLink}
                   </Link>
                 </div>
               ) : null}

@@ -139,6 +139,7 @@
     "publishReceiptPrefix": "新版本已完成质检并切流上线：",
     "qaBlockedTitle": "发布被数据库质检阻断，当前线上站点保持不变",
     "openFactsFixLink": "前往事实账本处理阻断项",
+    "openLanguagesFixLink": "前往网站语言补齐译文",
     "siteActionError": "站点操作未完成，请检查发布权限或站点配置后重试。",
     "publishSheet": {
       "title": "确认执行受控站点发布",

@@ -27,8 +27,8 @@
   "inquiryMore": {
     "title": "更多询盘操作",
     "description": "选择针对当前询盘的快捷处理动作。",
-    "assign": "分配给同事",
-    "assignDesc": "将此询盘移交或指派给团队内其他跟进成员",
+    "assign": "分配给我",
+    "assignDesc": "由我来跟进这条询盘",
     "copyLink": "复制询盘链接",
     "copyLinkDesc": "复制本条询盘直达地址以便内部协作",
     "export": "导出询盘",

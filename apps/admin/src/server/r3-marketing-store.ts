@@ -367,8 +367,13 @@ export async function loadF6ContentHubWorkspace(
         [session.tenantId, locale === 'en' ? 'en' : 'zh-CN'],
       )
       const productOf = new Map(named.rows.map((r) => [r.id, r.name]))
+      const lang = locale === 'en' ? 'en' : 'zh-CN'
+      const own = await tx.query<{ key: string; names: Record<string, string> }>('SELECT key, names FROM custom_attribute_def WHERE tenant_id = $1::uuid', [
+        session.tenantId,
+      ])
+      const ownNames = new Map(own.rows.map((r) => [r.key, r.names[lang] || r.names.en || r.names['zh-CN']]))
       const namedLabel = (factId: string, attributeKey: string) =>
-        [productOf.get(factId), knownSpecName(attributeKey, locale === 'en' ? 'en' : 'zh-CN') ?? factLabel(attributeKey)].filter(Boolean).join(' · ')
+        [productOf.get(factId), ownNames.get(attributeKey) ?? knownSpecName(attributeKey, lang) ?? factLabel(attributeKey)].filter(Boolean).join(' · ')
 
       for (const row of citedFactsRes.rows) {
         const list = factsByArticle.get(row.article_id) ?? []

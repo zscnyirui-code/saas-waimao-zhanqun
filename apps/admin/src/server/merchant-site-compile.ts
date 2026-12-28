@@ -2054,12 +2054,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
           ).rows
         : []
 
-    // published ones, and the one this publish is putting live
+    // published ones, and those this publish is putting live: the one page, or with the whole site every reviewed draft
     const articleRows = await tx.query<{ pageId: string; summary: string }>(
       `SELECT site_page_id::text AS "pageId", summary FROM content_hub_article
-        WHERE tenant_id = $1::uuid AND site_page_id IS NOT NULL AND (status = 'PUBLISHED' OR site_page_id = $2::uuid)
+        WHERE tenant_id = $1::uuid AND site_page_id IS NOT NULL AND (status = 'PUBLISHED' OR site_page_id = $2::uuid OR ($3 AND status = 'DRAFT' AND fact_verified))
         ORDER BY published_at DESC NULLS FIRST, id`,
-      [session.tenantId, params.activePage?.pageId ?? null],
+      [session.tenantId, params.activePage?.pageId ?? null, !params.live && !params.publishedDocs],
     )
 
     const ownNameRows = await tx.query<{ key: string; names: Record<string, string> }>(
