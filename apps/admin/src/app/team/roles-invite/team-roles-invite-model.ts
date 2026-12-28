@@ -1,5 +1,7 @@
 // 团队成员角色权限矩阵、最后一位所有者防锁定硬保护与成员邀请纯同构领域模型（无客户端指令、零副作用）。
 
+import { can, type Permission, type Role } from '@platform/core'
+
 export const TEAM_ROLES = ['owner', 'admin', 'member', 'viewer'] as const
 export const CANONICAL_TEAM_ROLES = ['owner', 'admin', 'sales', 'editor', 'finance', 'viewer'] as const
 export type TeamRole = (typeof CANONICAL_TEAM_ROLES)[number] | (typeof TEAM_ROLES)[number]
@@ -22,50 +24,44 @@ export type CapabilityAccessLevel = 'full' | 'limited' | 'readonly' | 'none'
 
 export type TeamShortRefPrefix = 'MBR' | 'INV' | 'ORG' | 'SCP' | 'REF'
 
-/**
- * 组织角色 × 4 大业务域权限边界单一真源：
- * 界面矩阵渲染与前端交互守卫统一读取此定义，与后端权限门禁对齐。
- */
+/** The permissions each column of the table stands for; its cells follow the core permission matrix. */
+const DOMAIN_PERMISSIONS = {
+  site_publish: ['page.edit', 'site.publish'],
+  inquiry_quote: ['inquiry.view', 'inquiry.reply', 'quote.create', 'quote.send'],
+  wallet_invoice: ['wallet.manage'],
+} as const satisfies Record<string, readonly Permission[]>
+
+/** A right that needs a grant does not count until it is granted. */
+function levelOf(role: Role, permissions: readonly Permission[]): CapabilityAccessLevel {
+  const writes = permissions.filter((permission) => can({ role }, permission)).length
+  if (writes === permissions.length) return 'full'
+  if (writes > 0) return 'limited'
+  return permissions.some((permission) => can({ role }, permission, 'read')) ? 'readonly' : 'none'
+}
+
+function capabilitiesOf(role: Role): Readonly<Record<TeamCapabilityDomain, CapabilityAccessLevel>> {
+  const wallet = levelOf(role, DOMAIN_PERMISSIONS.wallet_invoice)
+  return {
+    site_publish: levelOf(role, DOMAIN_PERMISSIONS.site_publish),
+    inquiry_quote: levelOf(role, DOMAIN_PERMISSIONS.inquiry_quote),
+    // An admin reads statements and downloads invoices, which the table calls scoped access
+    wallet_invoice: role === 'ADMIN' && wallet === 'readonly' ? 'limited' : wallet,
+    // Every member reads the directory on this page; only owners manage owners
+    team_management: role === 'OWNER' ? 'full' : can({ role }, 'member.manage') ? 'limited' : 'readonly',
+  }
+}
+
 export const ROLE_CAPABILITY_MATRIX: Readonly<Record<TeamRole, Readonly<Record<TeamCapabilityDomain, CapabilityAccessLevel>>>> = {
-  owner: {
-    site_publish: 'full',
-    inquiry_quote: 'full',
-    wallet_invoice: 'full',
-    team_management: 'full',
-  },
-  admin: {
-    site_publish: 'full',
-    inquiry_quote: 'full',
-    wallet_invoice: 'limited',
-    team_management: 'limited',
-  },
-  sales: {
-    site_publish: 'readonly',
-    inquiry_quote: 'full',
-    wallet_invoice: 'none',
-    team_management: 'readonly',
-  },
-  editor: {
-    site_publish: 'full',
-    inquiry_quote: 'readonly',
-    wallet_invoice: 'none',
-    team_management: 'readonly',
-  },
-  finance: {
-    site_publish: 'readonly',
-    inquiry_quote: 'readonly',
-    wallet_invoice: 'full',
-    team_management: 'readonly',
-  },
+  owner: capabilitiesOf('OWNER'),
+  admin: capabilitiesOf('ADMIN'),
+  sales: capabilitiesOf('SALES'),
+  editor: capabilitiesOf('EDITOR'),
+  finance: capabilitiesOf('FINANCE'),
+  viewer: capabilitiesOf('VIEWER'),
+  // not a stored role: kept for older synthetic data
   member: {
     site_publish: 'limited',
     inquiry_quote: 'limited',
-    wallet_invoice: 'none',
-    team_management: 'readonly',
-  },
-  viewer: {
-    site_publish: 'readonly',
-    inquiry_quote: 'readonly',
     wallet_invoice: 'none',
     team_management: 'readonly',
   },

@@ -34,10 +34,10 @@
     "configurePspBtn": "Open Payment Provider Settings",
     "roleBadgeLabel": "Current Role",
     "roles": {
-      "OWNER": "Workspace Owner",
+      "OWNER": "Owner",
       "FINANCE": "Finance Specialist",
-      "SALES": "Sales Representative",
-      "VIEWER": "Read-Only Member"
+      "SALES": "Sales Specialist",
+      "VIEWER": "Read-only Viewer"
     },
     "roleBlockedTitle": "Current role is not authorized to initiate refunds",
     "roleBlockedDescription": "You can review ledger entries, but initiating original-route refunds requires Workspace Owner or Finance Specialist permissions."

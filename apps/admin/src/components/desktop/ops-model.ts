@@ -3,6 +3,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import type { SortDirection } from '@/components/ui/sortable-header'
+import { ROLE_NAMES } from '@/lib/role-names'
 
 export type LocalizedText = {
   readonly 'zh-CN': string
@@ -323,12 +324,12 @@ export function resolveSettingsSection(raw?: string): SettingsSection {
 export type PermissionCell = 'allow' | 'readonly' | 'grantable' | 'none'
 
 export const RBAC_ROLES: readonly { readonly id: string; readonly label: LocalizedText }[] = [
-  { id: 'owner', label: { 'zh-CN': '所有者', en: 'Owner' } },
-  { id: 'admin', label: { 'zh-CN': '管理员', en: 'Admin' } },
-  { id: 'editor', label: { 'zh-CN': '编辑', en: 'Editor' } },
-  { id: 'sales', label: { 'zh-CN': '业务', en: 'Sales' } },
-  { id: 'finance', label: { 'zh-CN': '财务', en: 'Finance' } },
-  { id: 'readonly', label: { 'zh-CN': '只读', en: 'Read-only' } },
+  { id: 'owner', label: { 'zh-CN': ROLE_NAMES['zh-CN'].OWNER, en: ROLE_NAMES.en.OWNER } },
+  { id: 'admin', label: { 'zh-CN': ROLE_NAMES['zh-CN'].ADMIN, en: ROLE_NAMES.en.ADMIN } },
+  { id: 'editor', label: { 'zh-CN': ROLE_NAMES['zh-CN'].EDITOR, en: ROLE_NAMES.en.EDITOR } },
+  { id: 'sales', label: { 'zh-CN': ROLE_NAMES['zh-CN'].SALES, en: ROLE_NAMES.en.SALES } },
+  { id: 'finance', label: { 'zh-CN': ROLE_NAMES['zh-CN'].FINANCE, en: ROLE_NAMES.en.FINANCE } },
+  { id: 'readonly', label: { 'zh-CN': ROLE_NAMES['zh-CN'].VIEWER, en: ROLE_NAMES.en.VIEWER } },
 ]
 
 export const RBAC_MATRIX: readonly {

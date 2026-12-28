@@ -11,7 +11,7 @@
     "roleLabels": {
       "owner": "Owner",
       "admin": "Admin",
-      "editor": "Editor",
+      "editor": "Content Editor",
       "operator": "Operator",
       "viewer": "Read-only Viewer"
     },

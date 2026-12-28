@@ -26,7 +26,7 @@
     "roles": {
       "owner": "所有者",
       "finance": "财务专员",
-      "sales": "销售顾问",
+      "sales": "外贸业务",
       "editor": "内容编辑",
       "viewer": "只读成员"
     },

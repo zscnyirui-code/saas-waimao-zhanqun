@@ -33,10 +33,10 @@
     "roles": {
       "OWNER": "Owner",
       "ADMIN": "Admin",
-      "EDITOR": "Editor",
-      "SALES": "Sales",
-      "FINANCE": "Finance",
-      "VIEWER": "Viewer"
+      "EDITOR": "Content Editor",
+      "SALES": "Sales Specialist",
+      "FINANCE": "Finance Specialist",
+      "VIEWER": "Read-only Viewer"
     }
   },
   "inquiries": {

@@ -32,9 +32,9 @@
     "roleLabels": {
       "OWNER": "Owner",
       "ADMIN": "Admin",
-      "EDITOR": "Editor",
-      "SALES": "Sales",
-      "FINANCE": "Finance",
+      "EDITOR": "Content Editor",
+      "SALES": "Sales Specialist",
+      "FINANCE": "Finance Specialist",
       "READ_ONLY": "Read-Only"
     },
     "safeguardsHeading": "Ownership Transfer Safeguards",

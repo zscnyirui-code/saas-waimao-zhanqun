@@ -104,20 +104,20 @@
       "site_publish": {
         "owner": "Edit drafts and publish live",
         "admin": "Edit drafts and publish live",
-        "sales": "View published site content",
-        "editor": "Edit drafts and publish content",
-        "finance": "View site configuration only",
+        "sales": "No page editing or publishing",
+        "editor": "Edit pages; publishing needs a grant",
+        "finance": "No page editing or publishing",
         "member": "Edit drafts; publish requires approval",
-        "viewer": "View site configuration only"
+        "viewer": "View pages only"
       },
       "inquiry_quote": {
         "owner": "Full handling and over-limit approvals",
         "admin": "Full handling and over-limit approvals",
-        "sales": "Follow up inquiries and prepare quotes",
-        "editor": "View inquiry summaries only",
-        "finance": "View quotes for reconciliation",
+        "sales": "Reply and draft quotes; sending needs a grant",
+        "editor": "No inquiry or quote access",
+        "finance": "View inquiries and create quotes; no replies or sending",
         "member": "Handle assigned inquiries and draft quotes",
-        "viewer": "View assigned records only"
+        "viewer": "View inquiries, buyer contacts hidden"
       },
       "wallet_invoice": {
         "owner": "Top-ups, budgets, and tax invoicing",
