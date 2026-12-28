@@ -954,6 +954,9 @@ async function appendAuditLog(tx: Tx, action: string, targetType: string, target
   return res.rows[0]?.id ?? randomUUID()
 }
 
+/** The quote's own send and view times say nothing about a request made after them */
+const since = (createdAt: Date, at: Date | null) => (at && at > createdAt ? toIso(at) : null)
+
 export async function readMerchantPaymentRequestDetail(db: Db, session: AdminSession, requestId: string) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { viewerRole } = await assertTenantPermission(tx, 'payment_request.create', 'read')
@@ -1004,8 +1007,8 @@ export async function readMerchantPaymentRequestDetail(db: Db, session: AdminSes
         reviewReasons: Array.isArray(pr.review_reasons) ? pr.review_reasons : null,
         expiresAtIso: pr.expires_at.toISOString(),
         createdAtIso: pr.created_at.toISOString(),
-        sentAtIso: toIso(pr.quote_sent_at),
-        viewedAtIso: toIso(pr.quote_first_viewed_at),
+        sentAtIso: since(pr.created_at, pr.quote_sent_at),
+        viewedAtIso: since(pr.created_at, pr.quote_first_viewed_at),
         paidAtIso: toIso(pr.paid_at),
         statusChangedAtIso: pr.status_changed_at.toISOString(),
         note: pr.note,

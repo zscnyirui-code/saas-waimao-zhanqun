@@ -134,6 +134,7 @@ interface QuoteSummaryLineSqlRow {
 }
 
 interface QuoteSqlRow {
+  inquiry_id: string | null
   id: string
   kind: string
   status: string
@@ -177,6 +178,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     hasIssuedVersion: Boolean(row.has_issued_version),
     milestoneCount: Number(row.milestone_count ?? 1),
     payoutAccountId: row.payout_account_id,
+    ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
@@ -251,6 +253,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.lead_time,
          q.valid_until,
          q.payout_account_id,
+         q.inquiry_id,
          ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
@@ -360,6 +363,13 @@ export async function listMerchantQuotesAndPayments(
       [likeTerm(search)],
     )
 
+    const receivedRes = await tx.query<{ currency: string; amount: string }>(
+      `SELECT pr.currency, sum(${KEPT})::text AS amount FROM payment_request pr
+        WHERE pr.tenant_id = app_tenant_id() AND pr.status = 'SUCCEEDED' AND pr.livemode IS DISTINCT FROM false
+          AND pr.paid_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+        GROUP BY pr.currency ORDER BY pr.currency`,
+    )
+
     const pspRes = await tx.query<{
       id: string
       provider: string
@@ -404,6 +414,7 @@ export async function listMerchantQuotesAndPayments(
       quoteTotal: totalsRes.rows[0]?.total ?? 0,
       awaitingTotal: totalsRes.rows[0]?.awaiting ?? 0,
       paymentRequests: prsRes.rows.map(toPaymentRequestSummaryView),
+      receivedThisMonth: receivedRes.rows.map((r) => ({ currency: r.currency, amountMinor: r.amount })),
       paymentRequestTotal: prCounts.rows.reduce((sum, r) => sum + r.n, 0),
       paymentStatusCounts: Object.fromEntries(prCounts.rows.map((r) => [r.status, r.n])),
       pendingPaymentTotal: prCounts.rows.find((r) => r.status === 'PENDING')?.all_n ?? 0,

@@ -40,6 +40,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
         updated_at: Date
         buyer: string | null
         buyer_email: string | null
+        inquiry_id: string | null
       }>(
         `SELECT app_member_role(app_tenant_id(), app_user_id()) AS role, q.locale,
                 -- a draft the buyer would have nothing to pay through (send attaches the only active account of its currency)
@@ -59,7 +60,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
                 EXISTS (SELECT 1 FROM quote p WHERE p.tenant_id = q.tenant_id AND p.id = q.revises_quote_id AND p.public_token_hash IS NULL) AS previous_withdrawn,
                 q.revision, q.notes, q.updated_at, ${quoteShownStatusSql('q')} AS status,
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), '') AS buyer,
-                coalesce(c.email, i.buyer_email) AS buyer_email
+                coalesce(c.email, i.buyer_email) AS buyer_email, i.id AS inquiry_id
            FROM quote q
            LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
            LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
@@ -129,6 +130,7 @@ export async function readMerchantQuoteEditorSnapshot(db: Db, session: AdminSess
       paymentOpen,
       bankGap: meta.bank_gap,
       linkLive: meta.link_live,
+      inquiryId: meta.inquiry_id,
       buyerMessages: messages.map((m) => ({ id: m.id, version: m.revision, body: m.body, createdAtIso: m.created_at.toISOString(), acceptance: m.acceptance })),
       quote: {
         ...detail.quote,
