@@ -75,6 +75,8 @@
   "certificateRefused": "Certificate refused: {name}. {reason}",
   "certificateExpired": "Certificate expired: {name}. Your site no longer shows it. Upload the renewed certificate on the Facts page.",
   "certificateExpiredShown": "Certificate expired: {name}. Your site still names it on: {pages}. Change that text and publish again, and upload the renewed certificate on the Facts page.",
+  "certificateExpiredMore": " and {count} more",
+  "certificateExpiredSubject": "Certificate expired: {name}",
   "certificateExpiredUnchecked": "Certificate expired: {name}. The certificate lists on your site no longer show it. Your other pages could not be checked: look for it there, then publish again.",
   "budgetWarning": "Monthly spend reached your warning line",
   "changelogDestinationLabel": "Open changelog",

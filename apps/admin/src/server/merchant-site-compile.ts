@@ -2917,11 +2917,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       return sanitizePlainText(`${name}${locale.startsWith('zh') ? '：' : ': '}${value}`, 140)
     }
 
+    // What rests on a certificate record ends with it. Card text is copied to other places without a mark, so no card
+    // says such a fact: the badges and the specification table do.
+    const restsOnCertificate = new Set(snapshot.passedFactEvidences.filter((e) => e.certificate_id).map((e) => e.fact_id))
+
     const buildCatalogItemsForLocale = (loc: SiteLocale) =>
       snapshot.products.slice(0, 48).map((product) => {
         const productFacts = factsByProduct.get(product.id) ?? []
         // A card shows a bare value, so not one that says nothing without its name (carton size, a count, an own key).
-        const primaryFact = productFacts.find((f) => !f.attribute_key.startsWith('x_') && !NOT_ON_CARDS.has(f.attribute_key))
+        const primaryFact = productFacts.find((f) => !f.attribute_key.startsWith('x_') && !NOT_ON_CARDS.has(f.attribute_key) && !restsOnCertificate.has(f.id))
         const desc = productDescFor(product, loc)
         const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
         const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]

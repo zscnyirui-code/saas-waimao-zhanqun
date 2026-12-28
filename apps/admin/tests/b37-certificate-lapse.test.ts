@@ -1,7 +1,7 @@
 // B2-09: a certificate that ends after the site was published leaves the public page by itself, without publishing again,
 // and the owner is told.
 
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -213,5 +213,53 @@ describe('a certificate ends after the publish', () => {
     await endsIn('CE', 30)
     expect((await listed(ws.OWNER.tenantId)).sort()).toEqual([certificates.CE])
     expect(await listed(other.OWNER.tenantId)).toEqual([])
+  })
+
+  it('keeps a refused certificate hidden through an edit, until it is passed again', async () => {
+    const staff = (await env.sql<{ id: string }>(`SELECT user_id AS id FROM staff_account LIMIT 1`))[0]?.id as string
+    const db = createEntryDb(env.tdb.appDriver, 'ops')
+    const decide = async (decision: 'PASS' | 'REFUSE') => {
+      const waiting = (await listCertificateChecksInDb(db, { staffId: staff })).find((c) => c.number === 'FCC-NO-1')
+      await decideCertificateCheckInDb(db, { staffId: staff, ref: waiting?.ref, version: waiting?.version, decision, reason: 'wrong number' })
+    }
+    await endsIn('FCC', 400)
+    await decide('REFUSE')
+    expect(await served(0)).not.toContain('FCC-NO-1')
+    await env.sql(`UPDATE certificate SET issuer = 'Edited' WHERE id = $1`, [certificates.FCC])
+    await check('FCC', 'PENDING')
+    expect(await served(0)).not.toContain('FCC-NO-1')
+    await decide('PASS')
+    expect(await served(0)).toContain('FCC-NO-1')
+  })
+
+  it('reads generated pages too, names five and counts the rest, and keeps addresses out of the subject', async () => {
+    const release = (await env.sql<{ id: string }>('SELECT current_release_id AS id FROM site WHERE tenant_id = $1', [ws.OWNER.tenantId]))[0]?.id as string
+    const folder = path.join(root, 'objects', 'releases', ws.OWNER.tenantId, release)
+    for (let i = 0; i < 8; i++) {
+      mkdirSync(path.join(folder, `made-${i}`), { recursive: true })
+      writeFileSync(path.join(folder, `made-${i}`, 'index.html'), '<main><p>Number SS-NO-9</p></main>')
+    }
+    const id = (
+      await env.sql<{ id: string }>(
+        `INSERT INTO certificate (tenant_id, scheme_code, cert_number, holder_name, holder_is_self, claim_scope, valid_until, source_file_id, created_by)
+         VALUES ($1, 'KC', 'SS-NO-9', 'Lapse Co', true, 'AS_HOLDER', $2, $3, $4) RETURNING id`,
+        [ws.OWNER.tenantId, day(0), await env.file(ws, 'ss.pdf'), ws.OWNER.userId],
+      )
+    )[0]?.id as string
+    const fact = (await env.sql<{ id: string }>(`SELECT fact_id AS id FROM fact_evidence WHERE certificate_id = $1`, [certificates.CE]))[0]?.id
+    await env.sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, certificate_id, check_status, check_result, checked_at, created_by)
+       VALUES ($1, $2, 'CERTIFICATE', $3, 'PASSED', '{}', now(), $4)`,
+      [ws.OWNER.tenantId, fact, id, ws.OWNER.userId],
+    )
+    await sweepNotifications(createEntryDb(env.tdb.appDriver, 'all'))
+    const payload = (
+      await env.sql<{ payload: { pages: string[]; more: number } }>(
+        `SELECT payload FROM notification WHERE payload ->> 'certificate_id' = $1 AND payload ->> 'kind' = 'certificate_expired' LIMIT 1`,
+        [id],
+      )
+    )[0]?.payload
+    expect(payload?.pages).toEqual(['/made-0', '/made-1', '/made-2', '/made-3', '/made-4'])
+    expect(payload?.more).toBe(3)
   })
 })

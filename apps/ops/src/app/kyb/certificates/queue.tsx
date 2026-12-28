@@ -33,6 +33,7 @@ const COPY = {
     markChecked: 'Mark checked',
     refuse: 'Refuse',
     failed: 'Not recorded. The merchant may have changed it, or a reason is missing; the list has been read again.',
+    ended: 'This certificate has already ended, so it cannot be marked checked. Refuse it and ask for the renewed one.',
   },
   'zh-CN': {
     empty: '没有等待核对的证书。',
@@ -60,6 +61,7 @@ const COPY = {
     markChecked: '核对通过',
     refuse: '拒绝',
     failed: '没有记下。可能商户改过内容，或缺少原因；列表已重新读取。',
+    ended: '这张证书已到期，不能标为核对通过。请拒绝，并让商户提交续期后的证书。',
   },
 }
 
@@ -168,6 +170,7 @@ function Item({ item, copy, locale }: { item: OpsCertificateCheck; copy: (typeof
           </>
         ) : null}
       </div>
+      {item.ended ? <p className="text-sm text-danger">{copy.ended}</p> : null}
       <label htmlFor={reasonId} className="block text-sm text-ink">
         {copy.reason}
       </label>
@@ -182,7 +185,7 @@ function Item({ item, copy, locale }: { item: OpsCertificateCheck; copy: (typeof
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={busy || !item.fileScanned || Boolean(item.letterName && !item.letterScanned)}
+          disabled={busy || item.ended || !item.fileScanned || Boolean(item.letterName && !item.letterScanned)}
           onClick={() => void decide('PASS')}
           className={`${BUTTON} border-brand text-brand disabled:opacity-50`}
         >
@@ -197,7 +200,7 @@ function Item({ item, copy, locale }: { item: OpsCertificateCheck; copy: (typeof
           {copy.refuse}
         </button>
       </div>
-      {failed ? (
+      {failed && !item.ended ? (
         <p role="alert" className="text-sm text-danger">
           {copy.failed}
         </p>

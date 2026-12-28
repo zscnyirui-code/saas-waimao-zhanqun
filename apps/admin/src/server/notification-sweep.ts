@@ -91,14 +91,21 @@ async function withReason(db: Db, row: Due): Promise<Due> {
   return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
 }
 
+/** A subject names no page addresses. */
+function shortTitle(mail: Due): string | null {
+  if (mail.payload.kind !== 'certificate_expired') return null
+  const copy = mail.locale.startsWith('zh') ? zh : en
+  return copy.certificateExpiredSubject.replace('{name}', () => (mail.payload as { name?: string }).name ?? '')
+}
+
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
   if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
   if (mail.payload.kind === 'certificate_expired') {
-    const { name = '', pages = [], checked = true } = mail.payload as { name?: string; pages?: string[]; checked?: boolean }
-    return certificateExpiredText(copy, { name, pages, checked })
+    const { name = '', pages = [], more = 0, checked = true } = mail.payload as { name?: string; pages?: string[]; more?: number; checked?: boolean }
+    return certificateExpiredText(copy, { name, pages, more, checked })
   }
   if (mail.payload.kind === 'certificate_check') {
     const { name = '', result, reason = null } = mail.payload
@@ -186,10 +193,10 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
         const note = row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
         const link = record && origin ? `${origin}${record.path}` : undefined
-        return { name, line: [name, note, link].filter(Boolean).join('\n') }
+        return { name, subject: shortTitle(row) ?? name, line: [name, note, link].filter(Boolean).join('\n') }
       }),
     )
-    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.name as string)
+    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)
     const lines = items.map((item) => item.line).join('\n')
     const result = await sendResendMail(config.apiKey, {
       from: config.from,

@@ -89,6 +89,7 @@ export interface NotificationDrawerMessages {
   certificateExpired: string
   certificateExpiredShown: string
   certificateExpiredUnchecked: string
+  certificateExpiredMore: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -140,7 +141,7 @@ const rawNotificationItemSchema = z.object({
   handover: z.object({ count: z.number().int().positive() }).optional(),
   budgetWarning: z.boolean().optional(),
   certificateCheck: z.object({ name: z.string(), passed: z.boolean(), reason: z.string().nullable() }).optional(),
-  certificateExpired: z.object({ name: z.string(), pages: z.array(z.string()), checked: z.boolean() }).optional(),
+  certificateExpired: z.object({ name: z.string(), pages: z.array(z.string()), more: z.number().optional(), checked: z.boolean() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),

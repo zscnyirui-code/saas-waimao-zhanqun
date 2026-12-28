@@ -34,6 +34,8 @@ export interface OpsCertificateCheck {
   readonly holderIsSelf: boolean
   readonly validFrom: string | null
   readonly validUntil: string | null
+  /** past its expiry date: it can only be refused */
+  readonly ended: boolean
   readonly fileName: string | null
   readonly fileScanned: boolean
   readonly letterName: string | null
@@ -78,6 +80,7 @@ export async function listCertificateChecksInDb(db: Db, input: { readonly staffI
               t.legal_name AS merchant, c.scheme_code AS "schemeCode", c.cert_number AS number, c.standard, c.issuer,
               c.applicable_models AS models, c.holder_name AS "holderName", c.holder_is_self AS "holderIsSelf",
               to_char(c.valid_from, 'YYYY-MM-DD') AS "validFrom", to_char(c.valid_until, 'YYYY-MM-DD') AS "validUntil",
+              coalesce(c.valid_until <= (now() AT TIME ZONE 'UTC')::date, false) AS ended,
               f.file_name AS "fileName", coalesce(f.scan_status = 'CLEAN', false) AS "fileScanned", l.file_name AS "letterName",
               coalesce(l.scan_status = 'CLEAN', false) AS "letterScanned",
               (SELECT coalesce(jsonb_agg(jsonb_build_object('key', x.attribute_key, 'names', d.names, 'value', x.value,
