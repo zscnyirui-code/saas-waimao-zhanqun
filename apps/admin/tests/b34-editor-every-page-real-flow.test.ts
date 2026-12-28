@@ -103,7 +103,7 @@ describe('b34 pages in the editor', () => {
       const made = await createPageAction({ route, pageType, locale: 'en', title: route.slice(1) })
       expect(made, route).toMatchObject({ ok: true })
     }
-    const pages = await listSitePages(db, shop)
+    const pages = (await listSitePages(db, shop)).filter((p) => p.pageType !== 'ABOUT')
     const failures: string[] = []
     for (const [n, listed] of pages.entries()) {
       const [row] = await asPlatform<{ site_id: string; draft_version: number; en: PageData }>(
@@ -150,15 +150,13 @@ describe('b34 pages in the editor', () => {
     }
   }, 120_000)
 
-  it('a page built from templates opens as such, without an editor', async () => {
+  it('the company page says at once that it is not edited here', async () => {
     const shop = await openShop('locked-type')
     env.session = shop
     await generate(shop)
-    const [row] = await asPlatform<{ id: string }>("UPDATE page SET page_type = 'PRODUCT', route = '/products/:slug' WHERE tenant_id = $1 AND page_type = 'ABOUT' RETURNING id", [
-      shop.tenantId,
-    ])
+    const [row] = await asPlatform<{ id: string }>("SELECT id FROM page WHERE tenant_id = $1 AND page_type = 'ABOUT'", [shop.tenantId])
     const html = renderToStaticMarkup(await EditorPage({ searchParams: Promise.resolve({ pageId: row?.id }) }))
-    expect(html).toContain('href="/products"')
+    expect(html).toContain('href="/content/company"')
     expect(html).not.toContain('Save draft')
   }, 120_000)
 })

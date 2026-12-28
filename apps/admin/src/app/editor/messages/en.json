@@ -22,5 +22,7 @@
   "catalogPageLocked": "This page is built from your product list, so it is not edited here. Change the products and publish again.",
   "articlePageLocked": "This page is an article, so it is not edited here. Change it under Content and publish it from there.",
   "openProducts": "Open Products",
-  "openContent": "Open Content"
+  "openContent": "Open Content",
+  "companyPageLocked": "The company page cannot be edited in the editor yet, so nothing typed here would be saved. Company details are kept under Company.",
+  "openCompany": "Open Company"
 }

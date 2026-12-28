@@ -49,7 +49,7 @@ export type SaveDraftResult = { ok: true; draftVersion: number } | { ok: false; 
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 
-export const isTemplatePageType = (type: string) => (TEMPLATE_PAGE_TYPES as readonly string[]).includes(type)
+export const isEditablePageType = (type: string) => type !== 'ABOUT' && !(TEMPLATE_PAGE_TYPES as readonly string[]).includes(type)
 
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
 
@@ -286,8 +286,9 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         [input.pageId, session.tenantId],
       )
       const row = cur.rows[0]
-      // Every page the editor opens saves here, except the home page's own path and the kinds built from templates.
-      if (!row || (custom ? row.page_type === 'HOME' || isTemplatePageType(row.page_type) : row.page_type !== 'HOME'))
+      // Every page the editor opens saves here, except the home page's own path, the kinds built from templates, and the
+      // company page, which tests/adm-editor-custom-draft.test.ts keeps out of this path.
+      if (!row || (custom ? row.page_type === 'HOME' || !isEditablePageType(row.page_type) : row.page_type !== 'HOME'))
         throw new AppError('not_found', 'page not found')
       row.draft_data = normalizeStoredDocument(row.draft_data)
       const old = row.draft_data?.locales?.[input.locale] ?? null

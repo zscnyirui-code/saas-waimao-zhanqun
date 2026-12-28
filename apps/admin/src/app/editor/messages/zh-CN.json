@@ -22,5 +22,7 @@
   "catalogPageLocked": "这个页面由产品资料自动生成，不能在这里编辑。请修改产品后重新发布。",
   "articlePageLocked": "这个页面是文章，不能在这里编辑。请到“内容”里修改并发布。",
   "openProducts": "打开产品",
-  "openContent": "打开内容"
+  "openContent": "打开内容",
+  "companyPageLocked": "公司介绍页暂时不能在编辑器里修改，在这里填写的内容无法保存。公司资料请在“公司”里维护。",
+  "openCompany": "打开公司资料"
 }
