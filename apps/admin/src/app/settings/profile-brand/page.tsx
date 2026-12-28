@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { WorkspaceCode } from '@/components/workspace-code'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { loadCompanyProfileForms } from '@/server/company-profile-settings'
 import { getDb } from '@/server/db'
@@ -46,6 +47,7 @@ export default async function SettingsProfileBrandPage() {
           <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="sr-only md:not-sr-only type-h1 text-ink [overflow-wrap:anywhere]">{copy.pageTitle}</h1>
             <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.pageSubtitle}</p>
+            <WorkspaceCode tenantId={session.tenantId} locale={locale === 'en' ? 'en' : 'zh-CN'} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="outline" className="ui-press-outline min-h-11">
