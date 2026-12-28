@@ -117,6 +117,7 @@
       "terminalWarn": "逾期终止",
       "terminalDanger": "已作废终止"
     },
+    "noTime": "未记录时间",
     "pendingTime": "待触发"
   },
   "events": {

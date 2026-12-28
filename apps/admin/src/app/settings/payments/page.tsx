@@ -53,7 +53,7 @@ export default async function SettingsPaymentsPage() {
         ) : (
           <>
             <PayoutAccountPanel key={`payout:${scopeKey}`} locale={locale} />
-            <PspOnboardingWorkbench key={scopeKey} locale={locale} />
+            <PspOnboardingWorkbench key={scopeKey} locale={locale} bankFormAbove />
           </>
         )}
       </div>

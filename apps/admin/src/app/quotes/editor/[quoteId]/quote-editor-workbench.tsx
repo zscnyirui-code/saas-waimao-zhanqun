@@ -586,7 +586,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       }
 
       const payload = ((await response.json().catch(() => ({}))) ?? {}) as {
-        quote?: { version?: number; revision?: number; status?: string; shareUrl?: string | null }
+        quote?: { version?: number; revision?: number; status?: string; shareUrl?: string | null; number?: string | null }
         emailDispatched?: boolean
         buyerViewUrl?: string
         keptBuyerLink?: boolean
@@ -594,6 +594,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
       const nextVer = payload.quote?.version ?? payload.quote?.revision ?? version
       setVersion(Number.isInteger(nextVer) && nextVer > 0 ? nextVer : version)
       setStatus('SENT')
+      // issuing gives the number the buyer sees
+      const issued = redactRawUuids((payload.quote?.number ?? '').trim(), 'QTE')
+      if (issued) setSnapshotMeta((prev) => ({ ...prev, quoteNumberDisplay: issued }))
       setSendFailed(false)
       const shareUrl = sanitizeSafeHref(payload.buyerViewUrl ?? payload.quote?.shareUrl)
       if (shareUrl) {
@@ -793,7 +796,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               </span>
               {snapshotMeta.supersededByShortRef ? (
                 <span className="type-caption font-mono text-ink-muted">
-                  → {snapshotMeta.supersededByShortRef}
+                  →{' '}
+                  {snapshotMeta.revisions.find((r) => r.quoteShortRef === snapshotMeta.supersededByShortRef)?.numberDisplay ??
+                    snapshotMeta.supersededByShortRef}
                   {snapshotMeta.supersededByVersion ? ` (v${snapshotMeta.supersededByVersion})` : ''}
                 </span>
               ) : null}
@@ -997,7 +1002,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             <p className="type-caption text-ink-subtle">{copy.header.quoteNumberLabel}</p>
             <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{snapshotMeta.quoteNumberDisplay}</p>
             <p className="type-caption font-mono text-ink-muted">
-              {copy.header.referenceLabel}: {snapshotMeta.quoteShortRef} · {copy.header.versionPrefix} v{version}
+              {/* the short code only stands in until the quote has a number */}
+              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? `${copy.header.referenceLabel}: ${snapshotMeta.quoteShortRef} · ` : ''}
+              {copy.header.versionPrefix} v{version}
             </p>
           </div>
 
@@ -1743,7 +1750,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                       </p>
                       {revHref && rev.quoteId !== quoteId ? (
                         <Link href={revHref} className="inline-flex min-h-11 items-center text-xs font-medium text-ink underline">
-                          {copy.revisions.openVersion} ({rev.quoteShortRef})
+                          {copy.revisions.openVersion} ({rev.numberDisplay})
                         </Link>
                       ) : null}
                     </li>
@@ -1928,9 +1935,19 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             </p>
           ) : (
             <div data-email-channel-notice="unconfigured" className="space-y-1.5 rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4">
-              {keepsBuyerLink ? null : <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{copy.sendDialog.emailUnconfiguredTitle}</p>}
+              {keepsBuyerLink ? null : (
+                <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
+                  {snapshotMeta.storedQuote ? copy.sendDialog.linkOnlyTitle : copy.sendDialog.emailUnconfiguredTitle}
+                </p>
+              )}
               <p className="type-caption text-ink-muted [overflow-wrap:anywhere] [text-wrap:pretty]">
-                {keepsBuyerLink ? copy.revise.sendKeepsLinkBody : copy.sendDialog.emailUnconfiguredBody}
+                {snapshotMeta.storedQuote
+                  ? keepsBuyerLink
+                    ? copy.sendDialog.linkOnlyKeepsBody
+                    : copy.sendDialog.linkOnlyBody
+                  : keepsBuyerLink
+                    ? copy.revise.sendKeepsLinkBody
+                    : copy.sendDialog.emailUnconfiguredBody}
               </p>
             </div>
           )}

@@ -12,6 +12,8 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+import { QuoteEditorWorkbench } from '@/app/quotes/editor/[quoteId]/quote-editor-workbench'
+import { PaymentRequestDetailWorkbench } from '@/app/quotes/payments/[requestId]/payment-request-detail-workbench'
 import { PayoutAccountPanel } from '@/app/settings/payments/payout-account-panel'
 import { PspOnboardingWorkbench } from '@/app/settings/payments/psp-onboarding-workbench'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
@@ -275,7 +277,7 @@ describe('batch 33 quotes and payments', () => {
     vi.stubGlobal('fetch', async () => Response.json({ accounts: [] }))
     await render(h(PspOnboardingWorkbench, { locale: 'en' } as never))
     const wire = document.querySelector('[data-provider-card="OFFLINE_WIRE"]')
-    expect(wire?.textContent).toContain('Set up below')
+    expect(wire?.textContent).toContain('Set up above')
     expect(wire?.textContent).not.toContain('Not available yet')
   })
 
@@ -286,5 +288,73 @@ describe('batch 33 quotes and payments', () => {
     expect(minorPriceHint('en', 'JPY', '7600')).toBe('= JPY 7600')
     expect(minorPriceHint('en', 'USD', '18.505')).toBe('')
     expect(minorPriceHint('en', '', '1850')).toBe('')
+  })
+
+  const draftSnapshot = {
+    storedQuote: true,
+    emailConfigured: false,
+    canDirectSend: true,
+    actorRole: 'OWNER',
+    quote: {
+      id: '5a000000-0000-4000-8000-000000000001',
+      number: null,
+      version: 1,
+      status: 'DRAFT',
+      currency: 'USD',
+      incoterm: 'FOB',
+      validUntilIso: '2099-01-01',
+      lines: [{ id: 'l1', description: 'Panel', quantity: '1', unit: 'pcs', unitPriceMinor: '100' }],
+    },
+  }
+
+  it.each([
+    ['en', 'Approving e-mails nothing', 'not configured'],
+    ['zh-CN', '批准后系统不发邮件', '未接入'],
+  ] as const)('%s: the approve dialog says only what is true, and the issued number replaces the short code', async (locale, truth, lie) => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ quote: { ...draftSnapshot.quote, status: 'SENT', number: 'QT-2026-0001' }, buyerViewUrl: 'https://shop.test/quote?token=t' }),
+    )
+    await render(h(QuoteEditorWorkbench, { quoteId: draftSnapshot.quote.id, locale, initialSnapshot: draftSnapshot as never, autoFetch: false }))
+    await click(host.querySelector('[data-quote-action="open-send-confirm"]'))
+    const notice = host.querySelector('[data-email-channel-notice]')?.textContent ?? ''
+    expect(notice).toContain(truth)
+    expect(notice).not.toContain(lie)
+    await click(host.querySelector('[data-send-confirm-action="confirm"]'))
+    await act(async () => void (await new Promise((done) => setTimeout(done, 20))))
+    expect(host.textContent).toContain('QT-2026-0001')
+    expect(host.textContent).not.toMatch(/QTE-[A-Z0-9]{6}/)
+  })
+
+  it('choosing bank wire leads to the one bank form: no second fields and no second save', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ accounts: [] }))
+    await render(h(PspOnboardingWorkbench, { locale: 'en', bankFormAbove: true } as never))
+    await act(async () => void (await new Promise((done) => setTimeout(done, 20))))
+    await click(document.querySelector('input[name="pspProvider"][value="OFFLINE_WIRE"]'))
+    expect(document.querySelector('[data-provider-card="OFFLINE_WIRE"]')?.textContent).toContain('Set up above')
+    expect(document.querySelector('[data-bank-form-above] a')?.getAttribute('href')).toBe('#payout-account')
+    expect(document.querySelector('[data-secret-input="wire-account"], [data-input="return-url"], [data-action="save-credentials"]')).toBeNull()
+  })
+
+  it('pending payments does not ask for a provider when a bank account can be paid', async () => {
+    const account = { id: 'acct', label: null, bankName: 'Bank', currency: 'USD', accountLast4: '8899' }
+    await desk(snapshotWith({ channels: { pspConnections: [], payoutAccounts: [account], paymentLinks: [], enabledLinkDomains: [] } }))
+    const card = host.querySelector('[data-kpi-card="pending-pay"]')?.textContent
+    expect(card).toContain('0')
+    expect(card).not.toContain('Connect a payment provider')
+    expect(card).toContain('Payment requests not paid yet')
+  })
+
+  it.each([
+    ['en', 'Time not recorded', 'Pending'],
+    ['zh-CN', '未记录时间', '待'],
+  ] as const)('%s: a paid request does not call a completed step pending', async (locale, notRecorded, pending) => {
+    await tdb.admin.exec('ALTER TABLE payment_request DISABLE TRIGGER USER')
+    await stored("UPDATE payment_request SET status = 'SUCCEEDED', paid_at = now() WHERE id = $1 RETURNING id", [id('b', 62)])
+    await tdb.admin.exec('ALTER TABLE payment_request ENABLE TRIGGER USER')
+    const snapshot = await readMerchantPaymentRequestDetail(db, OTHER, id('b', 62))
+    await render(h(PaymentRequestDetailWorkbench, { requestId: id('b', 62), locale, initialSnapshot: snapshot as never, pollingEnabled: false }))
+    const sent = host.querySelector('[data-timeline-step="SENT"]')?.textContent ?? ''
+    expect(sent).toContain(notRecorded)
+    expect(sent).not.toContain(pending)
   })
 })

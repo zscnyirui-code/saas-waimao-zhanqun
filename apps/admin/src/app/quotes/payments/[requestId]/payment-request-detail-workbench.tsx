@@ -1161,7 +1161,9 @@ export function PaymentRequestDetailWorkbench({
                   <span className="text-xs font-medium">{stateLabel}</span>
                 </div>
                 <p className="mt-2 type-body-strong text-ink [overflow-wrap:anywhere]">{copy.timeline.steps[node.step]}</p>
-                <p className="mt-1 font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">{node.timestampDisplay ?? copy.timeline.pendingTime}</p>
+                <p className="mt-1 font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">
+                  {node.timestampDisplay ?? (node.state === 'completed' ? copy.timeline.noTime : copy.timeline.pendingTime)}
+                </p>
               </li>
             )
           })}
