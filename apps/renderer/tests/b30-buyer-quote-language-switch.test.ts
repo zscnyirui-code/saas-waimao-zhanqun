@@ -52,3 +52,58 @@ describe('language switcher on the buyer quote pages', () => {
     expect(pillsAfterScript('quote/index.html', '')).toContain('/ar/quote')
   })
 })
+
+describe('links in text and values on right-to-left pages', () => {
+  const page = demo.site.pages.find((p) => p.route === '/')
+  if (!page) throw new Error('demo site has no home page')
+  const locales = (page.document as { locales: Record<string, { root: unknown; content: unknown[] }> }).locales
+  const home = locales.en
+  if (!home) throw new Error('demo home page has no English version')
+  const document = {
+    ...(page.document as object),
+    locales: {
+      ar: {
+        ...home,
+        content: [{ type: 'ProductGrid', props: { id: 'cards', _v: 1, title: 'P', source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: false } }],
+      },
+      en: home,
+    },
+  }
+  const built = createStaticSiteRenderer().compileStaticSiteRelease({
+    ...demo,
+    buyerPages: {
+      ...demo.buyerPages,
+      catalog: {
+        categories: [],
+        products: [
+          {
+            id: 'p1',
+            sku: 'S',
+            name: 'Lamp',
+            slug: 'p1',
+            categoryPath: [],
+            certifications: [],
+            powerLabel: '20 W',
+            moqLabel: 'MOQ 100 pcs',
+            detailHref: '/',
+            hasVerifiedPricing: false,
+          },
+        ],
+      },
+    } as never,
+    site: {
+      ...demo.site,
+      settings: { ...demo.site.settings, locales: ['en', 'ar'] },
+      pages: demo.site.pages.map((p) => (p === page ? { ...p, document } : p)),
+    },
+  })
+  const css = Object.entries(built.files).find(([path]) => path.endsWith('.css'))?.[1].content as string
+
+  it('give text links the colour of the text around them, not the browser blue', () => {
+    expect(css).toMatch(/\.site-main :is\([^)]*h2[^)]*\) a:not\(\[class\]\) \{ color: inherit;/)
+  })
+
+  it('isolate each value of an Arabic product card and say MOQ in Arabic', () => {
+    expect(built.files['ar/index.html']?.content).toContain('<p class="card-summary"><bdi>20 W</bdi> · الحد الأدنى للطلب <bdi>100 pcs</bdi></p>')
+  })
+})

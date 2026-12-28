@@ -32,7 +32,7 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
-import { type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
+import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
@@ -630,6 +630,8 @@ export interface AssembledMerchantSitePayload {
   readonly hiddenFactIds?: ReadonlySet<string>
   /** Content hub articles whose pages buyers may find from the site. */
   readonly articles?: readonly PublishedArticle[]
+  /** The merchant's own specification names, translated where they were translated. */
+  readonly ownSpecNames?: OwnSpecNames
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -2060,9 +2062,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId, params.activePage?.pageId ?? null],
     )
 
+    const ownNameRows = await tx.query<{ key: string; names: Record<string, string> }>(
+      'SELECT key, names FROM custom_attribute_def WHERE tenant_id = $1::uuid',
+      [session.tenantId],
+    )
+
     const siteRow = siteRes.rows[0] ?? null
     return {
       articles: articleRows.rows,
+      ownSpecNames: ownNameRows.rows,
       utcToday,
       tenant: tenantRes.rows[0] ?? null,
       site: siteRow && params.live ? { ...siteRow, settings: params.live.settings, locales: [...params.live.locales] } : siteRow,
@@ -3187,6 +3195,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     certificateFacts,
     hiddenFactIds,
     articles: snapshot.articles,
+    ownSpecNames: new Map(
+      snapshot.ownSpecNames.map((row) => [
+        row.key,
+        locales.reduce<Record<string, string>>((names, l) => withOwnNameTranslation(names, l, snapshot.site?.settings) ?? names, row.names),
+      ]),
+    ),
   }
 }
 
@@ -3297,7 +3311,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       trustLevel: assembled.trustLevel,
       servingState: assembled.servingState,
       today,
-      site: withPublishedArticles(site, assembled.articles ?? [], confirmedFacts),
+      site: withPublishedArticles(site, assembled.articles ?? [], confirmedFacts, assembled.ownSpecNames),
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,

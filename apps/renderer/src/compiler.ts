@@ -805,7 +805,9 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           publicSpecAttributes: ctx.publicSpecAttributes,
         })
         if (resolvedRows.length === 0) return ''
-        const rowsHtml = resolvedRows.map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${escapeHtml(row.value)}</td></tr>`).join('')
+        const rowsHtml = resolvedRows
+          .map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${isolatedValue(row.value, ctx.locale)}</td></tr>`)
+          .join('')
         return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rowsHtml}</tbody></table></div></section>`
       }
       const rows =
@@ -813,7 +815,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           ? asArray(source.rows)
               .map((raw) => {
                 const row = asRecord(raw)
-                return `<tr><th scope="row">${escapeHtml(asString(row.label))}</th><td>${escapeHtml(asString(row.value))}</td></tr>`
+                return `<tr><th scope="row">${escapeHtml(asString(row.label))}</th><td>${isolatedValue(asString(row.value), ctx.locale)}</td></tr>`
               })
               .join('')
           : ''
@@ -1205,6 +1207,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
         basketLink: (itemId) => basketLink(itemId, ctx),
         escapeHtml,
+        value: (text) => isolatedValue(text, ctx.locale),
         sanitizeHref,
         resolveVariant: (type, p) => resolveVariant(type, p, ctx),
         resolveLinkHref: (link) => resolveLinkHref(link, ctx),
@@ -1466,6 +1469,8 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
+    // A link in running text takes that text's colour (readable on every theme), never the browser's link blue
+    `.site-main :is(p, li, h1, h2, h3, h4, td, blockquote) a:not([class]) { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }`,
     // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
     `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
     `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
@@ -2484,6 +2489,21 @@ function resolveProductGridItems(props: Record<string, unknown>, ctx: CompileCon
   return out
 }
 
+/** A value on a right-to-left page keeps its own order: "20 W" is not read as "W 20". */
+const isolatedValue = (value: string, locale: SiteLocale): string => (isRtl(locale) ? `<bdi>${escapeHtml(value)}</bdi>` : escapeHtml(value))
+
+/** On a right-to-left page each value of a card summary is isolated, so "20 W" is not read as "W 20". */
+function cardSummaryHtml(summary: string, locale: SiteLocale): string {
+  if (!isRtl(locale)) return escapeHtml(summary)
+  return summary
+    .split(' · ')
+    .map((part) => {
+      const [, words = '', value] = /^(الحد الأدنى للطلب )(.+)$/.exec(part) ?? []
+      return `${words}<bdi>${escapeHtml(value ?? part)}</bdi>`
+    })
+    .join(' · ')
+}
+
 function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
   const title = asString(props.title)
   const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
@@ -2502,7 +2522,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
     itemsHtml = selected
       .map((item) => {
         const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
-        const summaryHtml = item.summary ? `<p class="card-summary">${escapeHtml(item.summary)}</p>` : ''
+        const summaryHtml = item.summary ? `<p class="card-summary">${cardSummaryHtml(item.summary, ctx.locale)}</p>` : ''
         const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
         const inquiryLinkHtml = inquiryHref
           ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
@@ -2732,7 +2752,8 @@ function buildPublicProductsByLocale(
         name = detailMeta.localeTitle
       }
       if (!name) continue
-      const summary = [asString(p.powerLabel).trim(), asString(p.moqLabel).trim()].filter(Boolean).join(' · ')
+      const moq = asString(p.moqLabel).trim()
+      const summary = [asString(p.powerLabel).trim(), locale === 'ar' ? moq.replace(/^MOQ /, 'الحد الأدنى للطلب ') : moq].filter(Boolean).join(' · ')
       byId.set(id, { id, sku: asString(p.sku).trim(), name, summary, image: null, detailHref, categoryIds: p.categoryIds })
     }
 

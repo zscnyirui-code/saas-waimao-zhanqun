@@ -24,22 +24,42 @@ const oneLine = (text: string) => {
 
 type Fact = { readonly attributeKey?: string | null | undefined }
 type Row = { label: string; value?: { $fact?: string } }
+/** Specification names the merchant made, by attribute key and language. */
+export type OwnSpecNames = ReadonlyMap<string, Partial<Record<SiteLocale, string>>>
 
-function dressed(data: PageData, locale: SiteLocale, summary: string, facts: ReadonlyMap<string, Fact>): PageData {
+/** The summary as this language's version of the article page words it: its first paragraphs, else the original. */
+function summaryIn(data: PageData | undefined, summary: string): string {
+  const lines = summary.split(/\r?\n/).filter((line) => line.trim()).length
+  const body = data?.content.find((block) => (block.props as { id?: string }).id === 'article-content')
+  const blocks = (body?.props as { content?: { blocks?: { children?: unknown[]; items?: unknown[][] }[] } } | undefined)?.content?.blocks ?? []
+  const text = blocks
+    .slice(0, lines)
+    .flatMap((b) => [...(b.children ?? []), ...(b.items ?? []).flat()].map((node) => (node as { text?: string }).text ?? ''))
+    .join(' ')
+  return oneLine(text || summary)
+}
+
+function dressed(data: PageData, locale: SiteLocale, summary: string, facts: ReadonlyMap<string, Fact>, own: OwnSpecNames): PageData {
   const content = data.content.map((block) => {
     const source = (block.props as { id?: string; source?: { kind: string; rows: Row[] } }).source
     if (block.type !== 'SpecTable' || source?.kind !== 'rows') return block
     const rows = source.rows.map((row) => {
       const key = facts.get(row.value?.$fact ?? '')?.attributeKey
-      return { ...row, label: (key && knownSpecName(key, locale)) || row.label }
+      const names = key ? own.get(key) : undefined
+      return { ...row, label: names?.[locale] || names?.en || names?.['zh-CN'] || (key && knownSpecName(key, locale)) || row.label }
     })
     return { ...block, props: { ...block.props, source: { ...source, rows } } } as typeof block
   })
-  const description = data.root.props.description || oneLine(summary) || undefined
+  const description = data.root.props.description || summaryIn(data, summary) || undefined
   return { root: { props: { ...data.root.props, ...(description ? { description } : {}) } }, content }
 }
 
-export function withPublishedArticles(site: Site, articles: readonly PublishedArticle[], facts: ReadonlyMap<string, Fact>): Site {
+export function withPublishedArticles(
+  site: Site,
+  articles: readonly PublishedArticle[],
+  facts: ReadonlyMap<string, Fact>,
+  ownNames: OwnSpecNames = new Map(),
+): Site {
   const { defaultLocale, locales } = site.settings
   const summaries = new Map(articles.map((a) => [a.pageId, a.summary]))
   const listed: { pageId: string; summary: string; document: Document }[] = []
@@ -48,7 +68,7 @@ export function withPublishedArticles(site: Site, articles: readonly PublishedAr
     const document = page.document as Document
     if (summary === undefined || !document.locales) return page
     listed.push({ pageId: page.id, summary, document })
-    const next = Object.entries(document.locales).map(([loc, data]) => [loc, data && dressed(data, loc as SiteLocale, summary, facts)])
+    const next = Object.entries(document.locales).map(([loc, data]) => [loc, data && dressed(data, loc as SiteLocale, summary, facts, ownNames)])
     return { ...page, document: { ...document, locales: Object.fromEntries(next) } }
   })
   const linked = listed.filter((a) => {
@@ -71,7 +91,7 @@ export function withPublishedArticles(site: Site, articles: readonly PublishedAr
             level: 2 as const,
             children: [{ text: data?.root.props.title ?? '', link: { kind: 'page' as const, pageId: a.pageId } }],
           }
-          const summary = oneLine(a.summary)
+          const summary = summaryIn(data, a.summary)
           return summary ? [title, { type: 'p' as const, children: [{ text: summary }] }] : [title]
         }),
       },

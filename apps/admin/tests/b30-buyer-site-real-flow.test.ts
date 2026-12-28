@@ -181,6 +181,7 @@ describe('an Arabic site', () => {
       ['wattage', { t: 'number', n: 100, unit: 'W' }],
       ['mounting_method', { t: 'enum', code: 'recessed' }],
       ['x_driver', { t: 'text', text: 'Meanwell' }],
+      ['moq', { t: 'number', n: 20, unit: 'pcs' }],
     ])
     const fields = (await sql<{ fields: DesignerFields | null }>("SELECT settings -> 'inquiryFormDesigner' AS fields FROM site WHERE id = $1", [A.siteId]))[0]
       ?.fields
@@ -212,6 +213,10 @@ describe('an Arabic site', () => {
     const cards = readable((await fetchPage(A, '/products')).html)
     expect(cards).toContain('class="card')
     expect(cards).not.toContain('500x400x300')
+
+    // a value keeps its own direction on an Arabic card, and MOQ is said in Arabic
+    const arHome = (await fetchPage(A, '/ar')).html
+    expect(arHome).toContain('الحد الأدنى للطلب <bdi>20 pcs</bdi>')
 
     // another workspace cannot see or change them
     expect(await languagesScreen(other)).not.toContain('Driver brand')
@@ -268,17 +273,19 @@ describe('an Arabic site', () => {
       value: { t: 'number', n: 80, unit: 'pcs' },
     } as never)
     const factId = (await repos.confirmFactInDb({ tenantId: A.tenantId, actor: { type: 'USER', id: A.userId }, factId: draft.id })).confirmed.id
-    const post = async (fields: Record<string, string>) => {
+    const post = async (fields: Record<string, string | string[]>) => {
       stepMs += 60_000
       currentSession.mockResolvedValue(owner(A))
       const form = new FormData()
-      for (const [k, v] of Object.entries(fields)) form.append(k, v)
+      for (const [k, v] of Object.entries(fields)) for (const item of [v].flat()) form.append(k, item)
       return marketing(new Request(`${ORIGIN}/api/r3/marketing`, { method: 'POST', headers: { origin: ORIGIN, accept: 'application/json' }, body: form }))
     }
     const summary = 'Wiring routes for site teams.'
-    await post({ action: 'create_article', contentKind: 'APPLICATION_GUIDE', locale: 'en', title: 'Control Wiring Guide', summary, factIds: factId })
+    const [own] = await sql<{ id: string }>("SELECT id::text AS id FROM fact WHERE tenant_id = $1 AND attribute_key = 'x_driver'", [A.tenantId])
+    const cited = [factId, String(own?.id)]
+    await post({ action: 'create_article', contentKind: 'APPLICATION_GUIDE', locale: 'en', title: 'Control Wiring Guide', summary, factIds: cited })
     const [article] = await sql<{ id: string; slug: string }>('SELECT id::text AS id, slug FROM content_hub_article WHERE tenant_id = $1', [A.tenantId])
-    const done = await post({ action: 'one_click_publish_article', articleId: String(article?.id), factIds: factId })
+    const done = await post({ action: 'one_click_publish_article', articleId: String(article?.id), factIds: cited })
     expect([done.status, await done.clone().text()]).toEqual([303, ''])
 
     const at = `/resources/${article?.slug}`
@@ -293,7 +300,21 @@ describe('an Arabic site', () => {
     expect(readable(page)).not.toContain('>Moq<')
     const [state] = await sql<{ status: string }>('SELECT status FROM content_hub_article WHERE id = $1', [article?.id])
     expect(state?.status).toBe('PUBLISHED')
+    expect(page).toContain('>Driver brand<')
     expect((await fetchPage(B, '/resources')).status).toBe(404)
+
+    // once translated, the Arabic list and description carry the translated summary the article shows
+    await translateInto(A, 'ar', 'ملخص')
+    await publishLanguages(A)
+    const arPage = (await fetchPage(A, `/ar${at}`)).html
+    const translated = /<div class="container prose"><p>(ملخص \d+)<\/p>/.exec(arPage)?.[1] ?? 'missing'
+    const arList = (await fetchPage(A, '/ar/resources')).html
+    expect(arPage).toContain('<td><bdi>80 pcs</bdi></td>')
+    expect(arList).toContain(`<p>${translated}</p>`)
+    expect(arList).not.toContain(summary)
+    expect(arPage).toContain(`<meta name="description" content="${translated}">`)
+    expect(arPage).toContain('ماركة المشغل')
+    expect(readable(arPage)).not.toContain('X driver')
   }, 180_000)
 })
 
