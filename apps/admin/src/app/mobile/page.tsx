@@ -15,7 +15,7 @@ export default async function MobileHubPage() {
 
   return (
     <AppShell current="/mobile" title={copy.pageTitle}>
-      <MobileApprovalWorkbench locale={locale} currentPath="/mobile" initialTab="all" autoLoad persistAutomation />
+      <MobileApprovalWorkbench locale={locale} currentPath="/mobile" initialTab="all" autoLoad persistAutomation askDraftNotices />
     </AppShell>
   )
 }

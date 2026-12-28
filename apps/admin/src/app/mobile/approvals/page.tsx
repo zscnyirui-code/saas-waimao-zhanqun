@@ -33,6 +33,7 @@ export default async function MobileApprovalsPage({ searchParams }: { searchPara
   return (
     <AppShell current="/mobile/approvals" title={copy.pageTitle}>
       <MobileApprovalWorkbench
+        askDraftNotices
         locale={locale}
         currentPath={returnPath}
         initialTab={tab ?? 'all'}

@@ -1,7 +1,8 @@
 'use client'
 
-// C6-10: the real schedule. The server stores it; the runner publishes it (see server/scheduled-publish*.ts).
 import Link from 'next/link'
+// C6-10: the real schedule. The server stores it; the runner publishes it (see server/scheduled-publish*.ts).
+import type { ReactNode } from 'react'
 import { type FormEvent, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatScheduledDisplay } from './release-schedule'
@@ -133,7 +134,16 @@ function wallClock(iso: string, timeZone: string): { date: string; time: string 
   return { date, time }
 }
 
-export function ScheduledPublishPanel({ lang, initialView }: { readonly lang: 'zh-CN' | 'en'; readonly initialView: ScheduledPublishView }) {
+export function ScheduledPublishPanel({
+  lang,
+  initialView,
+  draftNotices,
+}: {
+  readonly lang: 'zh-CN' | 'en'
+  readonly initialView: ScheduledPublishView
+  /** what that publish will say, read by the page around this panel */
+  readonly draftNotices?: ReactNode
+}) {
   const s = COPY[lang]
   const [view, setView] = useState(initialView)
   const [busy, setBusy] = useState(false)
@@ -296,6 +306,7 @@ export function ScheduledPublishPanel({ lang, initialView }: { readonly lang: 'z
         {notice}
       </p>
 
+      {canBook ? draftNotices : null}
       {canBook ? (
         <form
           data-scheduled-create=""
