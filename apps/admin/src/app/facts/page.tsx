@@ -14,7 +14,7 @@ import { memberMay } from '@/server/member-may'
 import { listMerchantFactsSnapshot, listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
 import { type FactReviewDetails, readFactReviewDetails } from '@/server/merchant-fact-review'
 import { requireSession } from '@/server/session'
-import { merchantSpecNames, specNames } from '@/server/spec-names'
+import { merchantSpecNames, ownFieldVisibility, specNames } from '@/server/spec-names'
 import { CompanyStory } from './company-story'
 import { DntInventory } from './dnt-inventory'
 import { ExpiryReminders, FactUsageList } from './fact-tracking'
@@ -59,6 +59,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   const certificates = initialSnapshot ? await listFactCertificates(await getDb(), session).catch(() => []) : []
   const canWrite = await memberMay(session, 'fact.manage')
   const names = initialSnapshot ? await merchantSpecNames(await getDb(), session, trackingLocale) : specNames(trackingLocale)
+  const ownFields = initialSnapshot ? await ownFieldVisibility(await getDb(), session).catch(() => ({})) : {}
 
   return (
     <AppShell current="/facts" title={title}>
@@ -74,6 +75,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
           canWrite={canWrite}
           forProduct={forProduct}
           specNames={names}
+          ownFields={ownFields}
         />
         <CertificatesPanel items={certificates} locale={trackingLocale} canWrite={canWrite} specNames={names} />
         {tracking && <FactUsageList locale={trackingLocale} items={tracking.used} canSync={tracking.canSync} specNames={names} />}

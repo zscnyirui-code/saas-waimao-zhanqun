@@ -5,11 +5,11 @@ import { createTestDb } from '@platform/db/testing'
 import { createExtendedPgRepositories, createPgDatabaseRepositories } from '@platform/db-repositories'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { afterEach, expect, it, vi } from 'vitest'
-import { POST as createAttribute } from '@/app/api/catalog/custom-attributes/route'
+import { POST as createAttribute, PATCH as switchField } from '@/app/api/catalog/custom-attributes/route'
 import { POST as atomicRollback } from '@/app/api/site/releases/[releaseId]/rollback/route'
 import { publishReleaseAction } from '@/app/editor/publish-action'
 import { toPuckData } from '@/editor/puck-data'
-import { configureStorefrontPublishTarget } from '@/server/editor-publish'
+import { configureStorefrontPublishTarget, runPublishRelease } from '@/server/editor-publish'
 import { draftContextAwareReply } from '@/server/f5-interactions-pg'
 import { generateMerchantInquiryBilingualDraft } from '@/server/inquiry-bilingual-draft'
 import { loadUsableFacts } from '@/server/marketing-evidence'
@@ -117,6 +117,7 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
 
     const owner = { tenantId, userId: ownerId }
     await define(owner, { key: 'x_attr_03', names: { en: 'Ex-works cost', 'zh-CN': '出厂成本价' }, valueType: 'text' })
+    await define(owner, { key: 'x_attr_05', names: { en: 'Dealer tier' }, valueType: 'text' })
     const repos = createPgDatabaseRepositories(db)
     const product = await createExtendedPgRepositories(db).upsertProductInDb({
       ...owner,
@@ -131,6 +132,7 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
       ['x_bom_cost', 'SECRET-BOM', 'PRODUCT'],
       ['x_attr_03', 'SECRET-TYPED', 'PRODUCT'],
       ['internal_diameter_mm', 'PUBLIC-DIAMETER', 'PRODUCT'],
+      ['x_attr_05', 'CHOSEN-TIER', 'PRODUCT'],
       ['x_dealer_margin', 'SECRET-MARGIN', 'COMPANY'],
       ['x_supplier_company', 'SECRET-SUPPLIER', 'COMPANY'],
       ['freight_cost', 'PUBLIC-FREIGHT', 'COMPANY'],
@@ -148,7 +150,7 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
     }
 
     sessionMock.mockResolvedValue(owner)
-    const document = home([ids.x_dealer_margin ?? '', ids.freight_cost ?? ''])
+    const document = home([ids.x_dealer_margin ?? '', ids.freight_cost ?? '', ids.x_attr_05 ?? ''])
     await createHomeDraft(db, owner, siteId, 'en', document)
     const publish = async () => {
       const done = await publishReleaseAction(toPuckData(document), 'en')
@@ -184,6 +186,60 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
       expect(comment).not.toContain('SECRET-')
     })
 
+    // the merchant's own choice wins over the words, both ways
+    const choose = async (who: typeof owner, key: string, buyerVisible: boolean) => {
+      sessionMock.mockResolvedValue(who)
+      const done = await switchField(
+        new Request(`${origin}/api/catalog/custom-attributes`, {
+          method: 'PATCH',
+          headers: { origin, 'content-type': 'application/json' },
+          body: JSON.stringify({ key, buyerVisible }),
+        }),
+      )
+      sessionMock.mockResolvedValue(owner)
+      return done.status
+    }
+    const pageOnly = () => runPublishRelease(toPuckData(document), 'en', { onlyTargetPage: true })
+    // the home page is no landing page, so only the check that stands before the compile is read here
+    const refused = { ok: false, code: 'live_site_required' }
+    expect(shown).toContain('CHOSEN-TIER')
+    expect(await pageOnly()).not.toMatchObject(refused)
+    expect(await choose(owner, 'x_attr_05', false)).toBe(200)
+    // the live pages still cite it: publishing one page would carry them over
+    expect(await pageOnly()).toMatchObject(refused)
+    await publish()
+    expect(await site()).not.toContain('CHOSEN-TIER')
+    expect(await pageOnly()).not.toMatchObject(refused)
+    expect(await choose(owner, 'x_attr_03', true)).toBe(200)
+    await publish()
+    expect(await site()).toContain('SECRET-TYPED')
+    expect(await choose(owner, 'x_attr_03', false)).toBe(200)
+
+    // another workspace cannot touch the field, through the route or in the database
+    const stranger = { tenantId: randomUUID(), userId: randomUUID() }
+    const platform = <T extends Record<string, unknown>>(text: string, params: readonly unknown[] = []) =>
+      fixture.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (await tx.query<T>(text, [...params])).rows
+      })
+    await platform("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'other@seller.example', 'Other')", [stranger.userId])
+    await platform("INSERT INTO tenant (id, slug, legal_name, display_name_zh, country) VALUES ($1, 'other-seller', 'Other Ltd', '别家', 'CN')", [stranger.tenantId])
+    await platform("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [stranger.tenantId, stranger.userId])
+    expect(await choose(stranger, 'x_attr_03', true)).toBe(404)
+    const touched = await db.asTenant({ ...stranger, actor: 'MEMBER' }, (tx) =>
+      tx.query('UPDATE custom_attribute_def SET buyer_visible = true WHERE tenant_id = $1 RETURNING id', [tenantId]),
+    )
+    expect(touched.rows).toEqual([])
+    const audit = await platform<{ metadata: unknown }>(
+      "SELECT metadata FROM audit_log WHERE tenant_id = $1 AND action = 'custom_attribute.buyer_visibility' ORDER BY created_at",
+      [tenantId],
+    )
+    expect(audit.map((r) => r.metadata)).toEqual([
+      { key: 'x_attr_05', buyerVisible: false },
+      { key: 'x_attr_03', buyerVisible: true },
+      { key: 'x_attr_03', buyerVisible: false },
+    ])
+
     // a second release, then back to the first: rebuilt from today's facts
     await publish()
     const releases = await fixture.admin.transaction(async (tx) => {
@@ -191,6 +247,11 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
       return (await tx.query<{ id: string }>('SELECT id FROM site_release WHERE tenant_id = $1 ORDER BY created_at', [tenantId])).rows
     })
     const first = releases[0]?.id ?? ''
+    // as if it had gone out before these facts were left out of releases
+    await platform(
+      "UPDATE site_spec_version SET spec = spec - 'withheldFactIds' WHERE tenant_id = $1 AND id = (SELECT spec_version_id FROM site_release WHERE id = $2)",
+      [tenantId, first],
+    )
     // the other rollback route copies the stored files of a release, so it refuses one that may hold such a fact
     const copied = await atomicRollback(
       new Request(`${origin}/api/site/releases/${first}/rollback`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{}' }),

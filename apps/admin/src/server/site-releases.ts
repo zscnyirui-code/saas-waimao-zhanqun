@@ -31,7 +31,7 @@ import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
 import { isTranslatableLocale, makeDefaultLocaleProducible } from '@/server/site-translation'
-import { isInternalFact } from './internal-facts'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
 
@@ -321,6 +321,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     pages: assembled.authoredSpecPages,
     ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
+    withheldFactIds: [...(assembled.internalFactIds ?? [])],
   }
 
   const checkedAtIso = (storefrontTarget.now ? storefrontTarget.now() : new Date()).toISOString()
@@ -452,19 +453,24 @@ async function rollbackBlockers(db: Db, session: AdminSession, assembled: Assemb
   return findings.filter((finding) => finding.severity === 'BLOCKER')
 }
 
-/** A cost, margin or supplier fact was already confirmed when this release went out, so its stored files may hold it. */
+/**
+ * A cost, margin or supplier fact was already confirmed when this release went out and the release does not record that
+ * it was left out, so its stored files may hold it.
+ */
 export async function mayShowInternalFacts(db: Db, session: AdminSession, releaseId: string): Promise<boolean> {
   const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
-    tx.query<{ attribute_key: string; names: Record<string, string> | null }>(
-      `SELECT f.attribute_key, d.names
+    tx.query<{ attribute_key: string; names: Record<string, string> | null; buyer_visible: boolean | null }>(
+      `SELECT f.attribute_key, d.names, d.buyer_visible
          FROM site_release r
+         LEFT JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
          JOIN fact f ON f.tenant_id = r.tenant_id AND f.confirmed_at <= coalesce(r.published_at, r.created_at)
          LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
-        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid
+          AND NOT coalesce(v.spec -> 'withheldFactIds', '[]'::jsonb) ? f.id::text`,
       [releaseId],
     ),
   )
-  return rows.some((f) => isInternalFact(f.attribute_key, f.names))
+  return rows.some((f) => isInternalFact(f.attribute_key, f.names, f.buyer_visible))
 }
 
 /**
@@ -552,7 +558,12 @@ export async function rollbackSiteRelease(
        VALUES (app_tenant_id(), $1::uuid, $2::int, $3, $4::jsonb, 'OWNER', app_user_id(), 'APPROVED')
        RETURNING id`,
       // the files are compiled again now, so they are today's templates
-      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION })],
+      [
+        target.site_id,
+        nextVersion,
+        targetSpec.schema_version,
+        JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION, withheldFactIds: [...(files?.assembled.internalFactIds ?? [])] }),
+      ],
     )
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')

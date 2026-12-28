@@ -1258,6 +1258,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       pages: assembled.authoredSpecPages,
       ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
       ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
+      withheldFactIds: [...(assembled.internalFactIds ?? [])],
     }
 
     const checkedAtIso = (storefrontTarget.now ? storefrontTarget.now() : new Date()).toISOString()

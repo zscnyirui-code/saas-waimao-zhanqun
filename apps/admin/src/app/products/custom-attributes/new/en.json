@@ -33,5 +33,9 @@
   "signIn": "Sign in",
   "conflict": "This attribute key already exists. Choose a different key.",
   "rejected": "The request was rejected. Check the attribute details.",
-  "unknown": "Unable to confirm creation. Check whether the key exists before submitting anything else."
+  "unknown": "Unable to confirm creation. Check whether the key exists before submitting anything else.",
+  "buyerVisible": "Shown to buyers",
+  "buyerHint": "No keeps its values off the website and out of replies to buyers. Preset from the name; you decide.",
+  "yes": "Yes",
+  "no": "No"
 }

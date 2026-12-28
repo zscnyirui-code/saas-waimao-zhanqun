@@ -147,21 +147,29 @@ export function namesClaimScheme(text: string): boolean {
   })
 }
 
-// What the merchant pays or earns and who supplies them, for the merchant's eyes only. Any word of the key or of the
-// name the merchant typed; only the ordinary facts named first keep such a word.
-const ORDINARY_NAMES_RE = /(?:internal[_.-](?:diameter|memory)|purchase[_.-]unit|freight[_.-]cost|supplier[_.-]warranty|safety[_.-]margin)/g
+// What the merchant pays or earns and who supplies them, for the merchant's eyes only. A preset: on a field of their
+// own the merchant says yes or no, and that wins. Any punctuation separates words; the ordinary facts are taken out first.
+const ORDINARY_NAMES_RE =
+  /(?<=^|_)(?:internal_(?:diameter|memory)|purchas(?:e|ing)_(?:quantity|qty|units?)|(?:freight|shipping|sample)_costs?|margin_of_error|safety_margins?|supplier_(?:type|warranty)|cost_effective(?:ness)?)(?=_|$)|采购量|採購量|采购数量|採購數量|采购单位|採購單位|样品成本|樣品成本|运费成本|運費成本|运输成本|運輸成本|供应商类型|供應商類型|供应商保修|供應商保固/g
 const INTERNAL_COST_RE =
-  /(?:^|[_.-])(?:costs?|costing|cogs|purchase|procurement|buy_?price|floor_?price|bottom_?price|base_?price|supplier|vendor|margin|markup|profit|rebate|commission|internal)(?:$|[_.-])|采购|採購|成本|进价|進價|进货价|進貨價|底价|底價|利润|利潤|供应商|供應商|佣金/
+  /(?:^|_)(?:costs?|costing|cogs|purchase|purchasing|procurement|buy(?:ing)?_?prices?|(?:floor|bottom|base|landed|factory)_?prices?|internal_(?:price|cost|note)s?|(?:price|note)s?_internal|suppliers?|vendors?|margins?|mark_?ups?|profits?|rebates?|commissions?|einkaufspreise?|lieferant(?:en)?|(?:gewinn)?marge|proveedor(?:es)?|costos?|costes?|margen(?:es)?)(?:$|_)|采购|採購|成本|进价|進價|进货价|進貨價|底价|底價|利润|利潤|毛利|净利|淨利|供应商|供應商|供货商|供貨商|供货价|供貨價|拿货价|拿貨價|佣金|提成|返点|返點|回扣|加价率|加價率/
 
-/** A cost, margin or supplier fact: never told to a buyer and never sent to a model. Takes a key or a typed name. */
+/** A cost, margin or supplier word in a key or in a typed name. */
 export const isInternalCostKey = (name: string) =>
   INTERNAL_COST_RE.test(
     name
       .trim()
       .toLowerCase()
-      .replace(/[\s()（）:：/]+/g, '_')
+      .replace(/[^\p{L}\p{N}]+/gu, '_')
       .replace(ORDINARY_NAMES_RE, ''),
   )
+
+/**
+ * Whether a fact stays with the merchant: never told to a buyer and never sent to a model. The merchant's own choice on
+ * their field wins; without one the words of the key and of every typed name decide.
+ */
+export const isInternalFact = (attributeKey: string, names?: Partial<Record<string, string>> | null, buyerVisible?: boolean | null): boolean =>
+  typeof buyerVisible === 'boolean' ? !buyerVisible : [attributeKey, ...Object.values(names ?? {})].some((name) => isInternalCostKey(name ?? ''))
 
 export function factNeedsEvidence(fact: FactClaim): boolean {
   return classifyHighRiskCategory(fact) !== 'standard'

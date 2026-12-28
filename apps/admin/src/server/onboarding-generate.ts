@@ -17,7 +17,7 @@ import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-li
 import { saveInquiryDesigner } from '@/server/inquiry-form-designer'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { isInternalFact } from './internal-facts'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 export const generateDraftSchema = z.strictObject({
   scheme: z.enum(['A', 'B', 'C']),
@@ -202,15 +202,16 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
 
     const site = await ensureSite(tx, tenantId)
     const facts = (
-      await tx.query<CompanyFact & { names?: Record<string, string> | null }>(
-        `SELECT id, attribute_key, (SELECT d.names FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS names
+      await tx.query<CompanyFact & { names?: Record<string, string> | null; buyer_visible?: boolean | null }>(
+        `SELECT id, attribute_key, (SELECT d.names FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS names,
+                (SELECT d.buyer_visible FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS buyer_visible
            FROM fact
           WHERE tenant_id = $1 AND subject_type = 'COMPANY' AND subject_id IS NULL AND status = 'CONFIRMED'
             AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
           ORDER BY attribute_key LIMIT 20`,
         [tenantId],
       )
-    ).rows.filter((f) => !isInternalFact(f.attribute_key, f.names))
+    ).rows.filter((f) => !isInternalFact(f.attribute_key, f.names, f.buyer_visible))
     const existing = await tx.query<{ id: string; page_type: PageType; route: string; draft_version: number; en: unknown }>(
       `SELECT id, page_type, route, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND site_id = $2`,
       [tenantId, site.id],
