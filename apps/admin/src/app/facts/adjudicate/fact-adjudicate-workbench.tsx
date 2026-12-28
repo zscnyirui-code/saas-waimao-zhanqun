@@ -228,7 +228,10 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
 
     // a stored row is enough with what is attached already; otherwise it needs both a file and a number
     const stored = Boolean(targetFact.origin)
-    if (needsPostConfirm && (stored ? factLacksEvidence(targetFact) : isConfirmationBlockedByEvidence(targetFact, activeEvidence))) {
+    if (
+      needsPostConfirm &&
+      (stored && factNeedsEvidence(targetFact) ? factLacksEvidence(targetFact) : isConfirmationBlockedByEvidence(targetFact, activeEvidence))
+    ) {
       const badNumber = !validateEvidenceReference(activeEvidence)
       const noFile = stored && !activeFile
       if (badNumber || noFile) {

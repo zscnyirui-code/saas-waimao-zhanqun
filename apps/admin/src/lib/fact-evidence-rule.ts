@@ -19,8 +19,25 @@ export type HighRiskCategory = 'origin' | 'certification' | 'compliance' | 'gene
 
 const ORIGIN_ATTR_RE = /(?:^|[_.-])(?:country_of_origin|origin_country|place_of_origin|origin|coo|made_in|manufacturing_country)(?:$|[_.-])/i
 const CERT_ATTR_RE =
-  /(?:^|[_.-])(?:certs?|certificates?|certifications?|quality_system_standard|gmp|ul|ce|rohs|fcc|iso\d*|tuv|reach|fda|cb|iecee|etl|csa)(?:$|[_.-])/i
-const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|ear|itar|sanction|customs_hs|compliance|dual_use)(?:$|[_.-])/i
+  /(?:^|[_.-])(?:certs?|certificates?|certifications?|certified|quality_system_standard|gmp|rohs|fcc|iso\d+|tuv|fda|iecee|etl|csa)(?:$|[_.-])/i
+const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|itar|sanction|customs_hs|compliance|dual_use)(?:$|[_.-])/i
+// Short words that are also everyday ones (max_reach_mm, x_ear_cushion, x_iso_view): a claim only as the whole key or beside one of these.
+const SHORT_WORDS = new Set(['reach', 'ear', 'iso', 'ce', 'cb', 'ul'])
+const CLAIM_NEIGHBOUR_RE =
+  /^(?:cert.*|report|compliance|compliant|mark|marks|marking|marked|listed|listing|declaration|conformity|approval|approved|registration|scheme|file|svhc|eccn|classification|export|eu|rohs|fcc|reach|ce|cb|ul)$/
+
+/** The short word that makes this key a claim, if one does. */
+function shortClaimWord(key: string): string | undefined {
+  const words = key.split(/[_.-]/)
+  return words.find(
+    (word, i) =>
+      SHORT_WORDS.has(word) &&
+      (words.length === 1 ||
+        [words[i - 1], words[i + 1]].some((next) => next !== undefined && CLAIM_NEIGHBOUR_RE.test(next)) ||
+        // a standard's number: iso_9001, ul_94
+        ((word === 'iso' || word === 'ul') && /^\d+$/.test(words[i + 1] ?? ''))),
+  )
+}
 const UUID_TEST_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
 export function isOriginAttribute(attributeKey: string): boolean {
@@ -30,8 +47,9 @@ export function isOriginAttribute(attributeKey: string): boolean {
 export function classifyHighRiskCategory(fact: FactClaim): HighRiskCategory {
   const key = fact.attributeKey.trim().toLowerCase()
   if (ORIGIN_ATTR_RE.test(key)) return 'origin'
-  if (CERT_ATTR_RE.test(key)) return 'certification'
-  if (COMPLIANCE_ATTR_RE.test(key)) return 'compliance'
+  const short = shortClaimWord(key)
+  if (CERT_ATTR_RE.test(key) || (short && short !== 'ear')) return 'certification'
+  if (COMPLIANCE_ATTR_RE.test(key) || short === 'ear') return 'compliance'
   const upperRisk = fact.riskLevel.trim().toUpperCase()
   if (upperRisk === 'HIGH' || upperRisk === 'CRITICAL') return 'general-high'
   return 'standard'

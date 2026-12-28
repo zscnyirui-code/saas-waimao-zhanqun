@@ -34,6 +34,17 @@ const NEEDS_EVIDENCE = [
   'made_in',
   'rohs_report',
   'export_compliance',
+  // a short word alone, or beside a word or number that makes it a claim
+  'ce',
+  'ce_mark',
+  'reach',
+  'reach_compliance',
+  'reach_svhc',
+  'eu_reach',
+  'ul_listed',
+  'ul_94',
+  'cb_report',
+  'ear_eccn',
 ]
 const ORDINARY = [
   // packages/industry-packs
@@ -61,6 +72,11 @@ const ORDINARY = [
   'ceiling_mount',
   'isolation_class',
   'insulation_type',
+  // measurements and parts that happen to carry a certificate's short word
+  'max_reach_mm',
+  'x_max_reach',
+  'x_ear_cushion',
+  'x_iso_view',
 ]
 
 describe('confirming a fact that needs evidence', () => {

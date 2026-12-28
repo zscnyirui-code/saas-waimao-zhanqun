@@ -6,15 +6,14 @@
 // 5. 严格校验 POST /api/merchant/facts/[factId]/confirm 后的 GET 回读状态一致性。
 
 import {
-  classifyHighRiskCategory,
-  factNeedsEvidence,
   type HighRiskCategory,
   isOriginAttribute,
   type StoredEvidenceView,
+  classifyHighRiskCategory as sharedCategory,
   validateEvidenceReference,
 } from '@/lib/fact-evidence-rule'
 
-export { classifyHighRiskCategory, type HighRiskCategory, type StoredEvidenceView, validateEvidenceReference }
+export { type HighRiskCategory, type StoredEvidenceView, validateEvidenceReference }
 
 export interface AdjudicableFactRow {
   id: string
@@ -114,8 +113,18 @@ export function scrubUuidText(input: string | null | undefined, fallback = '—'
   return scrubbed.length > 0 ? scrubbed : fallback
 }
 
+// This page asked for a reference for any key carrying one of these before the rule was shared, and keeps doing so.
+const STRICT_ATTR_RE = /(?:^|[_.-])(?:ul|ce|iso|reach|cb|ear)(?:$|[_.-])/i
+
+export function classifyHighRiskCategory(fact: Pick<AdjudicableFactRow, 'attributeKey' | 'riskLevel'>): HighRiskCategory {
+  const shared = sharedCategory(fact)
+  if (shared !== 'standard' && shared !== 'general-high') return shared
+  const short = STRICT_ATTR_RE.exec(fact.attributeKey.trim())?.[0].replace(/[_.-]/g, '').toLowerCase()
+  return short ? (short === 'ear' ? 'compliance' : 'certification') : shared
+}
+
 export function isHighRiskOriginOrCertFact(fact: Pick<AdjudicableFactRow, 'attributeKey' | 'riskLevel'>): boolean {
-  return factNeedsEvidence(fact)
+  return classifyHighRiskCategory(fact) !== 'standard'
 }
 
 export function normalizeRiskTier(fact: Pick<AdjudicableFactRow, 'attributeKey' | 'riskLevel'>): NormalizedRiskTier {
