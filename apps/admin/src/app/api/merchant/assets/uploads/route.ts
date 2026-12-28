@@ -1,7 +1,16 @@
 // POST 登记一个待传文件并返回本路由的 PUT 地址；PUT 收原始字节，按字节核对类型与大小后入库。
 import { publicUrl } from '@platform/access-gate'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
-import { assertCanUpload, isSupportedUpload, MAX_UPLOAD_BYTES, storeUpload, type UploadMeta, uploadMetaSchema, uploadRoot } from '@/server/asset-upload'
+import {
+  assertCanUpload,
+  isSupportedUpload,
+  MAX_UPLOAD_BYTES,
+  storeUpload,
+  type UploadMeta,
+  uploadedAssetId,
+  uploadMetaSchema,
+  uploadRoot,
+} from '@/server/asset-upload'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -71,7 +80,9 @@ export async function PUT(request: Request): Promise<Response> {
     if (!bytes) return jsonFailure('invalid_input', 413)
     if (bytes.byteLength !== meta.sizeBytes) return jsonFailure('invalid_input')
     const stored = await storeUpload(db, session, root, meta, bytes)
-    return stored ? jsonOk(stored, stored.duplicate ? 200 : 201) : jsonFailure('invalid_input', 415)
+    if (!stored) return jsonFailure('invalid_input', 415)
+    // the page needs the id to link to the photo's own page
+    return jsonOk({ ...stored, assetId: await uploadedAssetId(db, session, bytes) }, stored.duplicate ? 200 : 201)
   } catch (error) {
     return mapRouteError(error)
   }

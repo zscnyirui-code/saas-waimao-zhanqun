@@ -15,7 +15,7 @@ const EMPTY_ACTION_HREF: Record<MobileCollectionKind, string> = {
   inquiries: '/site',
   customers: '/inquiries',
   products: '/products',
-  assets: '/assets',
+  assets: '/assets/direct-upload',
 }
 
 /**
@@ -31,7 +31,10 @@ export function MobileCollectionView({
   initialState = 'empty',
   showBackLink = kind !== 'inquiries',
   desktopHref,
+  canAct = true,
 }: {
+  /** false leaves out the empty state's action, for a member who cannot do it */
+  canAct?: boolean
   kind: MobileCollectionKind
   locale: string
   initialState?: MobileViewState
@@ -122,14 +125,16 @@ export function MobileCollectionView({
         >
           <h2 className="text-base font-medium text-ink">{section.emptyTitle}</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">{section.emptyBody}</p>
-          <div className="mt-5">
-            <Link
-              href={EMPTY_ACTION_HREF[kind]}
-              className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
-            >
-              {section.emptyAction}
-            </Link>
-          </div>
+          {canAct ? (
+            <div className="mt-5">
+              <Link
+                href={EMPTY_ACTION_HREF[kind]}
+                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              >
+                {section.emptyAction}
+              </Link>
+            </div>
+          ) : null}
         </section>
       ) : null}
 

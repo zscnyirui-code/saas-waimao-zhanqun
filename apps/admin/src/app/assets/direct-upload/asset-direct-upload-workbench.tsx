@@ -102,6 +102,9 @@ async function safeReadJson(res: Response): Promise<unknown> {
   }
 }
 
+/** The library's own id; a placeholder for a file the server gave none has no page to link to. */
+const ASSET_ID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
+
 function originBadgeClass(originKind: DirectAssetOriginKind): string {
   if (originKind === 'ai_generated') return 'border-warn/40 bg-warn-soft text-warn'
   if (originKind === 'licensed_stock') return 'border-line bg-surface-muted text-ink-muted'
@@ -283,6 +286,7 @@ export function AssetDirectUploadWorkbench({
 
       updateQueueItem(item.queueId, { status: 'uploading', progress: 25, duplicate: undefined, inUseConflict: false, virusFound: false })
       let duplicate: DirectUploadQueueItem['duplicate']
+      let storedId: string | undefined
 
       try {
         const createRes = await fetch(DIRECT_ASSET_UPLOAD_ENDPOINTS.createUpload, {
@@ -343,7 +347,8 @@ export function AssetDirectUploadWorkbench({
             })
             return false
           }
-          const stored = (await safeReadJson(putRes)) as { duplicate?: boolean; markedAi?: boolean } | null
+          const stored = (await safeReadJson(putRes)) as { duplicate?: boolean; markedAi?: boolean; assetId?: unknown } | null
+          if (typeof stored?.assetId === 'string') storedId = stored.assetId
           if (stored?.duplicate) duplicate = stored.markedAi ? 'marked_ai' : 'kept'
         }
 
@@ -363,7 +368,7 @@ export function AssetDirectUploadWorkbench({
         updateQueueItem(item.queueId, {
           status: 'ingested',
           progress: 100,
-          ingestedAsset: presigned.asset,
+          ingestedAsset: storedId ? { ...presigned.asset, id: storedId } : presigned.asset,
           duplicate,
         })
         return true
@@ -800,7 +805,7 @@ export function AssetDirectUploadWorkbench({
                             </p>
                           ) : null}
 
-                          {entry.status === 'ingested' && entry.ingestedAsset?.isImage ? (
+                          {entry.status === 'ingested' && entry.ingestedAsset?.isImage && ASSET_ID_RE.test(entry.ingestedAsset.id) ? (
                             <p data-approval-next="" className="text-xs text-ink">
                               {copy.queue.approvalNotice}{' '}
                               <a

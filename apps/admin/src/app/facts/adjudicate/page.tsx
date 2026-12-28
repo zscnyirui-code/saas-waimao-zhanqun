@@ -2,10 +2,11 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
-import { specNames } from '@/server/spec-names'
+import { merchantSpecNames } from '@/server/spec-names'
 import { FactAdjudicateWorkbench } from './fact-adjudicate-workbench'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -54,7 +55,7 @@ export default async function FactsAdjudicatePage(props?: { searchParams?: Promi
           key={`${locale}:${requestedFactId ?? ''}`}
           locale={locale}
           canWrite={await memberMay(session, 'fact.manage')}
-          specNames={specNames(locale === 'en' ? 'en' : 'zh-CN')}
+          specNames={await merchantSpecNames(await getDb(), session, locale === 'en' ? 'en' : 'zh-CN')}
           {...(requestedFactId ? { requestedFactId } : {})}
         />
       )}
