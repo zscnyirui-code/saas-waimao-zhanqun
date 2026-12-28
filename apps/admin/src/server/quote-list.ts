@@ -18,12 +18,23 @@ export async function listMerchantQuotesAndPaymentsWithCustomers(
 ): Promise<MerchantQuotesSnapshotView> {
   const snapshot = await listMerchantQuotesAndPayments(db, session, ...paging)
   const extra = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ id: string; customer: string | null; display_status: string; version_label: number | null }>(
+    const res = await tx.query<{
+      id: string
+      customer: string | null
+      buyer_name: string | null
+      buyer_company: string | null
+      buyer_email: string | null
+      display_status: string
+      version_label: number | null
+    }>(
       `SELECT q.id,
               coalesce(
                 nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), ''),
                 c.email, i.buyer_email
               ) AS customer,
+              coalesce(nullif(btrim(c.name), ''), nullif(btrim(i.buyer_name), '')) AS buyer_name,
+              coalesce(nullif(btrim(co.name), ''), nullif(btrim(i.buyer_company), '')) AS buyer_company,
+              coalesce(nullif(btrim(c.email), ''), nullif(btrim(i.buyer_email), '')) AS buyer_email,
               -- only a number with more than one version needs telling apart
               CASE WHEN q.revision > 1 OR EXISTS (SELECT 1 FROM quote n WHERE n.tenant_id = q.tenant_id AND n.revises_quote_id = q.id)
                    THEN q.revision END AS version_label,
@@ -46,12 +57,18 @@ export async function listMerchantQuotesAndPaymentsWithCustomers(
   })
   return {
     ...snapshot,
-    quotes: snapshot.quotes.map((q) => ({
-      ...q,
-      customerName: extra.get(q.id)?.customer ?? null,
-      displayStatus: extra.get(q.id)?.display_status,
-      versionLabel: extra.get(q.id)?.version_label ?? undefined,
-    })),
+    quotes: snapshot.quotes.map((q) => {
+      const row = extra.get(q.id)
+      return {
+        ...q,
+        customerName: row?.customer ?? null,
+        buyerName: row?.buyer_name ?? null,
+        buyerCompany: row?.buyer_company ?? null,
+        buyerEmail: row?.buyer_email ?? null,
+        displayStatus: row?.display_status,
+        versionLabel: row?.version_label ?? undefined,
+      }
+    }),
   }
 }
 

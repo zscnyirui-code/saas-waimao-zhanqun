@@ -85,6 +85,9 @@ export interface MerchantQuoteSummaryView {
   readonly paidMinor?: string
   /** 只有列表读取才带：关联询盘或联系人的买家 */
   readonly customerName?: string | null
+  readonly buyerName?: string | null
+  readonly buyerCompany?: string | null
+  readonly buyerEmail?: string | null
   /** 只有列表读取才带：已修订、已撤回、已过有效期也算进状态 */
   readonly displayStatus?: string
   /** 只有列表读取才带：同一单号有多版时，这是第几版 */
