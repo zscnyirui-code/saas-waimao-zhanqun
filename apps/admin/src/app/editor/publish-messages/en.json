@@ -12,5 +12,7 @@
   "forbiddenTitle": "Permission denied for publishing",
   "failedPreservedVersionTitle": "Publish failed · Version v{version} remains live",
   "failedPreservedExistingTitle": "Publish failed · Existing live release preserved",
-  "rollbackGuaranteeNote": "Database release transaction and static route pointer rolled back atomically with no partial files exposed. Please retry."
+  "rollbackGuaranteeNote": "Database release transaction and static route pointer rolled back atomically with no partial files exposed. Please retry.",
+  "openSite": "Open your website",
+  "details": "Technical details"
 }

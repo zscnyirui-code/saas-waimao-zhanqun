@@ -1,7 +1,7 @@
 import type { Db, Tx } from '@platform/db'
 import { inquiryRate } from '@/app/analytics/inquiry-rate'
 import { readOverviewFigures } from './analytics-measurements'
-import { visibleInquirySql } from './own-inquiry-sql'
+import { newBuyerMessageSql, visibleInquirySql } from './own-inquiry-sql'
 import type { AdminSession } from './session'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -25,6 +25,8 @@ export interface AdminHomeLiveSnapshot {
     readonly quotesSentCount: number
     readonly uniqueVisitors7d: number
   }
+  /** Inquiries, not spam, where the buyer wrote after the last reply; counted apart from unanswered */
+  readonly newBuyerMessages: number
   readonly todos: {
     readonly unrepliedInquiries: number
     readonly factsToConfirm: number
@@ -93,15 +95,18 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
            count(*) FILTER (WHERE created_at >= now() - interval '7 days')::int AS inq_7d,
            count(*)::int AS inq_all,
            count(*) FILTER (WHERE first_replied_at IS NULL AND NOT is_test AND status IN ('NEW', 'IN_PROGRESS')
-             AND ${visibleInquirySql('inquiry')})::int AS unreplied
+             AND ${visibleInquirySql('inquiry')})::int AS unreplied,
+           count(*) FILTER (WHERE NOT is_test AND status <> 'SPAM' AND ${newBuyerMessageSql('inquiry')}
+             AND ${visibleInquirySql('inquiry')})::int AS new_messages
          FROM inquiry
          WHERE tenant_id = $1`,
         [session.tenantId],
-        { inq7d: 0, inqAll: 0, unreplied: 0 },
+        { inq7d: 0, inqAll: 0, unreplied: 0, newMessages: 0 },
         (rows) => ({
           inq7d: Number(rows[0]?.inq_7d ?? 0),
           inqAll: Number(rows[0]?.inq_all ?? 0),
           unreplied: Number(rows[0]?.unreplied ?? 0),
+          newMessages: Number(rows[0]?.new_messages ?? 0),
         }),
       )
 
@@ -236,6 +241,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
           quotesSentCount: quotesSent,
           uniqueVisitors7d: visitors7d,
         },
+        newBuyerMessages: inquiryCounts.newMessages,
         todos: {
           unrepliedInquiries: inquiryCounts.unreplied,
           factsToConfirm: factsDraft,

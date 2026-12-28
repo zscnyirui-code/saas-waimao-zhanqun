@@ -1226,26 +1226,37 @@ export function EditorClient({
                   className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
                 >
                   <p className="font-medium">{publishCopy.okTitle.replace('{version}', String(panel.result.version))}</p>
-                  <p className="break-all text-xs text-ink-muted">{publishCopy.releaseId.replace('{releaseId}', panel.result.releaseId)}</p>
-                  {panel.result.storagePrefix ? (
-                    <p data-publish-storage-prefix={panel.result.storagePrefix} className="break-all font-mono text-xs text-ink-muted">
-                      {publishCopy.storagePrefix.replace('{storagePrefix}', panel.result.storagePrefix)}
-                    </p>
-                  ) : null}
-                  {panel.result.artifactMode || panel.result.storagePrefix ? (
-                    <p data-publish-artifact-mode={panel.result.artifactMode ?? 'standard'} className="text-xs text-ink">
-                      {panel.result.artifactMode === 'static_root'
-                        ? typeof panel.result.artifactFileCount === 'number' && panel.result.artifactFileCount > 0
-                          ? publishCopy.staticRootModeWithCount.replace('{count}', String(panel.result.artifactFileCount))
-                          : publishCopy.staticRootMode
-                        : publishCopy.standardArtifactMode.replace('{status}', panel.result.status)}
-                    </p>
-                  ) : null}
                   {panel.result.hostname ? (
-                    <p data-publish-hostname={panel.result.hostname} className="break-all font-mono text-xs text-ink-muted">
-                      {publishCopy.activeHostname.replace('{hostname}', panel.result.hostname)}
-                    </p>
+                    <>
+                      <p data-publish-hostname={panel.result.hostname} className="break-all font-mono text-xs text-ink-muted">
+                        {publishCopy.activeHostname.replace('{hostname}', panel.result.hostname)}
+                      </p>
+                      <Button asChild className="min-h-11">
+                        <a data-publish-open-site="" href={`https://${panel.result.hostname}`} target="_blank" rel="noopener">
+                          {publishCopy.openSite}
+                        </a>
+                      </Button>
+                    </>
                   ) : null}
+                  {/* For support requests: the merchant needs only the address above */}
+                  <details className="text-ink-muted">
+                    <summary className="flex min-h-11 cursor-pointer items-center text-xs">{publishCopy.details}</summary>
+                    <p className="break-all text-xs text-ink-muted">{publishCopy.releaseId.replace('{releaseId}', panel.result.releaseId)}</p>
+                    {panel.result.storagePrefix ? (
+                      <p data-publish-storage-prefix={panel.result.storagePrefix} className="break-all font-mono text-xs text-ink-muted">
+                        {publishCopy.storagePrefix.replace('{storagePrefix}', panel.result.storagePrefix)}
+                      </p>
+                    ) : null}
+                    {panel.result.artifactMode || panel.result.storagePrefix ? (
+                      <p data-publish-artifact-mode={panel.result.artifactMode ?? 'standard'} className="text-xs text-ink">
+                        {panel.result.artifactMode === 'static_root'
+                          ? typeof panel.result.artifactFileCount === 'number' && panel.result.artifactFileCount > 0
+                            ? publishCopy.staticRootModeWithCount.replace('{count}', String(panel.result.artifactFileCount))
+                            : publishCopy.staticRootMode
+                          : publishCopy.standardArtifactMode.replace('{status}', panel.result.status)}
+                      </p>
+                    ) : null}
+                  </details>
                 </div>
               ) : panel.result.kind === 'validation_failed' ? (
                 <div

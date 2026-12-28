@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
 import { EnforcementNotices } from '@/components/enforcement-notices'
 import { Icon, type IconName } from '@/components/icons'
@@ -12,6 +12,7 @@ import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { loadMaterialGaps } from '@/server/material-gaps'
+import { memberMay } from '@/server/member-may'
 import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
 import { requireSession } from '@/server/session'
 
@@ -162,6 +163,26 @@ export default async function HomePage() {
       : []
   const materialGaps = status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadMaterialGaps(status.db, session) : []
 
+  // Until the site has been published once: the one thing to do next. An empty workspace has the starter card instead.
+  const nextStep =
+    liveSnapshot &&
+    liveSnapshot.site.liveReleaseCount === 0 &&
+    liveSnapshot.site.siteStatus !== 'SUSPENDED' &&
+    (liveSnapshot.site.hasDraft || !liveSnapshot.isZeroDataTenant) &&
+    (await memberMay(session, 'site.publish'))
+      ? liveSnapshot.site.hasDraft
+        ? {
+            href: '/site/releases',
+            title: isEn ? 'Your website is not published yet' : '网站还没有发布',
+            action: isEn ? 'Publish the website' : '发布网站',
+          }
+        : {
+            href: '/onboarding',
+            title: isEn ? 'Your website is not set up yet' : '网站还没有搭建完成',
+            action: isEn ? 'Continue setup' : '继续开通',
+          }
+      : null
+
   const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
     if (!liveSnapshot) return null
     switch (key) {
@@ -184,6 +205,24 @@ export default async function HomePage() {
       </div>
 
       <EnforcementNotices locale={locale} actions={enforcements} />
+
+      {nextStep ? (
+        <section
+          data-next-step=""
+          aria-labelledby="next-step-heading"
+          className="mt-4 flex flex-col gap-3 rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between md:mt-6"
+        >
+          <h2 id="next-step-heading" className="text-base font-semibold text-ink">
+            {nextStep.title}
+          </h2>
+          <Link
+            href={nextStep.href}
+            className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+          >
+            {nextStep.action}
+          </Link>
+        </section>
+      ) : null}
 
       {liveSnapshot?.isZeroDataTenant ? (
         <section
@@ -267,27 +306,50 @@ export default async function HomePage() {
             {TODOS.map((item) => {
               const count = liveSnapshot ? liveSnapshot.todos[item.key] : undefined
               return (
-                <li key={item.key}>
-                  <Link
-                    // a counted to-do opens the list the number stands for
-                    href={item.key === 'unrepliedInquiries' && count !== undefined ? '/inquiries?status=unreplied' : item.href}
-                    className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand"
+                <Fragment key={item.key}>
+                  <li>
+                    <Link
+                      // a counted to-do opens the list the number stands for
+                      href={item.key === 'unrepliedInquiries' && count !== undefined ? '/inquiries?status=unreplied' : item.href}
+                      className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
                     >
-                      <TodoIcon name={item.icon} />
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm font-medium text-ink">{t(`home.${item.key}`)}</span>
-                    <span
-                      className={`shrink-0 text-xs ${count !== undefined && count > 0 ? 'rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-strong' : 'text-ink-subtle'}`}
-                    >
-                      {count === undefined ? t('home.countPending') : count === 0 ? '0' : <NumberTicker value={count} />}
-                    </span>
-                    <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
-                  </Link>
-                </li>
+                      <span
+                        aria-hidden="true"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand"
+                      >
+                        <TodoIcon name={item.icon} />
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm font-medium text-ink">{t(`home.${item.key}`)}</span>
+                      <span
+                        className={`shrink-0 text-xs ${count !== undefined && count > 0 ? 'rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-strong' : 'text-ink-subtle'}`}
+                      >
+                        {count === undefined ? t('home.countPending') : count === 0 ? '0' : <NumberTicker value={count} />}
+                      </span>
+                      <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
+                    </Link>
+                  </li>
+                  {item.key === 'unrepliedInquiries' && liveSnapshot && liveSnapshot.newBuyerMessages > 0 ? (
+                    <li>
+                      <Link
+                        href="/inquiries?status=new-messages"
+                        data-todo="new-messages"
+                        className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand"
+                        >
+                          <TodoIcon name="inquiries" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-sm font-medium text-ink">{isEn ? 'New buyer messages' : '买家新消息'}</span>
+                        <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-strong">
+                          {liveSnapshot.newBuyerMessages}
+                        </span>
+                        <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
+                      </Link>
+                    </li>
+                  ) : null}
+                </Fragment>
               )
             })}
           </ul>

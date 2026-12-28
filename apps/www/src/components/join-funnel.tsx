@@ -432,7 +432,8 @@ export function JoinFunnel({
                         : 'ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong'
                     }
                   >
-                    {copy.handoffContinue}
+                    {/* Beside the sign-up button this one is for a merchant who already has an account: it opens sign-in */}
+                    {enableLiveSignup ? copy.handoffSignIn : copy.handoffContinue}
                   </a>
                 ) : null}
               </div>

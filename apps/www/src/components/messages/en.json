@@ -141,6 +141,7 @@
     "handoffBody": "No account has been created and no email sent yet. The buttons below carry your referral code (if any) and campaign attribution to Merchant Console; your email is never added to the URL.",
     "handoffSignupNote": "Your company name is filled in on the sign-up page. Enter your email again there.",
     "handoffContinue": "Continue to Merchant Console",
+    "handoffSignIn": "Already have an account? Sign in",
     "handoffUnsafeNotice": "Merchant Console destination is currently unavailable. Please retry later or return home.",
     "prefillHeading": "Prefilled onboarding summary",
     "prefillNote": "The industry sets the workspace's starting catalogue and the language sets the console language. Any plan or budget view shown here is for reference only and is not applied to the account. Core platform tools carry zero subscription fees; pre-check here creates no account and incurs no charge.",

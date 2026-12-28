@@ -31,6 +31,9 @@ export const onboardingSessionReceiptSchema = z.strictObject({
 
 export type OnboardingSessionSnapshot = z.infer<typeof onboardingSessionReceiptSchema>['session']
 
+/** A step 1 panel puts its save here; it resolves false when something is still not stored. */
+export type UnsavedSave = { current: (() => Promise<boolean>) | null }
+
 interface OnboardingStep1ContextValue {
   readonly session: OnboardingSessionSnapshot | null
   readonly setSession: (next: OnboardingSessionSnapshot | null) => void

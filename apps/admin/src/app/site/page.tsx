@@ -5,6 +5,7 @@ import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
 import { loadSiteOverview } from '@/server/site-overview'
 import en from './messages/en.json'
@@ -22,6 +23,7 @@ export default async function SiteOverviewPage() {
   const overview =
     hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) ? await loadSiteOverview(await getDb(), session) : null
   const published = overview?.live?.publishedAt
+  const mayPublish = overview && !overview.live && !overview.offline ? await memberMay(session, 'site.publish') : false
 
   const primaryCards = [
     { key: 'editor', href: '/editor', primary: true },
@@ -110,6 +112,13 @@ export default async function SiteOverviewPage() {
                 </div>
               </dl>
             </div>
+            {mayPublish ? (
+              <Button asChild className="min-h-11 w-full sm:w-auto">
+                <Link href="/site/releases" data-site-action="publish">
+                  {locale === 'en' ? 'Publish the website' : '发布网站'}
+                </Link>
+              </Button>
+            ) : null}
             {overview.live && !overview.offline && overview.hostname ? (
               <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
                 <a href={`https://${overview.hostname}`} target="_blank" rel="noopener">

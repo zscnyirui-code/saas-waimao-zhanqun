@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
-import { onboardingSessionReceiptSchema, useOnboardingStep1Session } from './onboarding-step1-context'
+import { onboardingSessionReceiptSchema, type UnsavedSave, useOnboardingStep1Session } from './onboarding-step1-context'
 
 const CONFIRM_TIMEOUT_MS = 15_000
 const PACK_CODE_RE = /^[a-z][a-z0-9_]{1,39}$/
@@ -56,7 +56,15 @@ function parseDirectoryPage(raw: unknown, after: string | null) {
   return result
 }
 
-export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly locale: 'en' | 'zh-CN'; readonly onContinue: () => void }) {
+export function OnboardingIndustryConfirm({
+  locale,
+  onContinue,
+  unsaved,
+}: {
+  readonly locale: 'en' | 'zh-CN'
+  readonly onContinue: () => void
+  readonly unsaved?: UnsavedSave
+}) {
   const copy = (locale === 'en' ? en : zhCN).l09
   const t = copy.confirm
   const step1Session = useOnboardingStep1Session()
@@ -159,12 +167,12 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
     }
   }
 
-  async function handleConfirmSubmit() {
-    if (savePendingRef.current || packPendingRef.current) return
+  async function handleConfirmSubmit(): Promise<boolean> {
+    if (savePendingRef.current || packPendingRef.current) return false
 
     if (!activeSession || activeSession.status !== 'IN_PROGRESS') {
       setConfirmState({ phase: 'error', reason: 'missing-session' })
-      return
+      return false
     }
 
     const hasValidPack = PACK_CODE_RE.test(selectedIndustryCode) && packs.some((pack) => pack.code === selectedIndustryCode)
@@ -172,7 +180,7 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
 
     if (!hasValidPack || !hasValidModel) {
       setConfirmState({ phase: 'error', reason: 'missing-selection' })
-      return
+      return false
     }
 
     const targetSessionId = activeSession.id
@@ -207,38 +215,38 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
       })
       if (signal.aborted) {
         if (timedOut) setConfirmState({ phase: 'error', reason: 'timeout' })
-        return
+        return false
       }
 
       if (confirmRes.status === 401) {
         setConfirmState({ phase: 'error', reason: 'login' })
-        return
+        return false
       }
       if (confirmRes.status === 403) {
         setConfirmState({ phase: 'error', reason: 'forbidden' })
-        return
+        return false
       }
       if (confirmRes.status === 404) {
         setConfirmState({ phase: 'error', reason: 'not-found' })
-        return
+        return false
       }
       if (confirmRes.status === 409) {
         setConfirmState({ phase: 'error', reason: 'conflict' })
-        return
+        return false
       }
       if (confirmRes.status === 412) {
         setConfirmState({ phase: 'error', reason: 'precondition' })
-        return
+        return false
       }
       if (confirmRes.status !== 200) {
         setConfirmState({ phase: 'error', reason: 'failed' })
-        return
+        return false
       }
 
       const confirmParsed = confirmReceiptSchema.safeParse(await confirmRes.json().catch(() => null))
       if (!confirmParsed.success) {
         setConfirmState({ phase: 'error', reason: 'invalid-receipt' })
-        return
+        return false
       }
 
       // 复核同源开通会话回执：必须属于同一 sessionId 且服务端已推进到 MARKETS
@@ -251,25 +259,25 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
       })
       if (signal.aborted) {
         if (timedOut) setConfirmState({ phase: 'error', reason: 'timeout' })
-        return
+        return false
       }
       if (sessionRes.status === 401) {
         setConfirmState({ phase: 'error', reason: 'login' })
-        return
+        return false
       }
       if (sessionRes.status === 403) {
         setConfirmState({ phase: 'error', reason: 'forbidden' })
-        return
+        return false
       }
       if (sessionRes.status !== 200) {
         setConfirmState({ phase: 'error', reason: 'invalid-receipt' })
-        return
+        return false
       }
 
       const sessionParsed = onboardingSessionReceiptSchema.safeParse(await sessionRes.json().catch(() => null))
       if (!sessionParsed.success) {
         setConfirmState({ phase: 'error', reason: 'invalid-receipt' })
-        return
+        return false
       }
 
       const verified = sessionParsed.data.session
@@ -280,14 +288,14 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
         !verified.completedSteps.includes('INDUSTRY')
       ) {
         setConfirmState({ phase: 'error', reason: 'invalid-receipt' })
-        return
+        return false
       }
 
       step1Session?.setSession(verified)
 
       if (latestSelectionRef.current.industryCode !== targetIndustryCode || latestSelectionRef.current.businessType !== targetBusinessType) {
         setConfirmState({ phase: 'dirty' })
-        return
+        return false
       }
 
       setConfirmState({
@@ -296,9 +304,11 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
         industryCode: targetIndustryCode,
         businessType: targetBusinessType,
       })
+      return true
     } catch {
       if (timedOut) setConfirmState({ phase: 'error', reason: 'timeout' })
       else if (!signal.aborted) setConfirmState({ phase: 'error', reason: 'failed' })
+      return false
     } finally {
       clearTimeout(timer)
       if (savePendingRef.current === controller) savePendingRef.current = null
@@ -319,6 +329,15 @@ export function OnboardingIndustryConfirm({ locale, onContinue }: { readonly loc
     activeSession.completedSteps.includes('INDUSTRY')
 
   const canContinue = isSavedAndCurrent || isResumedAtMarkets
+
+  // Read by the wizard's Next button: the save to run first while a choice here is not stored
+  useEffect(() => {
+    const chosen = selectedIndustryCode !== '' || selectedBusinessType !== ''
+    if (unsaved) unsaved.current = () => (chosen && !isSavedAndCurrent ? handleConfirmSubmit() : Promise.resolve(true))
+    return () => {
+      if (unsaved) unsaved.current = null
+    }
+  })
 
   return (
     <div data-onboarding-industry-confirm="" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink">

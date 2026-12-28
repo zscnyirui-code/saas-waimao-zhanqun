@@ -13,7 +13,7 @@ import zhCN from './messages/zh-CN.json'
 import { OnboardingContentPolicyCard, type StoredContentPolicy } from './onboarding-content-policy'
 import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
-import { OnboardingStep1Provider } from './onboarding-step1-context'
+import { OnboardingStep1Provider, type UnsavedSave } from './onboarding-step1-context'
 import { ParseProgressDisclosure } from './parse-progress'
 import { resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
 import { ThemeLook, themeChoiceName } from './theme-look'
@@ -200,11 +200,18 @@ export function OnboardingWizard({
     if (saved) window.history.replaceState(window.history.state, '', `?step=${STEP_ORDER[index]}`)
   }
 
+  const unsavedIndustry: UnsavedSave = useRef(null)
+  const unsavedMarkets: UnsavedSave = useRef(null)
+
   async function handleNext() {
     if (!validateCurrentStep()) {
       if (currentStep === 'industry') setFocusRequest({ field: 'locale' })
       if (currentStep === 'upload') setFocusRequest({ field: 'url' })
       return
+    }
+    // a choice on step 1 that is not stored yet is saved first; a refused save keeps the step, and says why
+    if (currentStep === 'industry') {
+      for (const save of [unsavedIndustry, unsavedMarkets]) if (save.current && !(await save.current())) return
     }
     if (saved && currentStep === 'upload' && sourceUrl.trim()) {
       if (!(await store.addUrl(sourceUrl.trim()))) return
@@ -250,7 +257,8 @@ export function OnboardingWizard({
             />
           </div>
           <div className="hidden md:block">
-            <Stepper aria-label={copy.stepperLabel}>
+            {/* wraps: at desktop widths the six labels do not fit on one line, and the last was cut off */}
+            <Stepper aria-label={copy.stepperLabel} className="[&>ol]:flex-wrap [&>ol]:gap-y-2">
               {STEP_ORDER.map((key, idx) => (
                 <StepperItem key={key} step={idx + 1} label={copy.steps[key]} state={stepState(idx)} />
               ))}
@@ -402,8 +410,10 @@ export function OnboardingWizard({
               </>
             )}
 
-            {saved?.industryCode && !saved.industrySaved ? null : <OnboardingIndustryConfirm locale={uiLanguage} onContinue={() => void handleNext()} />}
-            <OnboardingMarketsConfirm locale={uiLanguage} onContinue={() => void handleNext()} />
+            {saved?.industryCode && !saved.industrySaved ? null : (
+              <OnboardingIndustryConfirm locale={uiLanguage} unsaved={unsavedIndustry} onContinue={() => void handleNext()} />
+            )}
+            <OnboardingMarketsConfirm locale={uiLanguage} unsaved={unsavedMarkets} onContinue={() => void handleNext()} />
           </section>
         ) : null}
 
@@ -660,12 +670,12 @@ export function OnboardingWizard({
                 </div>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline" className="h-auto min-h-11 max-w-full shrink whitespace-normal py-2 text-center">
                   <Link href="/onboarding/plan-estimate" data-onboarding-subroute="plan-estimate" className="min-h-11">
                     {copy.subroutes.planEstimate}
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline" className="h-auto min-h-11 max-w-full shrink whitespace-normal py-2 text-center">
                   <Link href="/onboarding/first-fund" data-onboarding-subroute="first-fund" className="min-h-11">
                     {copy.subroutes.firstFund}
                   </Link>

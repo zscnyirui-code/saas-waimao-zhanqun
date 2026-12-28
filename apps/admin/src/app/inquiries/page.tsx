@@ -29,14 +29,18 @@ export const dynamic = 'force-dynamic'
 export default async function InquiriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string | string[]; status?: string | string[]; unanswered?: string | string[] }>
+  searchParams: Promise<{ state?: string | string[]; status?: string | string[]; unanswered?: string | string[]; newMessages?: string | string[] }>
 }) {
   const session = await requireSession()
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
   const title = t('nav.inquiries')
   const desktopState = parseDesktopViewState(params.state)
   const rawStatus = Array.isArray(params.status) ? params.status[0] : params.status
-  const unanswered = rawStatus?.trim().toLowerCase() === 'unreplied' || params.unanswered === '1'
+  // the one narrowing an address may ask for: home links to each
+  const unanswered =
+    rawStatus?.trim().toLowerCase() === 'new-messages' || params.newMessages === '1'
+      ? ('new-messages' as const)
+      : rawStatus?.trim().toLowerCase() === 'unreplied' || params.unanswered === '1'
   // undefined: nothing to show (no database, or a role that cannot reply)
   let followUps: FollowUpSnapshot | null | undefined
   let initialInbox: InitialSalesInboxPayload | null = null
@@ -54,7 +58,7 @@ export default async function InquiriesPage({
     if (desktopState === 'empty') {
       try {
         initialInbox = unanswered
-          ? await listMerchantInboxInquiries(await getDb(), session, undefined, undefined, 1, true)
+          ? await listMerchantInboxInquiries(await getDb(), session, undefined, undefined, 1, unanswered)
           : await listMerchantInboxInquiries(await getDb(), session)
       } catch {
         initialInbox = null
