@@ -585,7 +585,13 @@ export function PaymentRequestDetailWorkbench({
           setActiveState('confirm')
           return
         }
-        setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
+        setActionErrorText(
+          action === 'offline' && res.status === 409
+            ? copy.actions.items.offline.errorConflict
+            : refusal?.reason === 'reminder_daily_limit'
+              ? copy.actions.items.remind.errorDailyLimit
+              : copy.actions.items[action].errorDefault,
+        )
         setActiveState('error')
         return
       }

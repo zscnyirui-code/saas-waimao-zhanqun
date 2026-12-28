@@ -57,6 +57,7 @@ const CLIENT_REASONS: ReadonlySet<unknown> = new Set([
   'reply_has_placeholder',
   'draft_changed',
   'claim_first',
+  'reminder_daily_limit',
 ])
 
 export function mapRouteError(error: unknown): Response {

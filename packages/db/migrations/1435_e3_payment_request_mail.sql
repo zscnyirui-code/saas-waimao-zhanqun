@@ -153,3 +153,50 @@ ALTER FUNCTION e3_payment_mail_blocker(uuid) OWNER TO app_platform;
 ALTER FUNCTION e3_payment_mail_link_current(text) OWNER TO app_platform;
 ALTER FUNCTION trg_suppression_stops_payment_mail() OWNER TO app_platform;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
+
+-- The reminder mail has its own limit: 3 per request in 24 hours. A row is written before the provider is called and marked
+-- only if the provider clearly refused it, so a send that may have left (or a process that died) still counts.
+CREATE TABLE payment_reminder (
+  tenant_id          uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
+  id                 uuid NOT NULL DEFAULT gen_random_uuid(),
+  payment_request_id uuid NOT NULL,
+  refused            boolean NOT NULL DEFAULT false,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, id),
+  FOREIGN KEY (tenant_id, payment_request_id) REFERENCES payment_request (tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX payment_reminder_recent ON payment_reminder (tenant_id, payment_request_id, created_at);
+SELECT app_secure_tenant_table('payment_reminder', 'SELECT');
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('payment_reminder', 'TENANT', 'E3', false, false, '收款催付邮件的发送次数（每笔 24 小时最多 3 封）；只由函数写入');
+
+GRANT CREATE ON SCHEMA public TO app_platform;
+-- NULL: the limit is reached, or the request is not this member's to remind about
+CREATE FUNCTION e3_reserve_reminder(p_request uuid) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_id uuid;
+BEGIN
+  IF NOT app_member_can(app_tenant_id(), 'payment_request.create', 'write')
+     OR NOT EXISTS (SELECT 1 FROM payment_request r WHERE r.tenant_id = app_tenant_id() AND r.id = p_request) THEN
+    RETURN NULL;
+  END IF;
+  -- two presses at once: the second counts after the first has written its row
+  PERFORM pg_advisory_xact_lock(hashtext('payment-reminder:' || p_request));
+  IF (SELECT count(*) FROM payment_reminder m
+       WHERE m.tenant_id = app_tenant_id() AND m.payment_request_id = p_request AND NOT m.refused AND m.created_at > now() - interval '24 hours') >= 3 THEN
+    RETURN NULL;
+  END IF;
+  INSERT INTO payment_reminder (tenant_id, payment_request_id) VALUES (app_tenant_id(), p_request) RETURNING id INTO v_id;
+  RETURN v_id;
+END $$;
+
+CREATE FUNCTION e3_reminder_refused(p_id uuid) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  UPDATE payment_reminder SET refused = true
+   WHERE tenant_id = app_tenant_id() AND id = p_id AND app_member_can(app_tenant_id(), 'payment_request.create', 'write')
+$$;
+
+REVOKE ALL ON FUNCTION e3_reserve_reminder(uuid), e3_reminder_refused(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION e3_reserve_reminder(uuid), e3_reminder_refused(uuid) TO app_user;
+ALTER FUNCTION e3_reserve_reminder(uuid) OWNER TO app_platform;
+ALTER FUNCTION e3_reminder_refused(uuid) OWNER TO app_platform;
+REVOKE CREATE ON SCHEMA public FROM app_platform;
