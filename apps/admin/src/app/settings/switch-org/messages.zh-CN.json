@@ -71,8 +71,8 @@
     "owner": "所有者",
     "admin": "管理员",
     "member": "运营成员",
-    "sales": "销售",
-    "finance": "财务",
+    "sales": "外贸业务",
+    "finance": "财务专员",
     "viewer": "只读成员"
   },
   "siteStatuses": {

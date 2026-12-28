@@ -152,11 +152,11 @@
   },
   "roles": {
     "OWNER": "Owner",
-    "ADMIN": "Administrator",
+    "ADMIN": "Admin",
     "FINANCE": "Finance Specialist",
-    "SALES": "Sales Representative",
+    "SALES": "Sales Specialist",
     "EDITOR": "Content Editor",
-    "VIEWER": "Read-Only Viewer"
+    "VIEWER": "Read-only Viewer"
   },
   "permissions": {
     "ROLE_READ_ONLY": "Your account has read-only or non-commercial access and cannot modify or dispatch payment requests.",

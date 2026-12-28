@@ -314,7 +314,7 @@ describe('#50 marketing kill switch', () => {
   })
 
   it.each([
-    ['EDITOR', 'Editor'],
+    ['EDITOR', 'Content Editor'],
     ['SALES', 'Operator'],
     ['VIEWER', 'Read-only Viewer'],
   ])('%s sees their own role and the pause, but cannot pause or resume', async (role, label) => {

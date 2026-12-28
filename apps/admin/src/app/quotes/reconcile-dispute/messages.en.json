@@ -26,9 +26,9 @@
     "roles": {
       "owner": "Owner",
       "finance": "Finance Specialist",
-      "sales": "Sales Representative",
+      "sales": "Sales Specialist",
       "editor": "Content Editor",
-      "viewer": "Read-Only Viewer"
+      "viewer": "Read-only Viewer"
     },
     "financeRoleNoticeTitle": "Finance-only write protection is active",
     "financeRoleNoticeBody": "Your account holds a non-finance role with read-only access to bank slip status. Only an Owner or Finance Specialist can submit reconciliations or refunds."

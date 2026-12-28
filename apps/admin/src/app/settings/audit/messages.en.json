@@ -39,9 +39,9 @@
     "owner": "Owner",
     "admin": "Admin",
     "manager": "Manager",
-    "sales": "Sales",
-    "editor": "Editor",
-    "viewer": "Viewer",
+    "sales": "Sales Specialist",
+    "editor": "Content Editor",
+    "viewer": "Read-only Viewer",
     "system": "System"
   },
   "table": {

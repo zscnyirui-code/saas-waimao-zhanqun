@@ -34,9 +34,9 @@
     "configurePspBtn": "前往收款渠道设置",
     "roleBadgeLabel": "当前角色",
     "roles": {
-      "OWNER": "店主",
+      "OWNER": "所有者",
       "FINANCE": "财务专员",
-      "SALES": "业务代表",
+      "SALES": "外贸业务",
       "VIEWER": "只读成员"
     },
     "roleBlockedTitle": "当前角色无原路退款发起权限",

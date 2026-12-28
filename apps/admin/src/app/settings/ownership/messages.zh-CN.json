@@ -33,8 +33,8 @@
       "OWNER": "所有者",
       "ADMIN": "管理员",
       "EDITOR": "内容编辑",
-      "SALES": "业务跟进",
-      "FINANCE": "财务对账",
+      "SALES": "外贸业务",
+      "FINANCE": "财务专员",
       "READ_ONLY": "只读成员"
     },
     "safeguardsHeading": "转让安全保障机制",
