@@ -69,12 +69,16 @@ export type BrandError =
   | 'main_site_unpublished'
   | 'legal_required'
   | 'publish_failed'
+  | 'unchecked_claim'
 
 export class BrandFailure extends Error {
   readonly code: BrandError
-  constructor(code: BrandError) {
+  /** what the merchant has to change, in their language */
+  readonly detail: string | undefined
+  constructor(code: BrandError, detail?: string) {
     super(code)
     this.code = code
+    this.detail = detail
   }
 }
 

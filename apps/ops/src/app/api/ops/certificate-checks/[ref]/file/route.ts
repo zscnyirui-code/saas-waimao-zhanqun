@@ -31,6 +31,8 @@ export async function GET(request: Request, context: { readonly params: Promise<
         'Content-Disposition': `${shown ? 'inline' : 'attachment'}; filename="${file.fileName}"`,
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
+        // Chrome opens no PDF in a sandboxed document, so only photos get it
+        ...(shown && shown !== 'application/pdf' ? { 'Content-Security-Policy': 'sandbox' } : {}),
       },
     })
   } catch (error) {

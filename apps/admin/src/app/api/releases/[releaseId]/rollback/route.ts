@@ -1,3 +1,4 @@
+import { getLocale } from 'next-intl/server'
 import { isValidUuid, jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { refreshPublishedBrandSites } from '@/server/brand-publish'
 import { getDb } from '@/server/db'
@@ -13,7 +14,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ rel
     const { releaseId } = await params
     if (!isValidUuid(releaseId)) return jsonFailure('not_found')
 
-    const outcome = await rollbackSiteRelease(await getDb(), auth.session, releaseId)
+    const uiLocale = await getLocale().catch(() => 'en')
+    const outcome = await rollbackSiteRelease(await getDb(), auth.session, releaseId, uiLocale === 'zh-CN' ? 'zh-CN' : 'en')
     if (!outcome.ok) {
       return jsonOk(outcome, 422)
     }

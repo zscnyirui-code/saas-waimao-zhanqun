@@ -240,6 +240,8 @@ describe('a certificate from the merchant to the public page', () => {
     expect(opened.headers.get('content-disposition')).toMatch(/^attachment/)
     const shown = await openFile(new Request(`${ORIGIN}/x?which=certificate&view=1`), { params: Promise.resolve({ ref: item.ref }) })
     expect([shown.headers.get('content-type'), shown.headers.get('content-disposition')]).toEqual(['application/pdf', 'inline; filename="certificate.pdf"'])
+    // not on a PDF: Chrome does not open one in a sandboxed document
+    expect(shown.headers.get('content-security-policy')).toBeNull()
     expect(await decideOn(item, 'REFUSE')).toBe(400)
     expect(await decideOn(item, 'REFUSE', 'The number on the file is different')).toBe(200)
     expect(await stateOf(shopA, factId)).toMatchObject({ state: 'refused', reason: 'The number on the file is different' })

@@ -14,7 +14,7 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
+import { type CertificationFinding, leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
 import { checkSiteTranslations } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
@@ -211,6 +211,57 @@ function translationFinding(untranslated: readonly { locale: SiteLocale; route: 
   }
 }
 
+/** The site as a publish from the console puts it together, so the checklist reads the same texts as the publish. */
+async function assembleForPublish(
+  db: Db,
+  session: AdminSession,
+  siteMeta: { readonly id: string; readonly default_locale: string },
+  uiLocale: EditorLocale,
+  storefrontTarget?: null,
+) {
+  const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
+  const homeLoaded = await loadHomeDraft(db, session, activeLocale)
+  if (homeLoaded.status === 'ok' && !homeLoaded.page) {
+    throw new AppError(
+      'precondition_failed',
+      uiLocale === 'en'
+        ? 'The home page has no content in the site default language yet. Open the editor to choose what to publish.'
+        : '首页还没有网站默认语言的内容。请打开页面编辑器确认要发布什么。',
+    )
+  }
+  const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
+  const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
+  const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
+  const { publishLocales, untranslated } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  const assembled = await assembleMerchantSiteSpecFromDb({
+    db,
+    session,
+    siteId: siteMeta.id,
+    publishLocales,
+    activeLocale,
+    activeHomePage: homePage,
+    activeHomePageId: homePageId,
+    activeHomeRoute: homeRoute,
+    ...(storefrontTarget === null ? { storefrontTarget } : {}),
+  })
+  return { activeLocale, homePage, homePageId, homeRoute, untranslated, assembled }
+}
+
+/** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
+export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
+  const siteMeta = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string; default_locale: string }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
+    return res.rows[0] ?? null
+  })
+  if (!siteMeta) return []
+  const prepared = await assembleForPublish(db, session, siteMeta, ui, null).catch((error: unknown) => {
+    // nothing to publish yet: the checklist's other rows say so
+    if (error instanceof AppError && error.code === 'precondition_failed') return null
+    throw error
+  })
+  return prepared ? releaseCertificationFindings(db, session, prepared.assembled, ui) : []
+}
+
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
   // 调用方传来的是界面语言（手机审批、开通预检页的发布按钮），不是网站内容语言：一律发布网站默认语言
   const uiLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
@@ -226,35 +277,10 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     throw new AppError('precondition_failed', 'no site configured for current tenant')
   }
 
-  const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
-  const homeLoaded = await loadHomeDraft(db, session, activeLocale)
-  if (homeLoaded.status === 'ok' && !homeLoaded.page) {
-    throw new AppError(
-      'precondition_failed',
-      uiLocale === 'en'
-        ? 'The home page has no content in the site default language yet. Open the editor to choose what to publish.'
-        : '首页还没有网站默认语言的内容。请打开页面编辑器确认要发布什么。',
-    )
-  }
-  const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
-  const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
-  const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
-
-  const { publishLocales, untranslated } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  const { activeLocale, homePageId, homeRoute, untranslated, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
   if (untranslated.length > 0) {
     return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, untranslated, findings: [translationFinding(untranslated, uiLocale)] }
   }
-
-  const assembled = await assembleMerchantSiteSpecFromDb({
-    db,
-    session,
-    siteId: siteMeta.id,
-    publishLocales,
-    activeLocale,
-    activeHomePage: homePage,
-    activeHomePageId: homePageId,
-    activeHomeRoute: homeRoute,
-  })
 
   const claims = await releaseCertificationFindings(db, session, assembled, uiLocale)
   if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
@@ -388,12 +414,19 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
   return { target, repos, assembled, confirmedFacts }
 }
 
-export async function rollbackSiteRelease(db: Db, session: AdminSession, targetReleaseId: string): Promise<ExplicitPublishOutcome> {
+export async function rollbackSiteRelease(
+  db: Db,
+  session: AdminSession,
+  targetReleaseId: string,
+  uiLocale: EditorLocale = 'en',
+): Promise<ExplicitPublishOutcome> {
   const allowed = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`),
   )
   if (!allowed.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
   const files = await prepareRollbackFiles(db, session, targetReleaseId)
+  // a claim refused since then does not go back online with an old release
+  const claims = files ? await releaseCertificationFindings(db, session, files.assembled, uiLocale) : []
 
   let undoRoute: (() => Promise<void>) | null = null
   const transaction = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -422,6 +455,7 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     if (target.current_release_id === target.id) {
       throw new AppError('conflict', 'target release is already live')
     }
+    if (claims.length > 0) return { ok: false as const, releaseId: '', qaReportId: null }
 
     const specRes = await tx.query<{ schema_version: string; spec: Record<string, unknown>; version: number }>(
       `SELECT schema_version, spec, version
@@ -554,6 +588,7 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     throw err
   })
 
+  if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
   if (!txOutcome.ok) {
     const qa = await readReleaseQaReport(db, session, txOutcome.releaseId)
     return {

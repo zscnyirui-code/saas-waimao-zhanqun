@@ -1,15 +1,14 @@
 // B2-09, C6-02: a certification written into page, product or article text is the merchant's own claim and needs a
-// certificate a staff member has checked. It is found by the two claim scans that already exist; neither reads a
-// negation, so "we do not hold a CE mark" names CE like any other sentence.
+// certificate a staff member has checked. The schemes are the fact ledger's (lib/fact-evidence-rule). An ambiguous
+// short mark counts only beside a claim word, in a list of marks, or as the whole of a badge; a plain denial and the
+// workspace's own names are no claim.
 
-import type { SiteLocale } from '@platform/core'
+import { type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
-import { inspectTextForHardcodedClaims } from '@/components/editor/fact-guard'
-import { scanClaimsAndOutput } from '../../../../packages/guards/src/h5-guardrails.ts'
 import { CERTIFICATE_WORDS } from '../lib/certificate-words.ts'
 import { certificateName } from '../lib/fact-attributes.ts'
-import { classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
+import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
 import { factLabel, factText, loadUsableFacts, uncheckedCertifications, unsupportedClaims } from './marketing-evidence.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import type { AdminSession } from './session'
@@ -18,11 +17,13 @@ import type { AdminSession } from './session'
 export interface CertificationBacking {
   readonly own: readonly string[]
   readonly partner: readonly string[]
+  /** what the workspace calls itself, its brands, products and models */
+  readonly names?: readonly string[]
 }
 
 export interface MerchantText {
   /** what the merchant calls the place: a page address, a product, the header and footer */
-  readonly where: { readonly kind: 'page' | 'product' | 'settings'; readonly name: string }
+  readonly where: { readonly kind: 'page' | 'product' | 'company' | 'settings'; readonly name: string; readonly field?: string }
   readonly locale: string | null
   /** any stored document: every string a visitor can read in it is checked */
   readonly content: unknown
@@ -30,56 +31,109 @@ export interface MerchantText {
 
 const PARTNER_WORDS = Object.values(CERTIFICATE_WORDS).map((w) => w.madeBy.toLowerCase())
 
-/** the scheme inside a matched claim: "CE certified" and "通过CE认证" name CE, "ISO 14001:2015" names ISO 14001 */
-function schemeOf(hit: string): string {
-  const latin = /[\u4e00-\u9fff]/.test(hit) ? (hit.match(/[A-Za-z][A-Za-z0-9 -]*[A-Za-z0-9]/)?.[0] ?? hit) : hit
-  return latin
-    .replace(/(?:\s+(?:certified|certification|certificate|marked|mark|compliance|approved|listed|recognized|registered|cleared|scheme))+$/i, '')
-    .replace(/[:-]\d+$/, '')
-    .trim()
+interface Mark {
+  readonly name: string
+  readonly spelled: string
+  readonly start: number
+  readonly end: number
+  readonly ambiguous: boolean
 }
 
-function namedIn(sentence: string): string[] {
-  const scanned = scanClaimsAndOutput({ text: sentence, today: new Date().toISOString().slice(0, 10), allowedDomains: [] })
-    .issues.filter((issue) => issue.message.startsWith('certification claim'))
-    .map((issue) => issue.matched)
-  const also = inspectTextForHardcodedClaims(sentence)
-    .filter((claim) => claim.kind === 'certificate_claim')
-    .map((claim) => claim.matched)
-  const names = new Map<string, string>()
-  for (const hit of [...scanned, ...also]) {
-    const name = schemeOf(hit)
-    // a test standard is no certification
-    if (!name || /^(?:IEC|EN)\s*\d/.test(name)) continue
-    // part of a model number ("UL-200", "HB-CE-2"), not a scheme
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    if (!new RegExp(`(?<![A-Za-z0-9]-)(?<![A-Za-z0-9])${escaped}(?!-\\d)`, 'i').test(sentence)) continue
-    names.set(name.toUpperCase().replace(/\s+/g, ''), name)
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// not part of a longer word or a model number ("UL-200", "HB-CE-2")
+const SCHEME_RES = CERTIFICATION_SCHEMES.map((scheme) => ({
+  scheme,
+  re: new RegExp(`(?<![A-Za-z0-9])(?<![A-Za-z0-9]-)(?:${scheme.spelled})(?![A-Za-z0-9])(?!-\\d)`, 'giu'),
+}))
+// "通过 XX 认证" names a scheme even when the list does not know it
+const UNLISTED_ZH_RE = /(?<=(?:通过|通過|获得|獲得|具备|具備|持有)\s*)[A-Za-z][A-Za-z0-9-]{1,19}(?=\s*(?:体系|體系)?(?:认证|認證|证书|證書))/gu
+
+function marksIn(sentence: string): Mark[] {
+  const found: Mark[] = []
+  const add = (name: string, match: RegExpExecArray, ambiguous: boolean) => {
+    const start = match.index
+    const end = start + match[0].length
+    if (!found.some((m) => start < m.end && end > m.start)) found.push({ name, spelled: match[0], start, end, ambiguous })
   }
-  return [...names.values()]
+  for (const { scheme, re } of SCHEME_RES) {
+    for (const match of sentence.matchAll(re)) {
+      const name = scheme.name === 'ISO' ? `ISO ${match[0].match(/\d{4,5}/)?.[0]}` : scheme.name
+      add(name, match as RegExpExecArray, Boolean(scheme.ambiguous))
+    }
+  }
+  for (const match of sentence.matchAll(UNLISTED_ZH_RE)) add(match[0], match as RegExpExecArray, false)
+  return found.sort((a, b) => a.start - b.start)
 }
 
-export function certificationClaimsIn(text: string, backing: CertificationBacking): { sentence: string; name: string }[] {
+const AFTER_MARK_RE =
+  /^[\s\-–—:]*(?:(?:certified|certificated|certification|certificates?|marks?|marking|marked|listed|listing|approved|approval|registered|registration|recognized|cleared|compliant|compliance|conformity|declaration|report|scheme|zertifiziert|zertifikat|certifié|certificado|certificata)(?![A-Za-z])|认证|認證|标志|標誌|标识|標識|认可|認可|合规|合規|合格|证书|證書|注册|註冊|批准|备案|備案|检测报告|檢測報告)/iu
+// a small word that is also an ordinary one ("reach approved dealers") needs the closer words
+const AFTER_SMALL_RE = /^[\s\-–—:]*(?:(?:certified|certification|marks?|marking|marked|compliant|compliance)(?![A-Za-z])|认证|認證|标志|標誌)/iu
+const BEFORE_MARK_RE =
+  /(?:(?<![A-Za-z])(?:certified|certification|certificates?|approved|listed|registered|marked|marking|mark|compliant|compliance|complies|comply|conforms?|conformity|meets?|passed|passes|carries|carry|bears?|holds?|zertifiziert nach)(?:\s+(?:to|with|by|for|of|as|under|the|a|an))*|(?:通过|通過|符合|获得|獲得|取得|持有|具备|具備|拥有|擁有)了?)[\s\-–—:]*$/iu
+const IN_LIST_RE = /^\s*(?:[,/&+、，|·]|and|or|和|及|与)\s*$/iu
+const DENIED_RE =
+  /(?:(?<![A-Za-z])(?:no|not|without|never)\s+(?:(?:an?|any|the)\s+)?|(?<![A-Za-z])(?:do|does|did)\s*(?:not|n['’]t)\s+(?:hold|have|carry)\s+(?:(?:an?|any|the)\s+)?|(?:没有|沒有|并无|並無|尚无|尚無|无|無|未通过|未通過|未获得|未獲得|未取得|不具备|不具備|未持有))\s*$/iu
+
+/** The marks of this sentence that are claimed. */
+function claimedIn(sentence: string, badge: boolean, saidAsPartner: boolean): Mark[] {
+  const marks = marksIn(sentence)
+  const listed = (a: Mark | undefined, b: Mark | undefined) => Boolean(a && b && IN_LIST_RE.test(sentence.slice(a.end, b.start)))
+  let denied = false
+  return marks.filter((mark, i) => {
+    const before = sentence.slice(0, mark.start)
+    const after = sentence.slice(mark.end)
+    // "no CE or RoHS certificate" denies both
+    denied = DENIED_RE.test(before) || (denied && listed(marks[i - 1], mark))
+    if (denied) return false
+    if (!mark.ambiguous || saidAsPartner) return true
+    if (listed(marks[i - 1], mark) || listed(mark, marks[i + 1])) return true
+    const capitals = mark.spelled === mark.spelled.toUpperCase()
+    if (capitals && badge && sentence.replace(/[\s✓✔.!。！()（）[\]【】]+/g, '') === mark.spelled.replace(/\s+/g, '')) return true
+    return capitals ? AFTER_MARK_RE.test(after) || BEFORE_MARK_RE.test(before) : AFTER_SMALL_RE.test(after)
+  })
+}
+
+// a name that itself says "certified" is a claim, and so is a name that is nothing but a mark
+const SAYS_CERTIFIED_RE = /certifi|approved|compliant|listed|认证|認證/iu
+
+function withoutNames(sentence: string, names: readonly string[]): string {
+  return names
+    .map((name) => name.trim())
+    .filter((name) => name.length > 1 && !SAYS_CERTIFIED_RE.test(name) && !marksIn(name).some((mark) => mark.spelled === name))
+    .sort((a, b) => b.length - a.length)
+    .reduce((text, name) => text.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRegex(name)}(?![A-Za-z0-9])`, 'giu'), '—'), sentence)
+}
+
+export function certificationClaimsIn(text: string, backing: CertificationBacking, options: { badge?: boolean } = {}): { sentence: string; name: string }[] {
   return text.split(/(?<=[。！？])|(?<=[.!?])(?=\s)|\n+/).flatMap((part) => {
     const sentence = part.trim()
     if (!sentence) return []
     const saidAsPartner = PARTNER_WORDS.some((words) => sentence.toLowerCase().includes(words))
     const allowed = saidAsPartner ? [...backing.own, ...backing.partner] : backing.own
-    return namedIn(sentence)
-      .filter((name) => !isClaimConfirmedByFacts(name, allowed))
-      .map((name) => ({ sentence, name }))
+    const unbacked = claimedIn(withoutNames(sentence, backing.names ?? []), options.badge ?? true, saidAsPartner).filter(
+      (mark) => !isClaimConfirmedByFacts(mark.name, allowed) && !isClaimConfirmedByFacts(mark.spelled, allowed),
+    )
+    return [...new Set(unbacked.map((mark) => mark.name))].map((name) => ({ sentence, name }))
   })
 }
 
 const NOT_TEXT = new Set(['id', 'type', 'kind', 'href', 'url', 'src', 'route', 'slug', 'assetId', 'productId', '$fact', 'link'])
 
-function stringsOf(value: unknown): string[] {
+const isInline = (node: unknown) => Boolean(node && typeof node === 'object' && (typeof (node as { text?: unknown }).text === 'string' || '$fact' in node))
+
+function stringsOf(value: unknown, skip: ReadonlySet<string> = NOT_TEXT): string[] {
   if (typeof value === 'string') return [value]
-  if (!value || typeof value !== 'object') return []
-  if (Array.isArray(value)) return value.flatMap(stringsOf)
+  if (!value || typeof value !== 'object' || ArrayBuffer.isView(value)) return []
+  if (Array.isArray(value)) {
+    // the pieces of one formatted paragraph are one text
+    if (value.length > 0 && value.every(isInline)) return [value.map((node) => (node as { text?: string }).text ?? ' ').join('')]
+    return value.flatMap((child) => stringsOf(child, skip))
+  }
   const node = value as Record<string, unknown>
   if (node.hidden === true) return []
-  return Object.entries(node).flatMap(([key, child]) => (NOT_TEXT.has(key) ? [] : stringsOf(child)))
+  return Object.entries(node).flatMap(([key, child]) => (skip.has(key) ? [] : stringsOf(child, skip)))
 }
 
 export async function certificationBacking(tx: Tx, tenantId: string): Promise<CertificationBacking> {
@@ -108,6 +162,16 @@ export async function certificationBacking(tx: Tx, tenantId: string): Promise<Ce
   )
   const own: string[] = []
   const partner: string[] = []
+  const names = await tx.query<{ name: string }>(
+    `SELECT name FROM (
+       SELECT unnest(ARRAY[legal_name, display_name_zh]) AS name FROM tenant WHERE id = $1::uuid
+       UNION ALL SELECT v.value FROM company_profile p, jsonb_each_text(p.legal_names || p.short_names) v WHERE p.tenant_id = $1::uuid
+       UNION ALL SELECT brand_name FROM tenant_brand_profile WHERE tenant_id = $1::uuid
+       UNION ALL SELECT unnest(ARRAY[name_zh, model_no, sku]) FROM product WHERE tenant_id = $1::uuid
+       UNION ALL SELECT title FROM product_copy WHERE tenant_id = $1::uuid
+     ) all_names WHERE name IS NOT NULL`,
+    [tenantId],
+  )
   for (const f of res.rows) {
     if (classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) !== 'certification') continue
     const texts = [
@@ -119,7 +183,7 @@ export async function certificationBacking(tx: Tx, tenantId: string): Promise<Ce
     if (f.own) own.push(...texts, ...(f.schemes ?? []))
     else if (f.partner_schemes) partner.push(...texts, ...f.partner_schemes)
   }
-  return { own, partner }
+  return { own, partner, names: names.rows.map((r) => r.name) }
 }
 
 export interface CertificationFinding {
@@ -130,21 +194,25 @@ export interface CertificationFinding {
   readonly fixUrl: '/facts'
 }
 
-export function certificationFindings(texts: readonly MerchantText[], backing: CertificationBacking, ui: 'en' | 'zh-CN'): CertificationFinding[] {
+const PLACE_WORDS = {
+  en: { page: 'page', product: 'product', company: 'company information', settings: 'header and footer' },
+  'zh-CN': { page: '页面', product: '商品', company: '公司信息', settings: '页眉页脚' },
+} as const
+
+export function certificationFindings(
+  texts: readonly (MerchantText & { readonly badge?: boolean })[],
+  backing: CertificationBacking,
+  ui: 'en' | 'zh-CN',
+): CertificationFinding[] {
   const languages = new Intl.DisplayNames([ui], { type: 'language' })
   const found = new Map<string, { where: string; sentence: string; names: Set<string> }>()
-  for (const { where, locale, content } of texts) {
+  for (const { where, locale, content, badge } of texts) {
     for (const text of stringsOf(content)) {
-      for (const { sentence, name } of certificationClaimsIn(text, backing)) {
-        const place =
-          where.kind === 'settings'
-            ? ui === 'en'
-              ? 'header and footer'
-              : '页眉页脚'
-            : ui === 'en'
-              ? `${where.kind} ${where.name}`
-              : `${where.kind === 'page' ? '页面' : '商品'} ${where.name}`
-        const label = locale ? `${place}${ui === 'en' ? ` (${languages.of(locale)})` : `（${languages.of(locale)}）`}` : place
+      for (const { sentence, name } of certificationClaimsIn(text, backing, { badge })) {
+        const place = `${PLACE_WORDS[ui][where.kind]} ${where.name}`.trim()
+        const field = where.field ? `${ui === 'en' ? ', field ' : '，字段 '}${where.field}` : ''
+        const language = locale ? (ui === 'en' ? ` (${languages.of(locale)})` : `（${languages.of(locale)}）`) : ''
+        const label = `${place}${field}${language}`
         const key = `${label}\n${sentence}`
         const entry = found.get(key) ?? { where: label, sentence, names: new Set<string>() }
         entry.names.add(name)
@@ -201,14 +269,71 @@ const settingsText = (saved: unknown): MerchantText[] => {
   return [{ where: { kind: 'settings', name: '' }, locale: null, content: [settings.header, settings.footer, settings.seo] }]
 }
 
-const asMember = (session: AdminSession) => ({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const, readOnly: true })
+interface ReleaseContent {
+  readonly authoredSpecPages: readonly { id?: string | null; route: string; locale: SiteLocale; document: unknown }[]
+  readonly generatedCatalogPages: readonly { route: string; document: unknown }[]
+  readonly siteSpec: { readonly settings: unknown }
+  readonly articles?: readonly { pageId: string }[]
+  readonly buyerPages?: object
+  readonly hiddenFactIds?: ReadonlySet<string>
+}
 
-/** The same check on what is saved now, for the checklist before publishing. */
-export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
-  return db.asTenant(asMember(session), async (tx) => {
-    const draft = await draftTexts(tx, session.tenantId)
-    return certificationFindings([...draft.settings, ...draft.pages, ...draft.products], await certificationBacking(tx, session.tenantId), ui)
+// built from checked certificate records, private to one buyer, or the workspace's own names and addresses
+const NOT_BUYER_TEXT = new Set([
+  ...NOT_TEXT,
+  'certifications',
+  'certificateWall',
+  'quotes',
+  'quoteCheckoutEntry',
+  'basket',
+  'themePreset',
+  'brandName',
+  'legalEntityName',
+  'downloadHref',
+  'whatsappHref',
+  'reportSiteHref',
+])
+const BUYER_PAGES: Readonly<Record<string, string>> = { factory: '/factory', oemOdm: '/oem-odm', downloadsFaq: '/downloads', catalog: '/products' }
+
+/** Fact values and the generated buyer pages: what a buyer reads that no page document holds. */
+async function resolvedTexts(tx: Tx, tenantId: string, assembled: ReleaseContent, ui: 'en' | 'zh-CN') {
+  const buyer = Object.entries(assembled.buyerPages ?? {})
+    .filter(([key]) => !NOT_BUYER_TEXT.has(key))
+    .flatMap(([key, content]) => stringsOf(content, NOT_BUYER_TEXT).map((text) => ({ page: BUYER_PAGES[key] ?? '/', text })))
+  const referenced = new Set(scanFactRefs([assembled.siteSpec, assembled.generatedCatalogPages]).refs.map((ref) => ref.factId))
+  const facts = await tx.query<{
+    id: string
+    attribute_key: string
+    value: unknown
+    unit: string | null
+    risk_level: string
+    names: Record<string, string> | null
+    product: string | null
+  }>(
+    `SELECT f.id::text AS id, f.attribute_key, f.value, f.unit, f.risk_level, d.names, p.name_zh AS product
+       FROM fact f
+       LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
+       LEFT JOIN product p ON p.tenant_id = f.tenant_id AND f.subject_type = 'PRODUCT' AND p.id = f.subject_id
+      WHERE f.tenant_id = $1::uuid AND f.status = 'CONFIRMED'`,
+    [tenantId],
+  )
+  const values = facts.rows.flatMap((f) => {
+    // certification facts are shown by their own rule: only with a checked certificate
+    if (classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) === 'certification') return []
+    const value = factText({ value: f.value, unit: f.unit })
+    const shown = !assembled.hiddenFactIds?.has(f.id) && (referenced.has(f.id) || (value.length > 3 && buyer.some((b) => b.text.includes(value))))
+    if (!shown) return []
+    const where = {
+      kind: f.product ? ('product' as const) : ('company' as const),
+      name: f.product ?? '',
+      field: f.names?.[ui] ?? factLabel(f.attribute_key),
+    }
+    return [{ where, locale: null, content: value, badge: false }]
   })
+  const rest = buyer
+    .filter((b) => !values.some((v) => b.text.includes(v.content)))
+    .map((b) => ({ where: { kind: 'page' as const, name: b.page }, locale: null, content: b.text, badge: false }))
+  return [...values, ...rest]
 }
 
 /**
@@ -219,12 +344,7 @@ export async function listDraftCertificationFindings(db: Db, session: AdminSessi
 export async function releaseCertificationFindings(
   db: Db,
   session: AdminSession,
-  assembled: {
-    readonly authoredSpecPages: readonly { id?: string | null; route: string; locale: SiteLocale; document: unknown }[]
-    readonly generatedCatalogPages: readonly { route: string; document: unknown }[]
-    readonly siteSpec: { readonly settings: unknown }
-    readonly articles?: readonly { pageId: string }[]
-  },
+  assembled: ReleaseContent,
   ui: 'en' | 'zh-CN',
   active?: { readonly route: string },
 ): Promise<CertificationFinding[]> {
@@ -239,7 +359,7 @@ export async function releaseCertificationFindings(
       content,
     })),
   )
-  return db.asTenant(asMember(session), async (tx) => {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     let settings = settingsText(assembled.siteSpec.settings)
     let others: PageText[] = []
     if (active) {
@@ -248,7 +368,8 @@ export async function releaseCertificationFindings(
       settings = draft.settings
       others = draft.pages.filter((p) => p.where.name !== active.route && released.has(p.where.name))
     }
-    return certificationFindings([...settings, ...pages, ...others, ...products], await certificationBacking(tx, session.tenantId), ui)
+    const resolved = await resolvedTexts(tx, session.tenantId, assembled, ui)
+    return certificationFindings([...settings, ...pages, ...others, ...products, ...resolved], await certificationBacking(tx, session.tenantId), ui)
   })
 }
 

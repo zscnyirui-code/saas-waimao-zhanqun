@@ -211,6 +211,15 @@ describe('B3-09 brand sites', () => {
     expect(await save({ brandId: id, brandName: 'Northlight Pro', siteSlug: 'northlight' })).toBe('?done=published')
     expect((await visit(`northlight.${ROOT}`)).body).toContain('Northlight Pro')
 
+    // the brand's own tagline is merchant text like any other: no certification without a checked certificate
+    const refused = await save({ brandId: id, brandName: 'Northlight Pro', siteSlug: 'northlight', tagline: 'ETL certified lighting' })
+    const answer = new URLSearchParams(refused)
+    expect(answer.get('error')).toBe('unchecked_claim')
+    expect(answer.get('detail')).toContain('ETL certified lighting')
+    expect((await visit(`northlight.${ROOT}`)).body).not.toContain('ETL certified')
+    const shown = renderToStaticMarkup(createElement('div', null, await BrandsPage({ searchParams: Promise.resolve(Object.fromEntries(answer)) })))
+    expect(shown).toContain('ETL certified lighting')
+
     expect(await act({ action: 'unpublish', brandId: id })).toBe('?done=unpublished')
     expect((await visit(`northlight.${ROOT}`)).status).toBe(404)
     expect((await visit(`workbeam.${ROOT}`)).status).toBe(200)
