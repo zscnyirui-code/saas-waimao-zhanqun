@@ -510,7 +510,32 @@ export async function findSuspendedMerchantWorkspaceInDb(db: Db, input: { readon
     const res = await tx.query<{ id: string }>('SELECT id FROM user_account WHERE lower(email) = $1 AND erased_at IS NULL LIMIT 1', [email])
     return res.rows[0]?.id.toLowerCase() ?? null
   })
-  if (!userId) return null
+  return userId ? suspendedWorkspaceOf(db, userId) : null
+}
+
+/**
+ * The same question for a browser that still holds a member's session cookie: the session is unrevoked and unexpired, and
+ * no workspace of the member can be opened any more. Anyone without that cookie learns nothing.
+ */
+export async function findSuspendedWorkspaceForSessionInDb(db: Db, input: { readonly token: string }): Promise<{ readonly category: string } | null> {
+  assertMerchantAuthDbEntry(db)
+  if (input.token.length === 0 || input.token.length > 256) return null
+  const tokenHash = sha256Hex(input.token)
+  const session = await db.asAuth({ lookup: { tokenHash } }, async (tx) => {
+    const res = await tx.query<{ user_id: string; active_tenant_id: string | null }>(
+      `SELECT user_id, active_tenant_id FROM session
+        WHERE token_hash = $1 AND app = 'ADMIN' AND revoked_at IS NULL AND idle_expires_at > now() AND expires_at > now() LIMIT 1`,
+      [Buffer.from(tokenHash, 'hex')],
+    )
+    return res.rows[0] ?? null
+  })
+  if (!session) return null
+  const userId = session.user_id.toLowerCase()
+  if ((await resolveActiveMerchantMemberships(db, userId, session.active_tenant_id))?.primary) return null
+  return suspendedWorkspaceOf(db, userId)
+}
+
+async function suspendedWorkspaceOf(db: Db, userId: string): Promise<{ readonly category: string } | null> {
   const memberships = await db.asAuth({ userId }, async (tx) => {
     const res = await tx.query<{ tenant_id: string }>(
       `SELECT tenant_id FROM membership WHERE user_id = $1::uuid AND status = 'ACTIVE' ORDER BY created_at, id`,
