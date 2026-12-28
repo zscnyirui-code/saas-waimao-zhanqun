@@ -208,6 +208,8 @@ const PLAIN_WORDS: Readonly<Record<string, readonly [cn: string, tw: string]>> =
     '送出本表單即表示您同意我們為回覆詢價而處理您的資料。',
   ],
   Close: ['关闭', '關閉'],
+  Open: ['打开', '打開'],
+  'Quick Panel': ['快捷面板', '快捷面板'],
   'Chat on WhatsApp': ['通过 WhatsApp 联系', '透過 WhatsApp 聯絡'],
   Products: ['产品', '產品'],
   'Specs & files': ['规格与文件', '規格與檔案'],

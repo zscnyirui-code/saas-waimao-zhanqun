@@ -470,9 +470,10 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
     .join('')
   const qId = formControlId(asString(props.id, 'utility'), 'q')
   const indexPath = `/search-index.${ctx.locale}.json`
+  const word = escapeHtml(searchWords(ctx.locale).search)
   const search =
     kind === 'search-results'
-      ? `<form role="search" method="get" action="${escapeHtml(localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale))}" class="utility-search" data-search-form="true" data-search-index="${escapeHtml(indexPath)}"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form><p class="utility-search-status" role="status" aria-live="polite" data-search-status="true"></p><div class="utility-search-results" data-search-results="true"></div>`
+      ? `<form role="search" method="get" action="${escapeHtml(localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale))}" class="utility-search" data-search-form="true" data-search-index="${escapeHtml(indexPath)}"><label for="${qId}">${word}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${word}</button></form><p class="utility-search-status" role="status" aria-live="polite" data-search-status="true"></p><div class="utility-search-results" data-search-results="true"></div>`
       : ''
   return `<section${idAttr} class="block-utility utility-${escapeHtml(kind)}"><div class="container"><h1>${escapeHtml(asString(props.title))}</h1>${text ? `<p>${escapeHtml(text)}</p>` : ''}${search}${actions ? `<div class="utility-actions">${actions}</div>` : ''}</div></section>`
 }
@@ -1204,10 +1205,11 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
-        ...([...ctx.pagesById.values()].some((p) => p.route === '/search')
+        ...([...ctx.pagesById.values()].some((p) => p.route === '/search' && p.id !== SEARCH_PAGE_ID)
           ? { directoryHref: localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale) }
           : {}),
         ...(ctx.locale.startsWith('zh') ? { catalogLabels: catalogWords(ctx.locale) } : {}),
+        searchLabel: searchWords(ctx.locale).search,
         // English pages keep the form's own wording
         ...(ctx.locale === 'en' ? {} : { formLabels: { ...siteChrome(ctx.locale), close: ctx.locale.startsWith('zh') ? '关闭' : 'Close' } }),
         basketLink: (itemId) => basketLink(itemId, ctx),
@@ -3375,6 +3377,57 @@ function withoutEmptyProductPage(input: CompileInput): CompileInput {
   return pages.length === input.site.pages.length ? input : { ...input, site: { ...input.site, pages } }
 }
 
+const SEARCH_PAGE_ID = '00000000-0000-4000-8000-00000000005e'
+const searchWords = (locale: SiteLocale) =>
+  locale === 'zh-CN'
+    ? { search: '搜索', all: '全部产品' }
+    : locale === 'zh-TW'
+      ? { search: '搜尋', all: '全部產品' }
+      : { search: 'Search', all: 'All products' }
+
+/** Whether any block gives the visitor a form or a link that goes to /search */
+function sendsToSearch(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(sendsToSearch)
+  if (!value || typeof value !== 'object') return false
+  const node = value as Record<string, unknown>
+  const props = asRecord(node.props)
+  if (!props.hidden) {
+    if (node.type === 'UtilityMessage' && props.kind === 'search-results') return true
+    if (node.type === 'OverlayPanel' && props._variant === 'search') return true
+    if (node.type === 'Catalog' && props._variant === 'no-results' && asArray(props.suggestions).length > 0) return true
+  }
+  return Object.values(node).some(sendsToSearch)
+}
+
+/**
+ * The page those lead to, when the merchant has none: the search over the published index, and below it every published
+ * product and the way to ask, which is also what a visitor without scripts gets.
+ */
+function withSearchPage(input: CompileInput): CompileInput {
+  if (input.site.pages.some((page) => page.route === '/search') || !input.site.pages.some((page) => sendsToSearch(page.document))) return input
+  const contact = input.site.pages.find((page) => page.type === 'CONTACT')
+  const defaultsOf = (type: string) => structuredClone(FULL_BLOCK_REGISTRY.get(type)?.defaults) as Record<string, unknown>
+  const locales = Object.fromEntries(
+    input.site.settings.locales.map((locale) => {
+      const words = searchWords(locale)
+      const actions = contact ? [{ label: siteChrome(locale).contact, link: { kind: 'page', pageId: contact.id } }] : []
+      const content = [
+        {
+          type: 'UtilityMessage',
+          props: { ...defaultsOf('UtilityMessage'), id: 'site-search', _v: 1, kind: 'search-results', title: words.search, actions },
+        },
+        {
+          type: 'ProductGrid',
+          props: { ...defaultsOf('ProductGrid'), id: 'site-search-products', _v: 1, title: words.all, source: { kind: 'all' }, limit: 48, columns: 3 },
+        },
+      ]
+      return [locale, { root: { props: { title: words.search, noindex: true } }, content }]
+    }),
+  )
+  const page = { id: SEARCH_PAGE_ID, route: '/search', type: 'CUSTOM' as const, document: { schemaVersion: 1, locales } }
+  return { ...input, site: { ...input.site, pages: [...input.site.pages, page] } }
+}
+
 const COMPANY_FACTS_TITLE: Partial<Record<SiteLocale, string>> = { 'zh-CN': '公司信息', 'zh-TW': '公司資訊', ar: 'معلومات الشركة' }
 
 /** A company page whose examples were left out still states what the merchant confirmed about the company */
@@ -3742,7 +3795,7 @@ export function appendBuyerPagesToRelease(
 }
 
 export function compileStaticSiteRelease(source: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
-  const input = withoutEmptyProductPage(source)
+  const input = withSearchPage(withoutEmptyProductPage(source))
   const plan = prepareCompilePlan(input, registry)
   const files: Record<string, { readonly content: string; readonly contentType: string }> = {}
 
