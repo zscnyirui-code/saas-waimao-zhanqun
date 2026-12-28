@@ -52,7 +52,8 @@ export async function POST(request: Request): Promise<Response> {
     }
   } catch (err) {
     if (!(err instanceof BrandFailure)) console.error('[brands] action failed:', err instanceof Error ? err.message : err)
-    return back(`error=${err instanceof BrandFailure ? err.code : 'publish_failed'}`)
+    const detail = err instanceof BrandFailure && err.detail ? `&detail=${encodeURIComponent(err.detail)}` : ''
+    return back(`error=${err instanceof BrandFailure ? err.code : 'publish_failed'}${detail}`)
   }
   return back(`done=${done}`)
 }

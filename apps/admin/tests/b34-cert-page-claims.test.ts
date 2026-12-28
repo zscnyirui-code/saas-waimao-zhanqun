@@ -11,12 +11,13 @@ vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, re
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 import { POST as marketing } from '@/app/api/r3/marketing/route'
-import { articlesNeedingCertificate, certificationClaimsIn, listDraftCertificationFindings } from '@/server/certification-claims'
+import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { articlesNeedingCertificate, certificationClaimsIn, certificationFindings } from '@/server/certification-claims'
 import { runPublishRelease } from '@/server/editor-publish'
 import { readFactTracking } from '@/server/fact-tracking'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { loadHomeDraft } from '@/server/pages'
-import { triggerExplicitSitePublish } from '@/server/site-releases'
+import { listDraftCertificationFindings, rollbackSiteRelease, triggerExplicitSitePublish } from '@/server/site-releases'
 import { openFactEvidenceDb, type Workspace } from './fact-evidence-fixture'
 
 const CLAIM = 'Our ETL certified and ISO 14001 certified lights carry CE certified marks.'
@@ -24,7 +25,11 @@ const NOTHING = { own: [], partner: [] }
 
 describe('which sentences name a certification with no checked certificate', () => {
   it('finds the reproduced sentence in English and Chinese', () => {
-    expect(certificationClaimsIn(CLAIM, NOTHING).map((c) => c.name)).toEqual(['ISO 14001', 'ETL', 'CE'])
+    expect(
+      certificationClaimsIn(CLAIM, NOTHING)
+        .map((c) => c.name)
+        .sort(),
+    ).toEqual(['CE', 'ETL', 'ISO 14001'])
     expect(certificationClaimsIn('我们的灯具通过CE认证。', NOTHING).map((c) => c.name)).toContain('CE')
   })
   it('leaves drawings, model numbers and standard numbers alone', () => {
@@ -36,6 +41,55 @@ describe('which sentences name a certification with no checked certificate', () 
     expect(certificationClaimsIn('CE certified.', { own: [], partner: ['CE'] })).toHaveLength(1)
     expect(certificationClaimsIn('Manufactured by certified partner (CE).', { own: [], partner: ['CE'] })).toEqual([])
     expect(certificationClaimsIn('Manufactured by certified partner (CE).', NOTHING)).toHaveLength(1)
+  })
+})
+
+describe('an honest merchant is never locked out, and no scheme slips through', () => {
+  const names = (text: string, badge = true) => certificationClaimsIn(text, NOTHING, { badge }).map((c) => c.name)
+  it('reads an ambiguous short mark only beside a claim word, in a list of marks, or alone on a badge', () => {
+    for (const text of [
+      'REACH US TODAY',
+      'CE QUE NOUS FAISONS',
+      'Housing in UL 94 V-0 plastic.',
+      'CE Lighting Sdn Bhd',
+      'SGS Lights Ltd',
+      'Ce certificat de garantie est joint.',
+      'Lieferung bis Freitag.',
+      'FDA rules change often.',
+    ])
+      expect(names(text), text).toEqual([])
+    expect(names('CE and RoHS tested')).toContain('CE')
+    expect(names('UL Listed driver')).toEqual(['UL'])
+    expect(names('Complies with REACH.')).toEqual(['REACH'])
+    expect(names('产品通过CE认证')).toEqual(['CE'])
+    expect(names('CE-zertifiziert')).toEqual(['CE'])
+    expect(names('CE')).toEqual(['CE'])
+    expect(names('CE', false)).toEqual([])
+  })
+  it('lets a plain denial pass', () => {
+    for (const text of ['We do not hold a CE mark.', 'There is no CE certificate.', '本产品没有CE认证。', 'This lamp is not UL listed.'])
+      expect(names(text), text).toEqual([])
+    expect(names('Not only CE certified.')).toEqual(['CE'])
+  })
+  it('knows the schemes the fact ledger knows, in any spelling', () => {
+    const schemes = 'VDE GS WRAS NSF FSC GOTS Halal KC BIS EAC cETLus BRCGS AS9100 Intertek ATEX CSA INMETRO ENEC'.split(' ')
+    for (const scheme of schemes) {
+      expect(names(`${scheme} certified`), scheme).toHaveLength(1)
+      expect(classifyHighRiskCategory({ attributeKey: `x_${scheme.toLowerCase()}`, riskLevel: 'LOW' }), scheme).toBe('certification')
+    }
+    for (const text of ['ISO-9001 certified', 'iso 9001', 'ce certified', 'rohs compliant', '3C认证']) expect(names(text), text).toHaveLength(1)
+    for (const s of CERTIFICATION_SCHEMES) expect(classifyHighRiskCategory({ attributeKey: s.attr, riskLevel: 'LOW' }), s.attr).toBe('certification')
+  })
+  it("never counts the workspace's own names as a claim", () => {
+    const own = { ...NOTHING, names: ['Halal Foods Sdn Bhd', 'ETL-Mark II'] }
+    expect(certificationClaimsIn('© 2026 Halal Foods Sdn Bhd', own)).toEqual([])
+    expect(certificationClaimsIn('The ETL-Mark II fitting.', own)).toEqual([])
+    expect(certificationClaimsIn('Halal certified by Halal Foods Sdn Bhd', own)).toHaveLength(1)
+  })
+  it('reads the pieces of one formatted paragraph together', () => {
+    const rich = { content: { blocks: [{ type: 'p', children: [{ text: 'Our lamps are ' }, { text: 'CE', bold: true }, { text: ' certified.' }] }] } }
+    const found = certificationFindings([{ where: { kind: 'page', name: '/' }, locale: 'en', content: rich }], NOTHING, 'en')
+    expect(found.map((f) => f.message).join()).toContain('Our lamps are CE certified.')
   })
 })
 
@@ -178,6 +232,50 @@ describe('publishing a page with such a sentence', () => {
     expect(page).toBeTruthy()
     expect(page).not.toContain('Self-declaration')
   }, 60_000)
+
+  it("shows the checklist what publishing blocks: a product fact's value, named with its product", async () => {
+    const product = (
+      await env.sql<{ id: string }>(`INSERT INTO product (tenant_id, slug, name_zh, status) VALUES ($1, 'bay-lamp', 'Bay lamp', 'ACTIVE') RETURNING id`, [
+        ws.OWNER.tenantId,
+      ])
+    )[0]?.id
+    const fact = await env.db.asTenant({ ...ws.OWNER, actor: 'MEMBER' }, async (tx) => {
+      const res = await tx.query<{ id: string }>(
+        `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+         VALUES ($1, 'PRODUCT', $2, 'housing_material', '{"t":"text","text":"FDA approved aluminium"}', 'OWNER_INPUT', 'CONFIRMED', $3, now()) RETURNING id`,
+        [ws.OWNER.tenantId, product, ws.OWNER.userId],
+      )
+      return String(res.rows[0]?.id)
+    })
+    const draft = await listDraftCertificationFindings(env.db, ws.OWNER, 'en')
+    expect(draft.map((f) => f.message).join()).toContain('product Bay lamp')
+    expect(draft[0]?.fixUrl).toBe('/facts')
+    expect(await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')).toMatchObject({ ok: false, findings: draft })
+    await env.sql("UPDATE fact SET status = 'SUPERSEDED' WHERE id = $1", [fact])
+    expect(await listDraftCertificationFindings(env.db, ws.OWNER, 'en')).toEqual([])
+  }, 60_000)
+
+  it('does not bring a refused claim back with a rollback', async () => {
+    const factId = await env.confirmed(ws, 'cert_etl', 'ETL certified')
+    const file = await env.file(ws, 'etl.pdf')
+    await env.sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, check_status, check_result, checked_at, created_by)
+       VALUES ($1, $2, 'TEST_REPORT', $3, 'PASSED', '{}', now(), $4)`,
+      [ws.OWNER.tenantId, factId, file, ws.OWNER.userId],
+    )
+    await describeHome('Our lights are ETL certified.')
+    const withClaim = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
+    if (!withClaim.ok) throw new Error(JSON.stringify(withClaim))
+    await describeHome('Lights for warehouses.')
+    expect(await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')).toMatchObject({ ok: true })
+    await env.sql("UPDATE fact_evidence SET check_status = 'FAILED' WHERE fact_id = $1", [factId])
+
+    const before = await releases()
+    const back = await rollbackSiteRelease(env.db, ws.OWNER, withClaim.release.id)
+    expect(back).toMatchObject({ ok: false, code: 'validation_failed' })
+    expect(JSON.stringify(back)).toContain('Our lights are ETL certified.')
+    expect(await releases()).toBe(before)
+  }, 90_000)
 
   const articlesNeedingCertificate_ = () => env.db.asTenant({ ...ws.OWNER, actor: 'MEMBER' }, (tx) => articlesNeedingCertificate(tx, ws.OWNER.tenantId))
 })
