@@ -3,6 +3,7 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
+import { toShortEntityRef } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
 import { PaymentRequestDetailWorkbench } from '@/app/quotes/payments/[requestId]/payment-request-detail-workbench'
 
 const LINK_A = '3a000000-0000-4000-8000-000000000062'
@@ -50,6 +51,10 @@ describe('#83 payment request revision', () => {
       code.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await click('[data-pr-confirm-submit="edit"]')
+    // the receipt names the request that now stands, not the one the edit expired
+    const receipt = host.querySelector('[data-pr-receipt="edit"]')?.textContent ?? ''
+    expect(receipt).toContain(toShortEntityRef(LINK_B, 'PRQ'))
+    expect(receipt).not.toContain(toShortEntityRef(LINK_A, 'PRQ'))
     const done = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Done')
     await act(async () => done?.click())
     expect(assign).toHaveBeenCalledWith(`/quotes/payments/${LINK_B}`)

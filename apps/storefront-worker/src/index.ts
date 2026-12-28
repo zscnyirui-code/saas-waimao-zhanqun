@@ -1,6 +1,7 @@
 // @platform/storefront-worker：C7 边缘静态托管、域隔离与 Cookie 剥离 + D1/D5/G1/E1 同域 /_api/* 网关 + E3 Webhook 验签入口。
 
 import { AppError } from '@platform/core'
+import { withoutLapsedCertificates } from '@platform/renderer/certificate-marks'
 import { readPublicPreferredHostname } from '../../../packages/db-repositories/src/public-inquiry-target-read.ts'
 import { handleApiRequest } from './api.ts'
 import { handleFormSelfTest } from './form-selftest.ts'
@@ -14,7 +15,7 @@ import {
   withPreservedRedirectHeaders,
 } from './http.ts'
 import { handleInboundMail, INBOUND_MAIL_PATH } from './inbound-mail.ts'
-import { createSiteStateReader, siteUnavailableResponse } from './site-state.ts'
+import { createCertificateReader, createSiteStateReader, siteUnavailableResponse } from './site-state.ts'
 import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
 import { handlePaymentWebhookRequest } from './webhook.ts'
 import { handleWhatsappClick, WHATSAPP_CLICK_PATH, WHATSAPP_SCRIPT_PATH, withWhatsappClickScript } from './whatsapp-click.ts'
@@ -50,6 +51,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
       : DEFAULT_MAX_JSON_BODY_BYTES
   const nowMs = config.nowMs ?? (() => Date.now())
   const readSiteState = createSiteStateReader(config.pgEdge?.edgeDb, () => config.runtime.adapters.edgeKv)
+  const readCertificates = createCertificateReader(config.pgEdge?.edgeDb, () => config.runtime.adapters.edgeKv)
 
   return {
     async fetch(request: Request): Promise<Response> {
@@ -203,7 +205,14 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
         const emptyBody =
           method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
         const responseBody = emptyBody ? null : edgeRes.rawBody ? new Uint8Array(edgeRes.rawBody) : edgeRes.body
-        return new Response(withWhatsappClickScript(responseBody, headers.get('content-type')), {
+        // B2-09: a certificate that has ended since the publish is no longer shown
+        let shownBody = responseBody
+        if (shownBody && headers.get('content-type')?.toLowerCase().includes('text/html')) {
+          const html = typeof shownBody === 'string' ? shownBody : new TextDecoder().decode(shownBody)
+          if (html.includes('data-cert'))
+            shownBody = withoutLapsedCertificates(html, new Date(nowMs()).toISOString().slice(0, 10), await readCertificates(hostname))
+        }
+        return new Response(withWhatsappClickScript(shownBody, headers.get('content-type')), {
           status: edgeRes.status,
           headers,
         })

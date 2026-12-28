@@ -11,9 +11,10 @@ import { z } from 'zod'
 import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
 import { isValidUuid } from '@/server/api-http'
 import { totpEnv } from '@/server/auth'
+import { paymentReminderMail } from '@/server/payment-request-mail'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
-import { resendConfig, sendMail } from '@/server/verification-mail'
+import { resendConfig, sendMail, sendMailWithReceipt } from '@/server/verification-mail'
 import { screenUpload } from '@/server/virus-scan'
 import { KEPT, SENT_BACK } from './order-tracking'
 
@@ -958,6 +959,15 @@ async function appendAuditLog(tx: Tx, action: string, targetType: string, target
 /** The quote's own send and view times say nothing about a request made after them */
 const since = (createdAt: Date, at: Date | null) => (at && at > createdAt ? toIso(at) : null)
 
+async function paymentMailSentAt(tx: Parameters<Parameters<Db['asTenant']>[1]>[0], requestId: string): Promise<string | null> {
+  const res = await tx.query<{ sent_at: Date | null }>(
+    `SELECT min(sent_at) AS sent_at FROM outbound_message
+      WHERE tenant_id = app_tenant_id() AND kind = 'PAYMENT_REQUEST' AND starts_with(idempotency_key, 'payreq:' || $1::text || ':')`,
+    [requestId],
+  )
+  return res.rows[0]?.sent_at?.toISOString() ?? null
+}
+
 export async function readMerchantPaymentRequestDetail(db: Db, session: AdminSession, requestId: string) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const { viewerRole } = await assertTenantPermission(tx, 'payment_request.create', 'read')
@@ -1008,7 +1018,8 @@ export async function readMerchantPaymentRequestDetail(db: Db, session: AdminSes
         reviewReasons: Array.isArray(pr.review_reasons) ? pr.review_reasons : null,
         expiresAtIso: pr.expires_at.toISOString(),
         createdAtIso: pr.created_at.toISOString(),
-        sentAtIso: since(pr.created_at, pr.quote_sent_at),
+        // the payment mail, else the quote going out after the request was made
+        sentAtIso: (await paymentMailSentAt(tx, pr.id)) ?? since(pr.created_at, pr.quote_sent_at),
         viewedAtIso: since(pr.created_at, pr.quote_first_viewed_at),
         paidAtIso: toIso(pr.paid_at),
         statusChangedAtIso: pr.status_changed_at.toISOString(),
@@ -2055,27 +2066,48 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
       throw new AppError('precondition_failed', 'the buyer is on the do-not-send list')
     }
     const { remainingMinor } = summarizeReconciliationAndPaid(pr, await queryBankSlipsForRequest(tx, pr.id))
-    return { pr, honesty, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id), remainingMinor }
+    // the link already mailed for this request, while it still opens; no new one is made
+    const mailed = await tx.query<{ body_text: string }>(
+      `SELECT body_text FROM outbound_message
+        WHERE tenant_id = app_tenant_id() AND kind = 'PAYMENT_REQUEST' AND starts_with(idempotency_key, 'payreq:' || $1::text || ':')
+          AND e3_payment_mail_blocker($1::uuid) = 'ok' AND e3_payment_mail_link_current(body_text)
+        ORDER BY created_at DESC LIMIT 1`,
+      [pr.id],
+    )
+    const viewUrl = /https?:\/\/\S+/.exec(mailed.rows[0]?.body_text ?? '')?.[0]
+    const locale = (await tx.query<{ locale: string }>('SELECT locale FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [pr.quote_id])).rows[0]
+      ?.locale
+    // taken before the mail leaves: 3 in 24 hours per request, however many press at once
+    const reserved = (await tx.query<{ id: string | null }>('SELECT e3_reserve_reminder($1::uuid)::text AS id', [pr.id])).rows[0]?.id
+    if (!reserved) throw new AppError('conflict', 'the reminder limit for this request is reached', { reason: 'reminder_daily_limit' })
+    return { pr, honesty, email: pr.buyer_email, seller: await sellerName(tx, pr.quote_id), remainingMinor, viewUrl, locale, reserved }
   })
 
   const { pr, honesty } = due
-  const reference = pr.quote_number ?? 'your quote'
   const note = input.note?.trim()
-  const sent = await sendMail({
+  const sent = await sendMailWithReceipt({
     email: due.email,
-    subject: `Payment reminder: ${reference} from ${due.seller}`,
-    text: [
-      `This is a reminder from ${due.seller} about ${reference} (${pr.label}).`,
-      `Amount due: ${formatLocalizedMinorAmount(due.remainingMinor, pr.currency, 'en')}`,
-      `Due by: ${pr.expires_at.toISOString().slice(0, 10)}`,
-      honesty.effectiveCheckoutUrl ? `Payment link: ${honesty.effectiveCheckoutUrl}` : '',
-      pr.transfer_reference ? `Bank transfer reference: ${pr.transfer_reference}` : '',
-      note ? `\n${note}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n'),
+    ...paymentReminderMail({
+      locale: due.locale ?? 'en',
+      seller: due.seller,
+      number: pr.quote_number,
+      label: pr.label,
+      remainingMinor: due.remainingMinor,
+      currency: pr.currency,
+      expiresAt: pr.expires_at,
+      viewUrl: due.viewUrl,
+      paymentUrl: honesty.effectiveCheckoutUrl,
+      transferReference: pr.transfer_reference,
+      note,
+    }),
   })
-  if (!sent) throw new AppError('external_unavailable', 'the reminder email was not accepted by the mail provider')
+  if (!sent.ok) {
+    // a clear refusal does not count; a timeout or a server fault may have sent it
+    if (sent.failure === 'NOT_CONFIGURED' || sent.failure?.startsWith('HTTP_4')) {
+      await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) => tx.query('SELECT e3_reminder_refused($1::uuid)', [due.reserved]))
+    }
+    throw new AppError('external_unavailable', 'the reminder email was not accepted by the mail provider')
+  }
 
   const receiptId = await db.asTenant({ ...session, actor: 'MEMBER' }, (tx) =>
     appendAuditLog(tx, 'payment_request.remind', 'PAYMENT_REQUEST', pr.id, { hasNote: Boolean(note) }),

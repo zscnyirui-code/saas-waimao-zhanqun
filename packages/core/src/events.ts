@@ -50,6 +50,7 @@ export const EVENTS = {
 
   // ---- 钱包与计费
   'wallet.topped_up': def('充值入账', o({ topup_id: id, currency, amount_minor: z.number().int().positive(), method: z.enum(['ONLINE', 'MANUAL']) }), true),
+  'wallet.topup_refused': def('银行转账充值未通过', o({ topup_id: id, currency, amount_minor: z.number().int().positive(), note: z.string().max(500) }), true),
   'wallet.low_balance': def('余额低于提醒阈值', o({ available_micros: z.number().int(), currency }), true),
   'wallet.empty': def('余额为零：自动任务暂停', o({ currency }), true),
   'wallet.restored': def('充值后恢复', o({ currency })),
@@ -145,7 +146,14 @@ const envelopeSchema = z.strictObject({
 })
 
 /** 构造一个事件并校验载荷；载荷不合目录就抛 validation_failed */
-export function makeEvent<T extends EventType>(input: { id: string; type: T; tenant_id: string | null; occurred_at: string; actor: Actor; payload: EventPayload<T> }): DomainEvent<T> {
+export function makeEvent<T extends EventType>(input: {
+  id: string
+  type: T
+  tenant_id: string | null
+  occurred_at: string
+  actor: Actor
+  payload: EventPayload<T>
+}): DomainEvent<T> {
   return parseEvent(input) as DomainEvent<T>
 }
 

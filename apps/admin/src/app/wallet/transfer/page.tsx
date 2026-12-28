@@ -22,6 +22,7 @@ import { requireSession } from '@/server/session'
 import { readPlatformReceivingAccount } from '@/server/wallet-receiving-account'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { type RefusedTransfer, RefusedTransfers } from './refused-transfers'
 import {
   normalizePersistedTransferReceipt,
   type PlatformBeneficiaryAccount,
@@ -53,6 +54,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
   let initialOverrunGrant: SingleOverrunGrant | null = null
   let walletCurrency: SupportedWalletCurrency | null = null
   let remittanceCode: string | null = null
+  let refused: readonly RefusedTransfer[] = []
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
   let pricesPublished = false
@@ -114,6 +116,16 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
           readPlatformReceivingAccount(tx),
           tx.query<{ published: boolean }>('SELECT a5_price_list_in_effect(now()) IS NOT NULL AS published'),
         ])
+        const refusedRes = await tx.query<RefusedTransfer>(
+          `SELECT id::text AS id, currency, amount_minor::text AS amount_minor, refusal_note,
+                  to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS refused_on
+             FROM topup
+            WHERE tenant_id = $1::uuid AND method = 'MANUAL' AND status = 'FAILED' AND refusal_note IS NOT NULL
+              AND updated_at > now() - interval '90 days'
+            ORDER BY updated_at DESC
+            LIMIT 10`,
+          [session.tenantId],
+        )
 
         const bRow = budgetRes.rows[0]
         const capMinor = bRow ? Number(toBigIntSafe(bRow.limit_micros) / divisor) : null
@@ -152,6 +164,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
           currency: snapshot.currency,
           remittanceCode: snapshot.remittanceCode,
           slips,
+          refused: refusedRes.rows,
           readOnly: !canWriteWalletFinance(role),
         }
       })
@@ -168,6 +181,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
       walletCurrency = loaded.currency
       remittanceCode = loaded.remittanceCode
       initialSlipRecords = loaded.slips
+      refused = loaded.refused
       liveApiEnabled = true
       readOnly = loaded.readOnly
       pricesPublished = loaded.pricesPublished
@@ -193,6 +207,8 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
         </header>
 
         <AiTermsNote terms={await readAiTerms(session)} locale={locale} />
+
+        <RefusedTransfers locale={locale} rows={refused} />
 
         <WalletGovernancePanel
           key={scopeKey}

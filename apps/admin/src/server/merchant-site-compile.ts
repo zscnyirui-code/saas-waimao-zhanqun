@@ -1038,6 +1038,22 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     })
   }
 
+  // product badges and the filter print the bare name: a certificate someone else holds says so beside it (B2-09)
+  const heldByPartner = ({ cert }: VerifiedCertificateEntry) =>
+    cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')
+  // what each element naming a certificate carries, so the storefront drops it when the certificate ends
+  const markOf = (entry: VerifiedCertificateEntry) =>
+    `${entry.cert.id}:${ISO_DAY_RE.test(entry.effectiveValidUntil) ? entry.effectiveValidUntil : ''}:${heldByPartner(entry) ? 'p' : 'o'}`
+  const marksByName = (entries: readonly VerifiedCertificateEntry[]) =>
+    Object.fromEntries(
+      entries.map((e) => [
+        e.schemeLabel,
+        entries
+          .filter((o) => o.schemeLabel === e.schemeLabel)
+          .map(markOf)
+          .join(' '),
+      ]),
+    )
   const certificationsIn = (language: SiteLocale): NonNullable<BuyerPagesCompileInput['factory']>['certifications'] =>
     verifiedCerts.map((entry) => {
       const words = CERTIFICATE_WORDS[language]
@@ -1048,14 +1064,12 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
         certificateNo: sanitizePlainText(cert.certNumber, 80),
         issuer: sanitizePlainText(cert.issuer?.trim() ?? '', 80),
         validUntil: effectiveValidUntil,
+        mark: markOf(entry),
         scopeNote: sanitizePlainText(certificateScopeLine(words, cert) || schemeLabel, 220),
         ...(dlHref ? { downloadHref: dlHref } : {}),
       }
     })
   const factoryCertifications = certificationsIn(locale)
-  // product badges and the filter print the bare name: a certificate someone else holds says so beside it (B2-09)
-  const heldByPartner = ({ cert }: VerifiedCertificateEntry) =>
-    cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')
   const ownLabels = new Set(verifiedCerts.filter((entry) => !heldByPartner(entry)).map((entry) => entry.schemeLabel))
   const partnerCerts = verifiedCerts.filter((entry) => heldByPartner(entry) && !ownLabels.has(entry.schemeLabel))
   const holdersIn = (language: SiteLocale) =>
@@ -1113,6 +1127,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       categoryIds: resolveCategoryIds(p.categoryId),
       ...(powerLabel ? { powerLabel } : {}),
       certifications: [...prodCertSet],
+      ...(prodCertSet.size ? { certificationMarks: marksByName(verifiedCerts.filter((vc) => vc.linkedProducts.has(p.id))) } : {}),
       moqLabel,
       ...(tieredPricingConfirmed ? { tieredPricingConfirmed: true } : {}),
       detailHref: p.detailHref,
@@ -1125,6 +1140,11 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   const certificationFilters = [...allProductCertFilterSet]
 
   // 5. 组装工厂/企业级已确认未过期核心指标（排除自定义 FAQ 问答事实与非公开联系方式键）
+  const marksOfFact = (factId: string) =>
+    verifiedCerts
+      .filter((entry) => passedEvidences.some((e) => e.certificateId === entry.cert.id && e.factId.toLowerCase() === factId.toLowerCase()))
+      .map(markOf)
+      .join(' ')
   const confirmedMetrics: NonNullable<BuyerPagesCompileInput['factory']>['confirmedMetrics'][number][] = []
   for (const f of figureFacts) {
     if (f.subjectType !== 'COMPANY' && f.subjectType !== 'FACTORY') continue
@@ -1136,6 +1156,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       value: sanitizePlainText(formattedValue, 120),
       detail: f.validUntil ? `Valid until ${f.validUntil}` : '',
       factRefId: f.id,
+      ...(marksOfFact(f.id) ? { mark: marksOfFact(f.id) } : {}),
     })
   }
 
@@ -1200,7 +1221,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
         return [l, { name: entry.schemeLabel, number, note }]
       }),
     )
-    return [{ factIds, names }]
+    return [{ factIds, mark: markOf(entry), names }]
   })
 
   return {
@@ -1215,7 +1236,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     catalog: {
       categories: categoryTree,
       products: catalogProducts,
-      ...(certificationFilters.length > 0 ? { certificationFilters } : {}),
+      ...(certificationFilters.length > 0 ? { certificationFilters, certificationMarks: marksByName(verifiedCerts) } : {}),
       ...(partnerCerts.length > 0 ? { certificationHolders: holdersIn(locale) } : {}),
     },
     factory: {
@@ -2896,11 +2917,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       return sanitizePlainText(`${name}${locale.startsWith('zh') ? '：' : ': '}${value}`, 140)
     }
 
+    // What rests on a certificate record ends with it. Card text is copied to other places without a mark, so no card
+    // says such a fact: the badges and the specification table do.
+    const restsOnCertificate = new Set(snapshot.passedFactEvidences.filter((e) => e.certificate_id).map((e) => e.fact_id))
+
     const buildCatalogItemsForLocale = (loc: SiteLocale) =>
       snapshot.products.slice(0, 48).map((product) => {
         const productFacts = factsByProduct.get(product.id) ?? []
         // A card shows a bare value, so not one that says nothing without its name (carton size, a count, an own key).
-        const primaryFact = productFacts.find((f) => !f.attribute_key.startsWith('x_') && !NOT_ON_CARDS.has(f.attribute_key))
+        const primaryFact = productFacts.find((f) => !f.attribute_key.startsWith('x_') && !NOT_ON_CARDS.has(f.attribute_key) && !restsOnCertificate.has(f.id))
         const desc = productDescFor(product, loc)
         const targetPageId = detailPageIdByProduct.get(product.id) ?? product.id
         const mainPhoto = qualifiedPhotosByProduct.get(product.id)?.[0]

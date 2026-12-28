@@ -3,8 +3,8 @@
 // 2. 严格执行 B2-10 UTC 日界：仅 status 为 confirmed/CONFIRMED 且（无期限或 utcToday < validUntil）的事实可绑定与对外渲染；
 // 3. 多语种预览按语种实时解析已绑定 $fact 对应语种确认值，缺译、待确认或过期事实均给出诚实状态标记。
 import { type FactValue, formatFactValue, type SiteLocale } from '@platform/core'
-import enMessages from './editor-block-props-messages.en.json'
-import zhMessages from './editor-block-props-messages.zh-CN.json'
+import enMessages from './editor-block-props-messages.en.json' with { type: 'json' }
+import zhMessages from './editor-block-props-messages.zh-CN.json' with { type: 'json' }
 
 export type AdminUiLocale = 'zh-CN' | 'en'
 

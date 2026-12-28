@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { BuyerPaymentMail } from '@/components/sales/buyer-payment-mail'
 import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { listBankReturns } from '@/server/bank-return-api'
@@ -10,6 +11,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { memberMay } from '@/server/member-may'
 import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
+import { type BuyerMail, readPaymentRequestMail } from '@/server/payment-request-mail'
 import { requireSession } from '@/server/session'
 import { BankReturnPanel, type BankReturnSnapshot } from './bank-return-panel'
 import { BankSlipPanel } from './bank-slip-panel'
@@ -29,11 +31,14 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
 
   let initialSnapshot: PaymentRequestDetailSnapshotInput | undefined
   let bankReturns: BankReturnSnapshot | undefined
+  let buyerMail: BuyerMail | undefined
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId) && isValidUuid(requestId)) {
     try {
       const db = await getDb()
       initialSnapshot = await readMerchantPaymentRequestDetail(db, session, requestId)
       bankReturns = await listBankReturns(db, session, requestId)
+      // a role that may not read payment requests gets no mail panel either
+      buyerMail = await readPaymentRequestMail(db, session, requestId).catch(() => undefined)
     } catch {
       initialSnapshot = undefined
     }
@@ -71,6 +76,7 @@ export default async function PaymentRequestDetailPage({ params }: { params: Pro
         ) : (
           <>
             <PaymentRequestDetailWorkbench key={scopeKey} requestId={requestId} locale={locale} initialSnapshot={initialSnapshot} />
+            {buyerMail ? <BuyerPaymentMail key={`mail-${scopeKey}`} locale={locale} requestId={requestId} initial={buyerMail} /> : null}
             {/* Same permission as the slip list: a role it refuses sees only the access message above */}
             {(await memberMay(session, 'payment_request.create', 'read')) ? (
               <BankSlipPanel key={`slips-${scopeKey}`} requestId={requestId} locale={locale} canReview={await memberMay(session, 'payment.reconcile')} />

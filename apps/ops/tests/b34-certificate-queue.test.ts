@@ -21,6 +21,7 @@ const item: OpsCertificateCheck = {
   holderIsSelf: false,
   validFrom: null,
   validUntil: null,
+  ended: false,
   fileName: 'a.pdf',
   fileScanned: true,
   letterName: 'letter.pdf',

@@ -11,6 +11,7 @@ import {
   type ResolvableFact,
   resolveFactRefs,
   type SiteLocale,
+  scanFactRefs,
   type TrustLevel,
   trustAllows,
 } from '@platform/core'
@@ -33,6 +34,7 @@ import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidge
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { attachmentFieldHtml, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput, FONT_STACK } from './buyer-site-pages.ts'
+import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { ALL_BLOCKS, FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
@@ -780,10 +782,10 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const items = asArray(props.items)
         .map((raw) => {
           const item = asRecord(raw)
-          return `<div class="stat-card"><dt>${escapeHtml(asString(item.label))}</dt><dd>${escapeHtml(asString(item.value))}</dd></div>`
+          return `<div class="stat-card"${certificateAttr(item.certMark)}><dt>${escapeHtml(asString(item.label))}</dt><dd>${escapeHtml(asString(item.value))}</dd></div>`
         })
         .join('')
-      return `<section${idAttr} class="block-factory-stats"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items}</dl></div></section>`
+      return `<section${idAttr} class="block-factory-stats"${certificateBlockAttr(asArray(props.items).map((i) => asRecord(i).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items}</dl></div></section>`
     }
     case 'SpecTable': {
       const title = asString(props.title)
@@ -809,18 +811,19 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           ? asArray(source.rows)
               .map((raw) => {
                 const row = asRecord(raw)
-                return `<tr><th scope="row">${escapeHtml(asString(row.label))}</th><td>${isolatedValue(asString(row.value), ctx.locale)}</td></tr>`
+                return `<tr${certificateAttr(row.certMark)}><th scope="row">${escapeHtml(asString(row.label))}</th><td>${isolatedValue(asString(row.value), ctx.locale)}</td></tr>`
               })
               .join('')
           : ''
-      return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
+      return `<section${idAttr} class="block-spec-table"${certificateBlockAttr(asArray(source.rows).map((r) => asRecord(r).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
     }
     case 'CertificateWall': {
       const title = asString(props.title)
       const source = asRecord(props.source)
       let certItems: string[] = []
       if (source.kind === 'selected') {
-        certItems = asArray(source.certificates).map((val) => `<li>${escapeHtml(asString(val))}</li>`)
+        const marks = asRecord(props.certMarks)
+        certItems = asArray(source.certificates).map((val) => `<li${certificateAttr(marks[asString(val)])}>${escapeHtml(asString(val))}</li>`)
       } else {
         const validCerts = [...ctx.confirmedFacts.values()]
           .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, ctx.today))
@@ -828,7 +831,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         certItems = validCerts.map((f) => `<li>${escapeHtml(formatFactValue(f.value, ctx.locale))}</li>`)
       }
       if (certItems.length === 0) return ''
-      return `<section${idAttr} class="block-certificate-wall"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
+      return `<section${idAttr} class="block-certificate-wall"${certificateBlockAttr(asArray(source.certificates).map((v) => asRecord(props.certMarks)[asString(v)]))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
     }
     case 'RichText': {
       const width = asString(props.width, 'normal')
@@ -3323,6 +3326,18 @@ export interface CompiledPageLocaleOutput {
   readonly searchDoc: SearchIndexDocument | null
 }
 
+/** Leaves out certificate blocks, and the figures and spec rows that cite a certificate. */
+function withoutCertificates(value: unknown): unknown {
+  if (Array.isArray(value))
+    return value.flatMap((entry) => {
+      const node = asRecord(entry)
+      const wall = node.type === 'CertificateWall' && Object.keys(asRecord(asRecord(node.props).certMarks)).length > 0
+      return wall || node.certMark ? [] : [withoutCertificates(entry)]
+    })
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withoutCertificates(child)]))
+}
+
 /** Writes the checked certificate records into the certificate blocks: all of them, or those behind the picked facts. */
 function withCertificateRecords(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
   const records = input.buyerPages?.certificateWall
@@ -3336,6 +3351,17 @@ function withCertificateRecords(data: PageData, input: CompileInput, locale: Sit
     if (Array.isArray(value)) return value.map(visit)
     if (!value || typeof value !== 'object') return value
     const node = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, visit(child)]))
+    // figures and spec rows that cite a checked certificate go with it when it ends
+    const marked = (entries: unknown[]) =>
+      entries.map((entry) => {
+        const cited = scanFactRefs(entry).refs.map((ref) => ref.factId.toLowerCase())
+        const marks = records.filter((r) => r.mark && r.factIds.some((id) => cited.includes(id))).map((r) => r.mark)
+        return marks.length ? { ...(entry as object), certMark: marks.join(' ') } : entry
+      })
+    const given = node.props as { items?: unknown[]; source?: { rows?: unknown[] } } | undefined
+    if (node.type === 'FactoryStats' && Array.isArray(given?.items)) return { ...node, props: { ...given, items: marked(given.items) } }
+    if (node.type === 'SpecTable' && Array.isArray(given?.source?.rows))
+      return { ...node, props: { ...given, source: { ...given.source, rows: marked(given.source.rows) } } }
     if (node.type !== 'CertificateWall') return node
     const props = node.props as Wall
     const listed =
@@ -3356,7 +3382,8 @@ function withCertificateRecords(data: PageData, input: CompileInput, locale: Sit
               ...records.filter((record) => !record.factIds.some((id) => listedIds.has(id))).map((record) => label(record, props.showNumber === true)),
             ]
           })()
-    return { ...node, props: { ...props, source: { kind: 'selected', certificates: [...new Set(listed)] } } }
+    const certMarks = Object.fromEntries(records.flatMap((r) => (r.mark ? [[label(r, props.showNumber === true), r.mark]] : [])))
+    return { ...node, props: { ...props, certMarks, source: { kind: 'selected', certificates: [...new Set(listed)] } } }
   }
   return visit(data) as PageData
 }
@@ -3629,7 +3656,8 @@ export function compileSinglePageForLocale(
   const filePath = routeToFilePath(page.route, page.type, locale, resolvedSettings.defaultLocale)
   let searchDoc: SearchIndexDocument | null = null
   if (isIndexablePage) {
-    const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
+    // the search index is a file of its own that nothing filters: it does not name certificates
+    const plainBody = extractPlainTextFromBlocks(withoutCertificates(resolvedPage.content) as unknown[], ctx)
     let excerpt = plainBody || desc || rootTitle
     const excerptLimit = 220
     if (excerpt.length > excerptLimit) {

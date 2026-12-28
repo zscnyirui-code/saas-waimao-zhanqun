@@ -1,6 +1,8 @@
 // C7-09: the stored state of the site behind a hostname, read on every request. A release manifest only records the state at
 // publish time, so this answer overrides it in both directions.
+
 import type { EdgeKvAdapter } from '@platform/adapters'
+import type { CertificateState } from '@platform/renderer/certificate-marks'
 import type { Db } from '../../../packages/db/src/client.ts'
 import { jsonResponse } from './http.ts'
 
@@ -24,6 +26,30 @@ export function createSiteStateReader(edgeDb: Db | undefined, edgeKv: () => Edge
     } catch (err) {
       console.error('[storefront-worker] site state lookup failed:', err instanceof Error ? err.message : err)
       return lastSeen.get(tenantId) ?? null
+    }
+  }
+}
+
+/**
+ * What the certificates of the site behind a hostname are now. Null when that cannot be asked: the expiry dates written
+ * in the page then decide alone.
+ */
+export function createCertificateReader(
+  edgeDb: Db | undefined,
+  edgeKv: () => EdgeKvAdapter,
+): (hostname: string) => Promise<ReadonlyMap<string, CertificateState> | null> {
+  return async (hostname) => {
+    if (!edgeDb) return null
+    const tenantId = (await edgeKv().resolveHost(hostname))?.tenantId?.toLowerCase()
+    if (!tenantId || !UUID_RE.test(tenantId)) return null
+    try {
+      const res = await edgeDb.asPublic({ tenantId }, (tx) =>
+        tx.query<{ id: string; passed: boolean; own: boolean }>('SELECT id, passed, own FROM b2_public_certificate_states()'),
+      )
+      return new Map(res.rows.map((row) => [row.id, { passed: row.passed, own: row.own }]))
+    } catch (err) {
+      console.error('[storefront-worker] certificate lookup failed:', err instanceof Error ? err.message : err)
+      return null
     }
   }
 }

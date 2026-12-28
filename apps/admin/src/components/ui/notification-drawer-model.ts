@@ -1,6 +1,6 @@
 import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import { z } from 'zod'
-import { certificateCheckText } from '../../lib/certificate-form'
+import { certificateCheckText, certificateExpiredText, type ExpiredCertificate } from '../../lib/certificate-form'
 import { lowBalanceText, topupCreditedText } from '../../lib/format-micros'
 
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
@@ -10,6 +10,7 @@ export type NotificationDestinationHref =
   | '/inquiries'
   | '/quotes'
   | '/site/releases'
+  | '/site/pages'
   | '/site/domains'
   | '/facts'
   | '/marketing'
@@ -31,6 +32,7 @@ export interface RawNotificationItem {
   handover?: { count: number }
   budgetWarning?: boolean
   certificateCheck?: { name: string; passed: boolean; reason: string | null }
+  certificateExpired?: ExpiredCertificate
   eventType: string | null
   createdAt: string
   paymentRequestId?: string
@@ -84,6 +86,10 @@ export interface NotificationDrawerMessages {
   budgetWarning: string
   certificateChecked: string
   certificateRefused: string
+  certificateExpired: string
+  certificateExpiredShown: string
+  certificateExpiredUnchecked: string
+  certificateExpiredMore: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -135,6 +141,7 @@ const rawNotificationItemSchema = z.object({
   handover: z.object({ count: z.number().int().positive() }).optional(),
   budgetWarning: z.boolean().optional(),
   certificateCheck: z.object({ name: z.string(), passed: z.boolean(), reason: z.string().nullable() }).optional(),
+  certificateExpired: z.object({ name: z.string(), pages: z.array(z.string()), more: z.number().optional(), checked: z.boolean() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -280,27 +287,29 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     return {
       id: raw.id,
       category,
-      title: raw.certificateCheck
-        ? certificateCheckText(copy, raw.certificateCheck)
-        : raw.handover
-          ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
-          : raw.budgetWarning
-            ? copy.budgetWarning
-            : raw.inquiry
-              ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
-                raw.eventType === 'inquiry.buyer_replied'
-                ? eventTitle
-                : inquiryAlertTitle(locale, raw.inquiry)
-              : raw.bankAccount
-                ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
-                    .replace('{bank}', raw.bankAccount.bankName)
-                    .replace('{tail}', raw.bankAccount.accountLast4)
-                    .replace('{currency}', raw.bankAccount.currency)
-                : raw.topup
-                  ? topupCreditedText(copy, raw.topup)
-                  : raw.lowBalance
-                    ? lowBalanceText(copy, raw.lowBalance)
-                    : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+      title: raw.certificateExpired
+        ? certificateExpiredText(copy, raw.certificateExpired)
+        : raw.certificateCheck
+          ? certificateCheckText(copy, raw.certificateCheck)
+          : raw.handover
+            ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
+            : raw.budgetWarning
+              ? copy.budgetWarning
+              : raw.inquiry
+                ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
+                  raw.eventType === 'inquiry.buyer_replied'
+                  ? eventTitle
+                  : inquiryAlertTitle(locale, raw.inquiry)
+                : raw.bankAccount
+                  ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
+                      .replace('{bank}', raw.bankAccount.bankName)
+                      .replace('{tail}', raw.bankAccount.accountLast4)
+                      .replace('{currency}', raw.bankAccount.currency)
+                  : raw.topup
+                    ? topupCreditedText(copy, raw.topup)
+                    : raw.lowBalance
+                      ? lowBalanceText(copy, raw.lowBalance)
+                      : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       // The buyer link is shown once, to the approver: tell the author who has it
       body: pickNoticeText(raw.notice?.body, locale) ?? (raw.eventType === 'quote.approval_approved' ? copy.approvedQuoteLinkHint : undefined),
       createdAt: raw.createdAt,
@@ -308,6 +317,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       read: raw.readAt !== null,
       readAt: raw.readAt,
       targetHref:
+        // an expired certificate still named on the site: the pages that are live
+        (raw.certificateExpired?.pages.length ? '/site/pages' : null) ??
         approvalHref ??
         (raw.quoteMessage ? (`/quotes/editor/${raw.quoteMessage.quoteId}` as const) : null) ??
         (raw.inquiryRef
@@ -321,7 +332,12 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
                 : announced
                   ? '/settings#changelog-heading'
                   : targetHref),
-      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : announced ? copy.changelogDestinationLabel : copy.destinations[targetHref],
+      destinationLabel:
+        approval && decides
+          ? copy.approvalsDestinationLabel
+          : announced
+            ? copy.changelogDestinationLabel
+            : copy.destinations[raw.certificateExpired?.pages.length ? '/site/pages' : targetHref],
     }
   })
 }

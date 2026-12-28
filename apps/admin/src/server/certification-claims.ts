@@ -5,7 +5,7 @@
 
 import { type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
+import { isClaimConfirmedByFacts } from '../app/seo/meta-persist/seo-claim-guard.ts'
 import { CERTIFICATE_WORDS } from '../lib/certificate-words.ts'
 import { certificateName } from '../lib/fact-attributes.ts'
 import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
@@ -191,6 +191,12 @@ export function certificationClaimsIn(
       return { sentence, name, level, ...(holder ? { holder } : {}) }
     })
   })
+}
+
+/** Whether this text says the certificate, which nothing backs any more, is held. */
+export function namesCertificate(text: string, backing: CertificationBacking, schemeCode: string): boolean {
+  const scheme = [schemeCode.replace(/^(?:(?:OWN|CERT|X)_)+/, '').replaceAll('_', ' ')]
+  return certificationClaimsIn(text, backing).some((claim) => claim.level === 'block' && isClaimConfirmedByFacts(claim.name, scheme))
 }
 
 const NOT_TEXT = new Set(['id', 'type', 'kind', 'href', 'url', 'src', 'route', 'slug', 'assetId', 'productId', '$fact', 'link'])
@@ -419,6 +425,8 @@ const NOT_BUYER_TEXT = new Set([
   'certifications',
   'certificationFilters',
   'certificationHolders',
+  'certificationMarks',
+  'mark',
   'certificateWall',
   'quotes',
   'quoteCheckoutEntry',

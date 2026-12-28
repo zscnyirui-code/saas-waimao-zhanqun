@@ -34,6 +34,8 @@ export interface OpsCertificateCheck {
   readonly holderIsSelf: boolean
   readonly validFrom: string | null
   readonly validUntil: string | null
+  /** past its expiry date: it can only be refused */
+  readonly ended: boolean
   readonly fileName: string | null
   readonly fileScanned: boolean
   readonly letterName: string | null
@@ -78,6 +80,7 @@ export async function listCertificateChecksInDb(db: Db, input: { readonly staffI
               t.legal_name AS merchant, c.scheme_code AS "schemeCode", c.cert_number AS number, c.standard, c.issuer,
               c.applicable_models AS models, c.holder_name AS "holderName", c.holder_is_self AS "holderIsSelf",
               to_char(c.valid_from, 'YYYY-MM-DD') AS "validFrom", to_char(c.valid_until, 'YYYY-MM-DD') AS "validUntil",
+              coalesce(c.valid_until <= (now() AT TIME ZONE 'UTC')::date, false) AS ended,
               f.file_name AS "fileName", coalesce(f.scan_status = 'CLEAN', false) AS "fileScanned", l.file_name AS "letterName",
               coalesce(l.scan_status = 'CLEAN', false) AS "letterScanned",
               (SELECT coalesce(jsonb_agg(jsonb_build_object('key', x.attribute_key, 'names', d.names, 'value', x.value,
@@ -158,8 +161,9 @@ export async function decideCertificateCheckInDb(
   }
   const status = input.decision === 'PASS' ? 'PASSED' : 'FAILED'
   return db.asPlatform({ staffId: input.staffId, reason: '运营台核对商户证书' }, async (tx) => {
-    const { rows } = await tx.query<{ tenant_id: string; version: string; scanned: boolean; letter_ok: boolean }>(
+    const { rows } = await tx.query<{ tenant_id: string; version: string; scanned: boolean; letter_ok: boolean; ended: boolean }>(
       `SELECT c.tenant_id::text AS tenant_id, ${VERSION_SQL} AS version,
+              coalesce(c.valid_until <= (now() AT TIME ZONE 'UTC')::date, false) AS ended,
               EXISTS (SELECT 1 FROM source_file f WHERE f.tenant_id = c.tenant_id AND f.id = c.source_file_id AND f.scan_status = 'CLEAN') AS scanned,
               (c.authorization_file_id IS NULL OR EXISTS (SELECT 1 FROM source_file l
                  WHERE l.tenant_id = c.tenant_id AND l.id = c.authorization_file_id AND l.scan_status = 'CLEAN')) AS letter_ok
@@ -169,6 +173,9 @@ export async function decideCertificateCheckInDb(
     const certificate = rows[0]
     if (!certificate) throw new AppError('not_found', 'certificate not found')
     if (certificate.version !== input.version) throw new AppError('conflict', 'the merchant changed this certificate; read it again')
+    if (status === 'PASSED' && certificate.ended) {
+      throw new AppError('precondition_failed', 'this certificate has already ended; refuse it and ask for the renewed one')
+    }
     if (status === 'PASSED' && !certificate.scanned) throw new AppError('precondition_failed', 'there is no scanned file to check against')
     if (status === 'PASSED' && !certificate.letter_ok) throw new AppError('precondition_failed', 'the authorization letter has not passed the virus scan')
     const updated = await tx.query<{ id: string }>(

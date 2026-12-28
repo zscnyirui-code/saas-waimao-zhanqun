@@ -6,8 +6,9 @@ import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
-import { certificateCheckText } from '../lib/certificate-form.ts'
+import { certificateCheckText, certificateExpiredText } from '../lib/certificate-form.ts'
 import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
+import { announceExpiredCertificates } from './certificate-expiry-notice.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -39,6 +40,7 @@ interface Due {
     count?: number
     quote_id?: string
     payment_request_id?: string
+    note?: string
   }
 }
 
@@ -55,7 +57,10 @@ const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
   const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
-  if (row.payload.kind === 'certificate_check') return { number: null, path: '/facts' }
+  // every certificate notice leads to where it is renewed
+  // one still named on the site leads to the pages that are live
+  if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
+  if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -86,11 +91,22 @@ async function withReason(db: Db, row: Due): Promise<Due> {
   return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
 }
 
+/** A subject names no page addresses. */
+function shortTitle(mail: Due): string | null {
+  if (mail.payload.kind !== 'certificate_expired') return null
+  const copy = mail.locale.startsWith('zh') ? zh : en
+  return copy.certificateExpiredSubject.replace('{name}', () => (mail.payload as { name?: string }).name ?? '')
+}
+
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
   if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
+  if (mail.payload.kind === 'certificate_expired') {
+    const { name = '', pages = [], more = 0, checked = true } = mail.payload as { name?: string; pages?: string[]; more?: number; checked?: boolean }
+    return certificateExpiredText(copy, { name, pages, more, checked })
+  }
   if (mail.payload.kind === 'certificate_check') {
     const { name = '', result, reason = null } = mail.payload
     return certificateCheckText(copy, { name, passed: result === 'PASSED', reason })
@@ -135,6 +151,7 @@ const BUDGET_WARNING_SQL = `
 
 export async function sweepNotifications(db: Db): Promise<{ sent: number; failed: number; mail: boolean }> {
   await db.asSystem(CTX, (tx) => tx.query('SELECT a6_scan()'))
+  await announceExpiredCertificates(db)
   await db.asSystem(CTX, (tx) => tx.query(BUDGET_WARNING_SQL))
   await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
   const config = resendConfig()
@@ -173,10 +190,13 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
         const record = await recordOf(db, row).catch(() => null)
         const subject = title(await withReason(db, row).catch(() => row))
         const name = record?.number ? `${subject} · ${record.number}` : subject
-        return { name, line: record && origin ? `${name}\n${origin}${record.path}` : name }
+        // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
+        const note = row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
+        const link = record && origin ? `${origin}${record.path}` : undefined
+        return { name, subject: shortTitle(row) ?? name, line: [name, note, link].filter(Boolean).join('\n') }
       }),
     )
-    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.name as string)
+    const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)
     const lines = items.map((item) => item.line).join('\n')
     const result = await sendResendMail(config.apiKey, {
       from: config.from,
