@@ -4,6 +4,7 @@
 
 import { currencyExponent, isWalletCurrency, type WalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { isBelowMinimumTopup } from '../../../lib/min-topup'
 import type zhMessages from './messages.zh-CN.json'
 
 export type WalletTopupMessages = typeof zhMessages
@@ -37,6 +38,7 @@ export type TopupValidationErrorCode =
   | 'AMOUNT_INVALID_FORMAT'
   | 'AMOUNT_NON_POSITIVE'
   | 'AMOUNT_OUT_OF_RANGE'
+  | 'AMOUNT_BELOW_MINIMUM'
   | 'REMITTANCE_REF_REQUIRED'
   | 'REMITTANCE_REF_INVALID'
   | SlipValidationErrorCode
@@ -373,6 +375,8 @@ export function validateOnlineTopupInput(params: {
     else if (parsed.code === 'NON_POSITIVE') errors.amount = 'AMOUNT_NON_POSITIVE'
     else if (parsed.code === 'OUT_OF_RANGE') errors.amount = 'AMOUNT_OUT_OF_RANGE'
     else errors.amount = 'AMOUNT_INVALID_FORMAT'
+  } else if (isBelowMinimumTopup(parsed.minor, params.currency ?? 'CNY')) {
+    errors.amount = 'AMOUNT_BELOW_MINIMUM'
   }
 
   if (Object.keys(errors).length > 0 || !parsed.ok) {
@@ -418,6 +422,8 @@ export function validateBankTransferInput(params: {
     else if (parsedAmount.code === 'NON_POSITIVE') errors.amount = 'AMOUNT_NON_POSITIVE'
     else if (parsedAmount.code === 'OUT_OF_RANGE') errors.amount = 'AMOUNT_OUT_OF_RANGE'
     else errors.amount = 'AMOUNT_INVALID_FORMAT'
+  } else if (isBelowMinimumTopup(parsedAmount.minor, params.currency ?? 'CNY')) {
+    errors.amount = 'AMOUNT_BELOW_MINIMUM'
   }
 
   const cleanRemittanceRef = redactRawUuids(params.remittanceRef.trim(), 'REF')

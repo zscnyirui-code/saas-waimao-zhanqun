@@ -2,6 +2,7 @@
 // 全链路采用 BigInt 最小货币单位整数运算与字符串分组格式化，彻底杜绝 IEEE-754 浮点误差，并对 36 位原始 UUID 全量脱敏。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { isBelowMinimumTopup } from '../../../lib/min-topup'
 
 export const WALLET_TRANSFER_SLIP_ENDPOINTS = {
   summary: '/api/wallet/summary',
@@ -379,6 +380,8 @@ export function validateTransferSlipDraft(
   const parsedAmount = parseMajorAmountToMinorBigInt(input.amountMajor, input.currency)
   if (!parsedAmount.ok) {
     fieldErrors.amountMajor = `AMOUNT_${parsedAmount.errorCode}`
+  } else if (isBelowMinimumTopup(BigInt(parsedAmount.minor), input.currency)) {
+    fieldErrors.amountMajor = 'AMOUNT_BELOW_MINIMUM'
   }
 
   const payer = redactRawUuids(input.payerAccountName.trim(), 'ORG')

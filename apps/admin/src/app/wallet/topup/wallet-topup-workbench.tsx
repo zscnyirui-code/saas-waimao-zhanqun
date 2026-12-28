@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
 import { slipFileToBase64 } from '../slip-base64'
 import enMessages from './messages.en.json'
@@ -283,6 +284,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   }, [dialogOpen, paymentMethod, onlineFlow, remainingCountdownSec])
 
   const activeCurrency = snapshot.balances?.currency ?? 'CNY'
+  const errorText = (code: TopupValidationErrorCode): string =>
+    code === 'AMOUNT_BELOW_MINIMUM' ? minimumTopupText(activeCurrency, locale) : copy.dialog.errors[code]
   const presetTiersMinor = useMemo(() => getPresetTopupTiersMinor(activeCurrency), [activeCurrency])
 
   const filteredRecords = useMemo(() => {
@@ -466,7 +469,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
     if (!validation.ok) {
       setFieldErrors(validation.errors)
       if (validation.errors.amount) {
-        setLiveErrorAnnouncement(copy.dialog.errors[validation.errors.amount])
+        setLiveErrorAnnouncement(errorText(validation.errors.amount))
         amountInputRef.current?.focus()
       }
       return
@@ -579,7 +582,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
       setFieldErrors(validation.errors)
       const firstErrCode = validation.errors.amount ?? validation.errors.remittanceRef ?? validation.errors.slipFile
       if (firstErrCode) {
-        setLiveErrorAnnouncement(copy.dialog.errors[firstErrCode])
+        setLiveErrorAnnouncement(errorText(firstErrCode))
       }
       if (validation.errors.amount) {
         amountInputRef.current?.focus()
@@ -634,7 +637,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
           reason === 'virus_found' ? 'SLIP_VIRUS' : (res.status === 400 || res.status === 413) && validation.cleanFileName ? 'SLIP_INVALID_MIME' : null
         if (fileRefused) {
           setFieldErrors({ slipFile: fileRefused })
-          setLiveErrorAnnouncement(copy.dialog.errors[fileRefused])
+          setLiveErrorAnnouncement(errorText(fileRefused))
           return
         }
         setTransferSubmitFailed(true)
@@ -753,9 +756,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
 
   const transferNoteId = `${baseId}-transfer-note`
 
-  const amountErrMsg = fieldErrors.amount ? copy.dialog.errors[fieldErrors.amount] : null
-  const remittanceErrMsg = fieldErrors.remittanceRef ? copy.dialog.errors[fieldErrors.remittanceRef] : null
-  const slipErrMsg = fieldErrors.slipFile ? copy.dialog.errors[fieldErrors.slipFile] : null
+  const amountErrMsg = fieldErrors.amount ? errorText(fieldErrors.amount) : null
+  const remittanceErrMsg = fieldErrors.remittanceRef ? errorText(fieldErrors.remittanceRef) : null
+  const slipErrMsg = fieldErrors.slipFile ? errorText(fieldErrors.slipFile) : null
 
   return (
     <div className="min-w-0 space-y-6">

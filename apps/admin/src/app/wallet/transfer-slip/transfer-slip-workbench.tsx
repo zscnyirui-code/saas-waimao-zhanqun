@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
 import { formatExactMicros } from '../exact-amount'
 import enMessages from './messages.en.json'
@@ -613,6 +614,7 @@ export function TransferSlipWorkbench({
                   open={dialogOpen}
                   viewportMode={viewportMode}
                   copy={copy.dialog}
+                  belowMinimumText={minimumTopupText(currency, locale)}
                   returnFocusRef={triggerButtonRef}
                   amountMajor={amountMajor}
                   currency={currency}

@@ -17,6 +17,8 @@ export interface TransferSlipDrawerDialogProps {
   readonly returnFocusRef?: RefObject<HTMLButtonElement | null>
   readonly amountMajor: string
   readonly currency: WalletCurrency
+  /** worded for the chosen currency */
+  readonly belowMinimumText: string
   readonly payerAccountName: string
   readonly slipReferenceNo: string
   readonly voucherFile: TransferSlipFileCandidate | null
@@ -58,6 +60,7 @@ export function TransferSlipDrawerDialog({
   returnFocusRef,
   amountMajor,
   currency,
+  belowMinimumText,
   payerAccountName,
   slipReferenceNo,
   voucherFile,
@@ -261,7 +264,11 @@ export function TransferSlipDrawerDialog({
   const showSlipRefError = (validationAttempted || Boolean(touchedFields.slipReferenceNo)) && Boolean(fieldErrors.slipReferenceNo)
   const showFileError = (validationAttempted || Boolean(touchedFields.voucherFile)) && Boolean(fieldErrors.voucherFile)
 
-  const amountErrorText = showAmountError ? resolveErrorMessage(copy.errors, fieldErrors.amountMajor) : null
+  const amountErrorText = !showAmountError
+    ? null
+    : fieldErrors.amountMajor === 'AMOUNT_BELOW_MINIMUM'
+      ? belowMinimumText
+      : resolveErrorMessage(copy.errors, fieldErrors.amountMajor)
   const payerErrorText = showPayerError ? resolveErrorMessage(copy.errors, fieldErrors.payerAccountName) : null
   const slipRefErrorText = showSlipRefError ? resolveErrorMessage(copy.errors, fieldErrors.slipReferenceNo) : null
   const fileErrorText = showFileError ? resolveErrorMessage(copy.errors, fieldErrors.voucherFile) : null

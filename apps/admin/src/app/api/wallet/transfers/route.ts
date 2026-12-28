@@ -1,6 +1,7 @@
 // A5-05 / A5-06：首笔充值线下转账提报接口 POST /api/wallet/transfers（锁定币种并幂等落盘 PENDING MANUAL topup，不伪造未上传水单键）。
 import { AppError } from '@platform/core'
 import { z } from 'zod'
+import { isBelowMinimumTopup } from '@/lib/min-topup'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
@@ -69,6 +70,7 @@ export async function POST(request: Request): Promise<Response> {
     const scanStatus = slipBytes ? await screenSlip(db, session, slipBytes, parsed.data.slipFileName ?? '') : 'PENDING'
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      if (isBelowMinimumTopup(amountMinorBig, requestedCurrency)) return null
 
       let walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
         `SELECT currency
@@ -190,6 +192,7 @@ export async function POST(request: Request): Promise<Response> {
       }
     })
 
+    if (!outcome) return jsonFailure('invalid_input', 400, { reason: 'below_minimum' })
     return jsonOk(outcome.payload, outcome.statusCode)
   } catch (error) {
     return mapRouteError(error)

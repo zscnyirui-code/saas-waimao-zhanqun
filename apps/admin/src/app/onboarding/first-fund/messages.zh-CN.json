@@ -40,6 +40,13 @@
     "title": "选择并永久锁定工作区钱包币种",
     "description": "每个工作区仅设一个预付钱包与单一结算币种，不支持跨币种兑换，余额长期有效不过期。",
     "legend": "选择工作区首充结算币种",
+    "readiness": {
+      "receivable": "有收款账户",
+      "notReceivable": "暂无收款账户",
+      "priced": "已公布价格",
+      "notPriced": "尚未公布价格，充值后暂不能使用 AI",
+      "noneUsable": "目前没有既能收款又能使用的币种。请先联系平台客服，暂时不要锁定币种或转账。"
+    },
     "statusPickBadge": "待首充锁定",
     "statusLockedBadge": "币种已永久锁定",
     "lockWarningTitle": "首充确认后该工作区结算币种将永久锁定不可更改",

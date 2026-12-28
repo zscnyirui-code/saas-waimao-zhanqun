@@ -206,6 +206,12 @@
   },
   "readOnlyNotice": "Read-only access: only workspace owners, admins and finance members can submit slips or change budget limits.",
   "currencyChoice": {
+    "readiness": {
+      "receivable": "receiving account",
+      "notReceivable": "no receiving account",
+      "priced": "price published",
+      "notPriced": "no price published"
+    },
     "label": "Settlement currency",
     "placeholder": "Choose a currency",
     "unset": "settlement currency",

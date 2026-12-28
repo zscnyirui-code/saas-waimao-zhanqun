@@ -228,6 +228,9 @@ export async function sendDueWeeklyReports(db: Db, now = new Date()): Promise<{ 
         WHERE t.status = 'ACTIVE'
           AND extract(isodow FROM $1::timestamptz AT TIME ZONE t.time_zone) = 1
           AND extract(hour FROM $1::timestamptz AT TIME ZONE t.time_zone) >= $2
+          -- a workspace created since this week began did not exist in the reported week
+          AND NOT (t.created_at >= date_trunc('week', $1::timestamptz AT TIME ZONE t.time_zone) AT TIME ZONE t.time_zone
+                   AND t.created_at <= $1::timestamptz)
           AND NOT EXISTS (SELECT 1 FROM notification_pref p
                            WHERE p.tenant_id = t.id AND p.user_id IS NULL AND p.event_type = 'weekly.report' AND p.channels = '{}'::text[])`,
       [now.toISOString(), SEND_HOUR],
