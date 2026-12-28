@@ -1,0 +1,105 @@
+// @vitest-environment happy-dom
+// Batch 34: the certificate details are recorded at the evidence step, shown with their state, and corrected. Real
+// pages, routes and migrations.
+import { MESSAGES } from '@platform/i18n'
+import { NextIntlClientProvider } from 'next-intl'
+import { act, createElement as h, type ReactElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: string } | null, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/facts',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+import { FactAdjudicateWorkbench } from '@/app/facts/adjudicate/fact-adjudicate-workbench'
+import { CertificatesPanel } from '@/components/certificates-panel'
+import { listFactCertificates } from '@/server/fact-certificates'
+import { callFactRoute, openFactEvidenceDb } from './fact-evidence-fixture'
+
+describe('certificate details on the fact pages', () => {
+  let env: Awaited<ReturnType<typeof openFactEvidenceDb>>
+  let host: HTMLDivElement
+  let root: Root | null = null
+
+  const settle = (check: () => void) =>
+    vi.waitFor(
+      async () => {
+        await act(async () => {})
+        check()
+      },
+      { timeout: 5_000 },
+    )
+  const open = async (locale: 'en' | 'zh-CN', page: ReactElement) => {
+    await act(async () => root?.unmount())
+    host?.remove()
+    host = document.body.appendChild(document.createElement('div'))
+    root = createRoot(host)
+    const props = { locale, messages: MESSAGES[locale], timeZone: 'UTC', children: page }
+    await act(async () => root?.render(h(NextIntlClientProvider, props)))
+  }
+  const find = <T extends HTMLElement>(selector: string): T => {
+    const el = host.querySelector<T>(selector) ?? document.querySelector<T>(selector)
+    if (!el) throw new Error(`missing on the page: ${selector}`)
+    return el
+  }
+  const set = (selector: string, value: string) =>
+    act(async () => {
+      const el = find<HTMLInputElement>(selector)
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set?.call(el, value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      el.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  const click = (selector: string) => act(async () => find(selector).click())
+
+  beforeAll(async () => {
+    env = await openFactEvidenceDb()
+    ctx.getDb.mockResolvedValue(env.db)
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => callFactRoute(url, init))
+  }, 120_000)
+  afterAll(async () => {
+    await act(async () => root?.unmount())
+    vi.unstubAllGlobals()
+    await env?.tdb.close()
+  })
+
+  it('records them with the confirmation, shows the state, and saves a correction', async () => {
+    const ws = await env.workspace('certificate-pages')
+    ctx.session = ws.OWNER
+    const fileId = await env.file(ws, 'ce-report.pdf')
+    const added = await callFactRoute('/api/merchant/facts', {
+      method: 'POST',
+      body: JSON.stringify({ subjectType: 'COMPANY', subjectId: null, attributeKey: 'cert_ce', value: { t: 'text', text: 'yes' }, validUntil: null }),
+    })
+    expect(added.status).toBeLessThan(300)
+
+    await open('en', h(FactAdjudicateWorkbench, { locale: 'en' }))
+    await settle(() => expect(host.querySelector('[data-certificate-fields]')).toBeTruthy())
+    // the number is asked for once, in the evidence step
+    expect(host.querySelector('[data-certificate-field="number"]')).toBeNull()
+    await set('input[data-evidence-input]', 'CE-PAGE-001')
+    await set('select[data-evidence-file]', fileId)
+    await set('[data-certificate-field="holderName"]', 'My Factory')
+    await set('[data-certificate-field="validUntil"]', '2099-01-31')
+    await click('button[data-adjudicate-action="confirm"], button[data-adjudicate-action="adopt-a"]')
+    await click('button[data-dialog-submit="confirm"]')
+    let listed = await listFactCertificates(env.db, ws.OWNER)
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      listed = await listFactCertificates(env.db, ws.OWNER)
+      expect(listed).toHaveLength(1)
+    })
+    expect(listed[0]?.record).toMatchObject({ number: 'CE-PAGE-001', holderName: 'My Factory', validUntil: '2099-01-31', state: 'waiting' })
+
+    await open('zh-CN', h(CertificatesPanel, { items: listed, locale: 'zh-CN', canWrite: true, specNames: { cert_ce: 'CE' } }))
+    expect(find('[data-certificate-state]').textContent).toBe('等待核对')
+    await set('[data-certificate-field="number"]', 'CE-PAGE-002')
+    await act(async () => find<HTMLFormElement>('form').requestSubmit())
+    await settle(() => expect(host.textContent).toContain('已保存，等待核对。'))
+    expect((await listFactCertificates(env.db, ws.OWNER))[0]?.record).toMatchObject({ number: 'CE-PAGE-002', state: 'waiting' })
+  }, 60_000)
+})

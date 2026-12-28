@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CertificateFields } from '@/components/certificate-fields'
 import { Button } from '@/components/ui/button'
-import { factLacksEvidence, factNeedsEvidence } from '@/lib/fact-evidence-rule'
+import { type CertificateDetails, certificateBody, EMPTY_CERTIFICATE } from '@/lib/certificate-form'
+import { classifyHighRiskCategory, factLacksEvidence, factNeedsEvidence } from '@/lib/fact-evidence-rule'
 import { ConfirmAdjudicationDialog, RejectExtractionDialog, type RejectReasonCode } from './adjudication-decision-dialog'
 import {
   type AdjudicableFactRow,
@@ -209,6 +211,8 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     return allGroups.find((g) => g.groupKey === selectedGroupKey) ?? filteredGroups[0] ?? null
   }, [allGroups, filteredGroups, selectedGroupKey, nothingPicked])
 
+  const [certificateByGroup, setCertificateByGroup] = useState<Record<string, CertificateDetails>>({})
+  const activeCertificate = (activeGroup && certificateByGroup[activeGroup.groupKey]) || EMPTY_CERTIFICATE
   const activeEvidence = activeGroup ? (evidenceByGroup[activeGroup.groupKey] ?? '') : ''
   const activeEvidenceError = activeGroup ? Boolean(evidenceErrorByGroup[activeGroup.groupKey]) : false
   const activeFileId = activeGroup ? (fileByGroup[activeGroup.groupKey] ?? '') : ''
@@ -225,6 +229,15 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   function evidenceFor(fact: AdjudicableFactRow) {
     if (!fact.origin || !factNeedsEvidence(fact) || !activeFile || !validateEvidenceReference(activeEvidence)) return undefined
     return { sourceFileId: activeFile.id, reference: activeEvidence.trim() }
+  }
+
+  const isCertificate = (fact: AdjudicableFactRow) => classifyHighRiskCategory(fact) === 'certification'
+
+  /** The certificate record sent with the confirmation, once the holder is filled in. The number is the one typed above. */
+  function certificateFor(fact: AdjudicableFactRow) {
+    if (!fact.origin || !isCertificate(fact) || !activeCertificate.holderName.trim()) return undefined
+    const number = activeEvidence.trim() || (fact.evidence?.find((e) => e.reference)?.reference ?? '')
+    return validateEvidenceReference(number) ? certificateBody({ ...activeCertificate, number }) : undefined
   }
 
   function handleFileChange(fileId: string) {
@@ -287,6 +300,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       conflict?: boolean
       evidenceRef: string
       evidence?: { sourceFileId: string; reference: string } | undefined
+      certificate?: ReturnType<typeof certificateBody> | undefined
     }) => {
       if (inFlightRef.current) return
       inFlightRef.current = true
@@ -303,7 +317,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify(params.evidence ? { evidence: params.evidence } : {}),
+            body: JSON.stringify({ evidence: params.evidence, certificate: params.certificate }),
           })
 
           if (!confirmRes.ok) {
@@ -410,6 +424,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       conflict: activeGroup.hasValueConflict,
       evidenceRef: activeEvidence.trim(),
       evidence: requiresPostConfirm ? evidenceFor(targetFact) : undefined,
+      certificate: requiresPostConfirm ? certificateFor(targetFact) : undefined,
     })
   }
 
@@ -778,6 +793,18 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             group={activeGroup}
             attributeName={activeGroup ? attributeName(activeGroup.attributeKey) : ''}
             onUploaded={handleUploaded}
+            certificateFields={
+              canWrite && activeGroup?.sourceA?.origin && isCertificate(activeGroup.sourceA) ? (
+                <CertificateFields
+                  key={activeGroup.groupKey}
+                  locale={locale}
+                  value={activeCertificate}
+                  onChange={(next) => setCertificateByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: next }))}
+                  disabled={submitting}
+                  withNumber={false}
+                />
+              ) : null
+            }
             evidenceRef={activeEvidence}
             evidenceError={activeEvidenceError}
             evidenceInputRef={evidenceInputRef}

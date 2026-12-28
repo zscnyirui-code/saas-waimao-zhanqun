@@ -90,6 +90,7 @@
   "evidence": {
     "guardTitle": "Mandatory Evidence Guard for High-Risk Claim",
     "originHint": "Country-of-origin declarations carry customs tariff and compliance liability. Choose the uploaded certificate of origin, customs declaration or official filing and enter its number. The file is attached as it is; nobody checks it.",
+    "certificateRecordHint": "Choose the uploaded test report, certificate or registration, enter its number, and fill in the certificate details below.",
     "certificationHint": "Choose the uploaded test report, certificate or registration and enter its number. The file is attached as it is; nobody checks it.",
     "inputLabel": "Evidence Document / Certificate Number (Required)",
     "optionalInputLabel": "Supporting Document Reference (Optional)",
