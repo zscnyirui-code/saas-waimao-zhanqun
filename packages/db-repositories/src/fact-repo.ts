@@ -126,6 +126,7 @@ export function createFactRepositories(
       }
 
       assertTransition(factMachine, target.status, 'CONFIRMED', 'human')
+      await input.beforeConfirm?.(tx)
 
       const prevConfirmedRes = await tx.query<{ id: string }>(
         `SELECT id

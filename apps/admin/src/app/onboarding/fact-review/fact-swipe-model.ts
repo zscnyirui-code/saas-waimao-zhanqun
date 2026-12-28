@@ -3,6 +3,7 @@
 // 免费版面解析额度汇总（未接入页数遥测时诚实返回 null 绝不伪造）、
 // 候选事实字段值与单位拆分、证据不足（Access/evidence）与缺实拍图（Access/missing）守卫判定及滑动阈值分类。
 import { z } from 'zod'
+import { factNeedsEvidence } from '@/lib/fact-evidence-rule'
 
 export const FREE_LAYOUT_PARSE_QUOTA_PAGES = 20
 export const SWIPE_CONFIRM_THRESHOLD_PX = 72
@@ -112,6 +113,9 @@ const rawFactItemSchema = z.object({
   photoStatus: z.enum(['present', 'missing', 'not_applicable']).nullable().optional(),
   mainAssetId: z.string().nullable().optional(),
   editableText: z.string().nullable().optional(),
+  evidence: z
+    .array(z.object({ kind: z.string(), fileName: z.string().nullable(), reference: z.string().nullable(), checkStatus: z.string(), counts: z.boolean() }))
+    .optional(),
 })
 
 const rawLayoutParseSchema = z
@@ -214,6 +218,8 @@ function resolveEvidenceStatus(item: RawMerchantFactSwipeItem): FactEvidenceStat
   if (item.evidenceStatus === 'verified' || item.evidenceStatus === 'attached') {
     return 'verified'
   }
+  // a claim that needs evidence is not covered by the file its value was read from
+  if (factNeedsEvidence(item)) return item.evidence?.some((e) => e.counts) ? 'verified' : 'insufficient'
   const hasEvidenceAttachment = Boolean(redactUuidText(item.evidenceSnippet) || redactUuidText(item.evidenceSourceFile))
   if (hasEvidenceAttachment) {
     return 'verified'

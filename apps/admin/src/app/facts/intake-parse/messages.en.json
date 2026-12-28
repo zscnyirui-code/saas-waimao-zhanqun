@@ -21,6 +21,8 @@
     "serverErrorAlert": "The service is temporarily unavailable. Your column mappings and inline correction drafts are preserved; please retry shortly.",
     "networkErrorAlert": "Network connection interrupted. Your current drafts remain intact; check your connection and retry.",
     "conflictAlert": "The target record state changed or encountered a duplicate conflict. Refresh to inspect the latest ledger state.",
+    "evidenceNeededAlert": "Some facts were not confirmed: each needs a supporting file and its number. They stay pending.",
+    "addEvidence": "Add evidence",
     "retryLastAction": "Retry Action"
   },
   "capability": {

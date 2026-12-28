@@ -103,6 +103,7 @@ export function ConfirmAdjudicationDialog({
   outcome,
   group,
   evidenceRef,
+  evidenceFileName,
   submitting,
   copy,
   onClose,
@@ -112,6 +113,7 @@ export function ConfirmAdjudicationDialog({
   outcome: ConfirmableOutcome | null
   group: AdjudicationConflictGroup | null
   evidenceRef: string
+  evidenceFileName: string | null
   submitting: boolean
   copy: AdjudicateMessages
   onClose: () => void
@@ -134,7 +136,7 @@ export function ConfirmAdjudicationDialog({
         ? `${scrubUuidText(group?.sourceA?.valueDisplay)} + ${scrubUuidText(group?.sourceB?.valueDisplay)}`
         : scrubUuidText(group?.sourceA?.valueDisplay)
 
-  const cleanEvidence = scrubUuidText(evidenceRef, '')
+  const cleanEvidence = [scrubUuidText(evidenceRef, ''), scrubUuidText(evidenceFileName, '')].filter(Boolean).join(' · ')
 
   return (
     <NativeModalFrame open={open} dialogType="confirm" title={title} subtitle={subtitle} onClose={onClose}>

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-FACT-EVIDENCE-BEFORE-CONFIRM",
+      "title": "Require an evidence file and number before origin and certificate facts are confirmed",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "B2",
+      "deps": [],
+      "accept": "A country of origin, certificate or export compliance fact is confirmed only with an uploaded file of the same workspace and its number, both stored and shown as attached, not checked."
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-EVIDENCE-BEFORE-CONFIRM",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-27",
+      "task": "B2-FACT-EVIDENCE-BEFORE-CONFIRM",
+      "title": "Require an evidence file and number before origin and certificate facts are confirmed",
+      "summary": "A country of origin, certificate or export compliance fact is confirmed only with an uploaded file of the same workspace and its number, both stored and shown as attached, not checked."
+    }
+  ]
+}

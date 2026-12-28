@@ -151,7 +151,7 @@
       "STANDARD": "Standard Spec"
     },
     "errors": {
-      "conflict": "This high-risk fact lacks verified supporting evidence or has passed its expiration date. Attach and verify the certificate in the Fact Ledger first.",
+      "conflict": "Not confirmed. This fact needs a supporting file and its number, or it has passed its expiration date. Open the Fact Ledger to check.",
       "login": "Your session has expired. Sign in again to confirm facts.",
       "forbidden": "Your account does not have permission to confirm facts in the ledger.",
       "failed": "Could not confirm this fact right now. The item remains in your pending queue - please try again."
