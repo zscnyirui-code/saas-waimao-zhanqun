@@ -1,6 +1,6 @@
 {
   "pageTitle": "Model Routing Preferences & Task Budgets",
-  "pageSubtitle": "Choose models and record monthly budgets for your AI tasks. Tasks that cannot be saved yet are marked.",
+  "pageSubtitle": "Choose models and set monthly budget caps for your AI tasks. Tasks that cannot be saved yet are marked.",
   "nav": {
     "openModelOverview": "Routing Overview",
     "openAiConsent": "Data Processing Consent",
@@ -23,8 +23,8 @@
     "saveErrorGeneric": "An unexpected error occurred while saving your routing and budget configuration. Use retry to submit your draft again.",
     "retrySave": "Retry Save",
     "loading": "Loading your settings…",
-    "enforcementTitle": "Only the total budget in your wallet is enforced today",
-    "enforcementDesc": "Per-task caps and over-cap choices are saved, but they do not stop calls yet, and no model is downgraded automatically.",
+    "enforcementTitle": "Per-task budget caps and your total wallet budget are both enforced",
+    "enforcementDesc": "Saved per-task monthly caps and block-over-cap settings are active alongside your total wallet budget: when a metered task reaches its cap, new calls are paused unless a single-batch overrun is approved or the cap is raised. Models are not downgraded automatically.",
     "walletNotOpened": "Per-task budgets need an opened wallet. Model choices can be saved without one.",
     "openWallet": "Open wallet",
     "refused": {
@@ -52,7 +52,7 @@
       "pinned_not_callable": "The model you chose cannot be called now. Choose another one or a different preference."
     },
     "sectionTitle": "Model preference and monthly budget by task",
-    "sectionSubtitle": "Pick a preference or a specific model, and record a monthly cap in your wallet currency.",
+    "sectionSubtitle": "Pick a preference or a specific model, and set an enforced monthly cap in your wallet currency.",
     "tableCaption": "Saved model choice, monthly budget cap and over-cap choice for seven tasks",
     "columns": {
       "task": "Business Task & Policy",
@@ -96,18 +96,18 @@
       "fallback_unavailable": "Fallback (Model Unavailable)"
     },
     "appliedActions": {
-      "blocked": "Over the cap. Calls are not paused or blocked per task yet; only the total budget stops spending.",
-      "autoDowngraded": "Over the cap. There is no automatic downgrade to an economy model yet; only the total budget stops spending.",
-      "nearingCap": "Close to or over the cap you recorded. This cap is not enforced yet.",
+      "blocked": "Over the task cap. Further metered calls for this task are paused and blocked until you raise the cap or approve a single-batch overrun.",
+      "autoDowngraded": "Over the task cap. Set to keep running over cap (no automatic downgrade to an economy model); calls continue while your total wallet budget has room.",
+      "nearingCap": "Approaching the monthly cap set for this task. Reaching the cap will enforce your selected over-cap action.",
       "fallbackUnavailable": "The primary model is unavailable. A backup model applies only if one is set on the model routing page.",
       "normalPlatformDefault": "Action taken: Running on platform-managed default channel; saved preference and cap will activate once provider keys are enabled.",
-      "normalActive": "Within the cap you recorded.",
+      "normalActive": "Within the enforced monthly cap.",
       "noCap": "No cap set.",
       "noBudget": "This task has no budget of its own yet."
     },
     "overCapActions": {
       "downgrade": "Keep running over cap",
-      "block": "Block over cap (not enforced yet)"
+      "block": "Block over cap"
     },
     "tasks": {
       "inquiry_reply": {
@@ -156,11 +156,11 @@
     "savingRoutes": "Saving…"
   },
   "hardBlockDialog": {
-    "title": "Record \"block over cap\"?",
-    "description": "These tasks will be set to block over cap. The choice is saved, but per-task blocking is not enforced yet:",
+    "title": "Enable \"block over cap\"?",
+    "description": "These tasks will be saved with per-task over-cap blocking enforced immediately:",
     "affectedTasksHeading": "Tasks set to block",
-    "consequencePause": "Calls for these tasks keep running past the cap for now. Only the total budget in your wallet stops spending.",
-    "consequenceAlternative": "To stop spending today, set the total budget in your wallet.",
+    "consequencePause": "Once a listed task reaches its monthly budget cap, further metered calls for that task are paused and blocked immediately, even if your total wallet budget still has remaining balance.",
+    "consequenceAlternative": "You can resume a blocked task anytime by raising its monthly cap, switching it to keep running over cap, or approving a single-batch overrun in your wallet.",
     "closeLabel": "Close confirmation dialog",
     "cancel": "Back to Edit",
     "confirm": "Confirm & Save",
