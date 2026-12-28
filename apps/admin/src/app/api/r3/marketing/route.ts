@@ -718,7 +718,7 @@ export async function POST(request: Request): Promise<Response> {
               reviewed_content_sha256 = $4, site_page_id = $5::uuid,
               shingles = $6::text[], uniqueness_similarity = $7,
               auto_publish_blocked_reason = NULL,
-              status = 'DRAFT', published_at = NULL, published_release_id = NULL, updated_at = now()
+              status = 'DRAFT', published_at = NULL, updated_at = now()
         WHERE tenant_id = $1::uuid AND id = $2::uuid`,
       [session.tenantId, articleId, session.userId, articleContentSha256(article), sitePageId, [...shingles], similarity],
     )
@@ -1879,6 +1879,7 @@ export async function POST(request: Request): Promise<Response> {
         hasExplicitTarget: true,
         target: { siteId: job.siteId, pageId: job.pageId, expectedDraftVersion: job.draftVersion },
         onlyTargetPage: job.kind === 'campaign' && job.onlyTargetPage,
+        publishingArticlePageId: job.kind === 'article' ? job.pageId : undefined,
       })
     } catch (err) {
       if (job.kind === 'article') {

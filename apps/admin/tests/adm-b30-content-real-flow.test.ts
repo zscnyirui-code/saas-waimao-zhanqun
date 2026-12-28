@@ -25,6 +25,7 @@ import { planProductName } from '../src/app/marketing/plans/plan-settings'
 import { publishLanguagesAction } from '../src/app/site/languages/actions'
 import SiteLanguagesPage from '../src/app/site/languages/page'
 import { ScheduledPublishPanel } from '../src/app/site/releases/scheduled-publish-panel'
+import { createSitePage } from '../src/server/editor-lifecycle'
 import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { generateOnboardingDraft } from '../src/server/onboarding-generate'
@@ -336,15 +337,26 @@ describe('the release console and the scheduled publish', () => {
     expect(screen).toContain('Minimum Order Quantity (MOQ): 50')
   }, 180_000)
 
-  it('neither publishes a page without its translation, and both say which', async () => {
+  it('neither publishes a page without its translation, and both say which; a held article draft holds nothing up', async () => {
     await post(A, { action: 'review_article_facts', articleId: id, factIds: [A.factId] })
+    await createSitePage(db, owner(A), {
+      route: '/installer-training',
+      pageType: 'CUSTOM',
+      locale: 'en',
+      title: 'Installer training',
+      templatePage: {
+        root: { props: { title: 'Installer training' } },
+        content: [{ type: 'Hero', props: { id: 'hero-training', _v: 1, headline: 'Training days', media: { kind: 'none' }, align: 'start' } }],
+      },
+    })
     const before = await releaseCount()
 
     const res = await consolePublish()
     expect(res.status).toBe(422)
     const body = (await res.json()) as { findings: { code: string; message: string; fixUrl: string }[] }
     expect(body.findings[0]).toMatchObject({ code: 'translation_missing', fixUrl: '/site/languages' })
-    expect(body.findings[0]?.message).toContain('/resources/commissioning')
+    expect(body.findings[0]?.message).toContain('/installer-training')
+    expect(body.findings[0]?.message).not.toContain('/resources/commissioning')
     expect(body.findings[0]?.message).toContain('Arabic')
 
     const [row] = await sql<{ id: string }>(
@@ -379,7 +391,8 @@ describe('the release console and the scheduled publish', () => {
         } as never,
       }),
     )
-    expect(panel).toContain('/resources/commissioning')
+    expect(panel).toContain('/installer-training')
+    expect(panel).not.toContain('/resources/commissioning')
     expect(panel).toContain('Arabic')
     expect(panel).toContain('href="/site/languages"')
     expect(await releaseCount()).toBe(before)
@@ -387,21 +400,38 @@ describe('the release console and the scheduled publish', () => {
     currentSession.mockResolvedValue(owner(A))
     const languages = renderToStaticMarkup(createElement('div', null, await SiteLanguagesPage({})))
     expect(languages).toMatch(/Commissioning a warehouse <span[^>]*>\/resources\/commissioning/)
+    expect(languages).toMatch(/Installer training <span[^>]*>\/installer-training/)
   }, 180_000)
 
-  it('after translating, a console publish puts the article up and the hub says published', async () => {
+  it('a console publish leaves the article draft off the site; the hub puts it up in both languages at once', async () => {
     await translateEverything(A)
     expect((await consolePublish()).status).toBe(200)
+    expect((await worker.fetch(new Request(`https://${A.host}/installer-training`))).status).toBe(200)
+    expect(await state(id)).toBe('DRAFT')
+    const [row] = await sql<{ slug: string }>('SELECT slug FROM content_hub_article WHERE id = $1', [id])
+    const at = `/resources/${row?.slug}`
+    const text = async (route: string) => (await worker.fetch(new Request(`https://${A.host}${route}`))).text()
+    expect((await worker.fetch(new Request(`https://${A.host}${at}`))).status).toBe(404)
+    expect(await text('/resources')).not.toContain(at)
+
+    const before = await releaseCount()
+    await post(A, { action: 'one_click_publish_article', articleId: id })
+    expect(await releaseCount()).toBe(before + 1)
     expect(await state(id)).toBe('PUBLISHED')
-    // the release that puts it up already lists it, in both languages
-    for (const list of ['/resources', '/ar/resources']) {
-      const res = await worker.fetch(new Request(`https://${A.host}${list}`))
-      expect(res.status, list).toBe(200)
-      expect(await res.text(), list).toContain(`href="${list}/commissioning`)
+    for (const prefix of ['', '/ar']) {
+      expect((await worker.fetch(new Request(`https://${A.host}${prefix}${at}`))).status).toBe(200)
+      expect(await text(`${prefix}/resources`)).toContain(at)
     }
     const screen = await hub(A)
     expect(screen).not.toContain('value="delete_article_draft"')
     expect(screen).not.toContain('Mark as Published')
+
+    // reviewed again after publishing: it stays on the site through an ordinary publish and is published again
+    await post(A, { action: 'review_article_facts', articleId: id, factIds: [A.factId] })
+    expect(await state(id)).toBe('DRAFT')
+    expect((await consolePublish()).status).toBe(200)
+    expect(await state(id)).toBe('PUBLISHED')
+    for (const prefix of ['', '/ar']) expect(await text(`${prefix}/resources`)).toContain(at)
   }, 180_000)
 
   it('the hub publish button makes a release when the live page lacks the translation', async () => {

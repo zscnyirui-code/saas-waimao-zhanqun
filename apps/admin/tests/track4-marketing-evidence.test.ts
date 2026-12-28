@@ -598,22 +598,26 @@ describe('Track 4 营销：证据、真实发布与归因', () => {
       await expectPublishRefused(ws.owner, id, 409, 'fact_review_required', { confirmFactVerified: 'true' })
     })
 
-    it('发布文章：线上版本里没有这篇 → article_release_required；站点真实发布之后 → PUBLISHED 并记下线上版本', async () => {
+    it('发布文章：线上版本里没有这篇（普通首页发布也不夹带草稿文章） → article_release_required；内容中心真实发布之后 → PUBLISHED 并记下线上版本', async () => {
       const ws = await seedWorkspace('t4-pub-ok')
       const id = await reviewedArticle(ws, { title: 'Selection guide' }, [ws.staffFactId])
+      const articleRoute = `/resources/${String((await articleRow(id)).slug)}`
       await expectPublishRefused(ws.owner, id, 409, 'article_release_required', { confirmFactVerified: 'true' })
 
-      const releaseId = await publishSite(ws)
-      expect(await releaseRoutes(releaseId)).toContain(`/resources/${String((await articleRow(id)).slug)}`)
+      const homeReleaseId = await publishSite(ws)
+      expect(await releaseRoutes(homeReleaseId)).not.toContain(articleRoute)
       expect((await articleRow(id)).status).toBe('DRAFT')
+      await expectPublishRefused(ws.owner, id, 409, 'article_release_required')
       for (const session of [ws.sales, ws.viewer]) await expectPublishRefused(session, id, 403, 'forbidden_review_role')
 
-      expect(await post(ws.owner, { action: 'review_publish_article', articleId: id })).toEqual(OK)
+      expect(await post(ws.owner, { action: 'one_click_publish_article', articleId: id })).toEqual(OK)
       const published = await articleRow(id)
+      const releaseId = String(published.published_release_id)
+      expect(await releaseRoutes(releaseId)).toContain(articleRoute)
       expect(published).toMatchObject({ status: 'PUBLISHED', fact_verified: true, published_release_id: releaseId })
       expect(published.published_at).toBeTruthy()
 
-      await post(ws.owner, { action: 'review_publish_article', articleId: id })
+      expect(await post(ws.owner, { action: 'review_publish_article', articleId: id })).toEqual(OK)
       expect(await articleRow(id)).toMatchObject({ status: 'PUBLISHED', published_release_id: releaseId, published_at: published.published_at })
     })
 
@@ -658,8 +662,8 @@ describe('Track 4 营销：证据、真实发布与归因', () => {
       const foreignRelease = await publishSite(other)
       const id = await reviewedArticle(ws, { title: 'Gated guide', contentKind: 'WHITEPAPER', gatedDownload: 'true' })
       const oldRelease = await publishSite(ws)
-      expect(await post(ws.owner, { action: 'review_publish_article', articleId: id })).toEqual(OK)
-      const releaseId = await publishSite(ws)
+      expect(await post(ws.owner, { action: 'one_click_publish_article', articleId: id })).toEqual(OK)
+      const releaseId = String((await articleRow(id)).published_release_id)
       const lead = { action: 'capture_article_lead', articleId: id, buyerEmail: 'lars@nordic.example', buyerName: 'Lars Buyer' }
 
       expect(await post(ws.owner, lead)).toEqual(refused(400, 'invalid_release_id'))

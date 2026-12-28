@@ -70,10 +70,10 @@
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
-    "member": "Member",
-    "sales": "Sales",
-    "finance": "Finance",
-    "viewer": "Viewer"
+    "member": "Content Editor",
+    "sales": "Sales Specialist",
+    "finance": "Finance Specialist",
+    "viewer": "Read-only Viewer"
   },
   "siteStatuses": {
     "live": "Live",

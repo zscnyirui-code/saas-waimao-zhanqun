@@ -97,7 +97,7 @@ export default async function TradeShowsPage(props?: { readonly searchParams?: P
 
         {noticeParam === 'translation_missing' ? (
           <div role="alert" className="rounded-[var(--radius-control)] border border-line bg-warn-soft px-4 py-3 text-sm text-warn">
-            <TranslationMissing params={resolvedParams} isEn={isEn} />
+            <TranslationMissing params={resolvedParams} isEn={isEn} holdsSite />
           </div>
         ) : null}
 

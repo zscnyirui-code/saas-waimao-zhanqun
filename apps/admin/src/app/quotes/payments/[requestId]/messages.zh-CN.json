@@ -154,9 +154,9 @@
     "OWNER": "所有者",
     "ADMIN": "管理员",
     "FINANCE": "财务专员",
-    "SALES": "外贸业务员",
+    "SALES": "外贸业务",
     "EDITOR": "内容编辑",
-    "VIEWER": "只读访客"
+    "VIEWER": "只读成员"
   },
   "permissions": {
     "ROLE_READ_ONLY": "当前账号为只读或非业务角色，无权执行收款单变更或外发动作。",

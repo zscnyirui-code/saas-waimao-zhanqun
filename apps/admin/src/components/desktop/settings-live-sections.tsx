@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { ROLE_NAMES } from '@/lib/role-names'
 import type { SettingsOverview } from '@/server/settings-overview'
 
 export const LIVE_COPY = {
@@ -49,15 +50,6 @@ export const LIVE_COPY = {
     exportNote: 'Download facts, products, inquiries, customers, ledger, quotes and trade show leads as separate CSV files.',
   },
 } as const
-
-const ROLE_LABELS: Record<string, { 'zh-CN': string; en: string }> = {
-  OWNER: { 'zh-CN': '所有者', en: 'Owner' },
-  ADMIN: { 'zh-CN': '管理员', en: 'Admin' },
-  EDITOR: { 'zh-CN': '编辑', en: 'Editor' },
-  SALES: { 'zh-CN': '业务', en: 'Sales' },
-  FINANCE: { 'zh-CN': '财务', en: 'Finance' },
-  VIEWER: { 'zh-CN': '只读', en: 'Read-only' },
-}
 
 export function LiveLink({ href, children, variant = 'outline' }: { href: string; children: string; variant?: 'default' | 'outline' | 'danger' }) {
   return (
@@ -125,7 +117,7 @@ export function LiveMembers({
         rows={members.rows.map((m) => [
           m.name,
           m.email,
-          ROLE_LABELS[m.role]?.[locale] ?? m.role,
+          (ROLE_NAMES[locale] as Readonly<Record<string, string>>)[m.role] ?? m.role,
           m.lastLoginAt ? formatAt(m.lastLoginAt, locale, timeZone) : t.notSet,
         ])}
       />

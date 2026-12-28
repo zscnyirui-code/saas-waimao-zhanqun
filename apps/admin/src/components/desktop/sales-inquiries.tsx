@@ -11,7 +11,7 @@ import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
-import { InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox } from '@/components/inbox-search'
+import { forgetUnanswered, InboxSearch, type InboxTotals, inboxUrl, rememberedInbox, rememberInbox, UnansweredFilter } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -350,6 +350,8 @@ export interface SalesInquiriesDesktopProps {
   liveEnabled?: boolean
   /** Read the inbox as soon as the page opens. */
   readonly autoLoad?: boolean
+  /** The address asks for the unanswered ones only; `initialInbox` was read that way */
+  readonly initialUnanswered?: boolean
   onInquiryStatusChange?: (payload: { inquiryId: string; status: ConcreteInquiryStatus; source: 'api_assign' | 'api_patch' | 'local_stage' }) => void
   onConvertToQuote?: (payload: { inquiryId: string; buyerName: string; company: string; email: string; quoteDraftId: string | null; href: string }) => void
 }
@@ -365,6 +367,7 @@ export function SalesInquiriesDesktop({
   readMessageAction,
   liveEnabled = false,
   autoLoad = false,
+  initialUnanswered = false,
   onInquiryStatusChange,
   onConvertToQuote,
   canReply = true,
@@ -392,6 +395,9 @@ export function SalesInquiriesDesktop({
       : null,
   )
   const [inboxQuery, setInboxQuery] = useState('')
+  const [unanswered, setUnanswered] = useState(initialUnanswered)
+  // kept over refresh, pages, tabs and searches: every read takes it
+  const unansweredRef = useRef(initialUnanswered)
   const [inboxPage, setInboxPage] = useState(1)
   // Contact details are hidden only from the read-only role, which also gets no claim button
   const [readOnlyRole, setReadOnlyRole] = useState(() => Boolean(initialInbox?.items.some((item) => item.piiRedacted)))
@@ -494,6 +500,13 @@ export function SalesInquiriesDesktop({
     if (liveItems && inboxTotals && inboxTotals.total > LIST_PAGE_SIZE) void handleLoadInbox(inboxQuery, next === 'all' ? '' : next, 1)
   }
 
+  function removeUnanswered() {
+    unansweredRef.current = false
+    setUnanswered(false)
+    forgetUnanswered()
+    void handleLoadInbox(inboxQuery, statusFilter === 'all' ? '' : statusFilter, 1)
+  }
+
   /** Reads the list again and keeps the same inquiry selected. */
   async function refreshInbox(keepId: string) {
     await handleLoadInbox(inboxQuery, statusFilter === 'all' ? '' : statusFilter, inboxPage)
@@ -513,7 +526,7 @@ export function SalesInquiriesDesktop({
     if (!liveEnabled || studioBusy) return
     setStudioBusy(true)
     try {
-      const res = await fetch(inboxUrl(query, status, page), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      const res = await fetch(inboxUrl(query, status, page, unansweredRef.current), { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       // the session ended: the list on screen is no longer this member's to read
       if (res.status === 401) {
         setSignedOut(true)
@@ -527,7 +540,7 @@ export function SalesInquiriesDesktop({
       setInboxQuery(query)
       setInboxPage(page)
       setReadOnlyRole(data.items.some((item) => item.piiRedacted))
-      rememberInbox(query, page)
+      rememberInbox(query, page, undefined, unansweredRef.current)
       setInboxTotals(
         data.statusCounts && data.total !== undefined ? { total: data.total, matched: data.matched ?? data.total, statusCounts: data.statusCounts } : null,
       )
@@ -1085,6 +1098,8 @@ export function SalesInquiriesDesktop({
           </Button>
         </div>
       </div>
+
+      {unanswered && !assigned.view ? <UnansweredFilter locale={locale} onRemove={removeUnanswered} /> : null}
 
       {liveItems && !assigned.view ? (
         <InboxSearch

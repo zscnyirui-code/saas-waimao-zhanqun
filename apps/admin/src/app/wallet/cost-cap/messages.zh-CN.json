@@ -1,17 +1,17 @@
 {
-  "pageTitle": "任务成本 1.5x 熔断上限、暂停与放行回执",
-  "pageSubtitle": "长耗时按量任务在预估消耗超出原预算 1.5 倍时自动触发熔断拦截；须经二次确认勾选风险或上调上限后方可恢复执行，亦可一键暂停或中止并立即释放预估冻结额度。",
+  "pageTitle": "成本上限：确认阈值、每日上限与冻结",
+  "pageSubtitle": "AI 改站预计超过你设置的阈值时，会先征得你的确认。你也可以把计划中的任务与其原预算的 1.5 倍核对，并为它预留钱包余额；目前没有按量计费的长任务。",
   "nav": {
     "backToWallet": "返回钱包概览",
     "openBilling": "账单与样票核对",
     "openTransfer": "转账水单与月度预算"
   },
   "notices": {
-    "externalBillingTitle": "成本上限策略已与钱包按量扣费联动生效（在线支付尚未接通）",
-    "externalBillingBody": "AI 改站按用量计费并从钱包扣款，在线银行卡支付尚未接通，充值请走线下转账水单。本页保存的成本上限阈值、每日上限、预检冻结及确认放行、暂停或中止决定均会保存至服务端并记入工作区审计日志，在按量任务扣费时强制执行；确认上限或放行决定本身不会直接扣费。",
+    "externalBillingTitle": "确认阈值已对 AI 改站生效；在线支付尚未接通",
+    "externalBillingBody": "AI 改站按用量计费并从钱包扣款：预计超过单次任务阈值的修改，会在调用模型前请你确认，每月总预算同样适用。询盘处理与站点客服的每日上限已可保存，待这两项任务开始计费后执行。本页登记的冻结以及确认、暂停、释放决定会保存至服务端并记入工作区审计日志，不会启动或停止任何任务。在线银行卡支付尚未接通，充值请走线下转账水单。",
     "externalBillingCta": "前往线下转账水单与月度预算守卫",
     "freeCoreTitle": "熔断拦截绝不影响免费建站与买家询盘接收",
-    "freeCoreBody": "成本上限熔断仅作用于多语目录批量生成等按量任务；企业建站、全球托管、SSL 证书、产品目录展示与买家询盘收件箱长期免费且始终照常运行。"
+    "freeCoreBody": "企业建站托管、SSL 证书、产品目录、手动编辑和买家询盘收件箱不按量计费，不受此处设置影响。"
   },
   "metrics": {
     "unconnectedValue": "—",
@@ -27,7 +27,7 @@
   },
   "policy": {
     "sectionTitle": "单次任务确认阈值与每日自动响应上限",
-    "sectionSubtitle": "保存后实时写入工作区钱包配置并在执行按量智能任务时强制拦截超额请求（留空或填 0 表示不设该项上限）。",
+    "sectionSubtitle": "确认阈值现在对 AI 改站生效。每日上限会保存，待询盘处理和站点客服开始计费后执行。留空或填 0 表示不设。",
     "singleTaskThresholdLabel": "单次任务需确认阈值（人民币元）",
     "singleTaskThresholdPlaceholder": "例如：50.00",
     "dailyInquiryCapLabel": "询盘处理每日费用上限（人民币元）",
@@ -36,14 +36,14 @@
     "dailySiteChatCapPlaceholder": "例如：150.00",
     "saveBtn": "保存成本上限设置",
     "savingBtn": "保存中…",
-    "savedStatus": "成本上限设置已保存至工作区账本并立即生效。",
+    "savedStatus": "成本上限设置已保存。确认阈值从现在起对 AI 改站生效。",
     "saveError": "保存成本上限设置失败，请稍后重试。",
     "invalidAmountError": "请输入大于或等于 0 且最多两位小数的合法金额。",
     "readOnlyHint": "当前角色仅可查看成本上限设置，需所有者或财务角色修改。"
   },
   "preflight": {
     "sectionTitle": "任务执行前 1.5x 成本上限预检评估",
-    "sectionSubtitle": "输入计划执行的批量按量任务原预算与预估成本（人民币），按整数分精确核算 1.5 倍熔断阈值，登记预检冻结并执行二次确认、暂停或中止放行。",
+    "sectionSubtitle": "输入计划任务的原预算与预估成本，按 1.5 倍线核对并登记一笔冻结。冻结会预留钱包余额直到你释放，它不会启动任务。",
     "taskTitleLabel": "任务摘要名称",
     "taskTitlePlaceholder": "例如：欧洲四语站点产品说明书批量生成",
     "originalBudgetLabel": "任务原定预算（人民币元）",
@@ -60,9 +60,9 @@
     }
   },
   "queue": {
-    "sectionTitle": "按量长任务成本上限守卫队列",
-    "sectionSubtitle": "实时比对每项长任务的预估消耗与原预算 1.5 倍上限；超出阈值时强拦截执行，拒绝新上限后立即中止并将冻结额置零。",
-    "unconnectedEmpty": "当前会话未连接钱包实时冻结队列；可使用上方 1.5x 成本上限预检评估表单核算任务阈值并核对确认或暂停回执。",
+    "sectionTitle": "已登记的成本上限冻结",
+    "sectionSubtitle": "比对每笔冻结的预估与原预算的 1.5 倍。超过该线的等待你确认；拒绝新上限即释放冻结。",
+    "unconnectedEmpty": "当前会话未连接钱包实时冻结队列。",
     "emptyQueue": "当前暂无需要守卫的按量长任务记录。",
     "jobRefPrefix": "任务编号：",
     "updatedAtPrefix": "最近更新：",
@@ -72,26 +72,26 @@
     "effectiveCapLabel": "当前生效上限",
     "frozenHoldLabel": "当前预估冻结额",
     "multiplierLabel": "预估占原预算倍数",
-    "circuitBreakerAlert": "预估消耗已超出原预算 1.5 倍熔断上限，任务已强拦截挂起；请打开二次确认窗口核定新上限，或选择暂停及中止释放冻结额。",
+    "circuitBreakerAlert": "预估已超过原预算的 1.5 倍。请确认新上限，或暂停、中止以释放冻结。",
     "statusLabels": {
-      "RUNNING_WITHIN_CAP": "阈值内运行中",
+      "RUNNING_WITHIN_CAP": "在上限内",
       "BREACHED_PENDING_CONFIRM": "超 1.5x 熔断待确认",
       "PAUSED": "已立即暂停（冻结已释放）",
-      "RESUMED_AT_NEW_CAP": "已按新上限确认放行",
+      "RESUMED_AT_NEW_CAP": "已确认新上限",
       "ABORTED_RELEASED": "已中止并释放冻结额"
     },
     "actions": {
-      "openConfirmDialog": "核定 1.5x 新上限并放行",
+      "openConfirmDialog": "确认新上限",
       "adjustCapDialog": "查看或调整成本上限",
-      "pauseImmediate": "立即暂停任务",
-      "resumeTask": "恢复放行任务",
+      "pauseImmediate": "暂停并释放冻结",
+      "resumeTask": "恢复",
       "abortReleaseHold": "中止并释放冻结额"
     },
     "actionFailedError": "任务状态变更未获服务端确认，当前状态与冻结额度保持不变，请稍后重试。"
   },
   "dialog": {
     "title": "超出原预算 1.5 倍成本上限二次确认",
-    "description": "当前长任务预估消耗已超过原定预算的 1.5 倍熔断线。请核对差额明细，调整或确认新预算上限并明确勾选风险确认，或拒绝新上限以立即中止任务并释放冻结额。",
+    "description": "预估超过原预算的 1.5 倍。请核对差额并确认新上限，或拒绝以释放冻结。",
     "closeLabel": "关闭成本上限二次确认窗口",
     "jobLabel": "拦截任务",
     "originalBudgetLabel": "原定任务预算",
@@ -100,13 +100,13 @@
     "overCapDeltaLabel": "超出 1.5x 熔断线差额",
     "currentFrozenLabel": "当前预估冻结额度",
     "honestyNoticeTitle": "成本上限冻结与结算说明",
-    "honestyNoticeBody": "确认新上限、暂停或中止决定会将更新后的冻结与上限策略保存至服务端并记入工作区审计日志，在按量任务扣费时强制执行；确认上限本身不会直接扣费，在线银行卡支付尚未接通。",
+    "honestyNoticeBody": "确认、暂停和中止决定会保存至服务端并记入工作区审计日志。这笔冻结不会启动任务，也不会扣费；在线银行卡支付尚未接通。",
     "adjustedCapLabel": "核定放行新预算上限（人民币元）",
     "adjustedCapHint": "新预算上限不得低于本次预估总成本，支持按需上调留出安全余量。",
     "presetMatchEstimate": "设为本次预估成本",
     "presetDoubleOriginal": "设为原预算 2.0 倍",
-    "riskCheckboxLabel": "我已核对超出原预算 1.5 倍的成本明细，确认按上方核定的新预算上限恢复放行该任务",
-    "riskCheckboxDesc": "若不同意上调预算上限，请点击下方“拒绝新上限并中止释放”立即终止任务并将冻结额归零。",
+    "riskCheckboxLabel": "我已核对超出原预算 1.5 倍的差额，确认上方的新上限",
+    "riskCheckboxDesc": "若不同意上调上限，请点击下方“拒绝新上限并中止释放”以释放冻结额。",
     "errors": {
       "RISK_NOT_ACCEPTED": "请先勾选风险确认复选框，明确同意超额成本上限后再执行放行。",
       "CAP_EMPTY": "请输入核定放行的新预算上限金额。",
@@ -117,7 +117,7 @@
     },
     "cancelBtn": "暂不处理",
     "rejectAbortBtn": "拒绝新上限并中止释放",
-    "confirmApproveBtn": "确认新上限并恢复放行",
+    "confirmApproveBtn": "确认新上限",
     "submittingBtn": "正在提交确认…"
   },
   "receipt": {
@@ -129,12 +129,12 @@
     "frozenHoldLabel": "当前冻结额回读",
     "actedAtLabel": "操作时间戳",
     "actionLabels": {
-      "APPROVE_NEW_CAP": "已确认新成本上限并恢复放行",
-      "PAUSE_IMMEDIATE": "已执行一键立即暂停并释放未用冻结额",
-      "ABORT_RELEASE_HOLD": "已拒绝新上限、中止任务并释放全部冻结额",
-      "RESUME_WITHIN_CAP": "已在核定成本上限内恢复任务运行"
+      "APPROVE_NEW_CAP": "已确认新成本上限",
+      "PAUSE_IMMEDIATE": "已暂停并释放冻结额",
+      "ABORT_RELEASE_HOLD": "已拒绝新上限并释放冻结额",
+      "RESUME_WITHIN_CAP": "已在核定上限内恢复"
     },
     "honestyUnconnectedBadge": "已更新上限与冻结状态（本次操作不直接扣费）：在线支付尚未接通，实际扣款仅在按量任务执行结算时发生",
-    "honestyConnectedBadge": "已保存至服务端并记入审计日志：预授权上限在按量扣费时强制执行，最终结算以任务完成后的权威账本分录为准"
+    "honestyConnectedBadge": "已保存至服务端并记入审计日志。这笔冻结不会启动任务，本次未扣费。"
   }
 }

@@ -67,7 +67,7 @@ describe('invitation page after signing in from it', () => {
       await act(async () => {})
       expect(host.querySelector('[data-invite-state="memberok"]')).not.toBeNull()
     }, 10_000)
-    expect(host.textContent).toContain('You have joined Dawn Lighting Ltd as Sales Representative.')
+    expect(host.textContent).toContain('You have joined Dawn Lighting Ltd as Sales Specialist.')
     expect(host.textContent).not.toContain('No duplicate acceptance')
     expect(host.querySelector('[data-action="enter-workspace"]')?.getAttribute('href')).toBe('/')
     await act(async () => root.unmount())

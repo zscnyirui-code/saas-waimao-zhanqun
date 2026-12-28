@@ -249,6 +249,8 @@ export async function listMerchantInboxInquiries(
   search?: string,
   group?: string,
   page = 1,
+  /** Narrows everything, the totals too, to inquiries with no first reply that are still new or in progress */
+  unanswered = false,
 ): Promise<
   { readonly items: readonly MerchantInquiryListItem[]; readonly counts?: { readonly unreplied: number; readonly last7Days: number } } & InquiryInboxTotals
 > {
@@ -256,7 +258,7 @@ export async function listMerchantInboxInquiries(
     const ctx = await resolveInquiryViewerContext(tx)
 
     const matching = [likeTerm(search), ctx.piiRedacted]
-    const unrepliedOnly = group?.trim().toLowerCase() === 'unreplied'
+    const unrepliedOnly = unanswered || group?.trim().toLowerCase() === 'unreplied'
     const groupStatuses = unrepliedOnly ? null : statusesOf(group)
     const rowsRes = await tx.query<
       {
@@ -271,7 +273,7 @@ export async function listMerchantInboxInquiries(
         raw_status: string
         status: string
         assignee_id: string | null
-      contact_id: string | null
+        contact_id: string | null
         message: string
         received_at: Date
         first_replied_at: Date | null
@@ -350,8 +352,9 @@ export async function listMerchantInboxInquiries(
               (count(*) FILTER (WHERE ${SHOWN_STATUS} = 'SPAM'))::int AS "SPAM"
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND is_test = false AND ($1::boolean = false OR assignee_id = app_user_id())
-          AND ${INQUIRY_MATCHES}`,
-      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly],
+          AND ${INQUIRY_MATCHES}
+          AND (NOT $6::boolean OR (first_replied_at IS NULL AND status IN ('NEW', 'IN_PROGRESS')))`,
+      [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, unanswered],
     )
     const { total = 0, matched = 0, recent = 0, ...statusCounts } = countRes.rows[0] ?? {}
 

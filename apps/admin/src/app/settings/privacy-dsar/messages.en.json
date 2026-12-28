@@ -13,10 +13,10 @@
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
-      "editor": "Editor",
-      "sales": "Sales",
-      "finance": "Finance",
-      "viewer": "Read-Only"
+      "editor": "Content Editor",
+      "sales": "Sales Specialist",
+      "finance": "Finance Specialist",
+      "viewer": "Read-only Viewer"
     }
   },
   "legalReviewNotice": "Applicable statutory response timelines, retention duties, and rights terms remain subject to final legal counsel review and effective agreements.",

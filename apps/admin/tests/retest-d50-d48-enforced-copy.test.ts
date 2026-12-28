@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // Retest regression test for D-50 (/settings/ai/routing-prefs) and D-48 (/wallet/cost-cap):
 // Verifies both bilingual message catalogs and rendered DOM (banners, rows, dialogs, and receipts)
-// accurately state that per-task budget caps and cost-cap policies/decisions are saved and enforced,
-// with zero stale "not enforced yet" or "preview that is not saved" disclaimers.
+// say what is enforced (the total budget and the confirmation threshold on AI site editing) and what is only saved until
+// its task is charged, with no "preview that is not saved" disclaimer.
 
 import { MESSAGES } from '@platform/i18n'
 import { NextIntlClientProvider } from 'next-intl'
@@ -47,7 +47,7 @@ const STALE_D48_EN_RE =
   /preview that is not saved|this is a preview|not saved on the server|records nothing|preview result \(not saved\)|not connected to that metering/i
 const STALE_D48_ZH_RE = /仅为预演|这是预演|不会保存|不会保存到服务器|不记录任何状态|预演结果（未保存）|未接入这项计量/
 
-describe('Retest D-50 & D-48 · Saved & Enforced Budget / Cost-Cap Copy', () => {
+describe('Retest D-50 & D-48 · Budget / Cost-Cap Copy', () => {
   let host: HTMLDivElement
   let root: Root
 
@@ -71,7 +71,7 @@ describe('Retest D-50 & D-48 · Saved & Enforced Budget / Cost-Cap Copy', () => 
     })
   }
 
-  it('D-50: routing-prefs catalogs and rendered DOM (en & zh-CN, including block confirmation dialog) reflect enforced per-task budget caps', async () => {
+  it('D-50: routing-prefs catalogs and rendered DOM (en & zh-CN, including block confirmation dialog) say per-task caps apply once the task is charged', async () => {
     for (const [k, v] of Object.entries(flattenStrings(routingEn))) {
       expect(v, `routing-prefs en.${k} still claims per-task cap is unenforced`).not.toMatch(STALE_D50_EN_RE)
     }
@@ -113,7 +113,9 @@ describe('Retest D-50 & D-48 · Saved & Enforced Budget / Cost-Cap Copy', () => 
     const enText = host.textContent ?? ''
     expect(enText).not.toMatch(STALE_D50_EN_RE)
     expect(enText.toLowerCase()).toContain('per-task budget caps')
-    expect(enText.toLowerCase()).toContain('enforced')
+    expect(enText.toLowerCase()).toContain('total wallet budget is enforced')
+    expect(enText).toContain('apply once a task is charged')
+    expect(enText).not.toMatch(/are both enforced|enforced immediately/i)
 
     // Chinese DOM + hard-block confirmation dialog
     await mount('zh-CN', h(RoutingPrefsWorkbench, { locale: 'zh-CN', initialSnapshot: snapshot, autoFetch: false }))
@@ -126,11 +128,13 @@ describe('Retest D-50 & D-48 · Saved & Enforced Budget / Cost-Cap Copy', () => 
     })
     const zhText = host.textContent ?? ''
     expect(zhText).not.toMatch(STALE_D50_ZH_RE)
-    expect(zhText).toMatch(/单任务预算上限.*均已生效/)
+    expect(zhText).toMatch(/钱包总预算已生效/)
+    expect(zhText).toMatch(/待任务开始计费后执行/)
+    expect(zhText).not.toMatch(/均已生效|立即启用单任务超限拦截/)
     expect(zhText).toMatch(/暂停并拦截/)
   })
 
-  it('D-48: wallet/cost-cap catalogs and rendered DOM (en & zh-CN, including dialog and receipt) reflect persisted & enforced cost-cap policies', async () => {
+  it('D-48: wallet/cost-cap catalogs and rendered DOM (en & zh-CN, including dialog and receipt) reflect saved policies and what they act on', async () => {
     for (const [k, v] of Object.entries(flattenStrings(costCapEn))) {
       expect(v, `cost-cap en.${k} still claims preview/not saved`).not.toMatch(STALE_D48_EN_RE)
     }
@@ -214,12 +218,14 @@ describe('Retest D-50 & D-48 · Saved & Enforced Budget / Cost-Cap Copy', () => 
         expect(fullText).not.toMatch(STALE_D48_EN_RE)
         expect(fullText).toContain('AI site editing is metered and charged to your wallet')
         expect(fullText.toLowerCase()).toContain('saved to the server')
-        expect(fullText.toLowerCase()).toContain('enforced on metered wallet charges')
+        expect(fullText).toContain('asks you to confirm before a model is called')
+        expect(fullText).toContain('apply once those tasks are charged')
       } else {
         expect(fullText).not.toMatch(STALE_D48_ZH_RE)
         expect(fullText).toContain('AI 改站按用量计费并从钱包扣款')
         expect(fullText).toContain('保存至服务端')
-        expect(fullText).toContain('强制执行')
+        expect(fullText).toContain('会在调用模型前请你确认')
+        expect(fullText).toContain('待这两项任务开始计费后执行')
       }
     }
   })

@@ -391,43 +391,32 @@ describe('Retest D-22: release rollback restores merchant theme overrides, brand
     expect(v4Live.html).not.toContain(`logo.${SHA_LOGO_B}.png`)
   }, 60_000)
 
-  it('clears overrides while keeping valid builtin themeId on BOTH rollback endpoints when v1 had neither spec.theme nor settings_snapshot.theme', async () => {
+  it('leaves the current colours, fonts and logo on BOTH rollback endpoints when v1 recorded no theme (unknown, not default)', async () => {
     for (const [slug, endpoint] of [
       ['d22-legacy-site-rb', 'site-releases'],
       ['d22-legacy-rel-rb', 'releases'],
     ] as const) {
       const ws = await createWorkspace(slug)
-      const initialStyle = await loadSiteStyle(adminDb, ws)
-      if (!initialStyle) throw new Error('missing initial style')
-
+      await saveStyleViaApi(ws, {
+        primary: '#1e3a8a',
+        accent: '#0b5d3b',
+        headingFont: 'manrope',
+        logoFile: new File([PNG_LOGO_A], 'logo-a.png', { type: 'image/png' }),
+      })
       const v1 = await publishViaApi(ws)
-      // Simulate a pre-theme v1 release where neither spec.theme nor settings_snapshot.theme was recorded
+      // a release from before specifications recorded the theme, brand and site settings
       await platformSql(
         `UPDATE site_spec_version
-            SET spec = spec - 'theme'
+            SET spec = spec - 'theme' - 'brand' - 'site'
           WHERE id = (SELECT spec_version_id FROM site_release WHERE id = $1::uuid)`,
         [v1.id],
       )
-      await platformSql(`UPDATE site_release SET settings_snapshot = NULL WHERE id = $1::uuid AND status <> 'LIVE'`, [v1.id])
-
-      await saveStyleViaApi(ws, {
-        primary: '#c2185b',
-        accent: '#c2185b',
-        headingFont: 'noto-serif',
-      })
       await publishViaApi(ws)
-      // Now v1 is SUPERSEDED; ensure settings_snapshot on v1 has no theme either
-      const [v1Row] = await platformSql<{ settings_snapshot: Record<string, unknown> | null }>(
-        `SELECT settings_snapshot FROM site_release WHERE id = $1::uuid`,
-        [v1.id],
-      )
-      expect(v1Row?.settings_snapshot?.theme).toBeUndefined()
-      expect((await readLiveBuyerHtmlAndCss(ws)).css.toLowerCase()).toContain('#c2185b')
+      await platformSql(`UPDATE site_release SET settings_snapshot = NULL WHERE id = $1::uuid`, [v1.id])
 
       const themeBefore = await loadSiteTheme(adminDb, ws, ws.siteId, 'en')
-      expect(themeBefore.ok).toBe(true)
-      if (!themeBefore.ok) return
-      await new Promise((r) => setTimeout(r, 10))
+      const styleBefore = await loadSiteStyle(adminDb, ws)
+      if (!themeBefore.ok || !styleBefore) throw new Error('missing current style')
 
       if (endpoint === 'site-releases') {
         await rollbackViaSiteReleasesApi(ws, v1.id)
@@ -436,26 +425,18 @@ describe('Retest D-22: release rollback restores merchant theme overrides, brand
       }
 
       const rbLive = await readLiveBuyerHtmlAndCss(ws)
-      expect(rbLive.css.toLowerCase()).not.toContain('c2185b')
+      expect(rbLive.css.toLowerCase()).toContain('#1e3a8a')
+      expect(rbLive.css).toContain('Manrope')
+      expect(rbLive.html).toContain(`logo.${SHA_LOGO_A}.png`)
 
       const themeAfter = await loadSiteTheme(adminDb, ws, ws.siteId, 'en')
-      expect(themeAfter.ok).toBe(true)
-      if (!themeAfter.ok) return
-      expect(themeAfter.siteId).toBe(ws.siteId)
-      expect(themeAfter.themeId).toBe('lighting-studio')
-      expect(themeAfter.overrides).toEqual({})
-      expect(themeAfter.updatedAt > themeBefore.updatedAt).toBe(true)
-
-      const styleAfter = await loadSiteStyle(adminDb, ws)
-      expect(styleAfter).toMatchObject({
-        primary: initialStyle.primary,
-        accent: initialStyle.accent,
-        headingFont: initialStyle.headingFont,
+      expect(themeAfter).toMatchObject({ ok: true, themeId: themeBefore.themeId, overrides: themeBefore.overrides })
+      expect(await loadSiteStyle(adminDb, ws)).toMatchObject({
+        primary: '#1e3a8a',
+        accent: '#0b5d3b',
+        headingFont: 'manrope',
+        logoAssetId: styleBefore.logoAssetId,
       })
-
-      await publishViaApi(ws)
-      const nextLive = await readLiveBuyerHtmlAndCss(ws)
-      expect(nextLive.css.toLowerCase()).not.toContain('c2185b')
     }
   }, 90_000)
 })
