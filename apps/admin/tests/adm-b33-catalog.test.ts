@@ -1,4 +1,6 @@
 // Batch 33, lane K: a new merchant's walk through facts and products.
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { attributeKeyFor, CERTIFICATE_ATTRIBUTES } from '@/lib/fact-attributes'
 import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
@@ -32,5 +34,19 @@ describe('fact attributes by name', () => {
     expect(kind(attributeKeyFor('产地证明', known).key)).toBe('origin')
     expect(attributeKeyFor('外壳工艺', known).key).toMatch(/^x_[a-z0-9]+$/)
     expect(attributeKeyFor('外壳工艺', known).key).not.toBe(attributeKeyFor('外壳颜色', known).key)
+  })
+})
+
+describe('theme choice during setup', () => {
+  it('has the theme name /site/theme shows and the colours the site will have', async () => {
+    const { themeChoiceName, ThemeLook } = await import('@/app/onboarding/theme-look')
+    expect(themeChoiceName('A', 'lighting-industrial', 'en')).toBe('Theme A: Industrial High-Bay')
+    expect(themeChoiceName('C', 'lighting-studio', 'zh-CN')).toBe('主题 C：照明工作室')
+    const look = (ownColors: Record<string, string> | null) => renderToStaticMarkup(h(ThemeLook, { themeId: 'lighting-industrial', ownColors, locale: 'en' }))
+    expect(look(null)).toContain('data-theme-color="#f59e0b"')
+    expect(look(null)).toContain('Dark background')
+    expect(look(null)).not.toContain('own saved colours')
+    expect(look({ primary: '#0b4f8a' })).toContain('data-theme-color="#0b4f8a"')
+    expect(look({ primary: '#0b4f8a' })).toContain('Your own saved colours stay')
   })
 })

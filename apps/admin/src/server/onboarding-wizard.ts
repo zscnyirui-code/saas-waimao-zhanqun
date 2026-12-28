@@ -27,6 +27,8 @@ export interface SavedWizardState {
   readonly targetMarkets: readonly string[]
   readonly siteLocales: readonly string[]
   readonly theme: (typeof WIZARD_THEMES)[number] | null
+  /** colours the merchant saved for the site; a theme choice keeps them */
+  readonly ownColors?: Readonly<Record<string, string>> | null
   readonly sources: readonly ImportSourceRecord[]
   readonly pages: readonly string[]
   readonly confirmedFacts: number
@@ -73,11 +75,13 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
         target_markets: string[]
         site_locales: string[]
         theme: SavedWizardState['theme']
+        own_colors: Record<string, string> | null
       }>(
         `SELECT s.id, s.status, s.current_step AS "currentStep", s.completed_steps AS "completedSteps",
                 t.industry_pack, s.industry_pack AS saved_pack, p.names, s.step_data #>> '{INDUSTRY,businessType}' AS business_type,
                 s.target_markets, s.site_locales,
-                s.step_data #>> '{WIZARD,theme}' AS theme
+                s.step_data #>> '{WIZARD,theme}' AS theme,
+                (SELECT w.settings #> '{theme,overrides,color}' FROM site w WHERE w.tenant_id = t.id ORDER BY w.created_at LIMIT 1) AS own_colors
            FROM tenant t
            LEFT JOIN onboarding_session s ON s.tenant_id = t.id
            LEFT JOIN industry_pack p ON p.code = t.industry_pack
@@ -133,6 +137,7 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
     targetMarkets: row?.target_markets ?? [],
     siteLocales: row?.site_locales ?? [],
     theme: row?.theme ?? null,
+    ownColors: row?.own_colors ?? null,
     sources: await listImportSources(db, session),
     pages: stored.pages,
     confirmedFacts: stored.facts?.confirmed ?? 0,
