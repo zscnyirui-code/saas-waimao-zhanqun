@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-28">2026-12-28</time> · gemini：修复 D-22 历史版本回滚未恢复商户主题样式与品牌状态（ADM-RETEST-D22-ROLLBACK-STYLE）</h3>
+      <p>在 rollbackSiteReleaseAtomicInDb 与 rollbackSiteRelease 中恢复目标版本的 site.settings.theme 与 brand 状态，兼容无历史 theme 快照的旧版本清理 overrides 并保留内置 theme.id，补齐真 PGlite 端到端回归测试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-28">2026-12-28</time> · gemini：Mobile pending quote approvals emit and render buyer name, company, email, and customerName fallback end-to-end（ADM-RETEST-D60-MOBILE-QUOTE-BUYER）</h3>
       <p>Selected and emitted buyerName, buyerCompany, and buyerEmail alongside customerName in listMerchantQuotesAndPaymentsWithCustomers (GET /api/merchant/quotes), added customerName and number fallbacks plus fetchClient injection in MobileApprovalWorkbench, and verified end-to-end against PGlite and happy-dom without mocked quote list JSON.</p>
     </article>
