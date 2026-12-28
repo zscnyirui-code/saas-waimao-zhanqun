@@ -22,5 +22,6 @@
     "gateway_error": "The model did not answer. You were not charged. Try again.",
     "output_rejected": "The model's answer could not be used, so nothing was filled in. Its usage was charged."
   },
-  "glossaryTitle": "Glossary terms the text does not use:"
+  "glossaryTitle": "Glossary terms the text does not use:",
+  "requestedTitle": "Quoted from the buyer’s message, not a promise of yours:"
 }

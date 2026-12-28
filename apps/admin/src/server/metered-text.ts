@@ -139,7 +139,14 @@ async function recordTenantAiCall(
   session: PageSession,
   task: MeteredTextTask,
   targetId: string,
-  info: { answers: readonly Answered[]; accepted: boolean; latencyMs: number; idempotencyKey: string; holdId: string | undefined },
+  info: {
+    answers: readonly Answered[]
+    accepted: boolean
+    latencyMs: number
+    idempotencyKey: string
+    holdId: string | undefined
+    auditMetadata?: Readonly<Record<string, string>> | undefined
+  },
   bill: boolean,
 ): Promise<{ modelCallId: string | null; capped: boolean; charge: ModelCharge | null }> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -186,6 +193,7 @@ async function recordTenantAiCall(
           session.tenantId,
           session.userId,
           JSON.stringify({
+            ...info.auditMetadata,
             callId: answer.callId,
             endpointKey: answer.endpointKey,
             costMicrosUsd: costMicros,
@@ -209,6 +217,8 @@ export interface MeteredTextInput<T> {
   readonly task: MeteredTextTask
   /** the record the call is about, for the audit log */
   readonly targetId: string
+  /** further facts about the request for the audit entry */
+  readonly auditMetadata?: Readonly<Record<string, string>>
   /** the most this call can use; reserved before the provider is called */
   readonly worstCase: Tokens
   /** one key per request: a repeated key is never called or charged a second time */
@@ -246,7 +256,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
   const rejected: Answered[] = []
   const onRejected = (answer: Answered) => rejected.push(answer)
   if (gateway === undefined) {
-    const resolved = await resolveModels(input.db, input.session, task.route, input.env)
+    const resolved = await resolveModels(input.db, input.session, task.route, input.env, task.dataLevel)
     gateway = resolved.ok ? createModelGateway(resolved, onRejected, task) : null
     if (!resolved.ok && resolved.reason !== 'no_credentials') unavailable = 'model_not_allowed'
     if (resolved.ok && input.bill && input.db) {
@@ -284,7 +294,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
       input.session,
       task,
       input.targetId,
-      { answers, accepted, latencyMs: Date.now() - startedAt, idempotencyKey, holdId },
+      { answers, accepted, latencyMs: Date.now() - startedAt, idempotencyKey, holdId, auditMetadata: input.auditMetadata },
       input.bill === true,
     )
   }
@@ -340,7 +350,7 @@ export interface MeteredTextStatus {
 /** The same conditions as runMeteredTextTask, without reserving or calling anything */
 export async function readMeteredTextStatus(db: Db, session: PageSession, task: MeteredTextTask, worstCase: Tokens, env?: Env): Promise<MeteredTextStatus> {
   const off = (state: MeteredTextStatus['state']): MeteredTextStatus => ({ state, upTo: null, price: null })
-  const resolved = await resolveModels(db, session, task.route, env)
+  const resolved = await resolveModels(db, session, task.route, env, task.dataLevel)
   if (!resolved.ok) return off(resolved.reason === 'no_credentials' ? 'no_model' : 'not_allowed')
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)

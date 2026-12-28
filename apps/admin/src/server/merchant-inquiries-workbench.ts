@@ -20,6 +20,7 @@ import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 import { type MerchantInquiryNoteSummary, readInquiryNotesInTx } from '@/server/merchant-inquiry-patch-events'
 import { dispatchQueuedReply, MAYBE_ACCEPTED, replySenderInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
+import { AI_CHECK_KEY, aiCheckItem, replyNeedsAiCheck } from './ai-confirmation'
 import { newBuyerMessageSql } from './own-inquiry-sql'
 
 const IDEMPOTENCY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -43,6 +44,8 @@ export const saveReplyDraftSchema = z.strictObject({
   translation: z.string().trim().min(1).max(40_000).nullable().optional(),
   translationLocale: z.enum(['zh-CN', 'en', 'vi']).nullable().optional(),
   pendingFields: z.array(pendingFieldSchema).max(30),
+  /** the member ticked "I have checked prices, terms and certificates" for a model-written reply */
+  aiChecked: z.boolean().optional(),
 })
 
 export const sendReplyDraftSchema = z.strictObject({
@@ -676,7 +679,10 @@ export async function saveMerchantInquiryReplyDraft(
 
     let draftId = existingDraft.rows[0]?.id ?? ''
     const tone = input.tone ?? 'DETAILED'
-    const pendingJson = JSON.stringify(input.pendingFields)
+    // a model-drafted reply stays unsendable until the member says they checked it: leaving the item out is not saying so
+    const pendingFields = input.pendingFields.filter((f) => f.key !== AI_CHECK_KEY)
+    if (!input.aiChecked && (await replyNeedsAiCheck(tx, inquiryId))) pendingFields.unshift(aiCheckItem(input.translationLocale))
+    const pendingJson = JSON.stringify(pendingFields)
 
     if (draftId) {
       await tx.query(
@@ -713,7 +719,7 @@ export async function saveMerchantInquiryReplyDraft(
         body: input.body,
         translation: input.translation ?? null,
         translationLocale: input.translationLocale ?? null,
-        pendingFields: input.pendingFields,
+        pendingFields,
         sentVia: null,
         sentAtIso: null,
       },

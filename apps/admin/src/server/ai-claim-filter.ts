@@ -1,8 +1,9 @@
-// Program check on what a model wrote (V4.4 principles 1 and 2; D3-02, B2-13): a figure, certificate, standard, origin,
-// price, delivery time or warranty stays only when the given sources back it. The wording rules are the existing claim
-// scan and the article evidence rule; this file only decides which sentence goes and reports it.
+// Program check on what a model wrote (V4.4 principles 1 and 2; D3-02, B2-13). The model does not write values: it points
+// to stored ones ({{f1}}) and the program puts them in. What it writes itself may hold no figure, money, certificate name
+// or foreign link, and a sentence about price, delivery, warranty and the like needs a reference of that subject.
+// The subject word lists cannot be complete; that is why a member must also confirm every model-written text.
 
-import { type UsableFact, unsupportedClaims } from './marketing-evidence'
+import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { unprovenClaimPhrases } from './public-claim-scan'
 
 export type ClaimKind = 'PRICE' | 'LEAD_TIME' | 'CERTIFICATION' | 'OTHER'
@@ -12,137 +13,241 @@ export interface RemovedClaim {
   readonly kind: ClaimKind
 }
 
-export interface ClaimSources {
-  /** confirmed, unexpired facts */
-  readonly facts: readonly UsableFact[]
-  /** texts that back anything: facts as written for the reader, the issued quote, and for product texts the stored data */
-  readonly proven: readonly string[]
-  /** texts that back a plain figure or a name only, never a promise (the buyer's own message, model numbers) */
-  readonly echo?: readonly string[]
+export type Topic = 'price' | 'delivery' | 'warranty' | 'certificate' | 'origin' | 'moq' | 'stock' | 'sample' | 'shipping' | 'figure'
+
+/** A stored value the model may point to. `asked` marks what the buyer wrote: it restates the request and promises nothing. */
+export interface ValueRef {
+  readonly id: string
+  readonly topic: Topic
+  readonly label: string
+  readonly value: string
+  readonly asked?: boolean
 }
 
-const ARABIC_DIGITS = /[٠-٩۰-۹]/g
-
-function plain(text: string): string {
-  return text.normalize('NFKC').replace(ARABIC_DIGITS, (d) => String(d.charCodeAt(0) & 0xf))
+export interface ScreenRules {
+  readonly values: readonly ValueRef[]
+  /** product names, model numbers and the seller's own name: their digits are not claims */
+  readonly names: readonly string[]
+  /** links and addresses in the model's text that leave the merchant's own sites */
+  readonly foreign: readonly string[]
 }
 
-/** Every number in the text in one spelling: group separators dropped, a decimal comma written as a point. */
-export function figuresIn(text: string): string[] {
-  const found = plain(text).match(/\d+(?:[.,'  ]\d+)*/g) ?? []
-  return found.map((raw) => raw.replace(/[.,'  ](?=\d{3}(?!\d))/g, '').replace(/,/g, '.'))
+const PENDING_MARK = /\[\s*(?:tbd|to be confirmed)\s*\]|(?<![A-Za-z])TBD(?![A-Za-z])/gi
+
+/** "[tbd]", "TBD" and "[To be confirmed]" are all the same open item */
+export const withPendingMarks = (text: string) => text.replace(PENDING_MARK, '[TBD]')
+
+// ---------------------------------------------------------------- what the model may not write itself
+
+const CERT_NAMES =
+  /(?<![A-Za-z0-9])(?:CE|cUL|UL|ETL|FCC|FDA|CSA|SAA|RCM|CCC|UKCA|SASO|GS|CB|ERP|ErP|BIS|KC|PSE|SIRIM|DLC|SGS|BSCI|ATEX|VDE|ENEC|EAC|NOM|INMETRO|T[ÜU]V|RoHS|REACH|(?:ISO|IEC|EN|IATF|ANSI|ASTM|DIN|GB)[\s/-]?\d{2,6}(?:-\d+)*)(?![A-Za-z0-9])/u
+
+const MONEY =
+  /[$€£¥₹₩₫฿]|(?<![A-Za-z])(?:USD|EUR|GBP|CNY|RMB|MYR|SGD|VND|JPY|AED|SAR)(?![A-Za-z])|\bdollars?\b|\beuros?\b|美元|美金|欧元|歐元|人民币|人民幣|英镑|日元|دولار|يورو/iu
+
+export const LINK_TOKENS =
+  /(?:https?:\/\/|www\.)[^\s<>"'，。；）)\]]+|[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}|(?<![\p{L}\p{N}@./-])(?:[a-z0-9-]+\.)+(?:com|net|org|cn|io|co|de|fr|es|ru|info|biz|top|xyz|shop|site|online)(?![\p{L}\p{N}-])/giu
+
+// English, simplified and traditional Chinese, Spanish, German, French, Arabic: the languages the reply box offers
+const TOPICS: readonly (readonly [Topic, RegExp])[] = [
+  [
+    'price',
+    /\bpric|\bdiscount|\bcheap|\bquot(?:e|ation)\b|\bdeposit|\bpayment|单价|單價|价格|價格|报价|報價|折扣|优惠|優惠|定金|付款|\bprecio|\bdescuento|\bpreis|\brabatt|\banzahlung|\bprix\b|\bremise\b|\bacompte|سعر|أسعار|خصم|دفعة/iu,
+  ],
+  [
+    'delivery',
+    /lead[\s-]?time|\bdeliver|\bdispatch|\bship(?:s|ped|ping|ment)?\b|\bwithin\s+(?:a|an|one|two|three|\w+)\s+(?:hour|day|week|month)|交期|交货|交貨|发货|發貨|出货|出貨|工作日|到货|到貨|lieferzeit|\bliefer|versand|\bwochen\b|\btagen?\b|d[ée]lai|livraison|exp[ée]di|semaines|entrega|env[íi]o|semanas|تسليم|شحن|توصيل|أيام|أسابيع|أسبوع/iu,
+  ],
+  ['warranty', /warrant|guarante|质保|質保|保修|保固|三包|garant|gewährleist|ضمان|كفالة/iu],
+  [
+    'certificate',
+    /\bcertifi|\bcertificate|\bapproved\b|\bcomplian|\bconform|\btested\b|认证|認證|证书|證書|合格|符合标准|certificad|homologad|zertifi|geprüft|\bprüfzeichen|certifi[ée]|homologu|شهادة|معتمد|مطابق/iu,
+  ],
+  [
+    'origin',
+    /\bmade\s+in\b|\bmanufactured\s+in\b|\bproduced\s+in\b|\bassembled\s+in\b|\p{L}+-made\b|\borigin\b|原产|原產|产地|產地|制造|製造|hecho en|fabricado en|\borigen\b|hergestellt|\bherkunft|fabriqu[ée]|\borigine\b|صنع في|منشأ|صناعة/iu,
+  ],
+  ['moq', /\bmoq\b|minimum\s+order|min\.\s*order|起订|起訂|起批|pedido m[íi]nimo|mindestbestell|commande minim|الحد الأدنى/iu],
+  ['stock', /\bin\s+stock\b|\bstock\b|现货|現貨|库存|庫存|有货|有貨|\bexistencias|\bauf lager\b|vorrätig|\ben stock\b|مخزون|متوفر/iu],
+  ['sample', /\bsamples?\b|样品|樣品|样板|打样|打樣|\bmuestras?\b|\bmuster\b|[ée]chantillon|عينة|عينات/iu],
+  [
+    'shipping',
+    /free\s+(?:shipping|delivery|freight)|包邮|包郵|免运费|免運費|env[íi]o gratis|versandkostenfrei|kostenlose[rn]? versand|livraison gratuite|franco de port|شحن مجاني/iu,
+  ],
+]
+
+/** The topics a piece of text speaks of */
+export const topicsIn = (text: string): Topic[] => TOPICS.filter(([, pattern]) => pattern.test(text)).map(([topic]) => topic)
+
+/** The subject of a stored fact, from its key; certificates and origin by the evidence rule */
+export function topicOfFact(attributeKey: string): Topic {
+  const category = classifyHighRiskCategory({ attributeKey, riskLevel: '' })
+  if (category === 'certification' || category === 'compliance') return 'certificate'
+  if (category === 'origin') return 'origin'
+  const key = attributeKey.toLowerCase()
+  if (/price|cost/.test(key)) return 'price'
+  if (/lead_?time|delivery|dispatch/.test(key)) return 'delivery'
+  if (/warranty|guarantee/.test(key)) return 'warranty'
+  if (/moq|min(?:imum)?_order/.test(key)) return 'moq'
+  if (/stock|inventory/.test(key)) return 'stock'
+  if (/sample/.test(key)) return 'sample'
+  if (/shipping|freight/.test(key)) return 'shipping'
+  return 'figure'
 }
 
-// certificates and standards by name; "CE", "UL" and the like only in capitals
-const CERT_RE =
-  /(?<![A-Za-z0-9])(?:CE|cUL|UL|ETL|FCC|FDA|CSA|SAA|RCM|CCC|UKCA|SASO|GS|CB|ERP|ErP|BIS|KC|PSE|SIRIM|DLC|SGS|BSCI|ATEX|T[ÜU]V|RoHS|REACH|(?:ISO|IEC|EN|IATF|ANSI|ASTM|DIN|GB)[\s/-]?\d{2,6}(?:-\d+)*|I[PK]\s?\d{2})(?![A-Za-z0-9])/gu
-const CERT_WORD_RE = /\bcertifi|\bapproved by\b|认证|認證|\bcertificad|\bzertifi|\bcertifié|شهادة/iu
-const ORIGIN_RE =
-  /(?:\b(?:made|manufactured|produced|assembled)\s+in\s+(?:the\s+)?\p{Lu}[\p{L}]*)|(?:原产(?:地|于|自)?[:：是为]?\s*[\p{Script=Han}]{2,6})|(?:[\p{Script=Han}]{2}(?:制造|製造))|(?:\b(?:hecho|fabricado) en \p{Lu}\p{L}+)|(?:\bfabriqué en \p{Lu}\p{L}+)|(?:\bhergestellt in \p{Lu}\p{L}+)/gu
-
-const NUMBER_WORD =
-  /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|forty|fifty|sixty|ninety|couple|few|lifetime)\b|[一二两兩三四五六七八九十]+\s*(?=年|天|日|周|週|个|個)|终身|終身|永久/iu
-const WARRANTY_RE = /warrant|guarante|质保|質保|保修|保固|garant|gewährleist|ضمان/iu
-const DELIVERY_RE =
-  /lead[\s-]?time|deliver|dispatch|\bship|\bdays?\b|\bweeks?\b|交期|交货|交貨|发货|發貨|出货|出貨|工作日|\d\s*(?:天|周|週)|lieferzeit|\btage\b|\bwochen\b|délai|\bjours\b|semaines|entrega|plazo|\bdías\b|semanas|تسليم|أيام|أسابيع/iu
-const PRICE_RE =
-  /[$€£¥]|(?<![A-Za-z])(?:USD|EUR|GBP|CNY|RMB|MYR|SGD|VND|JPY|AED|SAR)(?![A-Za-z])|\bprice|\bdiscount|\bfree\b|单价|單價|价格|價格|折扣|免费|免費|元/iu
-
-const collapse = (text: string) =>
-  plain(text)
-    .toLowerCase()
-    .replace(/[\s-]+/g, '')
-
-function kindOf(sentence: string): ClaimKind {
-  if (PRICE_RE.test(sentence)) return 'PRICE'
-  if (WARRANTY_RE.test(sentence)) return 'OTHER'
-  if (DELIVERY_RE.test(sentence)) return 'LEAD_TIME'
-  return 'OTHER'
+/**
+ * Until the shared rule for shown claims is merged (own-claim.ts), no certification-class fact counts as proof: nobody has
+ * checked it. Switch this one function to that rule.
+ */
+export function isUncheckedCertification(fact: { readonly attributeKey: string; readonly riskLevel?: string; readonly text?: string }): boolean {
+  const category = classifyHighRiskCategory({ attributeKey: fact.attributeKey, riskLevel: fact.riskLevel ?? '' })
+  return category === 'certification' || category === 'compliance' || CERT_NAMES.test(fact.text ?? '')
 }
 
+const KIND: Record<Topic, ClaimKind> = {
+  price: 'PRICE',
+  delivery: 'LEAD_TIME',
+  shipping: 'PRICE',
+  certificate: 'CERTIFICATION',
+  origin: 'CERTIFICATION',
+  warranty: 'OTHER',
+  moq: 'OTHER',
+  stock: 'OTHER',
+  sample: 'OTHER',
+  figure: 'OTHER',
+}
+
+// ---------------------------------------------------------------- restating the buyer
+
+const RESTATES =
+  /\byou(?:r)?\s+(?:\w+\s+){0,2}?(?:ask|asked|asking|enquir|inquir|request|requested|mention|need|require|want|would like|are looking)|\byour\s+(?:inquiry|enquiry|request|message|question)\b|您(?:询问|詢問|需要|提到|要求|咨询|諮詢)|贵司|貴司|你(?:问|要)|ihre anfrage|sie (?:fragen|haben|benötigen|möchten)|\bsu (?:consulta|solicitud|pedido)|\busted(?:es)? (?:pide|solicita|pregunt)|votre demande|vous (?:demandez|souhaitez|avez)|طلبكم|استفسارك|استفساركم|سألت/iu
+const COMMITS =
+  /\b(?:we|i)\s+(?:can|will|shall|offer|ship|deliver|accept|confirm|guarantee|provide|are able)|\b(?:yes|sure|no problem|of course|certainly)\b|可以|没问题|沒問題|我们(?:能|会|將|将|提供)|好的|\bs[íi],|\bpodemos\b|\bwir (?:können|werden|liefern|bieten)|\bja,|\bnous (?:pouvons|livrons|allons)|\boui\b|نعم|يمكننا|سنقوم/iu
+
+// ---------------------------------------------------------------- the screen
+
+const REF = /\{\{\s*([a-z]+\d+)\s*\}\}/g
 // "1. " and "2) " number a list; they claim nothing
 const LIST_MARKER = /^\s*\d{1,2}[.)、](?=\s|$)/
 
-/** the claim stands in the source as whole words: "CE" is not in "price", "5000 hours" not in "25000 hours" */
-function says(source: string, claim: string): boolean {
-  const pattern = plain(claim)
-    .trim()
-    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/[\s-]+/g, '[\\s-]*')
-  return new RegExp(`(?<![A-Za-z0-9]|\\d[.,])${pattern}(?![A-Za-z0-9])`, 'i').test(plain(source))
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+function without(text: string, names: readonly string[]): string {
+  let out = text
+  // a bare number is not a name: it would let any figure like it through
+  for (const name of [...names].sort((a, b) => b.length - a.length))
+    if (/\p{L}/u.test(name)) out = out.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(name.trim())}(?![A-Za-z0-9])`, 'gi'), ' ')
+  return out
 }
 
-function problemsIn(raw: string, sources: ClaimSources): RemovedClaim[] {
-  const sentence = raw.replace(LIST_MARKER, '')
-  const stated = (claim: string) => sources.proven.some((source) => says(source, claim))
-  const promise = WARRANTY_RE.test(sentence) || DELIVERY_RE.test(sentence) || PRICE_RE.test(sentence)
-  const echoed = (claim: string) => !promise && (sources.echo ?? []).some((source) => says(source, claim))
-  const commitFigures = new Set(sources.proven.flatMap(figuresIn))
-  const allFigures = new Set([...commitFigures, ...(sources.echo ?? []).flatMap(figuresIn)])
-  const figures = figuresIn(sentence)
-  const problems: RemovedClaim[] = []
-  const add = (claim: string, kind: ClaimKind) => {
-    if (!problems.some((p) => p.claim === claim)) problems.push({ claim: claim.trim(), kind })
-  }
+// "The unit price is [TBD]." only names an open item; the member has to fill it in before sending
+const OPEN_ITEM = /^[^,;，；]*(?:\b(?:is|are)\b|[:：]|为|是)\s*\[TBD\]\s*[.。!！]?\s*$/i
 
-  for (const figure of figures) if (!allFigures.has(figure)) add(figure, kindOf(sentence))
-  // a promise needs a source of its own: the buyer's numbers never make one
-  const word = NUMBER_WORD.exec(plain(sentence))?.[0]
-  for (const topic of [WARRANTY_RE, DELIVERY_RE, PRICE_RE]) {
-    if (!topic.test(sentence) || (figures.length === 0 && !word)) continue
-    const about = sources.proven.filter((source) => topic.test(source))
-    const unbacked = figures.filter((figure) => !commitFigures.has(figure))
-    const unbackedWord = figures.length === 0 && word && !about.some((source) => collapse(source).includes(collapse(word)))
-    // a warranty or a delivery time needs a source that speaks of it, not just any equal number
-    const offTopic = topic !== PRICE_RE && about.length === 0
-    if (unbacked.length > 0 || unbackedWord || offTopic) add(unbacked[0] ?? word ?? figures[0] ?? sentence, kindOf(sentence))
-  }
-  for (const match of plain(sentence).matchAll(CERT_RE)) if (!stated(match[0])) add(match[0], 'CERTIFICATION')
-  const certWord = CERT_WORD_RE.exec(sentence)?.[0]
-  if (certWord && !sources.proven.some((source) => CERT_WORD_RE.test(source) || new RegExp(CERT_RE.source, 'u').test(source))) add(certWord, 'CERTIFICATION')
-  for (const match of sentence.matchAll(ORIGIN_RE)) if (!stated(match[0])) add(match[0], 'CERTIFICATION')
-
-  const article = { contentKind: '', locale: '', title: '', summary: '', bodyMarkdown: sentence, gatedDownload: false }
-  const facts = [...sources.facts]
-  for (const claim of unsupportedClaims(article, facts)) if (!stated(claim) && !echoed(claim)) add(claim, kindOf(sentence))
-  for (const phrase of unprovenClaimPhrases(sentence, sources.proven)) add(phrase, 'OTHER')
-  return problems
+/** Why the program does not let the model write this sentence; null when it may stand. */
+function refusalOf(sentence: string, rules: ScreenRules, used: ValueRef[]): ClaimKind | null {
+  const refs = [...sentence.matchAll(REF)].map((m) => rules.values.find((v) => v.id === m[1]))
+  const raw = without(sentence.replace(REF, ' ').replace(LIST_MARKER, ''), rules.names).normalize('NFKC')
+  const topics = topicsIn(raw)
+  const kind: ClaimKind = topics[0] ? KIND[topics[0]] : 'OTHER'
+  const found = refs.filter((r): r is ValueRef => !!r)
+  if (found.length < refs.length || /\{\{|\}\}/.test(raw)) return kind
+  const restating = found.some((r) => r.asked) && RESTATES.test(raw) && !COMMITS.test(raw)
+  const asked = found.find((r) => r.asked)
+  if (asked && !restating) return topics[0] ? kind : KIND[asked.topic]
+  if (MONEY.test(raw)) return 'PRICE'
+  if (CERT_NAMES.test(raw)) return 'CERTIFICATION'
+  if (/\p{N}/u.test(raw)) return kind
+  if (rules.foreign.some((link) => sentence.includes(link))) return 'OTHER'
+  const open = OPEN_ITEM.test(raw) && !COMMITS.test(raw)
+  const unbacked = topics.find((topic) => !found.some((r) => r.topic === topic && (!r.asked || restating)))
+  if (unbacked && !open) return KIND[unbacked]
+  const proof = found.map((r) => `${r.label} ${r.value}`)
+  if (unprovenClaimPhrases(raw, proof).length > 0) return 'OTHER'
+  used.push(...found.filter((r) => !used.includes(r)))
+  return null
 }
 
-/** Sentences and lines, each with the white space that follows it */
+/** Sentences and lines, each with the white space that follows it; dots inside addresses and numbers do not end one */
 const sentences = (text: string) => text.match(/[^\n。！？!?.]*(?:\.(?!\s|$)[^\n。！？!?.]*)*[。！？!?.]?\s*/gu)?.filter(Boolean) ?? []
 
-/** The text without the sentences that claim something the sources do not back, and what was taken out. */
-export function screenClaims(text: string, sources: ClaimSources, placeholder = ''): { text: string; removed: RemovedClaim[] } {
+export interface Screened {
+  readonly text: string
+  readonly removed: RemovedClaim[]
+  /** the values that stand in the text */
+  readonly used: ValueRef[]
+}
+
+/** The model's text with the values put in, without the sentences it may not write, and what was taken out. */
+export function screenText(text: string, rules: ScreenRules, placeholder = ''): Screened {
   const removed: RemovedClaim[] = []
-  const kept = sentences(text).map((sentence) => {
-    const problems = problemsIn(sentence, sources)
-    if (problems.length === 0) return sentence
-    removed.push(...problems.filter((p) => !removed.some((r) => r.claim === p.claim)))
+  const used: ValueRef[] = []
+  const written = (sentence: string) => sentence.replace(REF, (ref, id: string) => rules.values.find((v) => v.id === id)?.value ?? ref)
+  const kept = sentences(withPendingMarks(text)).map((sentence) => {
+    const kind = refusalOf(sentence, rules, used)
+    if (!kind) return written(sentence)
+    // the whole sentence is listed, so the member sees what was taken out
+    const claim = written(sentence).trim()
+    if (!removed.some((r) => r.claim === claim)) removed.push({ claim, kind })
     const space = /\s*$/.exec(sentence)?.[0] ?? ''
-    return placeholder ? `${placeholder}${space || ' '}` : space.includes('\n') ? '\n' : ''
+    return placeholder ? `${placeholder}${space}` : space.includes('\n') ? '\n' : ''
   })
   let out = kept.join('')
   if (placeholder) {
-    const escaped = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const escaped = escapeRegExp(placeholder)
     out = out.replace(new RegExp(`${escaped}(?:[ \\t]*${escaped})+`, 'g'), placeholder)
   }
-  return { text: out.replace(/\n{3,}/g, '\n\n').trim(), removed }
+  return { text: out.replace(/\n{3,}/g, '\n\n').trim(), removed, used }
 }
 
-/** What a translation says that its source does not, or leaves out: figures, certificates and standards (C5 acceptance). */
-export function translationProblems(source: string, target: string): RemovedClaim[] {
-  const count = (list: readonly string[]) => list.reduce((map, v) => map.set(v, (map.get(v) ?? 0) + 1), new Map<string, number>())
-  const certs = (text: string) => [...plain(text).matchAll(CERT_RE)].map((m) => collapse(m[0]))
-  const problems: RemovedClaim[] = []
-  for (const [before, after] of [
-    [count(figuresIn(source)), count(figuresIn(target))],
-    [count(certs(source)), count(certs(target))],
-  ] as const) {
-    for (const value of new Set([...before.keys(), ...after.keys()])) if (before.has(value) !== after.has(value)) problems.push({ claim: value, kind: 'OTHER' })
+// ---------------------------------------------------------------- translation
+
+const SYMBOL_UNITS = '(?:\\s?(?:%|°[CF]?|℃|[kmcµ]?(?:W|V|A|Hz|m|g|lm|lx)\\b|mAh\\b|K\\b|Lux\\b|lux\\b))?'
+const FIGURE = `\\d+(?:[.,']\\d+)*${SYMBOL_UNITS}`
+const PROTECTED = new RegExp(`${LINK_TOKENS.source}|${CERT_NAMES.source}|(?<![A-Za-z0-9])I[PK]\\s?\\d{2}(?![A-Za-z0-9])|${FIGURE}`, 'gu')
+const TOKEN = /\{\{\s*t\d+\s*\}\}/g
+
+/** The source with its figures, units, model names, certificates and links swapped for {{t1}}; `kept` gives them back. */
+export function protect(texts: readonly string[], names: readonly string[]): { texts: string[]; kept: Map<string, string> } {
+  const kept = new Map<string, string>()
+  const token = (value: string) => {
+    const known = [...kept].find(([, v]) => v === value)?.[0]
+    const key = known ?? `{{t${kept.size + 1}}}`
+    kept.set(key, value)
+    return key
   }
-  if (CERT_WORD_RE.test(target) && !CERT_WORD_RE.test(source) && certs(source).length === 0)
-    problems.push({ claim: CERT_WORD_RE.exec(target)?.[0] ?? '', kind: 'CERTIFICATION' })
-  if (WARRANTY_RE.test(target) && !WARRANTY_RE.test(source)) problems.push({ claim: WARRANTY_RE.exec(target)?.[0] ?? '', kind: 'OTHER' })
+  const named = [...names].filter((n) => n.trim()).sort((a, b) => b.length - a.length)
+  const pattern = named.length > 0 ? new RegExp(`(?<![A-Za-z0-9])(?:${named.map(escapeRegExp).join('|')})(?![A-Za-z0-9])|${PROTECTED.source}`, 'gu') : PROTECTED
+  return { texts: texts.map((text) => text.replace(pattern, token)), kept }
+}
+
+const PERIODS = [
+  /hours?\b|小时|小時|\bstunden?\b|\bheures?\b|\bhoras?\b|ساعة|ساعات/iu,
+  /\bdays?\b|天|日内|工作日|\btagen?\b|\bjours?\b|\bdías?\b|أيام|يوم/iu,
+  /\bweeks?\b|周|週|星期|\bwochen?\b|\bsemaines?\b|\bsemanas?\b|أسابيع|أسبوع/iu,
+  /\bmonths?\b|个月|個月|\bmonate?n?\b|\bmois\b|\bmes(?:es)?\b|أشهر|شهر/iu,
+  /\byears?\b|年|\bjahr(?:e|en)?\b|\bans?\b|\baños?\b|سنوات|سنة|عام/iu,
+]
+const NUMBER_WORD =
+  /\b(?:half|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|lifetime)\b|[零〇一二两兩三四五六七八九十百千万萬半]+\s*(?:年|天|周|週|个月|個月|小时|小時|倍|件|套|台|个|個|瓦|伏|米|元|成)|终身|終身|永久/iu
+
+/** Why a translated segment may not be used: it does not carry exactly the source's tokens, or says what the source does not. */
+export function translationProblems(source: string, target: string, foreign: readonly string[] = []): RemovedClaim[] {
+  const tokens = (text: string) => (text.match(TOKEN) ?? []).map((t) => t.replace(/\s/g, '')).sort()
+  const raw = (text: string) => text.replace(TOKEN, ' ').normalize('NFKC')
+  const from = raw(source)
+  const to = raw(target)
+  const problems: RemovedClaim[] = []
+  const add = (claim: string | undefined, kind: ClaimKind = 'OTHER') => {
+    if (claim !== undefined) problems.push({ claim: claim.trim(), kind })
+  }
+  if (tokens(source).join() !== tokens(target).join()) add(tokens(target).join(' ') || tokens(source).join(' '))
+  add(/\p{N}+/u.exec(to)?.[0])
+  if (!MONEY.test(from)) add(MONEY.exec(to)?.[0], 'PRICE')
+  add(CERT_NAMES.exec(to)?.[0], 'CERTIFICATION')
+  if (!NUMBER_WORD.test(from)) add(NUMBER_WORD.exec(to)?.[0])
+  if (PERIODS.some((p) => p.test(from) !== p.test(to))) add(PERIODS.find((p) => p.test(to) && !p.test(from))?.exec(to)?.[0] ?? '…', 'LEAD_TIME')
+  const said = topicsIn(from)
+  for (const topic of topicsIn(to)) if (!said.includes(topic)) add(TOPICS.find(([t]) => t === topic)?.[1].exec(to)?.[0], KIND[topic])
+  for (const link of foreign) if (target.includes(link)) add(link)
   return problems
 }

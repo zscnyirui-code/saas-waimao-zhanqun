@@ -1,5 +1,6 @@
 import type { Db } from '@platform/db'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
+import type { ValueRef } from './ai-claim-filter'
 import { isValidUuid } from './api-http'
 import { readMerchantQuoteDetail } from './merchant-quotes-payments'
 import type { AdminSession } from './session'
@@ -10,6 +11,8 @@ export interface ReplyPrefill {
   readonly quoteId: string
   /** to check a buyer link handed over by the quote page; null when the quote has none */
   readonly linkTokenSha256: string | null
+  /** the quote's figures, for a model to point to */
+  readonly values: readonly ValueRef[]
   /** what stands before the buyer link in the text */
   readonly linkLabel: string
 }
@@ -36,7 +39,13 @@ export async function readQuoteReplyPrefill(db: Db, session: AdminSession, inqui
   const total = formatMinorMoney(BigInt(totalMinor), currency, zh ? 'zh-CN' : 'en')
   const terms = [incoterm, incotermPlace].filter(Boolean).join(' ')
   const until = validUntilIso?.slice(0, 10)
-  const link = { quoteId, linkTokenSha256: linked.rows[0]?.token_sha256 ?? null, linkLabel: zh ? '查看并确认报价：' : 'View and accept the quote: ' }
+  const values: ValueRef[] = [
+    { id: 'q1', topic: 'price', label: 'quotation number', value: number },
+    { id: 'q2', topic: 'price', label: 'quotation total', value: total },
+    ...(terms ? [{ id: 'q3', topic: 'price' as const, label: 'trade terms', value: terms }] : []),
+    ...(until ? [{ id: 'q4', topic: 'price' as const, label: 'quotation valid until', value: until }] : []),
+  ]
+  const link = { values, quoteId, linkTokenSha256: linked.rows[0]?.token_sha256 ?? null, linkLabel: zh ? '查看并确认报价：' : 'View and accept the quote: ' }
   return zh
     ? {
         ...link,

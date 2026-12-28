@@ -7,8 +7,9 @@ import { listMerchantGlossaryTerms } from '@platform/db-repositories/merchant-gl
 import { createTranslationMemoryRepository } from '@platform/db-repositories/translation-memory-repo'
 import { z } from 'zod'
 import type { AdminSession } from '@/server/session'
-import { type RemovedClaim, screenClaims, translationProblems } from './ai-claim-filter'
+import { isUncheckedCertification, protect, type RemovedClaim, screenText, topicOfFact, translationProblems, type ValueRef } from './ai-claim-filter'
 import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
+import { foreignLinks } from './ai-foreign-links'
 import { factName, selectUsableFacts } from './inquiry-bilingual-draft'
 import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
 import type { Env } from './platform-model-routing'
@@ -23,8 +24,8 @@ export interface ProductText {
 }
 
 const COMMON = {
-  // the merchant's internal product data: the assistant choice and its INTERNAL consent rules apply
-  route: 'assistant',
+  // H1-12: the merchant's "site building and writing" model, under the INTERNAL consent rules of the data sent
+  route: 'site',
   dataLevel: 'INTERNAL',
   permission: 'product.manage' as Permission,
   targetType: 'PRODUCT',
@@ -37,11 +38,12 @@ export const PRODUCT_COPY_TASK: MeteredTextTask = {
   code: 'product.copy',
   auditAction: 'product.ai_copy_drafted',
   schemaName: 'product_copy',
-  promptVersion: 'product.copy@1',
+  promptVersion: 'product.copy@2',
   systemPrompt: [
     'You write product copy for an exporter\'s website as a JSON object matching the schema, in "language".',
     DATA_RULE,
-    'Use only "product", "existing_copy" and "confirmed_facts". Never add a figure, price, delivery time, warranty, certificate, standard, origin or superlative that is not there.',
+    'Never write a figure, amount of money, certificate name or link yourself. Every such value is written as its id in braces, e.g. {{f3}}, taken from "values"; the program puts the value in, with its unit. Model numbers are written as they are.',
+    'A sentence about price, delivery, warranty, certificates, origin, minimum order, stock, samples or shipping must hold a value of that subject, or be left out. No superlatives.',
     'Use the glossary wording. Keep model numbers as they are. The title is short; the description is a few sentences.',
   ].join(' '),
 }
@@ -51,12 +53,13 @@ export const PRODUCT_TRANSLATE_TASK: MeteredTextTask = {
   code: 'product.translate',
   auditAction: 'product.ai_copy_translated',
   schemaName: 'product_translation',
-  promptVersion: 'product.translate@1',
+  promptVersion: 'product.translate@2',
   systemPrompt: [
     'You translate product copy from "source_language" into "language" and return a JSON object matching the schema.',
     DATA_RULE,
-    'Say what the source says, no more and no less: the same figures, units and certificate names, one item for each list item.',
-    'Use the glossary wording, keep the terms in "do_not_translate" and reuse "confirmed_translations" word for word. Traditional and Simplified Chinese differ in regional wording, not only in characters.',
+    'Say what the source says, no more and no less, one item for each list item.',
+    'Tokens such as {{t1}} stand for figures, units, model numbers and certificate names: keep every token of a segment exactly once per occurrence in its translation and add none.',
+    'Use the glossary wording. Traditional and Simplified Chinese differ in regional wording, not only in characters.',
   ].join(' '),
 }
 
@@ -181,7 +184,7 @@ async function ask<T>(
     maxOutputTokens: number
     env?: Env | undefined
   },
-  accept: (answer: ProductText) => T,
+  accept: (answer: ProductText) => T | Promise<T>,
 ) {
   const { task, variables, maxOutputTokens } = input
   const idempotencyKey = keyOf(input.productId, task, input.request.requestKey)
@@ -190,6 +193,7 @@ async function ask<T>(
     session: input.session,
     task,
     targetId: input.productId,
+    auditMetadata: { locale: input.request.locale },
     worstCase: worstCaseTokens(variables, maxOutputTokens),
     idempotencyKey,
     bill: true,
@@ -236,23 +240,26 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
     const facts = await selectUsableFacts(tx, new Map([[productId, label]]), product.models, locale, 'en')
     return { product, ...facts }
   })
-  const { product, usableFacts, rawFacts } = loaded
+  const { product, usableFacts } = loaded
   const glossary = await glossaryFor(db, session, 'zh-CN', locale)
-  const facts = usableFacts.map((f) => `${factName(f, locale)}: ${f.buyerFormatted}`)
-  const stored = [product.nameZh, ...product.models, ...product.copies.map(joined)]
+  const values: ValueRef[] = usableFacts
+    .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted }))
+    .map((f, i) => ({
+      id: `f${i + 1}`,
+      topic: topicOfFact(f.attributeKey),
+      label: factName(f, locale),
+      value: f.buyerFormatted,
+    }))
   const variables = {
     language: locale,
     product: { name: product.nameZh, model: product.modelNo, sku: product.sku },
     existing_copy: product.copies,
-    confirmed_facts: facts,
+    values: values.map(({ id, label, value }) => ({ id, label, value })),
     glossary,
   }
-  return {
-    product,
-    glossary,
-    variables,
-    sources: { facts: rawFacts, proven: [...facts, ...usableFacts.map((f) => `${factName(f, 'en')}: ${f.merchantFormatted}`), ...stored] },
-  }
+  // the product's own names; stored copy is not proof of anything it says
+  const names = [product.nameZh, ...product.models]
+  return { product, glossary, variables, rules: { values, names } }
 }
 
 export async function readProductCopyStatus(db: Db, session: AdminSession, productId: string, locale: CopyLocale, env?: Env): Promise<MeteredTextStatus> {
@@ -261,25 +268,29 @@ export async function readProductCopyStatus(db: Db, session: AdminSession, produ
 }
 
 export async function draftProductCopy(db: Db, session: AdminSession, productId: string, request: ProductTextRequest, env?: Env): Promise<ProductTextResult> {
-  const { product, glossary, variables, sources } = await copyContext(db, session, productId, request.locale)
-  const result = await ask({ db, session, task: PRODUCT_COPY_TASK, productId, request, variables, maxOutputTokens: COPY_OUTPUT_TOKENS, env }, (answer) => {
-    const removed: RemovedClaim[] = []
-    const screen = (text: string) => {
-      const screened = screenClaims(text, sources)
-      removed.push(...screened.removed)
-      return screened.text
-    }
-    const title = screen(answer.title) || product.copies.find((c) => c.locale === request.locale)?.title || product.modelNo || product.nameZh
-    const copy = {
-      locale: request.locale,
-      title,
-      description: screen(answer.description),
-      sellingPoints: answer.sellingPoints.map(screen).filter(Boolean),
-      applications: answer.applications.map(screen).filter(Boolean),
-    }
-    const used = joined(copy)
-    return { copy, removed: unique(removed), notes: missingTerms(glossary, product.nameZh, used) }
-  })
+  const { product, glossary, variables, rules } = await copyContext(db, session, productId, request.locale)
+  const result = await ask(
+    { db, session, task: PRODUCT_COPY_TASK, productId, request, variables, maxOutputTokens: COPY_OUTPUT_TOKENS, env },
+    async (answer) => {
+      const removed: RemovedClaim[] = []
+      const foreign = await foreignLinks(db, session, [joined(answer)])
+      const screen = (text: string) => {
+        const screened = screenText(text, { ...rules, foreign })
+        removed.push(...screened.removed)
+        return screened.text
+      }
+      const title = screen(answer.title) || product.copies.find((c) => c.locale === request.locale)?.title || product.modelNo || product.nameZh
+      const copy = {
+        locale: request.locale,
+        title,
+        description: screen(answer.description),
+        sellingPoints: answer.sellingPoints.map(screen).filter(Boolean),
+        applications: answer.applications.map(screen).filter(Boolean),
+      }
+      const used = joined(copy)
+      return { copy, removed: unique(removed), notes: missingTerms(glossary, product.nameZh, used) }
+    },
+  )
   return result.status === 'ok' ? { status: 'ok', ...result.value, charge: result.charge } : refusal(result)
 }
 
@@ -299,7 +310,10 @@ const TRANSLATE_OUTPUT_TOKENS = (source: ProductText) => Math.min(8000, 600 + jo
 async function translationContext(db: Db, session: AdminSession, productId: string, locale: CopyLocale) {
   const product = await db.asTenant(asMember(session), (tx) => readProduct(tx, productId))
   const source = sourceCopy(product, locale)
-  if (!source) return { product, source: null, glossary: [], variables: {}, memory: new Map<string, string>() }
+  if (!source) {
+    const empty: ProductText = { title: '', description: '', sellingPoints: [], applications: [] }
+    return { product, source: null, glossary: [], variables: {}, memory: new Map<string, string>(), tokened: empty, kept: new Map<string, string>() }
+  }
   const glossary = await glossaryFor(db, session, source.locale, locale)
   const keep = await db.asTenant(asMember(session), (tx) =>
     tx.query<{ source_term: string }>(
@@ -313,15 +327,18 @@ async function translationContext(db: Db, session: AdminSession, productId: stri
     const target = await orNothing(translations.lookup(session, { sourceLocale: source.locale, targetLocale: locale, sourceText }), null)
     if (target) memory.set(sourceText, target)
   }
-  const variables = {
-    source_language: source.locale,
-    language: locale,
-    copy: { title: source.title, description: source.description, sellingPoints: source.sellingPoints, applications: source.applications },
-    glossary,
-    do_not_translate: [...keep.rows.map((r) => r.source_term), ...product.models],
-    confirmed_translations: Object.fromEntries(memory),
+  const terms = keep.rows.map((r) => r.source_term)
+  // figures, units, model names and certificates leave as tokens, so the model cannot change one
+  const { texts, kept } = protect([source.title, source.description, ...source.sellingPoints, ...source.applications], [...product.models, ...terms])
+  const [title = '', description = '', ...rest] = texts
+  const tokened: ProductText = {
+    title,
+    description,
+    sellingPoints: rest.slice(0, source.sellingPoints.length),
+    applications: rest.slice(source.sellingPoints.length),
   }
-  return { product, source, glossary, variables, memory }
+  const variables = { source_language: source.locale, language: locale, copy: tokened, glossary }
+  return { product, source, glossary, variables, memory, tokened, kept }
 }
 
 export interface TranslationStatus {
@@ -356,31 +373,34 @@ export async function translateProductCopy(
   request: ProductTextRequest,
   env?: Env,
 ): Promise<ProductTextResult> {
-  const { product, source, glossary, variables, memory } = await translationContext(db, session, productId, request.locale)
+  const { product, source, glossary, variables, memory, tokened, kept } = await translationContext(db, session, productId, request.locale)
   if (!source || !product.siteLocales.includes(request.locale)) throw new AppError('invalid_state', 'nothing to translate into this language')
   const result = await ask(
     { db, session, task: PRODUCT_TRANSLATE_TASK, productId, request, variables, maxOutputTokens: TRANSLATE_OUTPUT_TOKENS(source), env },
-    (answer) => {
+    async (answer) => {
       if (answer.sellingPoints.length !== source.sellingPoints.length || answer.applications.length !== source.applications.length) {
         throw new AppError('validation_failed', 'translation does not follow the source lists')
       }
       const removed: RemovedClaim[] = []
+      const foreign = await foreignLinks(db, session, [joined(answer)])
       // a segment that says something else than its source is left out; a confirmed translation is taken as it is
-      const checked = (from: string, to: string) => {
+      const checked = (from: string, sent: string, to: string) => {
         const known = memory.get(from)
         if (known) return known
-        const problems = translationProblems(from, to)
-        removed.push(...problems)
-        return problems.length === 0 ? to.trim() : ''
+        const problems = translationProblems(sent, to, foreign)
+        const written = to.replace(/\{\{\s*t\d+\s*\}\}/g, (t) => kept.get(t.replace(/\s/g, '')) ?? t).trim()
+        const problem = problems[0]
+        if (problem) removed.push({ claim: written || from, kind: problem.kind })
+        return problem ? '' : written
       }
-      const title = checked(source.title, answer.title)
+      const title = checked(source.title, tokened.title, answer.title)
       if (!title) throw new AppError('validation_failed', 'translated title changes a figure or certificate')
       const copy = {
         locale: request.locale,
         title,
-        description: checked(source.description, answer.description),
-        sellingPoints: source.sellingPoints.map((from, i) => checked(from, answer.sellingPoints[i] ?? '')).filter(Boolean),
-        applications: source.applications.map((from, i) => checked(from, answer.applications[i] ?? '')).filter(Boolean),
+        description: checked(source.description, tokened.description, answer.description),
+        sellingPoints: source.sellingPoints.map((from, i) => checked(from, tokened.sellingPoints[i] ?? '', answer.sellingPoints[i] ?? '')).filter(Boolean),
+        applications: source.applications.map((from, i) => checked(from, tokened.applications[i] ?? '', answer.applications[i] ?? '')).filter(Boolean),
       }
       return { copy, removed: unique(removed), notes: missingTerms(glossary, joined(source), joined(copy)) }
     },

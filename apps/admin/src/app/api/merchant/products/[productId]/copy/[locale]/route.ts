@@ -3,6 +3,7 @@ import { ERROR_CODES, isAppError, OPEN_SITE_LOCALES } from '@platform/core'
 import { readMerchantProductCopy } from '@platform/db-repositories/merchant-product-copy'
 import { saveMerchantDraftProductCopy } from '@platform/db-repositories/merchant-product-copy-write'
 import { z } from 'zod'
+import { productCopyNeedsAiCheck } from '@/server/ai-confirmation'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -44,7 +45,7 @@ const snapshot = z.strictObject({
   sellingPoints: z.array(text),
   applications: z.array(text),
 })
-const edit = z.strictObject({ expected: snapshot.nullable(), next: snapshot, keepListed: z.literal(true).optional() })
+const edit = z.strictObject({ expected: snapshot.nullable(), next: snapshot, keepListed: z.literal(true).optional(), aiChecked: z.literal(true).optional() })
 const firstSaveLimit = 65_536
 
 function invalidBody(status: 413 | 415) {
@@ -98,9 +99,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
 
     const body = await readEdit(request)
     if (body instanceof Response) return body
-    const { expected, next, keepListed } = body
+    const { expected, next, keepListed, aiChecked } = body
     const { productId, locale } = path.data
     if (next.locale !== locale || (expected !== null && expected.locale !== locale)) return failure('invalid_input')
+
+    // 模型起草或翻译过的语言，保存前须由成员确认已核对；请求里不带确认就不写。
+    if (!aiChecked) {
+      const unchecked = await (await getDb()).asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => productCopyNeedsAiCheck(tx, productId, locale))
+      if (unchecked) return Response.json({ error: 'invalid_state', reason: 'ai_check_required' }, { status: ERROR_CODES.invalid_state, headers })
+    }
 
     // 不在路由中先读后写；由仓储在同一事务内核权、锁定草稿并比较基线。
     const changed = await saveMerchantDraftProductCopy(await getDb(), session, productId, expected, next, ...(keepListed ? [{ keepListed }] : []))

@@ -22,5 +22,6 @@
     "gateway_error": "模型没有回应，本次未扣费。请重试。",
     "output_rejected": "模型返回的内容无法使用，没有填入任何内容。本次用量已扣费。"
   },
-  "glossaryTitle": "以下术语库译法没有用上："
+  "glossaryTitle": "以下术语库译法没有用上：",
+  "requestedTitle": "以下取自买家来信，不是我方承诺："
 }

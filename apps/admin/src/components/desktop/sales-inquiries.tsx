@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { readMessageAction } from '@/app/inquiries/message-action'
+import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { Icon } from '@/components/icons'
 import {
   forgetUnanswered,
@@ -461,6 +462,11 @@ export function SalesInquiriesDesktop({
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
+  // the member's tick on a model-written reply; ai_check is the one pending item only that tick clears
+  const [aiChecked, setAiChecked] = useState(false)
+  const openItems = pendingFields.filter((f) => f.key !== 'ai_check')
+  const needsTick = openItems.length < pendingFields.length
+  const sendBlocked = openItems.length > 0 || (needsTick && !aiChecked)
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
@@ -602,6 +608,7 @@ export function SalesInquiriesDesktop({
     setDraftBody('')
     setDraftTranslation('')
     setPendingFields([])
+    setAiChecked(false)
   }
 
   async function loadStudioDetail(inquiryId: string) {
@@ -609,6 +616,7 @@ export function SalesInquiriesDesktop({
     setStudioBusy(true)
     setStudioError(null)
     setDeliveryEnv(null)
+    setAiChecked(false)
     try {
       const res = await fetch(`/api/merchant/inquiries/${inquiryId}`, {
         method: 'GET',
@@ -688,7 +696,8 @@ export function SalesInquiriesDesktop({
           body: draftBody.trim() || 'Thank you for your inquiry.',
           translation: draftTranslation.trim() || null,
           translationLocale: draftTranslation.trim() ? (locale === 'en' ? 'en' : 'zh-CN') : null,
-          pendingFields,
+          pendingFields: aiChecked ? openItems : pendingFields,
+          ...(aiChecked ? { aiChecked: true } : {}),
         }),
       })
       if (!res.ok) {
@@ -708,7 +717,7 @@ export function SalesInquiriesDesktop({
   }
 
   async function handleApproveAndQueueReply() {
-    if (!liveEnabled || !selected || pendingFields.length > 0 || studioBusy || !draftBody.trim()) return
+    if (!liveEnabled || !selected || sendBlocked || studioBusy || !draftBody.trim()) return
     // What is on screen is what goes out: a new or changed reply is saved first
     let sendId = draftId
     if (!sendId || unsaved.current) {
@@ -1507,11 +1516,11 @@ export function SalesInquiriesDesktop({
                     />
                   </label>
 
-                  {pendingFields.length > 0 ? (
+                  {openItems.length > 0 ? (
                     <div className="space-y-1.5 rounded-[var(--radius-control)] border border-warn bg-warn-soft p-2.5 text-xs text-warn">
                       <p className="font-medium">{lt.pendingHeading}</p>
                       <ul className="list-disc pl-4">
-                        {pendingFields.map((pf) => (
+                        {openItems.map((pf) => (
                           <li key={pf.key}>
                             {locale === 'en' ? `[${pf.kind}] ` : ''}
                             {pf.label}
@@ -1527,7 +1536,7 @@ export function SalesInquiriesDesktop({
                           data-inquiry-studio-action="clear-pending-fields"
                           onClick={() => {
                             unsaved.current = true
-                            setPendingFields([])
+                            setPendingFields(pendingFields.filter((f) => f.key === 'ai_check'))
                           }}
                         >
                           {lt.clearPendingAction}
@@ -1552,6 +1561,17 @@ export function SalesInquiriesDesktop({
                     </p>
                   ) : null}
 
+                  {canReply && (needsTick || aiChecked) ? (
+                    <AiCheckTick
+                      locale={locale}
+                      checked={aiChecked}
+                      onChange={(checked) => {
+                        unsaved.current = true
+                        setAiChecked(checked)
+                      }}
+                    />
+                  ) : null}
+
                   {canReply ? (
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       <Button
@@ -1569,13 +1589,13 @@ export function SalesInquiriesDesktop({
                         variant="default"
                         size="sm"
                         data-inquiry-studio-action="approve-send"
-                        disabled={studioBusy || pendingFields.length > 0 || !draftBody.trim()}
-                        aria-describedby={pendingFields.length > 0 ? 'studio-send-blocked' : undefined}
+                        disabled={studioBusy || sendBlocked || !draftBody.trim()}
+                        aria-describedby={sendBlocked ? 'studio-send-blocked' : undefined}
                         onClick={() => void handleApproveAndQueueReply()}
                       >
                         {lt.approveQueueAction}
                       </Button>
-                      {pendingFields.length > 0 ? (
+                      {sendBlocked ? (
                         <p id="studio-send-blocked" className="w-full text-xs text-warn">
                           {lt.sendBlockedPending}
                         </p>

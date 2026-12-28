@@ -48,6 +48,10 @@ describe('AI copy on the product page', () => {
     await press('request-ai-copy')
     expect(title()?.value).toBe('AI title')
     expect(host.querySelector('[data-ai-offer]')).toBeNull()
+    const save = () => host.querySelector<HTMLButtonElement>('[data-action="save-locale-copy"]')
+    expect(save()?.disabled).toBe(true)
+    await act(async () => host.querySelector<HTMLInputElement>('[data-ai-check]')?.click())
+    expect(save()?.disabled).toBe(false)
 
     await press('request-ai-copy')
     expect(host.querySelector('[data-ai-offer]')).not.toBeNull()

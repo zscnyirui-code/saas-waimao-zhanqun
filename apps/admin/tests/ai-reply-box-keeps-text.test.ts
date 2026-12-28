@@ -26,7 +26,14 @@ const detail = {
   draft: null,
   outboundMessages: [],
 }
-const draft = { subject: 'AI subject', body: 'AI body', translation: '', translationLocale: 'en', pendingFields: [], removed: [] }
+const draft = {
+  subject: 'AI subject',
+  body: 'AI body',
+  translation: '',
+  translationLocale: 'en',
+  pendingFields: [{ key: 'ai_check', kind: 'OTHER', label: 'x' }],
+  removed: [],
+}
 
 describe('AI draft in the reply box', () => {
   let root: Root
@@ -59,6 +66,10 @@ describe('AI draft in the reply box', () => {
     await press('ai-run')
     expect(body()?.value).toBe('AI body')
     expect(host.querySelector('[data-ai-offer]')).toBeNull()
+    const send = () => host.querySelector<HTMLButtonElement>('[data-action="send-reply"]')
+    expect(send()?.disabled).toBe(true)
+    await act(async () => host.querySelector<HTMLInputElement>('[data-ai-check]')?.click())
+    expect(send()?.disabled).toBe(false)
 
     await press('ai-run')
     expect(host.querySelector('[data-ai-offer]')).not.toBeNull()

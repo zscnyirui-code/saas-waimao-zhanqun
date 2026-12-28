@@ -9,7 +9,13 @@ import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 
 export type MeteredTextAnswer =
-  | { readonly status: 'ok'; readonly charge?: ModelCharge | null; readonly removed?: readonly RemovedClaim[]; readonly notes?: readonly string[] }
+  | {
+      readonly status: 'ok'
+      readonly charge?: ModelCharge | null
+      readonly removed?: readonly RemovedClaim[]
+      readonly notes?: readonly string[]
+      readonly requested?: readonly string[]
+    }
   /** nothing was asked of the server, or the caller words the outcome itself */
   | { readonly status: 'quiet' }
   | { readonly status: 'refused'; readonly reason: string; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
@@ -128,6 +134,11 @@ export function MeteredTextBox({
               ))}
             </ul>
           </div>
+        ) : null}
+        {answer !== 'failed' && answer?.status === 'ok' && answer.requested?.length ? (
+          <p data-ai-requested="">
+            {t.requestedTitle} {answer.requested.join(', ')}
+          </p>
         ) : null}
         {charge ? <p className="text-xs text-ink-muted">{fill(t.charged, { amount: money(charge.currency, charge.amountMicros) })}</p> : null}
       </div>

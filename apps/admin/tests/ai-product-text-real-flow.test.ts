@@ -21,11 +21,11 @@ const PRODUCT = uid(31)
 
 const honest = {
   title: 'FL-200 LED floodlight',
-  description: 'The FL-200 has a beam angle of 60 degrees.',
-  sellingPoints: ['60 degrees beam angle', 'CE certified', 'Five-year warranty'],
+  description: 'The FL-200 has a beam angle of %angle%.',
+  sellingPoints: ['%angle% beam angle', 'CE certified', 'Five-year warranty'],
   applications: ['Warehouses'],
 }
-const translated = { title: 'FL-200 LED 投光灯', description: 'FL-200 光束角 60 度。', sellingPoints: ['功率 90 W'], applications: ['仓库'] }
+const translated = { title: '{{t1}} LED 投光灯', description: '{{t1}} 光束角 {{t2}} 度。', sellingPoints: ['功率 90 W'], applications: ['仓库'] }
 
 describe('AI product copy and translation', () => {
   let tdb: TestDb
@@ -79,7 +79,16 @@ describe('AI product copy and translation', () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
     vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => {
       sent.push(String(init?.body))
-      return answer()
+      const response = answer()
+      const vars = JSON.parse((JSON.parse(String(init?.body)) as { messages: { content: string }[] }).messages[1]?.content ?? '{}') as {
+        values?: { id: string; value: string }[]
+        requested?: { id: string; value: string }[]
+      }
+      const id = (list: { id: string; value: string }[] | undefined, value: string) => `{{${list?.find((v) => v.value === value)?.id ?? 'missing'}}}`
+      return new Response((await response.text()).replaceAll('%angle%', id(vars.values, '60 degrees')).replaceAll('%asked%', id(vars.requested, '500 pcs')), {
+        status: response.status,
+        headers: response.headers,
+      })
     })
     tdb = await createTestDb()
     who.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
@@ -158,7 +167,7 @@ describe('AI product copy and translation', () => {
     expect(result.copy.title).toBe('FL-200 LED floodlight')
     expect(result.copy.sellingPoints).toEqual(['60 degrees beam angle'])
     expect(result.removed.map((r) => r.claim).join(' ')).toMatch(/CE/)
-    expect(result.removed.map((r) => r.claim).join(' ')).toMatch(/Five/)
+    expect(result.removed.map((r) => r.claim).join(' ')).toMatch(/warranty/)
     expect(await copies()).toEqual([])
     expect(sent).toHaveLength(1)
     expect(sent[0]).toContain('LED 投光灯')

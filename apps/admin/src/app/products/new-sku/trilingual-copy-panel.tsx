@@ -1,6 +1,7 @@
 'use client'
 
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { MeteredTextBox } from '@/components/ai/metered-text-box'
 import { Button } from '@/components/ui/button'
 import type { ProductTextResult, TranslationStatus } from '@/server/ai-product-text'
@@ -68,6 +69,9 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   const [translation, setTranslation] = useState<TranslationStatus | null>(null)
   /** model text waiting for the member to take it over text already in this language's boxes */
   const [aiOffer, setAiOffer] = useState<ProductLocaleCopyDraft | null>(null)
+  // languages whose boxes hold model text not yet saved, and the member's tick on each
+  const [aiMade, setAiMade] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
+  const [aiChecked, setAiChecked] = useState<Partial<Record<TrilingualLocale, boolean>>>({})
   // bumped after a save: the saved source and the estimate may have changed
   const [aiTick, setAiTick] = useState(0)
 
@@ -125,6 +129,8 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     setConflictByLocale({})
     setAiManualDegradedByLocale({})
     setTitleErrorByLocale({})
+    setAiMade({})
+    setAiChecked({})
   }, [])
 
   useEffect(() => {
@@ -227,6 +233,8 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     setTitleErrorByLocale((prev) => ({ ...prev, [next.locale]: false }))
     setSavedReceiptLocale(null)
     setAiOffer(null)
+    setAiMade((prev) => ({ ...prev, [next.locale]: true }))
+    setAiChecked((prev) => ({ ...prev, [next.locale]: false }))
   }
 
   const updateCurrentDraft = (patch: Partial<Omit<ProductLocaleCopyDraft, 'locale'>>): void => {
@@ -341,6 +349,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
           expected: expectedSnapshot,
           next: nextSnapshot,
           keepListed: true,
+          ...(aiChecked[targetLocale] ? { aiChecked: true } : {}),
         }),
       })
 
@@ -350,6 +359,12 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
       }
 
       if (res.status === 409) {
+        // model text drafted for this language is still unconfirmed (also after a reload): ask for the tick
+        const refused = (await res.json().catch(() => null)) as { reason?: string } | null
+        if (refused?.reason === 'ai_check_required') {
+          setAiMade((prev) => ({ ...prev, [targetLocale]: true }))
+          return
+        }
         setConflictByLocale((prev) => ({ ...prev, [targetLocale]: true }))
         return
       }
@@ -364,6 +379,8 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
         [targetLocale]: nextSnapshot,
       }))
       setSavedReceiptLocale(targetLocale)
+      setAiMade((prev) => ({ ...prev, [targetLocale]: false }))
+      setAiChecked((prev) => ({ ...prev, [targetLocale]: false }))
       setAiTick((t) => t + 1)
     } catch {
       setSaveDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
@@ -598,11 +615,19 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
               ) : null}
             </div>
 
+            {aiMade[activeCopyLocale] ? (
+              <AiCheckTick
+                locale={copy === zhCopy ? 'zh-CN' : 'en'}
+                checked={aiChecked[activeCopyLocale] === true}
+                onChange={(checked) => setAiChecked((prev) => ({ ...prev, [activeCopyLocale]: checked }))}
+              />
+            ) : null}
+
             <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <Button
                 type="button"
                 data-action="save-locale-copy"
-                disabled={savingCopy}
+                disabled={savingCopy || (aiMade[activeCopyLocale] === true && !aiChecked[activeCopyLocale])}
                 aria-busy={savingCopy || undefined}
                 onClick={() => void handleSaveCurrentLocale()}
                 className="min-h-11"

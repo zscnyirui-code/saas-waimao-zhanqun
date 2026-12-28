@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
+import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { takeQuoteLink } from '@/lib/quote-link-handoff'
@@ -143,6 +144,11 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   const [draftTranslation, setDraftTranslation] = useState('')
   const [draftTranslationLocale, setDraftTranslationLocale] = useState<'zh-CN' | 'en' | 'vi'>(locale === 'en' ? 'en' : 'zh-CN')
   const [pendingFields, setPendingFields] = useState<readonly PendingField[]>([])
+  // the member's tick on a model-written reply; ai_check is the one pending item only that tick clears
+  const [aiChecked, setAiChecked] = useState(false)
+  const openItems = pendingFields.filter((f) => f.key !== 'ai_check')
+  const needsTick = openItems.length < pendingFields.length
+  const sendBlocked = openItems.length > 0 || (needsTick && !aiChecked)
 
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [replyForbidden, setReplyForbidden] = useState(false)
@@ -475,7 +481,8 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
           body: params.body.trim(),
           translation: trimmedTranslation ? trimmedTranslation : null,
           translationLocale: trimmedTranslation ? draftTranslationLocale : null,
-          pendingFields: params.nextPending,
+          pendingFields: aiChecked ? params.nextPending.filter((f) => f.key !== 'ai_check') : params.nextPending,
+          ...(aiChecked ? { aiChecked: true } : {}),
         }),
       })
       if (res.status === 403) {
@@ -576,6 +583,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
             : targetTranslationLocale,
         )
         setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : [])
+        setAiChecked(false)
         setStatusMessage(copy.draftSavedStatus)
         unsaved.current = false
       }
@@ -593,6 +601,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     setDraftTranslation(draft.translation)
     setDraftTranslationLocale(draft.translationLocale)
     setPendingFields(draft.pendingFields)
+    setAiChecked(false)
     setInvalidField(null)
     setAiOffer(null)
   }
@@ -618,7 +627,7 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
     if (result.status !== 'ok') return result
     if (typedRef.current) setAiOffer(result.draft)
     else applyAiDraft(result.draft)
-    return { status: 'ok' as const, charge: result.charge, removed: result.draft.removed }
+    return { status: 'ok' as const, charge: result.charge, removed: result.draft.removed, requested: result.draft.requested }
   }
 
   async function handleSaveDraft() {
@@ -652,13 +661,13 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
       subject: draftSubject,
       body: draftBody,
       translation: draftTranslation,
-      nextPending: [],
+      nextPending: pendingFields.filter((f) => f.key === 'ai_check'),
       actionTag: 'clear-pending',
     })
   }
 
   async function handleSendReply() {
-    if (!detail || pendingFields.length > 0 || busyAction || replyForbidden) return
+    if (!detail || sendBlocked || busyAction || replyForbidden) return
     if (!draftSubject.trim()) {
       setInvalidField('subject')
       setReplyError(copy.validationSubjectRequired)
@@ -1185,12 +1194,12 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                 />
               </div>
 
-              {pendingFields.length > 0 ? (
+              {openItems.length > 0 ? (
                 <div className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-canvas p-3.5">
                   <p className="text-sm font-semibold text-warn">{copy.pendingTitle}</p>
                   <p className="text-xs text-ink-muted">{copy.pendingHint}</p>
                   <ul className="list-disc space-y-1 ps-5 text-xs text-ink">
-                    {pendingFields.map((pf) => (
+                    {openItems.map((pf) => (
                       <li key={pf.key}>
                         {pf.label}
                         {locale === 'en' ? ` (${pf.kind})` : ''}
@@ -1209,6 +1218,17 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                     </button>
                   ) : null}
                 </div>
+              ) : null}
+
+              {canMutate && (needsTick || aiChecked) ? (
+                <AiCheckTick
+                  locale={locale}
+                  checked={aiChecked}
+                  onChange={(checked) => {
+                    unsaved.current = true
+                    setAiChecked(checked)
+                  }}
+                />
               ) : null}
 
               {canMutate ? (
@@ -1234,14 +1254,14 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   <button
                     type="button"
                     data-action="send-reply"
-                    disabled={busyAction !== null || pendingFields.length > 0}
-                    aria-describedby={pendingFields.length > 0 ? 'm-reply-send-blocked' : undefined}
+                    disabled={busyAction !== null || sendBlocked}
+                    aria-describedby={sendBlocked ? 'm-reply-send-blocked' : undefined}
                     onClick={() => void handleSendReply()}
                     className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
                   >
                     {busyAction === 'send' ? copy.sendingLabel : copy.sendReplyAction}
                   </button>
-                  {pendingFields.length > 0 ? (
+                  {sendBlocked ? (
                     <p id="m-reply-send-blocked" className="w-full text-xs text-warn">
                       {copy.sendBlockedPending}
                     </p>

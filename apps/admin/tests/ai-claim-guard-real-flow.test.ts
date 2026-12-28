@@ -144,10 +144,7 @@ describe('AI claim guard', () => {
         [people.boss.tenantId, people.boss.userId, key, value],
       )
     await sql("INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, 'en', ARRAY['en','zh-CN'])", [people.boss.tenantId])
-    await sql("INSERT INTO product (id, tenant_id, model_no, name_zh, slug) VALUES ($1, $2, 'FL-200', 'LED 投光灯', 'fl-200')", [
-      PRODUCT,
-      people.boss.tenantId,
-    ])
+    await sql("INSERT INTO product (id, tenant_id, model_no, name_zh, slug) VALUES ($1, $2, 'FL-200', 'LED 投光灯', 'fl-200')", [PRODUCT, people.boss.tenantId])
   }, 120_000)
 
   beforeEach(() => {
@@ -252,7 +249,12 @@ describe('AI claim guard', () => {
       applications: ['Warehouses'],
     })
     const result = await product(copyAi, 'en')
-    const copy = { title: 'FL-200 floodlight', description: 'The beam angle is 60 degrees.', sellingPoints: ['Lead time for FL-200 is 30 days.'], applications: ['Warehouses'] }
+    const copy = {
+      title: 'FL-200 floodlight',
+      description: 'The beam angle is 60 degrees.',
+      sellingPoints: ['Lead time for FL-200 is 30 days.'],
+      applications: ['Warehouses'],
+    }
     expect(result.copy).toMatchObject(copy)
     expect(await saveCopy('en', null, copy)).toBeGreaterThanOrEqual(400)
     expect(await sql('SELECT 1 FROM product_copy')).toEqual([])
@@ -316,7 +318,7 @@ describe('AI claim guard', () => {
     await sql("INSERT INTO model_choice (tenant_id, task_category, primary_endpoint_id) VALUES ($1, 'SITE_WRITING', $2)", [people.boss.tenantId, endpoint])
     vi.stubEnv('AI_GATEWAY_MODEL', 'neutral-text,cn-writer')
     answer = () => ({ title: 'FL-200', description: '', sellingPoints: [], applications: [] })
-    expect(await product(copyAi, 'en')).toMatchObject({ status: 'refused', reason: 'consent_required' })
+    expect(await product(copyAi, 'en')).toMatchObject({ status: 'refused', reason: 'model_not_allowed' })
     expect(sent).toHaveLength(0)
     await sql(
       "INSERT INTO cn_processing_consent (tenant_id, doc_version, data_levels, providers, signed_by) VALUES ($1, '1.3', '{INTERNAL}', '{deepseek}', $2)",
