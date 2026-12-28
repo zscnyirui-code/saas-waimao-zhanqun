@@ -2,8 +2,10 @@
 // this workspace has not proven and which links leave its own sites.
 import type { Tx } from '@platform/db'
 import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
+import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { findUnsafeSchemeLinks, scanClaimsAndOutput } from '../../../../packages/guards/src/h5-guardrails.ts'
 import { factText, type UsableFact, unsupportedClaims } from './marketing-evidence'
+import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 
 const CLAIM_CODES: ReadonlySet<string> = new Set(['unverified_efficacy_claim', 'competitor_disparagement', 'unsubstantiated_superlative'])
 
@@ -32,12 +34,17 @@ export { findUnsafeSchemeLinks }
 
 /** What keeps an automatic reply from going out: unproven claim phrases, figures and certificates, links that are not to this workspace's own sites, and links with a scheme that is not allowed. */
 export async function findReplyProblems(tx: Tx, tenantId: string, text: string): Promise<{ claims: string[]; links: string[]; unsafe: string[] }> {
-  const facts = await tx.query<UsableFact>(
-    `SELECT id::text AS id, attribute_key AS "attributeKey", value, unit, confirmed_at::text AS "confirmedAt" FROM fact
-      WHERE tenant_id = $1::uuid AND status = 'CONFIRMED'
-        AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)`,
+  const rows = await tx.query<UsableFact & { riskLevel: string; ownClaim: boolean }>(
+    `SELECT f.id::text AS id, f.attribute_key AS "attributeKey", f.value, f.unit, f.confirmed_at::text AS "confirmedAt",
+            f.risk_level AS "riskLevel", ${OWN_CLAIM_SHOWN_SQL} AS "ownClaim" FROM fact f
+      WHERE f.tenant_id = $1::uuid AND f.status = 'CONFIRMED'
+        AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)`,
     [tenantId],
   )
+  // a certification nobody has checked does not back an automatic reply either (B2-09)
+  const facts = {
+    rows: rows.rows.filter((f) => f.ownClaim || classifyHighRiskCategory({ attributeKey: f.attributeKey, riskLevel: f.riskLevel }) !== 'certification'),
+  }
   // the merchant database role cannot read edge_route: own sites are the active own domains and the platform subdomain
   const hosts = await tx.query<{ hostname: string }>(
     `SELECT hostname FROM site_domain WHERE tenant_id = $1::uuid AND status = 'ACTIVE'

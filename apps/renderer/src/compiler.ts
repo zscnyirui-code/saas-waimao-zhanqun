@@ -3264,6 +3264,40 @@ export interface CompiledPageLocaleOutput {
   readonly searchDoc: SearchIndexDocument | null
 }
 
+/** Writes the checked certificate records into the certificate blocks: all of them, or those behind the picked facts. */
+function withCertificateRecords(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
+  const records = input.buyerPages?.certificateWall
+  if (!records?.length) return data
+  type Wall = { showNumber?: boolean; source?: { kind?: string; certificates?: unknown[] } }
+  const label = (record: (typeof records)[number], showNumber: boolean) => {
+    const words = record.names[locale] ?? record.names.en
+    return words ? [words.name, showNumber ? words.number : '', words.note].filter(Boolean).join(' · ') : ''
+  }
+  const visit = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(visit)
+    if (!value || typeof value !== 'object') return value
+    const node = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, visit(child)]))
+    if (node.type !== 'CertificateWall') return node
+    const props = node.props as Wall
+    const listed =
+      props.source?.kind === 'selected'
+        ? (props.source.certificates ?? []).map((picked) => {
+            const id = asString(asRecord(picked).$fact).toLowerCase()
+            const record = records.find((r) => r.factIds.includes(id))
+            return record ? label(record, props.showNumber === true) : picked
+          })
+        : [
+            // certificate-subject facts stay listed as before
+            ...[...input.confirmedFacts.values()]
+              .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today))
+              .map((f) => formatFactValue(f.value, locale)),
+            ...records.map((record) => label(record, props.showNumber === true)),
+          ]
+    return { ...node, props: { ...props, source: { kind: 'selected', certificates: [...new Set(listed)] } } }
+  }
+  return visit(data) as PageData
+}
+
 export function compileSinglePageForLocale(
   input: CompileInput,
   plan: PreparedCompilePlan,
@@ -3276,7 +3310,7 @@ export function compileSinglePageForLocale(
   const pageDataFor = (loc: SiteLocale) => (localesMap[loc] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
   const sourcePageData = pageDataFor(locale)
   if (!sourcePageData) return null
-  const rawPageData = localizeSystemLabels(sourcePageData, page.type, locale)
+  const rawPageData = withCertificateRecords(localizeSystemLabels(sourcePageData, page.type, locale), input, locale)
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
     locale,

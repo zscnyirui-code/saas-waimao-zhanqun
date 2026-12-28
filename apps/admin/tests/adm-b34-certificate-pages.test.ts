@@ -102,4 +102,50 @@ describe('certificate details on the fact pages', () => {
     await settle(() => expect(host.textContent).toContain('已保存，等待核对。'))
     expect((await listFactCertificates(env.db, ws.OWNER))[0]?.record).toMatchObject({ number: 'CE-PAGE-002', state: 'waiting' })
   }, 60_000)
+
+  it('names the field instead of dropping or sending details that cannot be saved', async () => {
+    const ws = await env.workspace('certificate-fields')
+    ctx.session = ws.OWNER
+    const fileId = await env.file(ws, 'ul-report.pdf')
+    await callFactRoute('/api/merchant/facts', {
+      method: 'POST',
+      body: JSON.stringify({ subjectType: 'COMPANY', subjectId: null, attributeKey: 'cert_ul', value: { t: 'text', text: 'yes' }, validUntil: null }),
+    })
+    await open('en', h(FactAdjudicateWorkbench, { locale: 'en' }))
+    await settle(() => expect(host.querySelector('[data-certificate-fields]')).toBeTruthy())
+    await set('input[data-evidence-input]', 'UL-PAGE-001')
+    await set('select[data-evidence-file]', fileId)
+    const confirmButton = 'button[data-adjudicate-action="confirm"], button[data-adjudicate-action="adopt-a"]'
+    const dialog = () => host.querySelector('dialog[data-adjudicate-dialog="confirm"][open]')
+
+    await set('[data-certificate-field="issuer"]', 'SGS')
+    await click(confirmButton)
+    expect(dialog()).toBeNull()
+    expect(find('[data-certificate-problem="holder"]').getAttribute('role')).toBe('alert')
+    expect(find('[data-certificate-field="holderName"]').getAttribute('aria-invalid')).toBe('true')
+    expect(find<HTMLInputElement>('[data-certificate-field="issuer"]').value).toBe('SGS')
+
+    await set('[data-certificate-field="holderName"]', 'My Factory')
+    await set('[data-certificate-field="validFrom"]', '2030-05-01')
+    await set('[data-certificate-field="validUntil"]', '2030-01-01')
+    await click(confirmButton)
+    expect(dialog()).toBeNull()
+    expect(find('[data-certificate-problem="dates"]').textContent).toContain('valid from')
+    expect(await listFactCertificates(env.db, ws.OWNER)).toHaveLength(0)
+  }, 60_000)
+
+  it('repairs a certification of a newly recognised kind that was confirmed without any file', async () => {
+    const ws = await env.workspace('certificate-legacy')
+    ctx.session = ws.OWNER
+    await env.confirmed(ws, 'x_ukca', 'yes')
+    const listed = await listFactCertificates(env.db, ws.OWNER)
+    expect(listed).toMatchObject([{ attributeKey: 'x_ukca', record: null }])
+    const fileId = await env.file(ws, 'ukca.pdf')
+    const res = await callFactRoute(`/api/merchant/facts/${listed[0]?.factId}/certificate`, {
+      method: 'POST',
+      body: JSON.stringify({ certificate: { number: 'UKCA-001', holderName: 'My Factory', holderIsSelf: true }, sourceFileId: fileId }),
+    })
+    expect(res.status, await res.clone().text()).toBe(200)
+    expect((await listFactCertificates(env.db, ws.OWNER))[0]?.record).toMatchObject({ number: 'UKCA-001', state: 'waiting' })
+  }, 60_000)
 })

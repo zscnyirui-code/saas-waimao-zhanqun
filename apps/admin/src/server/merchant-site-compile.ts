@@ -53,6 +53,8 @@ import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-te
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
+import { withoutClaimCitations } from './claim-stripping.ts'
+import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
 export { writeStorefrontObjectToDisk }
@@ -641,6 +643,8 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** certification facts that may not be said in the merchant's own name */
+  readonly claimOnlyFactIds?: ReadonlySet<string>
   /** Content hub articles whose pages buyers may find from the site. */
   readonly articles?: readonly PublishedArticle[]
   /** The merchant's own specification names, translated where they were translated. */
@@ -1016,7 +1020,9 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       cert,
       schemeLabel: sanitizePlainText(
         certificateName(`cert_${cert.schemeCode.toLowerCase()}`) ??
-          (cert.schemeCode === 'CERT' ? (backingFacts.find((f) => f.label)?.label ?? 'CERT') : cert.schemeCode.replace(/_/g, ' ')),
+          // a certification of the merchant's own naming is called what the merchant calls it
+          (cert.schemeCode === 'CERT' || cert.schemeCode.startsWith('OWN_') ? backingFacts.find((f) => f.label)?.label : undefined) ??
+          cert.schemeCode.replace(/^OWN_/, '').replace(/_/g, ' '),
         40,
       ),
       effectiveValidUntil,
@@ -1180,7 +1186,23 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     })
   }
 
+  // the editor's certificate block lists the same checked records
+  const certificateWall = verifiedCerts.flatMap((entry) => {
+    const factIds = passedEvidences.filter((e) => e.certificateId === entry.cert.id).map((e) => e.factId.toLowerCase())
+    if (factIds.length === 0) return []
+    const number = sanitizePlainText(entry.cert.certNumber, 80)
+    const names = Object.fromEntries(
+      SITE_LOCALES.map((l) => {
+        const holder = sanitizePlainText(entry.cert.holderName, 120)
+        const note = entry.cert.claimScope === 'MADE_BY_HOLDER' ? `${CERTIFICATE_WORDS[l].madeBy} (${holder})` : ''
+        return [l, { name: entry.schemeLabel, number, note }]
+      }),
+    )
+    return [{ factIds, names }]
+  })
+
   return {
+    ...(certificateWall.length > 0 ? { certificateWall } : {}),
     // the certificate wording follows the page's language
     ...(factoryCertifications.length > 0 ? { localized: Object.fromEntries(SITE_LOCALES.map((l) => [l, { certifications: certificationsIn(l) }])) } : {}),
     brandName: source.brandName,
@@ -1230,19 +1252,6 @@ const USABLE_FACT_EVIDENCE_SQL = `EXISTS (
     AND (
       e.source_file_id IS NOT NULL
       OR (ec.id IS NOT NULL AND (ec.valid_until IS NULL OR ec.valid_until > (now() AT TIME ZONE 'UTC')::date))
-    )
-)`
-
-// B2-05, B2-09: a certification claim reads as the merchant's own only when a staff member's check of it stands, the
-// certificate has not expired, and it is in the merchant's name (its own certificate, or with the holder's letter).
-// The certificates page still shows a checked certificate of another holder, with the certified-factory wording.
-const OWN_CLAIM_SHOWN_SQL = `EXISTS (
-  SELECT 1 FROM fact_evidence e
-  LEFT JOIN certificate ec ON ec.tenant_id = e.tenant_id AND ec.id = e.certificate_id
-  WHERE e.tenant_id = f.tenant_id AND e.fact_id = f.id AND e.check_status = 'PASSED'
-    AND (
-      (e.certificate_id IS NULL AND e.source_file_id IS NOT NULL)
-      OR (ec.claim_scope = 'AS_HOLDER' AND (ec.valid_until IS NULL OR ec.valid_until > (now() AT TIME ZONE 'UTC')::date))
     )
 )`
 
@@ -2587,6 +2596,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       .filter((f) => !f.own_claim_shown && classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) === 'certification')
       .map((f) => f.id),
   )
+
   // 3. 将本租户已确认上架商品（status = 'ACTIVE'）生成买家商品详情页与商品目录页，统一引用已确认事实
   const copyByKey = new Map<string, ProductCopyRow>()
   for (const c of snapshot.copies) {
@@ -3073,7 +3083,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   // 4. 从已入库站点页面与已确认事实组装 BuyerPagesCompileInput（零未确认事实、零过期证书、零越权附件）
   const confirmedFactMap = new Map<string, ConfirmedTenantFactRow>()
   for (const cf of snapshot.confirmedFacts) {
-    confirmedFactMap.set(cf.id.toLowerCase(), cf)
+    // an FAQ answer citing a claim that may not be said is left out like any other unusable fact
+    if (!claimOnlyFactIds.has(cf.id)) confirmedFactMap.set(cf.id.toLowerCase(), cf)
   }
 
   const resolveGuardedRichText = (rawDoc: unknown): { readonly text: string; readonly referencedFactIds: readonly string[] } | null => {
@@ -3360,7 +3371,6 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const hiddenFacts =
     hidden.numericFacts === 'private' ? snapshot.confirmedFacts.filter((f) => (NUMERIC_FACT_KEYS as readonly string[]).includes(f.attribute_key)) : []
   const numericHidden = new Set(hiddenFacts.map((f) => f.id))
-  const hiddenFactIds = new Set([...numericHidden, ...claimOnlyFactIds])
   const certificateFacts = new Map(
     snapshot.confirmedFacts
       .filter((f) => f.subject_type === 'CERTIFICATE' && f.has_passed_evidence)
@@ -3499,7 +3509,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       pageTypes: Object.fromEntries(snapshot.pages.map((page) => [page.id, page.page_type])),
     },
     certificateFacts,
-    hiddenFactIds,
+    hiddenFactIds: numericHidden,
+    claimOnlyFactIds,
     articles: snapshot.articles,
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [
@@ -3620,7 +3631,9 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
-  const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const figured = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const onWall = new Set((assembled.buyerPages?.certificateWall ?? []).flatMap((record) => record.factIds))
+  const shown = withoutClaimCitations(figured, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const named = withReplacedHeadings(shown, assembled.replacedHeadings)
   // With nothing on sale an "all products" grid would be a heading over an empty space
   const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? named : withoutAllProductGrids(named))

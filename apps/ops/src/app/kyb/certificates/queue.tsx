@@ -19,6 +19,9 @@ const COPY = {
     file: 'Open certificate file',
     letter: 'Open authorization letter',
     noFile: 'No file that passed the virus scan: it cannot be marked checked.',
+    noLetter: 'The authorization letter has not passed the virus scan: it cannot be marked checked.',
+    facts: 'What passing this lets the website say',
+    company: 'Company',
     reason: 'Reason for refusing (the merchant reads it)',
     markChecked: 'Mark checked',
     refuse: 'Refuse',
@@ -37,6 +40,9 @@ const COPY = {
     file: '打开证书文件',
     letter: '打开授权书',
     noFile: '没有通过病毒扫描的文件，不能标为核对通过。',
+    noLetter: '授权书没有通过病毒扫描，不能标为核对通过。',
+    facts: '核对通过后网站可以展示的内容',
+    company: '公司',
     reason: '拒绝原因（商户会看到）',
     markChecked: '核对通过',
     refuse: '拒绝',
@@ -83,6 +89,16 @@ function Item({ item, copy }: { item: OpsCertificateCheck; copy: (typeof COPY)['
           </div>
         ))}
       </dl>
+      <div data-certificate-facts="" className="text-sm">
+        <h3 className="text-ink-muted">{copy.facts}</h3>
+        <ul>
+          {item.facts.map((fact) => (
+            <li key={`${fact.name}:${fact.value}:${fact.product ?? ''}`} className="text-ink [overflow-wrap:anywhere]">
+              {fact.name}: {fact.value} ({fact.product ?? copy.company})
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="flex flex-wrap gap-3 text-sm">
         {item.fileScanned ? (
           <a className="inline-flex min-h-11 items-center text-brand underline" href={href('certificate')} download>
@@ -91,7 +107,8 @@ function Item({ item, copy }: { item: OpsCertificateCheck; copy: (typeof COPY)['
         ) : (
           <p className="text-danger">{copy.noFile}</p>
         )}
-        {item.letterName ? (
+        {item.letterName && !item.letterScanned ? <p className="text-danger">{copy.noLetter}</p> : null}
+        {item.letterName && item.letterScanned ? (
           <a className="inline-flex min-h-11 items-center text-brand underline" href={href('authorization')} download>
             {copy.letter}
           </a>
@@ -111,7 +128,7 @@ function Item({ item, copy }: { item: OpsCertificateCheck; copy: (typeof COPY)['
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={busy || !item.fileScanned}
+          disabled={busy || !item.fileScanned || Boolean(item.letterName && !item.letterScanned)}
           onClick={() => void decide('PASS')}
           className={`${BUTTON} border-brand text-brand disabled:opacity-50`}
         >
@@ -141,7 +158,7 @@ export function CertificateCheckQueue({ locale, items }: { locale: string; items
   return (
     <ul className="max-w-3xl space-y-4">
       {items.map((item) => (
-        <Item key={`${item.ref}:${item.version}`} item={item} copy={copy} />
+        <Item key={item.ref} item={item} copy={copy} />
       ))}
     </ul>
   )

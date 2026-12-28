@@ -21,8 +21,12 @@ const ORIGIN_ATTR_RE = /(?:^|[_.-])(?:country_of_origin|origin_country|place_of_
 const CERT_ATTR_RE =
   /(?:^|[_.-])(?:certs?|certificates?|certifications?|certified|quality_system_standard|gmp|rohs|fcc|iso\d+|tuv|fda|iecee|etl|csa)(?:$|[_.-])/i
 const COMPLIANCE_ATTR_RE = /(?:^|[_.-])(?:export_control|export_compliance|itar|sanction|customs_hs|compliance|dual_use)(?:$|[_.-])/i
-// Short words that are also everyday ones (max_reach_mm, x_ear_cushion, x_iso_view): a claim only as the whole key or beside one of these.
-const SHORT_WORDS = new Set(['reach', 'ear', 'iso', 'ce', 'cb', 'ul'])
+// Marks and schemes whose name is a claim wherever it stands as a word ("TÜV" is stored as tu_v).
+const SCHEME_ATTR_RE =
+  /(?:^|[_.-])(?:ukca|enec|tu_?v|iatf\d*|bsci|gots|oeko_?tex|halal|kosher|energy_?star|sedex|smeta|ce_?red|fsc|sa8000|as9100|ohsas\d*|haccp|brcgs|cetl|inmetro)(?:$|[_.-])/i
+// Short words that are also everyday ones (max_reach_mm, x_ear_cushion, x_iso_view, x_dlc_coating): a claim only as the
+// whole key or beside one of these.
+const SHORT_WORDS = new Set(['reach', 'ear', 'iso', 'ce', 'cb', 'ul', 'kc', 'pse', 'saa', 'ccc', 'rcm', 'nsf', 'dlc'])
 const CLAIM_NEIGHBOUR_RE =
   /^(?:cert.*|report|compliance|compliant|mark|marks|marking|marked|listed|listing|declaration|conformity|approval|approved|registration|scheme|file|svhc|eccn|classification|number|no|status|export|eu|rohs|fcc|reach|ce|cb|ul)$/
 
@@ -49,7 +53,7 @@ export function classifyHighRiskCategory(fact: FactClaim): HighRiskCategory {
   const key = fact.attributeKey.trim().toLowerCase()
   if (ORIGIN_ATTR_RE.test(key)) return 'origin'
   const short = shortClaimWord(key)
-  if (CERT_ATTR_RE.test(key) || (short && short !== 'ear')) return 'certification'
+  if (CERT_ATTR_RE.test(key) || SCHEME_ATTR_RE.test(key) || (short && short !== 'ear')) return 'certification'
   if (COMPLIANCE_ATTR_RE.test(key) || short === 'ear') return 'compliance'
   const upperRisk = fact.riskLevel.trim().toUpperCase()
   if (upperRisk === 'HIGH' || upperRisk === 'CRITICAL') return 'general-high'

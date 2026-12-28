@@ -31,9 +31,19 @@ const { POST: saveCertificate } = await admin<{ POST: Handler }>('app/api/mercha
 const { POST: upload } = await admin<{ POST: Handler }>('app/api/onboarding/sources/route.ts')
 const { listFactCertificates } = await admin<{ listFactCertificates: (db: unknown, who: unknown) => Promise<Listed[]> }>('server/fact-certificates.ts')
 const { generateOnboardingDraft } = await admin<{ generateOnboardingDraft: (...args: unknown[]) => Promise<unknown> }>('server/onboarding-generate.ts')
-const { loadHomeDraft } = await admin<{ loadHomeDraft: (...args: unknown[]) => Promise<Draft> }>('server/pages.ts')
+const { loadHomeDraft, saveDraft } = await admin<{
+  loadHomeDraft: (...args: unknown[]) => Promise<Draft>
+  saveDraft: (...args: unknown[]) => Promise<{ ok: boolean }>
+}>('server/pages.ts')
 const { runPublishRelease } = await admin<{ runPublishRelease: (...args: unknown[]) => Promise<unknown> }>('server/editor-publish.ts')
 
+const { loadUsableFacts, uncheckedCertifications } = await admin<{
+  loadUsableFacts: (tx: unknown, tenantId: string, ids: string[] | null) => Promise<{ id: string }[]>
+  uncheckedCertifications: (tx: unknown, tenantId: string) => Promise<{ id: string; name: string }[]>
+}>('server/marketing-evidence.ts')
+const { findReplyProblems } = await admin<{ findReplyProblems: (tx: unknown, tenantId: string, text: string) => Promise<{ claims: string[] }> }>(
+  'server/public-claim-scan.ts',
+)
 const { POST: createProduct } = await admin<{ POST: Handler }>('app/api/merchant/products/route.ts')
 const { PATCH: patchProduct } = await admin<{ PATCH: Handler }>('app/api/merchant/products/[productId]/basic/route.ts')
 
@@ -47,6 +57,8 @@ const OPS = uid(1)
 const SUPPORT = uid(2)
 const shopA: Shop = { tenantId: uid(10), userId: uid(11), role: 'owner', email: 'a@shop.test', slug: 'cert-a' }
 const shopB: Shop = { tenantId: uid(20), userId: uid(21), role: 'owner', email: 'b@shop.test', slug: 'cert-b' }
+const shopD: Shop = { tenantId: uid(40), userId: uid(41), role: 'owner', email: 'd@shop.test', slug: 'cert-d' }
+const shopC: Shop = { tenantId: uid(30), userId: uid(31), role: 'owner', email: 'c@shop.test', slug: 'cert-c' }
 const VIEWER = { ...shopA, userId: uid(12), role: 'viewer', email: 'v@shop.test' }
 const ORIGIN = 'http://ops.test'
 const LOCALES = ['en', 'zh-CN', 'zh-TW']
@@ -133,7 +145,7 @@ async function publish(shop: Shop): Promise<Map<string, string>> {
     target: { siteId: draft.siteId, pageId: draft.pageId, expectedDraftVersion: draft.draftVersion },
     storefrontTarget,
   })
-  expect(result).toMatchObject({ ok: true, status: 'LIVE' })
+  expect(result, JSON.stringify(result)).toMatchObject({ ok: true, status: 'LIVE' })
   return files
 }
 const everything = (files: Map<string, string>) => [...files.values()].join('\n')
@@ -154,11 +166,13 @@ beforeAll(async () => {
     [SUPPORT, 'support@staff.test'],
     [shopA.userId, shopA.email],
     [shopB.userId, shopB.email],
+    [shopC.userId, shopC.email],
+    [shopD.userId, shopD.email],
     [VIEWER.userId, VIEWER.email],
   ])
     await sql('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $2)', [user, email])
   await sql("INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS'), ($2, 'SUPPORT')", [OPS, SUPPORT])
-  for (const shop of [shopA, shopB]) {
+  for (const shop of [shopA, shopB, shopC, shopD]) {
     await sql(
       `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
        VALUES ($1, $2::text, $2::text || ' Lighting', $2::text, 'MY', 'lighting', '1.0', 'ACTIVE')`,
@@ -168,7 +182,7 @@ beforeAll(async () => {
     await sql('INSERT INTO company_profile (tenant_id) VALUES ($1)', [shop.tenantId])
   }
   await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'VIEWER', 'ACTIVE')", [shopA.tenantId, VIEWER.userId])
-  for (const shop of [shopA, shopB]) {
+  for (const shop of [shopA, shopB, shopC, shopD]) {
     await generateOnboardingDraft(adminDb, shop, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale: 'en' })
     await sql("UPDATE site SET locales = $2::text[], settings = jsonb_set(settings, '{locales}', to_jsonb($2::text[])) WHERE tenant_id = $1", [
       shop.tenantId,
@@ -323,5 +337,166 @@ describe('a certificate from the merchant to the public page', () => {
     expect(page).toContain('SPEC-150W')
     expect(everything(published)).not.toContain('ROHS-CLAIM-9K')
     expect(everything(published)).not.toContain('ROHS-0001')
+  }, 180_000)
+
+  it('lists checked records in the editor certificate block and drops every other citation of an unchecked claim', async () => {
+    const confirmed = async (key: string, value: string, number: string) => {
+      const file = await evidenceFile(shopC, `file-${number}`)
+      const id = await fact(shopC, key, value)
+      const details = { number, holderName: 'Own Works', holderIsSelf: true, validUntil: day(90) }
+      expect((await confirm(shopC, id, { evidence: { sourceFileId: file.id, reference: number }, certificate: details })).status).toBe(200)
+      return id
+    }
+    const checked = await confirmed('cert_ce', 'VAL-CHECKED', 'WALL-CE-1')
+    const unchecked = await confirmed('cert_ul', 'VAL-UNCHECKED', 'WALL-UL-2')
+    const refused = await confirmed('cert_rohs', 'VAL-REFUSED', 'WALL-RH-3')
+    await staffCookie(OPS, 'OPERATIONS')
+    expect(await decideOn(await itemFor('WALL-CE-1'), 'PASS')).toBe(200)
+    expect(await decideOn(await itemFor('WALL-RH-3'), 'REFUSE', 'Wrong document attached')).toBe(200)
+
+    state.session = shopC
+    const draft = await loadHomeDraft(adminDb, shopC, 'en')
+    const page = draft.page as { content: unknown[] }
+    const block = (type: string, id: string, props: object) => ({ type, props: { id, _v: 1, ...props } })
+    const says = (id: string, lead: string) => ({ type: 'p', children: [{ text: lead }, { $fact: id }] })
+    const answer = (id: string) => ({ blocks: [says(id, 'Answer ')] })
+    const added = [
+      block('CertificateWall', 'wall-all', { title: 'Every certificate', source: { kind: 'all' }, showNumber: true }),
+      block('CertificateWall', 'wall-picked', {
+        title: 'Picked certificates',
+        source: { kind: 'selected', certificates: [{ $fact: checked }, { $fact: unchecked }, { $fact: refused }] },
+        showNumber: false,
+      }),
+      block('CertificateWall', 'wall-empty', { title: 'EMPTY-WALL', source: { kind: 'selected', certificates: [{ $fact: refused }] }, showNumber: false }),
+      block('RichText', 'text-mixed', {
+        width: 'normal',
+        content: { blocks: [says(unchecked, 'DROPPED-PARAGRAPH '), { type: 'p', children: [{ text: 'KEPT-PARAGRAPH' }] }] },
+      }),
+      block('RichText', 'text-only', { width: 'normal', content: { blocks: [says(refused, 'DROPPED-TOO ')] } }),
+      block('Faq', 'faq', {
+        title: 'Questions',
+        items: [
+          { question: 'DROPPED-QUESTION', answer: answer(unchecked) },
+          { question: 'KEPT-QUESTION', answer: { blocks: [{ type: 'p', children: [{ text: 'Yes' }] }] } },
+        ],
+      }),
+      block('FeatureStrip', 'strip', {
+        items: [
+          { icon: 'award', title: 'DROPPED-FEATURE', text: { $fact: refused } },
+          { icon: 'box', title: 'KEPT-FEATURE-A' },
+          { icon: 'box', title: 'KEPT-FEATURE-B' },
+        ],
+      }),
+    ]
+    const saved = await saveDraft(adminDb, shopC, {
+      pageId: draft.pageId,
+      locale: 'en',
+      baseVersion: draft.draftVersion,
+      data: { ...page, content: [...page.content, ...added] },
+      requiredBlockIds: [],
+    })
+    expect(saved, JSON.stringify(saved)).toMatchObject({ ok: true })
+
+    const published = await publish(shopC)
+    const home = published.get('index.html') ?? ''
+    const wall = (title: string) => home.slice(home.indexOf(title), home.indexOf('</ul>', home.indexOf(title)))
+    expect(wall('Every certificate')).toContain('CE · WALL-CE-1')
+    expect(wall('Picked certificates')).toContain('<li>CE</li>')
+    for (const kept of ['KEPT-PARAGRAPH', 'KEPT-QUESTION', 'KEPT-FEATURE-A']) expect(home).toContain(kept)
+    const site = everything(published)
+    for (const gone of ['VAL-UNCHECKED', 'VAL-REFUSED', 'WALL-UL-2', 'WALL-RH-3', unchecked, refused, 'EMPTY-WALL', 'DROPPED-']) {
+      expect(site).not.toContain(gone)
+    }
+  }, 180_000)
+
+  it('shows staff what a pass lets the site say, never overwrites a shared record, and survives a corrected date', async () => {
+    const own = (number: string) => ({ number, holderName: 'Own Works', holderIsSelf: true, validUntil: day(400) })
+    const confirmWith = async (key: string, value: string, details: object, number: string) => {
+      const file = await evidenceFile(shopD, `file-${value}`)
+      const id = await fact(shopD, key, value)
+      const res = await confirm(shopD, id, { evidence: { sourceFileId: file.id, reference: number }, certificate: details })
+      return { id, res }
+    }
+    const first = await confirmWith('cert_ce', 'FIRST-VAL', own('SHARED-1'), 'SHARED-1')
+    expect(first.res.status).toBe(200)
+    await staffCookie(OPS, 'OPERATIONS')
+
+    // the queue names every linked fact, and linking another one makes the seen version stale
+    const seen = await itemFor('SHARED-1')
+    expect(seen).toMatchObject({ facts: [{ name: 'CE', value: 'FIRST-VAL', product: null }] })
+    const second = await confirmWith('ce_certificate', 'SECOND-VAL', own('SHARED-1'), 'SHARED-1')
+    expect(second.res.status, await second.res.clone().text()).toBe(200)
+    expect(await decideOn(seen, 'PASS')).toBe(409)
+    expect((await itemFor('SHARED-1')) as unknown).toMatchObject({ facts: [{ value: 'FIRST-VAL' }, { value: 'SECOND-VAL' }] })
+    expect(await decideOn(await itemFor('SHARED-1'), 'PASS')).toBe(200)
+
+    // the same number with other details is refused, and the checked record stays
+    const other = await confirmWith('x_ce', 'THIRD-VAL', { ...own('SHARED-1'), holderName: 'Somebody Else' }, 'SHARED-1')
+    expect(other.res.status).toBe(409)
+    expect(await other.res.json()).toMatchObject({ reason: 'number_in_use' })
+    expect(await stateOf(shopD, first.id)).toMatchObject({ state: 'checked' })
+
+    // a mistyped earlier date is corrected: the fact was never cut short by the unchecked change
+    expect((await record(shopD, first.id, { certificate: { ...own('SHARED-1'), validUntil: day(2) } })).status).toBe(200)
+    expect((await record(shopD, first.id, { certificate: own('SHARED-1') })).status).toBe(200)
+    expect(await sql('SELECT valid_until FROM fact WHERE id = $1', [first.id])).toEqual([{ valid_until: null }])
+    expect(await decideOn(await itemFor('SHARED-1'), 'PASS')).toBe(200)
+    expect(certificatesPage(await publish(shopD), 'en')).toContain(day(400))
+
+    // two names of the merchant's own with one number are two records
+    const mine = await confirmWith('x_cert_alpha', 'ALPHA-VAL', own('SAME-NO'), 'SAME-NO')
+    const theirs = await confirmWith('x_cert_beta', 'BETA-VAL', { ...own('SAME-NO'), holderName: 'Beta Works' }, 'SAME-NO')
+    expect([mine.res.status, theirs.res.status]).toEqual([200, 200])
+
+    // a candidate whose value changes after a check is waiting again
+    const file = await evidenceFile(shopD, 'draft-file')
+    const draftId = await fact(shopD, 'cert_fcc', 'DRAFT-VAL')
+    expect((await record(shopD, draftId, { certificate: own('DRAFT-1'), sourceFileId: file.id })).status).toBe(200)
+    expect(await decideOn(await itemFor('DRAFT-1'), 'PASS')).toBe(200)
+    await adminDb.asTenant({ tenantId: shopD.tenantId, userId: shopD.userId, actor: 'MEMBER' }, (tx) =>
+      tx.query(`UPDATE fact SET value = '{"t":"text","text":"CHANGED"}'::jsonb WHERE id = $1`, [draftId]),
+    )
+    expect(await sql("SELECT 1 FROM fact_evidence WHERE fact_id = $1 AND check_status = 'PASSED'", [draftId])).toHaveLength(0)
+
+    // no PUBLIC grant on the reset functions
+    const open = await sql<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_proc p, aclexplode(p.proacl) a
+        WHERE p.proname IN ('b2_certificate_recheck', 'b2_fact_recheck') AND a.grantee = 0`,
+    )
+    expect(open[0]?.n).toBe(0)
+  }, 180_000)
+
+  it('keeps a record whose authorization letter was not scanned from being passed', async () => {
+    const file = await evidenceFile(shopD, 'letter-case')
+    const letter = await evidenceFile(shopD, 'letter-unscanned')
+    const factId = await fact(shopD, 'cert_etl', 'ETL-VAL')
+    const details = { number: 'LET-1', holderName: 'Holder Group', holderIsSelf: false, authorizationFileId: letter.id }
+    expect((await confirm(shopD, factId, { evidence: { sourceFileId: file.id, reference: 'LET-1' }, certificate: details })).status).toBe(200)
+    await sql("UPDATE source_file SET scan_status = 'PENDING' WHERE id = $1", [letter.id])
+    await staffCookie(OPS, 'OPERATIONS')
+    const item = await itemFor('LET-1')
+    expect(item).toMatchObject({ letterScanned: false })
+    expect(await decideOn(item, 'PASS')).toBe(412)
+    expect(await decideOn(item, 'REFUSE', 'The letter cannot be opened')).toBe(200)
+  }, 180_000)
+
+  it('lets no article or automatic reply claim a certification before it is checked', async () => {
+    const file = await evidenceFile(shopD, 'ul-file')
+    const factId = await fact(shopD, 'cert_ul', 'yes')
+    const number = 'ART-UL-1'
+    const details = { number, holderName: 'Own Works', holderIsSelf: true }
+    expect((await confirm(shopD, factId, { evidence: { sourceFileId: file.id, reference: number }, certificate: details })).status).toBe(200)
+    const read = async () =>
+      adminDb.asTenant({ tenantId: shopD.tenantId, userId: shopD.userId, actor: 'MEMBER' }, async (tx) => ({
+        citable: (await loadUsableFacts(tx, shopD.tenantId, [factId])).length,
+        unchecked: (await uncheckedCertifications(tx, shopD.tenantId)).filter((c) => c.id === factId).map((c) => c.name),
+        reply: (await findReplyProblems(tx, shopD.tenantId, 'Our products are UL certified.')).claims.length,
+      }))
+    const before = await read()
+    expect(before).toMatchObject({ citable: 0, unchecked: ['UL'] })
+    expect(before.reply).toBeGreaterThan(0)
+    await staffCookie(OPS, 'OPERATIONS')
+    expect(await decideOn(await itemFor(number), 'PASS')).toBe(200)
+    expect(await read()).toMatchObject({ citable: 1, unchecked: [] })
   }, 180_000)
 })

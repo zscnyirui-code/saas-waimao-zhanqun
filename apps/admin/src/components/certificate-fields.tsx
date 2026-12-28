@@ -4,8 +4,8 @@ import { useId } from 'react'
 import { EvidenceUpload } from '@/app/facts/adjudicate/evidence-upload'
 import en from '@/app/facts/adjudicate/messages.en.json'
 import zhCN from '@/app/facts/adjudicate/messages.zh-CN.json'
-import type { CertificateDetails } from '@/lib/certificate-form'
-import { certificateCopy } from './certificate-copy'
+import type { CertificateDetails, CertificateProblem } from '@/lib/certificate-form'
+import { certificateCopy, problemText } from './certificate-copy'
 
 const INPUT = 'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink focus:border-brand'
 
@@ -16,15 +16,18 @@ export function CertificateFields({
   onChange,
   disabled,
   withNumber,
+  problem = null,
 }: {
   locale: string
   value: CertificateDetails
   onChange: (next: CertificateDetails) => void
   disabled: boolean
   withNumber: boolean
+  problem?: CertificateProblem | null
 }) {
   const copy = certificateCopy(locale)
   const id = useId()
+  const invalid = problem === 'holder' ? 'holderName' : problem === 'dates' ? 'validUntil' : problem
   const field = (name: 'number' | 'holderName' | 'standard' | 'issuer' | 'models' | 'validFrom' | 'validUntil', label: string, type = 'text') => (
     <div className="space-y-1">
       <label htmlFor={`${id}-${name}`} className="block text-xs font-medium text-ink">
@@ -38,8 +41,15 @@ export function CertificateFields({
         maxLength={200}
         disabled={disabled}
         onChange={(e) => onChange({ ...value, [name]: e.target.value })}
+        aria-invalid={name === invalid || undefined}
+        aria-describedby={name === invalid ? `${id}-problem` : undefined}
         className={INPUT}
       />
+      {name === invalid && problem ? (
+        <p id={`${id}-problem`} role="alert" data-certificate-problem={problem} className="text-xs font-medium text-danger">
+          {problemText(locale, problem)}
+        </p>
+      ) : null}
     </div>
   )
 

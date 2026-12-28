@@ -34,7 +34,9 @@ export const CERTIFICATE_COPY = {
     save: 'Save for checking',
     saving: 'Saving...',
     saved: 'Saved. It is waiting for check.',
-    errorFields: 'Enter the number and the holder. “Valid until” must be later than “valid from”.',
+    errorNumberMissing: 'Enter the certificate number (at least 4 characters).',
+    errorHolder: 'Enter the holder named on the certificate. Without it these details are not saved.',
+    errorDates: '“Valid until” must be later than “valid from”.',
     errorFile: 'Attach the certificate file first.',
     errorNumber: 'Another certificate of yours already has this number.',
     errorSave: 'Not saved. Check the fields and try again.',
@@ -72,7 +74,9 @@ export const CERTIFICATE_COPY = {
     save: '保存并送核对',
     saving: '保存中...',
     saved: '已保存，等待核对。',
-    errorFields: '请填写编号和持证人；到期日期要晚于生效日期。',
+    errorNumberMissing: '请填写证书编号（至少 4 个字符）。',
+    errorHolder: '请填写证书上的持证人，否则这些信息不会保存。',
+    errorDates: '到期日期要晚于生效日期。',
     errorFile: '请先附上证书文件。',
     errorNumber: '你已有另一张证书使用了这个编号。',
     errorSave: '没有保存。请检查填写内容后重试。',
@@ -80,3 +84,8 @@ export const CERTIFICATE_COPY = {
 }
 
 export const certificateCopy = (locale: string) => CERTIFICATE_COPY[locale === 'en' ? 'en' : 'zh-CN']
+
+export function problemText(locale: string, problem: 'number' | 'holder' | 'dates'): string {
+  const copy = certificateCopy(locale)
+  return problem === 'holder' ? copy.errorHolder : problem === 'dates' ? copy.errorDates : copy.errorNumberMissing
+}

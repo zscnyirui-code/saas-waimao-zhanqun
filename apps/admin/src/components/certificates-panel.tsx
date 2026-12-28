@@ -5,7 +5,7 @@ import { type FormEvent, useState } from 'react'
 import { EvidenceUpload } from '@/app/facts/adjudicate/evidence-upload'
 import en from '@/app/facts/adjudicate/messages.en.json'
 import zhCN from '@/app/facts/adjudicate/messages.zh-CN.json'
-import { type CertificateDetails, certificateBody, EMPTY_CERTIFICATE } from '@/lib/certificate-form'
+import { type CertificateDetails, type CertificateProblem, certificateBody, certificateProblem, EMPTY_CERTIFICATE } from '@/lib/certificate-form'
 import type { FactCertificateView } from '@/server/fact-certificates'
 import { certificateCopy } from './certificate-copy'
 import { CertificateFields } from './certificate-fields'
@@ -31,12 +31,16 @@ function Row({ item, name, locale, canWrite }: { item: FactCertificateView; name
   const [details, setDetails] = useState(() => detailsOf(item.record))
   const [fileId, setFileId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<CertificateProblem | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
   async function save(event: FormEvent) {
     event.preventDefault()
     const certificate = certificateBody(details)
-    if (certificate.number.length < 4 || !certificate.holderName) return setMessage({ ok: false, text: copy.errorFields })
+    // the number and the holder are always required here
+    const found = certificateProblem(details, details.number) ?? (certificate.holderName ? null : 'holder')
+    setProblem(found)
+    if (found) return setMessage(null)
     setBusy(true)
     setMessage(null)
     try {
@@ -85,7 +89,7 @@ function Row({ item, name, locale, canWrite }: { item: FactCertificateView; name
         <details>
           <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-brand">{record ? copy.edit : copy.add}</summary>
           <form onSubmit={(e) => void save(e)} className="space-y-3 pt-2">
-            <CertificateFields locale={locale} value={details} onChange={setDetails} disabled={busy} withNumber />
+            <CertificateFields locale={locale} value={details} onChange={setDetails} disabled={busy} withNumber problem={problem} />
             {fileId ? (
               <p className="text-xs text-ink">{copy.fileAttached}</p>
             ) : (

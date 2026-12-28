@@ -98,18 +98,31 @@ export async function saveFactCertificate(tx: Tx, factId: string, input: Certifi
   if (recorded) {
     await tx.query(`UPDATE certificate SET (${columns}) = (${slots}) WHERE tenant_id = app_tenant_id() AND id = $12::uuid`, [...values, recorded.id])
   } else {
-    // the same certificate recorded for another fact is one record
-    const created = await tx.query<{ id: string }>(
-      `INSERT INTO certificate (tenant_id, scheme_code, ${columns}, created_by)
-       VALUES (app_tenant_id(), $12, ${slots}, app_user_id())
-       ON CONFLICT (tenant_id, scheme_code, cert_number) DO UPDATE SET (${columns}) = (${slots})
-       RETURNING id`,
-      [...values, schemeCodeOf(fact.attribute_key)],
-    )
+    // The same certificate recorded for another fact is one record: it is linked as it stands, never overwritten.
+    // A new link is waiting until a staff member has seen it on the record.
+    const scheme = schemeCodeOf(fact.attribute_key)
+    const existing = (
+      await tx.query<{ id: string; same: boolean }>(
+        `SELECT id, (standard, issuer, applicable_models, holder_name, holder_is_self, authorization_file_id, claim_scope, valid_from, valid_until)
+                    IS NOT DISTINCT FROM ($3::text, $4::text, $5::text[], $6::text, $7::boolean, $8::uuid, $9::text, $10::date, $11::date) AS same
+           FROM certificate WHERE tenant_id = app_tenant_id() AND scheme_code = $1 AND cert_number = $2`,
+        [scheme, ...values.slice(0, 10)],
+      )
+    ).rows[0]
+    if (existing && !existing.same) throw new AppError('conflict', 'certificate number in use', { reason: 'number_in_use' })
+    const certificateId =
+      existing?.id ??
+      (
+        await tx.query<{ id: string }>(
+          `INSERT INTO certificate (tenant_id, scheme_code, ${columns}, created_by)
+           VALUES (app_tenant_id(), $12, ${slots}, app_user_id()) RETURNING id`,
+          [...values, scheme],
+        )
+      ).rows[0]?.id
     await tx.query(
       `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, certificate_id, note, created_by)
        VALUES (app_tenant_id(), $1::uuid, 'CERTIFICATE', $2::uuid, $3::uuid, $4, app_user_id())`,
-      [factId, file, created.rows[0]?.id, input.number],
+      [factId, file, certificateId, input.number],
     )
   }
   await tx.query(
@@ -172,9 +185,10 @@ export async function listFactCertificates(db: Db, session: AdminSession): Promi
               c.cert_number AS number, c.standard, c.issuer, c.applicable_models AS models, c.holder_name, c.holder_is_self,
               c.authorization_file_id AS letter, to_char(c.valid_from, 'YYYY-MM-DD') AS valid_from,
               to_char(c.valid_until, 'YYYY-MM-DD') AS valid_until,
-              (SELECT array_agg(e.check_status) FROM fact_evidence e WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id) AS checks,
+              (SELECT array_agg(e.check_status) FROM fact_evidence e
+                WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.fact_id = f.id) AS checks,
               (SELECT e.check_result->>'reason' FROM fact_evidence e
-                WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.check_status = 'FAILED' LIMIT 1) AS reason,
+                WHERE e.tenant_id = c.tenant_id AND e.certificate_id = c.id AND e.fact_id = f.id AND e.check_status = 'FAILED' LIMIT 1) AS reason,
               to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS today
          FROM fact f
          LEFT JOIN LATERAL (

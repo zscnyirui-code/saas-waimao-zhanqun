@@ -8,6 +8,9 @@ import { coreRegistry, type PageData, safeUrl } from '@platform/sitespec'
 import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
 import { inspectTextForHardcodedClaims } from '@/components/editor/fact-guard'
 import { deepEqual } from '@/editor/tree'
+import { certificateName } from '../lib/fact-attributes.ts'
+import { classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
+import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { displayFactValue } from './pages.ts'
 
 export interface ArticleContent {
@@ -177,20 +180,55 @@ export function articleContentSha256(a: ArticleContent): string {
     .digest('hex')
 }
 
-/** 本租户已确认且按 UTC 日界未到期的事实；ids 为空时取最近确认的 100 条供挑选 */
+interface CitableRow {
+  id: string
+  attribute_key: string
+  value: unknown
+  unit: string | null
+  confirmed_at: string
+  risk_level: string
+  own_claim: boolean
+}
+
+/** A certification nobody has checked in the merchant's name (B2-09): it may not be cited or written about. */
+const uncheckedClaim = (row: { attribute_key: string; risk_level: string; own_claim: boolean }) =>
+  !row.own_claim && classifyHighRiskCategory({ attributeKey: row.attribute_key, riskLevel: row.risk_level }) === 'certification'
+
+/** The confirmed certifications of this workspace that are not checked, by the name the merchant reads. */
+export async function uncheckedCertifications(tx: Tx, tenantId: string): Promise<readonly { id: string; name: string; value: string }[]> {
+  const res = await tx.query<CitableRow & { names: Partial<Record<string, string>> | null }>(
+    `SELECT f.id::text AS id, f.attribute_key, f.value, f.unit, f.confirmed_at::text AS confirmed_at, f.risk_level, d.names,
+            ${OWN_CLAIM_SHOWN_SQL} AS own_claim
+       FROM fact f
+       LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
+      WHERE f.tenant_id = $1::uuid AND f.status = 'CONFIRMED'
+        AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)`,
+    [tenantId],
+  )
+  return res.rows.filter(uncheckedClaim).map((r) => ({
+    id: r.id,
+    name: r.names?.['zh-CN'] ?? r.names?.en ?? certificateName(r.attribute_key) ?? factLabel(r.attribute_key),
+    value: factText({ value: r.value, unit: r.unit }),
+  }))
+}
+
+/** 本租户已确认且按 UTC 日界未到期的事实（未核对的认证声明除外）；ids 为空时取最近确认的 100 条供挑选 */
 export async function loadUsableFacts(tx: Tx, tenantId: string, ids: readonly string[] | null): Promise<UsableFact[]> {
   if (ids !== null && ids.length === 0) return []
-  const res = await tx.query<{ id: string; attribute_key: string; value: unknown; unit: string | null; confirmed_at: string }>(
-    `SELECT id::text AS id, attribute_key, value, unit, confirmed_at::text AS confirmed_at
-       FROM fact
-      WHERE tenant_id = $1::uuid AND status = 'CONFIRMED'
-        AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
-        AND ($2::uuid[] IS NULL OR id = ANY($2::uuid[]))
-      ORDER BY confirmed_at DESC, id
+  const res = await tx.query<CitableRow>(
+    `SELECT f.id::text AS id, f.attribute_key, f.value, f.unit, f.confirmed_at::text AS confirmed_at, f.risk_level,
+            ${OWN_CLAIM_SHOWN_SQL} AS own_claim
+       FROM fact f
+      WHERE f.tenant_id = $1::uuid AND f.status = 'CONFIRMED'
+        AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+        AND ($2::uuid[] IS NULL OR f.id = ANY($2::uuid[]))
+      ORDER BY f.confirmed_at DESC, f.id
       LIMIT 100`,
     [tenantId, ids],
   )
-  return res.rows.map((r) => ({ id: r.id, attributeKey: r.attribute_key, value: r.value, unit: r.unit, confirmedAt: r.confirmed_at }))
+  return res.rows
+    .filter((r) => !uncheckedClaim(r))
+    .map((r) => ({ id: r.id, attributeKey: r.attribute_key, value: r.value, unit: r.unit, confirmedAt: r.confirmed_at }))
 }
 
 export function factLabel(attributeKey: string): string {
