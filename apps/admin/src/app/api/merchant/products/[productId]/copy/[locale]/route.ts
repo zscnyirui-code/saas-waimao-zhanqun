@@ -105,7 +105,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ prod
 
     // 模型起草或翻译过的语言，保存前须由成员确认已核对；请求里不带确认就不写。
     if (!aiChecked) {
-      const unchecked = await (await getDb()).asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => productCopyNeedsAiCheck(tx, productId, locale))
+      const unchecked = await (await getDb())
+        .asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => productCopyNeedsAiCheck(tx, productId, locale))
+        // 不是本工作区的有效成员：交给下面的保存拒绝（403）；其他错误照常抛出
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.message.includes('ACTIVE 成员')) return false
+          throw error
+        })
       if (unchecked) return Response.json({ error: 'invalid_state', reason: 'ai_check_required' }, { status: ERROR_CODES.invalid_state, headers })
     }
 

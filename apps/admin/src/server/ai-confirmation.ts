@@ -28,7 +28,8 @@ export async function replyNeedsAiCheck(tx: Tx, inquiryId: string): Promise<bool
 /** A model drafted or translated this language of the product after the saved text last changed */
 export async function productCopyNeedsAiCheck(tx: Tx, productId: string, locale: string): Promise<boolean> {
   const { rows } = await tx.query<{ ok: boolean }>(
-    `SELECT EXISTS (
+    // a member who may not save gets the save's own refusal, not this one
+    `SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AND EXISTS (
        SELECT 1 FROM audit_log a
         WHERE a.tenant_id = app_tenant_id() AND a.action IN ('product.ai_copy_drafted', 'product.ai_copy_translated')
           AND a.target_id = $1::uuid AND a.metadata->>'locale' = $2
