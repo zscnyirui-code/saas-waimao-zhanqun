@@ -5,7 +5,7 @@
 
 import { type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
+import { isClaimConfirmedByFacts } from '../app/seo/meta-persist/seo-claim-guard.ts'
 import { CERTIFICATE_WORDS } from '../lib/certificate-words.ts'
 import { certificateName } from '../lib/fact-attributes.ts'
 import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'

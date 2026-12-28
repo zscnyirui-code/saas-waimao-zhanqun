@@ -75,6 +75,8 @@
   "certificateRefused": "证书未通过核对：{name}。{reason}",
   "certificateExpired": "证书已到期：{name}。网站已不再展示它。请在事实页上传续期后的证书。",
   "certificateExpiredShown": "证书已到期：{name}。网站的这些页面仍提到它：{pages}。请修改文字后重新发布，并在事实页上传续期后的证书。",
+  "certificateExpiredMore": " 等，另有 {count} 个页面",
+  "certificateExpiredSubject": "证书已到期：{name}",
   "certificateExpiredUnchecked": "证书已到期：{name}。网站的证书列表已不再展示它。其他页面未能检查：请查看后重新发布。",
   "budgetWarning": "本月消费已达到您设置的预警线",
   "changelogDestinationLabel": "打开更新日志",

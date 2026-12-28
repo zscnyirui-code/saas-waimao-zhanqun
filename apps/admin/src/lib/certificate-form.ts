@@ -96,14 +96,22 @@ export function certificateCheckText(
 /** A certificate that reached its expiry date: gone from the site, still named there, or the site could not be read. */
 export interface ExpiredCertificate {
   readonly name: string
+  /** the first few addresses; `more` counts the rest */
   readonly pages: string[]
+  readonly more?: number
   readonly checked: boolean
 }
 
 export function certificateExpiredText(
-  copy: { readonly certificateExpired: string; readonly certificateExpiredShown: string; readonly certificateExpiredUnchecked: string },
+  copy: {
+    readonly certificateExpired: string
+    readonly certificateExpiredShown: string
+    readonly certificateExpiredUnchecked: string
+    readonly certificateExpiredMore: string
+  },
   expired: ExpiredCertificate,
 ): string {
   const words = expired.pages.length ? copy.certificateExpiredShown : expired.checked ? copy.certificateExpired : copy.certificateExpiredUnchecked
-  return words.replace('{name}', () => expired.name).replace('{pages}', () => expired.pages.join(', '))
+  const more = expired.more ? copy.certificateExpiredMore.replace('{count}', String(expired.more)) : ''
+  return words.replace('{name}', () => expired.name).replace('{pages}', () => `${expired.pages.join(', ')}${more}`)
 }

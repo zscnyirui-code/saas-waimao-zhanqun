@@ -5,7 +5,7 @@ import { readMemberTenantState } from '@platform/db-repositories/member-tenant-s
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, normalizeStoredPage, type PageData, TEMPLATE_PAGE_TYPES } from '@platform/sitespec'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
+import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '../editor/puck-data.ts'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
 export type PageSession = { tenantId: string; userId: string }
