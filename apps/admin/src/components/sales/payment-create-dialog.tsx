@@ -28,7 +28,7 @@ export interface PaymentCreateDialogProps {
   readonly quotes: readonly PaymentQuoteSummaryItem[]
   readonly channels: PaymentChannelsSnapshot
   readonly returnFocusRef?: RefObject<HTMLElement | null>
-  readonly onCreated: (created: PaymentRequestViewItem, milestoneCount?: number) => Promise<void> | void
+  readonly onCreated: (created: PaymentRequestViewItem, milestoneCount?: number, buyerMail?: string) => Promise<void> | void
 }
 
 export function PaymentCreateDialog({
@@ -197,6 +197,7 @@ export function PaymentCreateDialog({
         reason?: string
         allowedDomains?: string[]
         paymentRequest?: PaymentRequestViewItem
+        buyerMail?: string
       }
 
       if (!res.ok || !data.paymentRequest) {
@@ -249,7 +250,7 @@ export function PaymentCreateDialog({
         return
       }
 
-      await onCreated(data.paymentRequest, split?.length)
+      await onCreated(data.paymentRequest, split?.length, data.buyerMail)
       onOpenChange(false)
     } catch {
       setErrorMessage(copy.createDialog.submitFailedGeneric)

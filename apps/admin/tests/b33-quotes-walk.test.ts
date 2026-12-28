@@ -182,7 +182,7 @@ describe('batch 33 quotes and payments', () => {
           settlementEnvironment: 'OFFLINE_MANUAL',
           expiresAtIso: '2027-01-12T00:00:00.000Z',
         }
-        return Response.json({ paymentRequest }, { status: 201 })
+        return Response.json({ paymentRequest, buyerMail: 'sent' }, { status: 201 })
       }
       return Response.json(snapshot)
     })
@@ -191,7 +191,7 @@ describe('batch 33 quotes and payments', () => {
     await click(document.querySelector('[data-quote-live-action="create-payment-request"]'))
     expect(posts).toEqual([{ url: '/api/payment-requests', body: expect.objectContaining({ quoteId: 'quote-1', method: 'BANK_TRANSFER' }) }])
     expect(document.querySelector('[data-quote-guard-state]')).toBeNull()
-    expect(document.querySelector('[data-payment-not-mailed]')?.textContent).toContain('not e-mailed')
+    expect(document.querySelector('[data-buyer-mail-notice]')?.textContent).toContain('has been e-mailed')
   })
 
   it('received this month sums confirmed money per currency, only of requests the member may see', async () => {

@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { buyerMailNotice, PAYMENT_REQUEST_CHANGED } from '@/components/sales/buyer-payment-mail'
 import { getPaymentCopy } from '@/components/sales/payment-messages'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -155,6 +156,7 @@ export function PaymentRequestDetailWorkbench({
   const [actionReceipt, setActionReceipt] = useState<ActionReceiptState | null>(null)
   // An edit supersedes the request: the revision lives under a new id, and this page's request is expired.
   const revisedIdRef = useRef<string | null>(null)
+  const [revisedMail, setRevisedMail] = useState<{ readonly requestId: string; readonly state: string } | null>(null)
   const [livePoliteAnnouncement, setLivePoliteAnnouncement] = useState<string>('')
 
   // 动作表单输入与门禁错误状态（跨 error -> retry 完整保留输入）
@@ -598,6 +600,7 @@ export function PaymentRequestDetailWorkbench({
           readonly label?: string
         }
         readonly reconciliation?: { readonly submittedSlipCount?: number }
+        readonly buyerMail?: string
       }
 
       const receiptShortRef = toShortEntityRef(body.receiptId ?? `${action}-${pr.rawId}-${nowIso}`, 'RCP')
@@ -605,6 +608,7 @@ export function PaymentRequestDetailWorkbench({
       if (action === 'edit') {
         const nextId = (serverPr as { readonly id?: string } | undefined)?.id
         revisedIdRef.current = nextId && nextId !== pr.rawId ? nextId : null
+        setRevisedMail(body.buyerMail && revisedIdRef.current ? { requestId: revisedIdRef.current, state: body.buyerMail } : null)
       }
 
       setSnapshot((prev) => {
@@ -699,6 +703,7 @@ export function PaymentRequestDetailWorkbench({
       setLivePoliteAnnouncement(copy.actions.items[action].receiptTitle)
       setActiveState('receipt')
       if (action === 'offline') window.dispatchEvent(new Event(BANK_SLIPS_CHANGED))
+      window.dispatchEvent(new Event(PAYMENT_REQUEST_CHANGED))
     } catch {
       setActionErrorText(copy.actions.items[action].errorDefault)
       setActiveState('error')
@@ -1625,6 +1630,14 @@ export function PaymentRequestDetailWorkbench({
                 <p className="type-body-strong">{activeActionCopy.receiptTitle}</p>
               </div>
               <p className="type-caption text-ink [overflow-wrap:anywhere]">{actionReceipt?.detailSummary ?? activeActionCopy.receiptNote}</p>
+              {activeAction === 'edit' && revisedMail ? (
+                <p data-buyer-mail-notice={revisedMail.state} className="type-caption text-ink [overflow-wrap:anywhere]">
+                  {buyerMailNotice(locale, revisedMail.state)}{' '}
+                  <a href={`/quotes/payments/${encodeURIComponent(revisedMail.requestId)}`} className="inline-flex min-h-11 items-center underline">
+                    {locale === 'en' ? 'Open the new request' : '打开新的收款单'}
+                  </a>
+                </p>
+              ) : null}
               <dl className="grid grid-cols-1 gap-2 border-t border-line pt-3 text-xs sm:grid-cols-3">
                 <div>
                   <dt className="text-ink-muted">{copy.actions.receiptFields.requestShortRef}</dt>

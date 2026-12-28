@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
+import { buyerMailNotice } from '@/components/sales/buyer-payment-mail'
 import { MinorPriceHint } from '@/components/sales/minor-price-hint'
 import { generatePaymentIdempotencyKey, shownPaymentStatus } from '@/components/sales/payment-model'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
@@ -337,7 +338,6 @@ const LIVE_QUOTES_COPY = {
     openPayments: '打开收款请求页',
     approveNote: '批准后报价签发，买家链接只显示一次。系统不发邮件给买家，请自行发送链接。',
     pendingPayOpen: '尚未付清的收款单',
-    buyerNotMailed: '系统不会发邮件把这笔收款告诉买家。请打开收款单把链接发给买家，或发送催付提醒。',
     noPaymentsTitle: '还没有收款单',
     noPaymentsBody: '收款单按已签发的报价发起，全部列在收款单页面。',
     openPaymentRequest: '打开收款单',
@@ -513,7 +513,6 @@ const LIVE_QUOTES_COPY = {
     openPayments: 'Open Payment requests',
     approveNote: 'Approving issues the quote and shows the buyer link once. Nothing is e-mailed: you send the link.',
     pendingPayOpen: 'Payment requests not paid yet',
-    buyerNotMailed: 'The buyer is not e-mailed about this request. Open it and send the link yourself, or send a reminder.',
     noPaymentsTitle: 'No payment requests yet',
     noPaymentsBody: 'Payment requests are made from issued quotes and are all listed on the Payment requests page.',
     openPaymentRequest: 'Open payment request',
@@ -677,6 +676,7 @@ export function SalesQuotesDesktop({
   // Returned once by the send route; kept per quote while the page is open.
   const [buyerLinks, setBuyerLinks] = useState<Readonly<Record<string, string>>>({})
   const [createdPaymentReq, setCreatedPaymentReq] = useState<MerchantPaymentRequestSummaryView | null>(null)
+  const [createdMail, setCreatedMail] = useState('none')
   const [liveBusy, setLiveBusy] = useState(false)
   const [liveError, setLiveError] = useState<string | null>(null)
   const [guardState, setGuardState] = useState<QuoteGuardBannerState>('idle')
@@ -1256,8 +1256,9 @@ export function SalesQuotesDesktop({
         }
         return
       }
-      const created = (await res.json()) as { paymentRequest: MerchantPaymentRequestSummaryView }
+      const created = (await res.json()) as { paymentRequest: MerchantPaymentRequestSummaryView; buyerMail?: string }
       setCreatedPaymentReq(created.paymentRequest)
+      setCreatedMail(created.buyerMail ?? 'none')
       setSnapshot((prev) =>
         prev
           ? {
@@ -2366,8 +2367,8 @@ export function SalesQuotesDesktop({
                       </p>
                     ) : null}
                     {createdPaymentReq ? (
-                      <p data-payment-not-mailed="" className="text-xs text-ink-muted">
-                        {lt.buyerNotMailed}
+                      <p data-buyer-mail-notice={createdMail} role="status" className="text-xs text-ink-muted">
+                        {buyerMailNotice(lang, createdMail)}
                       </p>
                     ) : null}
                   </div>

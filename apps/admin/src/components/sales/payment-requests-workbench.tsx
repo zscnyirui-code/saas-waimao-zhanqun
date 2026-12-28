@@ -8,6 +8,7 @@ import { LIST_PAGE_SIZE, listQuery } from '@/components/list-cap'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { buyerMailNotice } from './buyer-payment-mail'
 import { PaymentCreateDialog } from './payment-create-dialog'
 import { PaymentDetailDrawer, type VerifiedLiveStatusPatch } from './payment-detail-drawer'
 import { getPaymentCopy } from './payment-messages'
@@ -180,8 +181,11 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
     )
   }, [])
 
+  const [mailNotice, setMailNotice] = useState<{ readonly requestId: string; readonly state: string } | null>(null)
+
   const handleCreated = useCallback(
-    async (created: PaymentRequestViewItem, milestoneCount?: number) => {
+    async (created: PaymentRequestViewItem, milestoneCount?: number, buyerMail?: string) => {
+      setMailNotice(buyerMail ? { requestId: created.id, state: buyerMail } : null)
       await loadPaymentRequests('refresh')
       // 刚建的分期计划：让尾款（#2）不用刷新页面就能选
       if (milestoneCount) setQuotes((prev) => prev.map((q) => (q.id === created.quoteId ? { ...q, milestoneCount } : q)))
@@ -229,6 +233,18 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
           )}
         </div>
       </header>
+
+      {/* kept in the document so that the line is announced when it appears */}
+      <div role="status">
+        {mailNotice ? (
+          <p data-buyer-mail-notice={mailNotice.state} className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 type-body text-ink">
+            {buyerMailNotice(locale, mailNotice.state)}{' '}
+            <Link href={`/quotes/payments/${mailNotice.requestId}`} className="inline-flex min-h-11 items-center underline">
+              {locale === 'en' ? 'Open payment request' : '打开收款单'}
+            </Link>
+          </p>
+        ) : null}
+      </div>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center gap-2">

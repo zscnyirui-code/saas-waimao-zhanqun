@@ -13,10 +13,10 @@ import type { AdminSession } from './session'
 import { resendConfig } from './verification-mail'
 
 /** none: nothing was queued for this request; no_email: the quote has no buyer address; paused: platform sending is paused */
-export type BuyerMailState = 'sent' | 'queued' | 'failed' | 'unconfirmed' | 'suppressed' | 'no_email' | 'paused' | 'none'
+export type BuyerMailState = 'sent' | 'queued' | 'failed' | 'unconfirmed' | 'link_replaced' | 'suppressed' | 'no_email' | 'paused' | 'none'
 
 /** Why no mail can leave for this request now */
-export type BuyerMailBlock = 'not_pending' | 'request_expired' | 'quote_not_open' | 'link_withdrawn' | 'suppressed' | 'daily_limit'
+export type BuyerMailBlock = 'not_pending' | 'request_expired' | 'quote_not_open' | 'link_withdrawn' | 'suppressed' | 'daily_limit' | 'paused' | 'no_email'
 
 const DAILY_LIMIT = 3
 
@@ -42,7 +42,7 @@ interface Facts {
   may_send: boolean
   may_read: boolean
   paused: boolean
-  blocker: 'ok' | Exclude<BuyerMailBlock, 'suppressed' | 'daily_limit'>
+  blocker: 'ok' | Exclude<BuyerMailBlock, 'suppressed' | 'daily_limit' | 'paused' | 'no_email'>
   suppressed: boolean
 }
 
@@ -113,6 +113,9 @@ const counted = (rows: readonly Row[]) =>
 function blockOf(f: Facts, rows: readonly Row[]): BuyerMailBlock | undefined {
   const last = rows.at(-1)
   if (f.blocker !== 'ok') return f.blocker
+  // before the first attempt the state itself says these, and a suppressed address is still recorded once
+  if (last && !f.has_email) return 'no_email'
+  if (last && f.paused) return 'paused'
   if (f.suppressed && last) return 'suppressed'
   // a waiting or unconfirmed mail is sent again as it is, which adds none
   if (!(last?.current && (last.status === 'QUEUED' || mayHaveArrived(last))) && counted(rows) >= DAILY_LIMIT) return 'daily_limit'
@@ -132,7 +135,9 @@ function view(f: Facts, rows: readonly Row[]): BuyerMail {
           ? 'queued'
           : last.status === 'SUPPRESSED'
             ? 'suppressed'
-            : 'sent'
+            : last.current
+              ? 'sent'
+              : 'link_replaced'
     : !f.has_email
       ? 'no_email'
       : f.paused

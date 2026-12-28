@@ -65,6 +65,7 @@ interface LiveEntryCopy {
   readonly payHostedCta: string
   readonly transferRefLabel: string
   readonly expiresAtLabel: string
+  readonly paymentDueLabel: string
   readonly receivedLabel: string
   readonly stillDueLabel: string
   readonly returnedLabel: string
@@ -136,6 +137,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: 'Continue to Hosted Checkout',
     transferRefLabel: 'Bank Transfer Reference',
     expiresAtLabel: 'Expires',
+    paymentDueLabel: 'Payment due',
     receivedLabel: 'Received',
     stillDueLabel: 'Still due',
     returnedLabel: 'Returned to you',
@@ -228,6 +230,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: '前往托管收银台支付',
     transferRefLabel: '银行汇款附言码',
     expiresAtLabel: '到期时间',
+    paymentDueLabel: '付款期限',
     receivedLabel: '已收到',
     stillDueLabel: '还需支付',
     returnedLabel: '已退还给您',
@@ -308,6 +311,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: '前往託管收銀台付款',
     transferRefLabel: '銀行匯款附言碼',
     expiresAtLabel: '到期時間',
+    paymentDueLabel: '付款期限',
     receivedLabel: '已收到',
     stillDueLabel: '尚需支付',
     returnedLabel: '已退還給您',
@@ -387,6 +391,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     payHostedCta: 'المتابعة إلى صفحة الدفع المستضافة',
     transferRefLabel: 'مرجع التحويل البنكي',
     expiresAtLabel: 'ينتهي في',
+    paymentDueLabel: 'تاريخ استحقاق الدفع',
     receivedLabel: 'المبلغ المستلم',
     stillDueLabel: 'المبلغ المتبقي',
     returnedLabel: 'المبلغ المعاد إليك',
@@ -935,6 +940,13 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             const names = JSON.parse(root.getAttribute('data-payment-names') || '{}');
             meta.textContent = (names[pr.method] || String(pr.method)) + ' · ' + (names[pr.status] || String(pr.status));
             card.appendChild(meta);
+            if (pr.status === 'PENDING' && typeof pr.expiresAtIso === 'string') {
+              const due = document.createElement('p');
+              due.setAttribute('data-payment-due', '');
+              due.textContent = root.getAttribute('data-lbl-paymentdue') + ': ';
+              isolate(due, pr.expiresAtIso.slice(0, 10));
+              card.appendChild(due);
+            }
             const open = pr.status === 'PENDING' || pr.status === 'PROCESSING' || pr.status === 'SUCCEEDED';
             const returned = typeof pr.returnedMinor === 'string' && pr.returnedMinor !== '0' ? pr.returnedMinor : '';
             if (open && typeof pr.receivedMinor === 'string' && pr.receivedMinor !== '0') {
@@ -1082,7 +1094,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
       ].join('\n')
 
   const mainHtml = [
-    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-lbl-returned="${escapeHtml(copy.returnedLabel)}" data-lbl-kept="${escapeHtml(copy.keptLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-paymentdue="${escapeHtml(copy.paymentDueLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-lbl-returned="${escapeHtml(copy.returnedLabel)}" data-lbl-kept="${escapeHtml(copy.keptLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
     `<header>`,
     `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
     `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,

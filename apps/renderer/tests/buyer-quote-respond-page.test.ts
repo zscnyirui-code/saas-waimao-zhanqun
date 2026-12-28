@@ -259,3 +259,24 @@ describe('buyer quote page: view and accept', () => {
     }
   })
 })
+
+describe('buyer quote page: when a payment is due', () => {
+  it.each([
+    ['quote/index.html', 'Payment due: 2099-02-03'],
+    ['zh-TW/quote/index.html', '付款期限: 2099-02-03'],
+    ['ar/quote/index.html', 'تاريخ استحقاق الدفع: 2099-02-03'],
+  ])('%s shows the due date of an open request only', async (file, line) => {
+    const request = { milestoneSeq: 1, milestoneKind: 'DEPOSIT', label: 'Deposit', method: 'BANK_TRANSFER', currency: 'USD', amountMinor: '228000' }
+    const body = {
+      ...quote('SENT'),
+      paymentRequests: [
+        { ...request, status: 'PENDING', expiresAtIso: '2099-02-03T10:00:00.000Z' },
+        { ...request, milestoneSeq: 2, status: 'SUCCEEDED', expiresAtIso: '2099-03-04T10:00:00.000Z' },
+      ],
+    }
+    const page = await openPage({ file, read: { status: 200, body } })
+    const card = page.one('#bt-live-milestones').textContent ?? ''
+    expect(card).toContain(line)
+    expect(card).not.toContain('2099-03-04')
+  })
+})

@@ -24,6 +24,7 @@ interface TopupRow {
   is_auto: boolean
   bank_reference: string | null
   note: string | null
+  refusal_note: string | null
   created_at: Date | string
 }
 
@@ -49,6 +50,7 @@ export async function GET(request: Request): Promise<Response> {
            is_auto,
            bank_reference,
            note,
+           refusal_note,
            created_at
            FROM topup
           WHERE tenant_id = $1::uuid
@@ -69,6 +71,7 @@ export async function GET(request: Request): Promise<Response> {
         isAuto: row.is_auto,
         bankReference: row.bank_reference,
         note: row.note,
+        refusalNote: row.refusal_note,
         createdAt: toIsoString(row.created_at),
       }))
     })

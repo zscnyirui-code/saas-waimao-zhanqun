@@ -20,7 +20,9 @@ import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/rout
 import { POST as withdrawQuote } from '@/app/api/merchant/quotes/[quoteId]/withdraw/route'
 import { POST as createQuote } from '@/app/api/merchant/quotes/route'
 import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
+import { POST as remind } from '@/app/api/payment-requests/[requestId]/remind/route'
 import { POST as createRequest } from '@/app/api/payment-requests/route'
+import { readMerchantPaymentRequestDetail } from '@/server/payment-request-detail-api'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const BUYER = 'buyer@example.test'
@@ -420,5 +422,49 @@ describe('b37 the payment request mail', () => {
     const { readFileSync } = await import('node:fs')
     const panel = readFileSync(new URL('../src/components/sales/buyer-payment-mail.tsx', import.meta.url), 'utf8')
     expect(panel).not.toMatch(/Issue a new link|请先生成新链接|have gone out|已发过 3 封|You can send it again|可以重新发送/)
+  })
+
+  const remindBuyer = async (owner: Session, requestId: string) => {
+    ctx.session = owner
+    mails.length = 0
+    const res = await remind(request(`/api/payment-requests/${requestId}/remind`, 'POST', {}), { params: Promise.resolve({ requestId }) })
+    expect(res.status).toBe(200)
+    return mails[0]?.text ?? ''
+  }
+
+  it('a reminder carries the link of the payment mail, and no link once that one is dead', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner)
+    const made = await ask(owner, quote)
+    const mailed = tokenIn(mails[0]?.text ?? '')
+    const text = await remindBuyer(owner, made.id)
+    expect(tokenIn(text)).toBe(mailed)
+    await replaceLink(owner, quote.id)
+    expect(await remindBuyer(owner, made.id)).not.toContain('/quote')
+    // a reminder writes no payment mail, so it takes nothing from the daily limit
+    expect(await rows(owner.tenantId)).toHaveLength(1)
+  })
+
+  it('the request page reads the mail as sent, and says when its link has been replaced', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner)
+    const made = await ask(owner, quote)
+    const detail = await readMerchantPaymentRequestDetail(createEntryDb(tdb.appDriver, 'admin'), owner, made.id)
+    expect(detail.paymentRequest?.sentAtIso).toBeTruthy()
+    await replaceLink(owner, quote.id)
+    expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'link_replaced', canSend: true })
+    mails.length = 0
+    expect((await mailRoute(owner, made.id, 'POST')).body.buyerMail).toBe('sent')
+    expect(await reads(owner, tokenIn(mails[0]?.text ?? ''))).toMatchObject({ quoteNumber: quote.number })
+  })
+
+  it('gives the reason when nothing can be sent after an earlier mail', async () => {
+    const owner = await workspace()
+    const made = await ask(owner, await quoted(owner, 'en', 'once@example.test'))
+    await sql("INSERT INTO inquiry_setting (tenant_id, sending_paused_at, sending_pause_reason) VALUES ($1, now(), 'BOUNCE_RATE')", [owner.tenantId])
+    expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'sent', canSend: false, blocked: 'paused' })
+    await sql('UPDATE inquiry_setting SET sending_paused_at = NULL, sending_pause_reason = NULL WHERE tenant_id = $1', [owner.tenantId])
+    await sql("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, 'once@example.test', 'UNSUBSCRIBE')", [owner.tenantId])
+    expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'sent', canSend: false, blocked: 'suppressed' })
   })
 })
