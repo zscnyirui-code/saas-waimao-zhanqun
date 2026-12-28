@@ -154,6 +154,17 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
   await announceExpiredCertificates(db)
   await db.asSystem(CTX, (tx) => tx.query(BUDGET_WARNING_SQL))
   await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
+  return sendDueNotificationMails(db)
+}
+
+/** What a buyer did and the merchant is waiting for: the per-minute job sends these, not only the hourly one. */
+export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_message', 'payment.slip_uploaded']
+
+/**
+ * Sends the e-mails that are due. With `events` only those event types and no digest mail (a digest is one mail over
+ * every type). A row is claimed before it is sent, so overlapping jobs never mail it twice.
+ */
+export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
 
@@ -166,9 +177,11 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
           AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
           AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
           AND n.created_at > a6_activated_at()
+          AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND NOT d.digest))
           AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
           AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')
       RETURNING d.id, d.tenant_id, n.user_id, d.digest, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
+      [events],
     )
     return res.rows
   })

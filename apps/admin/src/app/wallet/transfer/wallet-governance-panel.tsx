@@ -1,5 +1,7 @@
 'use client'
 
+import { currencyOptionLabel } from '@/components/wallet-currency-choice'
+import type { WalletCurrencyOption } from '@/server/wallet-currency'
 // 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
 // 严守 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、1440px/390px 零横向溢出、核销前零虚增余额与零虚构费率。
 
@@ -12,9 +14,11 @@ import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { isBelowMinimumTopup, minimumTopupText } from '@/lib/min-topup'
 import { formatExactMicros } from '../exact-amount'
 import { slipFileToBase64 } from '../slip-base64'
 import { formatMinorAmount } from '../topup/wallet-topup-model'
+import { parseWalletCurrency } from '../transfer-slip/transfer-slip-model'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -62,6 +66,8 @@ export interface WalletGovernancePanelProps {
   readonly readOnly?: boolean
   readonly pricesPublished?: boolean
   readonly beneficiaryAccount?: PlatformBeneficiaryAccount | null
+  /** before the wallet exists: which currencies can be paid and used */
+  readonly currencyOptions?: readonly WalletCurrencyOption[]
   readonly onSubmitTransferSlip?: (receipt: TransferSlipReceipt) => void | Promise<void>
   readonly onSaveBudget?: (config: {
     readonly monthlyCapCents: number
@@ -124,12 +130,17 @@ export function WalletGovernancePanel({
   readOnly = false,
   pricesPublished = false,
   beneficiaryAccount = null,
+  currencyOptions,
   onSubmitTransferSlip,
   onSaveBudget,
   onAuthorizeOverrun,
 }: WalletGovernancePanelProps) {
   const baseCopy = locale === 'en' ? enMessages : zhMessages
   const [chosenCurrency, setChosenCurrency] = useState('')
+  const currencyLabel = (code: string): string => {
+    const option = currencyOptions?.find((o) => o.code === code)
+    return option ? currencyOptionLabel(option, locale) : code
+  }
   const walletCurrency = storedCurrency ?? (chosenCurrency || null)
   const writeBlocked = readOnly || walletCurrency === null
   // 文案按人民币写；钱包是别的币种时换成该币种
@@ -242,6 +253,8 @@ export function WalletGovernancePanel({
       else if (parsedAmount.code === 'NON_POSITIVE') nextErrors.amount = copy.transfer.errors.amountNonPositive
       else if (parsedAmount.code === 'OUT_OF_RANGE') nextErrors.amount = copy.transfer.errors.amountOutOfRange
       else nextErrors.amount = copy.transfer.errors.amountInvalid
+    } else if (isBelowMinimumTopup(BigInt(parsedAmount.cents), parseWalletCurrency(walletCurrency))) {
+      nextErrors.amount = minimumTopupText(parseWalletCurrency(walletCurrency), locale)
     }
 
     if (payerAccountName.trim().length < 2) {
@@ -500,7 +513,7 @@ export function WalletGovernancePanel({
             {/* VND 没有辅币，本页金额按两位小数录入，不在这里开 */}
             {['USD', 'MYR', 'SGD', 'CNY'].map((code) => (
               <option key={code} value={code}>
-                {code}
+                {currencyLabel(code)}
               </option>
             ))}
           </select>

@@ -40,6 +40,13 @@
     "title": "Select and Permanently Lock Workspace Currency",
     "description": "Each workspace operates one prepaid wallet in a single settlement currency. Cross-currency conversion is not offered and balances never expire.",
     "legend": "Choose workspace first-deposit settlement currency",
+    "readiness": {
+      "receivable": "Receiving account available",
+      "notReceivable": "No receiving account",
+      "priced": "Price published",
+      "notPriced": "No price published yet: AI cannot be used with these credits",
+      "noneUsable": "No currency can be both paid and used at the moment. Contact platform support before locking a currency or transferring."
+    },
     "statusPickBadge": "Unlocked (Pick Once)",
     "statusLockedBadge": "Currency Permanently Locked",
     "lockWarningTitle": "Your workspace settlement currency will be permanently locked upon first-deposit confirmation",

@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, type FormEvent, type KeyboardEvent, type RefObject, useCallback, useEffect, useId, useRef } from 'react'
+import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useRef } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,11 @@ export interface TransferSlipDrawerDialogProps {
   readonly returnFocusRef?: RefObject<HTMLButtonElement | null>
   readonly amountMajor: string
   readonly currency: WalletCurrency
+  /** worded for the chosen currency */
+  readonly belowMinimumText: string
+  /** replaces the plain currency field while there is no wallet */
+  readonly currencyChoice?: ReactNode
+  readonly submitBlocked?: boolean
   readonly payerAccountName: string
   readonly slipReferenceNo: string
   readonly voucherFile: TransferSlipFileCandidate | null
@@ -58,6 +63,9 @@ export function TransferSlipDrawerDialog({
   returnFocusRef,
   amountMajor,
   currency,
+  belowMinimumText,
+  currencyChoice = null,
+  submitBlocked = false,
   payerAccountName,
   slipReferenceNo,
   voucherFile,
@@ -261,7 +269,11 @@ export function TransferSlipDrawerDialog({
   const showSlipRefError = (validationAttempted || Boolean(touchedFields.slipReferenceNo)) && Boolean(fieldErrors.slipReferenceNo)
   const showFileError = (validationAttempted || Boolean(touchedFields.voucherFile)) && Boolean(fieldErrors.voucherFile)
 
-  const amountErrorText = showAmountError ? resolveErrorMessage(copy.errors, fieldErrors.amountMajor) : null
+  const amountErrorText = !showAmountError
+    ? null
+    : fieldErrors.amountMajor === 'AMOUNT_BELOW_MINIMUM'
+      ? belowMinimumText
+      : resolveErrorMessage(copy.errors, fieldErrors.amountMajor)
   const payerErrorText = showPayerError ? resolveErrorMessage(copy.errors, fieldErrors.payerAccountName) : null
   const slipRefErrorText = showSlipRefError ? resolveErrorMessage(copy.errors, fieldErrors.slipReferenceNo) : null
   const fileErrorText = showFileError ? resolveErrorMessage(copy.errors, fieldErrors.voucherFile) : null
@@ -357,25 +369,27 @@ export function TransferSlipDrawerDialog({
                   ) : null}
                 </div>
 
-                <div className="min-w-0 space-y-1.5">
-                  <label htmlFor={currencyId} className="block type-body-strong text-ink">
-                    {copy.fields.currency.label}
-                  </label>
-                  <select
-                    id={currencyId}
-                    name="currency"
-                    value={currency}
-                    disabled={isSubmitting}
-                    onChange={(e) => onCurrencyChange(e.currentTarget.value as WalletCurrency)}
-                    className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 type-body text-ink disabled:opacity-55"
-                  >
-                    {SUPPORTED_WALLET_CURRENCIES.map((cur) => (
-                      <option key={cur} value={cur}>
-                        {copy.fields.currency.options[cur]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {currencyChoice ?? (
+                  <div className="min-w-0 space-y-1.5">
+                    <label htmlFor={currencyId} className="block type-body-strong text-ink">
+                      {copy.fields.currency.label}
+                    </label>
+                    <select
+                      id={currencyId}
+                      name="currency"
+                      value={currency}
+                      disabled={isSubmitting}
+                      onChange={(e) => onCurrencyChange(e.currentTarget.value as WalletCurrency)}
+                      className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 type-body text-ink disabled:opacity-55"
+                    >
+                      {SUPPORTED_WALLET_CURRENCIES.map((cur) => (
+                        <option key={cur} value={cur}>
+                          {copy.fields.currency.options[cur]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="min-w-0 space-y-1.5">
@@ -522,7 +536,7 @@ export function TransferSlipDrawerDialog({
               <Button
                 type="submit"
                 data-action="submit-transfer-slip"
-                disabled={isSubmitting}
+                disabled={isSubmitting || submitBlocked}
                 aria-busy={isSubmitting || undefined}
                 className="ui-press-primary min-h-11"
               >

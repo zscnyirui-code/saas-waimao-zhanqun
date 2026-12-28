@@ -75,7 +75,7 @@ export function aiHttpRefusal(status: number): MeteredTextAnswer {
 }
 
 // the price as published, to the digits the wallet shows
-const usdPerMtok = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: false })
+export const usdPerMtok = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: false })
 const perMtok = (price: { inputUsdMicrosPerMtok: string; outputUsdMicrosPerMtok: string }) => ({
   input: usdPerMtok.format(Number(price.inputUsdMicrosPerMtok) / 1_000_000),
   output: usdPerMtok.format(Number(price.outputUsdMicrosPerMtok) / 1_000_000),

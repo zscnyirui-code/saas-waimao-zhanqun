@@ -106,7 +106,7 @@ describe('Dot5 #1850 & #1858 Track 2 wallet receipts, idempotency, credited_at w
   it('#1858: POST /api/wallet/transfers is transactionally idempotent, avoids synthetic slip_storage_key, and GET /api/wallet/first-fund preserves exact remittanceRef and terminal states', async () => {
     const body = JSON.stringify({
       currency: 'USD',
-      amountMinor: 500,
+      amountMinor: 1500,
       remittanceRef: 'FIXTURE-REF-123',
       payerAccountName: 'Nordic Buyer Trading AB',
       slipFileName: 'wire-receipt.pdf',
@@ -127,9 +127,9 @@ describe('Dot5 #1850 & #1858 Track 2 wallet receipts, idempotency, credited_at w
     const json1 = await res1.json()
     expect(json1.deduplicated).toBe(false)
     expect(json1.transfer.remittanceRef).toBe('FIXTURE-REF-123')
-    expect(json1.wallet.pendingReviewMinor).toBe('500')
+    expect(json1.wallet.pendingReviewMinor).toBe('1500')
 
-    // Replay exact same synthetic transfer intent -> idempotent (200, same transferId, still 1 row, pending 500, zero ledger credit)
+    // Replay exact same synthetic transfer intent -> idempotent (200, same transferId, still 1 row, pending 1500, zero ledger credit)
     const req2 = new Request('https://admin.residential-agent.com/api/wallet/transfers', {
       method: 'POST',
       headers: {
@@ -143,7 +143,7 @@ describe('Dot5 #1850 & #1858 Track 2 wallet receipts, idempotency, credited_at w
     const json2 = await res2.json()
     expect(json2.deduplicated).toBe(true)
     expect(json2.transfer.transferId).toBe(json1.transfer.transferId)
-    expect(json2.wallet.pendingReviewMinor).toBe('500')
+    expect(json2.wallet.pendingReviewMinor).toBe('1500')
     expect(json2.wallet.availableBalanceMinor).toBe('0')
 
     // Inspect DB directly: exactly 1 topup row, slip_storage_key IS NULL, bank_reference IS NULL
@@ -164,7 +164,7 @@ describe('Dot5 #1850 & #1858 Track 2 wallet receipts, idempotency, credited_at w
     const ff1 = await (await getFirstFund()).json()
     expect(ff1.latestTransfer.remittanceRef).toBe('FIXTURE-REF-123')
     expect(ff1.latestTransfer.status).toBe('PENDING_REVIEW')
-    expect(ff1.pendingReviewMinor).toBe('500')
+    expect(ff1.pendingReviewMinor).toBe('1500')
 
     // Terminal status FAILED must NOT collapse into PENDING_REVIEW
     await tdb.db.asPlatform({ staffId: SYSTEM_STAFF, reason: 'set topup FAILED' }, async (tx) => {

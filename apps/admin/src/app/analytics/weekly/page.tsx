@@ -6,6 +6,7 @@ import { readDailyPageviews } from '@/server/analytics-measurements'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readViewedProductNames } from '@/server/product-names'
 import { requireSession } from '@/server/session'
+import { isVerificationMailConfigured } from '@/server/verification-mail'
 import { readWeeklyRecipientCandidates } from '@/server/weekly-recipients'
 import { readWeeklySuggestions } from '@/server/weekly-suggestions'
 import { readWeeklyTodos } from '@/server/weekly-todos'
@@ -67,6 +68,7 @@ export default async function WeeklyAnalyticsPage(props?: { searchParams?: Promi
           productNames={productNames}
           key={locale}
           locale={locale}
+          mailConnected={isVerificationMailConfigured()}
           initialPeriod={initialPeriod}
           {...(storedPageviews
             ? {
