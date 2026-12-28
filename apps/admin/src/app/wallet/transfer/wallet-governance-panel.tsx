@@ -52,6 +52,8 @@ export interface WalletGovernancePanelProps {
   readonly initialSlipRecords?: readonly TransferSlipReceipt[]
   /** This workspace's memo code, which finance matches the bank credit by; null until the wallet exists. */
   readonly remittanceCode?: string | null
+  /** Amount named by the link that led here */
+  readonly initialAmountMinor?: number | null
   /** null：工作区还没有钱包，先由商户选结算币种 */
   readonly walletCurrency?: string | null
   readonly liveApiEnabled?: boolean
@@ -115,6 +117,7 @@ export function WalletGovernancePanel({
   initialSlipRecords = [],
   walletCurrency: storedCurrency = 'CNY',
   remittanceCode: storedRemittanceCode = null,
+  initialAmountMinor = null,
   liveApiEnabled = false,
   readOnly = false,
   beneficiaryAccount = null,
@@ -145,7 +148,7 @@ export function WalletGovernancePanel({
   const spentThisMonthCents = Math.max(0, Math.trunc(initialSpentCents))
 
   // ---------- 1. 线下对公转账水单凭证状态 ----------
-  const [transferAmountYuan, setTransferAmountYuan] = useState('')
+  const [transferAmountYuan, setTransferAmountYuan] = useState(() => (initialAmountMinor ? plainAmount(initialAmountMinor) : ''))
   const [payerAccountName, setPayerAccountName] = useState('')
   const [remittanceRef, setRemittanceRef] = useState('')
   const [selectedSlipFile, setSelectedSlipFile] = useState<TransferSlipFileCandidate | null>(null)
@@ -603,7 +606,7 @@ export function WalletGovernancePanel({
               ) : (
                 <p className="type-caption text-ink [overflow-wrap:anywhere]">
                   {copy.transfer.remittanceCodeMissing}{' '}
-                  <a href="/onboarding/first-fund" className="inline-flex min-h-11 items-center font-medium underline">
+                  <a href="/onboarding/first-fund?from=wallet-transfer" className="inline-flex min-h-11 items-center font-medium underline">
                     {copy.transfer.chooseCurrency}
                   </a>
                 </p>
