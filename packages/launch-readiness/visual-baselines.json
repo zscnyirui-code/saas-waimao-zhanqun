@@ -3,21 +3,21 @@
   "digests": {
     "appliance-minimal::factory_stats": "618f7d05a1776fd0f2751e7ecf7ca0fc205bbfb100f110554ab3dea40a4e61c5",
     "appliance-minimal::hero": "385557d8b55d5e1c76fd2e72007377a60d1c84c935fa8c0706b0db59b98595af",
-    "appliance-minimal::inquiry_form": "0cf736fc177ce18daa94aeb551ab0ecf6e8092b83a02b14121f7d5d64a2b43f3",
+    "appliance-minimal::inquiry_form": "3a5874ff3dc6f95d617dfd01e6e9eab639c37be90a14d6f19a6e413631011194",
     "appliance-precision::factory_stats": "166e7e5a4ad7a751bdcf343c7307fa9834f674f9cc4600cab0f0ff16e03711d6",
     "appliance-precision::hero": "041fbc0ad63e370ac00286119c341cb670c6aec30ca628510a57d5fc33073207",
-    "appliance-precision::inquiry_form": "f592f0fb3258ae47ec313cb10e130a1b624281f5ad3a9ee722f77481c20d0ac9",
+    "appliance-precision::inquiry_form": "78355254add07cf8fcb8fc2f6f96daafc68538511d3b6db7dd0a85a5c4f66ddb",
     "appliance-warmhome::factory_stats": "6624782267ad8809d4c5a14380d594e7b145a7669d83df40f48f31ec2f6fefbd",
     "appliance-warmhome::hero": "e1fbf888de6192b10ce55fcbdce83c39181d309487cae15932628c045e4c80ed",
-    "appliance-warmhome::inquiry_form": "20191eaeb437b99501e87a138f7b8c36df1bb2e0d58d02cf97475832a95ac323",
+    "appliance-warmhome::inquiry_form": "005c3ae708a86694ae32434bc1c3d6465019ab0f0f7eb722d4dd61db317a9d91",
     "lighting-architectural::factory_stats": "caf8389b8eafc84c9bb8f5dc0d8b26e90934ccb9a3b0e8c7a26fb6022daea3e7",
     "lighting-architectural::hero": "6ba72470b691d1d89a70dde406de7401d490c068a16f3bd9a19be26f9dd7fecf",
-    "lighting-architectural::inquiry_form": "3559fe92154ac8f0ed2f33dd3e164c67bf4778542b4a4486dd18eb88041bf54a",
+    "lighting-architectural::inquiry_form": "af374ef7cf60378c04f49f9d05e5a9312f89d3b179513f3f0472defc997ab15d",
     "lighting-industrial::factory_stats": "70c1a5d77dbcf0ba2d8b47eaf1e69fa488fc7458ca42b8d61053a28daa7e4be9",
     "lighting-industrial::hero": "013165f434cd480763eed77839d38db471d830c47590a413030894d54d6325cb",
-    "lighting-industrial::inquiry_form": "86f607b3b76dcccd052fc61fb147db4cb16709412b250a24f7f6f0a4e501a2a1",
+    "lighting-industrial::inquiry_form": "3d32b9eec63026d705afb40b1956f6c3cb4e6d92e1aee7b89b4516a78e9d8f18",
     "lighting-studio::factory_stats": "c4b1dcebb5b1bee50fef82de8f756abe10861aac608e08719f32f0ba3bd15bf3",
     "lighting-studio::hero": "337040c36f1a60b1facf7bc253227062307ed4939371ce70bcc428c7cfc3839e",
-    "lighting-studio::inquiry_form": "7d08e7d4ea84dea88d9ca1e9aa13cfaea40d3feed01f666c56a7e46bfa2b89aa"
+    "lighting-studio::inquiry_form": "d28a1b88929e600dd21ed7469677fd21ffb8759984767569966db1b3ad9e470e"
   }
 }
