@@ -867,8 +867,9 @@ export async function approveAndSendMerchantInquiryReply(
       `SELECT from_name FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'RECEIPT'`,
       [inquiryId],
     )
-    // without one, the company's name in the language the buyer wrote in
-    const fromName = receipt.rows[0]?.from_name ?? ((await sellerNameInTx(tx, replyLanguageFor(inq.message, null))).name || ctx.tenantName)
+    // without one, a buyer who does not write Chinese is not shown a Chinese name when another one is saved
+    const chineseAbroad = !replyLanguageFor(inq.message, null).startsWith('zh') && /\p{Script=Han}/u.test(ctx.tenantName)
+    const fromName = receipt.rows[0]?.from_name ?? ((chineseAbroad && (await sellerNameInTx(tx, 'en')).name) || ctx.tenantName)
     // D3-11: with inbound mail configured the database makes this inquiry's own address the reply-to
     const inboundDomain = process.env.INBOUND_MAIL_DOMAIN?.trim()
     if (inboundDomain && process.env.RESEND_API_KEY?.trim()) {
