@@ -10,6 +10,7 @@ import {
   PAYMENT_PLAN_CHANGED,
   PAYMENT_REQUEST_EXISTS,
 } from '@/server/merchant-quotes-payments'
+import { mailNewPaymentRequest } from '@/server/payment-request-mail'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,8 +45,9 @@ export async function POST(request: Request): Promise<Response> {
     if (auth instanceof Response) return auth
     const parsed = createPaymentRequestSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const paymentRequest = await createMerchantPaymentRequest(await getDb(), auth.session, parsed.data)
-    return jsonOk({ paymentRequest }, 201)
+    const db = await getDb()
+    const paymentRequest = await createMerchantPaymentRequest(db, auth.session, parsed.data)
+    return jsonOk({ paymentRequest, buyerMail: await mailNewPaymentRequest(db, auth.session, paymentRequest.id) }, 201)
   } catch (error) {
     if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === PAYMENT_PLAN_CHANGED) {
       return jsonFailure('conflict', 409, { reason: PAYMENT_PLAN_CHANGED })
