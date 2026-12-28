@@ -10,7 +10,7 @@ import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { buyerMailNotice } from '@/components/sales/buyer-payment-mail'
 import { MinorPriceHint } from '@/components/sales/minor-price-hint'
-import { generatePaymentIdempotencyKey, shownPaymentStatus } from '@/components/sales/payment-model'
+import { generatePaymentIdempotencyKey, getCurrencyMinorExponent, shownPaymentStatus } from '@/components/sales/payment-model'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -50,7 +50,6 @@ const QUOTE_SORT_COLUMNS: Record<QuoteSortKey, SortAccessor<DesktopQuoteRow>> = 
 
 const TAB_KEYS: readonly QuoteTabKey[] = ['quotes', 'proforma', 'payments', 'reconciliation', 'disputes']
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND'])
 
 export interface MerchantQuoteLineSummaryView {
   readonly id: string
@@ -170,12 +169,9 @@ export interface SalesQuotesDesktopProps {
   buyer?: QuoteBuyer | null
 }
 
-function getCurrencyMinorScale(currency: string): { readonly digits: 0 | 2; readonly divisor: number } {
-  const upper = currency.trim().toUpperCase()
-  if (ZERO_DECIMAL_CURRENCIES.has(upper)) {
-    return { digits: 0, divisor: 1 }
-  }
-  return { digits: 2, divisor: 100 }
+function getCurrencyMinorScale(currency: string): { readonly digits: number; readonly divisor: number } {
+  const digits = getCurrencyMinorExponent(currency)
+  return { digits, divisor: 10 ** digits }
 }
 
 function formatMinorMoney(currency: string, minorText: string): string {
@@ -190,8 +186,9 @@ function formatMinorMoney(currency: string, minorText: string): string {
     if (digits === 0) {
       return `${prefix}${negative ? '-' : ''}${abs.toString()}`
     }
-    const major = abs / 100n
-    const frac = (abs % 100n).toString().padStart(2, '0')
+    const scale = 10n ** BigInt(digits)
+    const major = abs / scale
+    const frac = (abs % scale).toString().padStart(digits, '0')
     return `${prefix}${negative ? '-' : ''}${major.toString()}.${frac}`
   }
   const num = Number(trimmedMinor)
@@ -273,8 +270,8 @@ const LIVE_QUOTES_COPY = {
     priceSourceApproved: '已批准价目',
     priceSourceBlank: '保留空价草稿',
     pricePendingBadge: '价格来源待定',
-    priceBlankHint: '当前为保留空价草稿模式：保存时单价将以 null 提交，发送按钮保持禁用。',
-    priceNullHint: '单价留空将以 null 保存（绝不静默写 0）；补齐已批准单价并保存后方可发送。',
+    priceBlankHint: '当前为保留空价草稿模式：这一行保存后单价留空，发送按钮保持禁用。',
+    priceNullHint: '单价可以先留空（不会记成 0）；补齐已批准单价并保存后方可发送。',
     lineDescLabel: '货品名称与规格说明',
     lineQtyLabel: '数量',
     linePriceMinorLabel: '单价（最小货币单位，如美分 1850 = 18.50）',
@@ -282,7 +279,7 @@ const LIVE_QUOTES_COPY = {
     sendSummaryTitle: '发送前守卫汇总',
     sendReadySummary: '单价来源与草稿校验通过，可批准并生成链接。',
     submitReadySummary: '单价来源与草稿校验通过，可提交审批。',
-    sendBlockedMissingPrice: '存在单价为 null 的行项目（价格来源待定），禁止发送。',
+    sendBlockedMissingPrice: '有的行还没有单价（价格来源待定），禁止发送。',
     sendBlockedUnsaved: '草稿存在未保存修改，请先保存草稿再发送。',
     sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并生成链接。',
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
@@ -377,8 +374,8 @@ const LIVE_QUOTES_COPY = {
     pdfPersistedLinesSummary: '已签发/已存单据汇总明细行（数量：',
     pdfPersistedLinesSuffix: ' 项）',
     pdfEmptyLineDesc: '尚未填写货品描述',
-    pdfPriceGuardBanner: '价格来源守卫拦截：当前草稿包含未定价（null）行项目，仅供内部排版核对，严禁冒充 0 元或作为正式报价单外发。',
-    pdfPricePendingCell: '价格来源待定（null · 未引用已批准价目）',
+    pdfPriceGuardBanner: '价格来源守卫拦截：当前草稿包含未定价的行项目，仅供内部排版核对，严禁冒充 0 元或作为正式报价单外发。',
+    pdfPricePendingCell: '价格来源待定（未引用已批准价目）',
     pdfMinorUnitFormulaPrefix: '最小单位 ',
     pdfMinorUnitFormulaMid: ' ÷ ',
     pdfMinorUnitFormulaEq: ' = ',
@@ -445,8 +442,8 @@ const LIVE_QUOTES_COPY = {
     priceSourceApproved: 'Approved price list',
     priceSourceBlank: 'Keep blank-price draft',
     pricePendingBadge: 'Price source pending',
-    priceBlankHint: 'Blank-price draft mode active: unit price submits as null and sending stays disabled.',
-    priceNullHint: 'Leaving unit price blank submits null (never 0). Enter an approved price and save before sending.',
+    priceBlankHint: 'Blank-price draft mode active: this line saves without a unit price and sending stays disabled.',
+    priceNullHint: 'A blank unit price stays blank (never 0). Enter an approved price and save before sending.',
     lineDescLabel: 'Line Item Description & Specs',
     lineQtyLabel: 'Quantity',
     linePriceMinorLabel: 'Unit Price (minor units, e.g. 1850 = 18.50)',
@@ -454,7 +451,7 @@ const LIVE_QUOTES_COPY = {
     sendSummaryTitle: 'Pre-Send Guard Summary',
     sendReadySummary: 'Unit pricing and draft checks passed; ready to approve and create the link.',
     submitReadySummary: 'Unit pricing and draft checks passed; ready to submit for approval.',
-    sendBlockedMissingPrice: 'Line item unit price is pending (null) — cannot send until priced.',
+    sendBlockedMissingPrice: 'A line has no unit price yet — cannot send until priced.',
     sendBlockedUnsaved: 'Unsaved draft edits present — save draft before sending.',
     sendBlockedNotDraft: 'Save a valid draft before approving and creating the link.',
     sendBlockedDenied: 'Permission denied (403) for quote actions — sending disabled and draft preserved.',
@@ -555,8 +552,8 @@ const LIVE_QUOTES_COPY = {
     pdfPersistedLinesSuffix: ')',
     pdfEmptyLineDesc: 'Line description pending',
     pdfPriceGuardBanner:
-      'Price Source Guard: This draft contains unpriced (null) line items. Internal layout check only — never rendered as zero or dispatched externally.',
-    pdfPricePendingCell: 'Price source pending (null · unpriced draft)',
+      'Price Source Guard: This draft contains unpriced line items. Internal layout check only — never rendered as zero or dispatched externally.',
+    pdfPricePendingCell: 'Price source pending (unpriced draft)',
     pdfMinorUnitFormulaPrefix: 'Minor units ',
     pdfMinorUnitFormulaMid: ' ÷ ',
     pdfMinorUnitFormulaEq: ' = ',
