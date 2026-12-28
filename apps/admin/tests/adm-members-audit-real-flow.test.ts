@@ -83,7 +83,7 @@ describe('#97 members and audit', () => {
 
     as('sales')
     const limited = await load()
-    expect([limited.status, limited.actorRole, limited.auditEvents, limited.kybVisible]).toEqual([403, 'member', [], false])
+    expect([limited.status, limited.actorRole, limited.auditEvents, limited.kybVisible]).toEqual([403, 'sales', [], false])
   })
 
   it('invites, changes a role and removes, recording each in the audit list', async () => {

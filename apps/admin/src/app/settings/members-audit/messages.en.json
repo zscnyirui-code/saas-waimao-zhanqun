@@ -17,6 +17,9 @@
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
+    "sales": "Sales Specialist",
+    "editor": "Content Editor",
+    "finance": "Finance Specialist",
     "member": "Member",
     "viewer": "Read-only Viewer"
   },

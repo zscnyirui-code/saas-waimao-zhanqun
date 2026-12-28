@@ -2,10 +2,14 @@ import type zhMessages from './messages.zh-CN.json'
 
 export type MembersAuditMessages = typeof zhMessages
 
-export const MEMBER_ROLES = ['owner', 'admin', 'member', 'viewer'] as const
+export const CANONICAL_MEMBER_ROLES = ['owner', 'admin', 'sales', 'editor', 'finance', 'viewer'] as const
+export type CanonicalMemberRole = (typeof CANONICAL_MEMBER_ROLES)[number]
+
+export const MEMBER_ROLES = ['owner', 'admin', 'sales', 'editor', 'finance', 'member', 'viewer'] as const
 export type MemberRole = (typeof MEMBER_ROLES)[number]
 
-export const INVITABLE_ROLES = ['admin', 'member', 'viewer'] as const
+export const CANONICAL_INVITABLE_ROLES = ['admin', 'sales', 'editor', 'finance', 'viewer'] as const
+export const INVITABLE_ROLES = ['admin', 'sales', 'editor', 'finance', 'member', 'viewer'] as const
 export type InvitableRole = (typeof INVITABLE_ROLES)[number]
 
 export const KYB_STATUSES = ['unsubmitted', 'pending_review', 'approved', 'rejected'] as const
@@ -257,7 +261,15 @@ export function normalizeMemberRole(raw: unknown, fallback: MemberRole = 'viewer
   const lowered = String(raw ?? '')
     .trim()
     .toLowerCase()
-  if (lowered === 'owner' || lowered === 'admin' || lowered === 'member' || lowered === 'viewer') {
+  if (
+    lowered === 'owner' ||
+    lowered === 'admin' ||
+    lowered === 'sales' ||
+    lowered === 'editor' ||
+    lowered === 'finance' ||
+    lowered === 'member' ||
+    lowered === 'viewer'
+  ) {
     return lowered
   }
   return fallback
@@ -284,7 +296,8 @@ export function normalizeAuditCategory(raw: unknown): SpecificAuditCategory {
 }
 
 export function evaluateActorPermissions(actorRole: MemberRole, forcedReadOnly = false): ActorPermissions {
-  const isReadOnly = forcedReadOnly || actorRole === 'viewer' || actorRole === 'member'
+  const isReadOnly =
+    forcedReadOnly || actorRole === 'viewer' || actorRole === 'member' || actorRole === 'sales' || actorRole === 'editor' || actorRole === 'finance'
   if (isReadOnly) {
     return {
       isReadOnly: true,
@@ -484,7 +497,8 @@ export function normalizeSingleMember(raw: unknown, currentOperatorId?: string |
   const rawStatus = String(record.status ?? 'active')
     .trim()
     .toLowerCase()
-  const status: 'active' | 'invited' | 'suspended' = rawStatus === 'invited' || rawStatus === 'suspended' ? rawStatus : 'active'
+  const status: 'active' | 'invited' | 'suspended' =
+    rawStatus === 'invited' || rawStatus === 'pending' ? 'invited' : rawStatus === 'suspended' ? 'suspended' : 'active'
   const isCurrentUser = Boolean(record.isCurrentUser) || (Boolean(currentOperatorId) && id === currentOperatorId)
 
   return {

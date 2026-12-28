@@ -57,12 +57,18 @@
     "all": "All roles",
     "owner": "Owner",
     "admin": "Admin",
+    "sales": "Sales Specialist",
+    "editor": "Content Editor",
+    "finance": "Finance Specialist",
     "member": "Member",
     "viewer": "Read-only Viewer"
   },
   "roleSummaries": {
     "owner": "Full organization governance across site publishing, quote approvals, wallet billing, and owner appointments.",
     "admin": "Operates site publishing, quote approvals, and non-owner team management; cannot modify owners.",
+    "sales": "Follows up on buyer inquiries, drafts replies, and prepares trade quotations without billing or team administration.",
+    "editor": "Maintains product catalog, fact verification, multilingual site pages, and publishing workflows.",
+    "finance": "Manages wallet top-ups, payment channels, bank slip reconciliation, invoices, and refund settlements.",
     "member": "Edits site drafts and handles assigned inquiries and quote drafts without billing or team administration.",
     "viewer": "Read-only access to authorized dashboards and directories with zero write or outbound permissions."
   },
@@ -98,24 +104,36 @@
       "site_publish": {
         "owner": "Edit drafts and publish live",
         "admin": "Edit drafts and publish live",
+        "sales": "View published site content",
+        "editor": "Edit drafts and publish content",
+        "finance": "View site configuration only",
         "member": "Edit drafts; publish requires approval",
         "viewer": "View site configuration only"
       },
       "inquiry_quote": {
         "owner": "Full handling and over-limit approvals",
         "admin": "Full handling and over-limit approvals",
+        "sales": "Follow up inquiries and prepare quotes",
+        "editor": "View inquiry summaries only",
+        "finance": "View quotes for reconciliation",
         "member": "Handle assigned inquiries and draft quotes",
         "viewer": "View assigned records only"
       },
       "wallet_invoice": {
         "owner": "Top-ups, budgets, and tax invoicing",
         "admin": "View statements and download invoices",
+        "sales": "No wallet or billing access",
+        "editor": "No wallet or billing access",
+        "finance": "Top-ups, reconciliation, and invoicing",
         "member": "No wallet or billing access",
         "viewer": "No wallet or billing access"
       },
       "team_management": {
         "owner": "Full role governance and owner grants",
         "admin": "Invite and manage non-owner members",
+        "sales": "Read-only directory and matrix",
+        "editor": "Read-only directory and matrix",
+        "finance": "Read-only directory and matrix",
         "member": "Read-only directory and matrix",
         "viewer": "Read-only directory and matrix"
       }
