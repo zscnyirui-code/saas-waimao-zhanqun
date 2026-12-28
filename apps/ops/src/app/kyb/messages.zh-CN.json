@@ -114,7 +114,8 @@
       "HIGH_RISK_SCREENING_UNCONNECTED": "制裁筛查服务商未接入，严禁放行高风险企业验证案件。",
       "FORBIDDEN_READONLY_OR_LOCKED": "当前处于只读权限或案件锁定状态，未发出任何写请求。",
       "CASE_NOT_FOUND": "未找到目标企业验证案件，请刷新队列后重试。",
-      "WRITE_REQUEST_FAILED": "企业验证复核提交失败，本地草稿已完整保留，请稍后重试。"
+      "WRITE_REQUEST_FAILED": "企业验证复核提交失败，本地草稿已完整保留，请稍后重试。",
+      "DECISION_WAITING": "这个案件已有一项判定在等待第二人复核。请刷新本页：它在案件上方的方框里，可以在那里确认、退回或撤回。"
     }
   },
   "conflict": {

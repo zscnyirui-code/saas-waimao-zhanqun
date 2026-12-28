@@ -4,6 +4,7 @@
 
 import { AppError, type DataLevel, type StaffRole } from '@platform/core'
 import { toDomSafeKybKey, toShortKybRef } from '@/app/kyb/kyb-review-model'
+import { appendOpsAudit } from '@/server/ops-finance-write'
 import { assertKybApprovalAllowed, findKybViewGrantInDb } from '@/server/ops-kyb-manual-screening'
 import type { Db } from '../../../../packages/db/src/index.ts'
 import {
@@ -13,6 +14,7 @@ import {
   getOpsKybCaseSnapshotInDb,
   KYB_CASE_DECISION_READ_ROLES,
   KYB_CASE_DECISION_WRITE_ROLES,
+  KYB_DECISION_WAITING,
   type OpsKybCaseSnapshot,
   type OpsKybCaseStatus,
   type OpsKybDecisionStatus,
@@ -299,6 +301,9 @@ export interface OpsPendingKybReview {
   readonly merchantRequest: { readonly items: readonly string[]; readonly note: string } | null
   /** 发起人自己不能复核，只读角色也不能 */
   readonly canConfirm: boolean
+  /** The proposer withdraws; anyone else who may decide sends it back */
+  readonly own: boolean
+  readonly canClose: boolean
   readonly confirmRoles: readonly StaffRole[]
 }
 
@@ -341,6 +346,8 @@ export async function readPendingOpsKybReview(db: Db, input: { readonly staffId:
       merchantRequest: row.merchant_request,
       expectedVersion: Number(row.version),
       canConfirm: canStaffWriteKybCases(verified.staffRole) && row.staff_id.toLowerCase() !== verified.staffId,
+      own: row.staff_id.toLowerCase() === verified.staffId,
+      canClose: canStaffWriteKybCases(verified.staffRole),
       confirmRoles: KYB_CASE_DECISION_WRITE_ROLES,
     }
   })
@@ -404,6 +411,49 @@ export async function submitOpsKybDecisionFromApi(
     staffRiskLevel: (b.staffRiskLevel as OpsStaffRiskLevel | undefined) ?? 'NORMAL',
     reviewMode: (b.reviewMode as OpsStaffReviewMode | undefined) ?? 'NONE',
     delayedEffectiveAtIso: typeof b.delayedEffectiveAtIso === 'string' ? b.delayedEffectiveAtIso : null,
+  })
+}
+
+export { KYB_DECISION_WAITING }
+
+// The row's own audit sits under the tenant, so it carries fixed text; the staff member's words are kept separately.
+const CLOSE_NOTE = '运营台企业验证判定：撤回或退回'
+
+/** The case and its version stay as they are; the closed request can never be applied. */
+export async function closeOpsKybDecisionFromApi(
+  db: Db,
+  input: { readonly staffId: string; readonly staffActionId: string; readonly body: Readonly<Record<string, unknown>> },
+): Promise<{ readonly status: 'REVOKED'; readonly staffActionId: string; readonly decision: 'withdrawn' | 'refused' }> {
+  const words = typeof input.body.reason === 'string' ? input.body.reason.trim() : ''
+  if (words.length < 4 || words.length > 500) throw new AppError('invalid_input', 'reason must be 4-500 characters')
+  if (!isValidOpsUuid(input.staffActionId)) throw new AppError('not_found', 'request not found')
+  const id = input.staffActionId.toLowerCase()
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason: CLOSE_NOTE, allowedRoles: KYB_CASE_DECISION_WRITE_ROLES })
+  return db.asPlatform({ staffId: verified.staffId, reason: CLOSE_NOTE }, async (tx) => {
+    const found = await tx.query<{ staff_id: string; tenant_id: string }>(
+      `SELECT staff_id::text, tenant_id::text FROM staff_action WHERE id = $1::uuid AND action_type = 'KYB_DECISION' AND target_type = 'kyb_case'`,
+      [id],
+    )
+    const request = found.rows[0]
+    if (!request) throw new AppError('not_found', 'request not found')
+    const closed = await tx.query(
+      `UPDATE staff_action SET status = 'REVOKED', revoked_by = $2::uuid, revoke_reason = $3
+        WHERE id = $1::uuid AND status = 'PENDING_REVIEW'
+       RETURNING id`,
+      [id, verified.staffId, CLOSE_NOTE],
+    )
+    if (closed.rows.length !== 1) throw new AppError('conflict', 'the request is no longer waiting')
+    const decision = request.staff_id.toLowerCase() === verified.staffId ? 'withdrawn' : 'refused'
+    await appendOpsAudit(tx, {
+      tenantId: null,
+      staffId: verified.staffId,
+      action: 'kyb.decision_close',
+      targetType: 'staff_action',
+      targetId: id,
+      reason: words,
+      metadata: { note: words, tenantId: request.tenant_id, decision },
+    })
+    return { status: 'REVOKED', staffActionId: id, decision }
   })
 }
 

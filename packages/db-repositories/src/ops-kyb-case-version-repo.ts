@@ -9,6 +9,9 @@ import { assertOpsDbEntry, assertOpsUuid, verifyOpsPlatformStaffInDb } from './o
 export const KYB_CASE_DECISION_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS'] as const
 export const KYB_CASE_DECISION_READ_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER', 'SUPPORT', 'FINANCE_OPS'] as const
 
+/** The refusal of a second proposal while one waits */
+export const KYB_DECISION_WAITING = 'a decision on this case is already waiting for the second person'
+
 export const KYB_CASE_DECISION_STATUSES = ['APPROVED', 'NEEDS_INFO', 'REJECTED'] as const
 export type OpsKybDecisionStatus = (typeof KYB_CASE_DECISION_STATUSES)[number]
 
@@ -378,7 +381,7 @@ export async function decideKybCaseInDb(
             AND params->>'expectedVersion' = $2`,
         [caseId, String(expectedVersion)],
       )
-      if (open.rows.length > 0) throw new AppError('conflict', 'a decision on this case is already waiting for the second person')
+      if (open.rows.length > 0) throw new AppError('conflict', KYB_DECISION_WAITING)
       const pendingRes = await tx.query<{ id: string }>(
         `INSERT INTO staff_action (
            staff_id, tenant_id, action_type, target_type, target_ref,
