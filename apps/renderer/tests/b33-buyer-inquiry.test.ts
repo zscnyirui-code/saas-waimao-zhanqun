@@ -192,3 +192,43 @@ describe('b33 the built site', () => {
     }
   })
 })
+
+describe('b33 the fixed bottom button on the inquiry basket', () => {
+  it('sends the form instead of reloading the page, and goes once the inquiry is sent', async () => {
+    const page = renderInquiryBasketPage({ locale: 'en', themePreset: 'industrial-catalog', brandName: 'Acme', legalEntityName: 'Acme', items: [] })
+    const win = new Window({ url: 'https://acme.example/inquiry-basket' })
+    win.document.body.innerHTML = /<body>([\s\S]*?)<script>/.exec(page.html)?.[1] ?? ''
+    const sent: string[] = []
+    runInNewContext(/<script>([\s\S]*?)<\/script>/.exec(page.html)?.[1] ?? '', {
+      window: win,
+      document: win.document,
+      location: win.location,
+      history: win.history,
+      localStorage: win.localStorage,
+      FormData,
+      URLSearchParams,
+      crypto,
+      fetch: async (_url: string, init: { body: string }) => {
+        sent.push(init.body)
+        return { ok: true, status: 202, json: async () => ({ receiptRef: 'INQ-0123456789ABCDEF' }) }
+      },
+      setTimeout,
+      clearTimeout,
+    })
+    const bar = () => win.document.querySelector('[data-mobile-sticky-bar]')
+    expect(bar()?.querySelector('a[href$="/inquiry-basket"]')).toBeNull()
+    const button = bar()?.querySelector('button[type="submit"]') as El
+    const form = win.document.querySelector('form[data-basket-form]') as El
+    expect(button.getAttribute('form')).toBe(form.getAttribute('id'))
+    const field = (sel: string) => win.document.querySelector(sel) as El
+    field('#rfq-name').value = 'Bert'
+    field('#rfq-email').value = 'bert@buyer.example'
+    field('#rfq-notes').value = 'Please quote'
+    field('form[data-basket-form] [name="consent"]').checked = true
+    ;(button as unknown as { click(): void }).click()
+    await new Promise((done) => setTimeout(done, 20))
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toContain('Please quote')
+    expect(bar()?.querySelector('button[type="submit"]')).toBeNull()
+  })
+})

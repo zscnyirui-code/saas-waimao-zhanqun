@@ -1258,6 +1258,8 @@ function renderDocument(params: {
   readonly jsonLd?: unknown
   readonly inlineJs?: string
   readonly extraCss?: string
+  /** on the basket page itself the bottom bar sends this form; a link would reload the page and lose what was typed */
+  readonly stickySubmitFormId?: string
 }): RenderedBuyerPageArtifact {
   const { shell } = params
   const copy = getCopy(shell.locale)
@@ -1333,7 +1335,9 @@ function renderDocument(params: {
   const stickyBarHtml = includeSticky
     ? [
         `<nav class="bt-mobile-sticky-bar" aria-label="${escapeHtml(copy.stickyBarLabel)}" data-mobile-sticky-bar="BM/T01">`,
-        `<a class="bt-btn bt-btn-primary" href="/inquiry-basket">${escapeHtml(copy.sendInquiry)}${escapeHtml(basketBadge)}</a>`,
+        params.stickySubmitFormId
+          ? `<button type="submit" class="bt-btn bt-btn-primary" form="${escapeHtml(params.stickySubmitFormId)}" data-basket-sticky-submit>${escapeHtml(copy.sendInquiry)}${escapeHtml(basketBadge)}</button>`
+          : `<a class="bt-btn bt-btn-primary" href="/inquiry-basket">${escapeHtml(copy.sendInquiry)}${escapeHtml(basketBadge)}</a>`,
         shell.whatsappHref
           ? `<a class="bt-btn bt-btn-accent" href="${escapeHtml(sanitizeHref(shell.whatsappHref, '/contact'))}" rel="noopener noreferrer">${escapeHtml(copy.whatsapp)}</a>`
           : `<a class="bt-btn bt-btn-secondary" href="/products">${escapeHtml(copy.navProducts)}</a>`,
@@ -1596,7 +1600,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     `</section>`,
     `<section class="bt-card" aria-label="${escapeHtml(copy.basketFormTitle)}">`,
     `<h2>${escapeHtml(copy.basketFormTitle)}</h2>`,
-    `<form method="post" action="${escapeHtml(formAction)}" data-basket-form data-entry-kind="INQUIRY_CART" data-msg-invalid="${escapeHtml(copy.invalidEmailShort)}" ${inquiryFormAttrs(copy)} novalidate>`,
+    `<form method="post" action="${escapeHtml(formAction)}" id="bt-basket-form" data-basket-form data-entry-kind="INQUIRY_CART" data-msg-invalid="${escapeHtml(copy.invalidEmailShort)}" ${inquiryFormAttrs(copy)} novalidate>`,
     `<div style="position:absolute;inset-inline-start:-9999px;block-size:1px;inline-size:1px;overflow:hidden" aria-hidden="true"><label for="rfq-website">Website</label><input id="rfq-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>`,
     `<div class="bt-field"><label for="rfq-name">${escapeHtml(copy.contactName)}</label><input id="rfq-name" name="name" type="text" required autocomplete="name"></div>`,
     `<div class="bt-field"><label for="rfq-email">${escapeHtml(copy.businessEmail)}</label><input id="rfq-email" name="email" type="email" required autocomplete="email"><p class="bt-field-hint">${escapeHtml(copy.businessEmailHint)}</p></div>`,
@@ -1648,7 +1652,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     'if(sub)sub.textContent=(list.dataset.basketSubmitLabel||"Submit")+" ("+cnt+")";',
     'const badge=cnt>0?" ("+cnt+")":"";',
     'document.querySelectorAll("header a.bt-btn[href$=\\"/inquiry-basket\\"]").forEach(a=>{a.textContent=(list.dataset.basketNavLabel||"Basket")+badge;});',
-    'document.querySelectorAll("[data-mobile-sticky-bar] a[href$=\\"/inquiry-basket\\"]").forEach(a=>{a.textContent=(list.dataset.basketStickyLabel||"Inquiry")+badge;});',
+    'document.querySelectorAll("[data-basket-sticky-submit]").forEach(a=>{a.textContent=(list.dataset.basketStickyLabel||"Inquiry")+badge;});',
     '};',
     'const render=()=>{',
     'list.textContent="";',
@@ -1677,7 +1681,10 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     '};',
     'if(items.length>0||dirty||addRaw)render();else syncCounts();',
     // Called only for a confirmed receipt, so a reload cannot send the same products again
-    'const form=document.querySelector("form[data-basket-form]");if(form)form.basketSent=()=>{items=[];writeJson(storeKey,items);render();const steps=document.querySelectorAll(".bt-steps li");steps.forEach((li,i)=>{li.className="bt-step "+(i===steps.length-1?"bt-step-active":"bt-step-done");});};',
+    'const form=document.querySelector("form[data-basket-form]");const bar=document.querySelector("[data-basket-sticky-submit]");',
+    // a press on the bottom bar happens far from the form, so bring what the form answers into view
+    'if(bar&&form)bar.addEventListener("click",()=>setTimeout(()=>{const s=document.getElementById("basket-live-status");if(s&&!form.hidden&&s.scrollIntoView)s.scrollIntoView({block:"center"});},0));',
+    'if(form)form.basketSent=()=>{if(bar)bar.remove();items=[];writeJson(storeKey,items);render();const steps=document.querySelectorAll(".bt-steps li");steps.forEach((li,i)=>{li.className="bt-step "+(i===steps.length-1?"bt-step-active":"bt-step-done");});};',
     '})();',
   ].join('')
 
@@ -1689,6 +1696,7 @@ export function renderInquiryBasketPage(input: InquiryBasketPageInput): Rendered
     shell: { ...input, activeNav: 'basket', basketCount: input.basketCount ?? input.items.length },
     mainHtml,
     inlineJs: `${inlineJs}\n${QUICK_INQUIRY_JS}`,
+    stickySubmitFormId: 'bt-basket-form',
   })
 }
 
