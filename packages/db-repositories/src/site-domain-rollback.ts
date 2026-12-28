@@ -1861,18 +1861,6 @@ async function restoreRolledBackSiteVisualStateInTx(tx: Tx, siteId: string, spec
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
       [siteId, themePayload],
     )
-  } else {
-    await tx.query(
-      `UPDATE site
-          SET settings = CASE
-                WHEN jsonb_typeof(settings -> 'theme') = 'object'
-                     AND (settings -> 'theme' ->> 'id') ~ '^[a-z][a-z0-9-]{2,39}$'
-                  THEN jsonb_set(settings, '{theme}', jsonb_build_object('id', settings -> 'theme' ->> 'id'))
-                ELSE NULL
-              END
-        WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND settings IS NOT NULL`,
-      [siteId],
-    )
   }
 
   if (restoredVisual.brand) {
