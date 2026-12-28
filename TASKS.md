@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2289 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2294 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 486 |
+| 就绪（ready） | 491 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 486
+## 就绪（ready）· 491
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -43,6 +43,7 @@
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
 | A5-CREDITS-TRUE-BEFORE-AND-AFTER | AI price shown before the first click, equal amounts on every page | feature | P0 |  | A5 |  |  |  |
 | A5-MIGRATION-ORDER-DEPLOY | Renumber the budget warning migration so deployments run again | feature | P0 |  | A5 |  |  |  |
+| A5-MONEY-PAGES-TRUE | Wallet and deposit pages state real prices, tasks and balances | feature | P0 |  | A5 |  |  |  |
 | A5-PRICE-LIST-REAL-CODES | Ops price list: copy the version in force, offer the charged code, confirm publishing | feature | P0 |  | A5 |  |  |  |
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SAYS-WHERE-TO-PAY | 充值页写明打款去向，到账发通知 | feature | P0 |  | A5 |  |  |  |
@@ -237,7 +238,9 @@
 | B1-PHOTO-LOCATION-REMOVED | Location data is removed from uploaded photos and logos | feature | P0 |  | B1 |  |  |  |
 | B1-WORKBOOK-READ-ONE-PASS | Read workbooks in one pass, with a time limit | fix | P0 |  | B1 |  |  |  |
 | B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES | Archived products cannot be added to new quotes | feature | P0 |  | E1 |  |  |  |
+| B2-CERTIFICATE-CHECK | Certificates go public only after a staff check | feature | P0 |  | B2 |  |  |  |
 | B2-INTAKE-IMPACT-AND-REASON | Rejecting a fact shows where it is used, and the reason stays after reload | feature | P0 |  | B2 |  |  |  |
+| B2-INTERNAL-FACTS-PRIVATE | Costs, margins, commissions and suppliers never reach buyers or the public | feature | P0 |  | B2 |  |  |  |
 | B2-YESNO-FACT-LANGUAGE | Yes and no facts appear in the reader's language | feature | P0 |  | B2 |  |  |  |
 | B4-ATTRIBUTES-BY-NAME | Attributes and certificates are picked by name | feature | P0 |  | B4 |  |  |  |
 | B4-BATCH-IMPORT-NAMES-ROWS | Batch import names existing rows and keeps the evidence reference | feature | P0 |  | B4 |  |  |  |
@@ -258,6 +261,7 @@
 | C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
 | C2-MATERIAL-GAPS | The home editor reports missing material | feature | P0 |  | C1 |  |  |  |
 | C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
+| C3-EDITOR-PAGES-SAVE | Every page the editor opens can be saved and published; unfinished languages and example texts never reach the public site | feature | P0 |  | C3 |  |  |  |
 | C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
 | C5-TRADITIONAL-CHINESE-BUILT-INS | Traditional Chinese sites show Traditional built-in texts | feature | P0 |  | C5 |  |  |  |
@@ -340,6 +344,7 @@
 | I8-AGENCY-GRANT-VISIBILITY-REAL | Agency grants are visible only to the owner and admins | feature | P0 |  | I8 |  |  |  |
 | J4-DEPLOY-NAMES-FAILED-STEP | A failed deployment names the step it stopped at | feature | P0 |  | J4 |  |  |  |
 | J4-OPS-ADDS-SECOND-STAFF | Ops: a platform administrator adds and deactivates staff | feature | P0 |  | J4 |  |  |  |
+| J4-OPS-DAY-ONE | Staff can do the first-day setup and daily work in Ops | feature | P0 |  | J4 |  |  |  |
 | J4-STAFF-AUDIT-STAFF-ONLY | Staff audit lists staff actions with names, and buttons follow roles | feature | P0 |  | J4 |  |  |  |
 | LAUNCH-CHAIN-TWO-TENANTS | End-to-end launch chain test for two tenants | feature | P0 |  | A1 |  |  |  |
 | LAUNCH-MAINLINE-SIGNUP-WALLET-MEMBERS | Auto-publish legal v2 versions on deploy, SSR finalized /signup legal links, wire /wallet/topup transfer & summary/topups contracts, and add /api/members/invites mutations (#98) | fix | P0 |  | A1 |  |  |  |

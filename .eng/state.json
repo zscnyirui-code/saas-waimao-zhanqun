@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7ad3c7efc0b149fce04a332b224b8ff2e09957241415f7b8ddfc7605c7f8513d",
+  "head": "1ad482e3f92ead2c38e35892d683b54414ef831603feef24f292bb0ec08c87a9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13306,
+  "seq": 13316,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25406,6 +25406,28 @@
       "status": "ready",
       "title": "Renumber the budget warning migration so deployments run again",
       "updated_at": "2026-12-27T12:35:09.727Z"
+    },
+    "A5-MONEY-PAGES-TRUE": {
+      "accept": "Prices shown equal the price charged, only existing AI tasks are listed, a missing model is stated before a transfer, the statement ties to the ledger",
+      "attempts": 0,
+      "created_at": "2026-12-28T16:49:35.649Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-MONEY-PAGES-TRUE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T16:49:36.139Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet and deposit pages state real prices, tasks and balances",
+      "updated_at": "2026-12-28T16:49:36.139Z"
     },
     "A5-PRICE-LIST-REAL-CODES": {
       "accept": "A new draft can start as a copy of the version in force; the fee code the product charges under is offered as a choice; publishing asks for confirmation naming raised and removed prices",
@@ -43666,6 +43688,28 @@
       "title": "核验已发布证书到期巡检后买家徽章能否自动撤下",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B2-CERTIFICATE-CHECK": {
+      "accept": "A merchant records a certificate while confirming it; staff compare the file with the claim in Ops; only checked, unexpired certificates appear on pages, in articles and in replies; another workspace sees nothing",
+      "attempts": 0,
+      "created_at": "2026-12-28T16:49:41.252Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-CERTIFICATE-CHECK",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T16:49:41.651Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Certificates go public only after a staff check",
+      "updated_at": "2026-12-28T16:49:41.651Z"
+    },
     "B2-CSV-SPEC-HANDOFF-DOT5": {
       "accept": "合成原始 CSV 登记后按商户选列解析双型号功率和质保，显式单位优先，千瓦和年换算成瓦和月。将原文件 ID 与型号类型值明确交给台账；未选列不入账，未确认引用拒绝发布，全部确认后买家规格不串型号。非自动导入、真实上传或生产。",
       "attempts": 0,
@@ -44333,6 +44377,28 @@
       "status": "ready",
       "title": "Rejecting a fact shows where it is used, and the reason stays after reload",
       "updated_at": "2026-12-25T08:01:32.737Z"
+    },
+    "B2-INTERNAL-FACTS-PRIVATE": {
+      "accept": "A confirmed internal cost fact appears on no public page, document, reply draft or post; the merchant sees and can change whether an own field is shown to buyers; ordinary specifications stay public; another tenant's fields have no effect.",
+      "attempts": 0,
+      "created_at": "2026-12-28T16:49:46.888Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-INTERNAL-FACTS-PRIVATE",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T16:49:47.267Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Costs, margins, commissions and suppliers never reach buyers or the public",
+      "updated_at": "2026-12-28T16:49:47.267Z"
     },
     "B2-MOQ-UNIT-CONSENSUS-DOT5": {
       "accept": "B2-01/03/08/14：本地合成商户已有 20 pcs，向导再录同款 20 sets 与 20 cartons，核对单位冲突、采纳前后列表、导出与审计，只替换所选起订量，箱规、另一款、未选草稿不变；不换算箱规，不发布。",
@@ -52218,6 +52284,28 @@
       "status": "ready",
       "title": "The editor opens the site's default language, and a quote can be created from an inquiry",
       "updated_at": "2026-12-25T12:07:13.227Z"
+    },
+    "C3-EDITOR-PAGES-SAVE": {
+      "accept": "Contact, factory, OEM, FAQ, downloads, legal, not-found and custom pages save, publish and show the change; a site publishes in its ready languages and names the ones left out; no unconfirmed template promise or placeholder is published.",
+      "attempts": 0,
+      "created_at": "2026-12-28T16:49:52.444Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-PAGES-SAVE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T16:49:52.807Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Every page the editor opens can be saved and published; unfinished languages and example texts never reach the public site",
+      "updated_at": "2026-12-28T16:49:52.807Z"
     },
     "C3-EDITOR-TYPING-KEEPS-FOCUS": {
       "accept": "A whole word, question or paragraph can be typed in the editor's right panel without clicking the field again after every letter",
@@ -79148,6 +79236,28 @@
       "status": "ready",
       "title": "Ops: a platform administrator adds and deactivates staff",
       "updated_at": "2026-12-27T05:34:39.607Z"
+    },
+    "J4-OPS-DAY-ONE": {
+      "accept": "Finance confirms bank transfers per R-046, staff find a merchant by the code the merchant sees, daily pages are linked, a role that cannot approve is told who can",
+      "attempts": 0,
+      "created_at": "2026-12-28T16:49:57.966Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-OPS-DAY-ONE",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T16:49:58.328Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Staff can do the first-day setup and daily work in Ops",
+      "updated_at": "2026-12-28T16:49:58.328Z"
     },
     "J4-OVERRIDE-AUDIT-RETRY-DOT5": {
       "accept": "隔离全迁移 PGlite，真实运营单租户灰度覆盖与后台读取。仅注入本地审计拒写，新增及改写都不得留下生效变化或部分记录。恢复后各重新提交一次，核对同一目标标识、每次只有一条运营变更且另一合成租户不变。无真实投放。",
