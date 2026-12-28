@@ -585,7 +585,13 @@ export function PaymentRequestDetailWorkbench({
           setActiveState('confirm')
           return
         }
-        setActionErrorText(action === 'offline' && res.status === 409 ? copy.actions.items.offline.errorConflict : copy.actions.items[action].errorDefault)
+        setActionErrorText(
+          action === 'offline' && res.status === 409
+            ? copy.actions.items.offline.errorConflict
+            : refusal?.reason === 'reminder_daily_limit'
+              ? copy.actions.items.remind.errorDailyLimit
+              : copy.actions.items[action].errorDefault,
+        )
         setActiveState('error')
         return
       }
@@ -695,7 +701,8 @@ export function PaymentRequestDetailWorkbench({
 
       setActionReceipt({
         action,
-        requestShortRef: pr.shortRef,
+        // an edit expires this request and stands up a new one: the receipt names the new one
+        requestShortRef: action === 'edit' && revisedIdRef.current ? toShortEntityRef(revisedIdRef.current, 'PRQ') : pr.shortRef,
         receiptShortRef,
         processedAtDisplay: formatUtcDisplay(nowIso),
         detailSummary: summaryDetail,

@@ -467,4 +467,49 @@ describe('b37 the payment request mail', () => {
     await sql("INSERT INTO suppression_list (tenant_id, email, reason) VALUES ($1, 'once@example.test', 'UNSUBSCRIBE')", [owner.tenantId])
     expect((await mailRoute(owner, made.id, 'GET')).body).toEqual({ buyerMail: 'sent', canSend: false, blocked: 'suppressed' })
   })
+
+  const reminder = async (who: Session, requestId: string) => {
+    ctx.session = who
+    const res = await remind(request(`/api/payment-requests/${requestId}/remind`, 'POST', {}), { params: Promise.resolve({ requestId }) })
+    return { status: res.status, body: (await res.json()) as { reason?: string } }
+  }
+
+  it('sends at most three reminders for a request in a day, also when pressed together', async () => {
+    const owner = await workspace()
+    const made = await ask(owner, await quoted(owner))
+    mails.length = 0
+    const pressed = await Promise.all(Array.from({ length: 6 }, () => reminder(owner, made.id)))
+    expect(pressed.map((p) => p.status).sort()).toEqual([200, 200, 200, 409, 409, 409])
+    expect(pressed.find((p) => p.status === 409)?.body.reason).toBe('reminder_daily_limit')
+    expect(mails).toHaveLength(3)
+    // another workspace sees none of the count and cannot add to it
+    const stranger = await workspace()
+    expect((await reminder(stranger, made.id)).status).toBe(404)
+    const seen = await createEntryDb(tdb.appDriver, 'admin').asTenant({ ...stranger, actor: 'MEMBER' }, (tx) =>
+      tx.query<{ n: number; id: string | null }>('SELECT (SELECT count(*) FROM payment_reminder)::int AS n, e3_reserve_reminder($1::uuid)::text AS id', [
+        made.id,
+      ]),
+    )
+    expect(seen.rows[0]).toEqual({ n: 0, id: null })
+  })
+
+  it('does not count a reminder the provider refused, and counts one that may have arrived', async () => {
+    const owner = await workspace()
+    const made = await ask(owner, await quoted(owner))
+    provider = 422
+    for (let press = 0; press < 4; press++) expect((await reminder(owner, made.id)).status).toBe(503)
+    provider = 503
+    for (let press = 0; press < 3; press++) expect((await reminder(owner, made.id)).status).toBe(503)
+    provider = 200
+    expect((await reminder(owner, made.id)).body.reason).toBe('reminder_daily_limit')
+  })
+
+  it("reminds in the quote's language", async () => {
+    const owner = await workspace()
+    const made = await ask(owner, await quoted(owner, 'zh-CN'))
+    const text = await remindBuyer(owner, made.id)
+    expect(mails[0]?.subject).toContain('付款提醒')
+    expect(text).toContain('查看报价与付款方式')
+    expect(text).not.toMatch(/reminder|Amount due/)
+  })
 })

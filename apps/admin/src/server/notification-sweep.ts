@@ -40,6 +40,7 @@ interface Due {
     count?: number
     quote_id?: string
     payment_request_id?: string
+    note?: string
   }
 }
 
@@ -59,6 +60,7 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   // every certificate notice leads to where it is renewed
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
+  if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -181,7 +183,10 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
         const record = await recordOf(db, row).catch(() => null)
         const subject = title(await withReason(db, row).catch(() => row))
         const name = record?.number ? `${subject} · ${record.number}` : subject
-        return { name, line: record && origin ? `${name}\n${origin}${record.path}` : name }
+        // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
+        const note = row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
+        const link = record && origin ? `${origin}${record.path}` : undefined
+        return { name, line: [name, note, link].filter(Boolean).join('\n') }
       }),
     )
     const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.name as string)

@@ -154,6 +154,42 @@ export async function readPaymentRequestMail(db: Db, session: AdminSession, requ
   })
 }
 
+/** The reminder a member sends by hand, in the quote's language like the payment mail */
+export function paymentReminderMail(input: {
+  readonly locale: string
+  readonly seller: string
+  readonly number: string | null
+  readonly label: string
+  readonly remainingMinor: bigint
+  readonly currency: string
+  readonly expiresAt: Date
+  readonly viewUrl: string | undefined
+  readonly paymentUrl: string | null | undefined
+  readonly transferReference: string | null | undefined
+  readonly note: string | undefined
+}): { readonly subject: string; readonly text: string } {
+  const zh = input.locale.startsWith('zh')
+  const reference = input.number ?? (zh ? '（见链接）' : 'your quote')
+  const amount = formatLocalizedMinorAmount(input.remainingMinor, input.currency, zh ? 'zh-CN' : 'en')
+  const due = input.expiresAt.toISOString().slice(0, 10)
+  return {
+    subject: zh ? `付款提醒：报价单 ${reference}（${input.seller}）` : `Payment reminder: ${reference} from ${input.seller}`,
+    text: [
+      zh
+        ? `${input.seller} 提醒您支付报价单 ${reference} 的款项（${input.label}）。`
+        : `This is a reminder from ${input.seller} about ${reference} (${input.label}).`,
+      zh ? `应付金额：${amount}（${input.currency}）` : `Amount due: ${amount}`,
+      zh ? `请在 ${due} 前付款。` : `Due by: ${due}`,
+      input.viewUrl ? `${zh ? '查看报价与付款方式：' : 'View the quote and how to pay: '}${input.viewUrl}` : '',
+      input.paymentUrl ? `${zh ? '付款链接：' : 'Payment link: '}${input.paymentUrl}` : '',
+      input.transferReference ? `${zh ? '银行转账附言：' : 'Bank transfer reference: '}${input.transferReference}` : '',
+      input.note ? `\n${input.note}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  }
+}
+
 async function compose(tx: Tx, session: AdminSession, f: Facts) {
   const token = randomBytes(24).toString('base64url')
   const { buyerViewUrl } = await quoteBuyerLinks(tx, session, f.tenant_slug, f.locale, token)

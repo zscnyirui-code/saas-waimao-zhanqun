@@ -229,6 +229,7 @@
         "receiptTitle": "Payment reminder queued for delivery",
         "receiptNote": "Reminder dispatch has been recorded in the audit event log.",
         "errorTitle": "Failed to send payment reminder",
+        "errorDailyLimit": "Three reminders for this request have gone out, or may have, in the last 24 hours. Send the next one later.",
         "errorDefault": "Outbound email gateway is unconnected or delivery failed. Verify email settings and retry."
       },
       "edit": {

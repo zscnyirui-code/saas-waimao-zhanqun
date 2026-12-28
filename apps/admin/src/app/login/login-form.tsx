@@ -42,6 +42,8 @@ const secondaryButton =
 export interface LoginFormProps {
   available: boolean
   reason?: LoginReason | null
+  /** Set when the browser still holds a session of a workspace that was suspended */
+  suspendedCategory?: string | null
   nextPath?: string | null
   smsChannelMode?: SmsChannelMode
   signupHref?: string
@@ -66,6 +68,7 @@ export function LoginForm(props: LoginFormProps) {
 function LoginFormBody({
   available,
   reason = null,
+  suspendedCategory = null,
   nextPath = null,
   smsChannelMode = 'interactive-fallback',
   signupHref = '/signup',
@@ -140,8 +143,17 @@ function LoginFormBody({
     return () => window.clearInterval(timer)
   }, [hasSmsCooldown])
 
+  // once a code is being entered it may be for another account, so the notice about this browser's session goes away
   const expiredBanner =
-    activeReason === 'expired' ? (
+    suspendedCategory && !onCodeStep ? (
+      <p
+        data-login-reason="suspended"
+        role="status"
+        className="mt-5 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn break-words"
+      >
+        {suspendedMessage(loginCopy, suspendedCategory)}
+      </p>
+    ) : activeReason === 'expired' ? (
       <div
         data-login-reason="expired"
         role="status"

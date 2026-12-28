@@ -13,6 +13,7 @@ import {
   createMerchantSessionInDb,
   findMerchantUserByEmailInDb,
   findSuspendedMerchantWorkspaceInDb,
+  findSuspendedWorkspaceForSessionInDb,
   getMerchantLoginLockStatusInDb,
   readMerchantSessionInDb,
   recordMerchantLoginEventInDb,
@@ -507,6 +508,14 @@ export async function readSession(token: string | undefined | null): Promise<{ t
     return null
   }
   return { tenantId: session.tenantId, userId: session.userId }
+}
+
+/** Why a still-held session no longer opens, when the reason is a suspended workspace. */
+export async function suspendedSessionCategory(token: string | undefined): Promise<string | null> {
+  if (!token) return null
+  const pgBackend = await resolveActivePgBackend()
+  if (!pgBackend) return null
+  return (await findSuspendedWorkspaceForSessionInDb(pgBackend.db, { token }))?.category ?? null
 }
 
 export async function endSession(token: string | undefined | null): Promise<void> {

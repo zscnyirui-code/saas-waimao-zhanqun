@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { Icon } from '@/components/icons'
 import { LanguageSwitcher } from '@/components/language-switcher'
-import { isLoginAvailable } from '@/server/auth'
+import { isLoginAvailable, SESSION_COOKIE, suspendedSessionCategory } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import { currentSession } from '@/server/session'
 import { LoginForm } from './login-form'
@@ -21,6 +22,15 @@ export interface LoginPageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
+// a lookup that fails only costs the explanation; the form still works
+async function heldSessionSuspension(): Promise<string | null> {
+  try {
+    return await suspendedSessionCategory((await cookies()).get(SESSION_COOKIE)?.value)
+  } catch {
+    return null
+  }
+}
+
 /** 登录页，按 Figma L01 / UI-AU-01：桌面左侧深色品牌区、右侧表单；手机 390px 单栏只显示表单 */
 export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
   const params = searchParams ? await searchParams : {}
@@ -28,6 +38,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
   const nextPath = sanitizeLoginNextPath(params.next)
 
   if (await currentSession()) redirect(nextPath ?? '/')
+  const suspendedCategory = await heldSessionSuspension()
 
   const t = await getTranslations()
   const signupHref = buildSignupHref(params)
@@ -66,7 +77,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
         </div>
         <div className="mx-auto flex w-full max-w-[36rem] min-w-0 flex-1 flex-col py-8 md:justify-center md:py-10">
           <h1 className="text-3xl font-semibold">{t('auth.title')}</h1>
-          <LoginForm available={isLoginAvailable()} reason={reason} nextPath={nextPath} smsChannelMode={smsChannelMode} signupHref={signupHref} />
+          <LoginForm
+            available={isLoginAvailable()}
+            reason={reason}
+            nextPath={nextPath}
+            smsChannelMode={smsChannelMode}
+            signupHref={signupHref}
+            suspendedCategory={suspendedCategory}
+          />
           {isLoginAvailable() ? <PasskeySignIn nextPath={nextPath} /> : null}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
             <span className="text-ink-muted">{t('auth.signupPrompt')}</span>

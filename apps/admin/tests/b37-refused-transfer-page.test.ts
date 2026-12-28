@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
-const browser = vi.hoisted(() => ({ getDb: vi.fn(), session: null as null | { tenantId: string; userId: string } }))
+const browser = vi.hoisted(() => ({ getDb: vi.fn(), sendResendMail: vi.fn(), session: null as null | { tenantId: string; userId: string } }))
+vi.mock('@platform/adapters', async (original) => ({ ...(await original<object>()), sendResendMail: browser.sendResendMail }))
 vi.mock('@/server/db', () => ({ getDb: browser.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => browser.session, requireSession: async () => browser.session }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }))
@@ -19,6 +20,7 @@ import TransferPage from '@/app/wallet/transfer/page'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import zhCN from '@/components/ui/notification-drawer-messages.zh-CN.json'
 import { parseNotificationsPayload, toNotificationViewItems } from '@/components/ui/notification-drawer-model'
+import { sweepNotifications } from '@/server/notification-sweep'
 
 const uid = (n: number) => `f1437000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT, OWNER, STAFF, OTHER] = [uid(1), uid(2), uid(3), uid(4)]
@@ -84,5 +86,17 @@ describe('refused bank transfer on the transfer page', () => {
     expect(listed.items).toEqual([expect.objectContaining({ status: 'FAILED', refusalNote: 'No money arrived for this slip.' })])
     browser.session = { tenantId: OTHER, userId: OWNER }
     expect(parseNotificationsPayload(await (await notifications()).json())?.items).toEqual([])
+  })
+
+  it('mails the note and the address of the transfer page, never an internal reason', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    vi.stubEnv('MAIL_FROM', 'no-reply@pay.example')
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', 'https://admin.example.test')
+    browser.sendResendMail.mockResolvedValue({ messageId: 'm-refused' })
+    await sweepNotifications(createEntryDb(tdb.appDriver, 'worker'))
+    const sent = browser.sendResendMail.mock.calls.map((call) => call[1] as { subject: string; text: string })
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.subject).toBe('银行转账未通过')
+    expect(sent[0]?.text).toContain('No money arrived for this slip.\nhttps://admin.example.test/wallet/transfer\n')
   })
 })
