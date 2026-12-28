@@ -269,8 +269,6 @@ const settingsText = (saved: unknown): MerchantText[] => {
   return [{ where: { kind: 'settings', name: '' }, locale: null, content: [settings.header, settings.footer, settings.seo] }]
 }
 
-const asMember = (session: AdminSession) => ({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const, readOnly: true })
-
 interface ReleaseContent {
   readonly authoredSpecPages: readonly { id?: string | null; route: string; locale: SiteLocale; document: unknown }[]
   readonly generatedCatalogPages: readonly { route: string; document: unknown }[]
@@ -361,7 +359,7 @@ export async function releaseCertificationFindings(
       content,
     })),
   )
-  return db.asTenant(asMember(session), async (tx) => {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     let settings = settingsText(assembled.siteSpec.settings)
     let others: PageText[] = []
     if (active) {
