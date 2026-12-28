@@ -1733,6 +1733,177 @@ export async function listSiteReleasesForRollbackFromDb(
   })
 }
 
+const ROLLBACK_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ROLLBACK_HEX6_RE = /^#[0-9a-fA-F]{6}$/
+const BUILTIN_THEME_IDS = new Set([
+  'lighting-studio',
+  'lighting-architectural',
+  'lighting-industrial',
+  'appliance-minimal',
+  'appliance-warmhome',
+  'appliance-precision',
+  'machinery-midnight',
+  'furniture-warm',
+  'textiles-ruby',
+  'auto-parts-studio',
+  'packaging-forest',
+  'electronics-midnight',
+  'building-warm',
+  'beauty-ruby',
+])
+const ALLOWED_THEME_COLOR_KEYS = new Set(['primary', 'onPrimary', 'accent', 'onAccent', 'background', 'surface', 'text', 'textMuted', 'border'])
+const ALLOWED_THEME_FONT_KEYS = new Set(['heading', 'body'])
+const ALLOWED_THEME_FONTS = new Set(['system', 'inter', 'noto-sans', 'noto-serif', 'source-sans', 'ibm-plex-sans', 'manrope'])
+const VALID_BRAND_TONES = new Set(['INDUSTRIAL', 'PREMIUM', 'FRIENDLY', 'TECHNICAL'])
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function parseRollbackThemeOverrides(raw: unknown): Record<string, Record<string, string>> | undefined {
+  if (!isPlainRecord(raw)) return undefined
+  for (const key of Object.keys(raw)) {
+    if (key !== 'color' && key !== 'font') return undefined
+  }
+  const out: Record<string, Record<string, string>> = {}
+  if (raw.color !== undefined) {
+    if (!isPlainRecord(raw.color)) return undefined
+    const colors: Record<string, string> = {}
+    for (const [k, v] of Object.entries(raw.color)) {
+      if (!ALLOWED_THEME_COLOR_KEYS.has(k)) return undefined
+      if (v === undefined) continue
+      if (typeof v !== 'string' || !ROLLBACK_HEX6_RE.test(v)) return undefined
+      colors[k] = v
+    }
+    if (Object.keys(colors).length > 0) out.color = colors
+  }
+  if (raw.font !== undefined) {
+    if (!isPlainRecord(raw.font)) return undefined
+    const fonts: Record<string, string> = {}
+    for (const [k, v] of Object.entries(raw.font)) {
+      if (!ALLOWED_THEME_FONT_KEYS.has(k)) return undefined
+      if (v === undefined) continue
+      if (typeof v !== 'string' || !ALLOWED_THEME_FONTS.has(v)) return undefined
+      fonts[k] = v
+    }
+    if (Object.keys(fonts).length > 0) out.font = fonts
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function cleanFactKeys(raw: unknown): Record<string, unknown> {
+  if (!isPlainRecord(raw)) return {}
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === '$fact' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    out[k] = isPlainRecord(v) ? cleanFactKeys(v) : v
+  }
+  return out
+}
+
+function parseRollbackVisualSnapshot(specJson: unknown, settingsSnapshot: unknown) {
+  const specObj = isPlainRecord(specJson) ? specJson : null
+  const settingsObj = isPlainRecord(settingsSnapshot) ? settingsSnapshot : null
+
+  const candidateTheme = (isPlainRecord(specObj?.theme) ? specObj.theme : null) ?? (isPlainRecord(settingsObj?.theme) ? settingsObj.theme : null)
+
+  let theme: { readonly id: string; readonly overrides?: Record<string, Record<string, string>> } | null = null
+  if (candidateTheme && typeof candidateTheme.id === 'string' && BUILTIN_THEME_IDS.has(candidateTheme.id)) {
+    const overrides = candidateTheme.overrides !== undefined ? parseRollbackThemeOverrides(candidateTheme.overrides) : undefined
+    theme = {
+      id: candidateTheme.id,
+      ...(overrides ? { overrides } : {}),
+    }
+  }
+
+  let brand: {
+    readonly hadRow: boolean
+    readonly logoAssetId: string | null
+    readonly designTokens: Record<string, unknown>
+    readonly tone: string | null
+  } | null = null
+  if (isPlainRecord(specObj?.brand)) {
+    const rawBrand = specObj.brand
+    const logoAssetId = typeof rawBrand.logoAssetId === 'string' && ROLLBACK_UUID_RE.test(rawBrand.logoAssetId) ? rawBrand.logoAssetId : null
+    const tone = typeof rawBrand.tone === 'string' && VALID_BRAND_TONES.has(rawBrand.tone) ? rawBrand.tone : null
+    const hadRow = typeof rawBrand.hadRow === 'boolean' ? rawBrand.hadRow : true
+    const cleanMap = cleanFactKeys(rawBrand.designTokens)
+    brand = {
+      hadRow,
+      logoAssetId,
+      designTokens: cleanMap,
+      tone,
+    }
+  }
+
+  return { theme, brand }
+}
+
+async function restoreRolledBackSiteVisualStateInTx(tx: Tx, siteId: string, specJson: unknown, settingsSnapshot: unknown): Promise<void> {
+  const restoredVisual = parseRollbackVisualSnapshot(specJson, settingsSnapshot)
+  if (restoredVisual.theme) {
+    const themePayload = JSON.stringify({
+      id: restoredVisual.theme.id,
+      ...(restoredVisual.theme.overrides && Object.keys(restoredVisual.theme.overrides).length > 0 ? { overrides: restoredVisual.theme.overrides } : {}),
+    })
+    await tx.query(
+      `UPDATE site
+          SET settings = coalesce(
+                settings,
+                jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales))
+              )
+              || jsonb_build_object(
+                   'schemaVersion', 1,
+                   'defaultLocale', default_locale,
+                   'locales', to_jsonb(locales),
+                   'theme', $2::jsonb
+                 )
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [siteId, themePayload],
+    )
+  } else {
+    await tx.query(
+      `UPDATE site
+          SET settings = CASE
+                WHEN jsonb_typeof(settings -> 'theme') = 'object'
+                     AND (settings -> 'theme' ->> 'id') ~ '^[a-z][a-z0-9-]{2,39}$'
+                  THEN jsonb_set(settings, '{theme}', jsonb_build_object('id', settings -> 'theme' ->> 'id'))
+                ELSE NULL
+              END
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND settings IS NOT NULL`,
+      [siteId],
+    )
+  }
+
+  if (restoredVisual.brand) {
+    let validLogoAssetId: string | null = null
+    if (restoredVisual.brand.logoAssetId) {
+      const assetCheck = await tx.query<{ id: string }>(`SELECT id FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND kind = 'IMAGE'`, [
+        restoredVisual.brand.logoAssetId,
+      ])
+      validLogoAssetId = assetCheck.rows[0]?.id ?? null
+    }
+    if (
+      restoredVisual.brand.hadRow ||
+      validLogoAssetId !== null ||
+      Object.keys(restoredVisual.brand.designTokens).length > 0 ||
+      restoredVisual.brand.tone !== null
+    ) {
+      await tx.query(
+        `INSERT INTO brand (tenant_id, logo_asset_id, design_tokens, tone)
+         VALUES (app_tenant_id(), $1::uuid, $2::jsonb, $3)
+         ON CONFLICT (tenant_id) DO UPDATE
+            SET logo_asset_id = EXCLUDED.logo_asset_id,
+                design_tokens = EXCLUDED.design_tokens,
+                tone = EXCLUDED.tone`,
+        [validLogoAssetId, JSON.stringify(restoredVisual.brand.designTokens), restoredVisual.brand.tone],
+      )
+    } else {
+      await tx.query(`UPDATE brand SET logo_asset_id = NULL, design_tokens = '{}'::jsonb, tone = NULL WHERE tenant_id = app_tenant_id()`)
+    }
+  }
+}
+
 export async function rollbackSiteReleaseAtomicInDb(db: Db, input: AtomicSiteRollbackInput): Promise<AtomicSiteRollbackResult> {
   const tenantId = assertUuidInput(input.tenantId, 'tenantId')
   const userId = assertUuidInput(input.userId, 'userId')
@@ -1755,6 +1926,7 @@ export async function rollbackSiteReleaseAtomicInDb(db: Db, input: AtomicSiteRol
         status: string
         spec_version_id: string | null
         storage_prefix: string | null
+        settings_snapshot: unknown
         current_release_id: string | null
         tenant_slug: string
       }>(
@@ -1763,6 +1935,7 @@ export async function rollbackSiteReleaseAtomicInDb(db: Db, input: AtomicSiteRol
                 r.status,
                 r.spec_version_id,
                 r.storage_prefix,
+                r.settings_snapshot,
                 s.current_release_id,
                 t.slug AS tenant_slug
            FROM site_release r
@@ -1916,6 +2089,9 @@ export async function rollbackSiteReleaseAtomicInDb(db: Db, input: AtomicSiteRol
           })),
         }
       }
+
+      // D-22: Atomically restore rolled-back release's merchant theme overrides (site.settings) and brand logo/tokens
+      await restoreRolledBackSiteVisualStateInTx(tx, target.site_id, targetSpec.spec, target.settings_snapshot)
 
       await insertAuditLog(tx, {
         tenantId,

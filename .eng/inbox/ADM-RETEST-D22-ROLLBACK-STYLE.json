@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RETEST-D22-ROLLBACK-STYLE",
+      "title": "D-22 站点历史版本回滚同步恢复商户主题样式覆盖项与品牌徽标状态",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "C6",
+      "accept": "POST /api/site/releases/[releaseId]/rollback 与 POST /api/releases/[releaseId]/rollback 回滚至历史版本 v1 时原子恢复 site.settings.theme（含 v1 无覆盖项或无历史 theme 快照时清除 overrides 并保留内置 theme.id）与 brand（logo_asset_id、design_tokens、tone），且下次发布编译买家 CSS 不残留已回滚样式。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "ADM-RETEST-D22-ROLLBACK-STYLE",
+      "title": "修复 D-22 历史版本回滚未恢复商户主题样式与品牌状态",
+      "summary": "在 rollbackSiteReleaseAtomicInDb 与 rollbackSiteRelease 中恢复目标版本的 site.settings.theme 与 brand 状态，兼容无历史 theme 快照的旧版本清理 overrides 并保留内置 theme.id，补齐真 PGlite 端到端回归测试。"
+    }
+  ]
+}

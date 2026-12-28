@@ -27,6 +27,7 @@ import {
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
+import { resolveValidatedBaseThemeId } from '@/server/site-theme'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
 
@@ -342,14 +343,20 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
     const res = await tx.query<{
       site_id: string
       settings_snapshot: unknown
+      site_settings: unknown
+      industry_pack: string
       home_id: string | null
       spec: { locale?: unknown; pages?: unknown; site?: unknown }
     }>(
       `SELECT r.site_id,
               r.settings_snapshot,
+              s.settings AS site_settings,
+              t.industry_pack,
               (SELECT p.id FROM page p WHERE p.tenant_id = r.tenant_id AND p.site_id = r.site_id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
               v.spec
          FROM site_release r
+         JOIN site s ON s.tenant_id = r.tenant_id AND s.id = r.site_id
+         JOIN tenant t ON t.id = r.tenant_id
          JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
         WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
       [targetReleaseId],
@@ -361,7 +368,9 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
   const { locale, docs } = pagesOfSpec(row.spec, row.home_id)
   // A release that recorded its settings goes back with them: the rolled-back specification says it was published with these
   const recorded = siteContentOfSpec(row.spec, row.home_id)
-  const visualSnapshot = parseReleaseVisualSnapshot(row.spec, row.settings_snapshot)
+  const rawVisual = parseReleaseVisualSnapshot(row.spec, row.settings_snapshot)
+  const fallbackThemeId = resolveValidatedBaseThemeId(row.site_settings) ?? (row.industry_pack === 'small_appliance' ? 'appliance-minimal' : 'lighting-studio')
+  const visualSnapshot = rawVisual.theme ? rawVisual : { ...rawVisual, theme: { id: fallbackThemeId } }
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
@@ -484,6 +493,18 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
                    )
           WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
         [target.site_id, themePayload],
+      )
+    } else {
+      await tx.query(
+        `UPDATE site
+            SET settings = CASE
+                  WHEN jsonb_typeof(settings -> 'theme') = 'object'
+                       AND (settings -> 'theme' ->> 'id') ~ '^[a-z][a-z0-9-]{2,39}$'
+                    THEN jsonb_set(settings, '{theme}', jsonb_build_object('id', settings -> 'theme' ->> 'id'))
+                  ELSE NULL
+                END
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND settings IS NOT NULL`,
+        [target.site_id],
       )
     }
     if (restoredVisual.brand) {
