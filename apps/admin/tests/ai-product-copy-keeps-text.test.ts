@@ -31,6 +31,7 @@ describe('AI copy on the product page', () => {
       if (url.endsWith('/ai-draft') && method === 'POST') return Response.json({ status: 'ok', copy: ai, removed: [], notes: [], charge: null })
       const status = { state: 'ready', upTo: { amountMicros: '5000', currency: 'USD' }, price: null }
       if (url.endsWith('/ai-draft')) return Response.json({ status })
+      if (url.endsWith('/ai-translate')) return Response.json({ status, sourceLocale: null })
       return Response.json({ copy: null })
     })
     host = document.body.appendChild(document.createElement('div'))

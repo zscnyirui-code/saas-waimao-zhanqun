@@ -208,6 +208,7 @@
     "sellingPointsPlaceholder": "每行输入一条可核验的产品优势参数",
     "applicationsLabel": "典型应用场景（每行一条）",
     "applicationsPlaceholder": "每行输入一个适用工程或商业场景",
+    "translateBtn": "用 AI 翻译已保存的{language}文案",
     "aiOfferTitle": "AI 文案。这个语言已经有文字，要替换吗？",
     "aiUseText": "换成这份文案",
     "aiKeepMine": "保留我的文字",

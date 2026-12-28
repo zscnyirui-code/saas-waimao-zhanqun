@@ -208,6 +208,7 @@
     "sellingPointsPlaceholder": "Enter one verifiable product advantage per line",
     "applicationsLabel": "Target Applications (One per line)",
     "applicationsPlaceholder": "Enter one commercial or industrial application scenario per line",
+    "translateBtn": "Translate the saved {language} text with AI",
     "aiOfferTitle": "AI text. This language already has text: replace it?",
     "aiUseText": "Replace with this text",
     "aiKeepMine": "Keep my text",

@@ -3,7 +3,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { MeteredTextBox } from '@/components/ai/metered-text-box'
 import { Button } from '@/components/ui/button'
-import type { ProductTextResult } from '@/server/ai-product-text'
+import type { ProductTextResult, TranslationStatus } from '@/server/ai-product-text'
 import type { MeteredTextStatus } from '@/server/metered-text'
 import zhCopy from './messages.zh-CN.json'
 import {
@@ -65,6 +65,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
 
   const [savingCopy, setSavingCopy] = useState(false)
   const [draftStatus, setDraftStatus] = useState<MeteredTextStatus | null>(null)
+  const [translation, setTranslation] = useState<TranslationStatus | null>(null)
   /** model text waiting for the member to take it over text already in this language's boxes */
   const [aiOffer, setAiOffer] = useState<ProductLocaleCopyDraft | null>(null)
   // bumped after a save: the saved source and the estimate may have changed
@@ -192,7 +193,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   draftsRef.current = draftsByLocale
 
   const aiPath = useCallback(
-    (locale: TrilingualLocale, kind: 'ai-draft') =>
+    (locale: TrilingualLocale, kind: 'ai-draft' | 'ai-translate') =>
       `/api/merchant/products/${encodeURIComponent(rawProductId ?? '')}/copy/${encodeURIComponent(locale)}/${kind}`,
     [rawProductId],
   )
@@ -200,10 +201,11 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
   // biome-ignore lint/correctness/useExhaustiveDependencies: aiTick re-reads after a save
   useEffect(() => {
     setDraftStatus(null)
+    setTranslation(null)
     setAiOffer(null)
     if (!rawProductId) return
     const controller = new AbortController()
-    const read = async <T,>(kind: 'ai-draft') => {
+    const read = async <T,>(kind: 'ai-draft' | 'ai-translate') => {
       try {
         const res = await fetch(aiPath(activeCopyLocale, kind), { cache: 'no-store', signal: controller.signal })
         return res.ok ? ((await res.json()) as T) : null
@@ -213,6 +215,9 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     }
     void read<{ status?: MeteredTextStatus }>('ai-draft').then((r) => {
       if (!controller.signal.aborted) setDraftStatus(r?.status ?? null)
+    })
+    void read<TranslationStatus>('ai-translate').then((r) => {
+      if (!controller.signal.aborted) setTranslation(r?.sourceLocale ? r : null)
     })
     return () => controller.abort()
   }, [rawProductId, activeCopyLocale, aiTick, aiPath])
@@ -260,7 +265,7 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
     }
   }
 
-  const requestModelText = async (kind: 'ai-draft', requestKey: string, confirmedMicros?: string) => {
+  const requestModelText = async (kind: 'ai-draft' | 'ai-translate', requestKey: string, confirmedMicros?: string) => {
     const targetLocale = activeCopyLocale
     const manual = () => {
       setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
@@ -563,6 +568,15 @@ export function TrilingualCopyPanel({ copy, products, selectedProductRef, onSele
                 label={copy.copy.requestAiBtn}
                 run={(key, confirmed) => requestModelText('ai-draft', key, confirmed)}
               />
+              {translation?.sourceLocale ? (
+                <MeteredTextBox
+                  locale={copy === zhCopy ? 'zh-CN' : 'en'}
+                  status={translation.status}
+                  action="request-ai-translation"
+                  label={copy.copy.translateBtn.replace('{language}', copy.copy.locales[translation.sourceLocale])}
+                  run={(key, confirmed) => requestModelText('ai-translate', key, confirmed)}
+                />
+              ) : null}
               {aiOffer && aiOffer.locale === activeCopyLocale ? (
                 <div data-ai-offer="" className="space-y-2 rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft p-3 text-sm text-ink">
                   <p className="font-medium">{copy.copy.aiOfferTitle}</p>
