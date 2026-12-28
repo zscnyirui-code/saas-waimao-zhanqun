@@ -39,6 +39,8 @@ interface LiveEntryCopy {
   readonly unavailableBody: string
   readonly contactSupplierCta: string
   readonly proceedCheckoutCta: string
+  /** the same link while no payment is waiting */
+  readonly nothingDueCta: string
   readonly backToQuoteCta: string
   readonly sellerLabel: string
   readonly revisionLabel: string
@@ -113,6 +115,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
       'This quotation link is missing, expired, or has been superseded. Commercial details are withheld for trade privacy; please contact the supplier for an active link.',
     contactSupplierCta: 'Contact Supplier Safely',
     proceedCheckoutCta: 'Proceed to Milestone Checkout',
+    nothingDueCta: 'View payment details',
     backToQuoteCta: 'Back to Quotation Details',
     sellerLabel: 'Seller Legal Entity',
     revisionLabel: 'Revision',
@@ -191,6 +194,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     unavailableBody: '该报价链接缺失、已过期或已被新版本替代。为保护商业隐私，金额与明细已隐藏，请联系供应商获取最新有效链接。',
     contactSupplierCta: '安全联系供应商',
     proceedCheckoutCta: '前往里程碑付款结账',
+    nothingDueCta: '查看付款信息',
     backToQuoteCta: '返回报价单详情',
     sellerLabel: '卖方法定主体',
     revisionLabel: '版本',
@@ -270,6 +274,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     unavailableBody: '此報價連結缺失、已過期或已被新版本取代。為保護商業隱私，金額與明細已隱藏，請聯絡供應商取得最新有效連結。',
     contactSupplierCta: '安全聯絡供應商',
     proceedCheckoutCta: '前往里程碑付款結帳',
+    nothingDueCta: '查看付款資訊',
     backToQuoteCta: '返回報價單詳情',
     sellerLabel: '賣方法定主體',
     revisionLabel: '版本',
@@ -348,6 +353,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     unavailableBody: 'رابط عرض السعر مفقود أو منتهي الصلاحية أو تم استبداله بإصدار أحدث. تم إخفاء التفاصيل التجارية لحماية الخصوصية.',
     contactSupplierCta: 'التواصل الآمن مع المورد',
     proceedCheckoutCta: 'المتابعة إلى دفع المراحل',
+    nothingDueCta: 'عرض تفاصيل الدفع',
     backToQuoteCta: 'العودة إلى تفاصيل عرض السعر',
     sellerLabel: 'الكيان القانوني للبائع',
     revisionLabel: 'الإصدار',
@@ -903,6 +909,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
 
       const msList = document.getElementById('bt-live-milestones');
       const prs = Array.isArray(data.paymentRequests) ? data.paymentRequests : [];
+      const goCheckout = document.getElementById('bt-live-go-checkout');
+      if (goCheckout && !prs.some(function (pr) { return pr.status === 'PENDING' && pr.stillDueMinor !== '0'; })) {
+        goCheckout.className = 'bt-btn bt-btn-secondary';
+        goCheckout.textContent = goCheckout.getAttribute('data-lbl-nothing-due');
+      }
       if (msList) {
         msList.textContent = '';
         if (prs.length === 0) {
@@ -1046,7 +1057,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
 
   const actionLinksHtml = isCheckout
     ? `<div class="bt-live-actions"><a id="bt-live-back-quote" class="bt-btn bt-btn-secondary" href="${escapeHtml(input.quoteRouteHref)}">${escapeHtml(copy.backToQuoteCta)}</a></div>`
-    : `<div class="bt-live-actions"><a id="bt-live-go-checkout" class="bt-btn bt-btn-primary" href="${escapeHtml(input.checkoutRouteHref)}">${escapeHtml(copy.proceedCheckoutCta)}</a></div>`
+    : `<div class="bt-live-actions"><a id="bt-live-go-checkout" class="bt-btn bt-btn-primary" href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-nothing-due="${escapeHtml(copy.nothingDueCta)}">${escapeHtml(copy.proceedCheckoutCta)}</a></div>`
 
   const acceptHtml = isCheckout
     ? ''

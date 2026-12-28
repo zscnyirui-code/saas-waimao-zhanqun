@@ -4,6 +4,8 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { BuyerLinkActions } from '@/components/sales/buyer-link-receipt'
+import { MinorPriceHint } from '@/components/sales/minor-price-hint'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
@@ -973,6 +975,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               </a>
             </p>
           ) : null}
+          {shareUrlDisplay ? <BuyerLinkActions locale={locale} url={shareUrlDisplay} quoteId={quoteId} inquiryId={snapshotMeta.inquiryId} /> : null}
         </section>
       ) : deliveryReceipt === 'email-dispatched' ? (
         <section
@@ -1418,6 +1421,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                               onChange={(e) => handleUpdateLine(line.id, 'unitPriceMinorText', e.target.value)}
                               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
                             />
+                            <MinorPriceHint locale={locale} currency={currency} text={line.unitPriceMinorText} />
                           </div>
 
                           {snapshotMeta.storedQuote ? null : (

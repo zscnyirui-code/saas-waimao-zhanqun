@@ -684,7 +684,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
                               data-provider-unavailable=""
                               className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2 py-0.5 type-caption font-semibold text-warn"
                             >
-                              {copy.formSection.notAvailableBadge}
+                              {code === 'OFFLINE_WIRE' ? payoutCopy.wireBadge : copy.formSection.notAvailableBadge}
                             </span>
                           ) : null}
                         </span>
@@ -703,7 +703,7 @@ export function PspOnboardingWorkbench({ locale, autoFetch, nowIso, viewportMode
               data-slot="provider-not-available"
               className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3.5 type-caption text-ink"
             >
-              {copy.formSection.notAvailableNotice}
+              {isWireChannel ? payoutCopy.wireNotice : copy.formSection.notAvailableNotice}
             </p>
           ) : null}
 

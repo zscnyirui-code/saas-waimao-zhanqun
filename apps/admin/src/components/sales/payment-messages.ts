@@ -203,7 +203,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
     pageSubtitle: '集中查看已签发报价单关联的里程碑收款单据、支付机构沙盒回执及线下电汇水单核销进度。',
     honestyBannerBadge: '平台不触碰交易资金',
     honestyBannerText:
-      '所有货款均经支付机构托管收银台直付商户自有账户或线下银行电汇入账；沙盒测试回执与线下水单人工核销均如实分列，绝不折算假汇率或虚报实收资金。',
+      '所有货款均经支付机构托管收银台直付商户自有账户或线下银行电汇入账；沙盒测试回执与线下水单人工核销均如实分列，绝不折算假汇率或虚报实收资金。新建的收款单不会发邮件给买家：请打开收款单自行发送链接，或发送催付提醒。',
     actions: {
       createRequest: '新建收款请求',
       refreshList: '同步收款台账',
@@ -398,7 +398,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
     pageSubtitle: 'Track milestone payment requests linked to issued quotes, PSP sandbox test receipts, and offline bank wire slip verification.',
     honestyBannerBadge: 'Non-Custodial Fund Architecture',
     honestyBannerText:
-      'Buyers pay directly to your merchant PSP account or locked bank wire account. Sandbox test receipts and offline wire slip verifications are labeled transparently with zero fabricated exchange rates or simulated live balances.',
+      'Buyers pay directly to your merchant PSP account or locked bank wire account. Sandbox test receipts and offline wire slip verifications are labeled transparently with zero fabricated exchange rates or simulated live balances. A new request is not e-mailed to the buyer: open it and send the link yourself, or send a reminder.',
     actions: {
       createRequest: 'Create payment request',
       refreshList: 'Sync payment ledger',
