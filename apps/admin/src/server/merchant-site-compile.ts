@@ -2825,6 +2825,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       generatedCatalogPages.push(detailPage)
     }
 
+    // "Certified" alone says nothing on a card: a certificate whose value does not name it is written with its name
+    const cardSummary = (fact: ProductFactRow, locale: SiteLocale) => {
+      const name = certificateName(fact.attribute_key)
+      const value = name ? formatBuyerFactValue(snapshot.confirmedFacts.find((f) => f.id === fact.id)?.value, locale) : ''
+      if (!name || value === '' || value.includes(name)) return { $fact: fact.id }
+      return sanitizePlainText(`${name}${locale.startsWith('zh') ? '：' : ': '}${value}`, 140)
+    }
+
     const buildCatalogItemsForLocale = (loc: SiteLocale) =>
       snapshot.products.slice(0, 48).map((product) => {
         const productFacts = factsByProduct.get(product.id) ?? []
@@ -2836,7 +2844,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         return {
           id: product.id,
           name: productTitleFor(product, loc),
-          ...(primaryFact ? { specSummary: { $fact: primaryFact.id } } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
+          ...(primaryFact ? { specSummary: cardSummary(primaryFact, loc) } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
           ...(mainPhoto
             ? {
                 image: {
