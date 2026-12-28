@@ -269,7 +269,8 @@ export default async function HomePage() {
               return (
                 <li key={item.key}>
                   <Link
-                    href={item.href}
+                    // a counted to-do opens the list the number stands for
+                    href={item.key === 'unrepliedInquiries' && count !== undefined ? '/inquiries?status=unreplied' : item.href}
                     className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
                   >
                     <span

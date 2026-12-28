@@ -18,7 +18,8 @@ export async function GET(request: Request): Promise<Response> {
     }
     const params = new URL(request.url).searchParams
     const [q, status, page] = [params.get('q') ?? undefined, params.get('status') ?? undefined, pageNumber(params.get('page'))]
-    const asked: [string?, string?, number?] = q || status || page > 1 ? [q, status, page] : []
+    const unanswered = params.get('unanswered') === '1'
+    const asked: [string?, string?, number?, boolean?] = unanswered ? [q, status, page, true] : q || status || page > 1 ? [q, status, page] : []
     const result = await listMerchantInboxInquiries(await getDb(), session, ...asked)
     return jsonOk(result)
   } catch (error) {
