@@ -110,7 +110,7 @@
     "grandTotal": "应付总计",
     "saveDraft": "保存报价草稿",
     "savingDraft": "正在保存草稿…",
-    "openSendConfirm": "发送给买家",
+    "openSendConfirm": "批准并生成链接",
     "submitApproval": "提交审批",
     "draftSavedNotice": "草稿已保存，当前版本号已同步更新。",
     "saveFailedNotice": "保存失败，您的本地修改已完整保留，请稍后重试。",

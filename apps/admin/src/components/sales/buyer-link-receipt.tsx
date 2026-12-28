@@ -7,6 +7,7 @@ import { useState } from 'react'
 import en from '@/app/quotes/editor/[quoteId]/messages.en.json'
 import zhCN from '@/app/quotes/editor/[quoteId]/messages.zh-CN.json'
 import { Button } from '@/components/ui/button'
+import { stashQuoteLink } from '@/lib/quote-link-handoff'
 
 const COPY = {
   en: { copy: 'Copy link', copied: 'Copied', failed: 'Could not copy. Select the link and copy it.', reply: 'Reply with this link' },
@@ -42,12 +43,18 @@ export function BuyerLinkActions({
       </Button>
       {inquiryId && quoteId ? (
         <Button asChild variant="outline" size="sm" className="min-h-11">
-          <Link href={`/inquiries/${encodeURIComponent(inquiryId)}?quote=${encodeURIComponent(quoteId)}`} data-share-link-action="reply">
+          <Link
+            href={`/inquiries/${encodeURIComponent(inquiryId)}?quote=${encodeURIComponent(quoteId)}`}
+            data-share-link-action="reply"
+            onClick={() => stashQuoteLink(quoteId, url)}
+          >
             {text.reply}
           </Link>
         </Button>
       ) : null}
-      <span role="status">{state === 'copied' ? text.copied : state === 'failed' ? text.failed : ''}</span>
+      <span role="status" className="text-xs">
+        {state === 'copied' ? text.copied : state === 'failed' ? text.failed : ''}
+      </span>
     </div>
   )
 }

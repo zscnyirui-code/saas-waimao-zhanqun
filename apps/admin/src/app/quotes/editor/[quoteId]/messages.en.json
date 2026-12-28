@@ -110,7 +110,7 @@
     "grandTotal": "Grand Total",
     "saveDraft": "Save Quote Draft",
     "savingDraft": "Saving draft…",
-    "openSendConfirm": "Send to Buyer",
+    "openSendConfirm": "Approve & create link",
     "submitApproval": "Submit for Approval",
     "draftSavedNotice": "Draft saved and revision counter synchronized.",
     "saveFailedNotice": "Unable to save right now. Your local edits are preserved—please retry.",

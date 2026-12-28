@@ -279,11 +279,11 @@ const LIVE_QUOTES_COPY = {
     linePriceMinorLabel: '单价（最小货币单位，如美分 1850 = 18.50）',
     totalPending: '待定',
     sendSummaryTitle: '发送前守卫汇总',
-    sendReadySummary: '单价来源与草稿校验通过，可批准并发送。',
+    sendReadySummary: '单价来源与草稿校验通过，可批准并生成链接。',
     submitReadySummary: '单价来源与草稿校验通过，可提交审批。',
     sendBlockedMissingPrice: '存在单价为 null 的行项目（价格来源待定），禁止发送。',
     sendBlockedUnsaved: '草稿存在未保存修改，请先保存草稿再发送。',
-    sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并发送。',
+    sendBlockedNotDraft: '请先保存有效报价草稿，再执行批准并生成链接。',
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
     documentLanguage: '单据语言',
     documentLanguageAuto: '跟随买家（询盘、客户、站点默认）',
@@ -451,11 +451,11 @@ const LIVE_QUOTES_COPY = {
     linePriceMinorLabel: 'Unit Price (minor units, e.g. 1850 = 18.50)',
     totalPending: 'Pending',
     sendSummaryTitle: 'Pre-Send Guard Summary',
-    sendReadySummary: 'Unit pricing and draft checks passed; ready to approve & send.',
+    sendReadySummary: 'Unit pricing and draft checks passed; ready to approve and create the link.',
     submitReadySummary: 'Unit pricing and draft checks passed; ready to submit for approval.',
     sendBlockedMissingPrice: 'Line item unit price is pending (null) — cannot send until priced.',
     sendBlockedUnsaved: 'Unsaved draft edits present — save draft before sending.',
-    sendBlockedNotDraft: 'Save a valid draft before approving and sending.',
+    sendBlockedNotDraft: 'Save a valid draft before approving and creating the link.',
     sendBlockedDenied: 'Permission denied (403) for quote actions — sending disabled and draft preserved.',
     documentLanguage: 'Document language',
     documentLanguageAuto: 'Follow the buyer (inquiry, customer, site default)',
@@ -1649,7 +1649,7 @@ export function SalesQuotesDesktop({
                     {sortedRows.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-6 py-14 text-center">
-                          <div className="mx-auto flex max-w-md flex-col items-center gap-2">
+                          <div className="sticky left-6 flex w-[calc(100vw-5rem)] md:mx-auto max-w-md whitespace-normal flex-col items-center gap-2">
                             <h2 className="type-h3 text-ink">
                               {hiddenByFilters ? lt.noMatchTitle : activeTab === 'payments' ? lt.noPaymentsTitle : t.emptyTitle}
                             </h2>

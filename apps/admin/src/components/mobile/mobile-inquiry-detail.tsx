@@ -7,6 +7,7 @@ import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-languag
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
+import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { inboxReturnHref } from '../inbox-search'
 import { AssignColleague } from '../inquiries/assign-colleague'
@@ -78,7 +79,25 @@ export interface MobileInquiryDetailProps {
   /** false: the member may read the inquiry but not reply to it */
   canReply?: boolean
   /** Reply text the server wrote from a quote; placed in the box once, after anything already there. */
-  prefill?: { readonly subject: string; readonly body: string } | null
+  prefill?: {
+    readonly subject: string
+    readonly body: string
+    readonly quoteId?: string
+    readonly linkTokenSha256?: string | null
+    readonly linkLabel?: string
+  } | null
+}
+
+/** The saved draft with the quote text, and the buyer link before its closing line, added only where missing */
+function withQuoteText(draft: string, quoted: { readonly body: string; readonly linkLabel?: string | undefined }, link: string | null): string {
+  const line = link ? `${quoted.linkLabel ?? ''}${link}` : ''
+  const body = line ? quoted.body.replace(/\n\n([^\n]*)$/, `\n\n${line}\n\n$1`) : quoted.body
+  if (draft.includes(link ?? quoted.body)) return draft
+  if (draft.includes(quoted.body)) return draft.replace(quoted.body, body)
+  // saved earlier with another link: the text is there, only the new link is added
+  const facts = quoted.body.split('\n\n')[1]
+  if (line && facts && draft.includes(facts)) return `${draft}\n\n${line}`
+  return placeTemplate(draft, body, null)
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
@@ -139,6 +158,10 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
   /** the box differs from the saved draft */
   const unsaved = useRef(false)
   const prefillRef = useRef(prefill)
+  // taken from the tab's storage once, however often the detail is read
+  const linkRef = useRef<Promise<string | null> | null>(null)
+  /** the quote whose buyer link could not be put into the text */
+  const [linkMissingFor, setLinkMissingFor] = useState<string | null>(null)
   const reqSeqRef = useRef(0)
 
   const loadDetail = useCallback(async () => {
@@ -181,6 +204,13 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setLoadState('error')
         return
       }
+      const quoted = prefillRef.current
+      let link: string | null = null
+      if (quoted?.quoteId) {
+        linkRef.current ??= takeQuoteLink(quoted.quoteId, quoted.linkTokenSha256 ?? null)
+        link = await linkRef.current
+        if (seq !== reqSeqRef.current) return
+      }
       setDetail(data)
       setReplyForbidden(false)
       const fallbackTransLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
@@ -209,14 +239,16 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
         setPendingFields([])
       }
       unsaved.current = false
-      const quoted = prefillRef.current
       if (quoted) {
         prefillRef.current = null
-        if (!data.draft?.body?.includes(quoted.body)) {
+        const saved = data.draft?.body ?? ''
+        const next = withQuoteText(saved, quoted, link)
+        if (next !== saved) {
           setDraftSubject(data.draft?.subject || quoted.subject)
-          setDraftBody(placeTemplate(data.draft?.body ?? '', quoted.body, null))
+          setDraftBody(next)
           unsaved.current = true
         }
+        setLinkMissingFor(next.includes('/quote?token=') ? null : (quoted.quoteId ?? null))
       }
       setLoadState('loaded')
     } catch {
@@ -931,6 +963,15 @@ export function MobileInquiryDetail({ inquiryId, locale, canReply = true, mayAss
                   {sendReceipt.deliveryEnvironment === 'LIVE'
                     ? `${sendReceipt.status === 'FAILED' ? copy.sendFailedReceipt : copy.sentReceipt} (${sendReceipt.toEmail})`
                     : `${copy.sendReceiptPrefix} (${sendReceipt.status} · ${sendReceipt.toEmail}) ${copy.sendReceiptSuffix}`}
+                </p>
+              ) : null}
+
+              {linkMissingFor ? (
+                <p data-reply-link-missing="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+                  {locale === 'en' ? 'The buyer link is not in this text: copy it from the quote page.' : '文字里还没有买家链接，请从报价页复制。'}{' '}
+                  <Link href={`/quotes/editor/${linkMissingFor}`} className="inline-flex min-h-11 items-center text-brand underline">
+                    {locale === 'en' ? 'Open the quote' : '打开报价单'}
+                  </Link>
                 </p>
               ) : null}
 
