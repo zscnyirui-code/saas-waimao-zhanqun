@@ -90,6 +90,7 @@
   },
   "persisted": {
     "title": "Second-person approval of freezes",
+    "subtitleNoRole": "A freeze takes effect only after a second staff member approves it. Your role cannot request or approve one. A platform administrator, operations or reviewer staff member requests it and a different one approves.",
     "subtitle": "A freeze takes effect only after a second staff member approves it. Request one with the freeze button above.",
     "approveTitle": "Approve this freeze",
     "approveSubtitle": "Your approval and reason are written to the audit log."
