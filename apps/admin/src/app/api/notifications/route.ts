@@ -12,6 +12,7 @@ type InboxRow = {
   created_at: Date
   read_at: Date | null
   payload: {
+    note?: string
     payment_request_id?: string
     quoteId?: string
     reason?: string
@@ -119,6 +120,10 @@ export async function GET(): Promise<Response> {
               quantity: row.payload.quantity ?? null,
             },
           }
+        : {}),
+      // A5-06: why staff refused a bank transfer, as they wrote it for the merchant; the title is the event's own name.
+      ...(row.event_type === 'wallet.topup_refused' && row.payload?.note
+        ? { notice: { title: {}, body: { en: row.payload.note, 'zh-CN': row.payload.note } } }
         : {}),
       // I1-07: a platform notice carries its own wording, per language.
       ...(row.event_type === 'announcement.published' && row.payload?.title && row.payload.body

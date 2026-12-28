@@ -86,6 +86,7 @@
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",
     "wallet.topped_up": "Wallet top-up received",
+    "wallet.topup_refused": "Bank transfer not accepted",
     "wallet.low_balance": "Low wallet balance",
     "wallet.empty": "Wallet balance depleted",
     "wallet.auto_topup_failed": "Automatic top-up failed",

@@ -13,7 +13,12 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {},
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getRequestConfig: (config: unknown) => config }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }))
 
+import { GET as notifications } from '@/app/api/notifications/route'
+import { GET as topups } from '@/app/api/wallet/topups/route'
 import TransferPage from '@/app/wallet/transfer/page'
+import en from '@/components/ui/notification-drawer-messages.en.json'
+import zhCN from '@/components/ui/notification-drawer-messages.zh-CN.json'
+import { parseNotificationsPayload, toNotificationViewItems } from '@/components/ui/notification-drawer-model'
 
 const uid = (n: number) => `f1437000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [TENANT, OWNER, STAFF, OTHER] = [uid(1), uid(2), uid(3), uid(4)]
@@ -61,5 +66,23 @@ describe('refused bank transfer on the transfer page', () => {
     const other = await page()
     expect(other).not.toContain('data-refused-transfer')
     expect(other).not.toContain('No money arrived')
+  })
+
+  it('tells the merchant once in the app, with the note only, and the top-up list carries the note', async () => {
+    browser.session = { tenantId: TENANT, userId: OWNER }
+    const items = parseNotificationsPayload(await (await notifications()).json())?.items ?? []
+    expect(items.map((i) => i.eventType)).toEqual(['wallet.topup_refused'])
+    for (const [messages, locale, title] of [
+      [en, 'en', 'Bank transfer not accepted'],
+      [zhCN, 'zh-CN', '银行转账未通过'],
+    ] as const) {
+      expect(toNotificationViewItems(items, messages as never, locale)[0]).toMatchObject({ title, body: 'No money arrived for this slip.' })
+    }
+    const listed = (await (await topups(new Request('http://admin.test/api/wallet/topups'))).json()) as {
+      items: { status: string; refusalNote?: string | null }[]
+    }
+    expect(listed.items).toEqual([expect.objectContaining({ status: 'FAILED', refusalNote: 'No money arrived for this slip.' })])
+    browser.session = { tenantId: OTHER, userId: OWNER }
+    expect(parseNotificationsPayload(await (await notifications()).json())?.items).toEqual([])
   })
 })

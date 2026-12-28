@@ -82,6 +82,7 @@
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",
     "wallet.topped_up": "充值已到账",
+    "wallet.topup_refused": "银行转账未通过",
     "wallet.low_balance": "钱包余额不足",
     "wallet.empty": "钱包余额已用尽",
     "wallet.auto_topup_failed": "自动充值失败",

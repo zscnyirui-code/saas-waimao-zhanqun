@@ -233,6 +233,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : '',
                 ...(rec.sandbox === true ? { sandbox: true } : {}),
                 ...(remRef ? { remittanceRef: remRef } : {}),
+                // why staff did not accept the transfer, as written for the merchant
+                ...(typeof rec.refusalNote === 'string' ? { failureReason: rec.refusalNote } : {}),
               })
             }
             rawSummary.records = mappedRecords
@@ -979,6 +981,14 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                         ? copy.sandbox.recordNote
                         : copy.records.onlineChannelNote}
                   </p>
+                  {rec.method === 'bank_transfer' && rec.status === 'failed' ? (
+                    <p data-record-refusal="" className="type-caption text-ink [overflow-wrap:anywhere]">
+                      {rec.failureReason ? `${locale === 'en' ? 'Not accepted: ' : '未通过：'}${rec.failureReason} ` : ''}
+                      <a href="/wallet/transfer" className="inline-flex min-h-11 items-center underline">
+                        {locale === 'en' ? 'Submit a new transfer' : '重新提交转账'}
+                      </a>
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
                   <span className="type-h3 font-mono text-ink">{formatMinorAmount(rec.amountMinor, locale, rec.currency)}</span>
