@@ -20,8 +20,11 @@ type InboxRow = {
     product?: string
     quantity?: number
     kind?: string
+    name?: string
+    result?: string
     amountMicros?: string
     balanceMicros?: string
+    available_micros?: number | string
     sandbox?: boolean
     event?: string
     bankName?: string
@@ -77,6 +80,10 @@ export async function GET(): Promise<Response> {
             },
           }
         : {}),
+      // A5-04: what is left, for the low-balance notice.
+      ...(row.event_type === 'wallet.low_balance' && row.payload?.currency && row.payload.available_micros !== undefined
+        ? { lowBalance: { currency: row.payload.currency, availableMicros: String(row.payload.available_micros) } }
+        : {}),
       // E2-08: a receiving bank account was added or turned on; masked tail only.
       ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency
         ? {
@@ -96,6 +103,10 @@ export async function GET(): Promise<Response> {
         : {}),
       // D2-04: several inquiries handed over at once are one notice.
       ...(row.payload?.kind === 'budget_warning' ? { budgetWarning: true } : {}),
+      // B2-09: what staff decided about a certificate, and why it was refused
+      ...(row.payload?.kind === 'certificate_check' && row.payload.name
+        ? { certificateCheck: { name: row.payload.name, passed: row.payload.result === 'PASSED', reason: row.payload.reason ?? null } }
+        : {}),
       ...(row.payload?.kind === 'handover' && row.payload.count ? { handover: { count: row.payload.count } } : {}),
       // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId

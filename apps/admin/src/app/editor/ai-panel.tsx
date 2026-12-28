@@ -101,7 +101,12 @@ export function AiPanel({
   const fallbackBanner =
     proposal?.mode === 'sandbox'
       ? proposal.fallbackReason === 'insufficient_balance'
-        ? t('aiFallbackInsufficientBalance')
+        ? proposal.shortfall
+          ? t(proposal.shortfall.neededMicros === null ? 'aiNoCredits' : proposal.shortfall.cause === 'budget' ? 'aiShortfallBudget' : 'aiShortfallCredits', {
+              needed: money({ amountMicros: proposal.shortfall.neededMicros ?? 0, currency: proposal.shortfall.currency }),
+              available: money({ amountMicros: proposal.shortfall.availableMicros, currency: proposal.shortfall.currency }),
+            })
+          : t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'output_rejected'
           ? t('aiFallbackOutputRejected', { amount: proposal.charge ? money(proposal.charge) : '' })
           : proposal.fallbackReason === 'price_unavailable'

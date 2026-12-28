@@ -1,3 +1,4 @@
+import { makeShortCode } from '../../settings/verification/verification-model'
 import type zhMessages from './messages.zh-CN.json'
 
 export type AssetUploadMessages = typeof zhMessages
@@ -254,7 +255,8 @@ export function toSafeEntityRef(raw: unknown, prefix = 'AST'): string {
 
 export function buildAssetUploadWorkspaceContext(input?: { rawTenantId?: string; rawUserId?: string }): AssetUploadWorkspaceContext {
   return {
-    workspaceRef: toSafeEntityRef(input?.rawTenantId ?? 'workspace', 'WSP'),
+    // the workspace code is the same on every page and is what Ops searches
+    workspaceRef: makeShortCode((input?.rawTenantId ?? 'workspace').toLowerCase(), 'WSP'),
     actorRef: toSafeEntityRef(input?.rawUserId ?? 'actor', 'ACT'),
   }
 }

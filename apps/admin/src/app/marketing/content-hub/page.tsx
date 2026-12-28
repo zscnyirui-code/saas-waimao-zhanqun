@@ -35,6 +35,10 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     zh: '文章里有些说法没有所选事实支撑（认证、数值、除菌或净化等功效、“第一”“最好”之类的说法，或拿其他品牌作比较）。请改掉这些话，或先确认一条写明同样内容的事实并勾选它。',
     en: 'The article has certification or numeric claims, germ-killing or purification claims, “best” or “number one” wording, or comparisons with other brands that the selected facts do not back. Change the wording, or first confirm a fact that says the same thing and select it.',
   },
+  certification_not_checked: {
+    zh: '下面这些认证还没有经过平台核对，不能写进文章或引用：请在“事实”页的证书一栏上传证书文件并送核对。',
+    en: 'These certifications have not been checked yet, so an article cannot cite or claim them. Add the certificate on the Facts page and send it for checking.',
+  },
   unsafe_link: {
     zh: '文章里有不允许的链接（只能用 http、https、mailto、tel 或本站的相对路径），因此没有自动发布。买家页面上这个链接只会显示为普通文字。',
     en: 'The article has a link that is not allowed (only http, https, mailto, tel or a path on your own site), so it was not published automatically. The buyer page shows that link as plain text only.',
@@ -130,7 +134,7 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
       })
     : null
   // the wording that stopped the article, passed on by the route that refused it
-  const rawClaims = errorCode === 'unsupported_claims' ? (resolvedSearch?.claim ?? []) : []
+  const rawClaims = errorCode === 'unsupported_claims' || errorCode === 'certification_not_checked' ? (resolvedSearch?.claim ?? []) : []
   const refusedPhrases = [rawClaims]
     .flat()
     .slice(0, 8)
@@ -315,24 +319,30 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                           <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">{kindLabel}</span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                              a.status === 'PUBLISHED' && a.factVerified && !offSite ? 'bg-ok-soft text-ok' : 'bg-warning-soft text-warning'
+                              a.status === 'PUBLISHED' && a.factVerified && !offSite && !a.needsCertificate?.length
+                                ? 'bg-ok-soft text-ok'
+                                : 'bg-warning-soft text-warning'
                             }`}
                           >
-                            {offSite
+                            {a.status === 'PUBLISHED' && a.needsCertificate?.length
                               ? isEn
-                                ? 'NOT ON THE SITE'
-                                : '未在网站上'
-                              : a.status === 'PUBLISHED' && a.factVerified
+                                ? 'NEEDS A CERTIFICATE CHECK'
+                                : '需要核对证书'
+                              : offSite
                                 ? isEn
-                                  ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
-                                  : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
-                                : a.factVerified
+                                  ? 'NOT ON THE SITE'
+                                  : '未在网站上'
+                                : a.status === 'PUBLISHED' && a.factVerified
                                   ? isEn
-                                    ? 'DRAFT · Evidence Verified'
-                                    : '草稿 · 事实与知识库已核验'
-                                  : isEn
-                                    ? 'DRAFT · Pending Evidence Review'
-                                    : '草稿 · 待核验事实/知识库'}
+                                    ? `PUBLISHED · ${a.publishTrigger === 'FULL_AUTO' ? 'Full-Auto' : 'Confirmed'}`
+                                    : `已发布 · ${a.publishTrigger === 'FULL_AUTO' ? '全自动授权发布' : '已人工确认'}`
+                                  : a.factVerified
+                                    ? isEn
+                                      ? 'DRAFT · Evidence Verified'
+                                      : '草稿 · 事实与知识库已核验'
+                                    : isEn
+                                      ? 'DRAFT · Pending Evidence Review'
+                                      : '草稿 · 待核验事实/知识库'}
                           </span>
                           {typeof a.uniquenessSimilarity === 'number' ? (
                             <span
@@ -367,6 +377,28 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
 
                       <h3 className="text-base font-semibold text-ink">{a.title}</h3>
                       <p className="text-sm text-ink-muted">{a.summary}</p>
+
+                      {a.needsCertificate?.length ? (
+                        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
+                          {isEn
+                            ? `It names ${a.needsCertificate?.join(', ')}, with no checked certificate. The next publish leaves it off the site; it returns once the certificate is checked.`
+                            : `文章提到 ${a.needsCertificate?.join('、')}，但没有核对通过的证书。下次发布时它不会出现在网站上，核对通过后自动恢复。`}{' '}
+                          <Link href="/facts" className="font-medium text-brand underline">
+                            {isEn ? 'Certificates on the Facts page' : '到事实页查看证书'}
+                          </Link>
+                        </p>
+                      ) : null}
+
+                      {a.certificateMentions?.length ? (
+                        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
+                          {isEn
+                            ? `It names ${a.certificateMentions.join(', ')}. If this says you hold the certificate, add it on Facts and wait for the check.`
+                            : `文章提到 ${a.certificateMentions.join('、')}。如果这句话表示你持有该证书，请在事实页登记证书并等待核对。`}{' '}
+                          <Link href="/facts" className="font-medium text-brand underline">
+                            {isEn ? 'Certificates on the Facts page' : '到事实页查看证书'}
+                          </Link>
+                        </p>
+                      ) : null}
 
                       {a.status === 'PUBLISHED' && !a.sitePageId ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">

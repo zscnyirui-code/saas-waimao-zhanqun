@@ -66,6 +66,9 @@ const WRITE_ERROR_CODES: ReadonlySet<string> = new Set([
   'TOTP_LOCKED',
 ])
 
+const CLOSE_BUTTON =
+  'ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink'
+
 const exactOr = (micros: bigint | undefined, minor: bigint, currency: Parameters<typeof formatMinorCurrency>[1]) =>
   micros === undefined ? formatMinorCurrency(minor, currency) : `${currency} ${formatMicrosAmount(micros)}`
 
@@ -121,6 +124,9 @@ export function WalletAdjustmentPanel({
   const [reviewReason, setReviewReason] = useState('')
   const [totpError, setTotpError] = useState<{ errorCode: WalletValidationErrorCode; field: 'totp' | 'reviewReason' | 'role' } | null>(null)
   const [submittingTotp, setSubmittingTotp] = useState(false)
+  const [closingId, setClosingId] = useState<string | null>(null)
+  const [closeReason, setCloseReason] = useState('')
+  const [closeError, setCloseError] = useState('')
   const [latestReceipt, setLatestReceipt] = useState<WalletExecutionReceipt | null>(null)
 
   const tenantSelectRef = useRef<HTMLSelectElement>(null)
@@ -238,7 +244,7 @@ export function WalletAdjustmentPanel({
       actionType: draft.actionType,
       tenantId: draft.tenant.rawTenantId,
       currency: draft.tenant.currency,
-      amountMinor: draft.amountMinor.toString(),
+      ...(draft.amountMicros === undefined ? { amountMinor: draft.amountMinor.toString() } : { amountMicros: draft.amountMicros.toString() }),
       quotaCapUnits: draft.quotaCapUnits?.toString() ?? null,
       externalReferenceId: draft.externalReferenceId,
       originalEntryId: draft.originalEntry?.rawEntryId ?? null,
@@ -331,6 +337,25 @@ export function WalletAdjustmentPanel({
     setActiveReviewItem(null)
     setSubmittingTotp(false)
     onAnnounce(copy.liveAnnouncer.reviewApproved)
+  }
+
+  async function handleClose(event: FormEvent<HTMLFormElement>, item: PendingWalletReviewItem) {
+    event.preventDefault()
+    const length = closeReason.trim().length
+    if (length < 4 || length > 500) {
+      setCloseError(copy.wallet.errors[length < 4 ? 'REASON_TOO_SHORT' : 'REASON_TOO_LONG'])
+      return
+    }
+    const result = await postOpsJson(WALLET_ADJUSTMENTS_ENDPOINT, {
+      reviewId: item.rawReviewId ?? item.reviewId,
+      decision: 'CLOSE',
+      reviewReason: closeReason.trim(),
+    })
+    if (!result.ok) setCloseError(copy.wallet.errors[writeErrorCode(result)])
+    else setClosingId(null)
+    // a conflict means someone else has already decided it: read the queue again either way
+    await onReload?.()
+    if (result.ok) onAnnounce(copy.wallet.closeDone)
   }
 
   return (
@@ -597,7 +622,13 @@ export function WalletAdjustmentPanel({
                     setOriginalEntrySafeKey(e.target.value)
                     if (serverBacked) {
                       const entry = eligibleOriginalEntries.find((item) => item.safeKey === e.target.value)
-                      setAmountMajor(entry ? formatMinorToMajorInput(entry.remainingReversibleMinor, entry.currency) : '')
+                      setAmountMajor(
+                        entry?.remainingReversibleMicros !== undefined
+                          ? formatMicrosAmount(entry.remainingReversibleMicros).replaceAll(',', '')
+                          : entry
+                            ? formatMinorToMajorInput(entry.remainingReversibleMinor, entry.currency)
+                            : '',
+                      )
                     }
                     if (draftError?.field === 'originalEntry') setDraftError(null)
                   }}
@@ -605,11 +636,11 @@ export function WalletAdjustmentPanel({
                 >
                   <option value="">{copy.wallet.originalEntryPlaceholder}</option>
                   {eligibleOriginalEntries
-                    .filter((entry) => !serverBacked || entry.remainingReversibleMinor > 0n)
+                    .filter((entry) => !serverBacked || entry.remainingReversibleMinor > 0n || entry.remainingReversibleMicros !== undefined)
                     .map((entry) => (
                       <option key={entry.safeKey} value={entry.safeKey}>
                         {entry.shortRef} · {copy.wallet.entryTypes[entry.entryType]} · {copy.wallet.remainingReversibleHint}
-                        {formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}
+                        {exactOr(entry.remainingReversibleMicros, entry.remainingReversibleMinor, entry.currency)}
                       </option>
                     ))}
                 </select>
@@ -736,7 +767,7 @@ export function WalletAdjustmentPanel({
               const displayValue =
                 item.actionType === 'FREE_QUOTA_CAP_ADJUST'
                   ? `${formatIntegerBigInt(item.quotaCapUnits ?? 0n)} ${copy.wallet.quotaUnitsSuffix}`
-                  : formatMinorCurrency(item.amountMinor, item.currency)
+                  : exactOr(item.amountMicros, item.amountMinor, item.currency)
 
               return (
                 <article
@@ -782,6 +813,51 @@ export function WalletAdjustmentPanel({
                         {copy.wallet.openTotpApprove}
                       </button>
                     </div>
+                  ) : null}
+                  {canWrite && serverBacked ? (
+                    closingId === item.reviewId ? (
+                      <form noValidate onSubmit={(e) => void handleClose(e, item)} className="space-y-2">
+                        <label className="block text-xs font-medium text-ink">
+                          {copy.wallet.closeReasonLabel}
+                          <textarea
+                            name="closeReason"
+                            rows={2}
+                            maxLength={500}
+                            value={closeReason}
+                            onChange={(e) => setCloseReason(e.target.value)}
+                            className="ui-interactive mt-1 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+                          />
+                        </label>
+                        {closeError ? (
+                          <p role="alert" className="text-xs font-medium text-danger">
+                            {closeError}
+                          </p>
+                        ) : null}
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <button type="button" onClick={() => setClosingId(null)} className={CLOSE_BUTTON}>
+                            {copy.wallet.closeCancel}
+                          </button>
+                          <button type="submit" className={CLOSE_BUTTON}>
+                            {isSelfInitiator ? copy.wallet.withdrawConfirm : copy.wallet.refuseConfirm}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex flex-wrap justify-end">
+                        <button
+                          type="button"
+                          data-wallet-review-action="open-close"
+                          onClick={() => {
+                            setClosingId(item.reviewId)
+                            setCloseReason('')
+                            setCloseError('')
+                          }}
+                          className={CLOSE_BUTTON}
+                        >
+                          {isSelfInitiator ? copy.wallet.withdrawRequest : copy.wallet.refuseRequest}
+                        </button>
+                      </div>
+                    )
                   ) : null}
                 </article>
               )
@@ -842,7 +918,9 @@ export function WalletAdjustmentPanel({
                       </td>
                       <td className="px-4 py-3 text-ink">{copy.wallet.entryTypes[entry.entryType]}</td>
                       <td className="px-4 py-3 font-medium tabular-nums text-ink">{exactOr(entry.amountMicros, entry.amountMinor, entry.currency)}</td>
-                      <td className="px-4 py-3 tabular-nums text-ink">{formatMinorCurrency(entry.remainingReversibleMinor, entry.currency)}</td>
+                      <td className="px-4 py-3 tabular-nums text-ink">
+                        {exactOr(entry.remainingReversibleMicros, entry.remainingReversibleMinor, entry.currency)}
+                      </td>
                       <td className="px-4 py-3 text-xs text-ink-muted">{entry.externalReferenceId ?? entry.linkedOriginalShortRef ?? '—'}</td>
                       <td className="px-4 py-3 text-xs text-ink-muted">{entry.auditRef}</td>
                       <td className="px-4 py-3 text-xs tabular-nums text-ink-muted">{entry.createdAtUtc8}</td>

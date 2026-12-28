@@ -114,7 +114,7 @@ beforeAll(async () => {
     [53, [], 'cert-for-company'],
   ] as const) {
     await sql(
-      `INSERT INTO certificate (id, tenant_id, scheme_code, cert_number, holder_name, applicable_models) VALUES ($1, $2, 'CE', $3, 'Synthetic', $4::text[])`,
+      `INSERT INTO certificate (id, tenant_id, scheme_code, cert_number, holder_name, holder_is_self, claim_scope, applicable_models) VALUES ($1, $2, 'CE', $3, 'Synthetic', true, 'AS_HOLDER', $4::text[])`,
       [uid(n), A.tenantId, `T-${n}`, models],
     )
     await fact('CERTIFICATE', uid(n), 'certificate_statement', text, 'DRAFT')

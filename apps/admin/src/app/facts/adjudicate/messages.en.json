@@ -90,6 +90,7 @@
   "evidence": {
     "guardTitle": "Mandatory Evidence Guard for High-Risk Claim",
     "originHint": "Country-of-origin declarations carry customs tariff and compliance liability. Choose the uploaded certificate of origin, customs declaration or official filing and enter its number. The file is attached as it is; nobody checks it.",
+    "certificateRecordHint": "Choose the uploaded test report, certificate or registration, enter its number, and fill in the certificate details below.",
     "certificationHint": "Choose the uploaded test report, certificate or registration and enter its number. The file is attached as it is; nobody checks it.",
     "inputLabel": "Evidence Document / Certificate Number (Required)",
     "optionalInputLabel": "Supporting Document Reference (Optional)",
@@ -163,7 +164,8 @@
     "deferredLocal": "Moved conflict group to Deferred queue for follow-up verification without altering active ledger records.",
     "evidenceTag": "Evidence Ref",
     "noteTag": "Verification Note",
-    "confirmedConsistent": "Confirmed, and the ledger read it back."
+    "confirmedConsistent": "Confirmed, and the ledger read it back.",
+    "noCertificate": "No certificate details were saved, so this certification stays off your website. Add them under “Certificates”."
   },
   "errors": {
     "status401": "Your session has expired. Please sign in again to adjudicate facts.",
@@ -175,6 +177,7 @@
     "retry": "Retry Now",
     "evidenceRequired": "Not confirmed: this claim needs a supporting file and its number.",
     "evidenceFile": "Not confirmed and nothing was saved: that file cannot be used. Choose another file.",
+    "certificateNumber": "Not confirmed: this certificate number is already recorded with other details. Correct it in the certificate list on the Facts page, or check the number.",
     "evidenceUnchecked": "Not confirmed: this claim also needs a completed check of the evidence, which is not available yet. The file and number you chose were not saved."
   },
   "linked": {

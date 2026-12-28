@@ -72,7 +72,10 @@
       "DISPUTED": "Under Dispute",
       "ADJUSTED": "Adjusted",
       "DECLINED": "Dispute Closed"
-    }
+    },
+    "blockedShort": "Blocked",
+    "failedShort": "Failed",
+    "cappedShort": "Capped"
   },
   "detail": {
     "panelTitle": "Single-Charge Metering Breakdown",
@@ -88,7 +91,14 @@
     "fieldDeductedAmount": "Deducted Amount",
     "fieldBalanceAfter": "Balance After Deduction",
     "fieldTaskRef": "Associated Task Reference",
-    "openDisputeButton": "Submit Billing Dispute for Charge"
+    "openDisputeButton": "Submit Billing Dispute for Charge",
+    "tokensTemplateCached": "Cached input",
+    "fieldFxRate": "Exchange Rate Used",
+    "fieldMember": "Started By",
+    "fieldOutcome": "Outcome",
+    "blockedMark": "The answer was refused by review; the model ran, so it was charged.",
+    "failedMark": "The answer could not be used; the model ran, so it was charged.",
+    "cappedMark": "Charged at the approved ceiling: the tokens used were worth more at the unit price."
   },
   "adjustments": {
     "sectionTitle": "Financial Adjustment Entries (Read-Only)",

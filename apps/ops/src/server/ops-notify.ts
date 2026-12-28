@@ -57,7 +57,14 @@ function answerEvent(
  */
 export async function notifyTicketAnswer(
   tx: OpsTx,
-  input: { readonly tenantId: string; readonly ticketId: string | null; readonly event: 'ticket.replied' | 'ticket.closed'; readonly key: string },
+  input: {
+    readonly tenantId: string
+    readonly ticketId: string | null
+    readonly event: 'ticket.replied' | 'ticket.closed'
+    readonly key: string
+    /** what closing meant, for the e-mail */
+    readonly status?: 'RESOLVED' | 'CLOSED'
+  },
 ): Promise<void> {
   let event: string | null = 'privacy.request_answered'
   let openedBy: string | null = null
@@ -75,11 +82,12 @@ export async function notifyTicketAnswer(
     openedBy = ticket.opened_by
   }
   if (!event) return
-  await tx.query(`SELECT a6_emit($1::uuid, $2, $3, '{}'::jsonb, $4::text[], $5::uuid)`, [
+  await tx.query(`SELECT a6_emit($1::uuid, $2, $3, $6::jsonb, $4::text[], $5::uuid)`, [
     input.tenantId,
     event,
     `${event}:${input.key}`,
     openedBy ? [] : ['member.manage'],
     openedBy,
+    JSON.stringify(input.status ? { status: input.status } : {}),
   ])
 }

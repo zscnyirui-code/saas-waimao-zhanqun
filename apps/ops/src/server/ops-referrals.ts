@@ -4,6 +4,7 @@
 // 3. 支持按商户名/slug/推荐码筛选（?merchant=），并聚合每个推荐人的累计分成、已发放、待发放（美元 micros 与钱包币种）及每笔发放的参考汇率版本。
 
 import { isAppError } from '@platform/core'
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type { OpsReferralPayoutItem, OpsReferrerShareSummary } from '@/app/referrals/referrals-model'
 import type { Db } from '../../../../packages/db/src/client.ts'
 import { verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
@@ -14,6 +15,7 @@ const RAW_UUID_GLOBAL_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 function shortHashRef(rawId: string, prefix: 'REF' | 'PAY' | 'TNT'): string {
   const input = rawId.trim()
   if (!input) return `${prefix}-000000`
+  if (prefix === 'TNT' && isRefUuid(input)) return toMerchantRef(input, 'TNT')
   let hash = 0x811c9dc5
   for (let i = 0; i < input.length; i += 1) {
     hash ^= input.charCodeAt(i)

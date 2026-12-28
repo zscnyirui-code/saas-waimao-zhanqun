@@ -126,6 +126,8 @@ export async function listPagesAction(): Promise<{ ok: true; pages: SitePageSumm
   }
 }
 
+const NOT_FOUND_ROUTES: readonly string[] = ['/404', '/not-found']
+
 export async function createPageAction(input: { route: unknown; pageType: unknown; locale: unknown; title: unknown }) {
   const session = await requireSession()
   if (typeof input.route !== 'string' || typeof input.pageType !== 'string' || !isSiteLocale(input.locale) || typeof input.title !== 'string') {
@@ -135,7 +137,8 @@ export async function createPageAction(input: { route: unknown; pageType: unknow
     const db = await getDb()
     const created = await createSitePage(db, session, {
       route: input.route,
-      pageType: input.pageType as PageType,
+      // a custom page at these addresses would be seen by nobody: it is the site's not-found page
+      pageType: input.pageType === 'CUSTOM' && NOT_FOUND_ROUTES.includes(input.route.trim()) ? 'NOT_FOUND' : (input.pageType as PageType),
       locale: input.locale,
       title: input.title,
     })

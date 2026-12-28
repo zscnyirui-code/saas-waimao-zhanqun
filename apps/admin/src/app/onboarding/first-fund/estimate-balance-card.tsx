@@ -2,7 +2,7 @@
 
 import type { WalletCurrency } from '@platform/core'
 import { Button } from '@/components/ui/button'
-import { type FirstBuildCostEstimate, type FirstFundPanelPhase, formatMinorBigInt, formatMinorRangeBigInt, formatTokenCountBigInt } from './first-fund-model'
+import { type FirstBuildCostEstimate, type FirstFundPanelPhase, formatMinorBigInt, formatMinorRangeBigInt } from './first-fund-model'
 import type zhCN from './messages.zh-CN.json'
 
 export type FirstFundCopy = typeof zhCN
@@ -59,7 +59,7 @@ export function EstimateBalanceCard({
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-        {/* 左栏：BigInt 首轮建站预估消耗区间（w5 / L10） */}
+        {/* 左栏：可选充值建议区间（建站本身不扣费） */}
         <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
           {estimatePhase === 'loading' ? (
             <div aria-busy="true" className="space-y-2">
@@ -78,38 +78,18 @@ export function EstimateBalanceCard({
               </Button>
             </div>
           ) : (
-            <>
-              <div className="space-y-1">
-                <p className="type-caption font-medium text-ink-muted">{copy.estimateCard.rangeLabel}</p>
-                <p
-                  data-estimate-range-minor=""
-                  data-low-minor={estimate.lowMinor.toString()}
-                  data-high-minor={estimate.highMinor.toString()}
-                  className="type-h1 font-mono text-ink [overflow-wrap:anywhere]"
-                >
-                  {formatMinorRangeBigInt(estimate.lowMinor, estimate.highMinor, activeCurrency, locale)}
-                </p>
-                <p className="type-caption text-ink-muted">{copy.estimateCard.rangeFootnote}</p>
-              </div>
-
-              <dl className="grid grid-cols-1 gap-2 border-t border-line pt-3 sm:grid-cols-2">
-                <div className="min-w-0">
-                  <dt className="type-caption text-ink-subtle">{copy.estimateCard.tokenSpanLabel}</dt>
-                  <dd className="type-body-strong font-mono text-ink [overflow-wrap:anywhere]">
-                    {formatTokenCountBigInt(estimate.lowTokens)} - {formatTokenCountBigInt(estimate.highTokens)} {copy.estimateCard.tokenUnit}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="type-caption text-ink-subtle">{copy.estimateCard.recommendedTopupLabel}</dt>
-                  <dd
-                    data-recommended-topup-minor={estimate.recommendedTopupMinor.toString()}
-                    className="type-body-strong font-mono text-brand [overflow-wrap:anywhere]"
-                  >
-                    {formatMinorBigInt(estimate.recommendedTopupMinor, activeCurrency, locale)}
-                  </dd>
-                </div>
-              </dl>
-            </>
+            <div className="space-y-1">
+              <p className="type-caption font-medium text-ink-muted">{copy.estimateCard.rangeLabel}</p>
+              <p
+                data-estimate-range-minor=""
+                data-low-minor={estimate.lowMinor.toString()}
+                data-high-minor={estimate.highMinor.toString()}
+                className="type-h1 font-mono text-ink [overflow-wrap:anywhere]"
+              >
+                {formatMinorRangeBigInt(estimate.lowMinor, estimate.highMinor, activeCurrency, locale)}
+              </p>
+              <p className="type-caption text-ink-muted">{copy.estimateCard.rangeFootnote}</p>
+            </div>
           )}
         </div>
 

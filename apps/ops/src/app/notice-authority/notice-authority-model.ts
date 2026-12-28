@@ -1,6 +1,8 @@
 // 平台运营台侵权通知四步闭环、反通知强制关联原单、官方来函来源管辖核验与高危保密披露商户审计屏蔽纯同构领域模型
 // 纯净 RSC / 同构边界：严禁声明 use client。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
+
 export const NOTICE_AUTHORITY_TIMEZONE = 'Asia/Kuala_Lumpur' as const
 export const NOTICE_AUTHORITY_SNAPSHOT_ENDPOINT = '/api/ops/notice-authority/snapshot' as const
 export const NOTICE_AUTHORITY_MUTATION_ENDPOINT = '/api/ops/notice-authority/mutations' as const
@@ -264,6 +266,7 @@ export function maskTenantShortRef(tenantIdOrCode: string): string {
   if (!hasRawUuidLeakage(trimmed) && /^TNT-[A-Z0-9-]{3,12}$/.test(trimmed)) {
     return trimmed
   }
+  if (isRefUuid(trimmed)) return toMerchantRef(trimmed, 'TNT')
   return `TNT-${hashToSafeToken(trimmed, 6)}`
 }
 

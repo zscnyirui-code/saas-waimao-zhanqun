@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import publishEn from '@/app/editor/publish-messages/en.json'
 import publishZhCN from '@/app/editor/publish-messages/zh-CN.json'
+import { FixPlaceLink, type PublishNoticeView, publishNoticesOf } from '@/components/publish-notices'
 import { Button } from '@/components/ui/button'
 import receiptEn from './delivery-receipt-messages.en.json'
 import receiptZhCN from './delivery-receipt-messages.zh-CN.json'
@@ -55,6 +56,9 @@ interface QaBlockerFinding {
   readonly message: string
   readonly fixUrl?: string
 }
+
+// said in words by the message: the code would mean nothing to a merchant
+const CERTIFICATION_CODES: ReadonlySet<string> = new Set(['unchecked_certification_claim', 'certification_mention'])
 
 const COPY = {
   'zh-CN': {
@@ -205,6 +209,7 @@ export function SiteReleasesConsole({
   const [drawerTarget, setDrawerTarget] = useState<QaReportDrawerTarget | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
+  const [notices, setNotices] = useState<readonly PublishNoticeView[]>([])
   const [publishedVersion, setPublishedVersion] = useState<number | null>(null)
   const publishCopy = lang === 'en' ? publishEn : publishZhCN
   const qaTriggerRef = useRef<HTMLElement | null>(null)
@@ -289,6 +294,7 @@ export function SiteReleasesConsole({
     setErrorMsg(null)
     setQaBlockers([])
     setFailedBrandSites([])
+    setNotices([])
     setPublishedVersion(null)
     try {
       const res = await fetch('/api/releases', {
@@ -299,7 +305,7 @@ export function SiteReleasesConsole({
         body: JSON.stringify({ locale: lang }),
       })
       const payload = (await res.json().catch(() => null)) as
-        | { ok: true; release: SiteReleaseRowView; failedBrandSites?: string[] }
+        | { ok: true; release: SiteReleaseRowView; failedBrandSites?: string[]; notices?: unknown }
         | { ok: false; code?: string; findings?: QaBlockerFinding[] }
         | null
 
@@ -314,6 +320,7 @@ export function SiteReleasesConsole({
       applyPromotedRelease(payload.release)
       setPublishedVersion(payload.release.version)
       setFailedBrandSites(payload.failedBrandSites ?? [])
+      setNotices(publishNoticesOf(payload.notices))
     } catch {
       setErrorMsg(t.errorGeneric)
     } finally {
@@ -327,6 +334,7 @@ export function SiteReleasesConsole({
     setErrorMsg(null)
     setQaBlockers([])
     setFailedBrandSites([])
+    setNotices([])
     setPublishedVersion(null)
     try {
       const res = await fetch(`/api/releases/${releaseId}/rollback`, {
@@ -436,12 +444,13 @@ export function SiteReleasesConsole({
             <ul className="list-disc space-y-1 pl-5">
               {qaBlockers.map((finding) => (
                 <li key={finding.id}>
-                  {untranslatedBlock ? null : (
+                  {untranslatedBlock || CERTIFICATION_CODES.has(finding.code) ? null : (
                     <>
                       <span className="font-mono font-medium">{finding.code}</span>:{' '}
                     </>
                   )}
                   {finding.message}
+                  {CERTIFICATION_CODES.has(finding.code) && finding.fixUrl ? <FixPlaceLink href={finding.fixUrl} locale={lang} /> : null}
                 </li>
               ))}
             </ul>
@@ -452,6 +461,17 @@ export function SiteReleasesConsole({
             </div>
           </div>
         ) : null}
+
+        {notices.map((notice) => (
+          <p
+            key={notice.text}
+            role="alert"
+            className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn [overflow-wrap:anywhere]"
+          >
+            {notice.text}
+            {notice.href ? <FixPlaceLink href={notice.href} locale={lang} /> : null}
+          </p>
+        ))}
 
         {failedBrandSites.length > 0 ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn [overflow-wrap:anywhere]">

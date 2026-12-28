@@ -27,6 +27,7 @@
   "approvalsDestinationLabel": "Open approvals",
   "topupCreditedTitle": "Top-up received: {amount}. New balance: {balance}",
   "topupSandboxTitle": "SANDBOX test top-up, no real money: {amount}. Balance: {balance}",
+  "lowBalanceTitle": "Low wallet balance: {balance} left",
   "bankAccountAddedTitle": "New bank account waiting 24 hours: {bank} {currency} •••• {tail}",
   "bankAccountActivatedTitle": "Bank account now in use: {bank} {currency} •••• {tail}",
   "loading": "Loading notifications...",
@@ -69,9 +70,17 @@
   },
   "approvedQuoteLinkHint": "Ask the member who approved it for the buyer link.",
   "unreadInquiry": "An inquiry is still unread",
+  "certificateChecked": "Certificate checked: {name}. Your site can now say it; publish to show it.",
+  "certificateRefused": "Certificate refused: {name}. {reason}",
   "budgetWarning": "Monthly spend reached your warning line",
   "changelogDestinationLabel": "Open changelog",
   "handoverAssigned": "{count} inquiries were assigned to you",
+  "kybOutcome": {
+    "APPROVED": "Business verification approved",
+    "NEEDS_INFO": "Business verification needs more information: {reason}",
+    "REJECTED": "Business verification refused: {reason}"
+  },
+  "ticketOutcome": { "RESOLVED": "Your support ticket was marked resolved", "CLOSED": "Your support ticket was closed" },
   "events": {
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",

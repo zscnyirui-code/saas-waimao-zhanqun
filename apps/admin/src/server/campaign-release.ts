@@ -2,11 +2,13 @@
  * D-86: publishing one landing page builds on the release that is live. Every file visitors have now is kept byte for byte and
  * the stored specification keeps the live catalog, so edits saved to products or the company profile wait for a site publish.
  */
+
 import { AppError, isSiteLocale, scanFactRefs } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { SitePageInput } from '@platform/sitespec'
 import type { AssembledMerchantSitePayload, StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 type ReleaseFile = { readonly content: string | Uint8Array; readonly contentType: string }
 type ReleaseFiles = Record<string, ReleaseFile>
@@ -149,8 +151,13 @@ export async function buildOnLiveRelease(params: {
   const { db, session, siteId, target } = params
   const { tenantId } = session
   const live = await db.asTenant({ tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ release_id: string; catalog: SitePageInput[] | null }>(
-      `SELECT r.id::text AS release_id, v.spec -> 'catalogPages' AS catalog
+    const res = await tx.query<{
+      release_id: string
+      catalog: SitePageInput[] | null
+      pages: unknown
+      withheld: string[] | null
+    }>(
+      `SELECT r.id::text AS release_id, v.spec -> 'catalogPages' AS catalog, v.spec -> 'pages' AS pages, v.spec -> 'withheldFactIds' AS withheld
          FROM site s
          JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
          JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
@@ -166,7 +173,17 @@ export async function buildOnLiveRelease(params: {
           AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)`,
       [tenantId, factIds],
     )
-    return usable.rows[0]?.n === factIds.length ? row : null
+    if (usable.rows[0]?.n !== factIds.length) return null
+    // The live files stay as they are, so a cost or supplier they cite would go out again with this page
+    const withheld = new Set(row.withheld ?? [])
+    const cited = [...new Set(scanFactRefs([row.catalog, row.pages]).refs.map((ref) => ref.factId))].filter((id) => !withheld.has(id))
+    const fields = await tx.query<{ attribute_key: string; names: Record<string, string> | null; buyer_visible: boolean | null }>(
+      `SELECT f.attribute_key, d.names, d.buyer_visible FROM fact f
+         LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
+        WHERE f.tenant_id = $1::uuid AND f.id = ANY($2::uuid[])`,
+      [tenantId, cited],
+    )
+    return fields.rows.some((f) => isInternalFact(f.attribute_key, f.names, f.buyer_visible)) ? null : row
   })
   if (!live) return null
 

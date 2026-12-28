@@ -1,5 +1,6 @@
 import { money, toMajorString } from '@platform/core'
 import { ticketReference } from '@platform/core/ticket-reference'
+import { toMerchantRef } from '@/app/merchant-ref'
 import type { OpsFiveQueueKey } from '@/components/queues/queues-tickets-model'
 import type { OpsLiveSectionData, OpsOverviewQueueId, OpsOverviewQueueRow, OpsQueuePagePayload } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
@@ -227,7 +228,7 @@ export async function queryOpsQueuePageFromDb(
         const id = String(r.id)
         return {
           id,
-          ticketLabel: `KYB-${id.slice(0, 8)}`,
+          ticketLabel: toMerchantRef(id, 'KYB'),
           href: `/kyb/${id}`,
           subjectLabel: `${String(r.subj)} · ${String(r.status)}`,
           oldestIso: toIso(r.ts),

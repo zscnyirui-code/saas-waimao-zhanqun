@@ -5,7 +5,7 @@
   },
   "states": {
     "loadingTitle": "Loading automation slot ledger and delayed resume schedules...",
-    "emptyTitle": "No managed tenants or automation control records match the current filter",
+    "emptyTitle": "No managed tenants or automation control records to show",
     "emptyBody": "Redacted tenant slot ledgers and audit receipts will appear here once outbound schedules or operator pause and resume actions are recorded.",
     "errorTitle": "Failed to load automation control data",
     "errorBody": "The upstream automation control endpoint is temporarily unavailable. Retry with your current filters or return to the overview.",

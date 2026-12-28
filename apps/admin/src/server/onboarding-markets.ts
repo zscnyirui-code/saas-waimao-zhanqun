@@ -3,7 +3,7 @@
 //   - 更新/创建本租户 site（仅写 default_locale, locales, settings 授权列，保持 site_settings_shape 一致性约束）；
 //   - 更新 onboarding_session.target_markets、site_locales、step_data.MARKETS，并将进度推进到 MATERIALS；
 //   - 追加只增不改的 onboarding_event（STEP_COMPLETED MARKETS / STEP_ENTERED MATERIALS）。
-import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
+import { AppError, isSiteLocale, OPEN_SITE_LOCALES, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
 import { isValidUuid } from '@/server/api-http'
@@ -133,6 +133,10 @@ export async function saveOnboardingMarkets(
     throw new AppError('invalid_input', 'defaultLocale must be included in siteLocales')
   }
   const defaultLocale = rawInput.defaultLocale
+  // the default language is what the site is written in; German and Spanish cannot be produced yet
+  if (!(OPEN_SITE_LOCALES as readonly string[]).includes(defaultLocale)) {
+    throw new AppError('invalid_input', 'the default language must be one the site can be produced in')
+  }
   const orderedLocales = [defaultLocale, ...siteLocales.filter((l) => l !== defaultLocale)]
 
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {

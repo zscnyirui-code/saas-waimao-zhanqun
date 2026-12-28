@@ -17,10 +17,13 @@ import {
   listCostMicros,
   type ModelCallRefusal,
   type ModelCharge,
+  readTextPrice,
   releaseModelCall,
   reserveModelCall,
+  type Shortfall,
   type Tokens,
 } from './ai-credits.ts'
+import { EDITOR_AI_TASK } from './metered-tasks.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type Env, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
 
@@ -53,6 +56,7 @@ export type ProposeEditorAiResult =
       fallbackDetail?: string
       /** set when an answer that could not be used was still billed */
       charge?: ModelCharge | null
+      shortfall?: Shortfall
       proposal: AiProposal
     }
   /** confirm: nothing was called or charged; the same request with this amount confirmed goes ahead */
@@ -75,6 +79,8 @@ export interface ProposeEditorAiInput {
   userCountry?: string | null
   /** the estimate the merchant agreed to, when the edit is over the saved per-task threshold */
   confirmedMicros?: string
+  /** whether the program's review will refuse this answer, so that its charge is marked as blocked */
+  isBlocked?: (proposal: AiProposal) => boolean
 }
 
 // A placeholder the model altered or made up: none may reach the page, unless the merchant's own text already reads like that
@@ -99,25 +105,17 @@ export interface EditorAiStatus {
 /** Same conditions as proposeEditorAiEdit, without reserving or calling anything */
 export async function readEditorAiStatus(db: Db, session: PageSession, page: PageData, env?: Env): Promise<EditorAiStatus> {
   const free: EditorAiStatus = { mode: 'sandbox', short: null, price: null }
-  const resolved = await resolveModels(db, session, 'assistant', env)
+  const resolved = await resolveModels(db, session, EDITOR_AI_TASK.route, env)
   if (!resolved.ok) return free
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
     const check = await checkModelCall(tx, session, { endpointKeys, worstCase: worstCaseTokens(page, '') })
     if ('refused' in check && !check.short) return free
-    const rate = await tx.query<{ input: string; output: string }>(
-      `SELECT i.input_price_per_mtok_micros::text AS input, i.output_price_per_mtok_micros::text AS output
-         FROM price_item i LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
-        WHERE i.price_list_id = a5_price_list_in_effect(now()) AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
-          AND (e.key = $1 OR i.code = 'platform-text-v1')
-        ORDER BY (e.key = $1) DESC NULLS LAST LIMIT 1`,
-      [endpointKeys[0]],
-    )
-    const price = rate.rows[0]
+    const price = await readTextPrice(tx, endpointKeys.slice(0, 1))
     return {
       mode: 'paid',
       short: 'refused' in check ? (check.short ?? null) : null,
-      price: price ? { inputUsdMicrosPerMtok: price.input, outputUsdMicrosPerMtok: price.output } : null,
+      price: price ? { inputUsdMicrosPerMtok: String(price.inputUsdMicrosPerMtok), outputUsdMicrosPerMtok: String(price.outputUsdMicrosPerMtok) } : null,
     }
   })
 }
@@ -213,7 +211,7 @@ export function createModelGateway(
 async function recordTenantAiCall(
   db: Db,
   session: PageSession,
-  info: { answers: readonly Answered[]; accepted: boolean; latencyMs: number; idempotencyKey: string; holdId: string | undefined },
+  info: { answers: readonly Answered[]; accepted: boolean; blocked?: boolean; latencyMs: number; idempotencyKey: string; holdId: string | undefined },
   bill: boolean,
 ): Promise<{ modelCallId: string | null; capped: boolean; charge: ModelCharge | null }> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
@@ -233,7 +231,7 @@ async function recordTenantAiCall(
              tenant_id, endpoint_id, task_key, data_level, prompt_version,
              input_tokens, output_tokens, cached_input_tokens, cost_micros,
              latency_ms, status, idempotency_key
-           ) VALUES ($1, $2, 'site.patch', 'INTERNAL', $3, $4, $5, $6, $7, $8, $9, $10)
+           ) VALUES ($1, $2, $11, $12, $3, $4, $5, $6, $7, $8, $9, $10)
            ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id`,
           [
             session.tenantId,
@@ -246,11 +244,13 @@ async function recordTenantAiCall(
             Math.max(0, Math.trunc(info.latencyMs)),
             ok ? (answer.usedFallback ? 'FALLBACK_OK' : 'OK') : 'ERROR',
             idempotencyKey,
+            EDITOR_AI_TASK.key,
+            EDITOR_AI_TASK.dataLevel,
           ],
         )
         modelCallId = call.rows[0]?.id ?? null
       }
-      billed.push({ endpointKey: answer.endpointKey, ...answer.usage, idempotencyKey, modelCallId })
+      billed.push({ endpointKey: answer.endpointKey, ...answer.usage, idempotencyKey, modelCallId, blocked: ok && info.blocked === true })
       await tx.query(
         `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
          VALUES ($1, 'USER', $2, 'editor.ai_patch_proposed', 'site_page', $1, $3::jsonb)`,
@@ -287,10 +287,11 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
   const memberCtx = { tenantId: input.session.tenantId, userId: input.session.userId, actor: 'MEMBER' } as const
   let holdId: string | undefined
   let unavailable: AiFallbackReason = 'no_credentials'
+  let shortfall: Shortfall | undefined
   const rejected: Answered[] = []
   const onRejected = (answer: Answered) => rejected.push(answer)
   if (gateway === undefined) {
-    const resolved = await resolveModels(input.db, input.session, 'assistant', input.env)
+    const resolved = await resolveModels(input.db, input.session, EDITOR_AI_TASK.route, input.env)
     gateway = resolved.ok ? createModelGateway(resolved, onRejected) : null
     if (!resolved.ok && resolved.reason !== 'no_credentials') unavailable = 'model_not_allowed'
     if (resolved.ok && input.bill && input.db) {
@@ -313,6 +314,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       if ('refused' in reserved) {
         gateway = null
         unavailable = reserved.refused
+        shortfall = reserved.shortfall
       } else {
         holdId = reserved.holdId
         const candidates = resolved.candidates.filter((c) => reserved.endpointKeys.includes(c.endpointKey))
@@ -322,16 +324,21 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
   }
   if (!gateway) {
     const proposal = await createSandboxProposer().propose({ page: input.page, instruction: checked.instruction, locale: input.locale })
-    return { ok: true, mode: 'sandbox', fallbackReason: unavailable, proposal }
+    return { ok: true, mode: 'sandbox', fallbackReason: unavailable, proposal, ...(shortfall ? { shortfall } : {}) }
   }
 
   const startedAt = Date.now()
   let meta: Answered | null = null
   let recording = false
-  const record = async (answers: readonly Answered[], accepted: boolean) => {
+  const record = async (answers: readonly Answered[], accepted: boolean, blocked = false) => {
     if (!input.db) return { modelCallId: null, capped: false, charge: null }
     recording = true
-    return recordTenantAiCall(input.db, input.session, { answers, accepted, latencyMs: Date.now() - startedAt, idempotencyKey, holdId }, input.bill === true)
+    return recordTenantAiCall(
+      input.db,
+      input.session,
+      { answers, accepted, blocked, latencyMs: Date.now() - startedAt, idempotencyKey, holdId },
+      input.bill === true,
+    )
   }
 
   try {
@@ -352,7 +359,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
       callId: randomUUID(),
       usedFallback: false,
     }
-    const { modelCallId, capped, charge } = await record([...rejected, m], true)
+    const { modelCallId, capped, charge } = await record([...rejected, m], true, input.isBlocked?.(proposal) === true)
     return {
       ok: true,
       mode: 'gateway',

@@ -1,9 +1,10 @@
 // B6-07：创建租户自定义属性的定义，不创建事实，也不代表平台已审核、收录该属性。
 import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, FACT_SUBJECT_TYPES, SITE_LOCALES } from '@platform/core'
+import type { Tx } from '@platform/db'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
-import { currentSession } from '@/server/session'
+import { type AdminSession, currentSession } from '@/server/session'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const maxBody = 32_768
@@ -40,14 +41,21 @@ const schema = z
       .refine((types) => new Set(types).size === types.length)
       .default(['PRODUCT', 'VARIANT']),
     riskLevel: z.enum(['MEDIUM', 'HIGH']).default('MEDIUM'),
+    // absent: the rule decides from the names
+    buyerVisible: z.boolean().optional(),
   })
   .refine((v) => (v.valueType === 'enum') === (v.enumOptions !== undefined) && (v.unit === undefined || v.valueType === 'number' || v.valueType === 'range'))
 
-function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'conflict' | 'external_unavailable', status: number = ERROR_CODES[code]) {
+function failure(
+  code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'conflict' | 'not_found' | 'external_unavailable',
+  status: number = ERROR_CODES[code],
+) {
   return Response.json({ code }, { status, headers })
 }
 
-async function readAttribute(request: Request) {
+const visibility = z.strictObject({ key: z.string().regex(/^x_[a-z0-9_]{1,61}$/), buyerVisible: z.boolean() })
+
+async function readBody<T>(request: Request, shape: z.ZodType<T>): Promise<T | Response> {
   const reader = request.body?.getReader()
   if (!reader) return failure('invalid_input')
   const bytes = new Uint8Array(maxBody)
@@ -63,7 +71,7 @@ async function readAttribute(request: Request) {
       bytes.set(value, size)
       size += value.byteLength
     }
-    const result = schema.safeParse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size))))
+    const result = shape.safeParse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size))))
     return result.success ? result.data : failure('invalid_input')
   } catch {
     return failure('invalid_input')
@@ -72,7 +80,8 @@ async function readAttribute(request: Request) {
   }
 }
 
-export async function POST(request: Request): Promise<Response> {
+/** A JSON write by an active member who may manage facts, in one transaction with the membership rows locked. */
+async function memberWrite<T>(request: Request, shape: z.ZodType<T>, write: (tx: Tx, session: AdminSession, body: T) => Promise<Response>): Promise<Response> {
   try {
     const session = await currentSession()
     if (!session) return failure('unauthenticated')
@@ -80,8 +89,8 @@ export async function POST(request: Request): Promise<Response> {
     if (request.headers.get('origin') !== url.origin) return failure('forbidden')
     if (url.search) return failure('invalid_input')
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
-    const attr = await readAttribute(request)
-    if (attr instanceof Response) return attr
+    const body = await readBody(request, shape)
+    if (body instanceof Response) return body
 
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -95,33 +104,59 @@ export async function POST(request: Request): Promise<Response> {
       // Recheck the current role only after both row locks are held for this transaction.
       const guard = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1,'fact.manage','write') AS allowed", [session.tenantId])
       if (!guard.rows[0]?.allowed) return failure('forbidden')
-      const inserted = await tx.query<{ id: string }>(
-        `INSERT INTO custom_attribute_def(tenant_id,created_by,key,names,subject_types,value_type,unit,enum_options,risk_level)
-         VALUES ($1,$2,$3,$4::jsonb,$5::text[],$6,$7,$8::jsonb,$9)
-         ON CONFLICT (tenant_id,key) DO NOTHING RETURNING id`,
-        [
-          session.tenantId,
-          session.userId,
-          attr.key,
-          JSON.stringify(attr.names),
-          attr.subjectTypes,
-          attr.valueType,
-          attr.unit ?? null,
-          attr.enumOptions ? JSON.stringify(attr.enumOptions) : null,
-          attr.riskLevel,
-        ],
-      )
-      const created = inserted.rows[0]
-      if (!created) return failure('conflict')
-      await tx.query(
-        `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
-         VALUES ($1,'USER',$2,'custom_attribute.create','custom_attribute_def',$3,'{}'::jsonb)`,
-        [session.tenantId, session.userId, created.id],
-      )
-      return Response.json({ id: created.id }, { status: 201, headers })
+      return write(tx, session, body)
     })
   } catch (error) {
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
   }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  return memberWrite(request, schema, async (tx, session, attr) => {
+    const inserted = await tx.query<{ id: string }>(
+      `INSERT INTO custom_attribute_def(tenant_id,created_by,key,names,subject_types,value_type,unit,enum_options,risk_level,buyer_visible)
+         VALUES ($1,$2,$3,$4::jsonb,$5::text[],$6,$7,$8::jsonb,$9,$10)
+         ON CONFLICT (tenant_id,key) DO NOTHING RETURNING id`,
+      [
+        session.tenantId,
+        session.userId,
+        attr.key,
+        JSON.stringify(attr.names),
+        attr.subjectTypes,
+        attr.valueType,
+        attr.unit ?? null,
+        attr.enumOptions ? JSON.stringify(attr.enumOptions) : null,
+        attr.riskLevel,
+        attr.buyerVisible ?? null,
+      ],
+    )
+    const created = inserted.rows[0]
+    if (!created) return failure('conflict')
+    await tx.query(
+      `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
+         VALUES ($1,'USER',$2,'custom_attribute.create','custom_attribute_def',$3,$4::jsonb)`,
+      [session.tenantId, session.userId, created.id, JSON.stringify(attr.buyerVisible === undefined ? {} : { buyerVisible: attr.buyerVisible })],
+    )
+    return Response.json({ id: created.id }, { status: 201, headers })
+  })
+}
+
+/** Whether buyers see the values of one of the workspace's own fields. */
+export async function PATCH(request: Request): Promise<Response> {
+  return memberWrite(request, visibility, async (tx, session, { key, buyerVisible }) => {
+    const updated = await tx.query<{ id: string }>('UPDATE custom_attribute_def SET buyer_visible = $3 WHERE tenant_id = $1 AND key = $2 RETURNING id', [
+      session.tenantId,
+      key,
+      buyerVisible,
+    ])
+    const row = updated.rows[0]
+    if (!row) return failure('not_found')
+    await tx.query(
+      `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
+       VALUES ($1,'USER',$2,'custom_attribute.buyer_visibility','custom_attribute_def',$3,$4::jsonb)`,
+      [session.tenantId, session.userId, row.id, JSON.stringify({ key, buyerVisible })],
+    )
+    return Response.json({ id: row.id }, { headers })
+  })
 }

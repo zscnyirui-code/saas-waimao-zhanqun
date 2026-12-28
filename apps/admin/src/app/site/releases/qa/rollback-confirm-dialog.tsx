@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { FixPlaceLink } from '@/components/publish-notices'
 import { Button } from '@/components/ui/button'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -432,8 +433,12 @@ export function RollbackConfirmDialog({
                         <ul className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/25 bg-surface p-3 text-xs text-ink">
                           {serverError.findings.map((finding: ScrubbedRollbackBlockedFinding) => (
                             <li key={finding.slotKey} className="[overflow-wrap:anywhere]">
-                              <code className="mr-1.5 font-mono font-semibold text-danger">{finding.code}</code>
+                              {/* a certification finding is said in words: the code would mean nothing to a merchant */}
+                              {finding.code.includes('certification') ? null : (
+                                <code className="mr-1.5 font-mono font-semibold text-danger">{finding.code}</code>
+                              )}
                               <span>{finding.scrubbedMessage}</span>
+                              {finding.code.includes('certification') ? <FixPlaceLink href={finding.fixHref} locale={locale} /> : null}
                             </li>
                           ))}
                         </ul>

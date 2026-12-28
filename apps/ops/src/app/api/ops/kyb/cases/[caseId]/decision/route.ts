@@ -1,5 +1,12 @@
+import { isAppError } from '@platform/core'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsJsonMutation } from '@/server/ops-api-http'
-import { canStaffWriteKybCases, redactOpsKybCaseSnapshot, submitOpsKybDecisionFromApi } from '@/server/ops-kyb-processing-api'
+import {
+  canStaffWriteKybCases,
+  KYB_DECISION_WAITING,
+  KYB_SECOND_PERSON_REQUIRED,
+  redactOpsKybCaseSnapshot,
+  submitOpsKybDecisionFromApi,
+} from '@/server/ops-kyb-processing-api'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +43,11 @@ export async function POST(request: Request, context: { readonly params: Promise
       kybCase: redactOpsKybCaseSnapshot(result.kybCase),
     })
   } catch (error) {
+    // said apart from other conflicts: the page tells the staff member where the waiting one is
+    if (isAppError(error) && error.message === KYB_DECISION_WAITING) return opsJsonFailure('conflict', 409, { reason: 'decision_waiting' })
+    if (isAppError(error) && error.message === KYB_SECOND_PERSON_REQUIRED) {
+      return opsJsonFailure('precondition_failed', 412, { reason: 'second_person_required' })
+    }
     return mapOpsRouteError(error)
   }
 }

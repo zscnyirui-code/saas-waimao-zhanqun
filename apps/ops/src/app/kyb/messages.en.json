@@ -74,6 +74,7 @@
     "screeningUnconnectedDetail": "Upstream sanctions and politically exposed person screening credentials are not configured. Zero-hit results are never fabricated, and high-risk approvals are blocked.",
     "jitGateTitle": "View raw registration certificates and identity document scans",
     "jitGateBody": "This workbench displays redacted structured summaries only. Viewing original certificates or identity scans requires a scoped temporary read-only access grant with full audit logging.",
+    "documentCheckBodyNoRole": "This workbench shows redacted summaries only. Your role cannot open certificates, screen or decide. A platform administrator or operations staff member opens the certificate and records the screening, and a different one approves.",
     "documentCheckBody": "This workbench shows redacted summaries only. Original certificates are opened in the certificate check above the queue on this page: a platform administrator or operations staff member asks, a different one approves, and every opening is logged.",
     "jitGateAction": "Request temporary read-only document access on tenant detail"
   },
@@ -113,7 +114,9 @@
       "HIGH_RISK_SCREENING_UNCONNECTED": "Sanctions screening provider is not connected; high-risk verification cases cannot be approved.",
       "FORBIDDEN_READONLY_OR_LOCKED": "Read-only role or locked case prevents mutations; zero write requests were sent.",
       "CASE_NOT_FOUND": "Target business verification case was not found. Refresh the queue and try again.",
-      "WRITE_REQUEST_FAILED": "Failed to submit verification decision. Your local draft remains intact; please try again."
+      "WRITE_REQUEST_FAILED": "Failed to submit verification decision. Your local draft remains intact; please try again.",
+      "DECISION_WAITING": "A decision on this case is already waiting for a second staff member. Reload this page: it is in the box above the case, where it can be confirmed, sent back or withdrawn.",
+      "SECOND_PERSON_REQUIRED": "This case needs a second staff member: its risk level is high or not assessed. Nothing was saved. Reload this page and submit again."
     }
   },
   "conflict": {

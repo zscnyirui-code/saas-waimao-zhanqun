@@ -1,7 +1,9 @@
 // 运营台支持工单列表：全部状态，按状态筛选、按标题/商户/短号搜索、分页。只读。
 
 import { parseTicketReference } from '@platform/core/ticket-reference'
+import { asTenantRefQuery } from '@/app/merchant-ref'
 import type { getOpsDb } from '@/server/db'
+import { resolveOpsTenantMatchesInDb } from '@/server/ops-tenant-short-ref'
 import type { OpsTicketView } from '@/server/ops-ticket'
 import { verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -45,6 +47,11 @@ export async function listOpsTicketsFromDb(
   const like = input.q ? `%${input.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null
   // TKT- 加工单 id 后 6 位；以前发出去的几种写法和完整单号也认
   const reference = parseTicketReference(input.q)
+  // the codes a merchant reads out: the workspace code (TNT-, WSP- or ORG-) or the bank transfer code
+  const code = asTenantRefQuery(input.q)
+  const byWorkspaceCode = /^TNT-[A-Z0-9]{6}$/i.test(code)
+    ? await resolveOpsTenantMatchesInDb(db, { staffId: staff.staffId, rawIdentifier: code, reason, qaTenantIds: input.tenantIds })
+    : []
   return db.asPlatform({ staffId: staff.staffId, reason }, async (tx) => {
     const found = await tx.query<Record<string, unknown>>(
       `SELECT t.id, t.tenant_id, coalesce(nullif(tn.display_name_zh, ''), tn.legal_name, tn.slug) AS tenant_name, t.subject, t.status, t.created_at
@@ -59,7 +66,9 @@ export async function listOpsTicketsFromDb(
                OR tn.slug ILIKE $3 ESCAPE '\\'
                OR right(replace(t.id::text, '-', ''), length($4::text)) = $4::text
                OR left(t.id::text, 8) = $7::text
-               OR t.id::text = lower($8::text))
+               OR t.id::text = lower($8::text)
+               OR t.tenant_id = ANY($9::uuid[])
+               OR EXISTS (SELECT 1 FROM wallet w WHERE w.tenant_id = t.tenant_id AND lower(w.remittance_code) = lower($8::text)))
         ORDER BY t.created_at DESC, t.id DESC
         LIMIT $5 OFFSET $6`,
       [
@@ -71,6 +80,7 @@ export async function listOpsTicketsFromDb(
         (input.page - 1) * PAGE_SIZE,
         reference?.firstEight ?? null,
         input.q || null,
+        byWorkspaceCode,
       ],
     )
     return {

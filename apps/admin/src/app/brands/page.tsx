@@ -28,6 +28,10 @@ const ERRORS: Readonly<Record<BrandError, readonly [en: string, zh: string]>> = 
   main_site_unpublished: ['Publish your main site first: brand sites use its published pages.', '请先发布主站：品牌站使用主站已发布的页面。'],
   legal_required: ['Accept the current platform agreements in the editor before publishing.', '发布前请先在编辑器签署最新的平台协议。'],
   publish_failed: ['Publishing failed. The site was not changed.', '发布失败，站点未发生变化。'],
+  unchecked_claim: [
+    'The brand site was not published. It names a certification with no checked certificate.',
+    '品牌站未发布：文字提到了没有核对通过证书的认证。',
+  ],
 }
 
 const DONE: Readonly<Record<string, readonly [en: string, zh: string]>> = {
@@ -139,7 +143,7 @@ function BrandForm({ brand, imageIds, isEn, canSave = true }: { brand: BrandReco
   )
 }
 
-export default async function BrandsPage({ searchParams }: { searchParams: Promise<{ done?: string; error?: string }> }) {
+export default async function BrandsPage({ searchParams }: { searchParams: Promise<{ done?: string; error?: string; detail?: string }> }) {
   const session = await requireSession()
   const [locale, query] = await Promise.all([getLocale(), searchParams])
   const isEn = locale === 'en'
@@ -165,6 +169,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
         {error ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
             {error[isEn ? 0 : 1]}
+            {query.error === 'unchecked_claim' && query.detail ? <span className="mt-1 block [overflow-wrap:anywhere]">{query.detail}</span> : null}
           </p>
         ) : null}
         {done ? (

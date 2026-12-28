@@ -6,6 +6,7 @@
 // - 上游制裁筛查服务商未接入（screeningProviderConnected === false）时高风险案件（riskLevel === 'high'）严格拦截放行；
 // - 马来西亚时区（Asia/Kuala_Lumpur UTC+8）时间格式化与四态/无权/锁定态 HTTP 分类。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type KybReviewMessages = typeof zhMessages
@@ -46,6 +47,8 @@ export type KybValidationErrorCode =
   | 'FORBIDDEN_READONLY_OR_LOCKED'
   | 'CASE_NOT_FOUND'
   | 'WRITE_REQUEST_FAILED'
+  | 'DECISION_WAITING'
+  | 'SECOND_PERSON_REQUIRED'
 
 export const MIN_KYB_REVIEW_REASON_LENGTH = 4
 export const MAX_KYB_REVIEW_REASON_LENGTH = 2000
@@ -194,12 +197,14 @@ export function containsRawUuid(value: string): boolean {
 export function toShortKybRef(rawId: string, prefix: KybShortRefPrefix = 'KYB'): string {
   const normalized = rawId.trim()
   if (!normalized) return `${prefix}-000000`
+  if ((prefix === 'KYB' || prefix === 'TNT') && isRefUuid(normalized)) return toMerchantRef(normalized, prefix)
   return `${prefix}-${fnv1aHash36(normalized)}`
 }
 
 export function toDomSafeKybKey(rawId: string, prefix = 'kyb'): string {
   const normalized = rawId.trim()
   if (!normalized) return `${prefix}-000000`
+  if ((prefix === 'kyb' || prefix === 'tnt') && isRefUuid(normalized)) return toMerchantRef(normalized, prefix === 'kyb' ? 'KYB' : 'TNT').toLowerCase()
   return `${prefix}-${fnv1aHash36(normalized).toLowerCase()}`
 }
 

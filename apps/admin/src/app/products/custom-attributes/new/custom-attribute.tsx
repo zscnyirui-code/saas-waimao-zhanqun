@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
+import { isInternalFact } from '@/lib/fact-evidence-rule'
 import type en from './en.json'
 
 const subjects = ['PRODUCT', 'VARIANT'] as const
-const initial = { key: '', 'zh-CN': '', en: '', valueType: 'text', unit: '', PRODUCT: true, VARIANT: true, riskLevel: 'MEDIUM' }
+const initial = { key: '', 'zh-CN': '', en: '', valueType: 'text', unit: '', PRODUCT: true, VARIANT: true, riskLevel: 'MEDIUM', buyerVisible: '' }
 // #265 由数据库 gen_random_uuid() 分配 ID，只接受严格匹配的创建回执。
 const receipt = z.strictObject({ id: z.uuidv4() })
 type Outcome = 'created' | 'conflict' | 'rejected' | 'login' | 'forbidden' | 'unknown'
@@ -60,6 +61,8 @@ export function CustomAttribute({ t }: { t: typeof en }) {
     unit: optionalLabel(draft.unit, 32),
   }
   const subjectTypes = subjects.filter((key) => draft[key])
+  // preset by the rule until the merchant picks
+  const shownToBuyers = draft.buyerVisible || (isInternalFact(draft.key, { 'zh-CN': draft['zh-CN'], en: draft.en }) ? 'no' : 'yes')
   const canCreate =
     phase === 'ready' &&
     !conflict &&
@@ -78,6 +81,7 @@ export function CustomAttribute({ t }: { t: typeof en }) {
       ...(draft.valueType === 'number' && draft.unit ? { unit: draft.unit } : {}),
       subjectTypes,
       riskLevel: draft.riskLevel,
+      ...(draft.buyerVisible ? { buyerVisible: draft.buyerVisible === 'yes' } : {}),
     })
     const controller = new AbortController()
     pending.current = controller
@@ -248,6 +252,27 @@ export function CustomAttribute({ t }: { t: typeof en }) {
             >
               <option value="MEDIUM">{t.MEDIUM}</option>
               <option value="HIGH">{t.HIGH}</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="buyerVisible" className="block font-medium">
+              {t.buyerVisible}
+            </label>
+            <p className="text-xs text-ink-muted" id="buyer-hint">
+              {t.buyerHint}
+            </p>
+            <select
+              id="buyerVisible"
+              className={control}
+              aria-describedby="buyer-hint"
+              value={shownToBuyers}
+              onChange={(event) => {
+                const buyerVisible = event.currentTarget.value
+                setDraft((old) => ({ ...old, buyerVisible }))
+              }}
+            >
+              <option value="yes">{t.yes}</option>
+              <option value="no">{t.no}</option>
             </select>
           </div>
           <p id="create-permission" className="text-ink-muted">

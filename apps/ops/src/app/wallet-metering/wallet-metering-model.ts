@@ -5,6 +5,8 @@
 // - 每日计量对账 |delta| > 1%（>100 bps）无截断交叉乘法告警、供应商报告未接入诚实态与第三方费用月表净额汇总；
 // - 36 位内部 UUID 确定性脱敏与马来西亚时区（Asia/Kuala_Lumpur UTC+8）时间格式化。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
+import { formatMicrosAmount } from '@/components/workbench/money'
 import type zhMessages from './messages.zh-CN.json'
 
 export type WalletMeteringMessages = typeof zhMessages
@@ -89,6 +91,8 @@ export interface PostedLedgerEntry {
   readonly createdAtUtc8: string
   /** Set when the stored amount is finer than the minor unit */
   readonly amountMicros?: bigint
+  /** The same, while the entry can still be reversed */
+  readonly remainingReversibleMicros?: bigint
 }
 
 export interface PendingWalletReviewItem {
@@ -102,6 +106,7 @@ export interface PendingWalletReviewItem {
   readonly tenantName: string
   readonly currency: WalletCurrency
   readonly amountMinor: bigint
+  readonly amountMicros?: bigint
   readonly quotaCapUnits: bigint | null
   readonly externalReferenceId: string | null
   readonly originalEntrySafeKey: string | null
@@ -208,6 +213,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortRefPrefix = 'WLT'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   return `${prefix}-${fnv1aHash36(normalized)}`
 }
@@ -263,6 +269,11 @@ export function parseExplicitWalletMeteringViewState(raw?: string | string[]): O
     return val
   }
   return null
+}
+
+/** The merchant app marks the payer field inside topup.note (`ref | payer:v1:name`); staff read the words, not the marker */
+export function merchantNoteText(note: string, paidByLabel: string): string {
+  return note.replace(' | payer:v1:', ` | ${paidByLabel}: `).replace(' | note:v1:', ' | ')
 }
 
 export function currencyDecimals(currency: WalletCurrency): number {
@@ -396,6 +407,8 @@ export type ValidatedWalletAdjustmentDraft = {
   readonly actionType: WalletAdjustmentActionType
   readonly tenant: TenantWalletAccount
   readonly amountMinor: bigint
+  /** Set when the amount typed is finer than the minor unit */
+  readonly amountMicros?: bigint
   readonly quotaCapUnits: bigint | null
   readonly externalReferenceId: string | null
   readonly originalEntry: PostedLedgerEntry | null
@@ -428,6 +441,7 @@ export function validateWalletAdjustmentDraft(
   let externalRefClean: string | null = null
   let originalEntry: PostedLedgerEntry | null = null
   let amountMinor = 0n
+  let amountMicros: bigint | undefined
   let quotaCapUnits: bigint | null = null
 
   if (input.actionType === 'MANUAL_CREDIT') {
@@ -485,12 +499,19 @@ export function validateWalletAdjustmentDraft(
     }
     quotaCapUnits = parsedQuota.value
   } else {
-    const parsedAmt = parseMajorDecimalToMinorBigInt(input.amountMajor, currencyDecimals(tenant.currency))
+    // compensations and reversals post to the ledger in micros, so they take six decimals
+    const fine = input.actionType !== 'MANUAL_CREDIT' && currencyDecimals(tenant.currency) === 2
+    const parsedAmt = parseMajorDecimalToMinorBigInt(input.amountMajor, fine ? 6 : currencyDecimals(tenant.currency))
     if (!parsedAmt.ok) {
       return { ok: false, errorCode: parsedAmt.errorCode, field: 'amount' }
     }
-    amountMinor = parsedAmt.minor
-    if (originalEntry && amountMinor > originalEntry.remainingReversibleMinor) {
+    amountMinor = fine ? parsedAmt.minor / 10_000n : parsedAmt.minor
+    if (fine && parsedAmt.minor % 10_000n !== 0n) amountMicros = parsedAmt.minor
+    const overFine =
+      amountMicros !== undefined &&
+      originalEntry !== null &&
+      amountMicros > (originalEntry.remainingReversibleMicros ?? originalEntry.remainingReversibleMinor * 10_000n)
+    if (originalEntry && (amountMicros === undefined ? amountMinor > originalEntry.remainingReversibleMinor : overFine)) {
       return {
         ok: false,
         errorCode: 'REVERSAL_EXCEEDS_REMAINING',
@@ -511,6 +532,7 @@ export function validateWalletAdjustmentDraft(
       actionType: input.actionType,
       tenant,
       amountMinor,
+      ...(amountMicros === undefined ? {} : { amountMicros }),
       quotaCapUnits,
       externalReferenceId: externalRefClean,
       originalEntry,
@@ -534,6 +556,7 @@ export function createPendingWalletReview(params: {
     tenantName: params.draft.tenant.tenantName,
     currency: params.draft.tenant.currency,
     amountMinor: params.draft.amountMinor,
+    ...(params.draft.amountMicros === undefined ? {} : { amountMicros: params.draft.amountMicros }),
     quotaCapUnits: params.draft.quotaCapUnits,
     externalReferenceId: params.draft.externalReferenceId,
     originalEntrySafeKey: params.draft.originalEntry?.safeKey ?? null,
@@ -544,6 +567,9 @@ export function createPendingWalletReview(params: {
     requestedAtUtc8: formatMalaysiaDateTime(nowMs),
   }
 }
+
+const pendingAmount = (pending: PendingWalletReviewItem, currency: WalletCurrency): string =>
+  pending.amountMicros === undefined ? formatMinorCurrency(pending.amountMinor, currency) : `${currency} ${formatMicrosAmount(pending.amountMicros)}`
 
 export function approveAndApplyWalletReview(params: {
   readonly snapshot: WalletMeteringSnapshot
@@ -603,19 +629,19 @@ export function approveAndApplyWalletReview(params: {
     if (tenant.safeKey !== pending.tenantSafeKey) return tenant
     if (pending.actionType === 'MANUAL_CREDIT') {
       const nextBal = tenant.balanceMinor + pending.amountMinor
-      amountDisplay = formatMinorCurrency(pending.amountMinor, tenant.currency)
+      amountDisplay = pendingAmount(pending, tenant.currency)
       updatedBalanceDisplay = formatMinorCurrency(nextBal, tenant.currency)
       return { ...tenant, balanceMinor: nextBal, balanceMicros: undefined }
     }
     if (pending.actionType === 'REVERSAL') {
       const nextBal = tenant.balanceMinor - pending.amountMinor
-      amountDisplay = formatMinorCurrency(pending.amountMinor, tenant.currency)
+      amountDisplay = pendingAmount(pending, tenant.currency)
       updatedBalanceDisplay = formatMinorCurrency(nextBal, tenant.currency)
       return { ...tenant, balanceMinor: nextBal, balanceMicros: undefined }
     }
     if (pending.actionType === 'COMPENSATION_GRANT') {
       const nextComp = tenant.compensationBalanceMinor + pending.amountMinor
-      amountDisplay = formatMinorCurrency(pending.amountMinor, tenant.currency)
+      amountDisplay = pendingAmount(pending, tenant.currency)
       updatedBalanceDisplay = formatMinorCurrency(nextComp, tenant.currency)
       return { ...tenant, compensationBalanceMinor: nextComp }
     }
@@ -893,6 +919,7 @@ export function parseWalletMeteringSnapshotPayload(
       amountMinor,
       ...(typeof rec.amountMicros === 'string' ? { amountMicros: parseBigIntField(rec.amountMicros) ?? undefined } : {}),
       remainingReversibleMinor: remainingReversibleMinor < 0n ? 0n : remainingReversibleMinor,
+      ...(typeof rec.remainingReversibleMicros === 'string' ? { remainingReversibleMicros: parseBigIntField(rec.remainingReversibleMicros) ?? undefined } : {}),
       externalReferenceId,
       linkedOriginalShortRef,
       auditRef,
@@ -996,6 +1023,7 @@ export function parseWalletMeteringSnapshotPayload(
       tenantName: scrubRawUuids(typeof rec.tenantName === 'string' ? rec.tenantName : '', 'TNT'),
       currency: parseCurrency(rec.currency ?? tenants.find((t) => t.rawTenantId === tenantId)?.currency),
       amountMinor: parseBigIntField(rec.amountMinor) ?? 0n,
+      ...(typeof rec.amountMicros === 'string' ? { amountMicros: parseBigIntField(rec.amountMicros) ?? undefined } : {}),
       quotaCapUnits: parseBigIntField(rec.quotaCapUnits),
       externalReferenceId: typeof rec.externalReferenceId === 'string' ? scrubRawUuids(rec.externalReferenceId, 'LDG') : null,
       originalEntrySafeKey: original ? toDomSafeKey(original, 'ldg') : null,

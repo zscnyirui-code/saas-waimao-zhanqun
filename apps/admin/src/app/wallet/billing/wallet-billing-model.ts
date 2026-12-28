@@ -366,7 +366,8 @@ export function computeMonthlySummary(
   const adjustmentCents =
     periodAdjustments.length > 0 ? periodAdjustments.reduce((acc, a) => acc + a.deltaCents, 0) : periodDocs.reduce((acc, d) => acc + d.adjustmentCents, 0)
 
-  const netSettlementCents = Math.max(0, modelUsageCents + passThroughCents + adjustmentCents)
+  // signed, as the balance moved: a month with more credits and reversals than charges is negative
+  const netSettlementCents = modelUsageCents + passThroughCents + adjustmentCents
   const officialInvoiceCount = periodDocs.filter((d) => d.kind === 'official_invoice').length
   const sampleStatementCount = periodDocs.filter((d) => d.kind === 'sample_statement').length
 
@@ -420,6 +421,43 @@ export function filterAndSortDocuments(
   })
 }
 
+/** What the wallet balance did in one UTC month, from the ledger */
+export interface BalanceMovement {
+  readonly period: string
+  readonly openingCents: number
+  readonly topupCents: number
+  /** the part of topupCents that is sandbox test credit */
+  readonly sandboxTopupCents?: number
+  /** everything else: charges, credits and refunds, signed */
+  readonly otherCents: number
+  readonly closingCents: number
+}
+
+/** A month without entries keeps the balance the month before it ended with */
+export function statementBalances(movements: readonly BalanceMovement[], period: string): BalanceMovement {
+  const found = movements.find((m) => m.period === period)
+  if (found) return found
+  const carried = movements.filter((m) => m.period < period).at(-1)?.closingCents ?? 0
+  return { period, openingCents: carried, topupCents: 0, otherCents: 0, closingCents: carried }
+}
+
+/** Opening balance, what moved it and closing balance, in the words of the statement */
+export function balanceRows(balances: BalanceMovement, locale: EnabledAdminLocale): readonly (readonly [label: string, cents: number])[] {
+  const en = locale === 'en'
+  return [
+    [en ? 'Opening Balance' : '期初余额', balances.openingCents],
+    [en ? 'Top-ups' : '本期充值', balances.topupCents],
+    ...(balances.sandboxTopupCents
+      ? [[en ? 'of which sandbox test credit, no real money' : '其中沙箱测试额度（非真实资金）', balances.sandboxTopupCents] as const]
+      : []),
+    [en ? 'Charges, Credits and Refunds (net)' : '扣费、补偿与退款（净额）', balances.otherCents],
+    [en ? 'Closing Balance' : '期末余额', balances.closingCents],
+  ]
+}
+
+const balanceLines = (balances: BalanceMovement, locale: EnabledAdminLocale, currency?: string) =>
+  balanceRows(balances, locale).map(([label, cents]) => `${label}${locale === 'en' ? ': ' : '：'}${formatBillingCents(cents, locale, currency)}`)
+
 export function buildSampleStatementPlainText(params: {
   readonly locale: EnabledAdminLocale
   readonly period: string
@@ -429,8 +467,9 @@ export function buildSampleStatementPlainText(params: {
   readonly taxProfile: ValidatedBillingTaxProfile | null
   readonly usageItems: readonly UsageLineItem[]
   readonly adjustments: readonly BillingAdjustmentEntry[]
+  readonly balances?: BalanceMovement | null
 }): string {
-  const { locale, period, summary, ledgerConnected, taxProfile, usageItems, adjustments, currency } = params
+  const { locale, period, summary, ledgerConnected, taxProfile, usageItems, adjustments, currency, balances } = params
   const safePeriod = validateBillingPeriod(period) ? period.trim() : DEFAULT_BILLING_PERIODS[0]
   const periodUsage = usageItems.filter((item) => item.period === safePeriod)
   const periodAdjustments = adjustments.filter((adj) => adj.period === safePeriod)
@@ -449,6 +488,7 @@ export function buildSampleStatementPlainText(params: {
       `Adjustments Total: ${ledgerConnected && summary ? formatBillingCents(summary.adjustmentCents, 'en', currency) : 'Not connected'}`,
       `Net Period Total: ${ledgerConnected && summary ? formatBillingCents(summary.netSettlementCents, 'en', currency) : 'Not connected'}`,
     ]
+    if (balances) lines.push(...balanceLines(balances, 'en', currency))
     if (periodUsage.length > 0) {
       lines.push('--- Metered & Pass-Through Items ---')
       for (const item of periodUsage) {
@@ -481,6 +521,7 @@ export function buildSampleStatementPlainText(params: {
     `当期调整冲抵合计：${ledgerConnected && summary ? formatBillingCents(summary.adjustmentCents, 'zh-CN', currency) : '数据源未接入'}`,
     `当期应结净额：${ledgerConnected && summary ? formatBillingCents(summary.netSettlementCents, 'zh-CN', currency) : '数据源未接入'}`,
   ]
+  if (balances) lines.push(...balanceLines(balances, 'zh-CN', currency))
   if (periodUsage.length > 0) {
     lines.push('--- 按量与按次费用核对明细 ---')
     for (const item of periodUsage) {

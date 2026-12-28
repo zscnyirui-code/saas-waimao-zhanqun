@@ -66,7 +66,7 @@
     "pillars": {
       "qa_report": {
         "title": "Release QA Report",
-        "passDetail": "Candidate release passed all automated fact, layout, and compliance checks with zero blocking issues.",
+        "passDetail": "The latest release passed the publish checks: the facts it cites are confirmed and unexpired, and no page, product text or header names a certification without a checked certificate. Figures, other wording and layout are not checked.",
         "warningDetail": "Candidate release has zero blocking issues and can go live; non-blocking optimization notes can be addressed after launch.",
         "blockedDetail": "Candidate release contains blocking QA findings or no valid candidate release exists yet. Resolve blockers before publishing.",
         "errorDetail": "Unable to retrieve candidate release or QA report. Publishing is paused fail-closed.",
@@ -109,6 +109,7 @@
       "description": "Whenever any mandatory check has a blocking item, live promotion stays locked so unverified claims, expired certificates, or broken contact forms never go public.",
       "severityBlocker": "BLOCKER",
       "locationLabel": "Location:",
+      "fixProducts": "Open the product list",
       "fixFacts": "Review Facts & Certificates",
       "fixEditor": "Fix Page Layout in Editor",
       "fixDomains": "Fix Domain & Certificate",

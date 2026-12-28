@@ -9,6 +9,12 @@ import { assertOpsDbEntry, assertOpsUuid, verifyOpsPlatformStaffInDb } from './o
 export const KYB_CASE_DECISION_WRITE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS'] as const
 export const KYB_CASE_DECISION_READ_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER', 'SUPPORT', 'FINANCE_OPS'] as const
 
+/** The refusal of a second proposal while one waits */
+export const KYB_DECISION_WAITING = 'a decision on this case is already waiting for the second person'
+
+/** The refusal of a one-person decision on a high-risk case, or on one that neither the row nor the request assesses */
+export const KYB_SECOND_PERSON_REQUIRED = 'this case needs a second staff member'
+
 export const KYB_CASE_DECISION_STATUSES = ['APPROVED', 'NEEDS_INFO', 'REJECTED'] as const
 export type OpsKybDecisionStatus = (typeof KYB_CASE_DECISION_STATUSES)[number]
 
@@ -359,6 +365,22 @@ export async function decideKybCaseInDb(
         latestCase: currentSnapshot,
       }
     }
+
+    // one person alone never decides a case whose stored or chosen risk is high, nor one nobody has assessed. A request that
+    // itself assesses an unassessed case as LOW or MEDIUM still counts: the page sends no level and asks for two there.
+    const stored = currentSnapshot.riskLevel
+    if (reviewMode === 'NONE' && (stored === 'HIGH' || riskLevel === 'HIGH' || (!stored && !riskLevel))) {
+      throw new AppError('precondition_failed', KYB_SECOND_PERSON_REQUIRED)
+    }
+    // one open request per case, and nobody decides past it: the case row is locked above, so two proposals cannot pass this
+    // together. A request made for an older version of the case can no longer take effect and does not stand in the way.
+    const open = await tx.query(
+      `SELECT 1 FROM staff_action
+        WHERE action_type = 'KYB_DECISION' AND target_type = 'kyb_case' AND target_ref = $1 AND status = 'PENDING_REVIEW'
+          AND params->>'expectedVersion' = $2`,
+      [caseId, String(expectedVersion)],
+    )
+    if (open.rows.length > 0) throw new AppError('conflict', KYB_DECISION_WAITING)
 
     if (reviewMode !== 'NONE') {
       const actionParams = {

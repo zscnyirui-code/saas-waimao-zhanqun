@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast-viewport'
 import { cn } from '@/lib/utils'
+import { formatExactMicros } from '../exact-amount'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -1176,7 +1177,9 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.metrics.availableBalanceLabel}</p>
           <p data-wallet-metric="available-balance" className="type-h2 font-mono text-ink [overflow-wrap:anywhere]">
             {snapshot.availableBalanceMinor !== null
-              ? formatMinorAmount(snapshot.availableBalanceMinor, locale, snapshot.currency)
+              ? snapshot.availableBalanceMicros
+                ? formatExactMicros(snapshot.availableBalanceMicros, locale, snapshot.currency)
+                : formatMinorAmount(snapshot.availableBalanceMinor, locale, snapshot.currency)
               : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle [overflow-wrap:anywhere]">
@@ -1195,7 +1198,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           </p>
           <p className="type-caption text-ink-subtle [overflow-wrap:anywhere]">
             {snapshot.apiConnected && snapshot.monthUsedMinor !== null
-              ? `${copy.metrics.monthlyUsedPrefix}${formatMinorAmount(snapshot.monthUsedMinor, locale, snapshot.currency)}${noBudget ? '' : ` · ${copy.metrics.warningRatioPrefix}${String(snapshot.budget.warningRatioPct)}%`}`
+              ? `${copy.metrics.monthlyUsedPrefix}${snapshot.monthUsedMicros ? formatExactMicros(snapshot.monthUsedMicros, locale, snapshot.currency) : formatMinorAmount(snapshot.monthUsedMinor, locale, snapshot.currency)}${noBudget ? '' : ` · ${copy.metrics.warningRatioPrefix}${String(snapshot.budget.warningRatioPct)}%`}`
               : copy.metrics.unconnectedHint}
           </p>
         </article>

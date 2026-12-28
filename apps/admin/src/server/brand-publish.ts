@@ -1,4 +1,5 @@
 // B3-09 品牌站：取主站当前线上版本的页面，换上子品牌的名称、标志、语气文案、主色与地址，重新编译到 <地址>.<站点根域名>。
+
 import { createHash, randomUUID } from 'node:crypto'
 import { isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
@@ -30,6 +31,7 @@ import {
 } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { fireAndForgetTenantWebhookEvent } from '@/server/tenant-webhooks'
+import { releaseCertificationFindings } from './certification-claims'
 
 function requireBundle() {
   const bundle = getDefaultStorefrontPublishBundle()
@@ -207,7 +209,7 @@ function applyBrand(
 }
 
 /** Compile and write one brand site. Callers have already checked that the member may publish. */
-async function compileBrandSite(db: Db, session: AdminSession, brandId: string): Promise<string> {
+async function compileBrandSite(db: Db, session: AdminSession, brandId: string, uiLocale: 'en' | 'zh-CN' = 'en'): Promise<string> {
   const bundle = requireBundle()
   const brand = await asMember(db, session, (tx) => loadBrand(tx, session, brandId))
   const { siteSlug } = brand
@@ -247,12 +249,17 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string):
     visualSnapshot: live.visualSnapshot,
   })
   const sha256 = createHash('sha256').update(logo.bytes).digest('hex')
+  const branded = applyBrand(assembled, { ...brand, siteSlug }, { ...logo, assetId: brand.logoAssetId }, sha256)
+  // B2-09: the brand's name and tagline are merchant text like the rest of the site
+  const claims = await releaseCertificationFindings(db, session, branded, uiLocale)
+  const blocker = claims.find((claim) => claim.severity === 'BLOCKER')
+  if (blocker) throw new BrandFailure('unchecked_claim', blocker.message)
   await compileAndCutoverStorefrontRelease({
     target,
     repos: createPgDatabaseRepositories(db),
     session,
     releaseId: randomUUID(),
-    assembled: applyBrand(assembled, { ...brand, siteSlug }, { ...logo, assetId: brand.logoAssetId }, sha256),
+    assembled: branded,
   })
   return host
 }
@@ -274,7 +281,7 @@ export async function publishBrandSite(db: Db, session: AdminSession, brandId: s
   const gate = await checkPublishPermissionAndLegalGate(db, session, { uiLocale, returnPath: '/brands' })
   if (gate.kind === 'forbidden') throw new BrandFailure('forbidden')
   if (gate.kind === 'legal_blocked') throw new BrandFailure('legal_required')
-  const host = await compileBrandSite(db, session, brandId)
+  const host = await compileBrandSite(db, session, brandId, uiLocale)
   await asMember(db, session, async (tx) => {
     const res = await tx.query(
       `UPDATE tenant_brand_profile SET published_at = now(), updated_at = now() WHERE tenant_id = $1::uuid AND id = $2::uuid RETURNING id`,

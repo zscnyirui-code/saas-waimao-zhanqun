@@ -192,6 +192,52 @@ async function canEditPages(tx: Tx, tenantId: string): Promise<boolean> {
   return r.rows[0]?.allowed === true
 }
 
+/** Menu and footer wording saved under the old default is read as English too. */
+function withEnglish(value: unknown, old: string): unknown {
+  if (Array.isArray(value)) return value.map((item) => withEnglish(item, old))
+  if (!value || typeof value !== 'object') return value
+  const entries = Object.entries(value).map(([key, item]) => [key, withEnglish(item, old)] as const)
+  const out = Object.fromEntries(entries)
+  return typeof out[old] === 'string' && out.en === undefined ? { ...out, en: out[old] } : out
+}
+
+/**
+ * A site whose default language cannot be produced would go out marked as that language and written in English. It
+ * becomes an English site, keeping the language in its list; returns the language replaced.
+ */
+export async function makeDefaultLocaleProducible(db: Db, session: PageSession): Promise<SiteLocale | null> {
+  return db.asTenant({ actor: 'MEMBER', ...member(session) }, async (tx) => {
+    const found = await readSiteRows(tx, session.tenantId)
+    if (!found || isTranslatableLocale(found.site.default_locale)) return null
+    const { id, default_locale: old, locales } = found.site
+    // the program wrote these pages in English under the old mark
+    for (const row of found.pages) {
+      const text = row.draft_data?.locales?.[old]
+      if (!text || row.draft_data.locales?.en) continue
+      const doc = { schemaVersion: row.draft_data.schemaVersion ?? 1, locales: { ...row.draft_data.locales, en: text } }
+      const next = row.draft_version + 1
+      await tx.query('UPDATE page SET draft_data = $1::jsonb, draft_version = $2, updated_at = now() WHERE id = $3 AND tenant_id = $4', [
+        JSON.stringify(doc),
+        next,
+        row.id,
+        session.tenantId,
+      ])
+      await insertVersion(tx, session, row.id, next, doc)
+    }
+    const next = ['en', ...locales.filter((l) => l !== 'en')]
+    const stored = (await tx.query<{ settings: unknown }>('SELECT settings FROM site WHERE tenant_id = $1 AND id = $2', [session.tenantId, id])).rows[0]
+      ?.settings
+    const settings = stored ? { ...(withEnglish(stored, old) as Record<string, unknown>), defaultLocale: 'en', locales: next } : null
+    await tx.query(`UPDATE site SET default_locale = 'en', locales = $3::text[], settings = $4::jsonb WHERE tenant_id = $1 AND id = $2`, [
+      session.tenantId,
+      id,
+      next,
+      settings && JSON.stringify(settings),
+    ])
+    return old
+  })
+}
+
 export async function loadSiteTranslation(db: Db, session: PageSession): Promise<SiteTranslation | null> {
   return db.asTenant({ actor: 'MEMBER', ...member(session), readOnly: true }, async (tx) => {
     const found = await readSiteRows(tx, session.tenantId)

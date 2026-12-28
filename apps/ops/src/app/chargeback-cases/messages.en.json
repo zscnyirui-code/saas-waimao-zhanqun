@@ -5,7 +5,7 @@
   },
   "states": {
     "loadingTitle": "Synchronizing chargeback cases and payout restriction state...",
-    "emptyTitle": "No chargeback cases match the active filters",
+    "emptyTitle": "No chargeback cases to show",
     "emptyBody": "When upstream acquiring channels deliver dispute notifications, cases are idempotently indexed here by external dispute identifier.",
     "errorTitle": "Failed to load chargeback case workbench data",
     "errorBody": "Upstream dispute management service is temporarily unavailable. Retry while keeping your current filter selection.",

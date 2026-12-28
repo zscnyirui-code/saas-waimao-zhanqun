@@ -5,7 +5,8 @@
   },
   "states": {
     "loadingTitle": "正在同步钱包账本与计量对账数据…",
-    "emptyTitle": "当前筛选范围内暂无钱包流水与计量对账记录",
+    "emptyTitle": "暂无钱包流水与计量对账记录",
+    "noMatch": "当前搜索或账期没有找到任何记录。",
     "emptyBody": "入驻租户产生账本交易或每日计量汇总后，此处将展示可核查记录；也可直接通过上方筛选器切换账期。",
     "errorTitle": "钱包与计量对账数据加载失败",
     "errorBody": "上游账本或对账服务暂时不可用，请保留当前筛选条件重新请求。",
@@ -15,6 +16,8 @@
     "forbiddenTitle": "当前账号无权访问钱包调账与计量对账",
     "forbiddenBody": "仅平台财务运营与风控授权岗位可访问此工作台，如需查阅请向平台管理员申请。",
     "backToOverview": "返回运营总览",
+    "financeBannerTitle": "财务岗位：仅可确认银行转账",
+    "financeBannerBody": "您可以在上方面板确认银行转账到账。下方的人工入账、冲正、额度调整与差异登记不对您的岗位开放。",
     "readonlyBannerTitle": "当前为审计只读模式",
     "readonlyBannerBody": "您的岗位角色仅拥有账本与计量对账查阅权限，所有人工入账、冲正、额度调整与差异登记写操作均已停用。"
   },
@@ -80,6 +83,13 @@
     "pendingEmpty": "当前没有待复核的钱包或额度变更申请",
     "selfReviewBlocked": "不能复核自己发起的账本变更申请，请交由另一位当班财务或风控授权人员完成动态口令复核。",
     "openTotpApprove": "动态口令复核并执行",
+    "withdrawRequest": "撤回",
+    "refuseRequest": "驳回",
+    "withdrawConfirm": "确认撤回",
+    "refuseConfirm": "确认驳回",
+    "closeReasonLabel": "理由（4 至 500 字，写入审计日志）",
+    "closeCancel": "取消",
+    "closeDone": "申请已关闭，不会再执行。",
     "initiatorPrefix": "发起人：",
     "requestedAtPrefix": "发起时间：",
     "totpDialog": {
@@ -111,7 +121,7 @@
       "ORIGINAL_ENTRY_REQUIRED": "冲正操作必须选择并关联有效的原始入账或扣费流水。",
       "REVERSAL_EXCEEDS_REMAINING": "冲正金额不得超过所选原流水的剩余可冲正余额：",
       "AMOUNT_REQUIRED": "请输入有效的调整金额。",
-      "AMOUNT_INVALID_FORMAT": "金额格式无效，请输入正数且最多保留两位小数（严禁科学计数法或负数）。",
+      "AMOUNT_INVALID_FORMAT": "金额格式不正确。请输入正数：银行入账最多两位小数，补偿与冲正最多六位。",
       "AMOUNT_MUST_BE_POSITIVE": "调整金额换算为最小整数单位后必须大于零。",
       "QUOTA_REQUIRED": "请输入免费额度上限数值。",
       "QUOTA_INVALID_FORMAT": "免费额度上限必须为非负整数。",
@@ -145,7 +155,7 @@
       "status": "对账状态",
       "actions": "核查处置"
     },
-    "reconEmpty": "当前筛选条件下暂无每日计量对账记录",
+    "reconEmpty": "暂无每日计量对账记录",
     "providerUnconnectedLabel": "供应商报告未接入",
     "statuses": {
       "MATCHED": "账实相符（≤1%）",

@@ -5,6 +5,7 @@
 // - 租户 360 巡检理由强校验（reason.trim().length >= 4 且 <= 2000 且禁止原始 UUID）与审计回执格式化。
 
 import { currencyExponent } from '@platform/core'
+import { asTenantRefQuery, isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import { formatMicrosAmount } from '@/components/workbench/money'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -92,6 +93,8 @@ export interface TenantDirectoryItem {
   readonly wallets: readonly TenantWalletBalance[]
   readonly riskFlags: readonly TenantRiskFlag[]
   readonly updatedAtUtc8: string
+  /** the bank transfer code the merchant reads out */
+  readonly remittanceCode?: string
 }
 
 export interface SanitizedWorkflowFailureItem {
@@ -177,6 +180,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortEntityPrefix = 'TNT'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   if (/^(?:TNT|AUD|WFL|STF)-[A-Z0-9-]{4,20}$/.test(normalized) && !containsRawUuid(normalized)) {
     return normalized
@@ -465,6 +469,7 @@ export function parseTenantDirectoryPayload(
       wallets,
       riskFlags,
       updatedAtUtc8: formatMalaysiaDateTime(updatedAtRaw),
+      ...(typeof item.remittanceCode === 'string' ? { remittanceCode: item.remittanceCode } : {}),
     })
   }
 
@@ -472,7 +477,7 @@ export function parseTenantDirectoryPayload(
 }
 
 export function filterTenantDirectoryItems(items: readonly TenantDirectoryItem[], filters: TenantDirectoryFilterParams): readonly TenantDirectoryItem[] {
-  const qLower = filters.q.trim().toLowerCase()
+  const qLower = asTenantRefQuery(filters.q).toLowerCase()
   const statusFilter = filters.status.trim().toUpperCase()
   const tierFilter = filters.tier.trim().toUpperCase()
 
@@ -485,7 +490,7 @@ export function filterTenantDirectoryItems(items: readonly TenantDirectoryItem[]
       return false
     }
     if (qLower) {
-      const haystacks = [item.merchantName.toLowerCase(), item.primaryDomain.toLowerCase(), item.shortRef.toLowerCase()]
+      const haystacks = [item.merchantName, item.primaryDomain, item.shortRef, item.remittanceCode ?? ''].map((text) => text.toLowerCase())
       if (!haystacks.some((text) => text.includes(qLower))) {
         return false
       }

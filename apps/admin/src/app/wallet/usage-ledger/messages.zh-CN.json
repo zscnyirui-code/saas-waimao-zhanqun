@@ -72,7 +72,10 @@
       "DISPUTED": "争议核查中",
       "DECLINED": "争议已结案",
       "ADJUSTED": "已调账"
-    }
+    },
+    "blockedShort": "被拦下",
+    "failedShort": "失败",
+    "cappedShort": "已封顶"
   },
   "detail": {
     "panelTitle": "单笔消耗计量详情",
@@ -88,7 +91,14 @@
     "fieldDeductedAmount": "实扣金额",
     "fieldBalanceAfter": "扣后可用余额",
     "fieldTaskRef": "关联业务任务编号",
-    "openDisputeButton": "对此笔流水发起账单争议"
+    "openDisputeButton": "对此笔流水发起账单争议",
+    "tokensTemplateCached": "缓存输入",
+    "fieldFxRate": "所用汇率",
+    "fieldMember": "发起成员",
+    "fieldOutcome": "结果",
+    "blockedMark": "回答未通过审查；模型已运行，照实计费。",
+    "failedMark": "回答无法使用；模型已运行，照实计费。",
+    "cappedMark": "按已确认的上限扣费：实际用量按单价计算会更高。"
   },
   "adjustments": {
     "sectionTitle": "财务调整分录（严格只读）",

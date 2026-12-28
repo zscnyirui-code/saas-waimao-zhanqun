@@ -6,7 +6,8 @@ import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
-import { topupCreditedText } from '../lib/format-micros.ts'
+import { certificateCheckText } from '../lib/certificate-form.ts'
+import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -29,7 +30,12 @@ interface Due {
     currency?: string
     amountMicros?: string
     balanceMicros?: string
+    available_micros?: number | string
     sandbox?: boolean
+    name?: string
+    result?: string
+    status?: string
+    case_id?: string
     count?: number
     quote_id?: string
     payment_request_id?: string
@@ -49,6 +55,7 @@ const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
   const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
+  if (row.payload.kind === 'certificate_check') return { number: null, path: '/facts' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -62,15 +69,46 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   return { number: found.rows[0]?.number ?? null, path: requestId ? `/quotes/payments/${requestId}` : `/quotes/editor/${quoteId}` }
 }
 
+/**
+ * A refused or returned business verification carries the note the reviewer wrote for the merchant, which the event payload
+ * does not. decision_reason is the reviewers' internal basis and is never read here. No note, or a case that has since moved
+ * on, means a mail without a reason.
+ */
+async function withReason(db: Db, row: Due): Promise<Due> {
+  if (row.event_type !== 'kyb.decided' || row.payload.result === 'APPROVED' || !row.payload.case_id) return row
+  const found = await db.asSystem(CTX, (tx) =>
+    tx.query<{ reason: string | null }>("SELECT merchant_request ->> 'note' AS reason FROM kyb_case WHERE tenant_id = $1 AND id = $2 AND status = $3", [
+      row.tenant_id,
+      row.payload.case_id,
+      row.payload.result,
+    ]),
+  )
+  return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
+}
+
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
   if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
+  if (mail.payload.kind === 'certificate_check') {
+    const { name = '', result, reason = null } = mail.payload
+    return certificateCheckText(copy, { name, passed: result === 'PASSED', reason })
+  }
+  if (mail.event_type === 'kyb.decided' || mail.event_type === 'ticket.closed') {
+    const outcomes = (mail.event_type === 'kyb.decided' ? copy.kybOutcome : copy.ticketOutcome) as Record<string, string>
+    const outcome = outcomes[mail.payload.result ?? mail.payload.status ?? '']
+    // the note is free text: one line, so that it can be a subject
+    const reason = (mail.payload.reason ?? '').replace(/\s+/g, ' ').trim()
+    if (outcome) return reason ? outcome.replace('{reason}', () => reason) : outcome.replace(/(: |：)\{reason\}/, '')
+  }
   if (mail.payload.kind === 'handover') return copy.handoverAssigned.replace('{count}', String(mail.payload.count))
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
     return topupCreditedText(copy, { currency, amountMicros, balanceMicros, sandbox: mail.payload.sandbox === true })
+  }
+  if (mail.event_type === 'wallet.low_balance' && currency && mail.payload.available_micros !== undefined) {
+    return lowBalanceText(copy, { currency, availableMicros: String(mail.payload.available_micros) })
   }
   if (mail.payload.kind === 'scheduled_publish') {
     const why = copy.publishFailed as Record<string, string>
@@ -133,7 +171,8 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
       rows.map(async (row) => {
         // a lookup that fails must not hold back a mail already claimed
         const record = await recordOf(db, row).catch(() => null)
-        const name = record?.number ? `${title(row)} · ${record.number}` : title(row)
+        const subject = title(await withReason(db, row).catch(() => row))
+        const name = record?.number ? `${subject} · ${record.number}` : subject
         return { name, line: record && origin ? `${name}\n${origin}${record.path}` : name }
       }),
     )

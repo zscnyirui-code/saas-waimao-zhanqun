@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { toMerchantRef } from '@/app/merchant-ref'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
 import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
@@ -11,7 +12,8 @@ import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, Policy
 
 const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
 const CJK_RE = /[\u4e00-\u9fff]/
-const shortRef = (id: string | null | undefined, prefix: string) => (id ? `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}` : null)
+const shortRef = (id: string | null | undefined, prefix: string) =>
+  id ? (prefix === 'TNT' ? toMerchantRef(id, 'TNT') : `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`) : null
 
 export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety

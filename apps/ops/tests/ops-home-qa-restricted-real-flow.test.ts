@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { makeShortCode } from '../../admin/src/app/settings/verification/verification-model'
 import OpsHome from '../src/app/page'
 import { OPS_SESSION_COOKIE, type OpsStaffSession, signOpsSession } from '../src/server/staff-session'
 
@@ -21,7 +22,7 @@ const A = { key: 'a', tenant: 'a3000000-0000-4000-8000-000000000001', owner: 'a3
 const B = { key: 'b', tenant: 'b3000000-0000-4000-8000-000000000002', owner: 'b3000000-0000-4000-8000-000000000012', name: 'Beta Kettle', rows: [1, 2] }
 type Merchant = typeof A
 
-// 单据 ID 的前 8 位和后 6 位都带商户和种类，页面上的短码（KYB-a1000001、工单的 TKT-A30001）因此能认出属于谁
+// 单据 ID 的前 8 位和后 6 位都带商户和种类，页面上的短码因此能认出属于谁；企业验证用商户页面上的同一个编号（KYB-XXXXXX）
 const KIND = { kyb: 1, abuse: 2, ticket: 3, dispute: 4, dsar: 5, quote: 6, plan: 7, request: 8, psp: 9 } as const
 const idOf = (m: Merchant, kind: keyof typeof KIND, n: number) => `${m.key}${KIND[kind]}00000${n}-0000-4000-8000-000000${m.key}${KIND[kind]}000${n}`
 const short = (id: string) => id.slice(0, 8)
@@ -203,7 +204,11 @@ async function openHome() {
       expect(scopes.every(Boolean), `queue ${tab} did not open`).toBe(true)
       // 单据短码形如 a1000001，工单形如 TKT-A30001：两处表格里出现过的都算
       rows[tab] = [
-        ...new Set(scopes.flatMap((s) => [...(s?.querySelectorAll('tbody') ?? [])].flatMap((b) => b.textContent?.match(/[ab][1-5]00000\d|TKT-[0-9A-F]{6}/g) ?? []))),
+        ...new Set(
+          scopes.flatMap((s) =>
+            [...(s?.querySelectorAll('tbody') ?? [])].flatMap((b) => b.textContent?.match(/[ab][1-5]00000\d|KYB-[0-9A-Z]{6}|TKT-[0-9A-F]{6}/g) ?? []),
+          ),
+        ),
       ].sort()
       for (const s of scopes) for (const a of s?.querySelectorAll('tbody a') ?? []) links.add(a.getAttribute('href') ?? '')
       html += host.innerHTML
@@ -218,7 +223,7 @@ async function openHome() {
 const rowsOf = (...ms: Merchant[]) => {
   const pick = (kind: keyof typeof KIND, code = short) => ms.flatMap((m) => m.rows.map((n) => code(idOf(m, kind, n)))).sort()
   return {
-    kyb: ms.map((m) => short(idOf(m, 'kyb', 1))),
+    kyb: ms.map((m) => makeShortCode(idOf(m, 'kyb', 1), 'KYB')).sort(),
     'trust-safety': pick('abuse'),
     'billing-dispute': pick('ticket', ticketRef),
     'high-risk-payout': pick('dispute'),

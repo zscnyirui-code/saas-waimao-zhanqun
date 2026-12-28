@@ -66,8 +66,8 @@ beforeAll(async () => {
       [CASE_B, PENDING_SITE],
     ]) {
       await tx.query(
-        `INSERT INTO kyb_case(id, tenant_id, legal_name, registration_country, registration_no, legal_representative, registered_address, status, submitted_at)
-         VALUES ($1, $2, 'Acme Sdn Bhd', 'MY', '201801012345', 'Tan Ah Kow', '8 Jalan Ampang', 'IN_REVIEW', now() - interval '1 hour')`,
+        `INSERT INTO kyb_case(id, tenant_id, legal_name, registration_country, registration_no, legal_representative, registered_address, status, submitted_at, risk_level)
+         VALUES ($1, $2, 'Acme Sdn Bhd', 'MY', '201801012345', 'Tan Ah Kow', '8 Jalan Ampang', 'IN_REVIEW', now() - interval '1 hour', 'LOW')`,
         [caseId, tenant],
       )
     }
@@ -359,6 +359,13 @@ describe('company verification', () => {
       (await asPlatform((tx) => tx.query('SELECT status FROM ticket WHERE id = $1::uuid', [ticket]))).rows[0] as { status: string } | undefined
     expect(await readOpsKybAppealTicket(db, { staffId: REVIEWER, caseId: CASE_A })).toEqual({ ticketId: TICKET_A, tenantId: TENANT, status: 'OPEN' })
 
+    // the proposal left waiting above is withdrawn: nobody decides past it
+    await asPlatform((tx) =>
+      tx.query(
+        "UPDATE staff_action SET status = 'REVOKED', revoked_by = staff_id, revoke_reason = 'walk cleanup' WHERE target_ref = $1 AND status = 'PENDING_REVIEW'",
+        [CASE_B],
+      ),
+    )
     const rejected = await decideKybCaseInDb(db, {
       staffId: OPS,
       caseId: CASE_B,

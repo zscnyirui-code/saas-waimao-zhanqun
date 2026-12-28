@@ -1,6 +1,6 @@
 {
-  "pageTitle": "Site Plan, Standard-Rate Estimate & Fact Review",
-  "pageSubtitle": "Verify your confirmed industry pack, target markets, and site languages, inspect token and cost ranges at published standard rates, and resolve all high-risk candidate facts before opening the editor.",
+  "pageTitle": "Site Plan & Fact Review",
+  "pageSubtitle": "Verify your confirmed industry pack, target markets and site languages, review the planned pages, and resolve all high-risk candidate facts before opening the editor. Building is free.",
   "backToWizard": "Back to Onboarding Wizard",
   "openFactLedger": "Attach Evidence in Fact Ledger",
   "stepper": {
@@ -64,26 +64,23 @@
     }
   },
   "estimator": {
-    "noPrice": "No published price yet",
-    "noPriceNote": "The platform has not published a price list, so no amount can be estimated. Nothing is charged on this page.",
-    "priceVersionLabel": "Amounts use the published price list",
-    "badge": "Site Plan & Usage Estimator",
-    "standardRateBadge": "Estimated at standard schedule rates",
-    "title": "Planned Storefront Pages & Standard-Rate Cost Range",
-    "description": "Nothing is charged automatically before you confirm generation. Token and cost ranges scale by enabled site languages and fact volume using published standard schedule rates.",
-    "honestNotice": "Custom commercial model discounts are not applied during planning; ranges are calculated honestly at published standard schedule rates, and reviewing this page incurs zero model charges.",
+    "noPriceNote": "No price published yet for AI features. Building is free.",
+    "priceVersionLabel": "AI features are charged by the published price list",
+    "badge": "Site Plan",
+    "standardRateBadge": "Estimated at standard schedule rates: building costs 0",
+    "title": "Planned Storefront Pages",
+    "description": "The site is built from your confirmed facts and the theme you choose. No AI model is called, so building is free.",
+    "honestNotice": "Building your site is free. The wallet is only for AI features, charged by actual usage at the published price; reviewing this page costs nothing.",
     "loading": "Calculating planned pages and standard-rate token ranges...",
     "errorTitle": "Cost estimator card temporarily unavailable",
     "errorDescription": "The industry pack or rate schedule endpoint could not be reached. This error affects this card only - once all high-risk candidate facts below are resolved, you may still proceed to the next step.",
     "retry": "Retry cost estimate",
-    "totalTokensLabel": "Estimated Total Token Range",
-    "totalCostLabel": "Standard-Rate Cost Range (USD)",
+    "totalCostLabel": "Cost to build the site",
     "localeScaleLabel": "Language Multiplier",
     "localeScaleUnit": "enabled locales",
     "pagesHeading": "Planned Storefront Page Manifest",
-    "pageTokenUnit": "Tokens",
     "confirmedFactsOnlyTag": "Confirmed facts only",
-    "walletNotice": "If your available balance does not cover initial multi-locale draft generation, inspect your wallet ledger or submit a bank transfer top-up slip.",
+    "walletNotice": "Building and publishing your site need no balance. A wallet balance is only needed for AI features.",
     "openWallet": "View Wallet Balance",
     "openWalletTransfer": "Submit Top-Up Transfer",
     "pages": {
@@ -111,7 +108,8 @@
         "title": "Consolidated RFQ & Direct Contact",
         "scope": "Provides multi-item inquiry forms, response expectations, and verified business contact channels"
       }
-    }
+    },
+    "free": "Free"
   },
   "facts": {
     "badge": "Risk-Grouped Fact Review",
@@ -173,9 +171,9 @@
     "gateUnlockedEvidencePending": "You can go on to the site editor. {count} claim(s) above need evidence before they can be used."
   },
   "routeState": {
-    "loadingLabel": "Loading site plan, standard-rate cost estimate, and candidate fact review...",
+    "loadingLabel": "Loading site plan and candidate fact review...",
     "errorBadge": "Route Error",
-    "errorTitle": "Unable to open Site Plan & Cost Estimate",
+    "errorTitle": "Unable to open the Site Plan",
     "errorDescription": "An unexpected error occurred while rendering this view. Your onboarding session and fact ledger remain intact on the server.",
     "referenceCode": "Reference code",
     "reload": "Reload page",

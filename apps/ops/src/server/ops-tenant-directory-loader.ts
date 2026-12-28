@@ -1,6 +1,8 @@
 // 平台运营台 /tenant-directory SSR 与 /api/ops/tenants(+/overview) 共享真库读取器（纯净 RSC 服务端模块，无 use client）：
 // 统一执行平台员工校验、QA 会话角色与 qaTenantIds 租户隔离、TNT- 短码反查、FROZEN 站点状态映射、无损钱包余额聚合与模型白名单脱敏。
-import { AppError, isAppError } from '@platform/core'
+
+import { AppError } from '@platform/core'
+import { asTenantRefQuery } from '@/app/merchant-ref'
 import {
   parseTenantDirectoryPayload,
   parseTenantOverviewPayload,
@@ -9,8 +11,8 @@ import {
   type TenantOverviewKpis,
 } from '@/app/tenant-directory/tenant-directory-model'
 import { getOpsDb } from '@/server/db'
-import { resolveOpsTenantIdentifierInDb } from '@/server/ops-tenant-short-ref'
-import { loadOpsTenantWallets, type OpsTenantWallet } from '@/server/ops-tenant-wallets'
+import { resolveOpsTenantMatchesInDb } from '@/server/ops-tenant-short-ref'
+import { loadOpsTenantRemittanceCodes, loadOpsTenantWallets, type OpsTenantWallet } from '@/server/ops-tenant-wallets'
 import type { OpsStaffSession } from '@/server/staff-session'
 import { listOpsTenantsFromDb, type OpsTenantRecord, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
@@ -25,6 +27,7 @@ export interface OpsTenantOverviewRaw {
 
 export type OpsTenantWithWallets = OpsTenantRecord & {
   readonly wallets: readonly OpsTenantWallet[]
+  readonly remittanceCode?: string
 }
 
 export async function queryOpsTenantOverviewRawFromDb(
@@ -74,26 +77,20 @@ export async function queryOpsTenantDirectoryRawFromDb(
     readonly limit?: number
   },
 ): Promise<readonly OpsTenantWithWallets[]> {
-  const rawSearch = (input.search ?? '').trim()
+  const rawSearch = asTenantRefQuery(input.search ?? '')
   let scopedTenantIds = input.qaTenantIds
   let effectiveSearch: string | undefined = rawSearch || undefined
 
   if (/^TNT-[A-Z0-9-]{4,20}$/i.test(rawSearch)) {
-    try {
-      const resolvedUuid = await resolveOpsTenantIdentifierInDb(db, {
-        staffId: input.staffId,
-        rawIdentifier: rawSearch,
-        reason: '运营台租户目录按脱敏短码检索',
-        qaTenantIds: input.qaTenantIds,
-      })
-      scopedTenantIds = [resolvedUuid]
-      effectiveSearch = undefined
-    } catch (err) {
-      if (isAppError(err) && err.code === 'not_found') {
-        return []
-      }
-      throw err
-    }
+    const matches = await resolveOpsTenantMatchesInDb(db, {
+      staffId: input.staffId,
+      rawIdentifier: rawSearch,
+      reason: '运营台租户目录按脱敏短码检索',
+      qaTenantIds: input.qaTenantIds,
+    })
+    if (matches.length === 0) return []
+    scopedTenantIds = matches
+    effectiveSearch = undefined
   }
 
   // The directory's "Site frozen" choice is a site state, not an account state
@@ -113,16 +110,15 @@ export async function queryOpsTenantDirectoryRawFromDb(
     return []
   }
 
-  const wallets = await db.asPlatform({ staffId: input.staffId, reason: '运营台租户目录读取钱包余额' }, (tx) =>
-    loadOpsTenantWallets(
-      tx,
-      tenants.map((t) => t.tenantId),
-    ),
-  )
+  const ids = tenants.map((t) => t.tenantId)
+  const { wallets, codes } = await db.asPlatform({ staffId: input.staffId, reason: '运营台租户目录读取钱包余额' }, async (tx) => ({
+    wallets: await loadOpsTenantWallets(tx, ids),
+    codes: await loadOpsTenantRemittanceCodes(tx, ids),
+  }))
 
   return tenants.map((t) => {
     const wallet = wallets.get(t.tenantId)
-    return { ...t, wallets: wallet ? [wallet] : [] }
+    return { ...t, wallets: wallet ? [wallet] : [], remittanceCode: codes[t.tenantId] }
   })
 }
 

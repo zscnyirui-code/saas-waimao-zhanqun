@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { WorkspaceCode } from '@/components/workspace-code'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import { listOwnTicketSummaries } from '@/server/support-ticket-thread'
@@ -32,6 +33,7 @@ export default async function HelpCenterPage() {
   return (
     <AppShell current="/help" title={copy.pageTitle}>
       <div className="space-y-6">
+        <WorkspaceCode tenantId={session.tenantId} locale={uiLocale} />
         <TaskGuides locale={uiLocale} copy={copy.taskGuides} />
         <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} useBuiltinGuidesWhenEmpty={true} />
       </div>

@@ -59,7 +59,7 @@
   "close": "关闭工单",
   "list": {
     "title": "支持工单",
-    "searchHint": "标题、商户或工单编号",
+    "searchHint": "标题、商户、商户编号或工单号",
     "allStatuses": "全部状态",
     "apply": "查询",
     "number": "工单",

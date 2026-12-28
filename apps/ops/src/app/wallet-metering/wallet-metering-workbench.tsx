@@ -113,7 +113,9 @@ export function WalletMeteringWorkbench({
           return
         }
         setSnapshot(parsed.snapshot)
-        setRuntimeState(isSnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
+        // a search or month with no match keeps the page, so the search can be changed
+        const filtered = Boolean(filtersToFetch.keyword.trim()) || filtersToFetch.periodMonth !== 'ALL'
+        setRuntimeState(!filtered && isSnapshotEmpty(parsed.snapshot) ? 'empty' : 'ready')
       } catch {
         setRuntimeState('error')
       } finally {
@@ -285,6 +287,11 @@ export function WalletMeteringWorkbench({
     )
   }
 
+  // finance confirms bank top-ups in the panel above (R-046) while the forms below stay closed to it
+  const isFinance = currentStaffRole.trim().toUpperCase() === 'FINANCE_OPS'
+  const bannerTitle = isFinance ? copy.states.financeBannerTitle : copy.states.readonlyBannerTitle
+  const bannerBody = isFinance ? copy.states.financeBannerBody : copy.states.readonlyBannerBody
+
   const availablePeriods = Array.from(
     new Set([
       ...(activeFilters.periodMonth !== 'ALL' ? [activeFilters.periodMonth] : []),
@@ -301,6 +308,12 @@ export function WalletMeteringWorkbench({
 
       <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.page.subtitle}</p>
 
+      {!firstLoadPending && (activeFilters.keyword.trim() || activeFilters.periodMonth !== 'ALL') && isSnapshotEmpty(snapshot) ? (
+        <p data-wallet-metering-no-match="" role="status" className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-3 text-sm text-ink">
+          {copy.states.noMatch}
+        </p>
+      ) : null}
+
       {firstLoadPending ? (
         <div aria-busy="true" className="flex items-center gap-3 text-xs text-ink-muted">
           <progress aria-label={copy.states.loadingTitle} className="h-2 w-28 accent-brand" />
@@ -311,11 +324,11 @@ export function WalletMeteringWorkbench({
       {!canWrite && !firstLoadPending ? (
         <section
           data-readonly-guard="true"
-          aria-label={copy.states.readonlyBannerTitle}
+          aria-label={bannerTitle}
           className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-warn bg-warn-soft px-4 py-3"
         >
-          <h2 className="type-h3 text-warn">{copy.states.readonlyBannerTitle}</h2>
-          <p className="text-xs text-ink [overflow-wrap:anywhere]">{copy.states.readonlyBannerBody}</p>
+          <h2 className="type-h3 text-warn">{bannerTitle}</h2>
+          <p className="text-xs text-ink [overflow-wrap:anywhere]">{bannerBody}</p>
         </section>
       ) : null}
 

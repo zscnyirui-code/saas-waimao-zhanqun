@@ -166,6 +166,9 @@ export interface WalletBudgetInvoiceSummaryInput {
   readonly currency?: WalletCurrency
   readonly availableBalanceMinor?: bigint | number | string
   readonly monthUsedMinor?: bigint | number | string
+  /** micros, for display only, when the amount is finer than the minor unit */
+  readonly availableBalanceMicros?: string
+  readonly monthUsedMicros?: string
   readonly budget?: WalletBudgetConfigInput
   readonly autoTopup?: WalletAutoTopupConfigInput
   readonly invoiceProfile?: WalletInvoiceProfileInput
@@ -183,6 +186,8 @@ export interface NormalizedWalletBudgetInvoiceSnapshot {
   readonly currency: WalletCurrency
   readonly availableBalanceMinor: bigint | null
   readonly monthUsedMinor: bigint | null
+  readonly availableBalanceMicros?: string
+  readonly monthUsedMicros?: string
   readonly budget: NormalizedWalletBudgetConfig
   readonly autoTopup: NormalizedWalletAutoTopupConfig
   readonly invoiceProfile: NormalizedWalletInvoiceProfile
@@ -861,6 +866,8 @@ export function normalizeWalletBudgetInvoiceSnapshot(input?: WalletBudgetInvoice
     currency,
     availableBalanceMinor,
     monthUsedMinor,
+    ...(apiConnected && input.availableBalanceMicros ? { availableBalanceMicros: input.availableBalanceMicros } : {}),
+    ...(apiConnected && input.monthUsedMicros ? { monthUsedMicros: input.monthUsedMicros } : {}),
     budget,
     autoTopup,
     invoiceProfile,
@@ -1129,6 +1136,10 @@ export function parseWalletBudgetInvoiceApiResponse(raw: unknown): NormalizedWal
     currency,
     availableBalanceMinor: readMinorField(raw.availableBalanceMinor) ?? 0n,
     monthUsedMinor: readMinorField(raw.monthUsedMinor) ?? 0n,
+    ...(typeof raw.availableBalanceMicros === 'string' && /^-?\d+$/.test(raw.availableBalanceMicros)
+      ? { availableBalanceMicros: raw.availableBalanceMicros }
+      : {}),
+    ...(typeof raw.monthUsedMicros === 'string' && /^-?\d+$/.test(raw.monthUsedMicros) ? { monthUsedMicros: raw.monthUsedMicros } : {}),
     budget: rawBudget
       ? {
           version: typeof rawBudget.version === 'string' || typeof rawBudget.version === 'number' ? rawBudget.version : undefined,

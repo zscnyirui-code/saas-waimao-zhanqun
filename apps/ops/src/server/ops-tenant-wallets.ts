@@ -19,3 +19,12 @@ export async function loadOpsTenantWallets(tx: Tx, tenantIds: readonly string[])
   )
   return new Map(res.rows.map((r) => [r.tenant_id, { currency: r.currency, balanceMinor: r.balance_minor, ...(r.fine ? { balanceMicros: r.fine } : {}) }]))
 }
+
+/** The bank transfer code each listed tenant sees on its own transfer page; needs a platform transaction */
+export async function loadOpsTenantRemittanceCodes(tx: Tx, tenantIds: readonly string[]): Promise<Record<string, string>> {
+  const res = await tx.query<{ tenant_id: string; remittance_code: string }>(
+    'SELECT tenant_id, remittance_code FROM wallet WHERE tenant_id = ANY($1::uuid[])',
+    [tenantIds],
+  )
+  return Object.fromEntries(res.rows.map((r) => [r.tenant_id, r.remittance_code]))
+}

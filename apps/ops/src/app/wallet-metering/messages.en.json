@@ -5,7 +5,8 @@
   },
   "states": {
     "loadingTitle": "Synchronizing wallet ledger and metering reconciliation records…",
-    "emptyTitle": "No wallet entries or metering reconciliation records match the active filters",
+    "emptyTitle": "No wallet entries or metering records yet",
+    "noMatch": "Nothing found for this search or billing period.",
     "emptyBody": "Records appear once tenants generate ledger activity or daily metering rollups; you can also switch the billing period above.",
     "errorTitle": "Unable to load wallet and metering reconciliation data",
     "errorBody": "The upstream ledger or reconciliation service is temporarily unavailable. Retry while keeping your current filters.",
@@ -15,6 +16,8 @@
     "forbiddenTitle": "You do not have permission to access wallet adjustments and metering",
     "forbiddenBody": "Only authorized finance operations and risk staff roles can access this console. Request elevation from a platform administrator if needed.",
     "backToOverview": "Back to operations overview",
+    "financeBannerTitle": "Finance: bank transfers only",
+    "financeBannerBody": "You can confirm bank transfers in the panel above. Manual credits, reversals, quota caps and variance acknowledgements below are not open to your role.",
     "readonlyBannerTitle": "Read-only auditor mode active",
     "readonlyBannerBody": "Your staff role permits viewing ledger and reconciliation records only. All manual credit, reversal, quota cap, and variance acknowledgement mutations are disabled."
   },
@@ -80,6 +83,13 @@
     "pendingEmpty": "No pending wallet or quota adjustments awaiting review",
     "selfReviewBlocked": "You cannot approve a ledger adjustment that you initiated. Another authorized finance or risk staff member must complete passcode review.",
     "openTotpApprove": "Verify passcode & execute",
+    "withdrawRequest": "Withdraw",
+    "refuseRequest": "Refuse",
+    "withdrawConfirm": "Withdraw this request",
+    "refuseConfirm": "Refuse this request",
+    "closeReasonLabel": "Reason (4–500 characters, written to the audit log)",
+    "closeCancel": "Cancel",
+    "closeDone": "The request was closed and cannot be executed.",
     "initiatorPrefix": "Initiator:",
     "requestedAtPrefix": "Requested:",
     "totpDialog": {
@@ -111,7 +121,7 @@
       "ORIGINAL_ENTRY_REQUIRED": "Reversal requires selecting a valid original credit or debit ledger entry.",
       "REVERSAL_EXCEEDS_REMAINING": "Reversal amount cannot exceed the remaining reversible balance of the original entry:",
       "AMOUNT_REQUIRED": "Enter a valid adjustment amount.",
-      "AMOUNT_INVALID_FORMAT": "Invalid amount format. Enter a positive decimal with up to two fractional digits.",
+      "AMOUNT_INVALID_FORMAT": "Invalid amount format. Enter a positive decimal: up to two fractional digits for a bank credit, up to six for a compensation or reversal.",
       "AMOUNT_MUST_BE_POSITIVE": "Adjustment amount in minor integer units must be greater than zero.",
       "QUOTA_REQUIRED": "Enter a free quota cap value.",
       "QUOTA_INVALID_FORMAT": "Free quota cap must be a non-negative integer.",
@@ -145,7 +155,7 @@
       "status": "Reconciliation status",
       "actions": "Verification actions"
     },
-    "reconEmpty": "No daily metering reconciliation items match the active filters",
+    "reconEmpty": "No daily metering reconciliation items to show",
     "providerUnconnectedLabel": "Provider report not connected",
     "statuses": {
       "MATCHED": "Matched (<=1%)",

@@ -90,6 +90,7 @@
   "evidence": {
     "guardTitle": "高风险事实强制单证门禁",
     "originHint": "原产地声明涉及海关税则与合规责任。请选择已上传的原产地证、报关单或官方备案文件，并填写编号。文件按原样附上，没有人核验。",
+    "certificateRecordHint": "请选择已上传的检测报告、认证证书或备案文件，填写编号，并在下方填写证书信息。",
     "certificationHint": "请选择已上传的检测报告、认证证书或备案文件，并填写编号。文件按原样附上，没有人核验。",
     "inputLabel": "证据文号 / 证书编号（必填）",
     "optionalInputLabel": "证据文号 / 备查单据号（选填）",
@@ -163,7 +164,8 @@
     "deferredLocal": "已将该冲突项移入「稍后核实」队列，未改动线上生效台账。",
     "evidenceTag": "关联单证号",
     "noteTag": "核查备注",
-    "confirmedConsistent": "已确认，账本回读一致。"
+    "confirmedConsistent": "已确认，账本回读一致。",
+    "noCertificate": "没有保存证书信息，这项认证不会出现在你的网站上。请在“证书”里补充。"
   },
   "errors": {
     "status401": "登录会话已失效，请重新登录后继续裁决。",
@@ -175,6 +177,7 @@
     "retry": "立即重试",
     "evidenceRequired": "未确认：这条声明需要一份证明文件和它的编号。",
     "evidenceFile": "未确认，也没有保存任何内容：这个文件不能用，请换一个文件。",
+    "certificateNumber": "未确认：这个证书编号已经登记过，但填写的信息不同。请到事实页的证书列表里更正，或核对编号。",
     "evidenceUnchecked": "未确认：这条声明还需要完成证据核对，目前还没有这项功能。您选的文件和编号没有保存。"
   },
   "linked": {

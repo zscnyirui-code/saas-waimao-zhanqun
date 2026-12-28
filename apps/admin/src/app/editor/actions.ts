@@ -16,7 +16,7 @@ import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
-import type { CostConfirmation, ModelCharge } from '@/server/ai-credits'
+import type { CostConfirmation, ModelCharge, Shortfall } from '@/server/ai-credits'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
@@ -478,6 +478,7 @@ export type AiProposeResult =
       chargeCapped?: boolean
       costMicrosUsd?: number
       charge?: ModelCharge | null
+      shortfall?: Shortfall
       modelCallId?: string | null
       data: Data
       summary: string
@@ -542,6 +543,22 @@ export async function aiProposeAction(
         }
       }
     }
+    // The program's review, known before the charge is written so that a refused answer is marked as blocked
+    const judge = (proposal: Parameters<typeof reviewAiProposal>[1]) => {
+      const reviewed = reviewAiProposal(parsed.page, proposal, FULL_BLOCK_REGISTRY, {
+        requiredBlockIds: requiredBlockIdsOf(baseline),
+        factBindings: bindings,
+      })
+      if (!reviewed.ok) return reviewed
+      // C2-06: the assistant writes text, so it may not add a block that needs the merchant's own proof or material
+      const had = new Set<unknown>()
+      walkAll(parsed.page.content as unknown[], (b) => had.add(b.props.id))
+      const unproven: string[] = []
+      walkAll(reviewed.preview.content as unknown[], (b) => {
+        if (!had.has(b.props.id) && !coreRegistry.has(b.type)) unproven.push(b.type)
+      })
+      return unproven.length > 0 ? { ok: false as const, issues: unproven.map((type) => `block type ${type} cannot be added by AI`) } : reviewed
+    }
     const proposed = await proposeEditorAiEdit({
       db,
       session,
@@ -550,23 +567,22 @@ export async function aiProposeAction(
       locale,
       uiLocale: await uiLocaleOf(),
       bill: true,
+      isBlocked: (proposal) => !judge(proposal).ok,
       ...(typeof confirmedInput === 'string' && /^\d{1,18}$/.test(confirmedInput) ? { confirmedMicros: confirmedInput } : {}),
     })
     if (!proposed.ok) return proposed
 
-    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, FULL_BLOCK_REGISTRY, {
-      requiredBlockIds: requiredBlockIdsOf(baseline),
-      factBindings: bindings,
-    })
-    if (!reviewed.ok) return reviewed
-    // C2-06: the assistant writes text, so it may not add a block that needs the merchant's own proof or material
-    const had = new Set<unknown>()
-    walkAll(parsed.page.content as unknown[], (b) => had.add(b.props.id))
-    const unproven: string[] = []
-    walkAll(reviewed.preview.content as unknown[], (b) => {
-      if (!had.has(b.props.id) && !coreRegistry.has(b.type)) unproven.push(b.type)
-    })
-    if (unproven.length > 0) return { ok: false, issues: unproven.map((type) => `block type ${type} cannot be added by AI`) }
+    const reviewed = judge(proposed.proposal)
+    if (!reviewed.ok) {
+      // A5-11: the model ran, so the merchant is told what this refused answer cost
+      const charged = proposed.charge
+        ? MESSAGES[await uiLocaleOf()].editor.aiBlockedCharged.replace(
+            '{amount}',
+            `${proposed.charge.currency} ${(proposed.charge.amountMicros / 1_000_000).toFixed(6)}`,
+          )
+        : null
+      return { ok: false, issues: charged ? [charged, ...reviewed.issues] : reviewed.issues }
+    }
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
       const id = b.props.id
@@ -601,6 +617,7 @@ export async function aiProposeAction(
       sandbox: true,
       fallbackReason: proposed.fallbackReason,
       charge: proposed.charge,
+      ...(proposed.shortfall ? { shortfall: proposed.shortfall } : {}),
       data: toPuckData(reviewed.preview),
       summary: reviewed.summary,
       changed,

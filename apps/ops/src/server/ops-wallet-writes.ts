@@ -20,6 +20,8 @@ export interface WalletActionParams {
   readonly actionType: WalletAction
   readonly currency: string | null
   readonly amountMinor: string | null
+  /** Instead of amountMinor, for a compensation or a reversal finer than the minor unit (the ledger stores micros) */
+  readonly amountMicros?: string
   readonly quotaCapUnits: string | null
   readonly externalReferenceId: string | null
   readonly originalEntryId: string | null
@@ -30,12 +32,15 @@ export interface WalletActionParams {
 // 写到租户名下的审计行只用这些固定文字。
 const SUBMIT_NOTE = '运营台钱包调账：提交复核'
 const APPROVE_NOTE = '运营台钱包调账：第二人批准'
+const CLOSE_NOTE = '运营台钱包调账：撤回或驳回'
 
 export function microsPerMinor(currency: string): bigint {
   return currency === 'VND' ? 1_000_000n : 10_000n
 }
 
 const POSITIVE_INTEGER_RE = /^[1-9]\d{0,14}$/
+// a top-up is stored in minor units; these two post to the ledger in micros
+const MICRO_ACTIONS: ReadonlySet<string> = new Set(['COMPENSATION_GRANT', 'REVERSAL'])
 
 export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContext) {
   const actionType = body.actionType as WalletAction
@@ -47,9 +52,14 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
   const isCap = actionType === 'FREE_QUOTA_CAP_ADJUST'
   let amountMinor: string | null = null
   let quotaCapUnits: string | null = null
+  let amountMicros: string | undefined
   if (isCap) {
     if (typeof body.quotaCapUnits !== 'string' || !/^\d{1,15}$/.test(body.quotaCapUnits)) throw new OpsWriteError('invalid_input')
     quotaCapUnits = BigInt(body.quotaCapUnits).toString()
+  } else if (body.amountMicros !== undefined) {
+    if (!MICRO_ACTIONS.has(actionType) || body.amountMinor !== undefined) throw new OpsWriteError('invalid_input')
+    if (typeof body.amountMicros !== 'string' || !POSITIVE_INTEGER_RE.test(body.amountMicros)) throw new OpsWriteError('invalid_input')
+    amountMicros = body.amountMicros
   } else {
     if (typeof body.amountMinor !== 'string' || !POSITIVE_INTEGER_RE.test(body.amountMinor)) throw new OpsWriteError('invalid_input')
     amountMinor = body.amountMinor
@@ -69,6 +79,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       actionType,
       currency: isCap ? null : walletCurrency,
       amountMinor,
+      ...(amountMicros ? { amountMicros } : {}),
       quotaCapUnits,
       externalReferenceId,
       originalEntryId,
@@ -77,13 +88,14 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
 
     // 同一幂等键：同一个人发同样的内容算同一条，否则拒绝。
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`wallet-adjustment:${key}`])
-    const existing = await tx.query<{ id: string; staff_id: string; tenant_id: string; params: WalletActionParams }>(
-      'SELECT id::text, staff_id::text, tenant_id::text, params FROM staff_action WHERE idempotency_key = $1',
+    const existing = await tx.query<{ id: string; status: string; staff_id: string; tenant_id: string; params: WalletActionParams }>(
+      'SELECT id::text, status, staff_id::text, tenant_id::text, params FROM staff_action WHERE idempotency_key = $1',
       [key],
     )
     const same = existing.rows[0]
     if (same) {
       const identical =
+        same.status !== 'REVOKED' &&
         same.staff_id === staff.staffId &&
         same.tenant_id === tenantId &&
         (Object.keys(params) as (keyof WalletActionParams)[]).every((name) => same.params[name] === params[name])
@@ -115,7 +127,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       if (!['TOPUP', 'COMPENSATION', 'USAGE'].includes(original.kind)) throw new OpsWriteError('invalid_input')
       const micros = BigInt(original.amount_micros)
       const remaining = original.reversed ? 0n : micros < 0n ? -micros : micros
-      const requested = BigInt(amountMinor ?? '0') * microsPerMinor(walletCurrency ?? '')
+      const requested = amountMicros ? BigInt(amountMicros) : BigInt(amountMinor ?? '0') * microsPerMinor(walletCurrency ?? '')
       if (requested > remaining) throw new OpsWriteError('invalid_input', 'REVERSAL_EXCEEDS_REMAINING')
       // 数据库只接受一次正好相反的整笔冲正。
       if (requested !== remaining) throw new OpsWriteError('invalid_input', 'PARTIAL_REVERSAL_NOT_SUPPORTED')
@@ -218,7 +230,7 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
           [
             tenantId,
             params.currency,
-            (BigInt(params.amountMinor ?? '0') * microsPerMinor(params.currency ?? '')).toString(),
+            params.amountMicros ?? (BigInt(params.amountMinor ?? '0') * microsPerMinor(params.currency ?? '')).toString(),
             params.reason,
             staff.staffId,
             `staff_action:${reviewId}`,
@@ -256,6 +268,40 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
     throw error
   }
   return { body: { status: 'EFFECTIVE', reviewId, balanceAfterMinor } }
+}
+
+/** The requester withdraws, or another staff member refuses, a request that is still waiting. It can never be executed afterwards. */
+export async function closeWalletAdjustment({ db, staff, body }: OpsWriteContext) {
+  const reviewId = uuidField(body.reviewId, 'not_found')
+  const reviewReason = textField(body.reviewReason)
+  // the row's own audit sits under the tenant, so it carries fixed text; the staff member's words are kept separately
+  return db.asPlatform({ staffId: staff.staffId, reason: CLOSE_NOTE }, async (tx) => {
+    const found = await tx.query<{ staff_id: string; tenant_id: string }>(
+      `SELECT staff_id::text, tenant_id::text FROM staff_action
+        WHERE id = $1::uuid AND target_type = 'wallet_adjustment' AND action_type = ANY($2::text[])`,
+      [reviewId, Object.values(WALLET_ACTION_TYPES)],
+    )
+    const request = found.rows[0]
+    if (!request) throw new OpsWriteError('not_found')
+    const closed = await tx.query(
+      `UPDATE staff_action SET status = 'REVOKED', revoked_by = $2::uuid, revoke_reason = $3
+        WHERE id = $1::uuid AND status = 'PENDING_REVIEW'
+       RETURNING id`,
+      [reviewId, staff.staffId, CLOSE_NOTE],
+    )
+    if (closed.rows.length !== 1) throw new OpsWriteError('conflict')
+    const decision = request.staff_id === staff.staffId ? 'withdrawn' : 'refused'
+    await appendOpsAudit(tx, {
+      tenantId: null,
+      staffId: staff.staffId,
+      action: 'wallet.adjustment_close',
+      targetType: 'staff_action',
+      targetId: reviewId,
+      reason: reviewReason,
+      metadata: { note: reviewReason, tenantId: request.tenant_id, decision },
+    })
+    return { body: { status: 'REVOKED', reviewId, decision } }
+  })
 }
 
 /** 只登记“有差异、暂不调账”；第一次的说明保留，不动任何钱。 */

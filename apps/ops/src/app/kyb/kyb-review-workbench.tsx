@@ -338,7 +338,8 @@ export function KybReviewWorkbench({
 
   const effectiveScreeningConnected =
     screeningProviderConnected && snapshot.screeningProviderConnected && loadedCase.screeningSummary.screeningProviderConnected
-  const canWriteRoleAndSnapshot = canRoleMutateKybReview(currentStaffRole) && snapshot.canWrite
+  const roleCanDecide = canRoleMutateKybReview(currentStaffRole)
+  const canWriteRoleAndSnapshot = roleCanDecide && snapshot.canWrite
   const canMutateCase = canWriteRoleAndSnapshot && !loadedCase.caseLocked
   const highRiskApproveBlocked =
     (serverMode && loadedCase.apiRiskKnown !== true) || isHighRiskApproveBlocked(loadedCase, screeningProviderConnected && snapshot.screeningProviderConnected)
@@ -499,12 +500,25 @@ export function KybReviewWorkbench({
           ),
         })
 
+        if (resp.status === 412) {
+          const body = (await resp.json().catch(() => null)) as { reason?: unknown } | null
+          setValidationError({
+            errorCode: body?.reason === 'second_person_required' ? 'SECOND_PERSON_REQUIRED' : 'WRITE_REQUEST_FAILED',
+            field: 'role',
+          })
+          return
+        }
+
         if (resp.status === 409) {
           let rawConflictJson: unknown = null
           try {
             rawConflictJson = (await resp.json()) as unknown
           } catch {
             rawConflictJson = null
+          }
+          if ((rawConflictJson as { reason?: unknown } | null)?.reason === 'decision_waiting') {
+            setValidationError({ errorCode: 'DECISION_WAITING', field: 'role' })
+            return
           }
           if (serverMode) {
             const latest = parseSingleKybCasePayload((rawConflictJson as { latestCase?: unknown } | null)?.latestCase)
@@ -872,7 +886,9 @@ export function KybReviewWorkbench({
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <h3 className="type-body-strong text-info">{copy.detail.jitGateTitle}</h3>
-                <p className="text-xs text-ink [overflow-wrap:anywhere]">{serverMode ? copy.detail.documentCheckBody : copy.detail.jitGateBody}</p>
+                <p className="text-xs text-ink [overflow-wrap:anywhere]">
+                  {serverMode ? (roleCanDecide ? copy.detail.documentCheckBody : copy.detail.documentCheckBodyNoRole) : copy.detail.jitGateBody}
+                </p>
               </div>
               {serverMode ? null : (
                 <a
@@ -985,7 +1001,7 @@ export function KybReviewWorkbench({
                   data-kyb-high-risk-block-reason=""
                   className="rounded-[var(--radius-control)] border border-warn bg-warn-soft px-3 py-2 text-xs font-medium text-warn [overflow-wrap:anywhere]"
                 >
-                  {serverMode && loadedCase.apiRiskKnown !== true
+                  {serverMode && roleCanDecide && loadedCase.apiRiskKnown !== true
                     ? locale === 'en'
                       ? 'Not assessed yet. Approval needs a risk level set by staff and two-person sanctions screening, both in the screening section above.'
                       : '尚未评定。通过需要员工填写风险等级并完成两人制裁筛查，均在上方的筛查区操作。'

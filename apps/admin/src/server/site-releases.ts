@@ -1,22 +1,27 @@
 // Slice 3（C6 站点发布台）：
 // 读取站点草稿页摘要与发布历史（含质检状态与回滚溯源）、显式触发受控发布（含未确认/UTC 到期事实阻断报告保留）
 // 以及按指定历史版本新建回滚候选并经 c6_member_publish_release 受控质检切回 LIVE。
+
 import { randomUUID } from 'node:crypto'
 import type { EdgeKvAdapter } from '@platform/adapters'
-import { AppError, isAppError, type SiteLocale } from '@platform/core'
+import { AppError, isAppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { resolveCnameTarget } from '@platform/db-repositories/site-domain-rollback'
 import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
+import { normalizeStoredPage, type PageData, pageDataSchema } from '@platform/sitespec'
 import { z } from 'zod'
 import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { checkSiteTranslations } from '@/server/editor-publish'
+import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
+import { checkSiteTranslations, englishInsteadNotice, leftOutLanguageNotices } from '@/server/editor-publish'
+import { exampleBlockNotices } from '@/server/example-notices'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
+  type AssembledMerchantSitePayload,
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   loadConfirmedFactsForSiteSpec,
@@ -27,6 +32,8 @@ import {
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
+import { isTranslatableLocale, makeDefaultLocaleProducible } from '@/server/site-translation'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
 
@@ -138,7 +145,12 @@ export async function listSiteReleasesSnapshot(db: Db, session: AdminSession): P
 }
 
 export type ExplicitPublishOutcome =
-  | { readonly ok: true; readonly release: SiteReleaseRowView }
+  | {
+      readonly ok: true
+      readonly release: SiteReleaseRowView
+      /** articles this release leaves out, and why */
+      readonly notices?: readonly PublishNotice[]
+    }
   | {
       readonly ok: false
       readonly code: 'validation_failed'
@@ -205,6 +217,88 @@ function translationFinding(untranslated: readonly { locale: SiteLocale; route: 
   }
 }
 
+/** The site as a publish from the console puts it together, so the checklist reads the same texts as the publish. */
+async function assembleForPublish(
+  db: Db,
+  session: AdminSession,
+  siteMeta: { readonly id: string; readonly default_locale: string },
+  uiLocale: EditorLocale,
+  storefrontTarget?: null,
+) {
+  const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
+  const homeLoaded = await loadHomeDraft(db, session, activeLocale)
+  if (homeLoaded.status === 'ok' && !homeLoaded.page) {
+    throw new AppError(
+      'precondition_failed',
+      uiLocale === 'en'
+        ? 'The home page has no content in the site default language yet. Open the editor to choose what to publish.'
+        : '首页还没有网站默认语言的内容。请打开页面编辑器确认要发布什么。',
+    )
+  }
+  const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
+  const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
+  const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
+  const { publishLocales, untranslated, leftOut } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  const assembled = await assembleMerchantSiteSpecFromDb({
+    db,
+    session,
+    siteId: siteMeta.id,
+    publishLocales,
+    activeLocale,
+    activeHomePage: homePage,
+    activeHomePageId: homePageId,
+    activeHomeRoute: homeRoute,
+    ...(storefrontTarget === null ? { storefrontTarget } : {}),
+  })
+  return { activeLocale, homePage, homePageId, homeRoute, untranslated, leftOutLanguages: leftOut, assembled }
+}
+
+/** The languages the next publish would go out without, said before publishing. */
+export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<PublishNotice[]> {
+  const site = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string; default_locale: SiteLocale }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
+    return res.rows[0] ?? null
+  })
+  if (!site) return []
+  const notices = [
+    ...leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui),
+    ...exampleBlockNotices(await readDraftPages(db, session, site.id), ui),
+  ]
+  return isTranslatableLocale(site.default_locale) ? notices : [englishInsteadNotice(site.default_locale, ui, false), ...notices]
+}
+
+/** Every saved page in every language it is written in */
+async function readDraftPages(db: Db, session: AdminSession, siteId: string) {
+  const rows = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ route: string; draft_data: { locales?: Record<string, unknown> } | null }>(
+      'SELECT route, draft_data FROM page WHERE tenant_id = app_tenant_id() AND site_id = $1::uuid',
+      [siteId],
+    )
+    return res.rows
+  })
+  return rows.flatMap((row) =>
+    Object.entries(row.draft_data?.locales ?? {}).flatMap(([locale, raw]) => {
+      const page = pageDataSchema.safeParse(normalizeStoredPage(raw))
+      return page.success && isSiteLocale(locale) ? [{ route: row.route, locale, document: page.data as PageData }] : []
+    }),
+  )
+}
+
+/** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
+export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
+  const siteMeta = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string; default_locale: string }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
+    return res.rows[0] ?? null
+  })
+  if (!siteMeta) return []
+  const prepared = await assembleForPublish(db, session, siteMeta, ui, null).catch((error: unknown) => {
+    // nothing to publish yet: the checklist's other rows say so
+    if (error instanceof AppError && error.code === 'precondition_failed') return null
+    throw error
+  })
+  return prepared ? releaseCertificationFindings(db, session, prepared.assembled, ui) : []
+}
+
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
   // 调用方传来的是界面语言（手机审批、开通预检页的发布按钮），不是网站内容语言：一律发布网站默认语言
   const uiLocale: EditorLocale = localeInput === 'zh-CN' ? 'zh-CN' : 'en'
@@ -220,35 +314,17 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     throw new AppError('precondition_failed', 'no site configured for current tenant')
   }
 
-  const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
-  const homeLoaded = await loadHomeDraft(db, session, activeLocale)
-  if (homeLoaded.status === 'ok' && !homeLoaded.page) {
-    throw new AppError(
-      'precondition_failed',
-      uiLocale === 'en'
-        ? 'The home page has no content in the site default language yet. Open the editor to choose what to publish.'
-        : '首页还没有网站默认语言的内容。请打开页面编辑器确认要发布什么。',
-    )
-  }
-  const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
-  const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
-  const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
+  const replaced = await makeDefaultLocaleProducible(db, session)
+  if (replaced) siteMeta.default_locale = 'en'
 
-  const { publishLocales, untranslated } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  const { activeLocale, homePageId, homeRoute, untranslated, leftOutLanguages, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
   if (untranslated.length > 0) {
     return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, untranslated, findings: [translationFinding(untranslated, uiLocale)] }
   }
 
-  const assembled = await assembleMerchantSiteSpecFromDb({
-    db,
-    session,
-    siteId: siteMeta.id,
-    publishLocales,
-    activeLocale,
-    activeHomePage: homePage,
-    activeHomePageId: homePageId,
-    activeHomeRoute: homeRoute,
-  })
+  const claims = await releaseCertificationFindings(db, session, assembled, uiLocale)
+  const blockers = claims.filter((claim) => claim.severity === 'BLOCKER')
+  if (blockers.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: blockers }
 
   const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
   if (!storefrontTarget) throw new AppError('precondition_failed', 'storefront publish target is not configured; the release was not published')
@@ -267,6 +343,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     pages: assembled.authoredSpecPages,
     ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
+    withheldFactIds: [...(assembled.internalFactIds ?? [])],
   }
 
   const checkedAtIso = (storefrontTarget.now ? storefrontTarget.now() : new Date()).toISOString()
@@ -306,7 +383,16 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     })
     if (!row) throw new AppError('not_found', 'published release not found')
     await markLiveArticlesPublished(db, session)
-    return { ok: true, release: toReleaseRowView(row) }
+    const languages = leftOutLanguageNotices(
+      leftOutLanguages.filter((l) => l.locale !== replaced),
+      uiLocale,
+    )
+    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, [
+      ...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []),
+      ...languages,
+      ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale),
+    ])
+    return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)
     if (isAppError(err) && err.code === 'validation_failed') {
@@ -335,9 +421,8 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
 }
 
 /** The earlier release's pages, theme, and brand logo, assembled for the storefront before the rollback transaction opens. */
-async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
-  const target = resolveEffectiveStorefrontPublishTarget()
-  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+/** The release being restored, put together as it would go online again. A null target writes no files. */
+async function assembleRollbackSite(db: Db, session: AdminSession, targetReleaseId: string, storefrontTarget: StorefrontPublishTarget | null) {
   const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       site_id: string
@@ -369,21 +454,83 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
     session,
     siteId: row.site_id,
     activeLocale: locale,
-    storefrontTarget: target,
+    storefrontTarget,
     ...(recorded ? { live: recorded } : { publishedDocs: docs }),
     visualSnapshot,
   })
+  return assembled
+}
+
+async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
+  const target = resolveEffectiveStorefrontPublishTarget()
+  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+  const assembled = await assembleRollbackSite(db, session, targetReleaseId, target)
+  if (!assembled) return null
   const repos = createPgDatabaseRepositories(db)
   const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
   return { target, repos, assembled, confirmedFacts }
 }
 
-export async function rollbackSiteRelease(db: Db, session: AdminSession, targetReleaseId: string): Promise<ExplicitPublishOutcome> {
+async function rollbackBlockers(db: Db, session: AdminSession, assembled: AssembledMerchantSitePayload, ui: 'en' | 'zh-CN') {
+  const findings = await releaseCertificationFindings(db, session, assembled, ui, undefined, { rollback: true })
+  return findings.filter((finding) => finding.severity === 'BLOCKER')
+}
+
+/**
+ * A cost, margin or supplier fact was already confirmed when this release went out and the release does not record that
+ * it was left out, so its stored files may hold it.
+ */
+export async function mayShowInternalFacts(db: Db, session: AdminSession, releaseId: string): Promise<boolean> {
+  const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ attribute_key: string; names: Record<string, string> | null; buyer_visible: boolean | null }>(
+      `SELECT f.attribute_key, d.names, d.buyer_visible
+         FROM site_release r
+         LEFT JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+         JOIN fact f ON f.tenant_id = r.tenant_id AND f.confirmed_at <= coalesce(r.published_at, r.created_at)
+         LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid
+          AND NOT coalesce(v.spec -> 'withheldFactIds', '[]'::jsonb) ? f.id::text`,
+      [releaseId],
+    ),
+  )
+  return rows.some((f) => isInternalFact(f.attribute_key, f.names, f.buyer_visible))
+}
+
+/**
+ * What stops an old release from going back online, for the rollback that restores its stored files. Only for a release
+ * the member may roll back to: otherwise the rollback itself says why it is refused.
+ */
+export async function rollbackCertificationBlockers(
+  db: Db,
+  session: AdminSession,
+  targetReleaseId: string,
+  ui: 'en' | 'zh-CN',
+): Promise<CertificationFinding[]> {
+  const eligible = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query(
+      `SELECT 1 FROM site_release r JOIN site s ON s.tenant_id = r.tenant_id AND s.id = r.site_id
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid AND r.status IN ('LIVE', 'SUPERSEDED')
+          AND s.current_release_id IS DISTINCT FROM r.id AND app_member_can(r.tenant_id, 'site.publish', 'write')`,
+      [targetReleaseId],
+    ),
+  )
+  const assembled = eligible.rows.length ? await assembleRollbackSite(db, session, targetReleaseId, null) : null
+  return assembled ? rollbackBlockers(db, session, assembled, ui) : []
+}
+
+export async function rollbackSiteRelease(
+  db: Db,
+  session: AdminSession,
+  targetReleaseId: string,
+  uiLocale: EditorLocale = 'en',
+): Promise<ExplicitPublishOutcome> {
   const allowed = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'site.publish', 'write') AS allowed`),
   )
   if (!allowed.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
   const files = await prepareRollbackFiles(db, session, targetReleaseId)
+  // a claim refused since then does not go back online with an old release
+  const claims = files ? await rollbackBlockers(db, session, files.assembled, uiLocale) : []
 
   let undoRoute: (() => Promise<void>) | null = null
   const transaction = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -412,6 +559,7 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     if (target.current_release_id === target.id) {
       throw new AppError('conflict', 'target release is already live')
     }
+    if (claims.length > 0) return { ok: false as const, releaseId: '', qaReportId: null }
 
     const specRes = await tx.query<{ schema_version: string; spec: Record<string, unknown>; version: number }>(
       `SELECT schema_version, spec, version
@@ -433,7 +581,12 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
        VALUES (app_tenant_id(), $1::uuid, $2::int, $3, $4::jsonb, 'OWNER', app_user_id(), 'APPROVED')
        RETURNING id`,
       // the files are compiled again now, so they are today's templates
-      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION })],
+      [
+        target.site_id,
+        nextVersion,
+        targetSpec.schema_version,
+        JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION, withheldFactIds: [...(files?.assembled.internalFactIds ?? [])] }),
+      ],
     )
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')
@@ -544,6 +697,7 @@ export async function rollbackSiteRelease(db: Db, session: AdminSession, targetR
     throw err
   })
 
+  if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
   if (!txOutcome.ok) {
     const qa = await readReleaseQaReport(db, session, txOutcome.releaseId)
     return {

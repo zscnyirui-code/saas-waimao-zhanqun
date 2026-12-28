@@ -3,9 +3,10 @@
 import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
-import { createElement, type ReactNode } from 'react'
+import { createElement, Fragment, type ReactNode } from 'react'
 import { CanvasRootRender, renderBlockPreview } from './block-preview.tsx'
 import { containerTypesOf } from './dnd-guards.ts'
+import { EXAMPLE_NOTE, exampleMarkOf } from './example-note.ts'
 import { type EditorMediaAsset, isFactualPhotoSlot } from './factual-photo-guard.ts'
 import {
   type EditorLocale,
@@ -22,6 +23,8 @@ import {
 
 export interface PuckConfigOptions {
   locale: EditorLocale
+  /** Language of the content being edited, which decides what counts as an unchanged example */
+  contentLocale?: EditorLocale
   requiredBlockIds?: readonly string[]
   factValues?: Readonly<Record<string, string>>
   baseTheme?: Theme
@@ -224,6 +227,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
   const required = new Set(opts.requiredBlockIds ?? [])
   const containerTypes = containerTypesOf(registry)
   const factValues = opts.factValues ?? {}
+  const contentLocale = opts.contentLocale ?? 'en'
   const components: Record<string, unknown> = {}
   const groups = new Map<string, string[]>()
 
@@ -239,25 +243,25 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       label: def.label[opts.locale],
       defaultProps: structuredClone(def.defaults),
       fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
-      ...(tofFields.size > 0
-        ? {
-            resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
-              const next: Record<string, Field> = { ...fields }
-              const curProps = data.props ?? {}
-              for (const [key, maxLength] of tofFields) {
-                next[key] = {
-                  ...(isFactRefValue(curProps[key]) ? (makeFactField(opts.locale, opts.factValues) as unknown as Field) : stringField(maxLength)),
-                  label: propLabel(key, opts.locale),
-                } as Field
-              }
-              return next
-            },
-          }
-        : {}),
+      resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
+        const next: Record<string, Field> = { ...fields }
+        const curProps = data.props ?? {}
+        for (const [key, maxLength] of tofFields) {
+          next[key] = {
+            ...(isFactRefValue(curProps[key]) ? (makeFactField(opts.locale, opts.factValues) as unknown as Field) : stringField(maxLength)),
+            label: propLabel(key, opts.locale),
+          } as Field
+        }
+        for (const key of exampleMarkOf(def.type, curProps, contentLocale)?.fields ?? []) {
+          const field = next[key]
+          if (field) next[key] = { ...field, label: `${propLabel(key, opts.locale)} (${EXAMPLE_NOTE[opts.locale]})` } as Field
+        }
+        return next
+      },
       render: (renderProps: Record<string, unknown>) => {
         const id = typeof renderProps.id === 'string' ? renderProps.id : ''
         const depth = opts.depthByBlockId?.get(id) ?? 1
-        return renderBlockPreview({
+        const preview = renderBlockPreview({
           def,
           props: renderProps,
           locale: opts.locale,
@@ -267,6 +271,13 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
           containerTypes,
           defaultTheme: opts.baseTheme,
         })
+        if (!exampleMarkOf(def.type, renderProps, contentLocale)) return preview
+        return createElement(
+          Fragment,
+          null,
+          createElement('p', { 'data-example-mark': '', className: 'bg-warn-soft px-2 py-1 text-xs text-warn' }, EXAMPLE_NOTE[opts.locale]),
+          preview,
+        )
       },
       resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
     }

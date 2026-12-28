@@ -4,6 +4,7 @@
 // - 马来西亚时区（Asia/Kuala_Lumpur · UTC+8）统一格式化与时间范围边界解析；
 // - 36 位原始 UUID 确定性脱敏短码、隐私最小化自由文本擦除与防 CSV 公式注入（= / + / - / @ 前缀安全转义）。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type StaffAuditMessages = typeof zhMessages
@@ -190,6 +191,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string | null | undefined, prefix: ShortAuditPrefix = 'OBJ'): string {
   const normalized = (rawId ?? '').trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   if (/^(?:STF|TNT|AUD|OBJ|REQ|ACT|ID)-[A-Z0-9]{4,16}$/.test(normalized) && !containsRawUuid(normalized)) {
     return normalized

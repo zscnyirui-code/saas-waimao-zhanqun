@@ -87,17 +87,11 @@ export function SitePlanEstimatorCard({ copy, phase, estimate, priceVersion, onR
           </p>
 
           {/* 汇总指标 */}
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-              <dt className="text-xs font-medium text-ink-muted">{e.totalTokensLabel}</dt>
-              <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">
-                {estimate.totalMinTokens.toLocaleString('en-US')} - {estimate.totalMaxTokens.toLocaleString('en-US')}
-              </dd>
-            </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
               <dt className="text-xs font-medium text-ink-muted">{e.totalCostLabel}</dt>
-              <dd className="mt-1 text-lg font-semibold tabular-nums text-brand">
-                {priceVersion === null ? e.noPrice : `${estimate.minUsdFormatted} - ${estimate.maxUsdFormatted}`}
+              <dd data-build-cost="" className="mt-1 text-lg font-semibold text-brand">
+                {e.free}
               </dd>
             </div>
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
@@ -123,9 +117,6 @@ export function SitePlanEstimatorCard({ copy, phase, estimate, priceVersion, onR
                       </div>
                       <p className="text-xs text-ink-muted">{pageCopy.scope}</p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold tabular-nums text-ink">
-                      {page.minTokens.toLocaleString('en-US')} - {page.maxTokens.toLocaleString('en-US')} {e.pageTokenUnit}
-                    </span>
                   </li>
                 )
               })}

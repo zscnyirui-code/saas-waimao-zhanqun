@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CertificateFields } from '@/components/certificate-fields'
 import { Button } from '@/components/ui/button'
-import { factLacksEvidence, factNeedsEvidence } from '@/lib/fact-evidence-rule'
+import { type CertificateDetails, type CertificateProblem, certificateBody, certificateProblem, EMPTY_CERTIFICATE } from '@/lib/certificate-form'
+import { classifyHighRiskCategory, factLacksEvidence, factNeedsEvidence } from '@/lib/fact-evidence-rule'
 import { ConfirmAdjudicationDialog, RejectExtractionDialog, type RejectReasonCode } from './adjudication-decision-dialog'
 import {
   type AdjudicableFactRow,
@@ -35,7 +37,17 @@ export interface FactAdjudicateWorkbenchProps {
 
 type QueueFilter = 'all' | 'high-risk' | 'deferred'
 
-type ErrorCode = '401' | '403' | '409' | '503' | 'network' | 'readback-mismatch' | 'evidence-required' | 'evidence-file' | 'evidence-unchecked'
+type ErrorCode =
+  | '401'
+  | '403'
+  | '409'
+  | '503'
+  | 'network'
+  | 'readback-mismatch'
+  | 'evidence-required'
+  | 'evidence-file'
+  | 'evidence-unchecked'
+  | 'certificate-number'
 
 interface AdjudicationReceipt {
   groupKey: string
@@ -47,6 +59,8 @@ interface AdjudicationReceipt {
   evidenceRef?: string
   /** what the ledger read back as stored with this confirmation */
   storedEvidence?: readonly StoredEvidenceView[] | undefined
+  /** a certification confirmed with no certificate record: it is not on the website */
+  noCertificate?: boolean
   note?: string
 }
 
@@ -76,6 +90,7 @@ async function confirmErrorCode(res: Response, sentFile: boolean): Promise<Error
     if (reason === 'evidence_required') return 'evidence-required'
     if (reason === 'evidence_file_rejected') return 'evidence-file'
     if (reason === 'evidence_not_checked') return 'evidence-unchecked'
+    if (reason === 'number_in_use') return 'certificate-number'
   }
   return mapHttpStatusToErrorCode(res.status)
 }
@@ -209,6 +224,9 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     return allGroups.find((g) => g.groupKey === selectedGroupKey) ?? filteredGroups[0] ?? null
   }, [allGroups, filteredGroups, selectedGroupKey, nothingPicked])
 
+  const [certificateByGroup, setCertificateByGroup] = useState<Record<string, CertificateDetails>>({})
+  const activeCertificate = (activeGroup && certificateByGroup[activeGroup.groupKey]) || EMPTY_CERTIFICATE
+  const [certificateError, setCertificateError] = useState<{ groupKey: string; problem: CertificateProblem } | null>(null)
   const activeEvidence = activeGroup ? (evidenceByGroup[activeGroup.groupKey] ?? '') : ''
   const activeEvidenceError = activeGroup ? Boolean(evidenceErrorByGroup[activeGroup.groupKey]) : false
   const activeFileId = activeGroup ? (fileByGroup[activeGroup.groupKey] ?? '') : ''
@@ -225,6 +243,17 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
   function evidenceFor(fact: AdjudicableFactRow) {
     if (!fact.origin || !factNeedsEvidence(fact) || !activeFile || !validateEvidenceReference(activeEvidence)) return undefined
     return { sourceFileId: activeFile.id, reference: activeEvidence.trim() }
+  }
+
+  const isCertificate = (fact: AdjudicableFactRow) => classifyHighRiskCategory(fact) === 'certification'
+
+  const numberFor = (fact: AdjudicableFactRow) => activeEvidence.trim() || (fact.evidence?.find((e) => e.reference)?.reference ?? '')
+
+  /** The certificate record sent with the confirmation, once the holder is filled in. The number is the one typed above. */
+  function certificateFor(fact: AdjudicableFactRow) {
+    if (!fact.origin || !isCertificate(fact) || !activeCertificate.holderName.trim()) return undefined
+    const number = numberFor(fact)
+    return validateEvidenceReference(number) ? certificateBody({ ...activeCertificate, number }) : undefined
   }
 
   function handleFileChange(fileId: string) {
@@ -272,6 +301,16 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       }
     }
 
+    // details that cannot be saved are named on their field, never dropped or sent
+    const problem = needsPostConfirm && stored && isCertificate(targetFact) ? certificateProblem(activeCertificate, numberFor(targetFact)) : null
+    setCertificateError(problem ? { groupKey: activeGroup.groupKey, problem } : null)
+    if (problem) {
+      // the number has its field in the evidence step, the rest sit in the certificate fields
+      if (problem === 'number') setEvidenceErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: true }))
+      if (problem === 'number') evidenceInputRef.current?.focus()
+      return
+    }
+
     setFileErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: false }))
     setEvidenceErrorByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: false }))
     setPendingConfirmOutcome(outcome)
@@ -287,6 +326,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       conflict?: boolean
       evidenceRef: string
       evidence?: { sourceFileId: string; reference: string } | undefined
+      certificate?: ReturnType<typeof certificateBody> | undefined
     }) => {
       if (inFlightRef.current) return
       inFlightRef.current = true
@@ -303,7 +343,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify(params.evidence ? { evidence: params.evidence } : {}),
+            body: JSON.stringify({ evidence: params.evidence, certificate: params.certificate }),
           })
 
           if (!confirmRes.ok) {
@@ -374,6 +414,10 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
           readbackStatus: 'consistent',
           evidenceRef: typedRef,
           storedEvidence,
+          noCertificate:
+            params.requiresPostConfirm &&
+            readback.data.items.some((item) => item.id === params.targetFactId && classifyHighRiskCategory(item) === 'certification') &&
+            !storedEvidence?.some((item) => item.kind === 'CERTIFICATE'),
         })
       } catch {
         setActiveError('network')
@@ -410,6 +454,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       conflict: activeGroup.hasValueConflict,
       evidenceRef: activeEvidence.trim(),
       evidence: requiresPostConfirm ? evidenceFor(targetFact) : undefined,
+      certificate: requiresPostConfirm ? certificateFor(targetFact) : undefined,
     })
   }
 
@@ -583,6 +628,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
     if (code === '503') return copy.errors.status503
     if (code === 'evidence-required') return copy.errors.evidenceRequired
     if (code === 'evidence-file') return copy.errors.evidenceFile
+    if (code === 'certificate-number') return copy.errors.certificateNumber
     if (code === 'evidence-unchecked') return copy.errors.evidenceUnchecked
     if (code === 'readback-mismatch') return copy.errors.readbackMismatch
     return copy.errors.network
@@ -669,6 +715,11 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
                 </li>
               ))}
             </ul>
+          ) : null}
+          {receipt.noCertificate ? (
+            <p data-receipt-no-certificate="" className="mt-1 text-xs text-warn">
+              {copy.receipt.noCertificate}
+            </p>
           ) : null}
           {receipt.note ? (
             <p className="mt-1 text-xs text-ink-muted">
@@ -778,6 +829,19 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
             group={activeGroup}
             attributeName={activeGroup ? attributeName(activeGroup.attributeKey) : ''}
             onUploaded={handleUploaded}
+            certificateFields={
+              canWrite && activeGroup?.sourceA?.origin && isCertificate(activeGroup.sourceA) ? (
+                <CertificateFields
+                  key={activeGroup.groupKey}
+                  locale={locale}
+                  value={activeCertificate}
+                  onChange={(next) => setCertificateByGroup((prev) => ({ ...prev, [activeGroup.groupKey]: next }))}
+                  disabled={submitting}
+                  withNumber={false}
+                  problem={certificateError?.groupKey === activeGroup.groupKey ? certificateError.problem : null}
+                />
+              ) : null
+            }
             evidenceRef={activeEvidence}
             evidenceError={activeEvidenceError}
             evidenceInputRef={evidenceInputRef}

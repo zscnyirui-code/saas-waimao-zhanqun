@@ -11,8 +11,10 @@ import {
   toIsoString,
   toShortWalletCode,
 } from '@/app/api/wallet/_shared'
+import { AiTermsNote } from '@/components/ai-terms-note'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
+import { readAiTerms } from '@/server/ai-terms'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
@@ -53,6 +55,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
   let remittanceCode: string | null = null
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
+  let pricesPublished = false
   let readOnly = false
 
   if (session && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
@@ -66,7 +69,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
         const availMinor = snapshot.walletOpened ? Number(toBigIntSafe(snapshot.availableMicros) / divisor) : 0
         const spentMinor = snapshot.walletOpened ? Number(toBigIntSafe(snapshot.monthlySpendMicros) / divisor) : 0
 
-        const [budgetRes, topupsRes, overrunRes, receivingRes] = await Promise.all([
+        const [budgetRes, topupsRes, overrunRes, receivingRes, priceRes] = await Promise.all([
           tx.query<{
             limit_micros: string
             warning_80_enabled: boolean
@@ -109,6 +112,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
             [session.tenantId],
           ),
           readPlatformReceivingAccount(tx),
+          tx.query<{ published: boolean }>('SELECT a5_price_list_in_effect(now()) IS NOT NULL AS published'),
         ])
 
         const bRow = budgetRes.rows[0]
@@ -134,6 +138,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
 
         return {
           receiving: receivingRes,
+          pricesPublished: priceRes.rows[0]?.published === true,
           ratio: bRow?.warning_ratio_pct ?? 80,
           availMinor,
           spentMinor,
@@ -165,6 +170,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
       initialSlipRecords = loaded.slips
       liveApiEnabled = true
       readOnly = loaded.readOnly
+      pricesPublished = loaded.pricesPublished
     } catch {
       walletCurrency = null
       liveApiEnabled = true
@@ -186,6 +192,8 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
           </div>
         </header>
 
+        <AiTermsNote terms={await readAiTerms(session)} locale={locale} />
+
         <WalletGovernancePanel
           key={scopeKey}
           locale={locale}
@@ -204,6 +212,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
           initialAmountMinor={initialAmountMinor}
           liveApiEnabled={liveApiEnabled}
           readOnly={readOnly}
+          pricesPublished={pricesPublished}
         />
       </div>
     </AppShell>

@@ -8,6 +8,7 @@
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { InternalFactLabel } from '@/components/internal-fact-label'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { evidenceHref, factLacksEvidence } from '@/lib/fact-evidence-rule'
@@ -192,6 +193,8 @@ export interface FactReviewQueueProps {
   onEditFact?: (factId: string, text: string, validUntil: string | null) => Promise<number>
   /** names of the known attribute keys */
   specNames?: Readonly<Record<string, string>>
+  ownFields?: Readonly<Record<string, boolean>>
+  onFieldSaved?: (attributeKey: string, shown: boolean) => void
 }
 
 const STATUS_NAMES: Readonly<Record<string, readonly [zh: string, en: string]>> = {
@@ -213,6 +216,8 @@ export function FactReviewQueue({
   onEditFact,
   canWrite = true,
   specNames = {},
+  ownFields = {},
+  onFieldSaved,
 }: FactReviewQueueProps) {
   const copy = locale === 'en' ? en : zhCN
   const utcToday = snapshot?.utcToday ?? new Date().toISOString().slice(0, 10)
@@ -339,6 +344,12 @@ export function FactReviewQueue({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono type-caption font-medium text-ink [overflow-wrap:anywhere]">
                         {specNames[item.attributeKey] ?? item.attributeKey}
+                        <InternalFactLabel
+                          attributeKey={item.attributeKey}
+                          name={specNames[item.attributeKey]}
+                          locale={locale}
+                          shown={ownFields[item.attributeKey]}
+                        />
                       </span>
                       <span
                         className={`inline-flex rounded-[var(--radius-pill)] px-2 py-0.5 type-caption font-medium ${
@@ -370,6 +381,15 @@ export function FactReviewQueue({
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                   <p className="font-mono type-caption text-ink-muted">{specNames[selected.attributeKey] ?? selected.attributeKey}</p>
+                  <InternalFactLabel
+                    key={selected.attributeKey}
+                    attributeKey={selected.attributeKey}
+                    name={specNames[selected.attributeKey]}
+                    locale={locale}
+                    shown={ownFields[selected.attributeKey]}
+                    canWrite={canWrite}
+                    onSaved={onFieldSaved}
+                  />
                   <p className="type-body-strong text-ink">{selected.valueDisplay}</p>
                   {selected.subjectProduct ? <p className="type-caption text-ink-muted">{selected.subjectProduct}</p> : null}
                 </div>
