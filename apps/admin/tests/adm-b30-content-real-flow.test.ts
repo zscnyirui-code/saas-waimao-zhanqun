@@ -17,15 +17,19 @@ import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
 import { GET as products } from '../src/app/api/merchant/products/route'
 import { POST as marketing } from '../src/app/api/r3/marketing/route'
 import { POST as operations } from '../src/app/api/r3r4/d6-f7/route'
+import { POST as releases } from '../src/app/api/releases/route'
 import TradeShowsPage from '../src/app/customers/trade-shows/page'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import ContentHubPage from '../src/app/marketing/content-hub/page'
 import { planProductName } from '../src/app/marketing/plans/plan-settings'
 import { publishLanguagesAction } from '../src/app/site/languages/actions'
+import SiteLanguagesPage from '../src/app/site/languages/page'
+import { ScheduledPublishPanel } from '../src/app/site/releases/scheduled-publish-panel'
 import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { generateOnboardingDraft } from '../src/server/onboarding-generate'
 import { loadHomeDraft } from '../src/server/pages'
+import { executeScheduledPublish } from '../src/server/scheduled-publish-execute'
 import { loadSiteTranslation, savePageTranslation, setSecondLocale } from '../src/server/site-translation'
 
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
@@ -76,7 +80,7 @@ async function publishHome(s: Seller) {
 }
 
 /** A site in English and Arabic, published once, with one confirmed product fact. */
-async function seller(slug: string): Promise<Seller> {
+async function seller(slug: string, arabic = true): Promise<Seller> {
   const s = { tenantId: randomUUID(), userId: randomUUID(), siteId: randomUUID(), host: '', factId: '' }
   s.host = runtime.siteEngine.allocatePlatformSubdomain(s.tenantId, slug)
   await sql(
@@ -93,12 +97,14 @@ async function seller(slug: string): Promise<Seller> {
     s.siteId,
   ])
   await generateOnboardingDraft(db, owner(s), { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-studio', locale: 'en' })
-  await setSecondLocale(db, owner(s), 'ar')
-  await translateEverything(s)
-  await publishHome(s)
-  stepMs += 60_000
-  await expect(publishLanguagesAction()).rejects.toThrow('redirect:/site/languages?done=published')
-  expect((await worker.fetch(new Request(`https://${s.host}/ar`))).status).toBe(200)
+  if (arabic) {
+    await setSecondLocale(db, owner(s), 'ar')
+    await translateEverything(s)
+    await publishHome(s)
+    stepMs += 60_000
+    await expect(publishLanguagesAction()).rejects.toThrow('redirect:/site/languages?done=published')
+    expect((await worker.fetch(new Request(`https://${s.host}/ar`))).status).toBe(200)
+  } else await publishHome(s)
   const repos = createPgDatabaseRepositories(db)
   const fact = await repos.createDraftFactInDb({
     ...owner(s),
@@ -278,5 +284,118 @@ describe('product names in content', () => {
     }
     expect(listed.products.map((p) => planProductName(p, 'en'))).toEqual(['High Bay Light'])
     expect(listed.products.map((p) => planProductName(p, 'zh-CN'))).toEqual(['工矿灯'])
+  }, 180_000)
+})
+
+describe('the release console and the scheduled publish', () => {
+  const releaseCount = async (s: Seller = A) =>
+    Number((await sql<{ n: number }>('SELECT count(*)::int AS n FROM site_release WHERE tenant_id = $1', [s.tenantId]))[0]?.n)
+  const consolePublish = () => {
+    stepMs += 60_000
+    currentSession.mockResolvedValue(owner(A))
+    return releases(
+      new Request(`${ORIGIN}/api/releases`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ locale: 'en' }),
+      }),
+    )
+  }
+  const state = async (id: string) => (await sql<{ status: string }>('SELECT status FROM content_hub_article WHERE id = $1', [id]))[0]?.status
+  let id = ''
+
+  it('the hub ticks no fact for the merchant and names facts as the product forms do', async () => {
+    const repos = createPgDatabaseRepositories(db)
+    const fact = (await repos.createDraftFactInDb({
+      ...owner(A),
+      subjectType: 'COMPANY',
+      subjectId: null,
+      attributeKey: 'moq',
+      origin: 'OWNER_INPUT',
+      value: { t: 'number', n: 50 },
+    } as never)) as { id: string }
+    await repos.confirmFactInDb({ tenantId: A.tenantId, actor: { type: 'USER', id: A.userId }, factId: fact.id })
+    id = await article(A, 'Commissioning a warehouse')
+    const screen = await hub(A)
+    expect(screen).not.toMatch(/<input[^>]*name="factIds"[^>]*checked=""[^>]*class="size-4 shrink-0"/)
+    expect(screen).not.toContain('Moq')
+    expect(screen).toContain('Minimum Order Quantity (MOQ): 50')
+  }, 180_000)
+
+  it('neither publishes a page without its translation, and both say which', async () => {
+    await post(A, { action: 'review_article_facts', articleId: id, factIds: [A.factId] })
+    const before = await releaseCount()
+
+    const res = await consolePublish()
+    expect(res.status).toBe(422)
+    const body = (await res.json()) as { findings: { code: string; message: string; fixUrl: string }[] }
+    expect(body.findings[0]).toMatchObject({ code: 'translation_missing', fixUrl: '/site/languages' })
+    expect(body.findings[0]?.message).toContain('/resources/commissioning')
+    expect(body.findings[0]?.message).toContain('Arabic')
+
+    const [row] = await sql<{ id: string }>(
+      `INSERT INTO scheduled_publish(tenant_id, requested_by, scheduled_at, time_zone, locale, status)
+       VALUES ($1, $2, now(), 'UTC', 'en', 'RUNNING') RETURNING id`,
+      [A.tenantId, A.userId],
+    )
+    currentSession.mockResolvedValue(owner(A))
+    const attempt = await executeScheduledPublish(db, { ...owner(A), scheduleId: String(row?.id) })
+    expect(attempt).toMatchObject({ kind: 'blocked' })
+    if (attempt.kind !== 'blocked') return
+    const panel = renderToStaticMarkup(
+      createElement(ScheduledPublishPanel, {
+        lang: 'en',
+        initialView: {
+          canManage: true,
+          runnerAlive: true,
+          timeZone: 'UTC',
+          lastRunAt: null,
+          items: [
+            {
+              id: String(row?.id),
+              status: 'BLOCKED',
+              scheduledAt: '2026-12-20T10:00:00.000Z',
+              scheduledBy: 'Owner',
+              note: null,
+              reasonCode: attempt.code,
+              reasonDetail: attempt.detail,
+              versionNumber: null,
+            },
+          ],
+        } as never,
+      }),
+    )
+    expect(panel).toContain('/resources/commissioning')
+    expect(panel).toContain('Arabic')
+    expect(panel).toContain('href="/site/languages"')
+    expect(await releaseCount()).toBe(before)
+
+    currentSession.mockResolvedValue(owner(A))
+    const languages = renderToStaticMarkup(createElement('div', null, await SiteLanguagesPage({})))
+    expect(languages).toMatch(/Commissioning a warehouse <span[^>]*>\/resources\/commissioning/)
+  }, 180_000)
+
+  it('after translating, a console publish puts the article up and the hub says published', async () => {
+    await translateEverything(A)
+    expect((await consolePublish()).status).toBe(200)
+    expect(await state(id)).toBe('PUBLISHED')
+    const screen = await hub(A)
+    expect(screen).not.toContain('value="delete_article_draft"')
+    expect(screen).not.toContain('Mark as Published')
+  }, 180_000)
+
+  it('the hub publish button makes a release when the live page lacks the translation', async () => {
+    // a page that went live before the site had its second language
+    const B = await seller('b30-late', false)
+    const late = await article(B, 'Dimming a warehouse')
+    await post(B, { action: 'one_click_publish_article', articleId: late, factIds: [B.factId] })
+    expect(await state(late)).toBe('PUBLISHED')
+    await sql("UPDATE content_hub_article SET status = 'DRAFT', published_at = NULL, published_release_id = NULL WHERE id = $1", [late])
+    await setSecondLocale(db, owner(B), 'ar')
+    await translateEverything(B)
+    const before = await releaseCount(B)
+    await post(B, { action: 'one_click_publish_article', articleId: late })
+    expect(await releaseCount(B)).toBe(before + 1)
+    expect(await state(late)).toBe('PUBLISHED')
   }, 180_000)
 })

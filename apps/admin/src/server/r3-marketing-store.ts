@@ -17,6 +17,7 @@ import {
 } from './marketing-evidence'
 import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
+import { knownSpecName } from './spec-names'
 
 export interface SocialInteractionItem {
   readonly id: string
@@ -366,7 +367,8 @@ export async function loadF6ContentHubWorkspace(
         [session.tenantId, locale === 'en' ? 'en' : 'zh-CN'],
       )
       const productOf = new Map(named.rows.map((r) => [r.id, r.name]))
-      const namedLabel = (factId: string, attributeKey: string) => [productOf.get(factId), factLabel(attributeKey)].filter(Boolean).join(' · ')
+      const namedLabel = (factId: string, attributeKey: string) =>
+        [productOf.get(factId), knownSpecName(attributeKey, locale === 'en' ? 'en' : 'zh-CN') ?? factLabel(attributeKey)].filter(Boolean).join(' · ')
 
       for (const row of citedFactsRes.rows) {
         const list = factsByArticle.get(row.article_id) ?? []

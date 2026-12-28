@@ -620,13 +620,13 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                             </legend>
                             {facts.length > 0 ? (
                               <div className="mt-1.5 max-h-48 overflow-y-auto rounded-[var(--radius-control)] border border-line">
-                                {facts.map((f, idx) => (
+                                {facts.map((f) => (
                                   <label key={f.id} className="flex min-h-11 items-center gap-2.5 px-3 text-xs text-ink">
                                     <input
                                       type="checkbox"
                                       name="factIds"
                                       value={f.id}
-                                      defaultChecked={hasExistingCitations ? a.citedFacts.some((cf) => cf.factId === f.id) : idx === 0}
+                                      defaultChecked={a.citedFacts.some((cf) => cf.factId === f.id)}
                                       className="size-4 shrink-0"
                                     />
                                     <span className="min-w-0 break-words">
@@ -794,17 +794,17 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
               <details open className="rounded-[var(--radius-control)] border border-line bg-canvas p-3">
                 <summary className="cursor-pointer text-xs font-medium text-ink">
                   {isEn
-                    ? 'Pre-bind Merchant Facts & Industry KB Citations (first available evidence pre-selected)'
-                    : '绑定依据：商户事实与平台行业知识库出处（默认已预选首条可用依据）'}
+                    ? 'Merchant Facts & Industry KB Citations (tick at least one the article relies on; publishing needs it)'
+                    : '绑定依据：商户事实与平台行业知识库出处（请勾选文章实际用到的至少一条，发布时需要）'}
                 </summary>
                 <div className="mt-2 space-y-2">
                   {facts.length > 0 ? (
                     <fieldset>
                       <legend className="text-[11px] font-semibold text-ink-muted">{isEn ? 'Merchant Facts' : '商户已确认事实'}</legend>
                       <div className="mt-1 max-h-32 overflow-y-auto">
-                        {facts.map((f, idx) => (
+                        {facts.map((f) => (
                           <label key={f.id} className="flex min-h-9 items-center gap-2 text-xs text-ink">
-                            <input type="checkbox" name="factIds" value={f.id} defaultChecked={idx === 0} className="size-4 shrink-0" />
+                            <input type="checkbox" name="factIds" value={f.id} className="size-4 shrink-0" />
                             <span>
                               {f.label}: {f.text}
                             </span>

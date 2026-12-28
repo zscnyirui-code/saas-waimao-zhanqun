@@ -11,6 +11,7 @@ import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
 import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle'
 import { runPublishRelease } from './editor-publish'
+import { markLiveArticlesPublished } from './marketing-evidence'
 import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
@@ -828,6 +829,7 @@ export async function publishSyncedShowToLiveStorefront(
     }
   }
 
+  await markLiveArticlesPublished(db, session)
   fireAndForgetTenantWebhookEvent({ db, session, eventType: 'site.published', payload: { releaseId: published.releaseId, versionNumber: published.version } })
 
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {

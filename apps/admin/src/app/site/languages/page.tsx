@@ -148,7 +148,8 @@ export default async function SiteLanguagesPage(props: Props) {
                   <details key={page.key} open={page.key === firstOpen} className={CARD}>
                     <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-semibold">
                       <span className="break-all">
-                        {copy.types[page.type as keyof typeof copy.types] ?? page.type} <span className="font-normal text-ink-muted">{page.route}</span>
+                        {(page.type === 'CUSTOM' && page.title) || (copy.types[page.type as keyof typeof copy.types] ?? page.type)}{' '}
+                        <span className="font-normal text-ink-muted">{page.route}</span>
                       </span>
                       <span className={left(page.strings) > 0 || page.stale ? 'text-warn' : 'text-ok'}>
                         {left(page.strings) > 0 ? copy.untranslated.replace('{count}', String(left(page.strings))) : page.stale ? copy.stale : copy.translated}
