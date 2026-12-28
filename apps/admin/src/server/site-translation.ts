@@ -1,11 +1,13 @@
 // C5-07：给站点加第二语言、逐页录入译文。没有机器翻译：每一处文字由商户自己填，填全了才保存整页。
 // 可选语言以渲染器里整套固定文案都有译文的语言为准（SITE_CHROME）。
+
 import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { SITE_CHROME, type TranslatedSiteLocale } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 import { formLabelsWithoutTraditional, ownFormTexts } from './inquiry-form-compile.ts'
 import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession, TRACKED_TRANSLATION_LOCALES } from './pages.ts'
@@ -287,10 +289,12 @@ async function ownTexts(tx: Tx, tenantId: string, settings: unknown, defaultLoca
     // the built-in menu has its own wording in every language
     if (key && !label?.[second] && !BUILTIN_MENU.has(key)) found.set(key, label?.[defaultLocale] ?? key)
   }
-  const specs = await tx.query<{ names: Partial<Record<string, string>> }>('SELECT names FROM custom_attribute_def WHERE tenant_id = $1 ORDER BY key', [
-    tenantId,
-  ])
-  for (const { names } of specs.rows) {
+  const specs = await tx.query<{ key: string; names: Partial<Record<string, string>>; buyer_visible: boolean | null }>(
+    'SELECT key, names, buyer_visible FROM custom_attribute_def WHERE tenant_id = $1 ORDER BY key',
+    [tenantId],
+  )
+  // a field buyers never see needs no wording for them
+  for (const { names } of specs.rows.filter((row) => !isInternalFact(row.key, row.names, row.buyer_visible))) {
     const key = names.en?.trim() || names['zh-CN']?.trim()
     if (key && !names[second]?.trim()) found.set(key, names[defaultLocale]?.trim() || key)
   }

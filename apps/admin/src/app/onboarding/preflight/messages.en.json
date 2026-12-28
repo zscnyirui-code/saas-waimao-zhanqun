@@ -111,6 +111,7 @@
       "locationLabel": "Location:",
       "fixProducts": "Open the product list",
       "fixFacts": "Review Facts & Certificates",
+      "fixProductTexts": "Edit product texts",
       "fixEditor": "Fix Page Layout in Editor",
       "fixDomains": "Fix Domain & Certificate",
       "fixLanguages": "Open Site Languages",

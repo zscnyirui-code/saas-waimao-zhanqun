@@ -111,6 +111,7 @@
       "locationLabel": "位置：",
       "fixProducts": "打开产品列表",
       "fixFacts": "去核对事实与证书",
+      "fixProductTexts": "修改商品文案",
       "fixEditor": "去编辑器修正版面",
       "fixDomains": "去排查域名与证书",
       "fixLanguages": "去网站语言补齐译文",

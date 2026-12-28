@@ -76,6 +76,7 @@ function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
   if (href.startsWith('/editor?')) return copy.checklist.qahold.fixEditor
   if (href === '/products/catalog') return copy.checklist.qahold.fixProducts
   if (href.startsWith('/facts?')) return copy.checklist.qahold.fixFacts
+  if (href.startsWith('/products/new-sku?')) return copy.checklist.qahold.fixProductTexts
   switch (href) {
     case '/legal-hold?next=/onboarding/preflight':
       return copy.checklist.signAgreements

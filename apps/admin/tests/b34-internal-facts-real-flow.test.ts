@@ -15,6 +15,7 @@ import { generateMerchantInquiryBilingualDraft } from '@/server/inquiry-bilingua
 import { loadUsableFacts } from '@/server/marketing-evidence'
 import { createHomeDraft } from '@/server/pages'
 import { rollbackSiteRelease } from '@/server/site-releases'
+import { loadSiteTranslation } from '@/server/site-translation'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
@@ -117,6 +118,7 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
 
     const owner = { tenantId, userId: ownerId }
     await define(owner, { key: 'x_attr_03', names: { en: 'Ex-works cost', 'zh-CN': '出厂成本价' }, valueType: 'text' })
+    await define(owner, { key: 'x_attr_06', names: { en: 'Canopy finish' }, valueType: 'text' })
     await define(owner, { key: 'x_attr_05', names: { en: 'Dealer tier' }, valueType: 'text' })
     const repos = createPgDatabaseRepositories(db)
     const product = await createExtendedPgRepositories(db).upsertProductInDb({
@@ -244,6 +246,14 @@ it('keeps cost, margin and supplier facts off the site, out of drafts and out of
       { key: 'x_attr_03', buyerVisible: true },
       { key: 'x_attr_03', buyerVisible: false },
     ])
+
+    // no translation is asked for a name buyers never see
+    await platform("UPDATE site SET locales = ARRAY['en','ar'] WHERE id = $1", [siteId])
+    const asked = (await loadSiteTranslation(db, owner))?.ownTexts.map((t) => t.key) ?? []
+    expect(asked).toContain('Canopy finish')
+    expect(asked).not.toContain('Ex-works cost')
+    expect(asked).not.toContain('Dealer tier')
+    await platform("UPDATE site SET locales = ARRAY['en','zh-CN'] WHERE id = $1", [siteId])
 
     // a second release, then back to the first: rebuilt from today's facts
     await publish()

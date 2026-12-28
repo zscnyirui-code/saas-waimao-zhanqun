@@ -10,6 +10,7 @@ export type PreflightOverallState = 'loading' | 'error' | 'qahold' | 'ready' | '
 export type RemediationHref =
   | `/editor?pageId=${string}`
   | `/facts?product=${string}`
+  | `/products/new-sku?tab=copy&product=${string}`
   | '/products/catalog'
   | '/facts'
   | '/editor'
@@ -352,7 +353,8 @@ export function parseKybStatusResponse(payload: unknown): { readonly case: KybSt
 
 function normalizeRemediationHref(rawUrl: unknown, code: string): RemediationHref {
   // a finding about a text leads to that page or that product
-  if (typeof rawUrl === 'string' && /^\/(editor\?pageId=|facts\?product=)[\w=&?-]+$/.test(rawUrl)) return rawUrl as RemediationHref
+  if (typeof rawUrl === 'string' && /^\/(editor\?pageId=|facts\?product=|products\/new-sku\?tab=copy&product=)[\w=&?-]+$/.test(rawUrl))
+    return rawUrl as RemediationHref
   const allowed: readonly RemediationHref[] = [
     '/facts',
     '/editor',
