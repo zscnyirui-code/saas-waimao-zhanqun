@@ -55,10 +55,8 @@ export function AiPanel({
     requestAnimationFrame(() => inputRef.current?.focus())
   }
 
-  const submit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault()
-    const trimmed = instruction.trim()
-    if (busy || trimmed === '') return
+  // confirmed: the estimate the merchant agreed to after being asked (cost-cap threshold)
+  const propose = async (trimmed: string, confirmed?: string): Promise<void> => {
     // 整页预览只适用于发起提议时的草稿，响应到达时用户可能已继续编辑。
     const source = structuredClone(data)
     setBusy(true)
@@ -68,7 +66,8 @@ export function AiPanel({
     setNotApplied(null)
     setReview(null)
     setSubmittedInstruction(trimmed)
-    const r = await aiProposeAction(data, trimmed, locale, ...(pageId ? [pageId] : [])).catch((err: unknown) => {
+    const to = confirmed ? [pageId ?? null, confirmed] : pageId ? [pageId] : []
+    const r = await aiProposeAction(data, trimmed, locale, ...(to as [string?, string?])).catch((err: unknown) => {
       setFailure(String(err))
       return null
     })
@@ -77,6 +76,13 @@ export function AiPanel({
       setProposalNo((n) => n + 1)
       setReview({ source, locale, result: r })
     }
+  }
+
+  const submit = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault()
+    const trimmed = instruction.trim()
+    if (busy || trimmed === '') return
+    await propose(trimmed)
   }
 
   const result = review?.result
@@ -211,6 +217,16 @@ export function AiPanel({
               <li key={i}>{i}</li>
             ))}
           </ul>
+          {result.confirm && submittedInstruction ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button type="button" data-ai-confirm="true" className={BTN} onClick={() => void propose(submittedInstruction, result.confirm?.amountMicros)}>
+                {t('aiConfirmRun')}
+              </button>
+              <a className="inline-flex min-h-11 items-center text-brand underline" href="/wallet/cost-cap">
+                {t('aiCostCapSettings')}
+              </a>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

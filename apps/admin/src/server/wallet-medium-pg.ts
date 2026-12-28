@@ -18,6 +18,7 @@ import {
   toShortWalletCode,
 } from '@/app/api/wallet/_shared'
 import type { CostCapJobInput, CostCapJobStatus } from '@/app/wallet/cost-cap/wallet-cost-cap-model'
+import { confirmThresholdExceeded } from '@/server/ai-credits'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 
@@ -463,13 +464,8 @@ export async function executeGovernedMeteredUsageChargeInTx(
   let consumedGrantId: string | null = payload.consumedOverrunGrantId ?? null
 
   // 1) Enforce single-task cost-cap threshold (wallet.estimate_confirm_threshold_micros) when configured (> 0)
-  const thresholdRes = await tx.query<{ estimate_confirm_threshold_micros: string | null }>(
-    'SELECT estimate_confirm_threshold_micros::text AS estimate_confirm_threshold_micros FROM wallet WHERE tenant_id = $1::uuid LIMIT 1',
-    [session.tenantId],
-  )
-  const thresholdRaw = thresholdRes.rows[0]?.estimate_confirm_threshold_micros ?? null
-  const thresholdMicros = thresholdRaw !== null ? toBigIntSafe(thresholdRaw) : 0n
-  if (thresholdMicros > 0n && amountMicros > thresholdMicros && !params.confirmAboveThreshold && !consumedGrantId) {
+  const thresholdMicros = await confirmThresholdExceeded(tx, session.tenantId, amountMicros)
+  if (thresholdMicros !== null && !params.confirmAboveThreshold && !consumedGrantId) {
     await tx.query('ROLLBACK TO SAVEPOINT sp_ub2_metered_charge')
     await tx.query('RELEASE SAVEPOINT sp_ub2_metered_charge')
     return {

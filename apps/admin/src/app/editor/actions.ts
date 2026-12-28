@@ -16,7 +16,7 @@ import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
-import type { ModelCharge } from '@/server/ai-credits'
+import type { CostConfirmation, ModelCharge } from '@/server/ai-credits'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
@@ -485,10 +485,16 @@ export type AiProposeResult =
       removed: { id: string; label: string }[]
       rootChanged: boolean
     }
-  | { ok: false; issues: string[] }
+  | { ok: false; issues: string[]; confirm?: CostConfirmation }
 
 /** AI 一句话修改：提示注入防护、ai-gateway 结构化输出与计量（无凭据或故障优雅降级沙盒）、程序审查全部在服务端完成 */
-export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown, pageIdInput?: unknown): Promise<AiProposeResult> {
+export async function aiProposeAction(
+  data: unknown,
+  instructionInput: unknown,
+  localeInput: unknown,
+  pageIdInput?: unknown,
+  confirmedInput?: unknown,
+): Promise<AiProposeResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   const instruction = validateInstruction(instructionInput)
@@ -544,6 +550,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       locale,
       uiLocale: await uiLocaleOf(),
       bill: true,
+      ...(typeof confirmedInput === 'string' && /^\d{1,18}$/.test(confirmedInput) ? { confirmedMicros: confirmedInput } : {}),
     })
     if (!proposed.ok) return proposed
 
