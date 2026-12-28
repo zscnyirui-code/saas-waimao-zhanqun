@@ -113,6 +113,13 @@ export async function readWalletBudgetInvoicePayload(db: Db, session: AdminSessi
       currency,
       availableBalanceMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n).toString(),
       monthUsedMinor: (snapshot.walletOpened ? toBigIntSafe(snapshot.monthlySpendMicros) / divisor : 0n).toString(),
+      // the exact figures, when they are finer than the minor unit the two fields above are rounded to
+      ...(snapshot.walletOpened && toBigIntSafe(snapshot.availableMicros) % divisor !== 0n
+        ? { availableBalanceMicros: toBigIntSafe(snapshot.availableMicros).toString() }
+        : {}),
+      ...(snapshot.walletOpened && toBigIntSafe(snapshot.monthlySpendMicros) % divisor !== 0n
+        ? { monthUsedMicros: toBigIntSafe(snapshot.monthlySpendMicros).toString() }
+        : {}),
       budget: {
         ...(totalBudget ? { id: totalBudget.id, budgetId: totalBudget.id } : {}),
         monthlyCapMinor: totalBudget ? (toBigIntSafe(totalBudget.limit_micros) / divisor).toString() : '0',
