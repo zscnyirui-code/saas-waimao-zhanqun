@@ -1048,6 +1048,15 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       }
     })
   const factoryCertifications = certificationsIn(locale)
+  // product badges and the filter print the bare name: a certificate someone else holds says so beside it (B2-09)
+  const heldByPartner = ({ cert }: VerifiedCertificateEntry) =>
+    cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')
+  const ownLabels = new Set(verifiedCerts.filter((entry) => !heldByPartner(entry)).map((entry) => entry.schemeLabel))
+  const partnerCerts = verifiedCerts.filter((entry) => heldByPartner(entry) && !ownLabels.has(entry.schemeLabel))
+  const holdersIn = (language: SiteLocale) =>
+    Object.fromEntries(
+      partnerCerts.map((entry) => [entry.schemeLabel, `${CERTIFICATE_WORDS[language].madeBy} (${sanitizePlainText(entry.cert.holderName, 120)})`]),
+    )
 
   // 4. 组装上架商品（categoryPath / 已确认认证徽章 / MOQ / 功率 / 已确认公开阶梯价标识）
   const productFactsByProduct = new Map<string, MerchantBuyerPagesFactSource[]>()
@@ -1192,7 +1201,9 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
   return {
     ...(certificateWall.length > 0 ? { certificateWall } : {}),
     // the certificate wording follows the page's language
-    ...(factoryCertifications.length > 0 ? { localized: Object.fromEntries(SITE_LOCALES.map((l) => [l, { certifications: certificationsIn(l) }])) } : {}),
+    ...(factoryCertifications.length > 0
+      ? { localized: Object.fromEntries(SITE_LOCALES.map((l) => [l, { certifications: certificationsIn(l), certificationHolders: holdersIn(l) }])) }
+      : {}),
     brandName: source.brandName,
     legalEntityName: source.legalEntityName,
     contactEmail: source.contactEmail,
@@ -1200,6 +1211,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
       categories: categoryTree,
       products: catalogProducts,
       ...(certificationFilters.length > 0 ? { certificationFilters } : {}),
+      ...(partnerCerts.length > 0 ? { certificationHolders: holdersIn(locale) } : {}),
     },
     factory: {
       confirmedMetrics,

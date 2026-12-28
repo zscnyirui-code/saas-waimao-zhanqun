@@ -84,6 +84,7 @@ export interface BuyerPagesCompileInput {
         {
           qcStages?: FactoryCapabilitiesPageInput['qcStages']
           certifications?: FactoryCapabilitiesPageInput['certifications']
+          certificationHolders?: CatalogSearchPageInput['certificationHolders']
           processSteps?: OemOdmEngineeringPageInput['processSteps']
         }
       >
@@ -300,6 +301,7 @@ function buildPlannedRoutes(
         renderProductCatalogSearchPage({
           ...shell,
           ...catalog,
+          certificationHolders: buyerPages.localized?.[shell.locale]?.certificationHolders ?? catalog.certificationHolders,
         }).html,
     })
   }
