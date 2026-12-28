@@ -97,7 +97,23 @@ describe('unsupported claims in articles and automatic social replies', () => {
       origin: 'OWNER_INPUT',
       value,
     } as Parameters<typeof repos.createDraftFactInDb>[0])
-    return (await repos.confirmFactInDb({ tenantId: s.tenantId, actor: { type: 'USER', id: s.userId }, factId: draft.id })).confirmed.id
+    const confirmed = (await repos.confirmFactInDb({ tenantId: s.tenantId, actor: { type: 'USER', id: s.userId }, factId: draft.id })).confirmed.id
+    if (attributeKey.includes('cert')) await checked(s, confirmed)
+    return confirmed
+  }
+
+  /** B2-09: a certification backs a claim only once a staff member has checked its file. */
+  async function checked(s: AdminSession, factId: string): Promise<void> {
+    const file = await one(
+      `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by, scan_status)
+       VALUES ($1, 'PDF', 'certificate.pdf', 'application/pdf', 12, $2, $3, $4, 'CLEAN') RETURNING id`,
+      [s.tenantId, factId.replaceAll('-', '').padEnd(64, '0'), `intake/${factId}.pdf`, s.userId],
+    )
+    await sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, check_status, check_result, checked_at, created_by)
+       VALUES ($1, $2, 'TEST_REPORT', $3, 'PASSED', '{}', now(), $4)`,
+      [s.tenantId, factId, file, s.userId],
+    )
   }
 
   async function post(route: typeof marketing, s: AdminSession, fields: Record<string, string>) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useId } from 'react'
+import { type ReactNode, type RefObject, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { EvidenceUpload } from './evidence-upload'
 import {
@@ -139,6 +139,7 @@ export function SourceComparisonPanel({
   group,
   attributeName,
   onUploaded,
+  certificateFields,
   evidenceRef,
   evidenceError,
   evidenceInputRef,
@@ -159,6 +160,8 @@ export function SourceComparisonPanel({
   group: AdjudicationConflictGroup | null
   attributeName: string
   onUploaded: (groupKey: string, fileId: string) => Promise<void>
+  /** the B2-09 fields, for a certification claim */
+  certificateFields?: ReactNode
   evidenceRef: string
   evidenceError: boolean
   evidenceInputRef: RefObject<HTMLInputElement | null>
@@ -197,7 +200,8 @@ export function SourceComparisonPanel({
         : 'border-line bg-surface-muted text-ink-muted'
 
   const categoryLabel = copy.highRiskCategory[group.highRiskCategory]
-  const evidenceHint = group.highRiskCategory === 'origin' ? copy.evidence.originHint : copy.evidence.certificationHint
+  const evidenceHint =
+    group.highRiskCategory === 'origin' ? copy.evidence.originHint : certificateFields ? copy.evidence.certificateRecordHint : copy.evidence.certificationHint
 
   return (
     <section data-comparison-panel="active" className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -310,6 +314,7 @@ export function SourceComparisonPanel({
                 <EvidenceUpload key={group.groupKey} copy={copy} disabled={submitting} onUploaded={(fileId) => onUploaded(group.groupKey, fileId)} />
               </div>
             ) : null}
+            {certificateFields}
           </div>
 
           <div className="space-y-2 border-t border-line pt-4">

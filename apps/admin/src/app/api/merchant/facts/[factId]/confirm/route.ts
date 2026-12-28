@@ -14,7 +14,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ fac
     if (!isValidUuid(factId)) return jsonFailure('not_found')
     const parsed = confirmFactSchema.safeParse(auth.body)
     if (!parsed.success) return jsonFailure('invalid_input')
-    const fact = await confirmMerchantDraftFact(await getDb(), auth.session, factId, requestFactLocale(request), parsed.data.evidence)
+    const fact = await confirmMerchantDraftFact(await getDb(), auth.session, factId, requestFactLocale(request), parsed.data.evidence, parsed.data.certificate)
     return jsonOk({ fact })
   } catch (error) {
     // tell the page which evidence rule refused, so it can point to the evidence step

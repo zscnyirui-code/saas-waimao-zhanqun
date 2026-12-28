@@ -72,8 +72,22 @@ export interface BuyerPagesCompileInput {
   /** 每个页面同一套主导航：站点自己的菜单，其后是本版生成的工厂 / 定制 / 下载页 */
   readonly siteNavigation?: boolean
   /** 平台固定的流程文案在其他语言下的版本（质检环节、打样流程），按语言覆盖 factory / oemOdm 里的同名字段 */
+  /** Checked certificate records, for the editor's certificate block: the facts each stands behind and its wording */
+  readonly certificateWall?: readonly {
+    readonly factIds: readonly string[]
+    readonly names: Readonly<Partial<Record<SiteLocale, { readonly name: string; readonly number: string; readonly note: string }>>>
+  }[]
   readonly localized?: Readonly<
-    Partial<Record<SiteLocale, { qcStages?: FactoryCapabilitiesPageInput['qcStages']; processSteps?: OemOdmEngineeringPageInput['processSteps'] }>>
+    Partial<
+      Record<
+        SiteLocale,
+        {
+          qcStages?: FactoryCapabilitiesPageInput['qcStages']
+          certifications?: FactoryCapabilitiesPageInput['certifications']
+          processSteps?: OemOdmEngineeringPageInput['processSteps']
+        }
+      >
+    >
   >
 }
 
@@ -300,6 +314,7 @@ function buildPlannedRoutes(
           ...shell,
           ...factory,
           qcStages: buyerPages.localized?.[shell.locale]?.qcStages ?? factory.qcStages,
+          certifications: buyerPages.localized?.[shell.locale]?.certifications ?? factory.certifications,
         }).html,
     })
   }

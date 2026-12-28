@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { CertificatesPanel } from '@/components/certificates-panel'
 import { parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { FactsDesktopWorkbench, type MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { listFactCertificates } from '@/server/fact-certificates'
 import { type FactTracking, readFactTracking } from '@/server/fact-tracking'
 import { memberMay } from '@/server/member-may'
 import { listMerchantFactsSnapshot, listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
@@ -54,6 +56,8 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   }
 
   const trackingLocale = locale === 'en' ? 'en' : 'zh-CN'
+  const certificates = initialSnapshot ? await listFactCertificates(await getDb(), session).catch(() => []) : []
+  const canWrite = await memberMay(session, 'fact.manage')
   const names = initialSnapshot ? await merchantSpecNames(await getDb(), session, trackingLocale) : specNames(trackingLocale)
 
   return (
@@ -67,10 +71,11 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
           liveEnabled={!unprovisionedDemo}
           initialSnapshot={initialSnapshot}
           reviewDetails={reviewDetails}
-          canWrite={await memberMay(session, 'fact.manage')}
+          canWrite={canWrite}
           forProduct={forProduct}
           specNames={names}
         />
+        <CertificatesPanel items={certificates} locale={trackingLocale} canWrite={canWrite} specNames={names} />
         {tracking && <FactUsageList locale={trackingLocale} items={tracking.used} canSync={tracking.canSync} specNames={names} />}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

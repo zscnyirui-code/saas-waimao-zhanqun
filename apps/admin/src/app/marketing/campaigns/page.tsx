@@ -71,6 +71,10 @@ const CAMPAIGN_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; re
     zh: '活动标题或落地页文案包含未经企业事实库确认的认证、数值、折扣或交期承诺。请先在下方修改为真实客观表述，或在企业事实库确认相关依据后再发布上线。',
     en: 'Campaign copy contains certification, numeric, discount, or delivery claims not backed by confirmed merchant facts. Revise the draft copy below or confirm the backing facts before publishing live.',
   },
+  certification_not_checked: {
+    zh: '下面这些认证还没有经过平台核对，活动文案里不能写：请在“事实”页的证书一栏上传证书文件并送核对。',
+    en: 'These certifications have not been checked yet, so campaign copy cannot claim them. Add the certificate on the Facts page and send it for checking.',
+  },
   unsafe_link: {
     zh: '活动文案包含不安全的链接协议，仅允许 http、https、mailto 与 tel 链接。',
     en: 'Campaign copy contains a disallowed link scheme. Only http, https, mailto, and tel links are permitted.',
