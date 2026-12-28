@@ -132,9 +132,11 @@ describe('wallet pages with real data and no payment provider', () => {
     // Staff publish the price list; nothing is charged here
     await publishTestPriceList(tdb)
     const after = await view()
-    expect(after.overview?.taskPriceMicros).toMatchObject({ 'inquiry.ai_reply_draft': '10400', 'social.aggregator_publish': '130000' })
+    // one price for every AI task, the one charging uses; no per-task figure for work no feature does
+    expect(after.overview?.textPrice).toMatchObject({ inputUsdMicrosPerMtok: 1_300_000, outputUsdMicrosPerMtok: 2_600_000 })
     expect(after.overview?.entries).toEqual([])
-    expect(after.html).toContain('href="/marketing/posts"')
+    expect(after.html).toContain('data-task-price="site.patch"')
+    expect(after.html).not.toContain('data-task-price="inquiry.ai_reply_draft"')
   })
 
   it('shows a workspace without a wallet its zeros in the currency the top-up page uses', async () => {

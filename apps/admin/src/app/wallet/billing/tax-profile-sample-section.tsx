@@ -7,8 +7,10 @@ import { DataRow } from '@/components/ui/data-row'
 import { Input } from '@/components/ui/input'
 import type { WalletBillingMessages } from './billing-history-section'
 import {
+  type BalanceMovement,
   type BillingAdjustmentEntry,
   type BillingTaxProfileInput,
+  balanceRows,
   buildSampleStatementPlainText,
   formatBillingCents,
   formatIntegerCount,
@@ -28,6 +30,7 @@ export interface TaxProfileSampleSectionProps {
   readonly summary: MonthlyBillingSummary
   readonly usageItems: readonly UsageLineItem[]
   readonly adjustments: readonly BillingAdjustmentEntry[]
+  readonly balances?: BalanceMovement | null
   readonly initialTaxProfile?: BillingTaxProfileInput | null
   readonly serverProfile?: boolean
   readonly onSaveTaxProfile?: (profile: ValidatedBillingTaxProfile) => void | Promise<void>
@@ -48,6 +51,7 @@ export function TaxProfileSampleSection({
   summary,
   usageItems,
   adjustments,
+  balances,
   initialTaxProfile = null,
   onSaveTaxProfile,
   serverProfile = false,
@@ -89,6 +93,7 @@ export function TaxProfileSampleSection({
     taxProfile: savedTaxProfile,
     usageItems: periodUsageItems,
     adjustments: periodAdjustments,
+    ...(balances ? { balances } : {}),
   })
 
   const handleTaxProfileSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -377,6 +382,17 @@ export function TaxProfileSampleSection({
             </ul>
           )}
         </div>
+
+        {balances ? (
+          <dl data-section="statement-balances" className="divide-y divide-line rounded-[var(--radius-control)] border border-line bg-canvas">
+            {balanceRows(balances, locale).map(([label, cents]) => (
+              <div key={label} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
+                <dt className="type-caption text-ink-muted">{label}</dt>
+                <dd className="whitespace-nowrap type-body-strong tabular-nums text-ink">{formatBillingCents(cents, locale, currency)}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
 
         {/* 只读账务调整与冲抵分录 */}
         <div data-section="adjustment-entries" className="space-y-2.5">

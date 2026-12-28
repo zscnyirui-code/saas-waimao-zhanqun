@@ -1,6 +1,6 @@
 import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import { z } from 'zod'
-import { topupCreditedText } from '../../lib/format-micros'
+import { lowBalanceText, topupCreditedText } from '../../lib/format-micros'
 
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]
@@ -36,6 +36,7 @@ export interface RawNotificationItem {
   inquiry?: { id: string; country: string | null; product: string | null; quantity: number | null }
   bankAccount?: { event: 'added' | 'activated'; bankName: string; accountLast4: string; currency: string }
   topup?: { currency: string; amountMicros: string; balanceMicros: string; sandbox?: boolean }
+  lowBalance?: { currency: string; availableMicros: string }
   notice?: { title: Record<string, string>; body: Record<string, string> }
 }
 
@@ -82,6 +83,7 @@ export interface NotificationDrawerMessages {
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
+  lowBalanceTitle: string
   bankAccountAddedTitle: string
   bankAccountActivatedTitle: string
   loading: string
@@ -143,6 +145,7 @@ const rawNotificationItemSchema = z.object({
       sandbox: z.boolean().optional(),
     })
     .optional(),
+  lowBalance: z.object({ currency: z.string().length(3), availableMicros: z.string().regex(/^-?\d+$/) }).optional(),
   notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 
@@ -288,7 +291,9 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
                   .replace('{currency}', raw.bankAccount.currency)
               : raw.topup
                 ? topupCreditedText(copy, raw.topup)
-                : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+                : raw.lowBalance
+                  ? lowBalanceText(copy, raw.lowBalance)
+                  : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       // The buyer link is shown once, to the approver: tell the author who has it
       body: pickNoticeText(raw.notice?.body, locale) ?? (raw.eventType === 'quote.approval_approved' ? copy.approvedQuoteLinkHint : undefined),
       createdAt: raw.createdAt,

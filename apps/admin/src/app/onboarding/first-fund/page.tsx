@@ -1,9 +1,11 @@
 import { redirect as serverRedirect } from 'next/dist/client/components/navigation'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { AiTermsNote } from '@/components/ai-terms-note'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
+import { readAiTerms } from '@/server/ai-terms'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
 import { normalizeFirstFundCurrency } from './first-fund-model'
@@ -63,6 +65,10 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
         </div>
         <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
       </header>
+
+      <div className="mt-4 w-full min-w-0 max-w-6xl">
+        <AiTermsNote terms={await readAiTerms(session)} locale={uiLocale} />
+      </div>
 
       {unprovisionedDemo ? (
         <div className="mt-5 max-w-6xl">

@@ -1,5 +1,5 @@
 // RSC-safe 纯领域模型（服务端与客户端同构共享，零客户端边界指令，零硬编码色值）：
-// 承载 /onboarding/first-fund 的 BigInt 整数最小货币单位（minor units，零 IEEE-754 浮点误差）预估区间与余额核算、
+// 承载 /onboarding/first-fund 的 BigInt 整数最小货币单位（minor units，零 IEEE-754 浮点误差）建议充值区间与余额核算、
 // @platform/core 支持币种（WALLET_CURRENCIES）首充锁定状态机、对公转账水单证据校验、待人工核对零虚增余额守卫与 36 位 UUID 脱敏。
 import { currencyExponent, isWalletCurrency, WALLET_CURRENCIES, type WalletCurrency } from '@platform/core'
 import { z } from 'zod'
@@ -45,16 +45,6 @@ const CURRENCY_DISPLAY_PREFIX: Readonly<Record<WalletCurrency, { readonly 'zh-CN
   VND: { 'zh-CN': 'VND ', en: 'VND ' },
 }
 
-// 6 类核心站点页面首语种基准 Token 区间（全程 BigInt）
-const INITIAL_SITE_PAGE_BASE_TOKENS: readonly { readonly weight: bigint; readonly low: bigint; readonly high: bigint }[] = [
-  { weight: 1n, low: 2_400n, high: 3_600n }, // home
-  { weight: 2n, low: 4_200n, high: 6_800n }, // products
-  { weight: 1n, low: 2_000n, high: 3_100n }, // company
-  { weight: 1n, low: 1_500n, high: 2_400n }, // certificates
-  { weight: 1n, low: 1_800n, high: 2_800n }, // faq
-  { weight: 1n, low: 1_100n, high: 1_800n }, // contact
-]
-
 function fnv1aShortHash(seed: string): string {
   let hash = 2166136261
   for (let i = 0; i < seed.length; i += 1) {
@@ -62,13 +52,6 @@ function fnv1aShortHash(seed: string): string {
     hash = Math.imul(hash, 16777619)
   }
   return (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6)
-}
-
-function maxBigInt(left: bigint, right: bigint): bigint {
-  if (left >= right) {
-    return left
-  }
-  return right
 }
 
 /** 彻底脱敏任意文本中的 36 位内部 UUID，生成确定性短摘要码，确保 DOM textContent 与 innerHTML 零原始 UUID 泄漏 */
@@ -234,10 +217,7 @@ export interface FirstBuildCostEstimate {
   readonly currency: WalletCurrency
   readonly effectiveLocaleCount: number
   readonly totalFactCount: number
-  readonly lowTokens: bigint
-  readonly highTokens: bigint
-  readonly lowUsdMinor: bigint
-  readonly highUsdMinor: bigint
+  /** an optional deposit suggestion, not a price: building a site costs nothing */
   readonly lowMinor: bigint
   readonly highMinor: bigint
   readonly minTopupMinor: bigint
@@ -245,8 +225,8 @@ export interface FirstBuildCostEstimate {
 }
 
 /**
- * 基于站点目标语种数、已确认与待确认事实条数及当前选定/锁定币种，
- * 全程采用 BigInt 整数万分比与最小货币单位计算首轮整站生成预估消耗区间（含 30% 标准公开加价与重试缓冲）。
+ * The optional deposit this page suggests for AI features: from the minimum deposit up to one more minimum per site
+ * language. It is not an estimate of any charge — building a site calls no model and is free.
  */
 export function computeFirstBuildEstimateBigInt(input: {
   readonly localeCount: number
@@ -256,46 +236,17 @@ export function computeFirstBuildEstimateBigInt(input: {
 }): FirstBuildCostEstimate {
   const clampedLocales = Math.max(1, Math.min(20, Math.trunc(input.localeCount || 1)))
   const clampedFacts = Math.max(0, Math.min(500, Math.trunc((input.confirmedFactCount || 0) + (input.pendingFactCount || 0))))
-
-  // 首语种 10_000 bps (1.0x)，每新增 1 个语种递增 6_500 bps (0.65x)
-  const localeFactorBps = 10_000n + BigInt(clampedLocales - 1) * 6_500n
-  const factBonusBase = BigInt(clampedFacts) * 45n
-
-  let lowTokens = 0n
-  let highTokens = 0n
-  for (const row of INITIAL_SITE_PAGE_BASE_TOKENS) {
-    const pageLow = ceilDivBigInt((row.low + factBonusBase * row.weight) * localeFactorBps, 10_000n)
-    const highFactBonus = ceilDivBigInt(factBonusBase * row.weight * 135n, 100n)
-    const pageHigh = ceilDivBigInt((row.high + highFactBonus) * localeFactorBps, 10_000n)
-    lowTokens += pageLow
-    highTokens += pageHigh
-  }
-
-  // 标准公布综合模型费率（含 30% 透明加价）：低值按 1.6 美分 / 1,000 Tokens（保底 25 美分），高值按 2.4 美分 / 1,000 Tokens（含重试缓冲）
-  const computedLowUsd = ceilDivBigInt(lowTokens * 16n, 10_000n)
-  const lowUsdMinor = maxBigInt(computedLowUsd, 25n)
-  const computedHighUsd = ceilDivBigInt(highTokens * 24n, 10_000n)
-  const highUsdMinor = maxBigInt(computedHighUsd, lowUsdMinor + 20n)
-
-  const lowMinor = convertUsdCentsToCurrencyMinorBigInt(lowUsdMinor, input.currency)
-  const rawHighMinor = convertUsdCentsToCurrencyMinorBigInt(highUsdMinor, input.currency)
-  const highMinor = maxBigInt(rawHighMinor, lowMinor + pow10BigInt(currencyExponent(input.currency)))
-
   const minTopupMinor = getMinimumTopupMinorBigInt(input.currency)
-  const recommendedTopupMinor = maxBigInt(highMinor, minTopupMinor)
+  const highMinor = minTopupMinor * BigInt(1 + clampedLocales)
 
   return {
     currency: input.currency,
     effectiveLocaleCount: clampedLocales,
     totalFactCount: clampedFacts,
-    lowTokens,
-    highTokens,
-    lowUsdMinor,
-    highUsdMinor,
-    lowMinor,
+    lowMinor: minTopupMinor,
     highMinor,
     minTopupMinor,
-    recommendedTopupMinor,
+    recommendedTopupMinor: highMinor,
   }
 }
 

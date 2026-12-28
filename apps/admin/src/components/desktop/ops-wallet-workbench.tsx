@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { METERED_TASKS } from '@/server/metered-tasks'
 
 type LedgerSortKey = 'time' | 'type' | 'description' | 'amount' | 'balance'
 type LedgerRow = { at: string; type: string; description: string; amountMicros: string; balanceMicros: string }
@@ -34,14 +35,6 @@ type LedgerFilter = 'all' | 'charge' | 'topup'
 type WalletDrawerKind = 'budget' | 'topup' | 'usageDetail' | 'invoice' | null
 
 export type WalletUsageCategoryId = 'copy' | 'translation' | 'media' | 'publish' | 'messaging'
-
-/** Metered tasks in the published price list, and the page where that work is done */
-const METERED_TASK_PRICES = [
-  { key: 'inquiry.ai_reply_draft', href: '/inquiries', zh: '询盘智能回复草稿（每次）', en: 'Inquiry AI reply draft (per draft)' },
-  { key: 'catalog.multilingual_translate', href: '/site/languages', zh: '商品多语言目录翻译（每批）', en: 'Catalog multilingual translation (per batch)' },
-  { key: 'weekly_report.ai_summary', href: '/analytics/weekly', zh: '经营周报摘要（每份）', en: 'Weekly operations summary (per report)' },
-  { key: 'social.aggregator_publish', href: '/marketing/posts', zh: '社媒聚合发布（每次外部调用）', en: 'Social aggregator publish (per call)' },
-] as const
 
 const COPY = {
   'zh-CN': {
@@ -127,8 +120,6 @@ const COPY = {
     priceUnpublished: '尚未发布价目',
     ledgerCutNote: '这里只列出最近 50 条。',
     ledgerCutLink: '打开完整用量明细',
-    priceEditor: '编辑器 AI 修改（按实际 token 计费）',
-    priceRates: '每百万 token：输入 {input}，输出 {output}',
     priceOpen: '打开页面',
     publishedTitle: '当前价目表的全部价格',
     perMillion: '每百万 token',
@@ -232,8 +223,6 @@ const COPY = {
     priceUnpublished: 'No published price yet',
     ledgerCutNote: 'Only the latest 50 entries are listed here.',
     ledgerCutLink: 'Open the full usage ledger',
-    priceEditor: 'Editor AI edit (billed by the tokens used)',
-    priceRates: 'per 1M tokens: input {input}, output {output}',
     priceOpen: 'Open page',
     publishedTitle: 'Every price in the current list',
     perMillion: 'per 1M tokens',
@@ -272,6 +261,24 @@ export interface PublishedPrice {
   readonly unitMicros: string | null
 }
 
+export interface UsageExportRow {
+  readonly reference: string
+  readonly at: string
+  readonly taskKey: string | null
+  readonly model: string
+  readonly inputTokens: string
+  readonly cachedTokens: string
+  readonly outputTokens: string
+  readonly unitPrice: string
+  readonly fxRate: string
+  readonly member: string
+  readonly status: string
+  readonly outcome: string
+  readonly amountMicros: string
+  readonly balanceMicros: string
+  readonly sandbox: boolean
+}
+
 export interface WalletOverview {
   readonly publishedPrices?: readonly PublishedPrice[]
   readonly currency: string
@@ -279,13 +286,13 @@ export interface WalletOverview {
   readonly spentMicros: string
   readonly monthlyCapMicros?: string | null
   readonly canExecuteUsage?: boolean
-  /** USD price per task from the price list in effect; a task without one is not priced yet */
-  readonly taskPriceMicros?: Readonly<Record<string, string>>
+  /** The published text price every AI task is charged by; null while none is published */
+  readonly textPrice?: { readonly inputUsdMicrosPerMtok: number; readonly outputUsdMicrosPerMtok: number } | null
   readonly autoTopupEnabled?: boolean
   readonly invoiceCountThisMonth?: number
   readonly sandboxMicros?: string
   /** Every usage charge of the current UTC month, for the export */
-  readonly monthUsage?: readonly { readonly at: string; readonly taskKey: string | null; readonly amountMicros: string; readonly sandbox: boolean }[]
+  readonly monthUsage?: readonly UsageExportRow[]
   readonly topupEntries?: WalletOverview['entries']
   readonly chargeEntries?: WalletOverview['entries']
   readonly ledgerCut?: { readonly all: boolean; readonly topup: boolean; readonly charge: boolean }
@@ -316,11 +323,43 @@ function formatMicros(micros: string, currency: string, locale: EnabledAdminLoca
   return `${currency} ${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)}`
 }
 
-function downloadUsageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
+/** A member's name may hold commas or start like a spreadsheet formula */
+const csvCell = (value: string) => {
+  const safe = /^[=+\-@\t\r]/.test(value) && !/^-?\d+(\.\d+)?$/.test(value) ? `'${value}` : value
+  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+}
+
+export function usageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>): string {
+  const amount = (micros: string) => (Number(micros) / 1_000_000).toFixed(6)
   const lines = rows.map((r) =>
-    [r.at, r.taskKey ? walletTaskName(r.taskKey, locale) : '', (Number(r.amountMicros) / 1_000_000).toFixed(6), currency, r.sandbox ? 'SANDBOX' : ''].join(','),
+    [
+      r.at,
+      r.reference,
+      r.taskKey ? walletTaskName(r.taskKey, locale) : '',
+      r.model,
+      r.inputTokens,
+      r.cachedTokens,
+      r.outputTokens,
+      r.unitPrice,
+      r.fxRate,
+      r.member,
+      r.status,
+      r.outcome,
+      amount(r.amountMicros),
+      amount(r.balanceMicros),
+      currency,
+      r.sandbox ? 'SANDBOX' : '',
+    ]
+      .map(csvCell)
+      .join(','),
   )
-  const url = URL.createObjectURL(new Blob([['time_utc,task,amount,currency,note', ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }))
+  const header =
+    'time_utc,reference,task,model,input_tokens,cached_tokens,output_tokens,unit_price,exchange_rate,member,status,outcome,amount,balance_after,currency,note'
+  return [header, ...lines].join('\n')
+}
+
+function downloadUsageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
+  const url = URL.createObjectURL(new Blob([usageCsv(locale, currency, rows)], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
   link.download = `wallet-usage-${new Date().toISOString().slice(0, 7)}.csv`
@@ -539,33 +578,20 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.priceDesc}</p>
                   </div>
                   <ul className="divide-y divide-line">
-                    {(() => {
-                      const text = activeOverview.publishedPrices?.find((item) => item.code === 'platform-text-v1')
-                      return (
-                        <li data-task-price="site.patch" className="flex flex-wrap items-center justify-between gap-2 py-2">
-                          <div className="min-w-0">
-                            <p className="type-body text-ink">{t.priceEditor}</p>
-                            <p className="type-caption text-ink-muted tabular-nums">
-                              {text?.inputMicros && text.outputMicros
-                                ? t.priceRates
-                                    .replace('{input}', formatMicros(text.inputMicros, 'USD', locale))
-                                    .replace('{output}', formatMicros(text.outputMicros, 'USD', locale))
-                                : t.priceUnpublished}
-                            </p>
-                          </div>
-                          <Link href="/editor" className="inline-flex min-h-11 items-center type-caption text-brand underline">
-                            {t.priceOpen}
-                          </Link>
-                        </li>
-                      )
-                    })()}
-                    {METERED_TASK_PRICES.map((task) => {
-                      const price = activeOverview.taskPriceMicros?.[task.key]
+                    {METERED_TASKS.map((task) => {
+                      const price = activeOverview.textPrice
+                      const money = (micros: number) => formatMicros(String(micros), 'USD', locale)
                       return (
                         <li key={task.key} data-task-price={task.key} className="flex flex-wrap items-center justify-between gap-x-3">
                           <div className="min-w-0 flex-1 py-2">
                             <p className="type-body text-ink [overflow-wrap:anywhere]">{locale === 'en' ? task.en : task.zh}</p>
-                            <p className="type-caption text-ink-muted tabular-nums">{price ? formatMicros(price, 'USD', locale) : t.priceUnpublished}</p>
+                            <p className="type-caption text-ink-muted tabular-nums">
+                              {price
+                                ? locale === 'en'
+                                  ? `${money(price.inputUsdMicrosPerMtok)} / 1M input tokens · ${money(price.outputUsdMicrosPerMtok)} / 1M output tokens, by actual usage`
+                                  : `每百万输入 Token ${money(price.inputUsdMicrosPerMtok)} · 每百万输出 Token ${money(price.outputUsdMicrosPerMtok)}，按实际用量`
+                                : t.priceUnpublished}
+                            </p>
                           </div>
                           <Link href={task.href} className="inline-flex min-h-11 items-center type-caption text-brand underline">
                             {t.priceOpen}

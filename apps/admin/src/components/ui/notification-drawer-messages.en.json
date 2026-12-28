@@ -27,6 +27,7 @@
   "approvalsDestinationLabel": "Open approvals",
   "topupCreditedTitle": "Top-up received: {amount}. New balance: {balance}",
   "topupSandboxTitle": "SANDBOX test top-up, no real money: {amount}. Balance: {balance}",
+  "lowBalanceTitle": "Low wallet balance: {balance} left",
   "bankAccountAddedTitle": "New bank account waiting 24 hours: {bank} {currency} •••• {tail}",
   "bankAccountActivatedTitle": "Bank account now in use: {bank} {currency} •••• {tail}",
   "loading": "Loading notifications...",

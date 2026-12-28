@@ -1,6 +1,6 @@
 {
-  "pageTitle": "建站规划、标准费率预估与候选事实复核",
-  "pageSubtitle": "核对已确认的行业包、目标市场与站点语言，查看按公布标准费率核算的页面生成消耗区间，并在进入站点编辑器前完成全部高风险候选事实确认。",
+  "pageTitle": "站点规划与事实复核",
+  "pageSubtitle": "核对已确认的行业包、目标市场与站点语种，查看页面规划，并在打开编辑器前处理完全部高风险候选事实。建站免费。",
   "backToWizard": "返回向导上一步",
   "openFactLedger": "前往事实账本补充证据",
   "stepper": {
@@ -64,26 +64,23 @@
     }
   },
   "estimator": {
-    "noPrice": "价目表尚未发布",
-    "noPriceNote": "平台尚未发布价目表，因此无法估算金额。本页不会扣费。",
-    "priceVersionLabel": "金额按已发布价目表计算，版本",
-    "badge": "站点规划与消耗测算",
-    "standardRateBadge": "按标准价估算",
-    "title": "六大核心页面规划与标准费率消耗区间",
-    "description": "在正式触发生成前不会扣除任何余额。当前测算依据已启用语种数与事实条目规模，按平台公布的标准价目表区间估算。",
-    "honestNotice": "当前未绑定专属商业模型折扣路由，统一按平台标准公布单价估算预计 Token 与金额区间；本页浏览与事实确认不产生模型扣费。",
+    "noPriceNote": "AI 功能尚未公布价格。建站不扣费。",
+    "priceVersionLabel": "AI 功能按已公布价目表扣费",
+    "badge": "站点规划",
+    "standardRateBadge": "按标准价估算：建站 0 元",
+    "title": "规划的站点页面",
+    "description": "网站用你已确认的事实和所选主题生成，不调用 AI 模型，建站不扣费。",
+    "honestNotice": "建站免费。钱包只用于 AI 功能，按实际用量和公布价格扣费；浏览本页不产生任何费用。",
     "loading": "正在结合行业包目录核算站点页面与标准费率区间…",
     "errorTitle": "费用预估卡片暂时无法加载",
     "errorDescription": "行业包或费率估算接口暂时不可用。该异常仅影响本卡片展示，只要下方高风险候选事实全部处理完毕，您仍可直接继续进入下一步。",
     "retry": "重新加载费用预估",
-    "totalTokensLabel": "预计总消耗 Token 区间",
-    "totalCostLabel": "标准价预计金额区间 (USD)",
+    "totalCostLabel": "建站费用",
     "localeScaleLabel": "计价语种规模",
     "localeScaleUnit": "个站点语种",
     "pagesHeading": "规划生成的站点页面清单",
-    "pageTokenUnit": "Tokens",
     "confirmedFactsOnlyTag": "仅引用已确认事实",
-    "walletNotice": "若当前可用余额不足以覆盖首次多语种草稿生成，可先前往钱包查看实时余额或提交对公转账水单充值。",
+    "walletNotice": "建站和发布网站不需要余额。只有使用 AI 功能时才需要钱包余额。",
     "openWallet": "查看钱包余额",
     "openWalletTransfer": "提交转账充值水单",
     "pages": {
@@ -111,7 +108,8 @@
         "title": "合并询盘与直接联系页",
         "scope": "提供多产品询盘表单、业务响应说明与已核实办公联系渠道"
       }
-    }
+    },
+    "free": "免费"
   },
   "facts": {
     "badge": "候选事实分级复核",
@@ -173,9 +171,9 @@
     "gateUnlockedEvidencePending": "可以进入站点编辑器。上面有 {count} 条事实需要证据才能使用。"
   },
   "routeState": {
-    "loadingLabel": "正在加载站点规划、费用预估与候选事实复核工作台…",
+    "loadingLabel": "正在加载站点规划与候选事实复核...",
     "errorBadge": "页面加载异常",
-    "errorTitle": "暂时无法打开站点规划与费用预估页面",
+    "errorTitle": "无法打开站点规划",
     "errorDescription": "加载页面组件时遇到意外问题，您的向导进度与事实账本数据均安全保存在服务端，请重新加载或返回向导首页。",
     "referenceCode": "诊断参考码",
     "reload": "重新加载页面",

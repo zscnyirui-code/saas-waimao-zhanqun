@@ -11,6 +11,7 @@ import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { TaxProfileSampleSection } from './tax-profile-sample-section'
 import {
+  type BalanceMovement,
   type BillingAdjustmentEntryInput,
   type BillingDisputeReceipt,
   type BillingDocumentFilter,
@@ -29,6 +30,7 @@ import {
   normalizeBillingDocument,
   normalizeUsageLineItem,
   redactRawUuids,
+  statementBalances,
   type UsageLineItemInput,
   type ValidatedBillingTaxProfile,
   validateBillingPeriod,
@@ -46,6 +48,8 @@ export interface WalletBillingWorkbenchProps {
   readonly statements?: readonly BillingDocumentRecordInput[]
   readonly usageItems?: readonly UsageLineItemInput[]
   readonly adjustments?: readonly BillingAdjustmentEntryInput[]
+  /** what the balance did month by month; absent without a connected ledger */
+  readonly balanceMovements?: readonly BalanceMovement[]
   readonly initialTaxProfile?: BillingTaxProfileInput | null
   readonly onSaveTaxProfile?: (profile: ValidatedBillingTaxProfile) => void | Promise<void>
   /** The profile is stored on the server: the address is required and there is no bank field */
@@ -72,6 +76,7 @@ export function WalletBillingWorkbench({
   statements,
   usageItems = [],
   adjustments = [],
+  balanceMovements,
   initialTaxProfile = null,
   onSaveTaxProfile,
   serverProfile = false,
@@ -302,6 +307,7 @@ export function WalletBillingWorkbench({
         summary={periodSummary}
         usageItems={normalizedUsage}
         adjustments={normalizedAdjustments}
+        balances={balanceMovements ? statementBalances(balanceMovements, selectedPeriod) : null}
         initialTaxProfile={initialTaxProfile}
         onSaveTaxProfile={onSaveTaxProfile}
         serverProfile={serverProfile}
