@@ -16,7 +16,7 @@ import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
 import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
-import { checkSiteTranslations, leftOutLanguageNotices } from '@/server/editor-publish'
+import { checkSiteTranslations, englishInsteadNotice, leftOutLanguageNotices } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
   type AssembledMerchantSitePayload,
@@ -30,6 +30,7 @@ import {
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
+import { isTranslatableLocale, makeDefaultLocaleProducible } from '@/server/site-translation'
 import { isInternalFact } from './internal-facts'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
@@ -257,7 +258,8 @@ export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui
     return res.rows[0] ?? null
   })
   if (!site) return []
-  return leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui)
+  const notices = leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui)
+  return isTranslatableLocale(site.default_locale) ? notices : [englishInsteadNotice(site.default_locale, ui, false), ...notices]
 }
 
 /** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
@@ -289,6 +291,9 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
   if (!siteMeta) {
     throw new AppError('precondition_failed', 'no site configured for current tenant')
   }
+
+  const replaced = await makeDefaultLocaleProducible(db, session)
+  if (replaced) siteMeta.default_locale = 'en'
 
   const { activeLocale, homePageId, homeRoute, untranslated, leftOutLanguages, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
   if (untranslated.length > 0) {
@@ -355,7 +360,14 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     })
     if (!row) throw new AppError('not_found', 'published release not found')
     await markLiveArticlesPublished(db, session)
-    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, leftOutLanguageNotices(leftOutLanguages, uiLocale))
+    const languages = leftOutLanguageNotices(
+      leftOutLanguages.filter((l) => l.locale !== replaced),
+      uiLocale,
+    )
+    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, [
+      ...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []),
+      ...languages,
+    ])
     return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)

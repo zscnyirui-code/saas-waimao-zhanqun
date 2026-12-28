@@ -31,12 +31,14 @@ type EditorPageProps = {
   searchParams?: Promise<{ pageId?: string | string[]; locale?: string | string[] }>
 }
 
+type PageLanguages = { readonly written: readonly string[]; readonly siteDefault: string; readonly second: string | null }
+
 async function loadPageDraftById(
   db: Db,
   session: { tenantId: string; userId: string },
   pageId: string,
   locale: EditorLocale,
-): Promise<(Extract<LoadHomeResult, { status: 'ok' }> & { lockedPageType?: string }) | null> {
+): Promise<(Extract<LoadHomeResult, { status: 'ok' }> & { lockedPageType?: string; languages?: PageLanguages }) | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       id: string
@@ -46,13 +48,15 @@ async function loadPageDraftById(
       draft_data: PageDoc
       site_settings?: unknown
       site_default_locale?: EditorLocale
+      site_locales?: string[]
       can_edit?: boolean
       page_type: string
     }>(
       `SELECT id, site_id, route, page_type, draft_version, draft_data,
               app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
-              (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale
+              (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale,
+              (SELECT s.locales FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_locales
          FROM page
         WHERE id = $1 AND tenant_id = $2`,
       [pageId, session.tenantId],
@@ -81,6 +85,12 @@ async function loadPageDraftById(
       page,
       factBindings: [],
       factValues,
+      languages: {
+        written: Object.keys(row.draft_data?.locales ?? {}),
+        siteDefault: String(row.site_default_locale ?? 'en'),
+        // the language Site → Languages translates into
+        second: row.site_locales?.find((l) => l !== row.site_default_locale) ?? null,
+      },
       ...(main ? { defaultLocale: main } : {}),
       ...(row.can_edit === false ? { canEdit: false as const } : {}),
       ...(!isEditablePageType(row.page_type) ? { lockedPageType: row.page_type } : {}),
@@ -149,6 +159,8 @@ export default async function EditorPage(props?: EditorPageProps) {
   // Pages the editor cannot save say so at once, before anything is typed
   const lockedType = loaded && 'lockedPageType' in loaded ? String(loaded.lockedPageType) : null
 
+  const languages = loaded && 'languages' in loaded ? (loaded.languages as PageLanguages | undefined) : undefined
+
   let body: React.ReactNode
   let note: string
   if (loaded?.status === 'missing') {
@@ -165,6 +177,9 @@ export default async function EditorPage(props?: EditorPageProps) {
       <p className="mt-6 text-sm">
         <a href={locked.href} className="inline-flex min-h-11 items-center underline">
           {locked.label}
+        </a>
+        <a href="/editor" className="ml-4 inline-flex min-h-11 items-center underline">
+          {copy.backToEditor}
         </a>
       </p>
     )
@@ -207,6 +222,37 @@ export default async function EditorPage(props?: EditorPageProps) {
       <CreateHome siteId={loaded.siteId} locale={locale} />
     ) : (
       <p className="mt-6 text-sm">{locale === 'en' ? 'Your role cannot edit pages.' : '当前角色没有编辑页面的权限。'}</p>
+    )
+  } else if (loaded?.status === 'ok' && loaded.route !== '/' && languages) {
+    const copy = uiLocale === 'en' ? en : zhCN
+    const { written, siteDefault, second } = languages
+    const names = new Intl.DisplayNames([uiLocale], { type: 'language' })
+    const { route } = loaded
+    const fill = (text: string) => text.replace('{route}', () => route).replace('{language}', names.of(locale) ?? locale)
+    // Site → Languages lists the pages written in the default language and translates them into the second one
+    const translatable = written.includes(siteDefault) && locale !== siteDefault && (second === null || second === locale)
+    const other = written.find((l): l is EditorLocale => l === 'en' || l === 'zh-CN')
+    note = fill(copy.pageWithoutLanguage)
+    body = (
+      <div className="mt-6 space-y-2 text-sm">
+        <p>{t('noLocalePage')}</p>
+        <p>{fill(translatable ? copy.addPageLanguage : copy.noWayToAddPageLanguage)}</p>
+        <p className="flex flex-wrap gap-4">
+          {translatable ? (
+            <a href="/site/languages" className="inline-flex min-h-11 items-center underline">
+              {copy.openLanguages}
+            </a>
+          ) : null}
+          {other ? (
+            <a href={`/editor?pageId=${loaded.pageId}&locale=${other}`} className="inline-flex min-h-11 items-center underline">
+              {copy.editWrittenLanguage.replace('{language}', names.of(other) ?? other)}
+            </a>
+          ) : null}
+          <a href="/editor" className="inline-flex min-h-11 items-center underline">
+            {copy.backToEditor}
+          </a>
+        </p>
+      </div>
     )
   } else if (loaded?.status === 'ok') {
     // 首页存在但还没有这门语言：不凭空造内容，提示去别的语言或联系支持

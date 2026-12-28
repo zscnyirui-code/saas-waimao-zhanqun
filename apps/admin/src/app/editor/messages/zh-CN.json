@@ -24,5 +24,11 @@
   "openProducts": "打开产品",
   "openContent": "打开内容中心",
   "companyPageLocked": "公司介绍页暂时不能在编辑器里修改，在这里填写的内容无法保存。页面列出的公司资料请在“事实”里修改；页面标题等文字目前还不能修改。",
-  "openCompany": "打开事实"
+  "openCompany": "打开事实",
+  "backToEditor": "返回其他页面",
+  "pageWithoutLanguage": "页面 {route} 还没有{language}内容。",
+  "addPageLanguage": "请到“网站 → 网站语言”为这个页面补充{language}内容。",
+  "noWayToAddPageLanguage": "目前还没有办法为这个页面添加{language}内容。",
+  "openLanguages": "打开网站语言",
+  "editWrittenLanguage": "编辑{language}版本"
 }

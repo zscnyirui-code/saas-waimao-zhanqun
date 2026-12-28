@@ -70,6 +70,7 @@ const COPY = {
     errors: {
       missingSession: '请先点击上方“开始或继续开通向导”读取开通进度，并先完成行业确认。',
       missingSelection: '请至少选择 1 个目标出口国家与 1 种站点语言。',
+      noProducible: '请至少勾选英语、简体中文或繁体中文中的一种：德语和西班牙语暂时还不能生成。',
       login: '登录状态已过期，请重新登录后再保存。',
       forbidden: '当前账号无权修改开通向导配置。',
       conflict: '请先完成行业与业务类型确认后再保存市场与语言。',
@@ -93,6 +94,7 @@ const COPY = {
     errors: {
       missingSession: 'Select “Start or resume setup” above and confirm your industry before saving markets.',
       missingSelection: 'Select at least one target country and one site locale.',
+      noProducible: 'Tick English, Simplified Chinese or Traditional Chinese as well: German and Spanish cannot be produced yet.',
       login: 'Your session expired. Sign in again to save.',
       forbidden: 'You do not have permission to update onboarding markets.',
       conflict: 'Confirm your industry and business model first before saving markets and locales.',
@@ -260,6 +262,10 @@ export function OnboardingMarketsConfirm({
     }
     if (markets.length === 0 || locales.length === 0) {
       setPhase({ kind: 'error', reason: 'missingSelection' })
+      return false
+    }
+    if (!locales.some(producible)) {
+      setPhase({ kind: 'error', reason: 'noProducible' })
       return false
     }
     const effectiveDefault = defaultAmong(locales, defaultLocale)

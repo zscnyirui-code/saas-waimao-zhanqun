@@ -49,7 +49,7 @@ import {
 import { bindingsOf, loadHomeDraft, missingFactIssues } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import { type AdminSession, requireSession } from '@/server/session'
-import { isTranslatableLocale, TRANSLATABLE_LOCALES, untranslatedPages } from '@/server/site-translation'
+import { isTranslatableLocale, untranslatedPages } from '@/server/site-translation'
 
 export {
   configureStorefrontPublishTarget,
@@ -267,6 +267,16 @@ export async function checkSiteTranslations(db: Db, session: AdminSession, siteI
 /** A language a publish goes out without: no routes means the console cannot produce it yet. */
 export type LeftOutLanguage = { readonly locale: SiteLocale; readonly routes: readonly string[] }
 
+/** Said before and after the publish that turns a site in a language nobody can produce into an English one. */
+export function englishInsteadNotice(locale: string, ui: 'en' | 'zh-CN', done: boolean): PublishNotice {
+  const name = new Intl.DisplayNames([ui], { type: 'language' }).of(locale) ?? locale
+  const text =
+    ui === 'en'
+      ? `The site cannot be produced in ${name} yet, so it ${done ? 'was' : 'will be'} published in English and marked as English.`
+      : `网站暂时还不能生成${name}，${done ? '本次已' : '将'}按英语发布，并标记为英语网站。`
+  return { text }
+}
+
 export function leftOutLanguageNotices(leftOut: readonly LeftOutLanguage[], ui: 'en' | 'zh-CN'): PublishNotice[] {
   const names = new Intl.DisplayNames([ui], { type: 'language' })
   return leftOut.map(({ locale, routes }) => {
@@ -275,8 +285,8 @@ export function leftOutLanguageNotices(leftOut: readonly LeftOutLanguage[], ui: 
       // nothing to link to: no screen can produce this language yet
       const text =
         ui === 'en'
-          ? `${name} was left out: the site cannot be produced in this language yet. It can be produced in ${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join(', ')}.`
-          : `${name}本次未发布：网站暂时还不能生成这门语言。目前可以生成：${TRANSLATABLE_LOCALES.map((l) => names.of(l) ?? l).join('、')}。`
+          ? `${name} was left out: the site cannot be produced in this language yet. It can be produced in ${OPEN_SITE_LOCALES.map((l) => names.of(l) ?? l).join(', ')}.`
+          : `${name}本次未发布：网站暂时还不能生成这门语言。目前可以生成：${OPEN_SITE_LOCALES.map((l) => names.of(l) ?? l).join('、')}。`
       return { text }
     }
     const text =
