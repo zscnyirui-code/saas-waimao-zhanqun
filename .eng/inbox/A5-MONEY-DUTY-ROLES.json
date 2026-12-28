@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-MONEY-DUTY-ROLES",
+      "title": "Money duties in Ops follow the staff roles of decision R-046",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Price list publishing: platform administrator only; bank transfers, manual credits and reversals: administrator or finance; compensation also operations; enforced by route and database."
+    },
+    {
+      "op": "task_note",
+      "id": "A5-MONEY-DUTY-ROLES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "A5-MONEY-DUTY-ROLES",
+      "title": "Money duties in Ops follow the staff roles of decision R-046",
+      "summary": "Staff roles now decide who may publish the price list, confirm transfers and adjust wallets, in Ops and in the database."
+    }
+  ]
+}
