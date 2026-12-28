@@ -9,6 +9,7 @@
 // 5. 延时生效（DELAYED）三阶段状态机闭环：强制 effectiveAt > now，覆盖 delayed_pending（可填原因调用 cancel 变为 cancelled 且到期绝不执行）
 //    -> executed_pending_post_review（到期仅解除合格租户排期余量，转入待事后复查）-> post_reviewed（独立非发起人完成事后复查，发起人自审硬拦截）。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type AutomationControlMessages = typeof zhMessages
@@ -210,6 +211,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortRefPrefix = 'PAU'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-222222`
   return `${prefix}-${hashToSafeCode(normalized, 6)}`
 }

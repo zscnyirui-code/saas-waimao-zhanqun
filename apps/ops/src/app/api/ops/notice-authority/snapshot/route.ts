@@ -1,4 +1,5 @@
 // 运营台侵权通知与监管来函快照接口 GET /api/ops/notice-authority/snapshot（直连 abuse_report 侵权类与 official_request）。
+import { toMerchantRef } from '@/app/merchant-ref'
 import {
   type AuthorityDataScopeKey,
   FORBIDDEN_AUTHORITY_DATA_SCOPES,
@@ -148,7 +149,7 @@ export async function GET(request?: Request): Promise<Response> {
         const counter = event(n.id, NOTICE_AUDIT_ACTIONS.counter)
         const decision = event(n.id, NOTICE_AUDIT_ACTIONS.decision)
         const caseCode = `IP-${toIso(n.received_at).slice(0, 10).replaceAll('-', '')}-${shortCode(n.id)}`
-        const tenantCode = n.tenant_id ? `TNT-${shortCode(n.tenant_id)}` : 'TNT-UNASSIGNED'
+        const tenantCode = n.tenant_id ? toMerchantRef(n.tenant_id, 'TNT') : 'TNT-UNASSIGNED'
         return {
           noticeId: n.id,
           caseCode,
@@ -193,7 +194,7 @@ export async function GET(request?: Request): Promise<Response> {
         const verify = event(l.id, NOTICE_AUDIT_ACTIONS.verify)
         const disclose = event(l.id, NOTICE_AUDIT_ACTIONS.disclose)
         const pending = pendingRes.rows.find((p) => p.params.letterId === l.id)
-        const tenantCode = l.tenant_id ? `TNT-${shortCode(l.tenant_id)}` : 'TNT-UNASSIGNED'
+        const tenantCode = l.tenant_id ? toMerchantRef(l.tenant_id, 'TNT') : 'TNT-UNASSIGNED'
         const recordedRequestedScopes: AuthorityDataScopeKey[] = Array.isArray(reg?.metadata.requestedDataScopes)
           ? reg.metadata.requestedDataScopes.filter((s): s is AuthorityDataScopeKey => typeof s === 'string' && VALID_REQUESTED_SCOPES.has(s))
           : []

@@ -74,7 +74,8 @@ export async function queryOpsTenantDirectoryRawFromDb(
     readonly limit?: number
   },
 ): Promise<readonly OpsTenantWithWallets[]> {
-  const rawSearch = (input.search ?? '').trim()
+  // the merchant reads the same code as TNT- (sign-up) or WSP- (verification page)
+  const rawSearch = (input.search ?? '').trim().replace(/^(?:WSP|WS|ORG)-(?=[A-Z0-9]{6}$)/i, 'TNT-')
   let scopedTenantIds = input.qaTenantIds
   let effectiveSearch: string | undefined = rawSearch || undefined
 

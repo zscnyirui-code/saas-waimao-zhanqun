@@ -1,5 +1,6 @@
 import { money, toMajorString } from '@platform/core'
 import { ticketReference } from '@platform/core/ticket-reference'
+import { toMerchantRef } from '@/app/merchant-ref'
 import { formatWalletMinorBalance, parseMinorUnitsBigInt, toShortEntityRef as toTenantShortRef } from '@/app/tenant-directory/tenant-directory-model'
 import { OPEN_DSAR_SQL } from './open-dsar-sql'
 
@@ -168,7 +169,7 @@ export async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: str
       (rows) =>
         extractUncappedQueue(rows, (r) => ({
           id: String(r.id),
-          ticketLabel: `KYB-${String(r.id).slice(0, 8)}`,
+          ticketLabel: toMerchantRef(String(r.id), 'KYB'),
           href: `/kyb/${String(r.id)}`,
           subjectLabel: `${String(r.subj)} · ${String(r.status)}`,
           oldestIso: toIso(r.ts),

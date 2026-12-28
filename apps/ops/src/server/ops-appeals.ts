@@ -1,6 +1,8 @@
 // 运营台 /appeals 与 /api/ops/appeals：真实 PostgreSQL 商户处置申诉查询、独立复核人裁决（I2-06）与 staff_action 审计留痕。
+
 import { createHash, randomUUID } from 'node:crypto'
 import { AppError, isAppError, type StaffRole } from '@platform/core'
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type { getOpsDb } from '@/server/db'
 import { requireOpsApiStaff } from '@/server/ops-api-http'
 import { notifyMerchantMembers } from '@/server/ops-notify'
@@ -26,7 +28,7 @@ export function toShortEnforcementRef(id: string): string {
 }
 
 export function toShortAppealTenantRef(tenantId: string): string {
-  return `TNT-${shaHex(tenantId, 6)}`
+  return isRefUuid(tenantId) ? toMerchantRef(tenantId, 'TNT') : `TNT-${shaHex(tenantId, 6)}`
 }
 
 export function toShortAppealStaffRef(staffId: string): string {

@@ -5,6 +5,7 @@
 // - 高危处置（SITE_FREEZE / SERVICE_TERMINATION）强制进入双人复核 / 延时生效闸门（PENDING_DUAL_REVIEW / DELAYED），含发起人自审拦截与 6 位 TOTP 门禁；
 // - 举报结案强制同时关联同租户有效已生效 enforcementAction 与原举报队列条目，并在回执中明确告知单次申诉权利与吉隆坡（UTC+8）时间。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type EnforcementMessages = typeof zhMessages
@@ -242,6 +243,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortRefPrefix = 'ENF'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-222222`
   return `${prefix}-${hashToSafeCode(normalized, 6)}`
 }

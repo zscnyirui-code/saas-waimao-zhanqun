@@ -5,6 +5,7 @@
 // - 租户 360 巡检理由强校验（reason.trim().length >= 4 且 <= 2000 且禁止原始 UUID）与审计回执格式化。
 
 import { currencyExponent } from '@platform/core'
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import { formatMicrosAmount } from '@/components/workbench/money'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -177,6 +178,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortEntityPrefix = 'TNT'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   if (/^(?:TNT|AUD|WFL|STF)-[A-Z0-9-]{4,20}$/.test(normalized) && !containsRawUuid(normalized)) {
     return normalized

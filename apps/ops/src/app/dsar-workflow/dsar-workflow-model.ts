@@ -5,6 +5,7 @@
 // 4. 边界脱敏与时区统一：全量清洗 36 位原始内部 UUID 为安全短码，所有时间统一格式化为吉隆坡时区（UTC+8）。
 
 import { dataRequestReference } from '@platform/core/data-request-reference'
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import { normalizeToStaffRole } from '@/server/staff-session'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -222,6 +223,7 @@ export function toDsarShortRef(rawId: string, prefix: DsarShortPrefix = 'CSR'): 
   }
   // a request is called by the number its requester sees, not by a staff number of its own
   if (prefix === 'CSR' && trimmed.length === 36 && containsDsarRawUuid(trimmed)) return dataRequestReference(trimmed)
+  if (prefix === 'TNT' && isRefUuid(trimmed)) return toMerchantRef(trimmed, 'TNT')
   return `${prefix}-${hashToSafeCode(trimmed, 6)}`
 }
 

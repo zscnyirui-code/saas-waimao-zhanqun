@@ -11,8 +11,8 @@ const SECRET = 'ops-tenant-shortref-collision-secret-01'
 const ORIGIN = 'https://ops.example.test'
 const STAFF_ID = 'e7900000-0000-4000-8000-000000000001'
 // 这两个固定 UUID 的 FNV 短码相同
-const TENANT_A = 'c7800000-0000-4000-8000-000000559290'
-const TENANT_B = 'c7800000-0000-4000-8000-000001017360'
+const TENANT_A = 'c7800000-0000-4000-8000-000000046249'
+const TENANT_B = 'c7800000-0000-4000-8000-000000067928'
 
 const { getOpsDbMock, jar } = vi.hoisted(() => ({ getOpsDbMock: vi.fn(), jar: new Map<string, string>() }))
 vi.mock('@/server/db', () => ({ getOpsDb: getOpsDbMock, hasConfiguredOpsDatabase: () => true }))

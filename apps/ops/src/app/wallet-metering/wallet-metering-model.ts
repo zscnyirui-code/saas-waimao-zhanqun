@@ -5,6 +5,7 @@
 // - 每日计量对账 |delta| > 1%（>100 bps）无截断交叉乘法告警、供应商报告未接入诚实态与第三方费用月表净额汇总；
 // - 36 位内部 UUID 确定性脱敏与马来西亚时区（Asia/Kuala_Lumpur UTC+8）时间格式化。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type WalletMeteringMessages = typeof zhMessages
@@ -208,6 +209,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortRefPrefix = 'WLT'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   return `${prefix}-${fnv1aHash36(normalized)}`
 }
