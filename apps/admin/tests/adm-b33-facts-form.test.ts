@@ -3,6 +3,7 @@
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { AssetsDesktopLive } from '@/app/assets/assets-desktop-live'
 import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
 
 vi.mock('next/navigation', () => ({
@@ -71,4 +72,24 @@ it('defines a field of the merchant own with the typed name before adding the fa
     body: { key: 'x_salt_spray_certificate', names: { en: 'Salt spray certificate' } },
   })
   expect(posted()[1]?.body.attributeKey).toBe('x_salt_spray_certificate')
+})
+
+it('says after a photo upload that the photo still needs approval, with the way there', async () => {
+  network.mockImplementation(async (input, init) => {
+    if (String(input).includes('storage-usage')) return Response.json({ assetBytes: '0', renditionBytes: '0', totalBytes: '0' })
+    if (init?.method === 'POST') return Response.json({ uploadUrl: '/api/merchant/assets/uploads?x=1', uploadHeaders: {} }, { status: 201 })
+    return Response.json({ duplicate: false }, { status: 201 })
+  })
+  await act(async () => root.render(h(AssetsDesktopLive, { locale: 'en', usageTitle: 'x', liveStorage: true, stored: [] })))
+  await flush()
+  const picker = host.querySelector<HTMLInputElement>('input[type="file"]')
+  const files = [new File(['x'], 'lamp.png', { type: 'image/png' })]
+  Object.defineProperty(picker, 'files', { configurable: true, value: Object.assign(files, { item: (i: number) => files[i] ?? null }) })
+  await act(async () => {
+    picker?.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await flush()
+  const note = host.querySelector('[data-approval-next]')
+  expect(note?.textContent).toContain('only after you approve it')
+  expect(note?.querySelector('a')?.getAttribute('href')).toBe('/assets/direct-upload')
 })

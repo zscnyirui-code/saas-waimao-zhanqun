@@ -800,6 +800,18 @@ export function AssetDirectUploadWorkbench({
                             </p>
                           ) : null}
 
+                          {entry.status === 'ingested' && entry.ingestedAsset?.isImage ? (
+                            <p data-approval-next="" className="text-xs text-ink">
+                              {copy.queue.approvalNotice}{' '}
+                              <a
+                                href={`/assets/photo/${entry.ingestedAsset.id.replaceAll('-', '')}`}
+                                className="inline-flex min-h-11 items-center text-brand underline"
+                              >
+                                {copy.catalog.publicUseAction}
+                              </a>
+                            </p>
+                          ) : null}
+
                           {entry.status === 'failed' ? (
                             <p className="text-xs text-danger">
                               {entry.virusFound ? copy.queue.virusFound : entry.inUseConflict ? copy.queue.inUseConflict : copy.queue.failedReason}

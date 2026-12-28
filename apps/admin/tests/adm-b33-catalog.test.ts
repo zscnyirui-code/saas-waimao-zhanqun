@@ -1,10 +1,13 @@
 // Batch 33, lane K: a new merchant's walk through facts and products.
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { attributeKeyFor, CERTIFICATE_ATTRIBUTES } from '@/lib/fact-attributes'
 import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { readPhoto } from '@/server/photo-publication'
 import { knownSpecName, specNames } from '@/server/spec-names'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
 const kind = (key: string) => classifyHighRiskCategory({ attributeKey: key, riskLevel: 'LOW' })
 
@@ -49,4 +52,40 @@ describe('theme choice during setup', () => {
     expect(look({ primary: '#0b4f8a' })).toContain('data-theme-color="#0b4f8a"')
     expect(look({ primary: '#0b4f8a' })).toContain('Your own saved colours stay')
   })
+})
+
+describe('the approval page of a photo', () => {
+  let tdb: TestDb
+  afterAll(async () => tdb?.close())
+
+  it('knows that the photo is already a main photo', async () => {
+    tdb = await createTestDb()
+    const sql = (text: string, params: unknown[] = []) =>
+      tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (await tx.query<{ id: string }>(text, params)).rows
+      })
+    const one = async (text: string, params: unknown[] = []) => String((await sql(text, params))[0]?.id)
+    const tenantId = await one(
+      `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+       VALUES ('photo-co', 'Photo Co', 'Photo Co', 'MY', 'lighting', '1.0', 'ACTIVE') RETURNING id`,
+    )
+    const userId = await one(`INSERT INTO user_account (email, display_name) VALUES ('o@photo.test', 'o') RETURNING id`)
+    await sql(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')`, [tenantId, userId])
+    const asset = await one(
+      `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height)
+       VALUES ($1, 'IMAGE', 'UPLOADED', 'k', 'image/png', 1, $2, 1, 1) RETURNING id`,
+      [tenantId, 'b'.repeat(64)],
+    )
+    const db = createEntryDb(tdb.appDriver, 'admin')
+    const read = () => readPhoto(db, { tenantId, userId } as never, asset)
+    expect((await read()).isMainPhoto).toBe(false)
+    const product = await one(`INSERT INTO product (tenant_id, sku, slug, name_zh) VALUES ($1, 'L-1', 'l-1', 'L') RETURNING id`, [tenantId])
+    // confirmed by the member, as the product form stores it
+    await sql(
+      `INSERT INTO product_asset (tenant_id, product_id, asset_id, role, sort_order, confirmed_by, confirmed_at) VALUES ($1, $2, $3, 'MAIN', 0, $4, now())`,
+      [tenantId, product, asset, userId],
+    )
+    expect((await read()).isMainPhoto).toBe(true)
+  }, 120_000)
 })
