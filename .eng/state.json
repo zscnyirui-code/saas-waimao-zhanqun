@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "85817e858f71eeef3d8d2d359e310b6f39401c1c103fab63a39659e6e6be9268",
+  "head": "160139872d0c3639d797abc49d82e2717f33f3dc4d4b382f5988fb8c7ecee0ea",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13281,
+  "seq": 13284,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39099,6 +39099,22 @@
       "status": "ready",
       "title": "Response times against win rate, and to-dos in the weekly report",
       "updated_at": "2026-12-24T22:07:07.408Z"
+    },
+    "ADM-RETEST-D100-CAP-ARTICLE": {
+      "accept": "SiteSpec assembly and editor/release publish flows exclude any page linked to an unpublished Content Hub article unless explicitly authorized as publishingArticlePageId by the verified under-cap Content Hub publish flow, refuse direct editor target publishing of unpublished article pages, and evict any previously leaked unpublished article pages from carried live releases.",
+      "attempts": 0,
+      "created_at": "2026-12-28T03:16:22.479Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-RETEST-D100-CAP-ARTICLE",
+      "kind": "feature",
+      "module": "F6",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Prevent cap-held and unpublished Content Hub article pages from leaking during site or single-page publishes",
+      "updated_at": "2026-12-28T03:16:22.479Z"
     },
     "ADM-RETEST-D22-ROLLBACK-STYLE": {
       "accept": "POST /api/site/releases/[releaseId]/rollback 与 POST /api/releases/[releaseId]/rollback 回滚至历史版本 v1 时原子恢复 site.settings.theme（含 v1 无覆盖项或无历史 theme 快照时清除 overrides 并保留内置 theme.id）与 brand（logo_asset_id、design_tokens、tone），且下次发布编译买家 CSS 不残留已回滚样式。",
@@ -87992,6 +88008,28 @@
       "status_reason": "主线已合入交付（commit 3fef34e21）",
       "title": "买家模板全主题/RTL/双视口 Playwright 视觉与触控目标审计修复",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "RETEST-D22-D100-COMBINED": {
+      "accept": "D-22, D-44, D-48, D-50, D-60, D-84 and D-100 pass their retest on the live version",
+      "attempts": 0,
+      "created_at": "2026-12-28T03:16:28.006Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "RETEST-D22-D100-COMBINED",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-28T03:16:28.355Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Seven failed retest items fixed together on top of batch 30",
+      "updated_at": "2026-12-28T03:16:28.355Z"
     },
     "SEC-B017-PROD-PROFILE-FAIL-CLOSED": {
       "accept": "【赛道 Track-1/4 · 独占路径边界：packages/adapters/src/**、packages/api-server/src/**、apps/ops/src/lib/**】对齐 storefront-worker 已落地的 B-017 守卫，在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动（单测与开发态 NODE_ENV!=production 仍保持默认 local，零破坏 FRZ-09 既有锁测），含 J2-03 锁测。",
