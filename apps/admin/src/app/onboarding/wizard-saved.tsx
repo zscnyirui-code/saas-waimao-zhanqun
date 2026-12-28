@@ -2,7 +2,7 @@
 
 // ADMIN #66: the parts of the wizard that read and write the workspace's stored data.
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
@@ -124,11 +124,28 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   }
 }
 
-export function SavedChoices({ locale, saved }: { readonly locale: Locale; readonly saved: SavedWizardState }) {
+export function SavedChoices({
+  locale,
+  saved,
+  missing,
+  onAdopted,
+}: {
+  readonly locale: Locale
+  readonly saved: SavedWizardState
+  /** Next or a save was pressed while no business type is chosen */
+  readonly missing: boolean
+  readonly onAdopted: (businessType: string) => void
+}) {
   const [failed, setFailed] = useState(false)
+  const fieldset = useRef<HTMLFieldSetElement>(null)
+  // brings the choice into view: Next is far below it on a phone
+  useEffect(() => {
+    if (missing) fieldset.current?.querySelector('button')?.focus()
+  }, [missing])
 
+  // no reload: it would drop the markets and languages ticked further down
   async function chooseModel(businessType: string) {
-    if (await post('/api/onboarding/wizard', { businessType })) window.location.reload()
+    if (await post('/api/onboarding/wizard', { businessType })) onAdopted(businessType)
     else setFailed(true)
   }
 
@@ -158,7 +175,7 @@ export function SavedChoices({ locale, saved }: { readonly locale: Locale; reado
         </dl>
       )}
       {saved.industryCode && !saved.industrySaved ? (
-        <fieldset className="mt-2 space-y-2">
+        <fieldset ref={fieldset} className="mt-2 space-y-2">
           <legend className="text-ink-muted">{t.chooseModel}</legend>
           <div className="flex flex-wrap gap-2">
             {(['oem', 'hybrid', 'brand'] as const).map((key) => (
@@ -174,6 +191,13 @@ export function SavedChoices({ locale, saved }: { readonly locale: Locale; reado
               </Button>
             ))}
           </div>
+          {missing ? (
+            <p role="alert" data-onboarding-model-missing="" className="text-danger">
+              {locale === 'en'
+                ? 'Choose a business type: target markets and languages can only be saved after it. Press Next again to skip for now.'
+                : '请先选择业务类型：选好之后才能保存目标市场和语言。再点一次“下一步”可暂时跳过。'}
+            </p>
+          ) : null}
           {failed ? (
             <p role="alert" className="text-danger">
               {t.saveError}

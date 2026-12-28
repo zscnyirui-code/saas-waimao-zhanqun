@@ -30,6 +30,7 @@ export default async function SiteReleasesPage() {
   let initialSnapshot: SiteReleasesSnapshotView | null = null
   let initialSchedule: ScheduledPublishView | null = null
   let outdatedNotice: string | null = null
+  let siteHostname: string | null = null
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listSiteReleasesSnapshot(await getDb(), session)
@@ -42,6 +43,7 @@ export default async function SiteReleasesPage() {
       initialSchedule = null
     }
     const overview = await loadSiteOverview(await getDb(), session).catch(() => null)
+    siteHostname = overview?.hostname ?? null
     if (overview?.outdatedTemplates && !overview.offline) outdatedNotice = (locale === 'en' ? en : zhCN).overview.status.outdatedTemplates
   }
 
@@ -89,6 +91,7 @@ export default async function SiteReleasesPage() {
           initialSchedule={initialSchedule}
           canPublish={canPublish}
           outdatedNotice={outdatedNotice}
+          siteHostname={siteHostname}
         />
       </div>
     </AppShell>
