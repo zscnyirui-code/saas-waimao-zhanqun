@@ -35,6 +35,7 @@ import type { AdminSession } from '@/server/session'
 import { isTranslatableLocale, makeDefaultLocaleProducible } from '@/server/site-translation'
 import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 import { waitingCertificateNotices } from './certificate-waiting-notice'
+import { chineseNameNotices } from './chinese-name-notice'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
 
@@ -265,6 +266,7 @@ export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui
     ...leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui),
     ...exampleBlockNotices(await readDraftPages(db, session, site.id), ui),
     ...(await waitingCertificateNotices(db, session, ui)),
+    ...(await chineseNameNotices(db, session, ui)),
   ]
   return isTranslatableLocale(site.default_locale) ? notices : [englishInsteadNotice(site.default_locale, ui, false), ...notices]
 }
