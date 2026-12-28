@@ -63,6 +63,30 @@ describe('OPS KYB second-person review', () => {
     })
     expect(proposed).toMatchObject({ ok: true, status: 'PENDING_REVIEW' })
 
+    // a reloaded page proposes again under a new key: one request per case stays open
+    for (const staffId of [FIRST, SECOND]) {
+      await expect(
+        submitOpsKybDecisionFromApi(db, {
+          staffId,
+          caseId: CASE,
+          body: {
+            expectedVersion: 1,
+            decision: 'REJECTED',
+            reason: 'Registry record does not match',
+            merchantRequest: { items: [], note: 'Your registration has expired.' },
+            idempotencyKey: `kyb-second-again-${staffId.slice(-2)}`,
+            staffRiskLevel: 'HIGH',
+            reviewMode: 'SECOND_PERSON',
+          },
+        }),
+      ).rejects.toMatchObject({ code: 'conflict' })
+    }
+    const open = await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return (await tx.query("SELECT 1 FROM staff_action WHERE action_type = 'KYB_DECISION' AND status = 'PENDING_REVIEW'")).rows
+    })
+    expect(open).toHaveLength(1)
+
     expect((await readPendingOpsKybReview(db, { staffId: FIRST, caseId: CASE }))?.canConfirm).toBe(false)
     expect((await readPendingOpsKybReview(db, { staffId: READER, caseId: CASE }))?.canConfirm).toBe(false)
     const pending = await readPendingOpsKybReview(db, { staffId: SECOND, caseId: CASE })

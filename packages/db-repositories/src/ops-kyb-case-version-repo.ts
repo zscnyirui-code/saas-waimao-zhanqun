@@ -370,6 +370,15 @@ export async function decideKybCaseInDb(
         nextReviewAtIso,
         merchantRequest,
       }
+      // one open request per case: the case row is locked above, so two proposals cannot pass this together. A request made
+      // for an older version of the case can no longer take effect and does not stand in the way.
+      const open = await tx.query(
+        `SELECT 1 FROM staff_action
+          WHERE action_type = 'KYB_DECISION' AND target_type = 'kyb_case' AND target_ref = $1 AND status = 'PENDING_REVIEW'
+            AND params->>'expectedVersion' = $2`,
+        [caseId, String(expectedVersion)],
+      )
+      if (open.rows.length > 0) throw new AppError('conflict', 'a decision on this case is already waiting for the second person')
       const pendingRes = await tx.query<{ id: string }>(
         `INSERT INTO staff_action (
            staff_id, tenant_id, action_type, target_type, target_ref,
