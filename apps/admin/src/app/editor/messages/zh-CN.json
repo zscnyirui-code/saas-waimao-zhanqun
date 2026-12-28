@@ -18,5 +18,9 @@
   "forbidden": "你无权查看此页面的已保存版本。",
   "missing": "页面不存在。",
   "editingPage": "正在编辑已入库的页面草稿：{route}。",
-  "failure": "暂时无法读取已保存版本，请稍后重试。"
+  "failure": "暂时无法读取已保存版本，请稍后重试。",
+  "catalogPageLocked": "这个页面由产品资料自动生成，不能在这里编辑。请修改产品后重新发布。",
+  "articlePageLocked": "这个页面是文章，不能在这里编辑。请到“内容”里修改并发布。",
+  "openProducts": "打开产品",
+  "openContent": "打开内容"
 }

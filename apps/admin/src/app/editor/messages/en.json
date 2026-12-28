@@ -18,5 +18,9 @@
   "forbidden": "You don’t have permission to view saved versions of this page.",
   "missing": "Page not found.",
   "editingPage": "Editing the saved draft of page {route}.",
-  "failure": "Saved versions are temporarily unavailable. Please try again later."
+  "failure": "Saved versions are temporarily unavailable. Please try again later.",
+  "catalogPageLocked": "This page is built from your product list, so it is not edited here. Change the products and publish again.",
+  "articlePageLocked": "This page is an article, so it is not edited here. Change it under Content and publish it from there.",
+  "openProducts": "Open Products",
+  "openContent": "Open Content"
 }

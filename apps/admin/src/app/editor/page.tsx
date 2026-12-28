@@ -8,7 +8,7 @@ import { type EditorAiStatus, readEditorAiStatus } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
-import { displayFactValue, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
+import { displayFactValue, isTemplatePageType, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
 import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from './content-language'
@@ -36,7 +36,7 @@ async function loadPageDraftById(
   session: { tenantId: string; userId: string },
   pageId: string,
   locale: EditorLocale,
-): Promise<Extract<LoadHomeResult, { status: 'ok' }> | null> {
+): Promise<(Extract<LoadHomeResult, { status: 'ok' }> & { templatePageType?: string }) | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       id: string
@@ -47,8 +47,9 @@ async function loadPageDraftById(
       site_settings?: unknown
       site_default_locale?: EditorLocale
       can_edit?: boolean
+      page_type: string
     }>(
-      `SELECT id, site_id, route, draft_version, draft_data,
+      `SELECT id, site_id, route, page_type, draft_version, draft_data,
               app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
               (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale
@@ -82,6 +83,7 @@ async function loadPageDraftById(
       factValues,
       ...(main ? { defaultLocale: main } : {}),
       ...(row.can_edit === false ? { canEdit: false as const } : {}),
+      ...(isTemplatePageType(row.page_type) ? { templatePageType: row.page_type } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
     return out
@@ -144,11 +146,25 @@ export default async function EditorPage(props?: EditorPageProps) {
 
   const canEdit = !(loaded && 'canEdit' in loaded && loaded.canEdit === false)
 
+  // Product, category and article pages are built from templates: the editor cannot save them
+  const builtElsewhere = loaded && 'templatePageType' in loaded ? String(loaded.templatePageType) : null
+
   let body: React.ReactNode
   let note: string
   if (loaded?.status === 'missing') {
     note = (uiLocale === 'en' ? en : zhCN).missing
     body = null
+  } else if (builtElsewhere) {
+    const copy = uiLocale === 'en' ? en : zhCN
+    const article = builtElsewhere === 'ARTICLE'
+    note = article ? copy.articlePageLocked : copy.catalogPageLocked
+    body = (
+      <p className="mt-6 text-sm">
+        <a href={article ? '/content' : '/products'} className="inline-flex min-h-11 items-center underline">
+          {article ? copy.openContent : copy.openProducts}
+        </a>
+      </p>
+    )
   } else if (loaded?.status === 'ok' && loaded.page) {
     // 只有首页沿用“首页草稿”的说法；其他页面按路径点名
     note = loaded.route === '/' ? t('dbMode') : (uiLocale === 'en' ? en : zhCN).editingPage.replace('{route}', () => loaded.route)
@@ -204,12 +220,12 @@ export default async function EditorPage(props?: EditorPageProps) {
       <p className="mt-1 text-sm text-ink-muted" role="status">
         {note}
       </p>
-      {language ? <ContentLanguageBar info={language} locale={locale} uiLocale={uiLocale} pageId={requestedPageId} /> : null}
-      {loaded?.status === 'ok' && loaded.page ? (
+      {language && !builtElsewhere ? <ContentLanguageBar info={language} locale={locale} uiLocale={uiLocale} pageId={requestedPageId} /> : null}
+      {!builtElsewhere && loaded?.status === 'ok' && loaded.page ? (
         // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
         <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={uiLocale === 'en' ? en : zhCN} />
       ) : null}
-      {loaded?.status === 'ok' && loaded.page ? (
+      {!builtElsewhere && loaded?.status === 'ok' && loaded.page ? (
         <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} uiLocale={uiLocale} />
       ) : null}
       {body}

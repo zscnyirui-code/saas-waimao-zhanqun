@@ -2,6 +2,7 @@
 // Real migrations, `admin` entry, the real editor actions; only the storage target is captured.
 import { randomUUID } from 'node:crypto'
 import type { PageData } from '@platform/sitespec'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -9,10 +10,14 @@ import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 const env = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: env.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
+vi.mock('@/app/actions', () => ({ setLocale: vi.fn() }))
+vi.mock('@/app/login/actions', () => ({ signOut: vi.fn() }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
 
 import { saveDraftAction } from '@/app/editor/actions'
 import { createPageAction, restoreVersionAction, versionHistoryAction } from '@/app/editor/lifecycle-actions'
+import EditorPage from '@/app/editor/page'
 import { toPuckData } from '@/editor/puck-data'
 import { listSitePages } from '@/server/editor-lifecycle'
 import { runPublishRelease } from '@/server/editor-publish'
@@ -143,5 +148,17 @@ describe('b34 pages in the editor', () => {
       const restored = await restoreVersionAction(page.pageId, earlier, page.draftVersion, 'en')
       expect(restored, type).toMatchObject({ ok: true, restoredFrom: earlier })
     }
+  }, 120_000)
+
+  it('a page built from templates opens as such, without an editor', async () => {
+    const shop = await openShop('locked-type')
+    env.session = shop
+    await generate(shop)
+    const [row] = await asPlatform<{ id: string }>("UPDATE page SET page_type = 'PRODUCT', route = '/products/:slug' WHERE tenant_id = $1 AND page_type = 'ABOUT' RETURNING id", [
+      shop.tenantId,
+    ])
+    const html = renderToStaticMarkup(await EditorPage({ searchParams: Promise.resolve({ pageId: row?.id }) }))
+    expect(html).toContain('href="/products"')
+    expect(html).not.toContain('Save draft')
   }, 120_000)
 })
