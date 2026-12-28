@@ -227,6 +227,18 @@ describe('browser walk of batch 35', () => {
     expect(await requeueDelivery(db, people.boss as never, id, old, null)).toEqual({ refused: 'newer_reply_sent' })
   })
 
+  it('does not hand over a waiting copy once a later reply went out', async () => {
+    const id = await inquiry(89, 'Hello again')
+    const old = await mail(id, 'FAILED', 'old answer')
+    const db = await who.getDb()
+    const first = await requeueDelivery(db, people.boss as never, id, old, null)
+    expect(first).toMatchObject({ delivery: { status: 'queued' } })
+    // a second press before anything newer finds the same copy
+    expect(await requeueDelivery(db, people.boss as never, id, old, null)).toEqual(first)
+    await mail(id, 'QUEUED', 'the corrected answer')
+    expect(await requeueDelivery(db, people.boss as never, id, old, null)).toEqual({ refused: 'newer_reply_sent' })
+  })
+
   const product = async (model: string, name: string) =>
     (
       await sql<{ id: string }>("INSERT INTO product (tenant_id, model_no, name_zh, slug, status) VALUES ($1, $2, $3, $4, 'ACTIVE') RETURNING id::text AS id", [

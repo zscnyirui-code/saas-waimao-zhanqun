@@ -152,7 +152,8 @@ async function recordTenantAiCall(
     latencyMs: number
     idempotencyKey: string
     holdId: string | undefined
-    confirmedMicros?: string | undefined
+    /** the member confirmed the server's estimate, which the charge then stays within */
+    confirmed?: boolean
     auditMetadata?: Readonly<Record<string, string>> | undefined
   },
   bill: boolean,
@@ -215,7 +216,7 @@ async function recordTenantAiCall(
       )
     }
     const { capped, charge } = bill
-      ? await chargeModelCall(tx, session, billed, info.holdId, { withinAmount: task.chargeWithinStated === true, confirmedMicros: info.confirmedMicros })
+      ? await chargeModelCall(tx, session, billed, info.holdId, { withinAmount: task.chargeWithinStated === true || info.confirmed === true })
       : { capped: false, charge: null }
     return { modelCallId: info.accepted ? (billed.at(-1)?.modelCallId ?? null) : null, capped, charge }
   })
@@ -263,6 +264,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
   let gateway = input.gateway
   const memberCtx = { tenantId: input.session.tenantId, userId: input.session.userId, actor: 'MEMBER' } as const
   let holdId: string | undefined
+  let confirmed = false
   let unavailable: AiFallbackReason = 'no_credentials'
   let confirm: CostConfirmation | undefined
   let shortfall: Shortfall | undefined
@@ -290,6 +292,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
         shortfall = reserved.shortfall
       } else {
         holdId = reserved.holdId
+        confirmed = reserved.confirmed
         const candidates = resolved.candidates.filter((c) => reserved.endpointKeys.includes(c.endpointKey))
         gateway = createModelGateway({ ...resolved, candidates }, onRejected, task)
       }
@@ -315,7 +318,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
         latencyMs: Date.now() - startedAt,
         idempotencyKey,
         holdId,
-        confirmedMicros: input.confirmedMicros,
+        confirmed,
         auditMetadata: input.auditMetadata,
       },
       input.bill === true,

@@ -468,24 +468,33 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
       [key],
     )
   ).rows[0]
-  if (existing) return queued(existing.id, existing.status, existing.to_email, existing.created_at)
+  // a copy still waiting is about to be sent by this press, so it is checked like a new one
+  if (existing && existing.status !== 'QUEUED') return queued(existing.id, existing.status, existing.to_email, existing.created_at)
+
+  // the buyer has a later reply by now: sending this one again would hand them the outdated answer
+  const replaced = async (copy: string): Promise<boolean> => {
+    const replies = (
+      await tx.query<{ id: string; status: string; idempotency_key: string | null; at: string; stuck: boolean }>(
+        `SELECT id, status, idempotency_key, (extract(epoch FROM created_at) * 1000000)::bigint::text AS at, ${STUCK} AS stuck
+           FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'`,
+        [inquiryId],
+      )
+    ).rows
+    const order = replyOrder(replies.map((r) => ({ id: r.id, idempotencyKey: r.idempotency_key, at: Number(r.at) })))
+    // a later row that failed, or was never sent, replaces nothing
+    return replies.some((r) => !DEAD.has(r.status) && !r.stuck && order(r.id) > order(copy))
+  }
+  if (existing) {
+    if (await replaced(existing.id)) return { refused: 'newer_reply_sent' }
+    return queued(existing.id, existing.status, existing.to_email, existing.created_at)
+  }
 
   const unsent = failed.stuck && failed.kind === 'REPLY' && fallbackEmail === null && resendConfig() !== null
   if (!unsent && failed.status !== 'FAILED' && failed.status !== 'BOUNCED') {
     return { refused: failed.status === 'SUPPRESSED' ? 'suppressed' : 'not_failed' }
   }
   if (failed.kind !== 'REPLY' || !failed.reply_draft_id) return { refused: 'auto_mail' }
-  // the buyer has a later reply by now: sending this one again would hand them the outdated answer
-  const replies = (
-    await tx.query<{ id: string; status: string; idempotency_key: string | null; at: string; stuck: boolean }>(
-      `SELECT id, status, idempotency_key, (extract(epoch FROM created_at) * 1000000)::bigint::text AS at, ${STUCK} AS stuck
-         FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND kind = 'REPLY'`,
-      [inquiryId],
-    )
-  ).rows
-  const order = replyOrder(replies.map((r) => ({ id: r.id, idempotencyKey: r.idempotency_key, at: Number(r.at) })))
-  // a later row that failed, or was never sent, replaces nothing
-  if (replies.some((r) => !DEAD.has(r.status) && !r.stuck && order(r.id) > order(deliveryId))) return { refused: 'newer_reply_sent' }
+  if (await replaced(deliveryId)) return { refused: 'newer_reply_sent' }
   const target = fallbackEmail ?? failed.to_email
   const blocked = await tx.query('SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND email = $1', [target])
   if (blocked.rows.length) return { refused: 'suppressed' }

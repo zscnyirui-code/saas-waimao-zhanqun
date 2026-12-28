@@ -193,7 +193,9 @@ export async function reserveModelCall(
   tx: Tx,
   session: PageSession,
   call: Call & { idempotencyKey: string; confirmedMicros?: string },
-): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal; confirm?: CostConfirmation; shortfall?: Shortfall }> {
+): Promise<
+  { holdId: string; endpointKeys: readonly string[]; confirmed: boolean } | { refused: ModelCallRefusal; confirm?: CostConfirmation; shortfall?: Shortfall }
+> {
   await releaseAbandonedModelCalls(tx, session.tenantId)
   const check = await checkModelCall(tx, session, call)
   if ('refused' in check) {
@@ -201,8 +203,8 @@ export async function reserveModelCall(
     return { refused: check.refused, ...(check.shortfall ? { shortfall: check.shortfall } : {}) }
   }
   const { priced, worst, currency } = check
-  // Over the threshold the merchant says yes first, to an amount no smaller than this estimate, which also caps the charge.
-  // A one-off overrun permission for this call is such a yes already
+  // Over the threshold the merchant says yes first, to an amount no smaller than this estimate, and the estimate then caps the
+  // charge. A one-off overrun permission for this call is such a yes already. The client's figure is read here only
   const threshold = check.overrunApproved ? null : await confirmThresholdExceeded(tx, session.tenantId, worst)
   if (threshold !== null && worst > BigInt(call.confirmedMicros ?? 0)) {
     return { refused: 'confirm_required', confirm: { amountMicros: String(worst), thresholdMicros: String(threshold), currency } }
@@ -213,7 +215,7 @@ export async function reserveModelCall(
     [session.tenantId, currency, worst.toString(), call.idempotencyKey, call.taskKey ?? EDITOR_AI_TASK.key],
   )
   const holdId = hold.rows[0]?.id
-  return holdId ? { holdId, endpointKeys: priced } : { refused: 'duplicate_request' }
+  return holdId ? { holdId, endpointKeys: priced, confirmed: threshold !== null } : { refused: 'duplicate_request' }
 }
 
 /** What the supplier charges for these tokens by the price list, in USD micros; undefined while no price is published */
@@ -269,7 +271,7 @@ async function coveringGrant(tx: Tx, tenantId: string, short: bigint): Promise<s
 }
 
 /** The most that may still be charged against a hold: its ceiling, as far as the wallet can pay it */
-async function holdRoom(tx: Tx, tenantId: string, holdId: string, limits: { withinAmount?: boolean; confirmedMicros?: string | undefined }): Promise<bigint> {
+async function holdRoom(tx: Tx, tenantId: string, holdId: string, withinAmount: boolean): Promise<bigint> {
   const res = await tx.query<{ ceiling: string; amount: string }>(
     'SELECT ceiling_micros::text AS ceiling, amount_micros::text AS amount FROM hold WHERE tenant_id = $1::uuid AND id = $2::uuid',
     [tenantId, holdId],
@@ -279,8 +281,7 @@ async function holdRoom(tx: Tx, tenantId: string, holdId: string, limits: { with
   const wallet = await readWalletFinancialSnapshotInTx(tx, tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
   const payable = BigInt(hold.amount) + (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
-  let ceiling = BigInt(limits.withinAmount ? hold.amount : hold.ceiling)
-  if (limits.confirmedMicros && BigInt(limits.confirmedMicros) < ceiling) ceiling = BigInt(limits.confirmedMicros)
+  const ceiling = BigInt(withinAmount ? hold.amount : hold.ceiling)
   return payable < ceiling ? payable : ceiling
 }
 
@@ -315,11 +316,11 @@ export async function chargeModelCall(
   session: PageSession,
   calls: readonly BilledCall[],
   holdId?: string,
-  /** a task that stated "up to" is charged no more than what was reserved, nor than the amount the member confirmed */
-  options: { readonly withinAmount?: boolean; readonly confirmedMicros?: string | undefined } = {},
+  /** a task that stated "up to", or whose estimate the member confirmed, is charged no more than what was reserved */
+  options: { readonly withinAmount?: boolean } = {},
 ): Promise<{ capped: boolean; charge: ModelCharge | null }> {
   await tx.query('SELECT 1 FROM balance_gate WHERE tenant_id = $1::uuid FOR UPDATE', [session.tenantId])
-  let room = holdId ? await holdRoom(tx, session.tenantId, holdId, options) : null
+  let room = holdId ? await holdRoom(tx, session.tenantId, holdId, options.withinAmount === true) : null
   let capped = false
   const due: { call: BilledCall; q: Quote }[] = []
   for (const call of calls) {
