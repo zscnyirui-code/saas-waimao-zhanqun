@@ -34,7 +34,7 @@ import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidge
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { attachmentFieldHtml, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput, FONT_STACK } from './buyer-site-pages.ts'
-import { certificateAttr } from './certificate-marks.ts'
+import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { ALL_BLOCKS, FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
@@ -785,7 +785,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           return `<div class="stat-card"${certificateAttr(item.certMark)}><dt>${escapeHtml(asString(item.label))}</dt><dd>${escapeHtml(asString(item.value))}</dd></div>`
         })
         .join('')
-      return `<section${idAttr} class="block-factory-stats"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items}</dl></div></section>`
+      return `<section${idAttr} class="block-factory-stats"${certificateBlockAttr(asArray(props.items).map((i) => asRecord(i).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items}</dl></div></section>`
     }
     case 'SpecTable': {
       const title = asString(props.title)
@@ -815,7 +815,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
               })
               .join('')
           : ''
-      return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
+      return `<section${idAttr} class="block-spec-table"${certificateBlockAttr(asArray(source.rows).map((r) => asRecord(r).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
     }
     case 'CertificateWall': {
       const title = asString(props.title)
@@ -831,7 +831,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         certItems = validCerts.map((f) => `<li>${escapeHtml(formatFactValue(f.value, ctx.locale))}</li>`)
       }
       if (certItems.length === 0) return ''
-      return `<section${idAttr} class="block-certificate-wall"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
+      return `<section${idAttr} class="block-certificate-wall"${certificateBlockAttr(asArray(source.certificates).map((v) => asRecord(props.certMarks)[asString(v)]))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
     }
     case 'RichText': {
       const width = asString(props.width, 'normal')
@@ -3326,6 +3326,18 @@ export interface CompiledPageLocaleOutput {
   readonly searchDoc: SearchIndexDocument | null
 }
 
+/** Leaves out certificate blocks, and the figures and spec rows that cite a certificate. */
+function withoutCertificates(value: unknown): unknown {
+  if (Array.isArray(value))
+    return value.flatMap((entry) => {
+      const node = asRecord(entry)
+      const wall = node.type === 'CertificateWall' && Object.keys(asRecord(asRecord(node.props).certMarks)).length > 0
+      return wall || node.certMark ? [] : [withoutCertificates(entry)]
+    })
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withoutCertificates(child)]))
+}
+
 /** Writes the checked certificate records into the certificate blocks: all of them, or those behind the picked facts. */
 function withCertificateRecords(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
   const records = input.buyerPages?.certificateWall
@@ -3644,7 +3656,8 @@ export function compileSinglePageForLocale(
   const filePath = routeToFilePath(page.route, page.type, locale, resolvedSettings.defaultLocale)
   let searchDoc: SearchIndexDocument | null = null
   if (isIndexablePage) {
-    const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
+    // the search index is a file of its own that nothing filters: it does not name certificates
+    const plainBody = extractPlainTextFromBlocks(withoutCertificates(resolvedPage.content) as unknown[], ctx)
     let excerpt = plainBody || desc || rootTitle
     const excerptLimit = 220
     if (excerpt.length > excerptLimit) {

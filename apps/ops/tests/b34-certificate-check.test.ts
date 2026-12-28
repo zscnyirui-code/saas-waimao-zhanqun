@@ -290,7 +290,7 @@ describe('a certificate from the merchant to the public page', () => {
 
     // checked but expired: absent
     expect((await record(shopA, factId, { certificate: { ...corrected, validUntil: day(-1) } })).status).toBe(200)
-    expect(await decideOn(await itemFor('CE-2026-002'), 'PASS')).toBe(200)
+    expect(await decideOn(await itemFor('CE-2026-002'), 'PASS'), 'an ended certificate cannot be passed').toBe(412)
     expect(await stateOf(shopA, factId)).toMatchObject({ state: 'expired' })
     site = everything(await publish(shopA))
     expect(site).not.toContain('CE-2026-002')
@@ -407,7 +407,7 @@ describe('a certificate from the merchant to the public page', () => {
     const home = published.get('index.html') ?? ''
     const wall = (title: string) => home.slice(home.indexOf(title), home.indexOf('</ul>', home.indexOf(title)))
     expect(wall('Every certificate')).toContain('CE · WALL-CE-1')
-    expect(wall('Picked certificates')).toContain('<li>CE</li>')
+    expect(wall('Picked certificates')).toMatch(/<li( data-cert="[^"]*")?>CE<\/li>/)
     for (const kept of ['KEPT-PARAGRAPH', 'KEPT-QUESTION', 'KEPT-FEATURE-A']) expect(home).toContain(kept)
     const site = everything(published)
     for (const gone of ['VAL-UNCHECKED', 'VAL-REFUSED', 'WALL-UL-2', 'WALL-RH-3', unchecked, refused, 'EMPTY-WALL', 'DROPPED-']) {

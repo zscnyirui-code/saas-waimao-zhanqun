@@ -15,7 +15,7 @@ import { demoHomePage } from '@/app/editor/demo-page'
 import { readBillingLedger } from '@/app/wallet/billing/billing-ledger-read'
 import { toPuckData } from '@/editor/puck-data'
 import { chargeModelCall, releaseAbandonedModelCalls, releaseModelCall, reserveModelCall } from '@/server/ai-credits'
-import { proposeEditorAiEdit } from '@/server/ai-proposer'
+import { proposeEditorAiEdit, readEditorAiStatus } from '@/server/ai-proposer'
 import { saveCallableChoice } from '@/server/platform-model-routing'
 import { loadWalletOverview } from '@/server/wallet-overview'
 
@@ -154,6 +154,7 @@ describe('the editor AI and the wallet', () => {
           })
       expect(res).toEqual({ ok: false, issues: [expect.stringContaining('suspended')] })
     }
+    expect(await readEditorAiStatus(await who.getDb(), people.boss as never, demoHomePage('en'))).toMatchObject({ short: 'workspace_suspended' })
     expect(calls).toBe(calledBefore)
     expect(await balance('boss')).toBe(before)
     await sql("UPDATE tenant SET status = 'ACTIVE' WHERE id = $1::uuid", [tenantId])

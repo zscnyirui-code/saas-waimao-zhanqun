@@ -152,7 +152,11 @@ export function AiPanel({
           </a>
         </p>
       ) : null}
-      {status?.short || lacking ? (
+      {status?.short === 'workspace_suspended' ? (
+        <p data-ai-short={status.short} className="mt-1 text-sm text-ink">
+          {t('aiWorkspaceSuspended')}
+        </p>
+      ) : status?.short || lacking ? (
         <p data-ai-short={status?.short ?? 'unknown'} className="mt-1 text-sm text-ink">
           {status?.short === 'budget' ? t('aiShortBudget') : status?.short === 'credits' ? t('aiShortCredits') : null}{' '}
           {status?.short !== 'budget' ? (

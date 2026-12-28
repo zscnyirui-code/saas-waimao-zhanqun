@@ -209,7 +209,7 @@ export function createStorefrontWorker(config: StorefrontWorkerConfig): Storefro
         let shownBody = responseBody
         if (shownBody && headers.get('content-type')?.toLowerCase().includes('text/html')) {
           const html = typeof shownBody === 'string' ? shownBody : new TextDecoder().decode(shownBody)
-          if (html.includes('data-cert="'))
+          if (html.includes('data-cert'))
             shownBody = withoutLapsedCertificates(html, new Date(nowMs()).toISOString().slice(0, 10), await readCertificates(hostname))
         }
         return new Response(withWhatsappClickScript(shownBody, headers.get('content-type')), {

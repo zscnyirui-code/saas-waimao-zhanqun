@@ -33,6 +33,9 @@ type InboxRow = {
     currency?: string
     title?: Record<string, string>
     count?: number
+    /** certificate_expired: where the live site still names it, and whether it could be read */
+    pages?: string[]
+    checked?: boolean
     body?: Record<string, string>
   } | null
 }
@@ -108,7 +111,9 @@ export async function GET(): Promise<Response> {
       ...(row.payload?.kind === 'certificate_check' && row.payload.name
         ? { certificateCheck: { name: row.payload.name, passed: row.payload.result === 'PASSED', reason: row.payload.reason ?? null } }
         : {}),
-      ...(row.payload?.kind === 'certificate_expired' && row.payload.name ? { certificateExpired: row.payload.name } : {}),
+      ...(row.payload?.kind === 'certificate_expired' && row.payload.name
+        ? { certificateExpired: { name: row.payload.name, pages: row.payload.pages ?? [], checked: row.payload.checked !== false } }
+        : {}),
       ...(row.payload?.kind === 'handover' && row.payload.count ? { handover: { count: row.payload.count } } : {}),
       // A6-07: only the inquiry facts leave the payload; the drawer words the title and links to the inquiry.
       ...((row.event_type === 'inquiry.received' || row.event_type === 'inquiry.buyer_replied') && row.payload?.inquiryId

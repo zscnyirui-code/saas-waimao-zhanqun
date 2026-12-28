@@ -1,6 +1,6 @@
 import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import { z } from 'zod'
-import { certificateCheckText } from '../../lib/certificate-form'
+import { certificateCheckText, certificateExpiredText, type ExpiredCertificate } from '../../lib/certificate-form'
 import { lowBalanceText, topupCreditedText } from '../../lib/format-micros'
 
 export const NOTIFICATION_CATEGORIES = ['all', 'inquiries', 'site', 'system'] as const
@@ -10,6 +10,7 @@ export type NotificationDestinationHref =
   | '/inquiries'
   | '/quotes'
   | '/site/releases'
+  | '/site/pages'
   | '/site/domains'
   | '/facts'
   | '/marketing'
@@ -31,7 +32,7 @@ export interface RawNotificationItem {
   handover?: { count: number }
   budgetWarning?: boolean
   certificateCheck?: { name: string; passed: boolean; reason: string | null }
-  certificateExpired?: string
+  certificateExpired?: ExpiredCertificate
   eventType: string | null
   createdAt: string
   paymentRequestId?: string
@@ -86,6 +87,8 @@ export interface NotificationDrawerMessages {
   certificateChecked: string
   certificateRefused: string
   certificateExpired: string
+  certificateExpiredShown: string
+  certificateExpiredUnchecked: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -137,7 +140,7 @@ const rawNotificationItemSchema = z.object({
   handover: z.object({ count: z.number().int().positive() }).optional(),
   budgetWarning: z.boolean().optional(),
   certificateCheck: z.object({ name: z.string(), passed: z.boolean(), reason: z.string().nullable() }).optional(),
-  certificateExpired: z.string().optional(),
+  certificateExpired: z.object({ name: z.string(), pages: z.array(z.string()), checked: z.boolean() }).optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -284,7 +287,7 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       id: raw.id,
       category,
       title: raw.certificateExpired
-        ? copy.certificateExpired.replace('{name}', () => raw.certificateExpired as string)
+        ? certificateExpiredText(copy, raw.certificateExpired)
         : raw.certificateCheck
           ? certificateCheckText(copy, raw.certificateCheck)
           : raw.handover
@@ -313,6 +316,8 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
       read: raw.readAt !== null,
       readAt: raw.readAt,
       targetHref:
+        // an expired certificate still named on the site: the pages that are live
+        (raw.certificateExpired?.pages.length ? '/site/pages' : null) ??
         approvalHref ??
         (raw.quoteMessage ? (`/quotes/editor/${raw.quoteMessage.quoteId}` as const) : null) ??
         (raw.inquiryRef
@@ -326,7 +331,12 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
                 : announced
                   ? '/settings#changelog-heading'
                   : targetHref),
-      destinationLabel: approval && decides ? copy.approvalsDestinationLabel : announced ? copy.changelogDestinationLabel : copy.destinations[targetHref],
+      destinationLabel:
+        approval && decides
+          ? copy.approvalsDestinationLabel
+          : announced
+            ? copy.changelogDestinationLabel
+            : copy.destinations[raw.certificateExpired?.pages.length ? '/site/pages' : targetHref],
     }
   })
 }
