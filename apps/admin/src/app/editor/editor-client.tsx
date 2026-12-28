@@ -443,6 +443,7 @@ export function EditorClient({
     () =>
       buildPuckConfig(FULL_BLOCK_REGISTRY, {
         locale: uiLocale,
+        contentLocale: locale,
         requiredBlockIds,
         factValues,
         baseTheme,
@@ -450,7 +451,7 @@ export function EditorClient({
         depthByBlockId,
         mediaAssets,
       }),
-    [uiLocale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
+    [uiLocale, locale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
@@ -1183,6 +1184,7 @@ export function EditorClient({
           <SimpleMode
             page={data as unknown as PageData}
             locale={uiLocale}
+            contentLocale={locale}
             requiredBlockIds={requiredBlockIds}
             saveStatus={mobileSaveStatus}
             mediaAssets={mediaAssets}

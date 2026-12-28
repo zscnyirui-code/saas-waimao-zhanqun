@@ -1,17 +1,24 @@
 // A published site states only what the merchant stated. A block still holding the example text it was created with (a
 // promise nobody confirmed, or a placeholder) is left out of the published page, and so is a section that has nothing to
 // show under its example heading. Headings and calls to action that claim nothing stay. The editor keeps the examples.
-import { isDeepStrictEqual } from 'node:util'
 import type { SiteLocale } from '@platform/core'
 import type { PageData } from '@platform/sitespec'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
+import { localizeSystemLabels } from './system-labels.ts'
 
 type Props = Record<string, unknown>
 type Block = PageData['content'][number]
 
 const defaultsOf = (type: string) => (FULL_BLOCK_REGISTRY.get(type)?.defaults ?? {}) as Props
 const list = (value: unknown) => (Array.isArray(value) ? (value as Props[]) : [])
-const same = isDeepStrictEqual
+
+// the editor runs this in the browser, so no node:util
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && same((a as Props)[key], (b as Props)[key]))
+}
 
 /** Nothing but what the block was created with */
 function untouched(type: string, props: Props): boolean {
@@ -120,13 +127,22 @@ function published(type: string, props: Props, pageTitle: string, locale: SiteLo
 const CHILD_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
 const CONTAINERS = new Set(['Section', 'Columns', 'Grid'])
 
-function walk(blocks: readonly Block[], pageTitle: string, locale: SiteLocale): Block[] {
+/** A block the publish leaves out (`left`), or one with fields it does not publish as they are */
+export type ExampleMark = { readonly id: string; readonly type: string; readonly left: boolean; readonly fields: readonly string[] }
+
+function walk(blocks: readonly Block[], pageTitle: string, locale: SiteLocale, marks?: ExampleMark[]): Block[] {
   return blocks.flatMap((block) => {
-    const props = published(block.type, block.props as Props, pageTitle, locale)
-    if (!props) return []
+    const own = block.props as Props
+    const kept = published(block.type, own, pageTitle, locale)
+    if (marks && !own.hidden) {
+      const fields = kept ? Object.keys(kept).filter((key) => !same(kept[key], own[key])) : []
+      if (!kept || fields.length) marks.push({ id: String(own.id), type: block.type, left: !kept, fields })
+    }
+    if (!kept) return []
+    const props = { ...kept }
     if (CONTAINERS.has(block.type)) {
       for (const key of CHILD_KEYS) {
-        if (Array.isArray(props[key])) Object.assign(props, { [key]: walk(props[key] as Block[], pageTitle, locale) })
+        if (Array.isArray(props[key])) Object.assign(props, { [key]: walk(props[key] as Block[], pageTitle, locale, marks) })
       }
     }
     return [{ ...block, props: props as Block['props'] }]
@@ -136,6 +152,67 @@ function walk(blocks: readonly Block[], pageTitle: string, locale: SiteLocale): 
 export function withoutUnfilledExamples(page: PageData, locale: SiteLocale): PageData {
   const copy = structuredClone(page)
   return { ...copy, content: walk(copy.content, String(copy.root.props.title ?? ''), locale) }
+}
+
+/** What `withoutUnfilledExamples` would leave out or rewrite in this page, for the editor and the publish notices */
+export function exampleMarks(page: PageData, locale: SiteLocale): ExampleMark[] {
+  // the publish compares after the platform's own wording is put in the page's language. Nothing is cloned: on the
+  // editor canvas a container's slots are functions, and walk writes only into its own copies
+  const copy = localizeSystemLabels(page, 'HOME', locale)
+  const marks: ExampleMark[] = []
+  walk(copy.content, String(copy.root.props.title ?? ''), locale, marks)
+  return marks
+}
+
+// wording a block starts with that claims nothing: a Chinese page says it in Chinese until the merchant rewrites it
+const PLAIN_WORDS: Readonly<Record<string, readonly [cn: string, tw: string]>> = {
+  Home: ['首页', '首頁'],
+  'Contact Us': ['联系我们', '聯絡我們'],
+  'Contact us': ['联系我们', '聯絡我們'],
+  'Send Message': ['发送留言', '傳送留言'],
+  'Send us an inquiry': ['发送询盘', '傳送詢價'],
+  'Send inquiry': ['发送询盘', '送出詢價'],
+  'Send Request': ['提交需求', '提交需求'],
+  'Need a quote?': ['需要报价？', '需要報價？'],
+  'Get a quote': ['获取报价', '索取報價'],
+  'Ready to start your project?': ['准备开始您的项目了吗？', '準備開始您的專案了嗎？'],
+  'Get product news': ['订阅产品动态', '訂閱產品動態'],
+  Subscribe: ['订阅', '訂閱'],
+  'I agree to receive marketing emails. I can unsubscribe at any time.': ['我同意接收营销邮件，并可随时退订。', '我同意接收行銷郵件，並可隨時退訂。'],
+  'By submitting this form you agree that we process your contact details to respond.': [
+    '提交本表单即同意我们为回复您而处理您的联系方式。',
+    '送出本表單即表示您同意我們為回覆您而處理您的聯絡方式。',
+  ],
+  'By submitting this form you agree that we process your details to answer your inquiry.': [
+    '提交本表单即同意我们为回复询盘而处理您的信息。',
+    '送出本表單即表示您同意我們為回覆詢價而處理您的資料。',
+  ],
+  Close: ['关闭', '關閉'],
+  'Chat on WhatsApp': ['通过 WhatsApp 联系', '透過 WhatsApp 聯絡'],
+  Products: ['产品', '產品'],
+  'Specs & files': ['规格与文件', '規格與檔案'],
+  Contact: ['联系方式', '聯絡方式'],
+}
+
+/** Puts the wording a block was created with into the page's language; anything rewritten stays as written */
+export function localizeDefaultWording(page: PageData, locale: SiteLocale): PageData {
+  if (locale !== 'zh-CN' && locale !== 'zh-TW') return page
+  const column = locale === 'zh-CN' ? 0 : 1
+  const say = (value: unknown, was: unknown): unknown => {
+    if (typeof value === 'string') return value === was ? (PLAIN_WORDS[value]?.[column] ?? value) : value
+    if (Array.isArray(value)) return value.map((item, i) => say(item, list(was)[i]))
+    if (!value || typeof value !== 'object') return value
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, say(item, (was as Props | undefined)?.[key])]))
+  }
+  const visit = (blocks: readonly Block[]): Block[] =>
+    blocks.map((block) => {
+      const props = say(block.props, defaultsOf(block.type)) as Props
+      if (CONTAINERS.has(block.type)) {
+        for (const key of CHILD_KEYS) if (Array.isArray(props[key])) Object.assign(props, { [key]: visit(props[key] as Block[]) })
+      }
+      return { ...block, props: props as Block['props'] }
+    })
+  return { ...page, content: visit(page.content) }
 }
 
 /**

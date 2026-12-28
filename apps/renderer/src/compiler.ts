@@ -56,7 +56,7 @@ import type {
   SearchIndexDocument,
   SiteSpec,
 } from './types.ts'
-import { statedDownloadsFaq, withoutUnfilledExamples } from './unfilled-examples.ts'
+import { localizeDefaultWording, statedDownloadsFaq, withoutUnfilledExamples } from './unfilled-examples.ts'
 
 export interface ResolvedPublicProductCard {
   readonly id: string
@@ -382,7 +382,7 @@ function renderPageHeader(props: Record<string, unknown>, idAttr: string, ctx: C
   const homeHref = localizedRoute('/', ctx.locale, ctx.settings.defaultLocale)
   const crumbs =
     props.showBreadcrumb === true
-      ? `<nav aria-label="Breadcrumb" class="page-header-crumbs"><ol><li><a href="${escapeHtml(homeHref)}">Home</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li></ol></nav>`
+      ? `<nav aria-label="Breadcrumb" class="page-header-crumbs"><ol><li><a href="${escapeHtml(homeHref)}">${escapeHtml(siteChrome(ctx.locale).home)}</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li></ol></nav>`
       : ''
   const img =
     variant === 'image' && props.image
@@ -459,7 +459,7 @@ function renderSubscribe(props: Record<string, unknown>, idAttr: string, ctx: Co
   const blockId = asString(props.id, 'subscribe')
   const intro = asString(props.intro)
   const emailId = formControlId(blockId, 'email')
-  return `<section${idAttr} class="block-subscribe subscribe-${escapeHtml(variant)}"><div class="container"><h2>${escapeHtml(asString(props.title))}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/subscribe" data-subscribe-form="true" data-success-message="${escapeHtml(asString(props.successMessage))}"><div class="form-field"><label for="${emailId}">Email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-consent"><label><input type="checkbox" name="marketing_consent" required> <span>${escapeHtml(asString(props.consentText))}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(asString(props.buttonLabel))}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+  return `<section${idAttr} class="block-subscribe subscribe-${escapeHtml(variant)}"><div class="container"><h2>${escapeHtml(asString(props.title))}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/subscribe" data-subscribe-form="true" data-success-message="${escapeHtml(asString(props.successMessage))}"><div class="form-field"><label for="${emailId}">${escapeHtml(siteChrome(ctx.locale).email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-consent"><label><input type="checkbox" name="marketing_consent" required> <span>${escapeHtml(asString(props.consentText))}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(asString(props.buttonLabel))}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
 }
 
 function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
@@ -1204,6 +1204,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
+        // English pages keep the form's own wording
+        ...(ctx.locale === 'en' ? {} : { formLabels: { ...siteChrome(ctx.locale), close: ctx.locale.startsWith('zh') ? '关闭' : 'Close' } }),
         basketLink: (itemId) => basketLink(itemId, ctx),
         escapeHtml,
         value: (text) => isolatedValue(text, ctx.locale),
@@ -3303,6 +3305,26 @@ function withCertificateRecords(data: PageData, input: CompileInput, locale: Sit
   return visit(data) as PageData
 }
 
+const COMPANY_FACTS_TITLE: Partial<Record<SiteLocale, string>> = { 'zh-CN': '公司信息', 'zh-TW': '公司資訊', ar: 'معلومات الشركة' }
+
+/** A company page whose examples were left out still states what the merchant confirmed about the company */
+function withConfirmedCompanyFacts(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
+  const metrics = input.buyerPages?.factory?.confirmedMetrics ?? []
+  if (metrics.length === 0 || data.content.some((block) => block.type === 'SpecTable')) return data
+  const table = {
+    type: 'SpecTable',
+    props: {
+      id: 'confirmed-company-facts',
+      _v: 1,
+      title: COMPANY_FACTS_TITLE[locale] ?? 'Company information',
+      striped: true,
+      source: { kind: 'rows' as const, rows: metrics.slice(0, 40).map((m) => ({ label: m.label.slice(0, 60), value: m.value })) },
+    },
+  }
+  const after = data.content[0]?.type === 'PageHeader' ? 1 : 0
+  return { ...data, content: [...data.content.slice(0, after), table, ...data.content.slice(after)] }
+}
+
 export function compileSinglePageForLocale(
   input: CompileInput,
   plan: PreparedCompilePlan,
@@ -3315,8 +3337,12 @@ export function compileSinglePageForLocale(
   const pageDataFor = (loc: SiteLocale) => (localesMap[loc] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
   const sourcePageData = pageDataFor(locale)
   if (!sourcePageData) return null
-  const stated = withoutUnfilledExamples(localizeSystemLabels(sourcePageData, page.type, locale), locale)
-  const rawPageData = withCertificateRecords(stated, input, locale)
+  const localized = localizeSystemLabels(sourcePageData, page.type, locale)
+  const published = withoutUnfilledExamples(localized, locale)
+  const stated = localizeDefaultWording(published, locale)
+  const lostExamples = published.content.length < localized.content.length
+  const informed = page.type === 'FACTORY' && lostExamples ? withConfirmedCompanyFacts(stated, input, locale) : stated
+  const rawPageData = withCertificateRecords(informed, input, locale)
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
     locale,

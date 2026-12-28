@@ -20,6 +20,7 @@ import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { loadTemplateSnapshot, saveSiteTemplate } from '@/server/site-template-switch'
 import { ALL_BUILTIN_THEMES } from '../../renderer/src/builtin-themes.ts'
+import { FULL_BLOCK_REGISTRY } from '../../renderer/src/extended-blocks.ts'
 
 type Shop = { tenantId: string; userId: string; slug: string }
 
@@ -44,7 +45,8 @@ const openShop = async (slug: string): Promise<Shop> => {
   await asPlatform('INSERT INTO company_profile (tenant_id) VALUES ($1)', [shop.tenantId])
   return shop
 }
-const generate = (shop: Shop) => generateOnboardingDraft(db, shop, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale: 'en' })
+const generate = (shop: Shop, locale: 'en' | 'zh-CN') =>
+  generateOnboardingDraft(db, shop, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale })
 
 const captured = () => {
   const files = new Map<string, string>()
@@ -109,13 +111,20 @@ const UNSTATED = [
   'href="https://www.instagram.com/"',
 ]
 
+/** The English words in a block's starting props */
+const wordsOf = (value: unknown): string[] => {
+  if (typeof value === 'string') return /^[A-Z][^/#:{}]{2,}$/.test(value) ? [value] : []
+  return value && typeof value === 'object' ? Object.values(value).flatMap(wordsOf) : []
+}
+
 describe('a new merchant under every template', () => {
-  it.each(ALL_BUILTIN_THEMES.map((t) => t.id))(
-    '%s publishes no example claim and no empty page',
-    async (themeId) => {
-      const shop = await openShop(themeId.slice(0, 40))
+  it.each(ALL_BUILTIN_THEMES.flatMap((t) => (['en', 'zh-CN'] as const).map((locale) => [t.id, locale] as const)))(
+    '%s in %s publishes no example claim and no empty page',
+    async (themeId, locale) => {
+      const shop = await openShop(`${locale.slice(0, 2)}-${themeId}`.slice(0, 40))
       env.session = shop
-      await generate(shop)
+      if (locale === 'zh-CN') await asPlatform("INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, 'zh-CN', ARRAY['zh-CN'])", [shop.tenantId])
+      await generate(shop, locale)
       const current = await loadTemplateSnapshot(db, shop)
       await saveSiteTemplate(db, shop, current.siteId, {
         themeId,
@@ -126,18 +135,30 @@ describe('a new merchant under every template', () => {
         publish: false,
         baseUpdatedAt: current.updatedAt,
       })
-      const [home] = await asPlatform<{ id: string; draft_version: number; en: PageData }>(
-        "SELECT id, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND page_type = 'HOME'",
-        [shop.tenantId],
+      const [home] = await asPlatform<{ id: string; draft_version: number; doc: PageData; default_locale: string }>(
+        `SELECT p.id, p.draft_version, p.draft_data -> 'locales' -> $2::text AS doc, s.default_locale
+           FROM page p JOIN site s ON s.tenant_id = p.tenant_id AND s.id = p.site_id WHERE p.tenant_id = $1 AND p.page_type = 'HOME'`,
+        [shop.tenantId, locale],
       )
+      expect(home?.default_locale).toBe(locale)
       const { files, target } = captured()
-      const result = await runPublishRelease(toPuckData(home?.en as PageData), 'en', {
+      const result = await runPublishRelease(toPuckData(home?.doc as PageData), locale, {
         target: { siteId: current.siteId, pageId: home?.id as string, expectedDraftVersion: home?.draft_version as number },
         storefrontTarget: target,
       })
       expect(result).toMatchObject({ ok: true })
       const html = [...files].filter(([path]) => path.endsWith('.html'))
       expect(html.length).toBeGreaterThan(5)
+      if (locale === 'zh-CN') {
+        expect(files.get('index.html')).toContain('lang="zh-CN"')
+        // the text a block is created with is English: none of it may reach a Chinese page
+        const examples = FULL_BLOCK_REGISTRY.list().flatMap((def) => wordsOf(def.defaults))
+        const left = html.flatMap(([path, text]) => {
+          const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(text)?.[1] ?? ''
+          return examples.filter((word) => main.includes(`>${word}<`)).map((word) => `${path}: ${word}`)
+        })
+        expect(left).toEqual([])
+      }
       const found = html.flatMap(([path, text]) => UNSTATED.filter((phrase) => text.includes(phrase)).map((phrase) => `${path}: ${phrase}`))
       expect(found).toEqual([])
       // a page left with nothing to show is not built, and nothing links to it

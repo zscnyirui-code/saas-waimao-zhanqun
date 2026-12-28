@@ -4,11 +4,12 @@
 
 import { randomUUID } from 'node:crypto'
 import type { EdgeKvAdapter } from '@platform/adapters'
-import { AppError, isAppError, type SiteLocale } from '@platform/core'
+import { AppError, isAppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { resolveCnameTarget } from '@platform/db-repositories/site-domain-rollback'
 import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
+import { normalizeStoredPage, type PageData, pageDataSchema } from '@platform/sitespec'
 import { z } from 'zod'
 import { hasCnameTarget } from '@/app/api/site/domains/public-domain'
 import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
@@ -17,6 +18,7 @@ import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/re
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
 import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
 import { checkSiteTranslations, englishInsteadNotice, leftOutLanguageNotices } from '@/server/editor-publish'
+import { exampleBlockNotices } from '@/server/example-notices'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
   type AssembledMerchantSitePayload,
@@ -258,8 +260,28 @@ export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui
     return res.rows[0] ?? null
   })
   if (!site) return []
-  const notices = leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui)
+  const notices = [
+    ...leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui),
+    ...exampleBlockNotices(await readDraftPages(db, session, site.id), ui),
+  ]
   return isTranslatableLocale(site.default_locale) ? notices : [englishInsteadNotice(site.default_locale, ui, false), ...notices]
+}
+
+/** Every saved page in every language it is written in */
+async function readDraftPages(db: Db, session: AdminSession, siteId: string) {
+  const rows = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ route: string; draft_data: { locales?: Record<string, unknown> } | null }>(
+      'SELECT route, draft_data FROM page WHERE tenant_id = app_tenant_id() AND site_id = $1::uuid',
+      [siteId],
+    )
+    return res.rows
+  })
+  return rows.flatMap((row) =>
+    Object.entries(row.draft_data?.locales ?? {}).flatMap(([locale, raw]) => {
+      const page = pageDataSchema.safeParse(normalizeStoredPage(raw))
+      return page.success && isSiteLocale(locale) ? [{ route: row.route, locale, document: page.data as PageData }] : []
+    }),
+  )
 }
 
 /** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
@@ -367,6 +389,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, [
       ...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []),
       ...languages,
+      ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale),
     ])
     return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {

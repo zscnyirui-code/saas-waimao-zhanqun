@@ -28,6 +28,7 @@ import { loadLiveSiteContent } from '@/server/brand-publish'
 import { buildOnLiveRelease } from '@/server/campaign-release'
 import { type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
 import { getDb } from '@/server/db'
+import { exampleBlockNotices } from '@/server/example-notices'
 import { checkPublishPermissionAndLegalGate, evaluateTenantLegalPublishGateInTx, type PendingLegalDocItem } from '@/server/legal-resign-gate'
 import {
   type AssembledMerchantSitePayload,
@@ -1305,7 +1306,10 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
 
     // a page published on top of the live site leaves its languages as they are
     const languages = live ? [] : (await checkSiteTranslations(db, session, siteId, defaultLocale)).leftOut.filter((l) => !publishLocales.includes(l.locale))
-    const notices = publishNotices(claims, assembled.omittedArticles ?? [], ui, leftOutLanguageNotices(languages, ui))
+    const notices = publishNotices(claims, assembled.omittedArticles ?? [], ui, [
+      ...leftOutLanguageNotices(languages, ui),
+      ...exampleBlockNotices(assembled.authoredSpecPages, ui),
+    ])
 
     return {
       ok: true,
