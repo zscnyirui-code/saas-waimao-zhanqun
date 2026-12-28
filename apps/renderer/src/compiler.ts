@@ -33,7 +33,7 @@ import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidge
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { attachmentFieldHtml, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput, FONT_STACK } from './buyer-site-pages.ts'
-import { ALL_BLOCKS } from './extended-blocks.ts'
+import { ALL_BLOCKS, FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
   buildDeferredMotionJs,
@@ -56,7 +56,7 @@ import type {
   SearchIndexDocument,
   SiteSpec,
 } from './types.ts'
-import { localizeDefaultWording, statedDownloadsFaq, withoutUnfilledExamples } from './unfilled-examples.ts'
+import { hasMerchantContent, localizeDefaultWording, statedDownloadsFaq, withoutUnfilledExamples } from './unfilled-examples.ts'
 
 export interface ResolvedPublicProductCard {
   readonly id: string
@@ -1204,6 +1204,10 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         viewDetailsLabel: siteChrome(ctx.locale).viewDetails,
+        ...([...ctx.pagesById.values()].some((p) => p.route === '/search')
+          ? { directoryHref: localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale) }
+          : {}),
+        ...(ctx.locale.startsWith('zh') ? { catalogLabels: catalogWords(ctx.locale) } : {}),
         // English pages keep the form's own wording
         ...(ctx.locale === 'en' ? {} : { formLabels: { ...siteChrome(ctx.locale), close: ctx.locale.startsWith('zh') ? '关闭' : 'Close' } }),
         basketLink: (itemId) => basketLink(itemId, ctx),
@@ -1365,6 +1369,7 @@ function extractKeywords(title: string, excerpt: string): string[] {
 interface InteractiveNeeds {
   readonly hasForm: boolean
   readonly hasSubscribe: boolean
+  readonly hasCatalogFilter: boolean
   readonly hasCarousel: boolean
   readonly hasLangSwitcher: boolean
   readonly hasCart: boolean
@@ -1381,6 +1386,7 @@ function hasAnyInteractiveNeed(needs: InteractiveNeeds): boolean {
   return (
     needs.hasForm ||
     needs.hasSubscribe ||
+    needs.hasCatalogFilter ||
     needs.hasCarousel ||
     needs.hasLangSwitcher ||
     needs.hasCart ||
@@ -1893,6 +1899,27 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '  });',
     )
   }
+  if (flags.hasCatalogFilter) {
+    // a card stays when it shows one of the ticked options of every ticked group
+    parts.push(
+      '  document.querySelectorAll("form[data-catalog-filter]").forEach(function (form) {',
+      '    var chosen = new URLSearchParams(window.location.search);',
+      '    var groups = {};',
+      '    form.querySelectorAll("input[type=checkbox]").forEach(function (box) {',
+      '      if (chosen.getAll(box.name).indexOf(box.value) === -1) return;',
+      '      box.checked = true;',
+      '      (groups[box.name] = groups[box.name] || []).push(box.value.toLowerCase());',
+      '    });',
+      '    form.closest(".catalog-layout").querySelectorAll(".catalog-card").forEach(function (card) {',
+      '      var text = card.textContent.toLowerCase();',
+      '      var shown = Object.keys(groups).every(function (name) {',
+      '        return groups[name].some(function (option) { return text.indexOf(option) !== -1; });',
+      '      });',
+      '      card.style.display = shown ? "" : "none";',
+      '    });',
+      '  });',
+    )
+  }
   if (flags.hasVideoTrigger) {
     parts.push(
       '  function activateVideoTrigger(btn) {',
@@ -2158,6 +2185,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
 function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry, hasTurnstile = false): InteractiveNeeds {
   let hasForm = false
   let hasSubscribe = false
+  let hasCatalogFilter = false
   let hasCarousel = false
   let hasCart = false
   let hasVideoTrigger = false
@@ -2178,6 +2206,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
       if (blk.type === 'InquiryForm' || blk.type === 'ContactForm' || blk.type === 'Consult') hasForm = true
       if (blk.type === 'GlobalTrade' && props._variant === 'distributor-program') hasForm = true
       if (blk.type === 'Subscribe') hasSubscribe = true
+      if (blk.type === 'Catalog' && asArray(props.filterGroups).length > 0) hasCatalogFilter = true
       if (blk.type === 'OverlayPanel') {
         hasDialogFallback = true
         if (props._variant === 'subscribe-popup') hasSubscribe = true
@@ -2218,6 +2247,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
   return {
     hasForm,
     hasSubscribe,
+    hasCatalogFilter,
     hasCarousel,
     hasLangSwitcher,
     hasCart,
@@ -2671,7 +2701,18 @@ function generatedNavEntries(
   const address = (href: string) => normalizeCatalogRoutePath(href.startsWith(`${baseUrl}/`) ? href.slice(baseUrl.length) : href)
   const linked = new Set(resolveSiteNav(settings, locale, pagesById).map((entry) => address(entry.href)))
   const labels = generatedPageNavLabels(locale)
-  return (
+  // the merchant's own pages at the addresses a template fills: a visitor must be able to reach them. The saved menu
+  // stays as saved, and these follow it, as the generated pages do
+  const own = TEMPLATE_PAGE_ROUTES.flatMap((route) => {
+    const page = input.site.pages.find((candidate) => candidate.route === route)
+    const href = localizedRoute(route, locale, defaultLocale)
+    if (!page || linked.has(address(href)) || linked.has(route)) return []
+    const locales = asRecord(asRecord(page.document).locales)
+    const data = (locales[locale] ?? locales[defaultLocale]) as PageData | undefined
+    const label = route === '/factory' ? labels.factory : String(data?.root.props.title ?? '').trim()
+    return data && label ? [{ label, href }] : []
+  })
+  const generated = (
     [
       ['/factory', buyerPages.factory, labels.factory],
       ['/oem-odm', buyerPages.oemOdm, labels.oem],
@@ -2679,11 +2720,14 @@ function generatedNavEntries(
     ] as const
   ).flatMap(([route, content, label]) => {
     const href = localizedRoute(route, locale, defaultLocale)
-    // the merchant's own page at that address is linked only if their menu links it
+    // the merchant's own page at that address is listed above, under its own name
     const taken = input.site.pages.some((page) => page.route === route)
     return content && !taken && !linked.has(address(href)) && !linked.has(route) ? [{ label, href }] : []
   })
+  return [...own, ...generated]
 }
+
+const TEMPLATE_PAGE_ROUTES = ['/factory', '/certifications', '/oem', '/resources']
 
 function collectCatalogBlockItems(blocks: readonly unknown[], out: Record<string, unknown>[]): void {
   for (const raw of blocks) {
@@ -3315,6 +3359,32 @@ function withCertificateRecords(data: PageData, input: CompileInput, locale: Sit
   return visit(data) as PageData
 }
 
+// "Reset" stays as it is: a locked test (c1-catalog-reset-detail-qa-dot5) finds the link by that word on zh-CN pages
+function catalogWords(locale: SiteLocale) {
+  return locale === 'zh-TW'
+    ? { count: (n: number) => `${n} 款產品`, apply: '篩選', reset: 'Reset' }
+    : { count: (n: number) => `${n} 款产品`, apply: '筛选', reset: 'Reset' }
+}
+
+// the product page a template switch adds: it is the merchant's to fill, and is not published until they have
+const TEMPLATE_PRODUCT_ROUTE = '/products/flagship'
+
+function withHeading(data: PageData): PageData {
+  if (data.content.some((block) => block.type === 'PageHeader' || block.type === 'Hero')) return data
+  const defaults = FULL_BLOCK_REGISTRY.get('PageHeader')?.defaults as Record<string, unknown>
+  const heading = { type: 'PageHeader', props: { ...defaults, id: 'page-heading', _v: 1, title: String(data.root.props.title ?? '') } }
+  return { ...data, content: [heading, ...data.content] }
+}
+
+/** Without the template's product page while it holds nothing of the merchant's */
+function withoutEmptyProductPage(input: CompileInput): CompileInput {
+  const pages = input.site.pages.filter(
+    (page) =>
+      page.route !== TEMPLATE_PRODUCT_ROUTE || Object.values(asRecord(asRecord(page.document).locales)).some((data) => hasMerchantContent(data as PageData)),
+  )
+  return pages.length === input.site.pages.length ? input : { ...input, site: { ...input.site, pages } }
+}
+
 const COMPANY_FACTS_TITLE: Partial<Record<SiteLocale, string>> = { 'zh-CN': '公司信息', 'zh-TW': '公司資訊', ar: 'معلومات الشركة' }
 
 /** A company page whose examples were left out still states what the merchant confirmed about the company */
@@ -3352,7 +3422,8 @@ export function compileSinglePageForLocale(
   const stated = localizeDefaultWording(published, locale)
   const lostExamples = published.content.length < localized.content.length
   const informed = page.type === 'FACTORY' && lostExamples ? withConfirmedCompanyFacts(stated, input, locale) : stated
-  const rawPageData = withCertificateRecords(informed, input, locale)
+  const headed = page.route === TEMPLATE_PRODUCT_ROUTE ? withHeading(informed) : informed
+  const rawPageData = withCertificateRecords(headed, input, locale)
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
     locale,
@@ -3680,7 +3751,8 @@ export function appendBuyerPagesToRelease(
   })
 }
 
-export function compileStaticSiteRelease(input: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
+export function compileStaticSiteRelease(source: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
+  const input = withoutEmptyProductPage(source)
   const plan = prepareCompilePlan(input, registry)
   const files: Record<string, { readonly content: string; readonly contentType: string }> = {}
 

@@ -12,18 +12,30 @@ type Block = PageData['content'][number]
 const defaultsOf = (type: string) => (FULL_BLOCK_REGISTRY.get(type)?.defaults ?? {}) as Props
 const list = (value: unknown) => (Array.isArray(value) ? (value as Props[]) : [])
 
-// the editor runs this in the browser, so no node:util
+/** Nothing a visitor would read or see: the editor canvas hands over every optional field, empty */
+const isEmpty = (value: unknown): boolean =>
+  value === undefined || value === null || value === '' || (typeof value === 'object' && Object.values(value).every(isEmpty))
+
+// the editor runs this in the browser, so no node:util. A missing value and an empty one are the same.
 function same(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true
+  if (Object.is(a, b) || (isEmpty(a) && isEmpty(b))) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
-  const keys = Object.keys(a)
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && same((a as Props)[key], (b as Props)[key]))
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every((key) => same((a as Props)[key], (b as Props)[key]))
 }
 
-/** Nothing but what the block was created with */
+// how a block looks or behaves, and where it leads: none of it is the merchant saying something
+const SETTINGS = new Set(['tone', 'columns', 'limit', 'showDate', 'width', 'highlightRecommended', 'showUnitRow', 'hostedCheckoutUrl'])
+
+/** No words or media beyond what the block was created with */
 function untouched(type: string, props: Props): boolean {
-  const { id: _id, _v, _variant, ...own } = props
-  return same(own, defaultsOf(type))
+  const def = FULL_BLOCK_REGISTRY.get(type)
+  const was = defaultsOf(type)
+  // the announcement's link says nothing without its sentence, and the sentence is a promise
+  if (type === 'Announcement') return same(props.text, was.text)
+  // only the block's own fields: not its id, its variant, or what the canvas adds when it draws
+  const fields = Object.keys((def?.props as { shape?: Props } | undefined)?.shape ?? was)
+  return fields.every((key) => SETTINGS.has(key) || same(props[key], was[key]))
 }
 
 // sections that show nothing, or only examples, until the merchant adds to them
@@ -133,19 +145,27 @@ export type ExampleMark = { readonly id: string; readonly type: string; readonly
 function walk(blocks: readonly Block[], pageTitle: string, locale: SiteLocale, marks?: ExampleMark[]): Block[] {
   return blocks.flatMap((block) => {
     const own = block.props as Props
-    const kept = published(block.type, own, pageTitle, locale)
+    let kept = published(block.type, own, pageTitle, locale)
+    const props = { ...kept }
+    if (kept && CONTAINERS.has(block.type)) {
+      let had = 0
+      let left = 0
+      for (const key of CHILD_KEYS) {
+        const children = props[key]
+        if (!Array.isArray(children)) continue
+        const stated = walk(children as Block[], pageTitle, locale, marks)
+        had += children.length
+        left += stated.length
+        Object.assign(props, { [key]: stated })
+      }
+      // nothing but examples inside: the container would be an empty strip
+      if (had && !left) kept = null
+    }
     if (marks && !own.hidden) {
-      const fields = kept ? Object.keys(kept).filter((key) => !same(kept[key], own[key])) : []
+      const fields = kept && !CONTAINERS.has(block.type) ? Object.keys(kept).filter((key) => !same(kept?.[key], own[key])) : []
       if (!kept || fields.length) marks.push({ id: String(own.id), type: block.type, left: !kept, fields })
     }
-    if (!kept) return []
-    const props = { ...kept }
-    if (CONTAINERS.has(block.type)) {
-      for (const key of CHILD_KEYS) {
-        if (Array.isArray(props[key])) Object.assign(props, { [key]: walk(props[key] as Block[], pageTitle, locale, marks) })
-      }
-    }
-    return [{ ...block, props: props as Block['props'] }]
+    return kept ? [{ ...block, props: props as Block['props'] }] : []
   })
 }
 
@@ -213,6 +233,25 @@ export function localizeDefaultWording(page: PageData, locale: SiteLocale): Page
       return { ...block, props: props as Block['props'] }
     })
   return { ...page, content: visit(page.content) }
+}
+
+// what a template switch itself writes on the inquiry form
+const STARTER_FORM_TITLES = new Set(['Request a Quote', '获取报价与工程方案'])
+
+/** Whether the merchant has put any words or media of their own on the page */
+export function hasMerchantContent(page: PageData): boolean {
+  const wrote = (blocks: readonly Block[]): boolean =>
+    blocks.some((block) => {
+      const props = block.props as Props
+      if (props.hidden) return false
+      if (CONTAINERS.has(block.type)) return CHILD_KEYS.some((key) => Array.isArray(props[key]) && wrote(props[key] as Block[]))
+      // a heading that repeats the page's name, and the form the page has to have, say nothing of the merchant's own
+      if (block.type === 'PageHeader' && props.title === page.root.props.title) return false
+      if (block.type === 'Hero' && props.headline === page.root.props.title) return false
+      if (block.type === 'InquiryForm') return !STARTER_FORM_TITLES.has(String(props.title)) && !same(props.title, defaultsOf(block.type).title)
+      return !untouched(block.type, props)
+    })
+  return wrote(page.content)
 }
 
 /**

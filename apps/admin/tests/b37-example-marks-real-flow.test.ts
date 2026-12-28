@@ -61,7 +61,8 @@ describe('the editor marks examples', () => {
     const hero = components(locale).Hero as Component
     const props = { ...hero.defaultProps, id: 'h1' }
     expect(hero.resolveFields({ props }, { fields: hero.fields }).headline?.label).toContain(note)
-    expect(renderToStaticMarkup(createElement(() => hero.render(props)))).toContain(note)
+    // published with the page's name as its heading, so the block itself carries no note
+    expect(renderToStaticMarkup(createElement(() => hero.render(props)))).not.toContain(note)
     const own = { ...props, headline: 'LED panels from our plant', subheadline: 'Made to order' }
     expect(hero.resolveFields({ props: own }, { fields: hero.fields }).headline?.label).not.toContain(note)
 
