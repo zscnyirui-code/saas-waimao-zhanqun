@@ -34,6 +34,7 @@ import {
 } from '@platform/sitespec'
 import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
+import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
 import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
@@ -431,8 +432,6 @@ interface TenantRow {
 }
 
 interface CompanyProfileRow {
-  readonly shortNames: Partial<Record<string, string>> | null
-  readonly legalNames?: Partial<Record<string, string>> | null
   readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
   readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
@@ -632,6 +631,8 @@ export interface AssembledMerchantSitePayload {
   readonly articles?: readonly PublishedArticle[]
   /** The merchant's own specification names, translated where they were translated. */
   readonly ownSpecNames?: OwnSpecNames
+  /** Sign-up labels and names no longer in use: never a heading on the published site. */
+  readonly replacedHeadings?: ReadonlySet<string>
 }
 
 export interface MerchantBuyerPagesCategorySource {
@@ -1328,15 +1329,6 @@ function stripTags(raw: string): string {
   return text.trim()
 }
 
-/** A name typed or pasted by a person, without what the site schema refuses: angle brackets, control and direction marks. */
-function cleanName(raw: string | null | undefined): string {
-  return (raw ?? '')
-    .replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]+/gu, ' ')
-    .replace(/[<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
 function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
   const cleaned = rawSlug
     .trim()
@@ -1366,15 +1358,217 @@ function buildLocalizedMap(locales: readonly SiteLocale[], text: (locale: SiteLo
   return out
 }
 
-export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocale): PageData {
+/** Who the default legal pages speak for. Drafts are stored without it: name and e-mail may change or be hidden later. */
+export type LegalIdentity = { readonly name?: string | undefined; readonly email?: string | undefined }
+
+export const legalIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).legal })
+
+const textIn = (locale: SiteLocale, en: string, cn: string, tw: string): string => (locale === 'zh-CN' ? cn : locale === 'zh-TW' ? tw : en)
+const operatorName = (locale: SiteLocale) => textIn(locale, 'the company that operates this website', '运营本网站的公司', '營運本網站的公司')
+// Template wording for the default privacy policy and terms. It describes only what the sites really do.
+function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, email }: LegalIdentity) {
+  const t = (en: string, cn: string, tw: string): string => textIn(locale, en, cn, tw)
+  const p = (text: string) => ({ type: 'p' as const, children: [{ text }] })
+  const h = (en: string, cn: string, tw: string) => ({ type: 'h' as const, level: 2 as const, children: [{ text: t(en, cn, tw) }] })
+  const who = name || operatorName(locale)
+  const contact = email
+    ? t(`You can reach ${who} at ${email}.`, `您可以通过 ${email} 联系${who}。`, `您可以透過 ${email} 聯絡${who}。`)
+    : t(
+        `You can reach ${who} through the inquiry form on the contact page of this website.`,
+        `您可以通过本网站联系页面的询盘表单联系${who}。`,
+        `您可以透過本網站聯絡頁面的詢盤表單聯絡${who}。`,
+      )
+  // With no name to show, "operated by <neutral words>" would only repeat itself
+  const operatedBy = name
+    ? t(`This website is operated by ${name}.`, `本网站由${name}运营。`, `本網站由${name}營運。`)
+    : t('You are dealing with the company that operates this website.', '与您往来的是运营本网站的公司。', '與您往來的是營運本網站的公司。')
+  const notice = p(
+    t(
+      `This page is a standard template. It does not constitute legal advice. ${name || 'The company that operates this website'} is responsible for reviewing it and adapting it to its business.`,
+      `本页面为通用模板，不构成法律意见。${who}应自行核对，并按实际业务修改。`,
+      `本頁面為通用範本，不構成法律意見。${who}應自行核對，並依實際業務修改。`,
+    ),
+  )
+  if (pageType === 'TERMS') {
+    return [
+      notice,
+      h('About these terms', '适用范围', '適用範圍'),
+      p(
+        t(
+          `${operatedBy} This website presents company and product information to business buyers.`,
+          `${operatedBy}本网站向企业买家介绍公司与产品信息。`,
+          `${operatedBy}本網站向企業買家介紹公司與產品資訊。`,
+        ),
+      ),
+      h('Quotations and orders', '报价与订单', '報價與訂單'),
+      p(
+        t(
+          'All specifications, lead times, and commercial quotations are subject to formal written confirmation.',
+          '所有产品参数、交期及商业报价均以正式书面确认为准。',
+          '所有產品參數、交期及商業報價均以正式書面確認為準。',
+        ),
+      ),
+      p(t('Sending an inquiry or a form does not by itself create a contract.', '提交询盘或表单本身不构成合同。', '提交詢盤或表單本身不構成合約。')),
+      h('Using this website', '网站使用', '網站使用'),
+      p(
+        t(
+          'Do not use this website unlawfully, send false information or harmful files, or interfere with how it works.',
+          '请勿利用本网站从事违法活动、提交虚假信息或有害文件，或干扰网站运行。',
+          '請勿利用本網站從事違法活動、提交虛假資訊或有害檔案，或干擾網站運作。',
+        ),
+      ),
+      p(
+        t(
+          'Content on this website may change. Please confirm important details with us before relying on them.',
+          '网站内容可能变更。重要事项请在采用前与我们确认。',
+          '網站內容可能變更。重要事項請在採用前與我們確認。',
+        ),
+      ),
+      h('Contact', '联系方式', '聯絡方式'),
+      p(contact),
+    ]
+  }
+  return [
+    notice,
+    h('Who we are', '我们是谁', '我們是誰'),
+    p(operatedBy),
+    h('Information you send us', '您提交的信息', '您提交的資料'),
+    p(
+      t(
+        'We use the contact details in your inquiry solely to answer it and to fulfill trade quotations.',
+        '我们仅在回复商务询盘与履行贸易报价所必需的范围内处理您的企业联系信息。',
+        '我們僅在回覆商務詢盤與履行貿易報價所必需的範圍內處理您的企業聯絡資料。',
+      ),
+    ),
+    p(
+      t(
+        'When you send a form, we receive what you type, such as your name, email address, company, country and message.',
+        '您提交表单时，我们会收到您填写的内容，例如姓名、邮箱、公司、国家和留言。',
+        '您提交表單時，我們會收到您填寫的內容，例如姓名、電子郵件、公司、國家和留言。',
+      ),
+    ),
+    p(
+      t(
+        'With an inquiry we may also keep the page you sent it from, the products you viewed, campaign tags in the link and a country code, and we check technical details of the submission to block spam.',
+        '随询盘一并记录的还可能有您提交时所在的页面、您浏览过的产品、链接中的推广参数和国家代码；我们还会检查提交时的技术信息以拦截垃圾信息。',
+        '隨詢盤一併記錄的還可能有您提交時所在的頁面、您瀏覽過的產品、連結中的推廣參數和國家代碼；我們還會檢查提交時的技術資訊以攔截垃圾訊息。',
+      ),
+    ),
+    p(
+      t(
+        'If you subscribe to updates, we use your email address to send them, and you can ask us to stop at any time.',
+        '如果您订阅资讯，我们会用您的邮箱发送内容，您可以随时要求停止。',
+        '如果您訂閱資訊，我們會用您的電子郵件寄送內容，您可以隨時要求停止。',
+      ),
+    ),
+    h('Cookie notice and browser storage', 'Cookie 说明与浏览器存储', 'Cookie 說明與瀏覽器儲存'),
+    p(t('This website does not use cookies for advertising or analytics.', '本网站不使用广告或统计分析类 Cookie。', '本網站不使用廣告或統計分析類 Cookie。')),
+    p(
+      t(
+        'If you make a cookie choice in the privacy center, the cookie sp_buyer_consent keeps that choice for 180 days.',
+        '如果您在隐私中心选择 Cookie 设置，名为 sp_buyer_consent 的 Cookie 会将您的选择保存 180 天。',
+        '如果您在隱私中心選擇 Cookie 設定，名為 sp_buyer_consent 的 Cookie 會將您的選擇保存 180 天。',
+      ),
+    ),
+    p(
+      t(
+        'If you use an inquiry list, the products you picked are saved in your own browser so they are still there when you return. Clearing your browser data removes the list.',
+        '如果您使用询盘清单，所选产品会保存在您自己的浏览器中，方便下次继续；清除浏览器数据即可删除该清单。',
+        '如果您使用詢盤清單，所選產品會儲存在您自己的瀏覽器中，方便下次繼續；清除瀏覽器資料即可刪除該清單。',
+      ),
+    ),
+    p(
+      t(
+        'If this website offers online chat, your browser saves a random conversation number (buyer-chat-key) after you send a message, so the conversation is still there when you return. It stays until you clear your browser data.',
+        '如果本网站提供在线咨询，您发送消息后，浏览器会保存一个随机的会话编号（buyer-chat-key），方便您下次继续对话；该编号会一直保留，直到您清除浏览器数据。',
+        '如果本網站提供線上諮詢，您傳送訊息後，瀏覽器會儲存一個隨機的對話編號（buyer-chat-key），方便您下次繼續對話；該編號會一直保留，直到您清除瀏覽器資料。',
+      ),
+    ),
+    p(
+      t(
+        'Embedded videos load from YouTube or Vimeo only when you play them; these services may set their own cookies.',
+        '嵌入视频在您点击播放后才从 YouTube 或 Vimeo 加载，这些服务可能设置自己的 Cookie。',
+        '嵌入影片在您點擊播放後才從 YouTube 或 Vimeo 載入，這些服務可能設定自己的 Cookie。',
+      ),
+    ),
+    p(
+      t(
+        'If the check is switched on, forms use a Cloudflare bot check to block automated submissions.',
+        '如果启用了验证，表单会使用 Cloudflare 的机器人检测来拦截自动提交。',
+        '如果啟用了驗證，表單會使用 Cloudflare 的機器人檢測來攔截自動提交。',
+      ),
+    ),
+    h('Visit statistics', '访问统计', '造訪統計'),
+    p(
+      t(
+        'We count page views without cookies: the page viewed, where you came from, campaign tags, possibly your country, and a one-way code that changes every day. Clicks on a messaging app link are counted the same way. These statistics do not keep your IP address or browser details.',
+        '我们不借助 Cookie 统计访问量：浏览的页面、来源、推广参数、可能包括国家，以及每天更换的单向识别码。点击即时通讯链接也按同样方式统计。统计数据不保存您的 IP 地址和浏览器信息。',
+        '我們不使用 Cookie 統計造訪量：瀏覽的頁面、來源、推廣參數、可能包括國家，以及每天更換的單向識別碼。點擊即時通訊連結也依同樣方式統計。統計資料不儲存您的網路位址和瀏覽器資訊。',
+      ),
+    ),
+    p(
+      t(
+        'Only if you allow statistics in the privacy center, we also count when you start or send an inquiry form, click an email address or phone number, download a file or switch the language.',
+        '仅当您在隐私中心允许统计时，我们还会统计您开始填写或提交询盘表单、点击邮箱或电话、下载文件和切换语言的操作。',
+        '僅當您在隱私中心允許統計時，我們還會統計您開始填寫或提交詢盤表單、點擊電子郵件或電話、下載檔案和切換語言的操作。',
+      ),
+    ),
+    h('Online chat and service providers', '在线咨询与服务提供方', '線上諮詢與服務供應商'),
+    p(
+      t(
+        'If this website offers online chat, what you type there is processed to reply to you and may be answered automatically.',
+        '如果本网站提供在线咨询，您输入的内容将用于回复您，且可能由系统自动回答。',
+        '如果本網站提供線上諮詢，您輸入的內容將用於回覆您，且可能由系統自動回答。',
+      ),
+    ),
+    p(
+      t(
+        'Companies that provide website hosting and related technical services process this information on our behalf.',
+        '提供网站托管及相关技术服务的公司会代表我们处理上述信息。',
+        '提供網站代管及相關技術服務的公司會代表我們處理上述資料。',
+      ),
+    ),
+    h('Your choices', '您的权利', '您的權利'),
+    p(
+      t(
+        'You can ask to see, correct or delete your information through the data request link at the foot of this website, where shown, or by contacting us.',
+        '您可以要求查阅、更正或删除您的信息：使用页面底部的个人数据请求链接（如有），或直接联系我们。',
+        '您可以要求查閱、更正或刪除您的資料：使用頁面底部的個人資料請求連結（如有），或直接聯絡我們。',
+      ),
+    ),
+    p(contact),
+  ]
+}
+
+/**
+ * At publish time only: untouched template paragraphs, stored without a name, get the name and e-mail public now. A sentence with
+ * any name in it is the merchant's own text and stays, except one with the label made at sign-up.
+ */
+function withCurrentLegalText(page: PageData, type: 'PRIVACY' | 'TERMS', locale: SiteLocale, signUpLabels: ReadonlySet<string>, now: LegalIdentity): PageData {
+  const texts = (identity: LegalIdentity) => legalBlocks(type, locale, identity).map((block) => block.children[0]?.text ?? '')
+  const current = texts(now)
+  const swap = new Map([undefined, ...signUpLabels].flatMap((name) => texts({ name }).map((text, i) => [text, current[i]] as const)))
+  const out = structuredClone(page)
+  for (const block of out.content) {
+    if (block.type !== 'RichText') continue
+    const { blocks } = (block.props as unknown as { content: { blocks: { type: string; children?: { text?: string }[] }[] } }).content
+    for (const child of blocks.flatMap((b) => (b.type === 'p' && b.children?.length === 1 ? b.children : []))) {
+      child.text = swap.get(child.text ?? '') ?? child.text
+    }
+  }
+  return out
+}
+
+export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocale, identity: LegalIdentity = {}): PageData {
   const zh = locale === 'zh-CN'
+  const tw = locale === 'zh-TW'
   switch (pageType) {
     case 'CONTACT':
       return {
         root: {
           props: {
-            title: zh ? '联系我们' : 'Contact Us',
-            description: zh ? '联系外贸销售与工程团队获取报价。' : 'Contact our export sales and engineering team.',
+            title: tw ? '聯絡我們' : zh ? '联系我们' : 'Contact Us',
+            description: tw ? '聯絡外貿銷售與工程團隊獲取報價。' : zh ? '联系外贸销售与工程团队获取报价。' : 'Contact our export sales and engineering team.',
           },
         },
         content: [
@@ -1383,11 +1577,15 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
             props: {
               id: 'auto-contact-inquiry',
               _v: 1,
-              title: zh ? '发送商务询盘' : 'Send Us an Inquiry',
+              title: tw ? '發送商務詢盤' : zh ? '发送商务询盘' : 'Send Us an Inquiry',
               extraFields: ['company', 'country'],
-              submitLabel: zh ? '提交询盘' : 'Submit Inquiry',
-              successMessage: zh ? '感谢联系，我们将尽快回复。' : 'Thank you. Our team will respond shortly.',
-              consentText: zh ? '提交即同意我们为回复本次询盘处理您的联系方式。' : 'By submitting you agree that we process your contact details to reply.',
+              submitLabel: tw ? '提交詢盤' : zh ? '提交询盘' : 'Submit Inquiry',
+              successMessage: tw ? '感謝聯絡，我們將盡快回覆。' : zh ? '感谢联系，我们将尽快回复。' : 'Thank you. Our team will respond shortly.',
+              consentText: tw
+                ? '提交即同意我們為回覆本次詢盤處理您的聯絡方式。'
+                : zh
+                  ? '提交即同意我们为回复本次询盘处理您的联系方式。'
+                  : 'By submitting you agree that we process your contact details to reply.',
             },
           },
         ],
@@ -1396,8 +1594,8 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
       return {
         root: {
           props: {
-            title: zh ? '隐私政策' : 'Privacy Policy',
-            description: zh ? '商务询盘与联系方式处理说明。' : 'How business inquiry contact details are processed.',
+            title: tw ? '隱私權政策' : zh ? '隐私政策' : 'Privacy Policy',
+            description: tw ? '商務詢盤與聯絡方式處理說明。' : zh ? '商务询盘与联系方式处理说明。' : 'How business inquiry contact details are processed.',
           },
         },
         content: [
@@ -1407,20 +1605,7 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
               id: 'auto-privacy-body',
               _v: 1,
               width: 'normal',
-              content: {
-                blocks: [
-                  {
-                    type: 'p',
-                    children: [
-                      {
-                        text: zh
-                          ? '我们仅在回复商务询盘与履行贸易报价所必需的范围内处理您的企业联系信息。'
-                          : 'We process business contact details solely to answer inquiries and fulfill trade quotations.',
-                      },
-                    ],
-                  },
-                ],
-              },
+              content: { blocks: legalBlocks('PRIVACY', locale, identity) },
             },
           },
         ],
@@ -1429,8 +1614,8 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
       return {
         root: {
           props: {
-            title: zh ? '服务条款' : 'Terms of Service',
-            description: zh ? '外贸询盘与商业报价通用条款。' : 'General B2B commercial inquiry and quotation terms.',
+            title: tw ? '服務條款' : zh ? '服务条款' : 'Terms of Service',
+            description: tw ? '外貿詢盤與商業報價通用條款。' : zh ? '外贸询盘与商业报价通用条款。' : 'General B2B commercial inquiry and quotation terms.',
           },
         },
         content: [
@@ -1440,38 +1625,25 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
               id: 'auto-terms-body',
               _v: 1,
               width: 'normal',
-              content: {
-                blocks: [
-                  {
-                    type: 'p',
-                    children: [
-                      {
-                        text: zh
-                          ? '所有产品参数、交期及商业报价均以正式书面确认为准。'
-                          : 'All specifications, lead times, and commercial quotations are subject to formal written confirmation.',
-                      },
-                    ],
-                  },
-                ],
-              },
+              content: { blocks: legalBlocks('TERMS', locale, identity) },
             },
           },
         ],
       }
     case 'HOME':
       return {
-        root: { props: { title: zh ? '首页' : 'Home' } },
+        root: { props: { title: tw ? '首頁' : zh ? '首页' : 'Home' } },
         content: [
           {
             type: 'InquiryForm',
             props: {
               id: 'auto-home-inquiry',
               _v: 1,
-              title: zh ? '获取报价' : 'Request a Quote',
+              title: tw ? '獲取報價' : zh ? '获取报价' : 'Request a Quote',
               extraFields: ['company', 'country'],
-              submitLabel: zh ? '发送询盘' : 'Send Inquiry',
-              successMessage: zh ? '询盘已提交。' : 'Inquiry submitted.',
-              consentText: zh ? '仅用于回复您的询盘。' : 'Used solely to reply to your inquiry.',
+              submitLabel: tw ? '發送詢盤' : zh ? '发送询盘' : 'Send Inquiry',
+              successMessage: tw ? '詢盤已提交。' : zh ? '询盘已提交。' : 'Inquiry submitted.',
+              consentText: tw ? '僅用於回覆您的詢盤。' : zh ? '仅用于回复您的询盘。' : 'Used solely to reply to your inquiry.',
             },
           },
         ],
@@ -1480,8 +1652,8 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
       return {
         root: {
           props: {
-            title: zh ? '页面不存在' : 'Page Not Found',
-            description: zh ? '找不到所请求的页面。' : 'The requested page could not be found.',
+            title: tw ? '頁面不存在' : zh ? '页面不存在' : 'Page Not Found',
+            description: tw ? '找不到所請求的頁面。' : zh ? '找不到所请求的页面。' : 'The requested page could not be found.',
             noindex: true,
           },
         },
@@ -1493,7 +1665,9 @@ export function buildDefaultCompliancePage(pageType: PageType, locale: SiteLocal
               _v: 1,
               width: 'normal',
               content: {
-                blocks: [{ type: 'p', children: [{ text: zh ? '找不到您访问的页面。' : 'The page you requested could not be found.' }] }],
+                blocks: [
+                  { type: 'p', children: [{ text: tw ? '找不到您造訪的頁面。' : zh ? '找不到您访问的页面。' : 'The page you requested could not be found.' }] },
+                ],
               },
             },
           },
@@ -1723,13 +1897,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       : null
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const names = await readCompanyNames(tx, session.tenantId)
+    const setupNames = await readSetupNames(tx, session.tenantId, siteId)
     const tenantRes = await tx.query<TenantRow>(
       `SELECT slug, legal_name, display_name_zh, industry_pack, trust_level, site_status
        FROM tenant WHERE id = $1::uuid`,
       [session.tenantId],
     )
     const profileRes = await tx.query<CompanyProfileRow>(
-      `SELECT contacts, field_visibility AS "fieldVisibility", short_names AS "shortNames", legal_names AS "legalNames" FROM company_profile WHERE tenant_id = $1::uuid`,
+      `SELECT contacts, field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1::uuid`,
       [session.tenantId],
     )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
@@ -2137,6 +2313,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return {
       articles: articleRows.rows,
       ownSpecNames: ownNameRows.rows,
+      names,
+      setupNames,
       utcToday,
       effectiveActivePage,
       tenant: tenantRes.rows[0] ?? null,
@@ -2312,7 +2490,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     }
     if (!docLocales[defaultLocale]) {
       const firstDoc = Object.values(docLocales).find((d): d is PageData => d !== undefined)
-      docLocales[defaultLocale] = firstDoc ?? buildDefaultCompliancePage(pageType, defaultLocale)
+      docLocales[defaultLocale] = firstDoc ?? buildDefaultCompliancePage(pageType, defaultLocale, legalIdentity(snapshot.names, defaultLocale))
     }
     usedIds.add(row.id)
     usedRoutes.add(row.route)
@@ -2335,7 +2513,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
     for (const loc of locales) {
-      docLocales[loc] = buildDefaultCompliancePage(reqType, loc)
+      docLocales[loc] = buildDefaultCompliancePage(reqType, loc, legalIdentity(snapshot.names, loc))
     }
     usedIds.add(pageId)
     usedRoutes.add(route)
@@ -2346,6 +2524,20 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       route,
       document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: docLocales },
     })
+  }
+
+  // The legal pages state the company name and public e-mail of this publish
+  const legalContact = snapshot.profile?.contacts?.email
+  for (const [i, page] of pages.entries()) {
+    const { type } = page
+    if (type !== 'PRIVACY' && type !== 'TERMS') continue
+    const { locales: docs } = page.document as { locales: Partial<Record<SiteLocale, PageData>> }
+    const current = Object.entries(docs).flatMap(([loc, doc]) => {
+      if (!isSiteLocale(loc) || !doc) return []
+      const identity = { ...legalIdentity(snapshot.names, loc), email: legalContact?.public ? legalContact.value : undefined }
+      return [[loc, withCurrentLegalText(doc, type, loc, snapshot.names.signUpLabels, identity)] as const]
+    })
+    pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
   }
 
   // 3. 将本租户已确认上架商品（status = 'ACTIVE'）生成买家商品详情页与商品目录页，统一引用已确认事实
@@ -2733,25 +2925,20 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   // /content/brand 的「是否在网站展示」：未公开的字段不进买家站
   const hidden = snapshot.profile?.fieldVisibility ?? {}
   const contacts = snapshot.profile?.contacts ?? {}
-  const shownName = hidden.companyName !== 'private'
-  // The display name saved on /content/brand comes first; a Chinese-only one is not used on non-Chinese pages
-  const names = Object.fromEntries(Object.entries(snapshot.profile?.shortNames ?? {}).map(([k, v]) => [k, cleanName(v)]))
-  const legalName = cleanName(snapshot.tenant?.legal_name)
-  // same order as company-names.ts: the display name, then a legal name in Latin letters, then the registered name
-  const legal = snapshot.profile?.legalNames ?? {}
-  const latinName = [names.en, names['zh-CN'], names.vi, ...[legal.en, legal['zh-CN'], legal.vi].map(cleanName)].find(
-    (n) => n && (/[A-Za-z]/.test(n) || !/\p{Script=Han}/u.test(n)),
-  )
-  const brandEn = sanitizePlainText((shownName && (latinName || legalName)) || 'Official Storefront', 60)
-  const brandZh = sanitizePlainText((shownName && (names['zh-CN'] || names.en || cleanName(snapshot.tenant?.display_name_zh) || legalName)) || '官方站点', 60)
+  const brandFor = (l: SiteLocale): string => sanitizePlainText(companyNames(snapshot.names, l).brand, 60)
+  const footerNameFor = (l: SiteLocale): string => sanitizePlainText(companyNames(snapshot.names, l).footer, 120)
+  const brandEn = brandFor('en')
   // 只放商户确认公开的邮箱；没有就不放，绝不编一个地址
   const contactEmail = contacts.email?.public ? contacts.email.value : undefined
 
   // /seo title template and fallback description, per language; empty ones keep the built-in wording
   const savedSeo = snapshot.site?.settings?.seo as { titleTemplate?: Record<string, string>; defaultDescription?: Record<string, string> } | undefined
-  const brandFor = (l: SiteLocale): string => (l.startsWith('zh') ? brandZh : brandEn)
+  // Setup stored the name of that day in the SEO fields; a merchant's own wording is never just that name
+  const outdated = outdatedNames(snapshot.names, snapshot.setupNames)
+  const generated = [...snapshot.setupNames, ...outdated]
   const titleTemplateFor = (l: SiteLocale): string => {
-    const saved = savedSeo?.titleTemplate?.[l] ?? ''
+    const raw = savedSeo?.titleTemplate?.[l] ?? ''
+    const saved = generated.includes(raw.replace(/^%s · /, '').trim()) ? '' : raw
     const template = stripTags(saved.replaceAll('{{siteName}}', brandFor(l)).replaceAll('{{pageTitle}}', '%s'))
     return template.includes('%s') ? sanitizePlainText(template, 80) : `%s · ${brandFor(l)}`
   }
@@ -2769,7 +2956,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     defaultLocale,
     locales,
     header: {
-      name: buildLocalizedMap(locales, (l) => (l.startsWith('zh') ? brandZh : brandEn)),
+      name: buildLocalizedMap(locales, brandFor),
       logo: snapshot.brandLogo && logoImage ? { assetId: snapshot.brandLogo.id, alt: brandEn } : null,
       nav: nav.length > 0 ? nav : defaultNav,
       languageSwitcher: locales.length > 1,
@@ -2785,7 +2972,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         termsPageId: termsPage.id,
       },
       copyright: buildLocalizedMap(locales, (l) =>
-        l.startsWith('zh') ? `${brandZh}。${siteChrome(l).rights}` : `${brandEn.replace(/\.$/, '')}. ${siteChrome(l).rights}`,
+        l.startsWith('zh') ? `${footerNameFor(l)}。${siteChrome(l).rights}` : `${footerNameFor(l).replace(/\.$/, '')}. ${siteChrome(l).rights}`,
       ),
       social: [],
       aiNotice: false,
@@ -2797,12 +2984,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     },
     seo: {
       titleTemplate: buildLocalizedMap(locales, titleTemplateFor),
-      defaultDescription: buildLocalizedMap(
-        locales,
-        (l) =>
-          stripTags(savedSeo?.defaultDescription?.[l] ?? '') ||
-          (l.startsWith('zh') ? `${brandZh}${siteChrome(l).storefront}` : `${brandEn} ${siteChrome(l).storefront}`),
-      ),
+      defaultDescription: buildLocalizedMap(locales, (l) => {
+        const saved = savedSeo?.defaultDescription?.[l] ?? ''
+        return (!generated.includes(saved.trim()) && stripTags(saved)) || `${brandFor(l)}${l.startsWith('zh') ? '' : ' '}${siteChrome(l).storefront}`
+      }),
     },
     analytics: {},
   }
@@ -3146,8 +3331,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const builtBuyerPages = buildMerchantBuyerPagesInput({
     brandName: brandEn,
-    // 法律页面必须写明登记主体名称，不受展示开关影响
-    legalEntityName: sanitizePlainText(snapshot.tenant?.legal_name || brandEn, 60),
+    // 主体名称设为不展示时，隐私中心的数据控制方用中性站点名
+    legalEntityName: sanitizePlainText(legalIdentity(snapshot.names, 'en').name ?? brandEn, 200),
     contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
     defaultLocale,
     utcToday: snapshot.utcToday,
@@ -3269,6 +3454,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         locales.reduce<Record<string, string>>((names, l) => withOwnNameTranslation(names, l, snapshot.site?.settings) ?? names, row.names),
       ]),
     ),
+    // headings stored at setup: never the sign-up label or a name that is no longer in use, and no name at all while names are not shown
+    replacedHeadings: new Set([...snapshot.names.signUpLabels, ...outdated]),
   }
 }
 
@@ -3305,6 +3492,21 @@ export async function loadConfirmedFactsForSiteSpec(params: {
     return new Map<string, FactRecord>()
   }
   return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
+}
+
+/** A page stored with one of these names as its heading shows the site's name instead. */
+function withReplacedHeadings(siteSpec: AssembledMerchantSitePayload['siteSpec'], names: ReadonlySet<string> = new Set()) {
+  const stored = new Set([...names].map(storedAtSetup))
+  const site = structuredClone(siteSpec)
+  for (const page of site.pages) {
+    for (const [loc, doc] of Object.entries((page.document as { locales: Partial<Record<SiteLocale, PageData>> }).locales)) {
+      for (const block of doc?.content ?? []) {
+        const props = block.props as { id?: string; headline?: string }
+        if (props.id === 'company-hero' && stored.has(props.headline?.trim() ?? '')) props.headline = site.settings.header.name?.[loc as SiteLocale] ?? ''
+      }
+    }
+  }
+  return site
 }
 
 // G1-01: 发布时给每个页面带上点击事件脚本（买家站服务在 /_api/events.js 提供）；出站时不改页面。
@@ -3366,8 +3568,9 @@ export async function compileAndCutoverStorefrontRelease(params: {
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
   const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const named = withReplacedHeadings(shown, assembled.replacedHeadings)
   // With nothing on sale an "all products" grid would be a heading over an empty space
-  const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? shown : withoutAllProductGrids(shown))
+  const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? named : withoutAllProductGrids(named))
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
 
