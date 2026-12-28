@@ -176,6 +176,28 @@ describe('AI reply draft', () => {
     expect(sent[0]).toContain('500 pcs of FL-200')
   })
 
+  it('sends the model no value of a field the merchant keeps from buyers, and does send one they chose to show', async () => {
+    for (const [key, name, text, shown] of [
+      ['x_attr_h1', 'Dealer tier', 'HIDDEN-TIER', false],
+      ['x_attr_h2', 'Supplier code', 'CHOSEN-CODE', true],
+    ] as const) {
+      await sql(
+        `INSERT INTO custom_attribute_def (tenant_id, created_by, key, names, subject_types, value_type, buyer_visible)
+         VALUES ($1, $2, $3, $4::jsonb, ARRAY['COMPANY'], 'text', $5)`,
+        [people.boss.tenantId, people.boss.userId, key, JSON.stringify({ en: name }), shown],
+      )
+      await sql(
+        `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+         VALUES ($1, 'COMPANY', $2, $3::jsonb, 'OWNER_INPUT', 'CONFIRMED', $4, now())`,
+        [people.boss.tenantId, key, JSON.stringify({ t: 'text', text }), people.boss.userId],
+      )
+    }
+    await ask('boss')
+    expect(sent[0]).toContain('CHOSEN-CODE')
+    expect(sent[0]).not.toContain('HIDDEN-TIER')
+    await sql("UPDATE fact SET status = 'SUPERSEDED' WHERE attribute_key LIKE 'x_attr_h%'")
+  })
+
   it('charges a double click once', async () => {
     const before = await balance()
     const key = crypto.randomUUID()

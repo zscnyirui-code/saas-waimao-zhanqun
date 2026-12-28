@@ -1,6 +1,7 @@
 // Slice 3（C6 站点发布台）：
 // 读取站点草稿页摘要与发布历史（含质检状态与回滚溯源）、显式触发受控发布（含未确认/UTC 到期事实阻断报告保留）
 // 以及按指定历史版本新建回滚候选并经 c6_member_publish_release 受控质检切回 LIVE。
+
 import { randomUUID } from 'node:crypto'
 import type { EdgeKvAdapter } from '@platform/adapters'
 import { AppError, isAppError, type SiteLocale } from '@platform/core'
@@ -14,10 +15,11 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { type CertificationFinding, leftOutArticleNotice, releaseCertificationFindings } from '@/server/certification-claims'
-import { checkSiteTranslations } from '@/server/editor-publish'
+import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
+import { checkSiteTranslations, englishInsteadNotice, leftOutLanguageNotices } from '@/server/editor-publish'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
 import {
+  type AssembledMerchantSitePayload,
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   loadConfirmedFactsForSiteSpec,
@@ -28,6 +30,8 @@ import {
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
+import { isTranslatableLocale, makeDefaultLocaleProducible } from '@/server/site-translation'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
 
@@ -143,7 +147,7 @@ export type ExplicitPublishOutcome =
       readonly ok: true
       readonly release: SiteReleaseRowView
       /** articles this release leaves out, and why */
-      readonly leftOut?: readonly string[]
+      readonly notices?: readonly PublishNotice[]
     }
   | {
       readonly ok: false
@@ -232,7 +236,7 @@ async function assembleForPublish(
   const homePage = homeLoaded.status === 'ok' && homeLoaded.page ? homeLoaded.page : demoHomePage(activeLocale)
   const homePageId = homeLoaded.status === 'ok' ? homeLoaded.pageId : undefined
   const homeRoute = homeLoaded.status === 'ok' ? homeLoaded.route : '/'
-  const { publishLocales, untranslated } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
+  const { publishLocales, untranslated, leftOut } = await checkSiteTranslations(db, session, siteMeta.id, siteMeta.default_locale as SiteLocale)
   const assembled = await assembleMerchantSiteSpecFromDb({
     db,
     session,
@@ -244,7 +248,18 @@ async function assembleForPublish(
     activeHomeRoute: homeRoute,
     ...(storefrontTarget === null ? { storefrontTarget } : {}),
   })
-  return { activeLocale, homePage, homePageId, homeRoute, untranslated, assembled }
+  return { activeLocale, homePage, homePageId, homeRoute, untranslated, leftOutLanguages: leftOut, assembled }
+}
+
+/** The languages the next publish would go out without, said before publishing. */
+export async function listDraftLanguageNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<PublishNotice[]> {
+  const site = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ id: string; default_locale: SiteLocale }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
+    return res.rows[0] ?? null
+  })
+  if (!site) return []
+  const notices = leftOutLanguageNotices((await checkSiteTranslations(db, session, site.id, site.default_locale)).leftOut, ui)
+  return isTranslatableLocale(site.default_locale) ? notices : [englishInsteadNotice(site.default_locale, ui, false), ...notices]
 }
 
 /** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
@@ -277,13 +292,17 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     throw new AppError('precondition_failed', 'no site configured for current tenant')
   }
 
-  const { activeLocale, homePageId, homeRoute, untranslated, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
+  const replaced = await makeDefaultLocaleProducible(db, session)
+  if (replaced) siteMeta.default_locale = 'en'
+
+  const { activeLocale, homePageId, homeRoute, untranslated, leftOutLanguages, assembled } = await assembleForPublish(db, session, siteMeta, uiLocale)
   if (untranslated.length > 0) {
     return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, untranslated, findings: [translationFinding(untranslated, uiLocale)] }
   }
 
   const claims = await releaseCertificationFindings(db, session, assembled, uiLocale)
-  if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
+  const blockers = claims.filter((claim) => claim.severity === 'BLOCKER')
+  if (blockers.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: blockers }
 
   const storefrontTarget = resolveEffectiveStorefrontPublishTarget()
   if (!storefrontTarget) throw new AppError('precondition_failed', 'storefront publish target is not configured; the release was not published')
@@ -302,6 +321,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     pages: assembled.authoredSpecPages,
     ...(assembled.releaseSite ? { site: assembled.releaseSite } : {}),
     ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
+    withheldFactIds: [...(assembled.internalFactIds ?? [])],
   }
 
   const checkedAtIso = (storefrontTarget.now ? storefrontTarget.now() : new Date()).toISOString()
@@ -341,8 +361,15 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     })
     if (!row) throw new AppError('not_found', 'published release not found')
     await markLiveArticlesPublished(db, session)
-    const leftOut = (assembled.omittedArticles ?? []).map((article) => leftOutArticleNotice(article, uiLocale))
-    return { ok: true, release: toReleaseRowView(row), ...(leftOut.length ? { leftOut } : {}) }
+    const languages = leftOutLanguageNotices(
+      leftOutLanguages.filter((l) => l.locale !== replaced),
+      uiLocale,
+    )
+    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, [
+      ...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []),
+      ...languages,
+    ])
+    return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)
     if (isAppError(err) && err.code === 'validation_failed') {
@@ -371,9 +398,8 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
 }
 
 /** The earlier release's pages, theme, and brand logo, assembled for the storefront before the rollback transaction opens. */
-async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
-  const target = resolveEffectiveStorefrontPublishTarget()
-  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+/** The release being restored, put together as it would go online again. A null target writes no files. */
+async function assembleRollbackSite(db: Db, session: AdminSession, targetReleaseId: string, storefrontTarget: StorefrontPublishTarget | null) {
   const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       site_id: string
@@ -405,13 +431,68 @@ async function prepareRollbackFiles(db: Db, session: AdminSession, targetRelease
     session,
     siteId: row.site_id,
     activeLocale: locale,
-    storefrontTarget: target,
+    storefrontTarget,
     ...(recorded ? { live: recorded } : { publishedDocs: docs }),
     visualSnapshot,
   })
+  return assembled
+}
+
+async function prepareRollbackFiles(db: Db, session: AdminSession, targetReleaseId: string) {
+  const target = resolveEffectiveStorefrontPublishTarget()
+  if (!target) throw new AppError('precondition_failed', 'storefront publish target is not configured; the live site was not changed')
+  const assembled = await assembleRollbackSite(db, session, targetReleaseId, target)
+  if (!assembled) return null
   const repos = createPgDatabaseRepositories(db)
   const confirmedFacts = await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: assembled.siteSpec })
   return { target, repos, assembled, confirmedFacts }
+}
+
+async function rollbackBlockers(db: Db, session: AdminSession, assembled: AssembledMerchantSitePayload, ui: 'en' | 'zh-CN') {
+  const findings = await releaseCertificationFindings(db, session, assembled, ui, undefined, { rollback: true })
+  return findings.filter((finding) => finding.severity === 'BLOCKER')
+}
+
+/**
+ * A cost, margin or supplier fact was already confirmed when this release went out and the release does not record that
+ * it was left out, so its stored files may hold it.
+ */
+export async function mayShowInternalFacts(db: Db, session: AdminSession, releaseId: string): Promise<boolean> {
+  const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ attribute_key: string; names: Record<string, string> | null; buyer_visible: boolean | null }>(
+      `SELECT f.attribute_key, d.names, d.buyer_visible
+         FROM site_release r
+         LEFT JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+         JOIN fact f ON f.tenant_id = r.tenant_id AND f.confirmed_at <= coalesce(r.published_at, r.created_at)
+         LEFT JOIN custom_attribute_def d ON d.tenant_id = f.tenant_id AND d.key = f.attribute_key
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid
+          AND NOT coalesce(v.spec -> 'withheldFactIds', '[]'::jsonb) ? f.id::text`,
+      [releaseId],
+    ),
+  )
+  return rows.some((f) => isInternalFact(f.attribute_key, f.names, f.buyer_visible))
+}
+
+/**
+ * What stops an old release from going back online, for the rollback that restores its stored files. Only for a release
+ * the member may roll back to: otherwise the rollback itself says why it is refused.
+ */
+export async function rollbackCertificationBlockers(
+  db: Db,
+  session: AdminSession,
+  targetReleaseId: string,
+  ui: 'en' | 'zh-CN',
+): Promise<CertificationFinding[]> {
+  const eligible = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query(
+      `SELECT 1 FROM site_release r JOIN site s ON s.tenant_id = r.tenant_id AND s.id = r.site_id
+        WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid AND r.status IN ('LIVE', 'SUPERSEDED')
+          AND s.current_release_id IS DISTINCT FROM r.id AND app_member_can(r.tenant_id, 'site.publish', 'write')`,
+      [targetReleaseId],
+    ),
+  )
+  const assembled = eligible.rows.length ? await assembleRollbackSite(db, session, targetReleaseId, null) : null
+  return assembled ? rollbackBlockers(db, session, assembled, ui) : []
 }
 
 export async function rollbackSiteRelease(
@@ -426,7 +507,7 @@ export async function rollbackSiteRelease(
   if (!allowed.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to roll back site release')
   const files = await prepareRollbackFiles(db, session, targetReleaseId)
   // a claim refused since then does not go back online with an old release
-  const claims = files ? await releaseCertificationFindings(db, session, files.assembled, uiLocale) : []
+  const claims = files ? await rollbackBlockers(db, session, files.assembled, uiLocale) : []
 
   let undoRoute: (() => Promise<void>) | null = null
   const transaction = db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -477,7 +558,12 @@ export async function rollbackSiteRelease(
        VALUES (app_tenant_id(), $1::uuid, $2::int, $3, $4::jsonb, 'OWNER', app_user_id(), 'APPROVED')
        RETURNING id`,
       // the files are compiled again now, so they are today's templates
-      [target.site_id, nextVersion, targetSpec.schema_version, JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION })],
+      [
+        target.site_id,
+        nextVersion,
+        targetSpec.schema_version,
+        JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION, withheldFactIds: [...(files?.assembled.internalFactIds ?? [])] }),
+      ],
     )
     const newSpecId = newSpecRes.rows[0]?.id
     if (!newSpecId) throw new AppError('conflict', 'failed to create rollback spec version')

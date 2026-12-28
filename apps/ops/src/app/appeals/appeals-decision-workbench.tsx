@@ -12,7 +12,7 @@ const COPY = {
   en: {
     subtitle: 'Adjudicate merchant enforcement appeals with independent-reviewer separation and immutable staff audit logging.',
     backToOverview: 'Back to Overview',
-    loadError: 'The appeal records could not be read from PostgreSQL.',
+    loadError: 'The appeal records could not be read.',
     emptyTitle: 'No merchant appeals submitted',
     emptyBody: 'Appeals submitted by merchants against active enforcement actions appear here automatically.',
     readonlyBanner: 'Read-only session: appeal records are visible within your authorized scope, and adjudication controls are disabled.',
@@ -38,7 +38,7 @@ const COPY = {
     noteError: 'Enter 4-2000 characters without raw 36-character UUIDs.',
     submitButton: 'Record Appeal Decision',
     submitting: 'Recording decision...',
-    savedStatus: 'Appeal decision recorded in PostgreSQL.',
+    savedStatus: 'Appeal decision recorded.',
     selfConflictError: 'Independent reviewer required: another staff member must decide this appeal.',
     alreadyDecidedError: 'This appeal has already been decided.',
     forbiddenError: 'Current session is not permitted to decide appeals.',

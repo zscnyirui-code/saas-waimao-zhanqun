@@ -1422,9 +1422,11 @@ async function handleFooterReportFormPage(
   pgEdge?: StorefrontPgEdgeConfig,
 ): Promise<Response> {
   let canonicalSiteUrl: string
+  let siteLanguage: string | undefined
   if (pgEdge) {
     const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
     canonicalSiteUrl = site.canonicalSiteUrl
+    siteLanguage = site.siteLanguage
   } else {
     await resolveTenantIdByHost(runtime, hostname)
     canonicalSiteUrl = `https://${normalizeHostname(hostname)}/`
@@ -1433,6 +1435,7 @@ async function handleFooterReportFormPage(
   const html = renderBuyerReportFormHtml({
     canonicalSiteUrl,
     submissionId: randomUUID(),
+    ...(siteLanguage ? { siteLanguage } : {}),
   })
   const headers = buildSafeResponseHeaders(undefined, {
     contentType: 'text/html; charset=utf-8',

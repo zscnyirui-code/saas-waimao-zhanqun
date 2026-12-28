@@ -1,5 +1,5 @@
 import type { SiteLocale } from '@platform/core'
-import { articlesNeedingCertificate } from './certification-claims'
+import { articleCertificationChecks } from './certification-claims'
 import { getDb } from './db'
 import {
   buildArticleStorefrontPath,
@@ -87,6 +87,8 @@ export interface ContentHubArticleItem {
   readonly onSite: boolean
   /** certifications it names or cites with no checked certificate: the next publish leaves it off the site */
   readonly needsCertificate?: readonly string[]
+  /** marks it mentions without claiming them: it stays on the site, the merchant is told */
+  readonly certificateMentions?: readonly string[]
   readonly leadCaptureCount: number
   readonly status: string
   readonly publishedAt: string | null
@@ -428,7 +430,7 @@ export async function loadF6ContentHubWorkspace(
         fullAutoReady: publishMode === 'FULL_AUTO' && standingGrantActive && manuallyConfirmedCount >= 4,
       }
 
-      const needing = new Map((await articlesNeedingCertificate(tx, session.tenantId)).map((a) => [a.id, a.names]))
+      const checked = new Map((await articleCertificationChecks(tx, session.tenantId)).map((a) => [a.id, a]))
       const articles: ContentHubArticleItem[] = res.rows.map((r) => {
         const id = String(r.id)
         const slug = String(r.slug)
@@ -456,7 +458,8 @@ export async function loadF6ContentHubWorkspace(
           publishTrigger: typeof r.publish_trigger === 'string' ? r.publish_trigger : 'MANUAL_CONFIRM',
           autoPublishBlockedReason: typeof r.auto_publish_blocked_reason === 'string' ? r.auto_publish_blocked_reason : null,
           citedFacts: factsByArticle.get(id) ?? [],
-          needsCertificate: needing.get(id) ?? [],
+          needsCertificate: checked.get(id)?.names ?? [],
+          certificateMentions: checked.get(id)?.mentions ?? [],
           citedKbEntries: kbByArticle.get(id) ?? [],
           socialPosts: postsByArticle.get(id) ?? [],
         }

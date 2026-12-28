@@ -4,6 +4,7 @@ import type { Db } from '@platform/db'
 import { type FactEnumLabels, publicSpecLabel, SPEC_OPTION_TRANSLATIONS } from '@platform/renderer'
 import { createDefaultIndustryRegistry, GLOBAL_ATTRIBUTES } from '../../../../packages/industry-packs/src/index.ts'
 import { CERTIFICATE_ATTRIBUTES, certificateName } from '../lib/fact-attributes.ts'
+import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 import type { AdminSession } from './session'
 
 const registry = createDefaultIndustryRegistry()
@@ -57,6 +58,16 @@ async function ownSpecNames(db: Db, session: AdminSession, locale: 'en' | 'zh-CN
   )
   const name = (names: Partial<Record<string, string>>) => names[locale] ?? names.en ?? names['zh-CN'] ?? Object.values(names)[0]
   return Object.fromEntries(res.rows.flatMap((row) => (name(row.names) ? [[row.key, name(row.names) as string]] : [])))
+}
+
+/** Whether buyers see each field of the workspace's own: the merchant's choice, or what the rule makes of its names. */
+export async function ownFieldVisibility(db: Db, session: AdminSession): Promise<Record<string, boolean>> {
+  const res = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{ key: string; names: Partial<Record<string, string>>; buyer_visible: boolean | null }>(
+      'SELECT key, names, buyer_visible FROM custom_attribute_def WHERE tenant_id = app_tenant_id()',
+    ),
+  )
+  return Object.fromEntries(res.rows.map((row) => [row.key, !isInternalFact(row.key, row.names, row.buyer_visible)]))
 }
 
 /** `specNames` plus the workspace's own attributes; the known ones alone if those cannot be read. */

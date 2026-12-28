@@ -389,6 +389,17 @@ export default async function ContentHubPage(props?: { readonly searchParams?: S
                         </p>
                       ) : null}
 
+                      {a.certificateMentions?.length ? (
+                        <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
+                          {isEn
+                            ? `It names ${a.certificateMentions.join(', ')}. If this says you hold the certificate, add it on Facts and wait for the check.`
+                            : `文章提到 ${a.certificateMentions.join('、')}。如果这句话表示你持有该证书，请在事实页登记证书并等待核对。`}{' '}
+                          <Link href="/facts" className="font-medium text-brand underline">
+                            {isEn ? 'Certificates on the Facts page' : '到事实页查看证书'}
+                          </Link>
+                        </p>
+                      ) : null}
+
                       {a.status === 'PUBLISHED' && !a.sitePageId ? (
                         <p className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-warning">
                           {a.onSite

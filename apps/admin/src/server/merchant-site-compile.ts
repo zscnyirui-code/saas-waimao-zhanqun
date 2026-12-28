@@ -4,6 +4,7 @@
 // 经确认公开的技术下载附件（product_asset / PUBLIC CLEAN source_file）及已确认 FAQ，
 // 组装完整的 SiteSpec 与 BuyerPagesCompileInput 供数据库受控发布质检（1012/1013 c6_member_publish_release）与静态站点编译器使用；
 // 未确认（DRAFT / PENDING / REJECTED / SUPERSEDED）或已到期（valid_until <= UTC today）事实与证书严禁外发。
+
 import { createHash } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
@@ -44,7 +45,7 @@ import {
 } from '@platform/sitespec'
 import { CERTIFICATE_WORDS, certificateScopeLine, schemeTitle } from '@/lib/certificate-words'
 import { certificateName } from '@/lib/fact-attributes'
-import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
+import { classifyHighRiskCategory, isInternalFact } from '@/lib/fact-evidence-rule'
 import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
@@ -646,6 +647,8 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** cost, margin and supplier facts left out of this release, recorded with its specification */
+  readonly internalFactIds?: ReadonlySet<string>
   /** certification facts that may not be said in the merchant's own name */
   readonly claimOnlyFactIds?: ReadonlySet<string>
   /** Content hub articles whose pages buyers may find from the site. */
@@ -2209,6 +2212,20 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       )
     ).rows
 
+    // every fact of this kind, whatever its state: a page block may still point at one
+    const internalFactIds = new Set(
+      (
+        await tx.query<{ id: string; attribute_key: string; names: Record<string, string> | null; buyer_visible: boolean | null }>(
+          `SELECT f.id, f.attribute_key, cad.names, cad.buyer_visible FROM fact f
+             LEFT JOIN custom_attribute_def cad ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
+            WHERE f.tenant_id = $1::uuid`,
+          [session.tenantId],
+        )
+      ).rows
+        .filter((f) => isInternalFact(f.attribute_key, f.names, f.buyer_visible))
+        .map((f) => f.id),
+    )
+
     const passedFactEvidences = (
       await tx.query<PassedFactEvidenceRow>(
         `SELECT e.fact_id, e.kind, e.certificate_id, e.source_file_id, e.check_status
@@ -2402,11 +2419,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       products: productRes.rows,
       variants: variantRows,
       copies: copyRows,
-      productFacts: productFactRows,
+      productFacts: productFactRows.filter((f) => !internalFactIds.has(f.id)),
       confirmedTierProductIds,
       productAssetDownloads: productAssetDownloadRows,
       productMainPhotos: productMainPhotoRows,
-      confirmedFacts,
+      confirmedFacts: confirmedFacts.filter((f) => !internalFactIds.has(f.id)),
+      internalFactIds,
       passedFactEvidences,
       activeCertificates,
       publicSourceFiles,
@@ -2600,11 +2618,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
   }
 
-  const claimOnlyFactIds = new Set(
-    snapshot.confirmedFacts
+  // what no page may cite: certifications not to be said in the merchant's name, and what stays with the merchant
+  const claimOnlyFactIds = new Set([
+    ...snapshot.internalFactIds,
+    ...snapshot.confirmedFacts
       .filter((f) => !f.own_claim_shown && classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) === 'certification')
       .map((f) => f.id),
-  )
+  ])
 
   // 3. 将本租户已确认上架商品（status = 'ACTIVE'）生成买家商品详情页与商品目录页，统一引用已确认事实
   const copyByKey = new Map<string, ProductCopyRow>()
@@ -2850,6 +2870,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       generatedCatalogPages.push(detailPage)
     }
 
+    // "Certified" alone says nothing on a card: a certificate whose value does not name it is written with its name
+    const cardSummary = (fact: ProductFactRow, locale: SiteLocale) => {
+      const name = certificateName(fact.attribute_key)
+      const value = name ? formatBuyerFactValue(snapshot.confirmedFacts.find((f) => f.id === fact.id)?.value, locale) : ''
+      if (!name || value === '' || value.includes(name)) return { $fact: fact.id }
+      return sanitizePlainText(`${name}${locale.startsWith('zh') ? '：' : ': '}${value}`, 140)
+    }
+
     const buildCatalogItemsForLocale = (loc: SiteLocale) =>
       snapshot.products.slice(0, 48).map((product) => {
         const productFacts = factsByProduct.get(product.id) ?? []
@@ -2861,7 +2889,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         return {
           id: product.id,
           name: productTitleFor(product, loc),
-          ...(primaryFact ? { specSummary: { $fact: primaryFact.id } } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
+          ...(primaryFact ? { specSummary: cardSummary(primaryFact, loc) } : desc ? { specSummary: sanitizePlainText(desc, 140) } : {}),
           ...(mainPhoto
             ? {
                 image: {
@@ -3543,6 +3571,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     certificateFacts,
     hiddenFactIds: numericHidden,
     claimOnlyFactIds,
+    internalFactIds: snapshot.internalFactIds,
     articles: snapshot.articles,
     omittedArticles: snapshot.omittedArticles,
     ownSpecNames: new Map(

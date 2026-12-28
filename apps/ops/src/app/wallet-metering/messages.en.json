@@ -5,7 +5,8 @@
   },
   "states": {
     "loadingTitle": "Synchronizing wallet ledger and metering reconciliation records…",
-    "emptyTitle": "No wallet entries or metering reconciliation records match the active filters",
+    "emptyTitle": "No wallet entries or metering records yet",
+    "noMatch": "Nothing found for this search or billing period.",
     "emptyBody": "Records appear once tenants generate ledger activity or daily metering rollups; you can also switch the billing period above.",
     "errorTitle": "Unable to load wallet and metering reconciliation data",
     "errorBody": "The upstream ledger or reconciliation service is temporarily unavailable. Retry while keeping your current filters.",
@@ -82,6 +83,13 @@
     "pendingEmpty": "No pending wallet or quota adjustments awaiting review",
     "selfReviewBlocked": "You cannot approve a ledger adjustment that you initiated. Another authorized finance or risk staff member must complete passcode review.",
     "openTotpApprove": "Verify passcode & execute",
+    "withdrawRequest": "Withdraw",
+    "refuseRequest": "Refuse",
+    "withdrawConfirm": "Withdraw this request",
+    "refuseConfirm": "Refuse this request",
+    "closeReasonLabel": "Reason (4–500 characters, written to the audit log)",
+    "closeCancel": "Cancel",
+    "closeDone": "The request was closed and cannot be executed.",
     "initiatorPrefix": "Initiator:",
     "requestedAtPrefix": "Requested:",
     "totpDialog": {
@@ -147,7 +155,7 @@
       "status": "Reconciliation status",
       "actions": "Verification actions"
     },
-    "reconEmpty": "No daily metering reconciliation items match the active filters",
+    "reconEmpty": "No daily metering reconciliation items to show",
     "providerUnconnectedLabel": "Provider report not connected",
     "statuses": {
       "MATCHED": "Matched (<=1%)",

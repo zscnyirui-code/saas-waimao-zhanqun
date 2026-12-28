@@ -5,7 +5,8 @@
   },
   "states": {
     "loadingTitle": "正在同步钱包账本与计量对账数据…",
-    "emptyTitle": "当前筛选范围内暂无钱包流水与计量对账记录",
+    "emptyTitle": "暂无钱包流水与计量对账记录",
+    "noMatch": "当前搜索或账期没有找到任何记录。",
     "emptyBody": "入驻租户产生账本交易或每日计量汇总后，此处将展示可核查记录；也可直接通过上方筛选器切换账期。",
     "errorTitle": "钱包与计量对账数据加载失败",
     "errorBody": "上游账本或对账服务暂时不可用，请保留当前筛选条件重新请求。",
@@ -82,6 +83,13 @@
     "pendingEmpty": "当前没有待复核的钱包或额度变更申请",
     "selfReviewBlocked": "不能复核自己发起的账本变更申请，请交由另一位当班财务或风控授权人员完成动态口令复核。",
     "openTotpApprove": "动态口令复核并执行",
+    "withdrawRequest": "撤回",
+    "refuseRequest": "驳回",
+    "withdrawConfirm": "确认撤回",
+    "refuseConfirm": "确认驳回",
+    "closeReasonLabel": "理由（4 至 500 字，写入审计日志）",
+    "closeCancel": "取消",
+    "closeDone": "申请已关闭，不会再执行。",
     "initiatorPrefix": "发起人：",
     "requestedAtPrefix": "发起时间：",
     "totpDialog": {
@@ -147,7 +155,7 @@
       "status": "对账状态",
       "actions": "核查处置"
     },
-    "reconEmpty": "当前筛选条件下暂无每日计量对账记录",
+    "reconEmpty": "暂无每日计量对账记录",
     "providerUnconnectedLabel": "供应商报告未接入",
     "statuses": {
       "MATCHED": "账实相符（≤1%）",

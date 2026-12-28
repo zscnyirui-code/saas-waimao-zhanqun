@@ -5,8 +5,8 @@
   },
   "states": {
     "loadingTitle": "Loading data subject request case queue...",
-    "emptyTitle": "No data subject request cases match the active filters",
-    "emptyBody": "All privacy requests have been completed, or no records match the selected responsibility role and request category. Reset filters to view the full queue.",
+    "emptyTitle": "No data subject request cases to show",
+    "emptyBody": "Every privacy request is completed, or none fits the selected responsibility role and request category. Reset any filters to view the full queue.",
     "notConnectedTitle": "Privacy case remediation service is not yet connected",
     "notConnectedBody": "The backend privacy case service is not connected or is undergoing maintenance in this environment. No fabricated completion figures are shown; please retry shortly.",
     "forbiddenTitle": "Access denied for privacy case remediation queue",

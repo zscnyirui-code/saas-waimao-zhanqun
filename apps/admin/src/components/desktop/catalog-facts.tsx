@@ -6,6 +6,7 @@
 // 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { InternalFactLabel } from '@/components/internal-fact-label'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -221,9 +222,12 @@ export function FactsDesktopWorkbench({
   canWrite = true,
   forProduct,
   specNames: givenNames = {},
+  ownFields = {},
 }: {
   /** names of the known attribute keys; a key without one is shown as stored */
   specNames?: Readonly<Record<string, string>>
+  /** Fields of the workspace's own: whether buyers see them now */
+  ownFields?: Readonly<Record<string, boolean>>
   /** set when the page is opened for one product: its facts are listed and a new spec belongs to it */
   forProduct?: { readonly id: string; readonly name: string } | undefined
   /** false hides adding, confirming, uploading and auditing; the server refuses the same */
@@ -238,6 +242,9 @@ export function FactsDesktopWorkbench({
   // names of own fields typed since the page was read
   const [ownNames, setOwnNames] = useState<Record<string, string>>({})
   const specNames: Readonly<Record<string, string>> = { ...ownNames, ...givenNames }
+  const [switched, setSwitched] = useState<Record<string, boolean>>({})
+  const shownFields: Readonly<Record<string, boolean>> = { ...ownFields, ...switched }
+  const fieldSaved = (key: string, shown: boolean) => setSwitched((prev) => ({ ...prev, [key]: shown }))
   const normLocale = normalizeCatalogLocale(locale)
   const copy = CATALOG_COPY[normLocale]
   const f = copy.facts
@@ -652,6 +659,14 @@ export function FactsDesktopWorkbench({
                       >
                         <td className="px-3 py-3 text-xs text-ink [overflow-wrap:anywhere]">
                           {specNames[row.attributeKey] ?? row.attributeKey}
+                          <InternalFactLabel
+                            attributeKey={row.attributeKey}
+                            name={specNames[row.attributeKey]}
+                            locale={normLocale}
+                            shown={shownFields[row.attributeKey]}
+                            canWrite={canWrite}
+                            onSaved={fieldSaved}
+                          />
                           {canWrite && row.status === 'DRAFT' && (row.subjectProduct ?? row.subjectLabel) ? (
                             <span className="mt-0.5 block text-ink-muted">{row.subjectProduct ?? row.subjectLabel}</span>
                           ) : null}
@@ -752,6 +767,8 @@ export function FactsDesktopWorkbench({
         <DataRow label={f.auditRuleLabel} value={f.auditRuleValue} />
 
         <FactReviewQueue
+          ownFields={shownFields}
+          onFieldSaved={fieldSaved}
           specNames={specNames}
           locale={normLocale}
           snapshot={snapshot}
@@ -866,6 +883,8 @@ export function FactsDesktopWorkbench({
 
           {auditOpen ? (
             <FactReviewQueue
+              ownFields={shownFields}
+              onFieldSaved={fieldSaved}
               specNames={specNames}
               locale={normLocale}
               snapshot={snapshot}

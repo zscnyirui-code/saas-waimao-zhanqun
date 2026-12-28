@@ -69,7 +69,12 @@ const CLEARING_PAGES: Readonly<Record<string, RemediationHref>> = {
 // The form designer offers the way back only when it was opened from here
 const withReturn = (href: RemediationHref): string => (href === '/editor/form-designer' ? `${href}?next=/onboarding/preflight` : href)
 
+// said in words by the message: the code would mean nothing to a merchant
+const WORDED_CODES: ReadonlySet<string> = new Set(['unchecked_certification_claim', 'certification_mention'])
+
 function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
+  if (href.startsWith('/editor?')) return copy.checklist.qahold.fixEditor
+  if (href.startsWith('/facts?') || href === '/products/catalog') return copy.checklist.qahold.fixFacts
   switch (href) {
     case '/legal-hold?next=/onboarding/preflight':
       return copy.checklist.signAgreements
@@ -89,6 +94,8 @@ function resolveFixLabel(copy: PreflightCopy, href: RemediationHref): string {
       return copy.checklist.qahold.fixSettings
     case '/seo':
       return copy.checklist.qahold.fixSeo
+    default:
+      return copy.checklist.qahold.fixEditor
   }
 }
 
@@ -193,7 +200,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
                       <span className="inline-flex items-center rounded-[var(--radius-pill)] bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">
                         {copy.checklist.qahold.severityBlocker}
                       </span>
-                      <code className="font-mono text-xs text-ink">{blocker.code}</code>
+                      {WORDED_CODES.has(blocker.code) ? null : <code className="font-mono text-xs text-ink">{blocker.code}</code>}
                       {blocker.location ? (
                         <span className="text-xs text-ink-muted">
                           {copy.checklist.qahold.locationLabel} <code className="font-mono">{blocker.location}</code>
@@ -218,7 +225,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
                       className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-brand hover:bg-surface-hover"
                     >
                       <span>{resolveFixLabel(copy, blocker.fixHref)}</span>
-                      <span className="sr-only"> ({blocker.code})</span>
+                      {WORDED_CODES.has(blocker.code) ? null : <span className="sr-only"> ({blocker.code})</span>}
                     </Link>
                   </div>
                 </li>
@@ -236,7 +243,7 @@ export function PreflightChecklistPanel({ copy, evaluation, isRechecking, isPubl
             {evaluation.warnings.map((warn) => (
               <li key={warn.slotKey} className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink [overflow-wrap:anywhere]">
                 <span>
-                  <code className="mr-1.5 font-mono font-medium">{warn.code}</code>
+                  {WORDED_CODES.has(warn.code) ? null : <code className="mr-1.5 font-mono font-medium">{warn.code}</code>}
                   {warn.message}
                 </span>
                 <Link
