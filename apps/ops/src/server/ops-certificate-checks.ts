@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { AppError } from '@platform/core'
 import type { Db } from '../../../../packages/db/src/index.ts'
+import { CERTIFICATE_WORDS, certificateScopeLine, schemeTitle } from '../../../admin/src/lib/certificate-words.ts'
 import { certificateName } from '../../../admin/src/lib/fact-attributes.ts'
 
 const REF_RE = /^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/
@@ -28,6 +29,8 @@ export interface OpsCertificateCheck {
   readonly issuer: string | null
   readonly models: readonly string[]
   readonly holderName: string
+  /** the line the public certificates page would show once passed */
+  readonly publicWording?: { readonly en: string; readonly 'zh-CN': string }
   readonly holderIsSelf: boolean
   readonly validFrom: string | null
   readonly validUntil: string | null
@@ -53,15 +56,25 @@ interface LinkedFact {
 }
 
 const factOf = (fact: LinkedFact) => ({
-  name: fact.names?.['zh-CN'] ?? fact.names?.en ?? certificateName(fact.key) ?? fact.key,
+  name: fact.names?.['zh-CN'] ?? fact.names?.en ?? certificateName(fact.key) ?? schemeTitle(fact.key.toUpperCase()),
   value: String(Object.entries(fact.value).find(([k]) => k !== 't' && k !== 'unit')?.[1] ?? ''),
   product: fact.product,
 })
 
+/** As the certificates page composes it: a scheme of the merchant's own goes under the name of its fact. */
+function publicWording(
+  locale: 'en' | 'zh-CN',
+  cert: Pick<OpsCertificateCheck, 'schemeCode' | 'number' | 'standard' | 'models' | 'holderName' | 'holderIsSelf'> & { claimScope: string },
+  facts: readonly { name: string }[],
+): string {
+  const name = (/^(?:OWN|CERT)_/.test(cert.schemeCode) && facts[0]?.name) || schemeTitle(cert.schemeCode)
+  return [name, cert.number, certificateScopeLine(CERTIFICATE_WORDS[locale], { ...cert, applicableModels: cert.models })].filter(Boolean).join(' · ')
+}
+
 export async function listCertificateChecksInDb(db: Db, input: { readonly staffId: string }): Promise<readonly OpsCertificateCheck[]> {
   return db.asPlatform({ staffId: input.staffId, reason: '运营台读取待核对的证书' }, async (tx) => {
-    const { rows } = await tx.query<Omit<OpsCertificateCheck, 'facts'> & { facts: LinkedFact[] }>(
-      `SELECT replace(c.id::text, '-', '') AS ref, ${VERSION_SQL} AS version,
+    const { rows } = await tx.query<Omit<OpsCertificateCheck, 'facts'> & { facts: LinkedFact[]; claimScope: string }>(
+      `SELECT replace(c.id::text, '-', '') AS ref, ${VERSION_SQL} AS version, c.claim_scope AS "claimScope",
               t.legal_name AS merchant, c.scheme_code AS "schemeCode", c.cert_number AS number, c.standard, c.issuer,
               c.applicable_models AS models, c.holder_name AS "holderName", c.holder_is_self AS "holderIsSelf",
               to_char(c.valid_from, 'YYYY-MM-DD') AS "validFrom", to_char(c.valid_until, 'YYYY-MM-DD') AS "validUntil",
@@ -82,7 +95,10 @@ export async function listCertificateChecksInDb(db: Db, input: { readonly staffI
         ORDER BY c.updated_at, c.id
         LIMIT 100`,
     )
-    return rows.map((row) => ({ ...row, facts: row.facts.map(factOf) }))
+    return rows.map((row) => {
+      const facts = row.facts.map(factOf)
+      return { ...row, facts, publicWording: { en: publicWording('en', row, facts), 'zh-CN': publicWording('zh-CN', row, facts) } }
+    })
   })
 }
 
@@ -174,7 +190,7 @@ export async function decideCertificateCheckInDb(
     await tx.query(
       `SELECT a6_emit(c.tenant_id, 'certificate.expiring', 'certificate.check:' || c.id || ':' || clock_timestamp()::text,
                       jsonb_build_object('kind', 'certificate_check', 'result', $2::text, 'reason', $3::text,
-                        'name', replace(regexp_replace(c.scheme_code, '^OWN_', ''), '_', ' ') || ' ' || c.cert_number),
+                        'name', replace(regexp_replace(c.scheme_code, '^((OWN|CERT|X)_)+', ''), '_', ' ') || ' ' || c.cert_number),
                       ARRAY['fact.manage'])
          FROM certificate c WHERE c.id = $1::uuid`,
       [certificateId, status, status === 'FAILED' ? reason : null],

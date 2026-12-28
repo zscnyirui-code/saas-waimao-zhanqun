@@ -42,7 +42,7 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
-import { CERTIFICATE_WORDS } from '@/lib/certificate-words'
+import { CERTIFICATE_WORDS, certificateScopeLine, schemeTitle } from '@/lib/certificate-words'
 import { certificateName } from '@/lib/fact-attributes'
 import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
@@ -1025,7 +1025,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
         certificateName(`cert_${cert.schemeCode.toLowerCase()}`) ??
           // a certification of the merchant's own naming is called what the merchant calls it
           (cert.schemeCode === 'CERT' || cert.schemeCode.startsWith('OWN_') ? backingFacts.find((f) => f.label)?.label : undefined) ??
-          cert.schemeCode.replace(/^OWN_/, '').replace(/_/g, ' '),
+          schemeTitle(cert.schemeCode),
         40,
       ),
       effectiveValidUntil,
@@ -1037,28 +1037,13 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     verifiedCerts.map((entry) => {
       const words = CERTIFICATE_WORDS[language]
       const { cert, schemeLabel, effectiveValidUntil } = entry
-      const scopeParts: string[] = []
-      if (cert.standard && cert.standard.trim().length > 0) {
-        scopeParts.push(cert.standard.trim())
-      }
-      if (cert.applicableModels && cert.applicableModels.length > 0) {
-        scopeParts.push(`${words.models}: ${cert.applicableModels.join(', ')}`)
-      }
-      const holderTrimmed = cert.holderName.trim()
-      if (holderTrimmed) {
-        if (cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')) {
-          scopeParts.push(`${words.madeBy} (${holderTrimmed})`)
-        } else {
-          scopeParts.push(`${words.holder}: ${holderTrimmed}`)
-        }
-      }
       const dlHref = cert.downloadHref ? normalizePublicHref(cert.downloadHref) : ''
       return {
         name: schemeLabel,
         certificateNo: sanitizePlainText(cert.certNumber, 80),
         issuer: sanitizePlainText(cert.issuer?.trim() ?? '', 80),
         validUntil: effectiveValidUntil,
-        scopeNote: sanitizePlainText(scopeParts.join(' · ') || schemeLabel, 220),
+        scopeNote: sanitizePlainText(certificateScopeLine(words, cert) || schemeLabel, 220),
         ...(dlHref ? { downloadHref: dlHref } : {}),
       }
     })

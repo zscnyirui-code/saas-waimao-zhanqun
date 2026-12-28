@@ -236,6 +236,10 @@ describe('a certificate from the merchant to the public page', () => {
     const opened = await openFile(new Request(`${ORIGIN}/x?which=certificate`), { params: Promise.resolve({ ref: item.ref }) })
     expect(opened.status).toBe(200)
     expect(Buffer.from(await opened.arrayBuffer()).toString()).toBe(file.bytes.toString())
+    // the same audited route shows it in the browser; a download stays a download
+    expect(opened.headers.get('content-disposition')).toMatch(/^attachment/)
+    const shown = await openFile(new Request(`${ORIGIN}/x?which=certificate&view=1`), { params: Promise.resolve({ ref: item.ref }) })
+    expect([shown.headers.get('content-type'), shown.headers.get('content-disposition')]).toEqual(['application/pdf', 'inline; filename="certificate.pdf"'])
     expect(await decideOn(item, 'REFUSE')).toBe(400)
     expect(await decideOn(item, 'REFUSE', 'The number on the file is different')).toBe(200)
     expect(await stateOf(shopA, factId)).toMatchObject({ state: 'refused', reason: 'The number on the file is different' })
@@ -523,6 +527,16 @@ describe('a certificate from the merchant to the public page', () => {
         [shopD.tenantId],
       )
     await staffCookie(OPS, 'OPERATIONS')
+    // the words the public page would use, not just the fields
+    expect((await itemFor('NOTE-1')) as unknown).toMatchObject({
+      publicWording: { en: 'FCC · NOTE-1 · Holder: Own Works', 'zh-CN': 'FCC · NOTE-1 · 持证人: Own Works' },
+    })
+    const partner = await fact(shopD, 'cert_rcm', 'yes')
+    const theirs = { number: 'PART-1', holderName: 'Partner Works', holderIsSelf: false }
+    expect((await confirm(shopD, partner, { evidence: { sourceFileId: file.id, reference: 'PART-1' }, certificate: theirs })).status).toBe(200)
+    expect(((await itemFor('PART-1')) as unknown as { publicWording: { en: string } }).publicWording.en).toBe(
+      'RCM · PART-1 · Manufactured by certified partner (Partner Works)',
+    )
     expect(await decideOn(await itemFor('NOTE-1'), 'REFUSE', 'The number is not on the report')).toBe(200)
     const refused = await notices()
     expect(refused.map((n) => n.user_id)).toEqual([shopD.userId, uid(43)])
