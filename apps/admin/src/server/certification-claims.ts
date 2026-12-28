@@ -47,7 +47,7 @@ const SCHEME_RES = CERTIFICATION_SCHEMES.map((scheme) => ({
   re: new RegExp(`(?<![A-Za-z0-9])(?<![A-Za-z0-9]-)(?:${scheme.spelled})(?![A-Za-z0-9])(?!-\\d)`, 'giu'),
 }))
 // "通过 XX 认证" names a scheme even when the list does not know it
-const UNLISTED_ZH_RE = /(?<=(?:通过|获得|具备|持有)\s*)[A-Za-z][A-Za-z0-9-]{1,19}(?=\s*(?:体系)?(?:认证|证书))/gu
+const UNLISTED_ZH_RE = /(?<=(?:通过|通過|获得|獲得|具备|具備|持有)\s*)[A-Za-z][A-Za-z0-9-]{1,19}(?=\s*(?:体系|體系)?(?:认证|認證|证书|證書))/gu
 
 function marksIn(sentence: string): Mark[] {
   const found: Mark[] = []
@@ -67,14 +67,14 @@ function marksIn(sentence: string): Mark[] {
 }
 
 const AFTER_MARK_RE =
-  /^[\s\-–—:]*(?:(?:certified|certificated|certification|certificates?|marks?|marking|marked|listed|listing|approved|approval|registered|registration|recognized|cleared|compliant|compliance|conformity|declaration|report|scheme|zertifiziert|zertifikat|certifié|certificado|certificata)(?![A-Za-z])|认证|認證|标志|标识|认可|合规|合格|证书|注册|批准|备案|检测报告)/iu
+  /^[\s\-–—:]*(?:(?:certified|certificated|certification|certificates?|marks?|marking|marked|listed|listing|approved|approval|registered|registration|recognized|cleared|compliant|compliance|conformity|declaration|report|scheme|zertifiziert|zertifikat|certifié|certificado|certificata)(?![A-Za-z])|认证|認證|标志|標誌|标识|標識|认可|認可|合规|合規|合格|证书|證書|注册|註冊|批准|备案|備案|检测报告|檢測報告)/iu
 // a small word that is also an ordinary one ("reach approved dealers") needs the closer words
-const AFTER_SMALL_RE = /^[\s\-–—:]*(?:(?:certified|certification|marks?|marking|marked|compliant|compliance)(?![A-Za-z])|认证|認證|标志)/iu
+const AFTER_SMALL_RE = /^[\s\-–—:]*(?:(?:certified|certification|marks?|marking|marked|compliant|compliance)(?![A-Za-z])|认证|認證|标志|標誌)/iu
 const BEFORE_MARK_RE =
-  /(?:(?<![A-Za-z])(?:certified|certification|certificates?|approved|listed|registered|marked|marking|mark|compliant|compliance|complies|comply|conforms?|conformity|meets?|passed|passes|carries|carry|bears?|holds?|zertifiziert nach)(?:\s+(?:to|with|by|for|of|as|under|the|a|an))*|(?:通过|通過|符合|获得|獲得|取得|持有|具备|拥有)了?)[\s\-–—:]*$/iu
+  /(?:(?<![A-Za-z])(?:certified|certification|certificates?|approved|listed|registered|marked|marking|mark|compliant|compliance|complies|comply|conforms?|conformity|meets?|passed|passes|carries|carry|bears?|holds?|zertifiziert nach)(?:\s+(?:to|with|by|for|of|as|under|the|a|an))*|(?:通过|通過|符合|获得|獲得|取得|持有|具备|具備|拥有|擁有)了?)[\s\-–—:]*$/iu
 const IN_LIST_RE = /^\s*(?:[,/&+、，|·]|and|or|和|及|与)\s*$/iu
 const DENIED_RE =
-  /(?:(?<![A-Za-z])(?:no|not|without|never)\s+(?:(?:an?|any|the)\s+)?|(?<![A-Za-z])(?:do|does|did)\s*(?:not|n['’]t)\s+(?:hold|have|carry)\s+(?:(?:an?|any|the)\s+)?|(?:没有|并无|尚无|无|未通过|未获得|未取得|不具备|未持有))\s*$/iu
+  /(?:(?<![A-Za-z])(?:no|not|without|never)\s+(?:(?:an?|any|the)\s+)?|(?<![A-Za-z])(?:do|does|did)\s*(?:not|n['’]t)\s+(?:hold|have|carry)\s+(?:(?:an?|any|the)\s+)?|(?:没有|沒有|并无|並無|尚无|尚無|无|無|未通过|未通過|未获得|未獲得|未取得|不具备|不具備|未持有))\s*$/iu
 
 /** The marks of this sentence that are claimed. */
 function claimedIn(sentence: string, badge: boolean, saidAsPartner: boolean): Mark[] {

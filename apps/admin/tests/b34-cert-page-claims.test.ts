@@ -63,6 +63,8 @@ describe('an honest merchant is never locked out, and no scheme slips through', 
     expect(names('Complies with REACH.')).toEqual(['REACH'])
     expect(names('产品通过CE认证')).toEqual(['CE'])
     expect(names('CE-zertifiziert')).toEqual(['CE'])
+    for (const text of ['本品有CE標誌。', '附CE 證書。', '產品具備CE認證']) expect(names(text), text).toEqual(['CE'])
+    expect(names('本產品沒有CE認證。')).toEqual([])
     expect(names('CE')).toEqual(['CE'])
     expect(names('CE', false)).toEqual([])
   })
