@@ -6,7 +6,7 @@ import { AppError, countryCodeFromText, isSiteLocale } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import { STOREFRONT_CHAT_REPLIES } from '@platform/crm-inquiries/storefront-chat'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
-import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
+import { renderBuyerReportFormHtml, renderBuyerReportThanksHtml } from '@platform/renderer/buyer-report-entry'
 import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
 import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
 import { readPublicQuoteByTokenInDb } from '../../../packages/db-repositories/src/public-quote-read.ts'
@@ -491,7 +491,8 @@ async function resolvePublishedSiteByHost(
   runtime: PlatformBackendRuntime,
   hostname: string,
   pgEdge: StorefrontPgEdgeConfig,
-): Promise<ResolvedPublishedSiteTarget> {
+  // siteLanguage is `<html lang>` of the published home page
+): Promise<ResolvedPublishedSiteTarget & { readonly siteLanguage: string }> {
   const normalizedRequestHost = normalizeHostname(hostname)
   if (!normalizedRequestHost) {
     throw new AppError('not_found', 'Unknown storefront host')
@@ -519,10 +520,12 @@ async function resolvePublishedSiteByHost(
   if (!liveIndex) {
     throw new AppError('not_found', 'Published storefront release is not live')
   }
+  const siteLanguage = /<html[^>]*\slang="([A-Za-z-]+)"/.exec(new TextDecoder().decode(liveIndex.body.slice(0, 500)))?.[1] ?? 'en'
 
-  const defaultTarget: ResolvedPublishedSiteTarget = {
+  const defaultTarget = {
+    siteLanguage,
     tenantId: pointer.tenantId,
-    siteId: null,
+    siteId: null as string | null,
     releaseId: pointer.releaseId,
     canonicalSiteUrl: `https://${pointerHost}/`,
   }
@@ -540,6 +543,7 @@ async function resolvePublishedSiteByHost(
   }
 
   return {
+    siteLanguage,
     tenantId: resolved.tenantId,
     siteId: resolved.siteId ?? null,
     releaseId: resolved.releaseId,
@@ -1401,6 +1405,13 @@ async function handleFooterReport(
 
   // 严格仅传入可信主机解析得到的 tenantId/canonicalSiteUrl 与白名单字段，忽略载荷中任何伪造租户或目标站点
   const receipt = await acceptFooterReportInDb(pgEdge.edgeDb, { tenantId: site.tenantId, canonicalSiteUrl: site.canonicalSiteUrl }, { category, submissionId })
+  // the form on the report page is sent by a browser, which asks for a page; API callers keep the JSON receipt
+  if (mediaType !== 'application/json' && (request.headers.get('accept') ?? '').includes('text/html')) {
+    return new Response(renderBuyerReportThanksHtml({ canonicalSiteUrl: site.canonicalSiteUrl, siteLanguage: site.siteLanguage }), {
+      status: 202,
+      headers: buildSafeResponseHeaders(undefined, { contentType: 'text/html; charset=utf-8', noindex: true, cacheControl: 'no-store' }),
+    })
+  }
   return jsonResponse(202, receipt, { noindex: true })
 }
 
