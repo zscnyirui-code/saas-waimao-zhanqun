@@ -1,8 +1,9 @@
 'use client'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 // 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
 // 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
 // 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
-import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { FixPlaceLink, type PublishNoticeView } from '@/components/publish-notices'
 import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
@@ -106,9 +107,9 @@ type PublishFeedback =
       artifactMode?: PublishArtifactMode
       hostname?: string | null
       artifactFileCount?: number
-      leftOut?: readonly string[]
+      notices?: readonly PublishNoticeView[]
     }
-  | { kind: 'validation_failed'; issues: string[] }
+  | { kind: 'validation_failed'; issues: string[]; fixes?: readonly string[] }
   | { kind: 'no_site'; message: string }
   | { kind: 'conflict'; message: string }
   | { kind: 'forbidden'; message: string }
@@ -587,11 +588,11 @@ export function EditorClient({
           artifactMode: r.artifactMode,
           hostname: r.hostname,
           artifactFileCount: r.artifactFileCount,
-          leftOut: r.leftOut,
+          notices: r.notices,
         },
       })
     } else if (r.code === 'validation_failed') {
-      setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues } })
+      setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues, ...('fixes' in r ? { fixes: r.fixes } : {}) } })
     } else if (r.code === 'no_site') {
       setPanel({ kind: 'publish', result: { kind: 'no_site', message: r.message } })
     } else if (r.code === 'conflict') {
@@ -1228,9 +1229,10 @@ export function EditorClient({
                   className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
                 >
                   <p className="font-medium">{publishCopy.okTitle.replace('{version}', String(panel.result.version))}</p>
-                  {panel.result.leftOut?.map((line) => (
-                    <p key={line} role="alert" className="text-xs text-warning [overflow-wrap:anywhere]">
-                      {line}
+                  {panel.result.notices?.map((notice) => (
+                    <p key={notice.text} role="alert" className="text-xs text-warning [overflow-wrap:anywhere]">
+                      {notice.text}
+                      {notice.href ? <FixPlaceLink href={notice.href} locale={uiLocale} /> : null}
                     </p>
                   ))}
                   {panel.result.hostname ? (
@@ -1275,11 +1277,15 @@ export function EditorClient({
                     {publishCopy.qaBlockedTitle.replace('{issuesSummary}', t('publishIssues', { count: panel.result.issues.length }))}
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-                    {panel.result.issues.map((i) => (
-                      <li key={i} className="break-words">
-                        {i}
-                      </li>
-                    ))}
+                    {panel.result.issues.map((i, index) => {
+                      const fix = panel.result.kind === 'validation_failed' ? panel.result.fixes?.[index] : undefined
+                      return (
+                        <li key={i} className="break-words">
+                          {i}
+                          {fix ? <FixPlaceLink href={fix} locale={uiLocale} /> : null}
+                        </li>
+                      )
+                    })}
                   </ul>
                 </div>
               ) : panel.result.kind === 'conflict' ? (
