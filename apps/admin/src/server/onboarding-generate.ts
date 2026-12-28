@@ -177,7 +177,10 @@ async function saveStartingInquiryForm(db: Db, session: AdminSession): Promise<v
   })
   if (!site || extractPersistedInquiryFormFromSiteSettings(site.settings)) return
   await saveInquiryDesigner(db, session, site.id, {
-    fields: createDefaultInquiryDesignerFields().map((f) => ({ key: f.key, visibility: f.visibility, labels: { ...f.labels } })),
+    // without the file field: absent means off, and nothing the merchant ticked on a form block is hidden
+    fields: createDefaultInquiryDesignerFields()
+      .filter((f) => f.key !== 'attachment')
+      .map((f) => ({ key: f.key, visibility: f.visibility, labels: { ...f.labels } })),
   })
 }
 

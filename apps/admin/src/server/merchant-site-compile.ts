@@ -2732,7 +2732,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
             id: 'product-inquiry',
             _v: 1,
             title: chrome.productQuoteTitle,
-            extraFields: ['company', 'country'],
+            // a product question often comes with a drawing
+            extraFields: ['company', 'country', 'attachment'],
             submitLabel: chrome.sendInquiry,
             consentText: chrome.productConsent,
             successMessage: chrome.productSuccess,

@@ -69,6 +69,13 @@ describe('b33 a sent inquiry', () => {
 
 describe('b33 the built site', () => {
   const demo = buildDemoCompileInput()
+  const plain = demo
+  // the merchant chose "Files (drawings, photos)" on the demo's inquiry forms
+  const pages = JSON.parse(JSON.stringify(plain.site.pages).replaceAll('"extraFields":[', '"extraFields":["attachment",')) as typeof plain.site.pages
+  const formsOf = (files: Record<string, { content?: unknown }>) =>
+    Object.entries(files)
+      .filter(([path]) => path.endsWith('.html'))
+      .flatMap(([, f]) => (f.content as string).match(/<form[^>]*data-inquiry-form[\s\S]*?<\/form>/g) ?? [])
   const logoId = '00000000-0000-4000-8000-00000000b330'
   const built = createStaticSiteRenderer().compileStaticSiteRelease({
     ...demo,
@@ -79,6 +86,7 @@ describe('b33 the built site', () => {
     ]),
     site: {
       ...demo.site,
+      pages,
       settings: {
         ...demo.site.settings,
         header: { ...demo.site.settings.header, logo: { assetId: logoId, alt: 'Acme' } },
@@ -94,12 +102,32 @@ describe('b33 the built site', () => {
     expect(basket).toContain('--bt-primary: #7a1f5c;')
   })
 
-  it('lets the inquiry and contact forms take drawings', () => {
-    const forms = Object.entries(built.files)
-      .filter(([path]) => path.endsWith('.html'))
-      .flatMap(([, f]) => (f.content as string).match(/<form[^>]*data-inquiry-form[\s\S]*?<\/form>/g) ?? [])
+  it('lets the inquiry forms take drawings when the merchant chose files, and only then', () => {
+    const forms = formsOf(built.files)
     expect(forms.length).toBeGreaterThan(0)
-    for (const form of forms) expect(form).toMatch(/<input [^>]*name="attachments" type="file"/)
+    for (const form of forms) {
+      expect(form).toMatch(/<input [^>]*name="attachments" type="file"/)
+      expect(form).not.toContain('name="attachment"')
+      expect(form).not.toMatch(/type="file"[^>]* required/)
+    }
+    const off = formsOf(createStaticSiteRenderer().compileStaticSiteRelease(plain).files)
+    expect(off.length).toBeGreaterThan(0)
+    for (const form of off) expect(form).not.toContain('type="file"')
+  })
+
+  it('keeps a saved file field optional and shows the merchant wording', () => {
+    const compiled = createStaticSiteRenderer().compileStaticSiteRelease({
+      ...plain,
+      inquiryForm: {
+        fields: [{ key: 'attachment', labelEn: 'Your drawing', labelZh: '图纸', required: true }],
+        postSubmitMessageEn: 'Thanks.',
+        postSubmitMessageZh: '谢谢。',
+      },
+    })
+    for (const form of formsOf(compiled.files)) {
+      expect(form).toMatch(/-files">(Your drawing|图纸)<\/label>/)
+      expect(form).not.toMatch(/type="file"[^>]* required/)
+    }
   })
 
   it('sends a chosen drawing the way the basket page does, and nothing extra without one', async () => {

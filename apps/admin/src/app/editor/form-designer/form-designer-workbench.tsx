@@ -543,7 +543,7 @@ export function FormDesignerWorkbench({
                           {fieldMeta.title} · {copy.designer.visibilityGroupLabel}
                         </legend>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {INQUIRY_FIELD_VISIBILITIES.map((mode) => {
+                          {INQUIRY_FIELD_VISIBILITIES.filter((mode) => mode !== 'required' || field.key !== 'attachment').map((mode) => {
                             const active = (alwaysRequired ? 'required' : field.visibility) === mode
                             const modeDisabled = isReadOnly || saveState === 'saving' || (alwaysRequired && mode !== 'required')
 
@@ -691,6 +691,7 @@ export function FormDesignerWorkbench({
                       <input
                         id={controlId}
                         type={compiledField.inputKind}
+                        disabled={compiledField.inputKind === 'file'}
                         readOnly
                         required={compiledField.required}
                         placeholder={placeholder}

@@ -6,7 +6,10 @@ import { runInNewContext } from 'node:vm'
 import { createStaticSiteRenderer } from '@platform/renderer'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createDefaultInquiryDesignerFields, setInquiryFieldVisibility } from '@/app/editor/form-designer/form-designer-model'
 import { readMerchantInquiryAttachment } from '@/server/inquiry-attachments'
+import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
+import { saveInquiryDesigner, saveInquiryDesignerSchema } from '@/server/inquiry-form-designer'
 import { readMerchantInquiryDetail } from '@/server/merchant-inquiries-workbench'
 import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
@@ -83,13 +86,19 @@ beforeAll(async () => {
     await sql(`INSERT INTO site (id, tenant_id, default_locale, locales, status) VALUES ($1, $2, 'en', ARRAY['en'], 'LIVE')`, [seller.siteId, seller.tenantId])
   }
 
+  // the merchant chose "Files (drawings, photos)" on the forms
+  const demoWithFiles = () => {
+    const demo = buildDemoCompileInput()
+    const pages = JSON.parse(JSON.stringify(demo.site.pages).replaceAll('"extraFields":[', '"extraFields":["attachment",')) as typeof demo.site.pages
+    return { ...demo, site: { ...demo.site, pages } }
+  }
   const runtime = createPlatformBackendRuntime()
   const sites = new Map<string, { tenantId: string; siteId: string; releaseId: string; canonicalSiteUrl: string }>()
   for (const seller of SELLERS) {
     const host = runtime.siteEngine.allocatePlatformSubdomain(seller.tenantId, seller.slug)
     // the second site carries the human check widget, so both versions of the page script run
     const artifact = createStaticSiteRenderer().compileStaticSiteRelease({
-      ...buildDemoCompileInput(),
+      ...demoWithFiles(),
       ...(seller === SELLER_B ? { turnstileSiteKey: '1x00000000000000000000AA' } : {}),
       tenantId: seller.tenantId,
       releaseId: seller.releaseId,
@@ -291,5 +300,32 @@ describe('b33 drawings from the contact form', () => {
     expect([json.status, form.status]).toEqual([202, 202])
     expect(await inquiriesOf('old-json@buyer.example.test')).toHaveLength(1)
     expect(await inquiriesOf('old-form@buyer.example.test')).toHaveLength(1)
+  })
+
+  it('the form designer offers files as an optional choice that is off until chosen', async () => {
+    const session = { tenantId: SELLER_A.tenantId, userId: SELLER_A.userId }
+    const base = createDefaultInquiryDesignerFields()
+    expect(base.find((f) => f.key === 'attachment')?.visibility).toBe('hidden')
+    expect(setInquiryFieldVisibility(base, 'attachment', 'required').fields.find((f) => f.key === 'attachment')?.visibility).toBe('optional')
+    const payload = (visibility: 'optional' | 'hidden' | 'required') => ({
+      fields: base.map((f) => ({ key: f.key, visibility: f.key === 'attachment' ? visibility : f.visibility, labels: { ...f.labels } })),
+    })
+    expect(saveInquiryDesignerSchema.safeParse(payload('required')).success).toBe(false)
+    const settings = async () =>
+      (await sql<{ settings: Record<string, unknown> | null }>(`SELECT settings FROM site WHERE id = $1`, [SELLER_A.siteId]))[0]?.settings
+    const block = (id: string) => ({ type: 'InquiryForm', props: { id, extraFields: ['company', 'attachment'] } })
+
+    await saveInquiryDesigner(adminDb, session, SELLER_A.siteId, saveInquiryDesignerSchema.parse(payload('optional')))
+    let saved = await settings()
+    expect(savedInquiryForm(saved)?.fields.find((f) => f.key === 'attachment')).toMatchObject({ required: false, labelEn: 'Files (drawings, photos)' })
+    expect(withoutHiddenFields(block('own'), saved).props.extraFields).toEqual(['company', 'attachment'])
+
+    // hidden again: gone from the forms the merchant composes, kept on the product page's generated one
+    const { updatedAt } = await saveInquiryDesigner(adminDb, session, SELLER_A.siteId, saveInquiryDesignerSchema.parse(payload('hidden')))
+    expect(updatedAt).toBeTruthy()
+    saved = await settings()
+    expect(savedInquiryForm(saved)?.fields.some((f) => f.key === 'attachment')).toBe(false)
+    expect(withoutHiddenFields(block('own'), saved).props.extraFields).toEqual(['company'])
+    expect(withoutHiddenFields(block('product-inquiry'), saved).props.extraFields).toEqual(['company', 'attachment'])
   })
 })
