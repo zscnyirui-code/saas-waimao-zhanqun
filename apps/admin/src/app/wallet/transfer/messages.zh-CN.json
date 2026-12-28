@@ -187,6 +187,7 @@
     "meteredTierTitle": "按量计费与第三方按次项（实耗透明列支）",
     "meteredTierBadge": "按量计费",
     "pendingRateText": "待公布",
+    "publishedRateLink": "现行价格见“钱包与用量”页",
     "colCategory": "计费项目",
     "colBillingUnit": "计费方式说明",
     "colPublishedRate": "当前公示费率",
