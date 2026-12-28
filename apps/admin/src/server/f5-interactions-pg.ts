@@ -1,8 +1,10 @@
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
+import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { returnUndeliveredFaqReplies } from './automation-inbox-pg'
 import { getDb } from './db'
 import { factLabel, factText } from './marketing-evidence'
+import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { findReplyProblems } from './public-claim-scan'
 import type { AdminSession } from './session'
 
@@ -405,9 +407,12 @@ async function loadActiveProductsAndConfirmedFacts(
       attribute_key: string
       value: unknown
       unit: string | null
+      risk_level: string
+      own_claim: boolean
     }>(
-      `SELECT id::text AS id, subject_type, subject_id::text AS subject_id, attribute_key, value, unit
-         FROM fact
+      `SELECT id::text AS id, subject_type, subject_id::text AS subject_id, attribute_key, value, unit, risk_level,
+              ${OWN_CLAIM_SHOWN_SQL} AS own_claim
+         FROM fact f
         WHERE tenant_id = $1::uuid
           AND status = 'CONFIRMED'
           AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
@@ -431,14 +436,17 @@ async function loadActiveProductsAndConfirmedFacts(
 
   return {
     activeProductsById,
-    facts: factRes.rows.map((f) => ({
-      id: f.id,
-      subjectType: f.subject_type,
-      subjectId: f.subject_id,
-      attributeKey: f.attribute_key,
-      value: f.value,
-      unit: f.unit,
-    })),
+    // a certification staff have not checked, or have refused, is not told to a buyer
+    facts: factRes.rows
+      .filter((f) => f.own_claim || classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) !== 'certification')
+      .map((f) => ({
+        id: f.id,
+        subjectType: f.subject_type,
+        subjectId: f.subject_id,
+        attributeKey: f.attribute_key,
+        value: f.value,
+        unit: f.unit,
+      })),
   }
 }
 

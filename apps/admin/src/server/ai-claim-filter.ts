@@ -118,10 +118,16 @@ export function topicOfFact(attributeKey: string): Topic {
 }
 
 /**
- * Until the shared rule for shown claims is merged (own-claim.ts), no certification-class fact counts as proof: nobody has
- * checked it. Switch this one function to that rule.
+ * A certification or compliance claim counts as proof for a model only while the shared rule for shown claims says so
+ * (own-claim.ts, passed in as `ownClaim`); that also covers a certificate named in another fact's text.
  */
-export function isUncheckedCertification(fact: { readonly attributeKey: string; readonly riskLevel?: string; readonly text?: string }): boolean {
+export function isUncheckedCertification(fact: {
+  readonly attributeKey: string
+  readonly riskLevel?: string
+  readonly text?: string
+  readonly ownClaim?: boolean | undefined
+}): boolean {
+  if (fact.ownClaim) return false
   const category = classifyHighRiskCategory({ attributeKey: fact.attributeKey, riskLevel: fact.riskLevel ?? '' })
   return category === 'certification' || category === 'compliance' || CERT_NAMES.test(fact.text ?? '')
 }

@@ -207,6 +207,28 @@ describe('AI claim guard', () => {
     expect(prompt.requested?.map((v) => v.value)).toEqual(expect.arrayContaining(['100 pcs', '15 days']))
   })
 
+  it('gives the model a certification only while a staff check of it stands', async () => {
+    const offered = async () => {
+      sent = []
+      await reply('Hello.')
+      return (JSON.parse(sent[0]?.user ?? '{}') as Vars).values?.map((v) => v.value)
+    }
+    expect(await offered()).not.toContain('CE')
+    const file = uid(98)
+    await sql(
+      `INSERT INTO source_file (id, tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by, scan_status)
+       VALUES ($1, $2, 'PDF', 'ce.pdf', 'application/pdf', 12, $3, 'intake/ce.pdf', $4, 'CLEAN')`,
+      [file, people.boss.tenantId, 'ab'.repeat(32), people.boss.userId],
+    )
+    await sql(
+      `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, check_status, checked_at, check_result)
+       SELECT f.tenant_id, f.id, 'TEST_REPORT', $2::uuid, 'PASSED', now(), '{}'::jsonb FROM fact f WHERE f.tenant_id = $1::uuid AND f.attribute_key = 'ce_certification'`,
+      [people.boss.tenantId, file],
+    )
+    expect(await offered()).toContain('CE')
+    await sql('DELETE FROM fact_evidence WHERE tenant_id = $1::uuid', [people.boss.tenantId])
+  })
+
   it.each([['[tbd]'], ['TBD'], ['[To be confirmed]']])('counts %s as pending', async (mark) => {
     const draft = await reply(`The price is ${mark}.`)
     expect(draft.body).toContain('[TBD]')

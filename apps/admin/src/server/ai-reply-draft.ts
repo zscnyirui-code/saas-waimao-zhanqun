@@ -134,7 +134,7 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
   ].filter(Boolean)
   const message = maskPeople(loaded.inq.message, parties, [loaded.inq.buyer_email, loaded.inq.buyer_phone])
   const values: ValueRef[] = loaded.usableFacts
-    .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted }))
+    .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted, ownClaim: f.ownClaim }))
     .map((f, i) => ({
       id: `f${i + 1}`,
       topic: topicOfFact(f.attributeKey),

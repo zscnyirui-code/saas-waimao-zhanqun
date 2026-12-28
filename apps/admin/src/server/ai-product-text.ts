@@ -265,7 +265,7 @@ async function copyContext(db: Db, session: AdminSession, productId: string, loc
   const { product, usableFacts } = loaded
   const glossary = await glossaryFor(db, session, 'zh-CN', locale)
   const values: ValueRef[] = usableFacts
-    .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted }))
+    .filter((f) => !isUncheckedCertification({ attributeKey: f.attributeKey, text: f.buyerFormatted, ownClaim: f.ownClaim }))
     .map((f, i) => ({
       id: `f${i + 1}`,
       topic: topicOfFact(f.attributeKey),

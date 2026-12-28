@@ -135,7 +135,7 @@ describe('what the money pages say', () => {
     vi.stubEnv('AI_GATEWAY_DATA_REGION', 'SG')
     const overview = await loadWalletOverview(as('boss'))
     const html = renderToStaticMarkup(createElement(OpsWalletWorkbench, { locale: 'en', overview }))
-    expect([...html.matchAll(/data-task-price="([^"]+)"/g)].map((m) => m[1])).toEqual(['site.patch'])
+    expect([...html.matchAll(/data-task-price="([^"]+)"/g)].map((m) => m[1])).toEqual(['site.patch', 'reply.draft', 'product.copy', 'product.translate'])
     expect(html).toContain('USD 1.30')
     as('boss')
     const transfer = await page('@/app/onboarding/first-fund/page')
