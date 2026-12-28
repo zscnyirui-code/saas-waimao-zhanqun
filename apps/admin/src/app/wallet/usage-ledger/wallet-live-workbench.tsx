@@ -770,6 +770,8 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                           )}
                         >
                           {copy.ledger.status[item.status]}
+                          {item.blocked ? ` · ${copy.ledger.blockedShort}` : item.failed ? ` · ${copy.ledger.failedShort}` : ''}
+                          {item.capped ? ` · ${copy.ledger.cappedShort}` : ''}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-2 text-right">
@@ -853,8 +855,11 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
               <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
                 <dt className="type-caption text-ink-muted">{copy.detail.fieldTokens}</dt>
                 <dd data-detail-field="tokens" className="mt-1 type-body-strong tabular-nums text-ink [overflow-wrap:anywhere]">
-                  {copy.detail.tokensTemplateInput} {formatTokenCount(selectedUsageItem.inputTokens, locale)} · {copy.detail.tokensTemplateOutput}{' '}
-                  {formatTokenCount(selectedUsageItem.outputTokens, locale)} ({copy.detail.tokensTemplateTotal}{' '}
+                  {copy.detail.tokensTemplateInput} {formatTokenCount(selectedUsageItem.inputTokens, locale)} ·{' '}
+                  {selectedUsageItem.cachedTokens > 0
+                    ? `${copy.detail.tokensTemplateCached} ${formatTokenCount(selectedUsageItem.cachedTokens, locale)} · `
+                    : ''}
+                  {copy.detail.tokensTemplateOutput} {formatTokenCount(selectedUsageItem.outputTokens, locale)} ({copy.detail.tokensTemplateTotal}{' '}
                   {formatTokenCount(selectedUsageItem.totalTokens, locale)})
                 </dd>
               </div>
@@ -865,6 +870,42 @@ export function WalletLiveWorkbench(props: WalletLiveWorkbenchProps) {
                   {selectedUsageItem.unitPriceLabel}
                 </dd>
               </div>
+
+              {selectedUsageItem.fxRate ? (
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
+                  <dt className="type-caption text-ink-muted">{copy.detail.fieldFxRate}</dt>
+                  <dd data-detail-field="fxRate" className="mt-1 type-body text-ink [overflow-wrap:anywhere]">
+                    1 USD = {selectedUsageItem.fxRate} {selectedUsageItem.currency}
+                  </dd>
+                </div>
+              ) : null}
+
+              {selectedUsageItem.memberName ? (
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
+                  <dt className="type-caption text-ink-muted">{copy.detail.fieldMember}</dt>
+                  <dd data-detail-field="member" className="mt-1 type-body text-ink [overflow-wrap:anywhere]">
+                    {selectedUsageItem.memberName}
+                  </dd>
+                </div>
+              ) : null}
+
+              {selectedUsageItem.capped ? (
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
+                  <dt className="type-caption text-ink-muted">{copy.ledger.cappedShort}</dt>
+                  <dd data-detail-field="capped" className="mt-1 type-body text-ink [overflow-wrap:anywhere]">
+                    {copy.detail.cappedMark}
+                  </dd>
+                </div>
+              ) : null}
+
+              {selectedUsageItem.blocked || selectedUsageItem.failed ? (
+                <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
+                  <dt className="type-caption text-ink-muted">{copy.detail.fieldOutcome}</dt>
+                  <dd data-detail-field="outcome" className="mt-1 type-body text-ink [overflow-wrap:anywhere]">
+                    {selectedUsageItem.blocked ? copy.detail.blockedMark : copy.detail.failedMark}
+                  </dd>
+                </div>
+              ) : null}
 
               <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
                 <dt className="type-caption text-ink-muted">{copy.detail.fieldDeductedAmount}</dt>

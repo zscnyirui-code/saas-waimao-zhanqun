@@ -8,7 +8,17 @@ import { createHash } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
-import { AppError, type FactRecord, formatFactValue, isFactUsable, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
+import {
+  AppError,
+  type FactRecord,
+  formatFactValue,
+  isFactUsable,
+  isSiteLocale,
+  SITE_LOCALES,
+  type SiteLocale,
+  scanFactRefs,
+  type TrustLevel,
+} from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
@@ -32,6 +42,9 @@ import {
   type ThemeOverrides,
   themeOverridesSchema,
 } from '@platform/sitespec'
+import { CERTIFICATE_WORDS } from '@/lib/certificate-words'
+import { certificateName } from '@/lib/fact-attributes'
+import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { type OwnSpecNames, type PublishedArticle, withPublishedArticles } from '@/server/article-listing'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
@@ -40,6 +53,8 @@ import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-te
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
+import { withoutClaimCitations } from './claim-stripping.ts'
+import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
 export { writeStorefrontObjectToDisk }
@@ -506,6 +521,7 @@ interface ConfirmedTenantFactRow {
   risk_level: string
   custom_names: Record<string, string> | null
   has_passed_evidence: boolean
+  own_claim_shown: boolean
 }
 
 interface PassedFactEvidenceRow {
@@ -627,6 +643,8 @@ export interface AssembledMerchantSitePayload {
   readonly certificateFacts?: ReadonlyMap<string, FactRecord>
   /** Facts for company figures the merchant set to "not on the website". */
   readonly hiddenFactIds?: ReadonlySet<string>
+  /** certification facts that may not be said in the merchant's own name */
+  readonly claimOnlyFactIds?: ReadonlySet<string>
   /** Content hub articles whose pages buyers may find from the site. */
   readonly articles?: readonly PublishedArticle[]
   /** The merchant's own specification names, translated where they were translated. */
@@ -729,6 +747,8 @@ export interface MerchantBuyerPagesSource {
   readonly facts?: readonly MerchantBuyerPagesFactSource[]
   readonly factEvidences?: readonly MerchantBuyerPagesFactEvidenceSource[]
   readonly certificates?: readonly MerchantBuyerPagesCertificateSource[]
+  /** certification facts that may only back the certificates page, never read as the merchant's own figure */
+  readonly claimOnlyFactIds?: ReadonlySet<string>
   readonly downloads?: readonly MerchantBuyerPagesDownloadSource[]
   readonly faqs?: readonly MerchantBuyerPagesFaqSource[]
 }
@@ -998,43 +1018,53 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
 
     verifiedCerts.push({
       cert,
-      schemeLabel: sanitizePlainText(cert.schemeCode.replace(/_/g, ' '), 40),
+      schemeLabel: sanitizePlainText(
+        certificateName(`cert_${cert.schemeCode.toLowerCase()}`) ??
+          // a certification of the merchant's own naming is called what the merchant calls it
+          (cert.schemeCode === 'CERT' || cert.schemeCode.startsWith('OWN_') ? backingFacts.find((f) => f.label)?.label : undefined) ??
+          cert.schemeCode.replace(/^OWN_/, '').replace(/_/g, ' '),
+        40,
+      ),
       effectiveValidUntil,
       linkedProducts,
     })
   }
 
-  const factoryCertifications: NonNullable<BuyerPagesCompileInput['factory']>['certifications'] = verifiedCerts.map((entry) => {
-    const { cert, schemeLabel, effectiveValidUntil } = entry
-    const scopeParts: string[] = []
-    if (cert.standard && cert.standard.trim().length > 0) {
-      scopeParts.push(cert.standard.trim())
-    }
-    if (cert.applicableModels && cert.applicableModels.length > 0) {
-      scopeParts.push(`Models: ${cert.applicableModels.join(', ')}`)
-    }
-    const holderTrimmed = cert.holderName.trim()
-    if (holderTrimmed) {
-      if (cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')) {
-        scopeParts.push(`Manufactured by certified partner (${holderTrimmed})`)
-      } else {
-        scopeParts.push(`Holder: ${holderTrimmed}`)
+  const certificationsIn = (language: SiteLocale): NonNullable<BuyerPagesCompileInput['factory']>['certifications'] =>
+    verifiedCerts.map((entry) => {
+      const words = CERTIFICATE_WORDS[language]
+      const { cert, schemeLabel, effectiveValidUntil } = entry
+      const scopeParts: string[] = []
+      if (cert.standard && cert.standard.trim().length > 0) {
+        scopeParts.push(cert.standard.trim())
       }
-    }
-    const dlHref = cert.downloadHref ? normalizePublicHref(cert.downloadHref) : ''
-    return {
-      name: schemeLabel,
-      certificateNo: sanitizePlainText(cert.certNumber, 80),
-      issuer: sanitizePlainText(cert.issuer?.trim() || 'Self-declaration', 80),
-      validUntil: effectiveValidUntil,
-      scopeNote: sanitizePlainText(scopeParts.join(' · ') || schemeLabel, 220),
-      ...(dlHref ? { downloadHref: dlHref } : {}),
-    }
-  })
+      if (cert.applicableModels && cert.applicableModels.length > 0) {
+        scopeParts.push(`${words.models}: ${cert.applicableModels.join(', ')}`)
+      }
+      const holderTrimmed = cert.holderName.trim()
+      if (holderTrimmed) {
+        if (cert.claimScope === 'MADE_BY_HOLDER' || (cert.holderIsSelf === false && cert.claimScope !== 'AS_HOLDER')) {
+          scopeParts.push(`${words.madeBy} (${holderTrimmed})`)
+        } else {
+          scopeParts.push(`${words.holder}: ${holderTrimmed}`)
+        }
+      }
+      const dlHref = cert.downloadHref ? normalizePublicHref(cert.downloadHref) : ''
+      return {
+        name: schemeLabel,
+        certificateNo: sanitizePlainText(cert.certNumber, 80),
+        issuer: sanitizePlainText(cert.issuer?.trim() || words.selfDeclared, 80),
+        validUntil: effectiveValidUntil,
+        scopeNote: sanitizePlainText(scopeParts.join(' · ') || schemeLabel, 220),
+        ...(dlHref ? { downloadHref: dlHref } : {}),
+      }
+    })
+  const factoryCertifications = certificationsIn(locale)
 
   // 4. 组装上架商品（categoryPath / 已确认认证徽章 / MOQ / 功率 / 已确认公开阶梯价标识）
   const productFactsByProduct = new Map<string, MerchantBuyerPagesFactSource[]>()
-  for (const f of usableFacts) {
+  const figureFacts = usableFacts.filter((f) => !source.claimOnlyFactIds?.has(f.id))
+  for (const f of figureFacts) {
     if (f.subjectType === 'PRODUCT' && f.subjectId) {
       const bucket = productFactsByProduct.get(f.subjectId) ?? []
       bucket.push(f)
@@ -1094,7 +1124,7 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
 
   // 5. 组装工厂/企业级已确认未过期核心指标（排除自定义 FAQ 问答事实与非公开联系方式键）
   const confirmedMetrics: NonNullable<BuyerPagesCompileInput['factory']>['confirmedMetrics'][number][] = []
-  for (const f of usableFacts) {
+  for (const f of figureFacts) {
     if (f.subjectType !== 'COMPANY' && f.subjectType !== 'FACTORY') continue
     if (FAQ_ATTRIBUTE_KEY_RE.test(f.attributeKey) || PRIVATE_CONTACT_KEY_RE.test(f.attributeKey)) continue
     const formattedValue = formatBuyerFactValue(f.value, locale)
@@ -1156,7 +1186,25 @@ export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): 
     })
   }
 
+  // the editor's certificate block lists the same checked records
+  const certificateWall = verifiedCerts.flatMap((entry) => {
+    const factIds = passedEvidences.filter((e) => e.certificateId === entry.cert.id).map((e) => e.factId.toLowerCase())
+    if (factIds.length === 0) return []
+    const number = sanitizePlainText(entry.cert.certNumber, 80)
+    const names = Object.fromEntries(
+      SITE_LOCALES.map((l) => {
+        const holder = sanitizePlainText(entry.cert.holderName, 120)
+        const note = entry.cert.claimScope === 'MADE_BY_HOLDER' ? `${CERTIFICATE_WORDS[l].madeBy} (${holder})` : ''
+        return [l, { name: entry.schemeLabel, number, note }]
+      }),
+    )
+    return [{ factIds, names }]
+  })
+
   return {
+    ...(certificateWall.length > 0 ? { certificateWall } : {}),
+    // the certificate wording follows the page's language
+    ...(factoryCertifications.length > 0 ? { localized: Object.fromEntries(SITE_LOCALES.map((l) => [l, { certifications: certificationsIn(l) }])) } : {}),
     brandName: source.brandName,
     legalEntityName: source.legalEntityName,
     contactEmail: source.contactEmail,
@@ -2152,7 +2200,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
                 to_char(f.valid_until, 'YYYY-MM-DD') AS valid_until,
                 f.risk_level,
                 cad.names AS custom_names,
-                (${USABLE_FACT_EVIDENCE_SQL}) AS has_passed_evidence
+                (${USABLE_FACT_EVIDENCE_SQL}) AS has_passed_evidence,
+                (${OWN_CLAIM_SHOWN_SQL}) AS own_claim_shown
          FROM fact f
          LEFT JOIN custom_attribute_def cad
            ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
@@ -2542,13 +2591,20 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
   }
 
+  const claimOnlyFactIds = new Set(
+    snapshot.confirmedFacts
+      .filter((f) => !f.own_claim_shown && classifyHighRiskCategory({ attributeKey: f.attribute_key, riskLevel: f.risk_level }) === 'certification')
+      .map((f) => f.id),
+  )
+
   // 3. 将本租户已确认上架商品（status = 'ACTIVE'）生成买家商品详情页与商品目录页，统一引用已确认事实
   const copyByKey = new Map<string, ProductCopyRow>()
   for (const c of snapshot.copies) {
     copyByKey.set(`${c.product_id}:${c.locale}`, c)
   }
   const factsByProduct = new Map<string, ProductFactRow[]>()
-  for (const f of snapshot.productFacts) {
+  // an unchecked certification claim is not a spec row (B2-09)
+  for (const f of snapshot.productFacts.filter((row) => !claimOnlyFactIds.has(row.id))) {
     const bucket = factsByProduct.get(f.subject_id) ?? []
     bucket.push(f)
     factsByProduct.set(f.subject_id, bucket)
@@ -3027,7 +3083,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   // 4. 从已入库站点页面与已确认事实组装 BuyerPagesCompileInput（零未确认事实、零过期证书、零越权附件）
   const confirmedFactMap = new Map<string, ConfirmedTenantFactRow>()
   for (const cf of snapshot.confirmedFacts) {
-    confirmedFactMap.set(cf.id.toLowerCase(), cf)
+    // an FAQ answer citing a claim that may not be said is left out like any other unusable fact
+    if (!claimOnlyFactIds.has(cf.id)) confirmedFactMap.set(cf.id.toLowerCase(), cf)
   }
 
   const resolveGuardedRichText = (rawDoc: unknown): { readonly text: string; readonly referencedFactIds: readonly string[] } | null => {
@@ -3313,7 +3370,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const hiddenFacts =
     hidden.numericFacts === 'private' ? snapshot.confirmedFacts.filter((f) => (NUMERIC_FACT_KEYS as readonly string[]).includes(f.attribute_key)) : []
-  const hiddenFactIds = new Set(hiddenFacts.map((f) => f.id))
+  const numericHidden = new Set(hiddenFacts.map((f) => f.id))
   const certificateFacts = new Map(
     snapshot.confirmedFacts
       .filter((f) => f.subject_type === 'CERTIFICATE' && f.has_passed_evidence)
@@ -3367,7 +3424,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       }
     }),
     facts: snapshot.confirmedFacts
-      .filter((f) => !hiddenFactIds.has(f.id))
+      .filter((f) => !numericHidden.has(f.id))
       .map((f) => ({
         id: f.id,
         subjectType: f.subject_type,
@@ -3383,6 +3440,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         riskLevel: f.risk_level,
         hasPassedEvidence: f.has_passed_evidence,
       })),
+    claimOnlyFactIds,
     factEvidences: snapshot.passedFactEvidences.map((e) => ({
       factId: e.fact_id,
       kind: e.kind,
@@ -3451,7 +3509,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       pageTypes: Object.fromEntries(snapshot.pages.map((page) => [page.id, page.page_type])),
     },
     certificateFacts,
-    hiddenFactIds,
+    hiddenFactIds: numericHidden,
+    claimOnlyFactIds,
     articles: snapshot.articles,
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [
@@ -3572,7 +3631,9 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const hostname = target.siteEngine.allocatePlatformSubdomain(session.tenantId, subLabel)
 
   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
-  const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const figured = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+  const onWall = new Set((assembled.buyerPages?.certificateWall ?? []).flatMap((record) => record.factIds))
+  const shown = withoutClaimCitations(figured, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const named = withReplacedHeadings(shown, assembled.replacedHeadings)
   // With nothing on sale an "all products" grid would be a heading over an empty space
   const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? named : withoutAllProductGrids(named))

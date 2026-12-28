@@ -65,6 +65,7 @@ export default async function WalletBillingPage() {
             sandboxCents={ledger.sandboxCents}
             usageItems={ledger.usageItems.map((u) => ({ ...u, modelOrChannel: walletTaskName(u.modelOrChannel, locale) }))}
             adjustments={ledger.adjustments}
+            balanceMovements={ledger.movements}
             initialTaxProfile={ledger.taxProfile}
           />
         )}

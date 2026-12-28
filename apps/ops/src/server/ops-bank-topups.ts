@@ -2,7 +2,7 @@
 // 入账只走 topup PENDING → CREDITED，钱包流水由 0151 的触发器记；同一笔只记一次，同一银行流水号只能用一次。
 
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from './ops-api-http'
-import { appendOpsAudit, OPS_WRITE_ROLES, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
+import { appendOpsAudit, OPS_BANK_TOPUP_ROLES, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
 
 // 写到租户名下的审计行只用固定文字；员工写的核对说明另记一条不挂租户的审计。
 const CONFIRM_NOTE = '运营台钱包：确认银行转账到账'
@@ -77,7 +77,7 @@ export async function listPendingBankTopups(): Promise<Response> {
         topupRef: `TOP-${a.topup_ref.slice(-8).toUpperCase()}`,
         createdAt: new Date(a.created_at).toISOString(),
       })),
-      canWrite: OPS_WRITE_ROLES.has(auth.staff.staffRole),
+      canWrite: OPS_BANK_TOPUP_ROLES.has(auth.staff.staffRole),
       topups: rows.topups.map((r) => ({
         // 页面上不出现 36 位编号
         topupRef: r.id.replaceAll('-', ''),
@@ -89,7 +89,7 @@ export async function listPendingBankTopups(): Promise<Response> {
         note: r.note,
         remittanceCode: r.remittance_code,
         // only those who may confirm may open the file
-        hasSlip: OPS_WRITE_ROLES.has(auth.staff.staffRole) && r.has_slip,
+        hasSlip: OPS_BANK_TOPUP_ROLES.has(auth.staff.staffRole) && r.has_slip,
         createdAt: new Date(r.created_at).toISOString(),
       })),
     })

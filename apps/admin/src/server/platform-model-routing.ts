@@ -23,6 +23,9 @@ function platformConfig(env: Env): PlatformModelConfig | null {
   return env.AI_GATEWAY_API_KEY?.trim() ? parsePlatformModels(env) : null
 }
 
+/** Whether this server has a model to call at all; /settings/model says the same */
+export const modelConfigured = (env: Env = process.env): boolean => platformConfig(env) !== null
+
 /** Registered models at the configured address that the configuration lists */
 async function callableModels(db: Db, session: PageSession, config: PlatformModelConfig | null): Promise<CallableModel[]> {
   if (!config) return []

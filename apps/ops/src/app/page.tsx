@@ -22,6 +22,7 @@ const STAFF_LINKS = [
   ['/wallet-metering', 'metering'],
   ['/commissions', 'commissions'],
   ['/referrals', 'referrals'],
+  ['/appeals', 'appeals'],
 ] as const
 
 export async function generateMetadata(): Promise<Metadata> {

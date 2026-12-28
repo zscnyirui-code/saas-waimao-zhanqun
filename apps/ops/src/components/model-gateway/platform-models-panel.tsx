@@ -11,6 +11,8 @@ const COPY = {
     registered: 'Registered',
     missing: 'Not registered',
     register: 'Register for merchants',
+    forbidden: (provider: string) =>
+      `The provider "${provider}" cannot be registered: this platform does not accept openai or anthropic. Set AI_GATEWAY_BASE_URL, AI_GATEWAY_MODEL and AI_GATEWAY_PROVIDER to another provider's service and restart.`,
     failed: 'The server did not confirm. Nothing may have changed; reload and check.',
   },
   'zh-CN': {
@@ -20,6 +22,8 @@ const COPY = {
     registered: '已登记',
     missing: '未登记',
     register: '登记给商户使用',
+    forbidden: (provider: string) =>
+      `不能登记供应商“${provider}”：本平台不接受 openai 和 anthropic。请把 AI_GATEWAY_BASE_URL、AI_GATEWAY_MODEL、AI_GATEWAY_PROVIDER 改为其他供应商的服务后重启。`,
     failed: '服务器没有确认本次操作，请刷新后核对。',
   },
 } as const
@@ -36,6 +40,9 @@ export function PlatformModelsPanel({ locale }: { readonly locale: string }) {
   const [data, setData] = useState<Snapshot | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+
+  // the model_endpoint table refuses these two providers
+  const forbidden = data?.provider && ['openai', 'anthropic'].includes(data.provider) ? data.provider : null
 
   async function load(init?: RequestInit) {
     setBusy(true)
@@ -65,7 +72,8 @@ export function PlatformModelsPanel({ locale }: { readonly locale: string }) {
           <li key={m.key}>{`${m.model} (${data.provider ?? '?'}, ${data.dataRegion ?? '?'}): ${m.registered ? copy.registered : copy.missing}`}</li>
         ))}
       </ul>
-      {data?.canRegister && data.provider && data.dataRegion && data.models.some((m) => !m.registered) ? (
+      {forbidden ? <p className="text-sm text-danger">{copy.forbidden(forbidden)}</p> : null}
+      {data?.canRegister && !forbidden && data.provider && data.dataRegion && data.models.some((m) => !m.registered) ? (
         <button
           type="button"
           disabled={busy}

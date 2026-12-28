@@ -1,6 +1,8 @@
 // 运营台 /kyb、/metering、/model-gateway、/compliance、/knowledge、/observability、/feature-flags 的真库数字与台账。
 // 库里没有来源的指标（供应商账单偏差、限流次数、WAL 保留窗口）不在这里编造。
+
 import { money, toMajorString } from '@platform/core'
+import { toMerchantRef } from '@/app/merchant-ref'
 import { toShortKybRef } from '../app/kyb/kyb-review-model'
 import type { getOpsDb } from './db'
 
@@ -122,7 +124,8 @@ const since = (unit: 'day' | 'month') => `date_trunc('${unit}', now() AT TIME ZO
 const drillSql = (kind: string) => `SELECT finished_at, outcome FROM drill_record WHERE kind = '${kind}' ORDER BY finished_at DESC LIMIT 1`
 const drill = (row: { finished_at: Date; outcome: string } | undefined): OpsDrillFigure | null =>
   row ? { atIso: new Date(row.finished_at).toISOString(), passed: row.outcome === 'PASSED' } : null
-const shortHex = (rawUuid: string, prefix: string) => `${prefix}-${rawUuid.replace(/-/g, '').slice(0, 8).toUpperCase()}`
+const shortHex = (rawUuid: string, prefix: string) =>
+  prefix === 'TNT' ? toMerchantRef(rawUuid, 'TNT') : `${prefix}-${rawUuid.replace(/-/g, '').slice(0, 8).toUpperCase()}`
 
 export async function readOpsSectionFigures(
   db: Awaited<ReturnType<typeof getOpsDb>>,

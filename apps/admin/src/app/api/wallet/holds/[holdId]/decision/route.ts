@@ -1,8 +1,10 @@
 // A5-10 / 决策 85：预算超支冻结审批接口 POST /api/wallet/holds/[holdId]/decision（OWNER/FINANCE，即有钱包写权限的角色）。
 // /wallet/refund-dispute 页用 action 字段提交，其余调用方用 decision 字段。
+
 import { AppError } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { NextResponse } from 'next/server'
+import { MODEL_TASK_CODES } from '@/server/ai-credits'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import type { AdminSession } from '@/server/session'
@@ -130,12 +132,12 @@ export async function POST(request: Request, context: { params: Promise<{ holdId
 
       const listRes = await tx.query<HoldDecisionRow>(
         `SELECT id, currency, status, amount_micros::text AS amount_micros, ceiling_micros::text AS ceiling_micros, task_key, closed_at,
-                (task_key = 'site.patch' AND created_at > now() - interval '15 minutes') AS running
+                (task_key = ANY($2::text[]) AND created_at > now() - interval '15 minutes') AS running
            FROM hold
           WHERE tenant_id = $1::uuid
           ORDER BY created_at DESC
           LIMIT 200`,
-        [session.tenantId],
+        [session.tenantId, MODEL_TASK_CODES],
       )
 
       const upperTarget = trimmedHoldId.toUpperCase()

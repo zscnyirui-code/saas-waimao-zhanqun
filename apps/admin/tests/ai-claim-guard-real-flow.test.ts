@@ -8,6 +8,9 @@ import { POST as replySend } from '@/app/api/merchant/inquiries/[inquiryId]/repl
 import { POST as copyAi } from '@/app/api/merchant/products/[productId]/copy/[locale]/ai-draft/route'
 import { POST as copyTranslate, GET as translateStatus } from '@/app/api/merchant/products/[productId]/copy/[locale]/ai-translate/route'
 import { PUT as copySave } from '@/app/api/merchant/products/[productId]/copy/[locale]/route'
+import { readProductCopyStatus, readProductTranslationStatus } from '@/server/ai-product-text'
+import { readAiReplyStatus } from '@/server/ai-reply-draft'
+import { readTaskPrices } from '@/server/task-price'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
@@ -299,6 +302,12 @@ describe('AI claim guard', () => {
     expect(sent[0]?.user).not.toContain('50 W')
   })
 
+  it('marks the charge of a paid answer the program rejects', async () => {
+    answer = () => 'no object'
+    expect((await product(copyAi, 'en')).status).toBe('refused')
+    expect(await sql('SELECT is_blocked FROM usage_charge ORDER BY occurred_at DESC LIMIT 1')).toEqual([{ is_blocked: true }])
+  })
+
   it('refuses to save a machine translation without the check', async () => {
     const copy = { title: 'FL-200 投光灯', description: '', sellingPoints: [], applications: [] }
     expect(await saveCopy('zh-CN', null, copy)).toBeGreaterThanOrEqual(400)
@@ -322,9 +331,9 @@ describe('AI claim guard', () => {
         `INSERT INTO price_item (price_list_id, markup_bps, kind, code, unit, model_endpoint_id, provider, model, data_region,
            input_cost_per_mtok_micros, output_cost_per_mtok_micros, cached_cost_per_mtok_micros,
            input_price_per_mtok_micros, output_price_per_mtok_micros, cached_price_per_mtok_micros)
-         SELECT $1::uuid, 3000, 'MODEL', e.key, 'TOKEN', e.id, e.provider, e.model, e.data_region, 1000000, 2000000, 200000, 1300000, 2600000, 260000
+         SELECT $1::uuid, 3000, 'MODEL', e.key, 'TOKEN', e.id, e.provider, e.model, e.data_region, 1000000 * $4, 2000000 * $4, 200000 * $4, 1300000 * $4, 2600000 * $4, 260000 * $4
            FROM model_endpoint e WHERE e.id = $2::uuid AND e.model = $3`,
-        [list, id, model],
+        [list, id, model, model === 'cn-writer' ? 2 : 1],
       )
     await sql("UPDATE price_list SET status = 'PUBLISHED', published_by = $2::uuid, effective_from = now() WHERE id = $1::uuid", [list, staffId])
     await sql("INSERT INTO model_choice (tenant_id, task_category, primary_endpoint_id) VALUES ($1, 'SITE_WRITING', $2)", [people.boss.tenantId, endpoint])
@@ -338,6 +347,34 @@ describe('AI claim guard', () => {
     )
     expect((await product(copyAi, 'en')).status).toBe('ok')
     expect(sent[0]?.model).toBe('cn-writer')
+    await sql('DELETE FROM model_choice WHERE tenant_id = $1::uuid', [people.boss.tenantId])
+  })
+
+  it('shows one price per task on the wallet list, in the box and on the charge, with two models', async () => {
+    // cn-writer is listed at twice the price of neutral-text (above); only the site-writing task is set to it
+    await sql("INSERT INTO model_choice (tenant_id, task_category, primary_endpoint_id) VALUES ($1, 'SITE_WRITING', $2)", [people.boss.tenantId, uid(95)])
+    vi.stubEnv('AI_GATEWAY_MODEL', 'neutral-text,cn-writer')
+
+    const db = await who.getDb()
+    const session = people.boss as never
+    const listed = new Map((await readTaskPrices(db, session)).map((t) => [t.task.key, t.price?.inputUsdMicrosPerMtok]))
+    expect(listed.get('reply.draft')).toBe(1_300_000)
+    expect(listed.get('product.copy')).toBe(2_600_000)
+    expect(listed.get('product.translate')).toBe(2_600_000)
+    const boxes = [
+      ['reply.draft', await readAiReplyStatus(db, session, INQUIRY, 'en')],
+      ['product.copy', await readProductCopyStatus(db, session, PRODUCT, 'en')],
+      ['product.translate', (await readProductTranslationStatus(db, session, PRODUCT, 'zh-CN')).status],
+    ] as const
+    for (const [key, status] of boxes) expect(Number(status.price?.inputUsdMicrosPerMtok), key).toBe(listed.get(key))
+
+    answer = () => ({ title: 'FL-200', description: '', sellingPoints: [], applications: [] })
+    expect((await product(copyAi, 'en')).status).toBe('ok')
+    // 1000 in and 500 out at the listed cn-writer price
+    const charged = await sql<{ a: string }>(
+      "SELECT amount_micros::text AS a FROM usage_charge WHERE task_key = 'product.copy' ORDER BY occurred_at DESC LIMIT 1",
+    )
+    expect(charged).toEqual([{ a: '5200' }])
     await sql('DELETE FROM model_choice WHERE tenant_id = $1::uuid', [people.boss.tenantId])
   })
 

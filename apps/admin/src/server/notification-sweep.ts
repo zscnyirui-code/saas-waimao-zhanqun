@@ -6,7 +6,7 @@ import { inquiryAlertTitle } from '@platform/core/inquiry-alert-title'
 import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
-import { topupCreditedText } from '../lib/format-micros.ts'
+import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -29,6 +29,7 @@ interface Due {
     currency?: string
     amountMicros?: string
     balanceMicros?: string
+    available_micros?: number | string
     sandbox?: boolean
     count?: number
     quote_id?: string
@@ -71,6 +72,9 @@ function title(mail: Due): string {
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
     return topupCreditedText(copy, { currency, amountMicros, balanceMicros, sandbox: mail.payload.sandbox === true })
+  }
+  if (mail.event_type === 'wallet.low_balance' && currency && mail.payload.available_micros !== undefined) {
+    return lowBalanceText(copy, { currency, availableMicros: String(mail.payload.available_micros) })
   }
   if (mail.payload.kind === 'scheduled_publish') {
     const why = copy.publishFailed as Record<string, string>

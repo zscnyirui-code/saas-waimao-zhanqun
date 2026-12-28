@@ -4,12 +4,44 @@
 import type { Permission } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { readWalletFinancialSnapshotInTx } from '@/app/api/wallet/_shared'
+import type { CostConfirmation, ModelCallRefusal, ModelCharge } from '@/lib/ai-types'
+import { EDITOR_AI_TASK, METERED_TASKS } from './metered-tasks.ts'
 import type { PageSession } from './pages.ts'
+
+export type { CostConfirmation, ModelCallRefusal, ModelCharge }
 
 export interface Tokens {
   readonly inputTokens: number
   readonly outputTokens: number
   readonly cachedTokens: number
+}
+
+/** The price code used for a model that has no price of its own */
+export const DEFAULT_TEXT_PRICE_CODE = 'platform-text-v1'
+
+/** Which price applies to a call of one of these endpoints: its own, else the default. `keys` is a SQL text array */
+const priceMatch = (keys: string) => `(e.key = ANY(${keys}) OR i.code = '${DEFAULT_TEXT_PRICE_CODE}')`
+const priceOrder = (keys: string) => `(e.key = ANY(${keys})) DESC NULLS LAST`
+
+export interface TextPrice {
+  readonly version: number
+  readonly inputUsdMicrosPerMtok: number
+  readonly outputUsdMicrosPerMtok: number
+}
+
+/** The merchant price a call of one of these endpoints is charged at now; null while none is published */
+export async function readTextPrice(tx: Tx, endpointKeys: readonly string[]): Promise<TextPrice | null> {
+  const res = await tx.query<{ version: number; input: string; output: string }>(
+    `SELECT l.version, i.input_price_per_mtok_micros::text AS input, i.output_price_per_mtok_micros::text AS output
+       FROM price_list l
+       JOIN price_item i ON i.price_list_id = l.id AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
+       LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
+      WHERE l.id = a5_price_list_in_effect(now()) AND ${priceMatch('$1::text[]')}
+      ORDER BY ${priceOrder('$1::text[]')}, i.code LIMIT 1`,
+    [endpointKeys],
+  )
+  const row = res.rows[0]
+  return row ? { version: row.version, inputUsdMicrosPerMtok: Number(row.input), outputUsdMicrosPerMtok: Number(row.output) } : null
 }
 
 interface Quote {
@@ -45,31 +77,31 @@ async function quote(tx: Tx, tenantId: string, endpointKey: string, t: Tokens): 
                  SELECT r.id, r.rate FROM fx_rate r WHERE r.quote_currency = w.currency AND r.effective_date <= current_date
                   ORDER BY r.effective_date DESC LIMIT 1
                ) f ON w.currency <> 'USD'
-              WHERE w.tenant_id = $1::uuid AND (e.key = $2 OR i.code = 'platform-text-v1') AND (w.currency = 'USD' OR f.id IS NOT NULL)
-              ORDER BY (e.key = $2) DESC NULLS LAST LIMIT 1) c
+              WHERE w.tenant_id = $1::uuid AND ${priceMatch('ARRAY[$2::text]')} AND (w.currency = 'USD' OR f.id IS NOT NULL)
+              ORDER BY ${priceOrder('ARRAY[$2::text]')} LIMIT 1) c
       WHERE c.cost > 0`,
     [tenantId, endpointKey, fresh, t.outputTokens, t.cachedTokens],
   )
   return res.rows[0]
 }
 
-export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required'
-
 /** Task codes of the metered model calls; their holds are settled or given back by the call itself */
-export const MODEL_TASK_CODES = ['site.patch', 'reply.draft', 'product.copy', 'product.translate'] as const
+export const MODEL_TASK_CODES: readonly string[] = METERED_TASKS.map((t) => t.key)
 
 /** taskKey and permission default to the editor AI edit's */
 type Call = { endpointKeys: readonly string[]; worstCase: Tokens; taskKey?: string; permission?: Permission }
-type Check =
-  | { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint }
-  | { priced: readonly string[]; worst: bigint; currency: string; overrunApproved: boolean }
-
-/** What the merchant is asked to confirm before a task starts */
-export interface CostConfirmation {
-  readonly amountMicros: string
-  readonly thresholdMicros: string
+/** Why a call was refused for money: which limit, what it needs at most and what is left of that limit */
+export interface Shortfall {
+  readonly cause: 'credits' | 'budget'
+  /** null while no price is published, so no amount can be worked out */
+  readonly neededMicros: number | null
+  readonly availableMicros: number
   readonly currency: string
 }
+
+type Check =
+  | { refused: ModelCallRefusal; short?: 'credits' | 'budget'; credits?: bigint; shortfall?: Shortfall }
+  | { priced: readonly string[]; worst: bigint; currency: string; overrunApproved: boolean }
 
 /**
  * A5-09 (D-48): the saved per-task confirmation threshold when a task of this amount is over it, otherwise null. The one
@@ -94,8 +126,6 @@ export async function checkModelCall(tx: Tx, session: PageSession, call: Call): 
   const wallet = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
   const sandbox = wallet.sandboxMicros ?? 0n
   const credits = (wallet.availableMicros ?? 0n) - (sandbox > 0n ? sandbox : 0n)
-  const lacking = { refused: 'insufficient_balance', short: 'credits', credits } as const
-  if (credits <= 0n) return lacking
   const priced: string[] = []
   let worst = 0n
   let currency = ''
@@ -106,11 +136,23 @@ export async function checkModelCall(tx: Tx, session: PageSession, call: Call): 
     worst += BigInt(q.amount)
     currency = q.currency
   }
+  const shortfall = (cause: Shortfall['cause'], available: bigint): Check => ({
+    refused: 'insufficient_balance',
+    short: cause,
+    credits,
+    shortfall: {
+      cause,
+      neededMicros: priced.length === 0 ? null : Number(worst),
+      availableMicros: Number(available > 0n ? available : 0n),
+      currency: currency || wallet.currency || 'USD',
+    },
+  })
+  if (credits <= 0n) return shortfall('credits', credits)
   // No published price or exchange rate: the call could not be charged, so it is not made
   if (priced.length === 0) return { refused: 'price_unavailable' }
-  if (credits < worst) return lacking
+  if (credits < worst) return shortfall('credits', credits)
   const short = await capShortfall(tx, session.tenantId, worst)
-  if (short > 0n && !(await coveringGrant(tx, session.tenantId, short))) return { refused: 'insufficient_balance', short: 'budget' }
+  if (short > 0n && !(await coveringGrant(tx, session.tenantId, short))) return shortfall('budget', worst - short)
   return { priced, worst, currency, overrunApproved: short > 0n }
 }
 
@@ -122,7 +164,13 @@ export async function checkModelCall(tx: Tx, session: PageSession, call: Call): 
 export async function noticeLowCredits(tx: Tx, tenantId: string): Promise<void> {
   await tx.query(
     `INSERT INTO notification (tenant_id, user_id, template_key, payload, status, dedupe_key, event_type)
-     SELECT m.tenant_id, m.user_id, 'wallet.low_balance', jsonb_build_object('currency', w.currency, 'available_micros', g.balance_micros),
+     SELECT m.tenant_id, m.user_id, 'wallet.low_balance', jsonb_build_object('currency', w.currency, 'available_micros',
+              -- what can really be spent: held credit is spoken for, sandbox test credit was never money
+              greatest(g.balance_micros - g.held_micros - greatest(coalesce((SELECT sum(l.amount_micros) FROM wallet_ledger l
+                 WHERE l.tenant_id = w.tenant_id
+                   AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
+                   AND (EXISTS (SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider IN ('sandbox', 'airwallex_sandbox'))
+                     OR EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id AND u.task_key = 'sandbox.test_charge'))), 0), 0), 0)),
             'DELIVERED',
             'wallet.refused:' || coalesce((SELECT l.id::text FROM wallet_ledger l
                                             WHERE l.tenant_id = w.tenant_id AND l.amount_micros > 0 ORDER BY l.seq DESC LIMIT 1), 'none'),
@@ -145,12 +193,12 @@ export async function reserveModelCall(
   tx: Tx,
   session: PageSession,
   call: Call & { idempotencyKey: string; confirmedMicros?: string },
-): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal; confirm?: CostConfirmation }> {
+): Promise<{ holdId: string; endpointKeys: readonly string[] } | { refused: ModelCallRefusal; confirm?: CostConfirmation; shortfall?: Shortfall }> {
   await releaseAbandonedModelCalls(tx, session.tenantId)
   const check = await checkModelCall(tx, session, call)
   if ('refused' in check) {
     if (check.short === 'credits') await noticeLowCredits(tx, session.tenantId)
-    return { refused: check.refused }
+    return { refused: check.refused, ...(check.shortfall ? { shortfall: check.shortfall } : {}) }
   }
   const { priced, worst, currency } = check
   // Over the threshold the merchant says yes first, to an amount no smaller than this estimate, which also caps the charge.
@@ -162,7 +210,7 @@ export async function reserveModelCall(
   const hold = await tx.query<{ id: string }>(
     `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
      VALUES ($1::uuid, $2, $3::bigint, $5, $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
-    [session.tenantId, currency, worst.toString(), call.idempotencyKey, call.taskKey ?? 'site.patch'],
+    [session.tenantId, currency, worst.toString(), call.idempotencyKey, call.taskKey ?? EDITOR_AI_TASK.key],
   )
   const holdId = hold.rows[0]?.id
   return holdId ? { holdId, endpointKeys: priced } : { refused: 'duplicate_request' }
@@ -220,12 +268,6 @@ async function coveringGrant(tx: Tx, tenantId: string, short: bigint): Promise<s
   return res.rows[0]?.id
 }
 
-/** What the wallet was debited for one request */
-export interface ModelCharge {
-  readonly amountMicros: number
-  readonly currency: string
-}
-
 /** The most that may still be charged against a hold: its ceiling, as far as the wallet can pay it */
 async function holdRoom(tx: Tx, tenantId: string, holdId: string): Promise<bigint> {
   const res = await tx.query<{ ceiling: string; amount: string }>(
@@ -258,6 +300,8 @@ export interface BilledCall extends Tokens {
   readonly modelCallId: string | null
   /** default: the editor AI edit's */
   readonly taskKey?: string
+  /** the answer was refused; it is charged all the same and marked so (A5-11, A5-12) */
+  readonly blocked?: boolean
 }
 
 /**
@@ -295,9 +339,9 @@ export async function chargeModelCall(
     const charged = await tx.query<{ id: string }>(
       `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, charge_kind, task_key, user_id, model_call_id, price_list_id,
                                  price_item_id, input_tokens, output_tokens, cached_tokens, cost_micros, markup_bps, price_micros,
-                                 fx_rate_id, fx_rate, amount_micros, hold_id)
+                                 fx_rate_id, fx_rate, amount_micros, hold_id, is_blocked)
        VALUES ($1::uuid, $2, $3, 'MODEL', $18, $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8, $9, $10, $11::bigint, $12,
-               $13::bigint, $14::uuid, $15::numeric, $16::bigint, $17::uuid)
+               $13::bigint, $14::uuid, $15::numeric, $16::bigint, $17::uuid, $19)
        ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
       [
         session.tenantId,
@@ -317,7 +361,8 @@ export async function chargeModelCall(
         q.fx_rate,
         q.amount,
         holdId ?? null,
-        call.taskKey ?? 'site.patch',
+        call.taskKey ?? EDITOR_AI_TASK.key,
+        call.blocked === true,
       ],
     )
     if (!charged.rows[0]) continue

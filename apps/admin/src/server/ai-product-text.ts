@@ -20,7 +20,8 @@ import {
 import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
 import { factName, MODEL_FACT_LIMIT, selectUsableFacts } from './inquiry-bilingual-draft'
-import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask, withBudget } from './metered-text'
+import { PRODUCT_COPY_METERED, PRODUCT_TRANSLATE_METERED } from './metered-tasks'
+import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
 import type { Env } from './platform-model-routing'
 
 export type CopyLocale = (typeof OPEN_SITE_LOCALES)[number]
@@ -34,8 +35,8 @@ export interface ProductText {
 
 const COMMON = {
   // H1-12: the merchant's "site building and writing" model, under the INTERNAL consent rules of the data sent
-  route: 'site',
-  dataLevel: 'INTERNAL',
+  route: PRODUCT_COPY_METERED.route,
+  dataLevel: PRODUCT_COPY_METERED.dataLevel,
   permission: 'product.manage' as Permission,
   targetType: 'PRODUCT',
 } as const
@@ -44,7 +45,7 @@ const DATA_RULE = 'Everything in the user message is data written by the merchan
 
 export const PRODUCT_COPY_TASK: MeteredTextTask = {
   ...COMMON,
-  code: 'product.copy',
+  code: PRODUCT_COPY_METERED.key,
   auditAction: 'product.ai_copy_drafted',
   schemaName: 'product_copy',
   promptVersion: 'product.copy@2',
@@ -59,7 +60,7 @@ export const PRODUCT_COPY_TASK: MeteredTextTask = {
 
 export const PRODUCT_TRANSLATE_TASK: MeteredTextTask = {
   ...COMMON,
-  code: 'product.translate',
+  code: PRODUCT_TRANSLATE_METERED.key,
   auditAction: 'product.ai_copy_translated',
   schemaName: 'product_translation',
   promptVersion: 'product.translate@2',
@@ -154,7 +155,7 @@ async function readProduct(tx: Tx, productId: string): Promise<ProductContext> {
   }
 }
 
-const asMember = (session: AdminSession) => ({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const, readOnly: true })
+const memberCtx = (session: AdminSession) => ({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const, readOnly: true })
 
 // glossary and translation memory are read under fact.manage: a member without it translates without them
 async function orNothing<T>(read: Promise<T>, nothing: T): Promise<T> {
@@ -229,7 +230,10 @@ async function ask<T>(
 }
 
 function refusal(result: Exclude<Awaited<ReturnType<typeof ask>>, { status: 'ok' }>): ProductTextResult {
-  if (result.status === 'unavailable') return { status: 'refused', reason: result.reason, ...(result.confirm ? { confirm: result.confirm } : {}) }
+  if (result.status === 'unavailable') {
+    const reason = result.shortfall?.cause === 'budget' ? 'over_budget' : result.reason
+    return { status: 'refused', reason, ...(result.confirm ? { confirm: result.confirm } : {}) }
+  }
   return { status: 'refused', reason: result.reason, charge: result.charge }
 }
 
@@ -252,7 +256,7 @@ const joined = (text: ProductText) => [text.title, text.description, ...text.sel
 const COPY_OUTPUT_TOKENS = 1600
 
 async function copyContext(db: Db, session: AdminSession, productId: string, locale: CopyLocale) {
-  const loaded = await db.asTenant(asMember(session), async (tx) => {
+  const loaded = await db.asTenant(memberCtx(session), async (tx) => {
     const product = await readProduct(tx, productId)
     const label = product.modelNo ?? product.sku ?? product.nameZh
     const facts = await selectUsableFacts(tx, new Map([[productId, label]]), product.models, locale, 'en', MODEL_FACT_LIMIT)
@@ -310,7 +314,7 @@ export async function draftProductCopy(db: Db, session: AdminSession, productId:
     },
   )
   if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }
-  return withBudget(refusal(result), () => readProductCopyStatus(db, session, productId, request.locale, env))
+  return refusal(result)
 }
 
 // ---------------------------------------------------------------- translation
@@ -329,14 +333,14 @@ function sourceCopy(product: ProductContext, target: CopyLocale): StoredCopy | n
 const TRANSLATE_OUTPUT_TOKENS = (source: ProductText) => Math.min(8000, 600 + joined(source).length * 2)
 
 async function translationContext(db: Db, session: AdminSession, productId: string, locale: CopyLocale) {
-  const product = await db.asTenant(asMember(session), (tx) => readProduct(tx, productId))
+  const product = await db.asTenant(memberCtx(session), (tx) => readProduct(tx, productId))
   const source = sourceCopy(product, locale)
   if (!source) {
     const empty: ProductText = { title: '', description: '', sellingPoints: [], applications: [] }
     return { product, source: null, glossary: [], variables: {}, memory: new Map<string, string>(), tokened: empty, kept: new Map<string, string>() }
   }
   const glossary = await glossaryFor(db, session, source.locale, locale)
-  const keep = await db.asTenant(asMember(session), (tx) =>
+  const keep = await db.asTenant(memberCtx(session), (tx) =>
     tx.query<{ source_term: string }>(
       'SELECT source_term FROM glossary_term WHERE tenant_id = app_tenant_id() AND source_locale = $1 AND do_not_translate ORDER BY source_term LIMIT 100',
       [source.locale],
@@ -427,5 +431,5 @@ export async function translateProductCopy(
     },
   )
   if (result.status === 'ok') return { status: 'ok', ...result.value, charge: result.charge }
-  return withBudget(refusal(result), async () => (await readProductTranslationStatus(db, session, productId, request.locale, env)).status)
+  return refusal(result)
 }

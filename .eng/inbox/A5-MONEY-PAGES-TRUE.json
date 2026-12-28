@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-MONEY-PAGES-TRUE",
+      "title": "Wallet and deposit pages state real prices, tasks and balances",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Prices shown equal the price charged, only existing AI tasks are listed, a missing model is stated before a transfer, the statement ties to the ledger"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-MONEY-PAGES-TRUE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "A5-MONEY-PAGES-TRUE",
+      "title": "Wallet and deposit pages state real prices, tasks and balances",
+      "summary": "One price rule, usage detail with member, statement with balances"
+    }
+  ]
+}

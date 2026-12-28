@@ -510,7 +510,9 @@ export function ReviewGate({
           <h3 id={headingId} className="text-sm font-semibold text-ink">
             {persistedOnly ? copy.persisted.title : copy.title}
           </h3>
-          <p className="mt-1 text-xs leading-5 text-ink-muted">{persistedOnly ? copy.persisted.subtitle : copy.subtitle}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">
+            {persistedOnly ? (canDecide ? copy.persisted.subtitle : copy.persisted.subtitleNoRole) : copy.subtitle}
+          </p>
         </div>
         <StatusBadge tone={isLiveConnected ? 'ok' : 'pending'}>{isLiveConnected ? copy.liveHint : copy.offlineHint}</StatusBadge>
       </div>

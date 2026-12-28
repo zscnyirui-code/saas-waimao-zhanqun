@@ -4,8 +4,8 @@ import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRe
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { aiHttpRefusal, forgetAiAnswer, MeteredTextBox } from '@/components/ai/metered-text-box'
 import { Button } from '@/components/ui/button'
+import type { MeteredTextStatus } from '@/lib/ai-types'
 import type { ProductText, ProductTextResult, TranslationStatus } from '@/server/ai-product-text'
-import type { MeteredTextStatus } from '@/server/metered-text'
 import zhCopy from './messages.zh-CN.json'
 import {
   fromCopyApiSnapshot,

@@ -2,9 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import type { RemovedClaim } from '@/server/ai-claim-filter'
-import type { CostConfirmation, ModelCharge } from '@/server/ai-credits'
-import type { MeteredTextStatus } from '@/server/metered-text'
+import type { CostConfirmation, MeteredTextStatus, ModelCharge, RemovedClaim } from '@/lib/ai-types'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 

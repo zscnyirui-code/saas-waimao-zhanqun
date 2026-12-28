@@ -6,6 +6,7 @@
 // - 全链路无损 BigInt 整数最小货币单位核算、马来西亚时区（Asia/Kuala_Lumpur UTC+8）格式化与 36 位内部 UUID 全量脱敏。
 
 import { currencyExponent } from '@platform/core'
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type ChargebackMessages = typeof zhMessages
@@ -188,6 +189,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortRefPrefix = 'CBC'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   return `${prefix}-${fnv1aHash36(normalized)}`
 }

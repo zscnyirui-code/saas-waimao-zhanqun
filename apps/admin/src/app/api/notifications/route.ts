@@ -22,6 +22,7 @@ type InboxRow = {
     kind?: string
     amountMicros?: string
     balanceMicros?: string
+    available_micros?: number | string
     sandbox?: boolean
     event?: string
     bankName?: string
@@ -76,6 +77,10 @@ export async function GET(): Promise<Response> {
               sandbox: row.payload.sandbox === true,
             },
           }
+        : {}),
+      // A5-04: what is left, for the low-balance notice.
+      ...(row.event_type === 'wallet.low_balance' && row.payload?.currency && row.payload.available_micros !== undefined
+        ? { lowBalance: { currency: row.payload.currency, availableMicros: String(row.payload.available_micros) } }
         : {}),
       // E2-08: a receiving bank account was added or turned on; masked tail only.
       ...(row.payload?.kind === 'payout_account' && row.payload.accountLast4 && row.payload.currency

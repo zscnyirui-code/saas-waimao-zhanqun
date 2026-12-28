@@ -9,7 +9,8 @@ import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
-import { type CostConfirmation, checkModelCall, type ModelCharge, type Tokens } from './ai-credits.ts'
+import { type CostConfirmation, checkModelCall, type ModelCharge, readTextPrice, type Shortfall, type Tokens } from './ai-credits.ts'
+import { EDITOR_AI_TASK } from './metered-tasks.ts'
 import { type AiFallbackReason, type MeteredTextTask, runMeteredTextTask } from './metered-text.ts'
 import type { PageSession } from './pages.ts'
 import { type Env, resolveModels } from './platform-model-routing.ts'
@@ -17,9 +18,9 @@ import { type Env, resolveModels } from './platform-model-routing.ts'
 export type { AiFallbackReason }
 
 const EDITOR_PATCH_TASK: MeteredTextTask = {
-  code: 'site.patch',
-  route: 'assistant',
-  dataLevel: 'INTERNAL',
+  code: EDITOR_AI_TASK.key,
+  route: EDITOR_AI_TASK.route,
+  dataLevel: EDITOR_AI_TASK.dataLevel,
   permission: 'page.edit',
   auditAction: 'editor.ai_patch_proposed',
   targetType: 'site_page',
@@ -53,6 +54,7 @@ export type ProposeEditorAiResult =
       fallbackDetail?: string
       /** set when an answer that could not be used was still billed */
       charge?: ModelCharge | null
+      shortfall?: Shortfall
       proposal: AiProposal
     }
   /** confirm: nothing was called or charged; the same request with this amount confirmed goes ahead */
@@ -75,6 +77,8 @@ export interface ProposeEditorAiInput {
   userCountry?: string | null
   /** the estimate the merchant agreed to, when the edit is over the saved per-task threshold */
   confirmedMicros?: string
+  /** whether the program's review will refuse this answer, so that its charge is marked as blocked */
+  isBlocked?: (proposal: AiProposal) => boolean
 }
 
 // One token per character is an upper bound; 1200 is the output limit, 1000 covers the system prompt and schema
@@ -96,25 +100,17 @@ export interface EditorAiStatus {
 /** Same conditions as proposeEditorAiEdit, without reserving or calling anything */
 export async function readEditorAiStatus(db: Db, session: PageSession, page: PageData, env?: Env): Promise<EditorAiStatus> {
   const free: EditorAiStatus = { mode: 'sandbox', short: null, price: null }
-  const resolved = await resolveModels(db, session, 'assistant', env)
+  const resolved = await resolveModels(db, session, EDITOR_AI_TASK.route, env, EDITOR_AI_TASK.dataLevel)
   if (!resolved.ok) return free
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
     const check = await checkModelCall(tx, session, { endpointKeys, worstCase: worstCaseTokens(page, '') })
     if ('refused' in check && !check.short) return free
-    const rate = await tx.query<{ input: string; output: string }>(
-      `SELECT i.input_price_per_mtok_micros::text AS input, i.output_price_per_mtok_micros::text AS output
-         FROM price_item i LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
-        WHERE i.price_list_id = a5_price_list_in_effect(now()) AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
-          AND (e.key = $1 OR i.code = 'platform-text-v1')
-        ORDER BY (e.key = $1) DESC NULLS LAST LIMIT 1`,
-      [endpointKeys[0]],
-    )
-    const price = rate.rows[0]
+    const price = await readTextPrice(tx, endpointKeys.slice(0, 1))
     return {
       mode: 'paid',
       short: 'refused' in check ? (check.short ?? null) : null,
-      price: price ? { inputUsdMicrosPerMtok: price.input, outputUsdMicrosPerMtok: price.output } : null,
+      price: price ? { inputUsdMicrosPerMtok: String(price.inputUsdMicrosPerMtok), outputUsdMicrosPerMtok: String(price.outputUsdMicrosPerMtok) } : null,
     }
   })
 }
@@ -141,6 +137,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     ...(input.gateway !== undefined ? { gateway: input.gateway } : {}),
     ...(input.bill !== undefined ? { bill: input.bill } : {}),
     ...(input.env ? { env: input.env } : {}),
+    ...(input.isBlocked ? { isBlocked: input.isBlocked } : {}),
     run: (gateway) =>
       createGatewayAiProposer({ gateway, userCountry: input.userCountry ?? null, idempotencyKey }).propose({
         page: input.page,
@@ -177,6 +174,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     mode: 'sandbox',
     fallbackReason: result.reason,
     ...(result.status === 'failed' ? { fallbackDetail: result.detail, charge: result.charge } : {}),
+    ...(result.status === 'unavailable' && result.shortfall ? { shortfall: result.shortfall } : {}),
     proposal,
   }
 }

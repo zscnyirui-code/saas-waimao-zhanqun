@@ -4,23 +4,24 @@
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
-import type { MerchantReplyDraftView } from '@/server/merchant-inquiries-workbench'
+import type { AiReplyDraft, AiReplyResult } from '@/lib/ai-types'
 import type { AdminSession } from '@/server/session'
-import { type ClaimKind, isUncheckedCertification, type RemovedClaim, screenText, topicOfFact, topicsIn, type ValueRef } from './ai-claim-filter'
+import { type ClaimKind, isUncheckedCertification, screenText, topicOfFact, topicsIn, type ValueRef } from './ai-claim-filter'
 import { AI_CHECK_KEY, aiCheckItem } from './ai-confirmation'
-import type { CostConfirmation, ModelCharge, Tokens } from './ai-credits'
+import type { Tokens } from './ai-credits'
 import { foreignLinks } from './ai-foreign-links'
 import { maskPeople, type NamedParty, unmask } from './ai-privacy'
 import { companyNameFor } from './company-names'
 import { factName, loadReplyContext, MODEL_FACT_LIMIT } from './inquiry-bilingual-draft'
-import { type AiFallbackReason, type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask, withBudget } from './metered-text'
+import { REPLY_DRAFT_METERED } from './metered-tasks'
+import { type MeteredTextStatus, type MeteredTextTask, readMeteredTextStatus, runMeteredTextTask } from './metered-text'
 import type { Env } from './platform-model-routing'
 import { readQuoteReplyPrefill } from './quote-reply-prefill'
 
 export const REPLY_DRAFT_TASK: MeteredTextTask = {
-  code: 'reply.draft',
-  route: 'reply',
-  dataLevel: 'PERSONAL',
+  code: REPLY_DRAFT_METERED.key,
+  route: REPLY_DRAFT_METERED.route,
+  dataLevel: REPLY_DRAFT_METERED.dataLevel,
   permission: 'inquiry.reply',
   auditAction: 'inquiry.ai_reply_drafted',
   targetType: 'INQUIRY',
@@ -65,23 +66,7 @@ const OUTPUT_SCHEMA = {
   properties: { subject: { type: 'string' }, body: { type: 'string' }, translation: { type: 'string' } },
 }
 
-export interface AiReplyDraft {
-  readonly subject: string
-  readonly body: string
-  readonly translation: string
-  readonly translationLocale: 'zh-CN' | 'en'
-  readonly pendingFields: MerchantReplyDraftView['pendingFields']
-  /** values quoted from the buyer's own message: restated, not promised */
-  readonly requested: readonly string[]
-  /** parts the check left empty */
-  readonly blank: readonly string[]
-  /** what the program took out because the model may not write it itself */
-  readonly removed: readonly RemovedClaim[]
-}
-
-export type AiReplyResult =
-  | { readonly status: 'ok'; readonly draft: AiReplyDraft; readonly charge: ModelCharge | null }
-  | { readonly status: 'refused'; readonly reason: AiFallbackReason | 'over_budget'; readonly confirm?: CostConfirmation; readonly charge?: ModelCharge | null }
+export type { AiReplyDraft, AiReplyResult }
 
 // one token per character is an upper bound; 1000 covers the system prompt and schema
 const worstCaseTokens = (variables: unknown): Tokens => ({
@@ -248,9 +233,10 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
   })
   if (result.status === 'ok') return { status: 'ok', draft: result.value, charge: result.charge }
   if (result.status === 'unavailable')
-    return withBudget<Extract<AiReplyResult, { status: 'refused' }>>(
-      { status: 'refused', reason: result.reason, ...(result.confirm ? { confirm: result.confirm } : {}) },
-      () => readAiReplyStatus(db, session, inquiryId, request.uiLocale, env),
-    )
+    return {
+      status: 'refused',
+      reason: result.shortfall?.cause === 'budget' ? 'over_budget' : result.reason,
+      ...(result.confirm ? { confirm: result.confirm } : {}),
+    }
   return { status: 'refused', reason: result.reason, charge: result.charge }
 }

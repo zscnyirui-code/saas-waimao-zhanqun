@@ -4,6 +4,7 @@ import { microsPerMinorUnit, requireActiveWalletMemberRole, toBigIntSafe, toShor
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { SANDBOX_TASK_KEY } from '@/server/payment-sandbox'
+import { USAGE_DETAIL_COLUMNS, USAGE_DETAIL_JOINS, type UsageDetailRow, unitPriceLabel } from '@/server/usage-detail'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,38 +13,16 @@ const querySchema = z.strictObject({
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
 })
 
-interface UsageRow {
+interface UsageRow extends UsageDetailRow {
   id: string
   at: string
   task_key: string
   run_id: string | null
   currency: string
-  input_tokens: string
-  output_tokens: string
-  quantity: string
-  price_micros: string
   amount: string
   balance: string
   model: string | null
-  input_price: string | null
-  output_price: string | null
   status: 'SETTLED' | 'DISPUTED' | 'DECLINED' | 'REFUNDED'
-}
-
-/** Prices are in US dollars, up to 6 decimals */
-function usd(micros: bigint): string {
-  const fraction = String(micros % 1_000_000n)
-    .padStart(6, '0')
-    .replace(/0{1,4}$/, '')
-  return `USD ${micros / 1_000_000n}.${fraction}`
-}
-
-function unitPrice(row: UsageRow): string {
-  if (row.input_price !== null && row.output_price !== null) {
-    return `${usd(toBigIntSafe(row.input_price))} / 1M input · ${usd(toBigIntSafe(row.output_price))} / 1M output`
-  }
-  const quantity = toBigIntSafe(row.quantity)
-  return quantity > 0n ? `${usd(toBigIntSafe(row.price_micros) / quantity)} × ${quantity}` : ''
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -63,12 +42,12 @@ export async function GET(request: Request): Promise<Response> {
           WHERE u.tenant_id = $1::uuid`
       const total = await tx.query<{ n: number }>(`SELECT count(*)::int AS n ${from}`, [session.tenantId])
       const rows = await tx.query<UsageRow>(
-        `SELECT c.*, p.model, p.input_price_per_mtok_micros::text AS input_price, p.output_price_per_mtok_micros::text AS output_price
+        `SELECT c.*, p.model, p.input_price_per_mtok_micros::text AS input_price, p.output_price_per_mtok_micros::text AS output_price,
+                p.cached_price_per_mtok_micros::text AS cached_price
            FROM (SELECT u.id::text AS id, to_char(u.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') AS at, u.task_key, u.run_id::text AS run_id,
-                        u.currency, u.input_tokens::text AS input_tokens, u.output_tokens::text AS output_tokens, u.quantity::text AS quantity,
-                        u.price_micros::text AS price_micros, u.amount_micros::text AS amount, l.balance_after_micros::text AS balance,
+                        u.currency, u.amount_micros::text AS amount, l.balance_after_micros::text AS balance, ${USAGE_DETAIL_COLUMNS},
                         l.seq, u.occurred_at, u.price_item_id, ${USAGE_CHARGE_STATE_SQL} AS status
-                   ${from}
+                   ${from.replace('WHERE', `${USAGE_DETAIL_JOINS}\n          WHERE`)}
                   ORDER BY l.seq DESC, u.occurred_at DESC, u.id LIMIT $2 OFFSET $3) c
            LEFT JOIN price_item p ON p.id = c.price_item_id
           ORDER BY c.seq DESC, c.occurred_at DESC, c.id`,
@@ -88,7 +67,13 @@ export async function GET(request: Request): Promise<Response> {
             modelName: row.model ?? '',
             inputTokens: Number(row.input_tokens),
             outputTokens: Number(row.output_tokens),
-            unitPriceLabel: unitPrice(row),
+            cachedTokens: Number(row.cached_tokens),
+            fxRate: row.fx_rate,
+            memberName: row.member_name,
+            blocked: row.is_blocked,
+            failed: row.is_failed,
+            capped: row.is_capped,
+            unitPriceLabel: unitPriceLabel(row),
             currency: row.currency,
             // Keep exact settled ledger units; minor fields remain for older clients only.
             deductedMicros: row.amount,

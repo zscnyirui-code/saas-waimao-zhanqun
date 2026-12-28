@@ -38,6 +38,7 @@ import {
   resolveIndustryKbEntries,
   splitArticleIntoSocialPosts,
   toCitedKbSnapshot,
+  uncheckedCertifications,
   unsupportedCampaignClaims,
   unsupportedClaims,
 } from '@/server/marketing-evidence'
@@ -69,6 +70,20 @@ function blockedCampaignClaims(texts: readonly string[], facts: Parameters<typeo
     out.push(item.trim())
   }
   return out
+}
+
+/** A refusal names the certifications nobody has checked: those cited (`ids`), or those the refused wording speaks of. */
+async function refusalFor(
+  tx: Tx,
+  tenantId: string,
+  code: string,
+  about: { readonly ids?: readonly string[]; readonly claims?: readonly string[] },
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const wording = (about.claims ?? []).join('\n')
+  const named = (name: string) => new RegExp(`(?<![A-Za-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`, 'i').test(wording)
+  const unchecked = (await uncheckedCertifications(tx, tenantId)).filter((c) => about.ids?.includes(c.id) || named(c.name)).map((c) => c.name)
+  if (unchecked.length > 0) return { status: 409, body: { code: 'certification_not_checked', claims: [...new Set(unchecked)] } }
+  return { status: 409, body: { code, ...(about.claims ? { claims: about.claims } : {}) } }
 }
 
 const INBOX_ACTIONS = new Set(['create_interaction', 'convert_to_inquiry', 'approve_reply', 'create_rule', 'toggle_rule'])
@@ -625,7 +640,7 @@ export async function POST(request: Request): Promise<Response> {
     const { row, factIds, kbIds, similarity } = params
     const facts = await loadUsableFacts(tx, session.tenantId, factIds)
     if (facts.length !== factIds.length) {
-      errorResp = { status: 409, body: { code: 'fact_not_confirmed' } }
+      errorResp = await refusalFor(tx, session.tenantId, 'fact_not_confirmed', { ids: factIds })
       return { ok: false }
     }
     const industryPack = await readTenantIndustryPack(tx, session.tenantId)
@@ -638,7 +653,7 @@ export async function POST(request: Request): Promise<Response> {
     const article = articleContentOf(row)
     const claims = blockedClaims(article, facts, kbCitations)
     if (claims.length > 0) {
-      errorResp = { status: 409, body: { code: 'unsupported_claims', claims } }
+      errorResp = await refusalFor(tx, session.tenantId, 'unsupported_claims', { claims })
       return { ok: false }
     }
     if (similarity >= CROSS_SITE_SIMILARITY_LIMIT) {
@@ -730,7 +745,7 @@ export async function POST(request: Request): Promise<Response> {
     const facts = await loadUsableFacts(tx, session.tenantId, null)
     const claims = blockedCampaignClaims(texts, facts)
     if (claims.length > 0) {
-      errorResp = { status: 409, body: { code: 'unsupported_claims', claims } }
+      errorResp = await refusalFor(tx, session.tenantId, 'unsupported_claims', { claims })
       return false
     }
     return true
@@ -885,7 +900,7 @@ export async function POST(request: Request): Promise<Response> {
         return
       }
       if (!rawFactIds.every((id) => UUID_RE.test(id)) || (await loadUsableFacts(tx, session.tenantId, rawFactIds)).length !== rawFactIds.length) {
-        errorResp = { status: 409, body: { code: 'fact_not_confirmed' } }
+        errorResp = await refusalFor(tx, session.tenantId, 'fact_not_confirmed', { ids: rawFactIds })
         return
       }
 
@@ -1076,7 +1091,7 @@ export async function POST(request: Request): Promise<Response> {
         (citedIds.length === 0 && citedKb.rows.length === 0) ||
         (citedIds.length > 0 && (await loadUsableFacts(tx, session.tenantId, citedIds)).length !== citedIds.length)
       ) {
-        errorResp = { status: 409, body: { code: 'fact_evidence_stale' } }
+        errorResp = await refusalFor(tx, session.tenantId, 'fact_evidence_stale', { ids: citedIds })
         return
       }
 

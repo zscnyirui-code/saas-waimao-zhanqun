@@ -189,7 +189,8 @@
           "automation": "Pause automation",
           "metering": "Wallets and metering",
           "commissions": "Commissions",
-          "referrals": "Referrals"
+          "referrals": "Referrals",
+          "appeals": "Appeals"
         }
       }
     },

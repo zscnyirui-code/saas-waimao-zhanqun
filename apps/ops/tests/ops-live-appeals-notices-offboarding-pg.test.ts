@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { makeShortCode } from '../../admin/src/app/settings/verification/verification-model'
 import AppealsPage from '../src/app/appeals/page'
 import NoticesPage from '../src/app/notices/page'
 import OffboardingPage from '../src/app/offboarding/page'
@@ -298,7 +299,7 @@ describe('OPS live placeholders replacement against PostgreSQL', () => {
     expect(qaGetJson.appeals).toHaveLength(1)
     expect(qaGetJson.appeals[0]?.tenantName).toContain('Alpha Lighting')
     expect(qaGetJson.appeals[0]?.actionRef).toMatch(/^ENF-[0-9A-F]{8}$/)
-    expect(qaGetJson.appeals[0]?.tenantRef).toMatch(/^TNT-[0-9A-F]{6}$/)
+    expect(qaGetJson.appeals[0]?.tenantRef).toBe(makeShortCode(TENANT_ALPHA, 'TNT'))
     const alphaShortRef = qaGetJson.appeals[0]?.actionRef as string
 
     // QA write blocked with 403

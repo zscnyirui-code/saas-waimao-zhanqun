@@ -3,19 +3,11 @@
 // or foreign link, and a sentence about price, delivery, warranty and the like needs a reference of that subject.
 // The subject word lists cannot be complete; that is why a member must also confirm every model-written text.
 
+import type { ClaimKind, RemovedClaim } from '@/lib/ai-types'
 import { classifyHighRiskCategory } from '@/lib/fact-evidence-rule'
 import { unprovenClaimPhrases } from './public-claim-scan'
 
-export type ClaimKind = 'PRICE' | 'LEAD_TIME' | 'CERTIFICATION' | 'OTHER'
-
-export interface RemovedClaim {
-  readonly claim: string
-  readonly kind: ClaimKind
-  /** a translation that says something else than its source; absent: no confirmed fact backs the sentence */
-  readonly why?: 'changed' | 'added'
-  /** e.g. "30 → 35" */
-  readonly detail?: string
-}
+export type { ClaimKind, RemovedClaim }
 
 export type Topic =
   | 'price'

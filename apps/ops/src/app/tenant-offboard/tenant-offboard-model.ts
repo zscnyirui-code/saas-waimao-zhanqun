@@ -4,6 +4,7 @@
 // - 部分失败与待外部执行红线：任一子系统处于 failed 或 pending_external 时整体状态严禁为 completed，仅允许针对 failed 子项单独重试；
 // - 36 位原始内部长标识符确定性脱敏为短码，自由文本剥离电子邮箱、电话号码与 URL 查询串签名参数。
 
+import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
 import type zhMessages from './messages.zh-CN.json'
 
 export type TenantOffboardMessages = typeof zhMessages
@@ -162,6 +163,7 @@ export function containsRawUuid(value: string): boolean {
 
 export function toShortEntityRef(rawId: string, prefix: ShortOffboardPrefix = 'TNT'): string {
   const normalized = rawId.trim()
+  if (prefix === 'TNT' && isRefUuid(normalized)) return toMerchantRef(normalized, 'TNT')
   if (!normalized) return `${prefix}-000000`
   if (/^(?:TNT|OFB|AUD|STF|EXP|POL)-[A-Z0-9-]{4,24}$/.test(normalized) && !containsRawUuid(normalized)) {
     return normalized

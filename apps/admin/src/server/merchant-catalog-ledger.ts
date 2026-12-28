@@ -9,6 +9,7 @@ import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/component
 import type { MerchantProductRowView, MerchantProductsSnapshotView, MerchantProductTradePackagingView } from '@/components/desktop/catalog-products'
 import { factNeedsEvidence, isOriginAttribute, type StoredEvidenceView, validateEvidenceReference } from '@/lib/fact-evidence-rule'
 import { isValidUuid } from '@/server/api-http'
+import { type CertificateInput, certificateSchema, saveFactCertificate } from '@/server/fact-certificates'
 import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
@@ -575,6 +576,8 @@ export const confirmFactSchema = z.object({
       reference: z.string().trim().refine(validateEvidenceReference),
     })
     .optional(),
+  /** B2-09: the details of a certification claim, recorded with its confirmation */
+  certificate: certificateSchema.optional(),
 })
 
 export type ConfirmEvidenceInput = NonNullable<z.infer<typeof confirmFactSchema>['evidence']>
@@ -866,7 +869,7 @@ const refuse = (reason: 'evidence_required' | 'evidence_file_rejected' | 'eviden
   new AppError('conflict', 'fact confirmation needs evidence', { reason })
 
 /** B2-05, B2-06: stores the evidence sent with a confirmation and refuses a claim that needs evidence and has none. */
-async function requireEvidence(tx: Tx, factId: string, evidence: ConfirmEvidenceInput | undefined): Promise<void> {
+async function requireEvidence(tx: Tx, factId: string, evidence: ConfirmEvidenceInput | undefined, certificate: CertificateInput | undefined): Promise<void> {
   const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'write') AS allowed`)
   if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to confirm fact')
 
@@ -893,6 +896,8 @@ async function requireEvidence(tx: Tx, factId: string, evidence: ConfirmEvidence
       [factId, isOriginAttribute(fact.attribute_key) ? 'ORIGIN_PROOF' : 'OTHER', evidence.sourceFileId, evidence.reference],
     )
   }
+
+  if (certificate) await saveFactCertificate(tx, factId, certificate, evidence?.sourceFileId)
 
   if (!factNeedsEvidence({ attributeKey: fact.attribute_key, riskLevel: fact.risk_level })) return
   const usable = await tx.query<{ check_status: string }>(
@@ -921,6 +926,7 @@ export async function confirmMerchantDraftFact(
   factId: string,
   locale = 'en',
   evidence?: ConfirmEvidenceInput,
+  certificate?: CertificateInput,
 ): Promise<MerchantFactRowView> {
   const repos = createPgDatabaseRepositories(db)
   try {
@@ -928,7 +934,7 @@ export async function confirmMerchantDraftFact(
       tenantId: session.tenantId,
       factId,
       actor: { type: 'USER', id: session.userId },
-      beforeConfirm: (tx) => requireEvidence(tx, factId, evidence),
+      beforeConfirm: (tx) => requireEvidence(tx, factId, evidence, certificate),
     })
   } catch (err) {
     const pgCode = (err as { code?: string; message?: string } | null)?.code

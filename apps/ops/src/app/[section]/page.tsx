@@ -83,6 +83,13 @@ export default async function OpsSectionPage({
           <>
             {coreItem.slug === 'model-gateway' && liveData?.connected ? <PlatformModelsPanel locale={locale} /> : null}
             {coreItem.slug === 'knowledge' && liveData?.connected ? <HelpArticlesPanel locale={locale} /> : null}
+            {coreItem.slug === 'kyb' && liveData?.connected ? (
+              <p className="mb-4">
+                <Link href="/kyb/certificates" className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
+                  {locale === 'en' ? 'Certificate checks' : '证书核对'}
+                </Link>
+              </p>
+            ) : null}
             <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
           </>
         )}

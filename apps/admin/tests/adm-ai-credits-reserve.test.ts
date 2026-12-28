@@ -400,8 +400,13 @@ describe('the editor AI and the wallet', () => {
     expect(Number((await lastHold())?.amount)).toBe(2 * single)
     expect((await lastHold())?.settled).toBe('5200')
     expect(await balance('boss')).toBe(before - 5200)
-    // the billing page shows one line for the hold, with the tokens of both charges beside its total
-    expect((await readBillingLedger(people.boss as never)).usageItems[0]).toMatchObject({ tokensCount: 3000, amountCents: 1 })
+    // the billing page shows one line per charge, each under the reference the usage ledger gives it, adding to the hold
+    const lines = (await readBillingLedger(people.boss as never)).usageItems.slice(0, 2)
+    expect(lines.map((l) => [l.tokensCount, l.exactCents])).toEqual([
+      [1500, 0.26],
+      [1500, 0.26],
+    ])
+    expect(new Set(lines.map((l) => l.id)).size).toBe(2)
   })
 
   it('never calls a model that has no price', async () => {

@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { canWriteWalletFinance } from '@/app/api/wallet/_shared'
+import { AiTermsNote } from '@/components/ai-terms-note'
 import { AppShell } from '@/components/app-shell'
 import { OpsWalletWorkbench } from '@/components/desktop/ops-wallet-workbench'
+import { readAiTerms } from '@/server/ai-terms'
 import { airwallexSettings, checkPendingTopups } from '@/server/airwallex'
 import { getDb } from '@/server/db'
 import { loadWalletRole } from '@/server/payment-sandbox'
@@ -34,6 +36,7 @@ export default async function WalletPage() {
           {role === 'OWNER' ? <SandboxWeeklyReportButton locale={locale} scope={`${session.tenantId}:${session.userId}`} /> : null}
         </div>
       ) : null}
+      <AiTermsNote terms={await readAiTerms(session)} locale={locale} />
       <OpsWalletWorkbench locale={locale} defaultTab="overview" overview={await loadWalletOverview(session)} sandboxTopup={canPay} />
     </AppShell>
   )

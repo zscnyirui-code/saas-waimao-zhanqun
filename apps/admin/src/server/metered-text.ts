@@ -6,22 +6,24 @@ import { redactPiiPayload, restorePiiPayload } from '@platform/ai-gateway/pii'
 import { AppError, type DataLevel, type ModelGateway, type ModelRequest, type ModelResponse, type Permission } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { RoutingTaskKey } from '@/app/settings/model/routing/task-routing-matrix-model'
+import type { AiFallbackReason, MeteredTextStatus } from '@/lib/ai-types'
 import {
   type BilledCall,
   type CostConfirmation,
   chargeModelCall,
   checkModelCall,
   listCostMicros,
-  type ModelCallRefusal,
   type ModelCharge,
   releaseModelCall,
   reserveModelCall,
+  type Shortfall,
   type Tokens,
 } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type Env, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
+import { readCandidatePrice } from './task-price.ts'
 
-export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'output_rejected' | 'model_not_allowed' | ModelCallRefusal
+export type { AiFallbackReason, MeteredTextStatus }
 
 /** A provider answer that reported token usage, so it is billed whether or not it can be used (A5-12) */
 export type Answered = Pick<ModelResponse, 'endpointKey' | 'usage' | 'costMicrosUsd' | 'promptVersion' | 'callId' | 'usedFallback'>
@@ -142,6 +144,8 @@ async function recordTenantAiCall(
   info: {
     answers: readonly Answered[]
     accepted: boolean
+    /** the accepted answer was then refused by review */
+    refused?: boolean
     latencyMs: number
     idempotencyKey: string
     holdId: string | undefined
@@ -185,7 +189,7 @@ async function recordTenantAiCall(
         )
         modelCallId = call.rows[0]?.id ?? null
       }
-      billed.push({ endpointKey: answer.endpointKey, ...answer.usage, idempotencyKey, modelCallId, taskKey: task.code })
+      billed.push({ endpointKey: answer.endpointKey, ...answer.usage, idempotencyKey, modelCallId, taskKey: task.code, blocked: !ok || info.refused === true })
       await tx.query(
         `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
          VALUES ($1, 'USER', $2, $4, $5, $6::uuid, $3::jsonb)`,
@@ -230,11 +234,13 @@ export interface MeteredTextInput<T> {
   readonly env?: Env
   /** builds the request, calls the gateway once and validates the answer; throwing rejects the answer */
   readonly run: (gateway: ModelGateway) => Promise<T>
+  /** whether the program's review will refuse this answer, so that its charge is marked as blocked */
+  readonly isBlocked?: (value: T) => boolean
 }
 
 export type MeteredTextResult<T> =
   /** nothing was called or charged */
-  | { readonly status: 'unavailable'; readonly reason: AiFallbackReason; readonly confirm?: CostConfirmation }
+  | { readonly status: 'unavailable'; readonly reason: AiFallbackReason; readonly confirm?: CostConfirmation; readonly shortfall?: Shortfall }
   | {
       readonly status: 'ok'
       readonly value: T
@@ -253,6 +259,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
   let holdId: string | undefined
   let unavailable: AiFallbackReason = 'no_credentials'
   let confirm: CostConfirmation | undefined
+  let shortfall: Shortfall | undefined
   const rejected: Answered[] = []
   const onRejected = (answer: Answered) => rejected.push(answer)
   if (gateway === undefined) {
@@ -274,6 +281,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
         gateway = null
         unavailable = reserved.refused
         confirm = reserved.confirm
+        shortfall = reserved.shortfall
       } else {
         holdId = reserved.holdId
         const candidates = resolved.candidates.filter((c) => reserved.endpointKeys.includes(c.endpointKey))
@@ -281,12 +289,12 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
       }
     }
   }
-  if (!gateway) return { status: 'unavailable', reason: unavailable, ...(confirm ? { confirm } : {}) }
+  if (!gateway) return { status: 'unavailable', reason: unavailable, ...(confirm ? { confirm } : {}), ...(shortfall ? { shortfall } : {}) }
 
   const startedAt = Date.now()
   let meta: Answered | null = null
   let recording = false
-  const record = async (answers: readonly Answered[], accepted: boolean) => {
+  const record = async (answers: readonly Answered[], accepted: boolean, refused = false) => {
     if (!input.db) return { modelCallId: null, capped: false, charge: null }
     recording = true
     return recordTenantAiCall(
@@ -294,7 +302,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
       input.session,
       task,
       input.targetId,
-      { answers, accepted, latencyMs: Date.now() - startedAt, idempotencyKey, holdId, auditMetadata: input.auditMetadata },
+      { answers, accepted, refused, latencyMs: Date.now() - startedAt, idempotencyKey, holdId, auditMetadata: input.auditMetadata },
       input.bill === true,
     )
   }
@@ -317,7 +325,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
       callId: randomUUID(),
       usedFallback: false,
     }
-    const { modelCallId, capped, charge } = await record([...rejected, answer], true)
+    const { modelCallId, capped, charge } = await record([...rejected, answer], true, input.isBlocked?.(value) === true)
     return { status: 'ok', value, answer, modelCallId, capped, charge }
   } catch (err) {
     // Nothing usable came back, but every answer that reported usage is still billed
@@ -338,26 +346,6 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
   }
 }
 
-/** "Not enough money" from a used-up monthly budget is not cured by topping up: say which it was */
-export async function withBudget<R extends { readonly status: string; readonly reason?: string }>(
-  refused: R,
-  status: () => Promise<MeteredTextStatus>,
-): Promise<R> {
-  if (refused.reason !== 'insufficient_balance') return refused
-  return (await status()).state === 'over_budget' ? { ...refused, reason: 'over_budget' } : refused
-}
-
-/** What the box shows before the button is pressed: the published price, or why the task cannot run */
-export interface MeteredTextStatus {
-  readonly state: 'ready' | 'no_model' | 'not_allowed' | 'no_price' | 'no_credits' | 'over_budget' | 'read_only'
-  /** the most one request can cost, in the wallet currency */
-  readonly upTo: { readonly amountMicros: string; readonly currency: string } | null
-  /** published merchant price per million tokens, USD micros */
-  readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
-  /** whether this member may open the wallet's top-up page */
-  readonly canTopUp?: boolean
-}
-
 /** The same conditions as runMeteredTextTask, without reserving or calling anything */
 export async function readMeteredTextStatus(db: Db, session: PageSession, task: MeteredTextTask, worstCase: Tokens, env?: Env): Promise<MeteredTextStatus> {
   const off = (state: MeteredTextStatus['state']): MeteredTextStatus => ({ state, upTo: null, price: null })
@@ -365,18 +353,10 @@ export async function readMeteredTextStatus(db: Db, session: PageSession, task: 
   if (!resolved.ok) return off(resolved.reason === 'no_credentials' ? 'no_model' : 'not_allowed')
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
-    const rate = await tx.query<{ input: string; output: string }>(
-      `SELECT i.input_price_per_mtok_micros::text AS input, i.output_price_per_mtok_micros::text AS output
-         FROM price_item i LEFT JOIN model_endpoint e ON e.id = i.model_endpoint_id
-        WHERE i.price_list_id = a5_price_list_in_effect(now()) AND i.kind = 'MODEL' AND i.unit = 'TOKEN'
-          AND (e.key = $1 OR i.code = 'platform-text-v1')
-        ORDER BY (e.key = $1) DESC NULLS LAST LIMIT 1`,
-      [endpointKeys[0]],
-    )
+    const found = await readCandidatePrice(tx, endpointKeys)
     const wallet = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), 'wallet.manage', 'write') AS ok`)
     const canTopUp = wallet.rows[0]?.ok === true
-    const row = rate.rows[0]
-    const price = row ? { inputUsdMicrosPerMtok: row.input, outputUsdMicrosPerMtok: row.output } : null
+    const price = found ? { inputUsdMicrosPerMtok: String(found.inputUsdMicrosPerMtok), outputUsdMicrosPerMtok: String(found.outputUsdMicrosPerMtok) } : null
     const check = await checkModelCall(tx, session, { endpointKeys, worstCase, permission: task.permission })
     if ('refused' in check) {
       if (check.refused === 'read_only') return off('read_only')

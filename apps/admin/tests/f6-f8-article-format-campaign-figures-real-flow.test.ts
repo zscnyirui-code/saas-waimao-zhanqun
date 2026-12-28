@@ -73,7 +73,21 @@ describe('F6 article text and F8 campaign figures, real database and real publis
       origin: 'OWNER_INPUT',
       value,
     } as Parameters<typeof repos.createDraftFactInDb>[0])
-    return (await repos.confirmFactInDb({ tenantId: owner.tenantId, actor: { type: 'USER', id: owner.userId }, factId: draft.id })).confirmed.id
+    const factId = (await repos.confirmFactInDb({ tenantId: owner.tenantId, actor: { type: 'USER', id: owner.userId }, factId: draft.id })).confirmed.id
+    // B2-09: a certification backs a claim only once a staff member has checked its file
+    if (attributeKey.includes('cert')) {
+      const [file] = await sql(
+        `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by, scan_status)
+         VALUES ($1, 'PDF', 'certificate.pdf', 'application/pdf', 12, $2, $3, $4, 'CLEAN') RETURNING id`,
+        [owner.tenantId, factId.replaceAll('-', '').padEnd(64, '0'), `intake/${factId}.pdf`, owner.userId],
+      )
+      await sql(
+        `INSERT INTO fact_evidence (tenant_id, fact_id, kind, source_file_id, check_status, check_result, checked_at, created_by)
+         VALUES ($1, $2, 'TEST_REPORT', $3, 'PASSED', '{}', now(), $4)`,
+        [owner.tenantId, factId, file?.id, owner.userId],
+      )
+    }
+    return factId
   }
 
   async function seedTenant(

@@ -1,6 +1,7 @@
 // /chargeback-cases 专页的真实争议列表（dispute 表）。证据更新与提交走 ops-dispute-evidence-repo。
 
 import { scrubRawUuids } from '@/app/chargeback-cases/chargeback-case-model'
+import { toMerchantRef } from '@/app/merchant-ref'
 import type { getOpsDb } from '@/server/db'
 import { DISPUTE_EVIDENCE_READ_ROLES } from '../../../../packages/db-repositories/src/ops-dispute-evidence-repo.ts'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
@@ -14,7 +15,7 @@ export function toChargebackCaseRef(disputeUuid: string): string {
 }
 
 export function toChargebackTenantRef(tenantUuid: string): string {
-  return `TNT-${tenantUuid.replaceAll('-', '').slice(-6).toUpperCase()}`
+  return toMerchantRef(tenantUuid, 'TNT')
 }
 
 export async function resolveOpsDisputeUuidInDb(

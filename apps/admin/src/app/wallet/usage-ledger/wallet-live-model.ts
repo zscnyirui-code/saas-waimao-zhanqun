@@ -82,6 +82,14 @@ export interface NormalizedUsageLedgerItem {
   readonly modelName: string
   readonly inputTokens: number
   readonly outputTokens: number
+  /** prompt tokens the provider had cached, charged at their own rate; not part of inputTokens */
+  readonly cachedTokens: number
+  readonly fxRate: string | null
+  readonly memberName: string | null
+  readonly blocked: boolean
+  readonly failed: boolean
+  /** charged less than the tokens are worth: the approved ceiling was lower */
+  readonly capped: boolean
   readonly totalTokens: number
   readonly unitPriceLabel: string
   readonly deductedMicros: bigint | null
@@ -468,7 +476,8 @@ export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletC
   const modelName = redactRawUuids(typeof obj.modelName === 'string' && obj.modelName.trim() ? obj.modelName.trim() : '—', 'MOD')
   const inputTokens = typeof obj.inputTokens === 'number' && Number.isFinite(obj.inputTokens) ? Math.max(0, Math.trunc(obj.inputTokens)) : 0
   const outputTokens = typeof obj.outputTokens === 'number' && Number.isFinite(obj.outputTokens) ? Math.max(0, Math.trunc(obj.outputTokens)) : 0
-  const totalTokens = inputTokens + outputTokens
+  const cachedTokens = typeof obj.cachedTokens === 'number' && Number.isFinite(obj.cachedTokens) ? Math.max(0, Math.trunc(obj.cachedTokens)) : 0
+  const totalTokens = inputTokens + cachedTokens + outputTokens
   const unitPriceLabel = redactRawUuids(typeof obj.unitPriceLabel === 'string' && obj.unitPriceLabel.trim() ? obj.unitPriceLabel.trim() : '—', 'RAT')
   const deductedMinor = toNonNegativeMinor(obj.deductedMinor)
   const balanceAfterMinor = toOptionalMinor(obj.balanceAfterMinor)
@@ -482,6 +491,12 @@ export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletC
     modelName,
     inputTokens,
     outputTokens,
+    cachedTokens,
+    fxRate: typeof obj.fxRate === 'string' && /^\d+(\.\d+)?$/.test(obj.fxRate) ? obj.fxRate : null,
+    memberName: typeof obj.memberName === 'string' && obj.memberName.trim() ? redactRawUuids(obj.memberName.trim(), 'MEM') : null,
+    blocked: obj.blocked === true,
+    failed: obj.failed === true,
+    capped: obj.capped === true,
     totalTokens,
     unitPriceLabel,
     deductedMicros: toOptionalMicros(obj.deductedMicros),
