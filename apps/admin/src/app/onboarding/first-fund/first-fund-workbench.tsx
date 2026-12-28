@@ -4,6 +4,7 @@ import type { WalletCurrency } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { slipFileToBase64 } from '../../wallet/slip-base64'
 import { BankTransferCard } from './bank-transfer-card'
 import { CurrencyLockCard } from './currency-lock-card'
 import { EstimateBalanceCard } from './estimate-balance-card'
@@ -58,7 +59,9 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
   const [lockFailed, setLockFailed] = useState(false)
   const [lockAckChecked, setLockAckChecked] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<BankTransferFieldErrors>({})
-  const [serverSubmitError, setServerSubmitError] = useState<'conflict' | 'failed' | null>(null)
+  const [serverSubmitError, setServerSubmitError] = useState<'conflict' | 'failed' | 'file' | 'virus' | null>(null)
+  const [slipKeptFirst, setSlipKeptFirst] = useState(false)
+  const slipBytesRef = useRef<File | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [refreshingStatus, setRefreshingStatus] = useState(false)
   const [activeTransferRecord, setActiveTransferRecord] = useState<SafeTransferRecordView | null>(null)
@@ -265,6 +268,8 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
       return
     }
     setClientLockedCurrency(locked)
+    // the wallet exists now, so it has its remittance code: read it
+    void loadWalletSnapshot(true)
     setLockAckChecked(true)
     setFieldErrors((prev) => (prev.lockAck ? { ...prev, lockAck: undefined } : prev))
   }
@@ -290,7 +295,8 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
     }
   }
 
-  const handleSlipFileChange = (file: TransferSlipFileCandidate | null) => {
+  const handleSlipFileChange = (file: TransferSlipFileCandidate | null, bytes: File | null) => {
+    slipBytesRef.current = bytes
     setSelectedFile(file)
     if (fieldErrors.slipFile) {
       setFieldErrors((prev) => ({ ...prev, slipFile: undefined }))
@@ -347,6 +353,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
           slipFileName: selectedFile?.name ?? '',
           slipFileSize: selectedFile?.size ?? 0,
           slipMimeType: selectedFile?.type ?? '',
+          ...(slipBytesRef.current ? { fileContentBase64: await slipFileToBase64(slipBytesRef.current) } : {}),
           lockCurrency: true,
         }),
         signal: controller.signal,
@@ -355,7 +362,14 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
       if (controller.signal.aborted) return
 
       if (res.status === 422) {
-        setTransferPhase('evidence_insufficient')
+        const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+        if (reason === 'virus_found') setServerSubmitError('virus')
+        else setTransferPhase('evidence_insufficient')
+        return
+      }
+      // the fields were checked above, so a refused request with a file is the file
+      if ((res.status === 400 || res.status === 413) && slipBytesRef.current) {
+        setServerSubmitError('file')
         return
       }
       if (res.status === 409) {
@@ -406,7 +420,8 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         return
       }
 
-      const parsed = parseTransferSubmitResponse(await res.json().catch(() => null))
+      const answer = (await res.json().catch(() => null)) as { slipKeptFirst?: unknown } | null
+      const parsed = parseTransferSubmitResponse(answer)
       if (controller.signal.aborted) return
       if (!parsed) {
         setServerSubmitError('failed')
@@ -415,6 +430,9 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
 
       setClientLockedCurrency(parsed.transfer.currency)
       setActiveTransferRecord(parsed.transfer)
+      setSlipKeptFirst(answer?.slipKeptFirst === true)
+      // a first submission opens the wallet: fetch the code it now has
+      if (walletSnapshot.beneficiaryAccount && !walletSnapshot.beneficiaryAccount.memoCode) void loadWalletSnapshot(true)
 
       if (parsed.transfer.status === 'credited') {
         setWalletSnapshot((prev) => ({
@@ -506,6 +524,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         submitting={submitting}
         refreshingStatus={refreshingStatus}
         activeTransferRecord={activeTransferRecord}
+        slipKeptFirst={slipKeptFirst}
         onAmountChange={handleAmountChange}
         onPayerNameChange={handlePayerNameChange}
         onRemittanceRefChange={handleRemittanceRefChange}

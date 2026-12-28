@@ -44,7 +44,7 @@ describe('b33 /wallet/transfer', () => {
 
   it('says where the code comes from before the wallet exists', async () => {
     await mount(null)
-    expect(host.querySelector('[data-section="remittance-code"] a')?.getAttribute('href')).toBe('/onboarding/first-fund')
+    expect(host.querySelector('[data-section="remittance-code"] a')?.getAttribute('href')).toBe('/onboarding/first-fund?from=wallet-transfer')
   })
 
   it('uploads the bytes of the picked slip', async () => {

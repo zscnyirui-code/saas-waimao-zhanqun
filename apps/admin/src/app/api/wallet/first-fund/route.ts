@@ -4,6 +4,7 @@ import { airwallexFor } from '@/server/airwallex'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { parseManualTransferNote } from '@/server/manual-transfer-receipt'
+import { readPlatformReceivingAccount } from '@/server/wallet-receiving-account'
 import {
   microsPerMinorUnit,
   openOrLockWallet,
@@ -79,6 +80,8 @@ export async function GET(): Promise<Response> {
       const availableMinor = snapshot.walletOpened ? toBigIntSafe(snapshot.availableMicros) / divisor : 0n
       const parsedNote = latest ? parseManualTransferNote(latest.note) : null
 
+      const receiving = await readPlatformReceivingAccount(tx)
+
       return {
         walletOpened: snapshot.walletOpened,
         currency,
@@ -86,7 +89,8 @@ export async function GET(): Promise<Response> {
         availableBalanceMinor: availableMinor.toString(),
         pendingReviewMinor: pendingMinor.toString(),
         onlineGatewayConnected: (await airwallexFor(tx, session.tenantId)) !== null,
-        beneficiaryAccount: null,
+        // the same account and code /wallet/transfer shows; the code exists once the wallet does
+        beneficiaryAccount: receiving ? { ...receiving, memoCode: snapshot.remittanceCode } : null,
         latestTransfer:
           latest && parsedNote
             ? {

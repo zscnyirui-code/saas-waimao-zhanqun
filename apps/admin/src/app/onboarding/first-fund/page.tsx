@@ -24,12 +24,12 @@ async function enforceFirstFundSession(): Promise<AdminSession> {
   }
 }
 
-export default async function OnboardingFirstFundPage(props?: { searchParams?: Promise<{ currency?: string }> }) {
+export default async function OnboardingFirstFundPage(props?: { searchParams?: Promise<{ currency?: string; from?: string }> }) {
   const session = await enforceFirstFundSession()
   const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
     getLocale(),
     isUnprovisionedLocalDemoSession(session),
-    props?.searchParams ?? Promise.resolve<{ currency?: string }>({}),
+    props?.searchParams ?? Promise.resolve<{ currency?: string; from?: string }>({}),
   ])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
@@ -42,6 +42,13 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="type-h1 text-ink">{copy.pageTitle}</h1>
           <div className="flex flex-wrap items-center gap-2">
+            {resolvedSearch?.from === 'wallet-transfer' ? (
+              <Button asChild className="min-h-11">
+                <Link href="/wallet/transfer" data-wizard-nav="back-wallet-transfer">
+                  {copy.nav.openWalletTransfer}
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="outline" className="ui-press-outline min-h-11">
               <Link href="/onboarding/fact-review" data-wizard-nav="back-fact-review">
                 {copy.nav.backToFactReview}
