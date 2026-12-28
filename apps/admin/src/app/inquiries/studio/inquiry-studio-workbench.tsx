@@ -1,11 +1,13 @@
 'use client'
 
+import { detectMessageLanguage } from '@platform/crm-inquiries/inquiry-insight'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
 import { InquiryNotificationRecoveryPanel } from '@/components/desktop/inquiries-notification-recovery'
 import { Icon } from '@/components/icons'
+import { AiReplyBox, type AiReplyText } from '@/components/inquiries/ai-reply-box'
 import { LiveInquiryThread } from '@/components/inquiries/live-inquiry-thread'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -191,6 +193,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   const [blockedFocusTick, setBlockedFocusTick] = useState(0)
   const [focusDraftBodyTick, setFocusDraftBodyTick] = useState(0)
 
+  /** the box differs from the saved draft: it is saved before it is sent */
+  const unsaved = useRef(false)
+
   // 受控双语回复草稿状态
   const [isEditingDraft, setIsEditingDraft] = useState(false)
   const [draftTone, setDraftTone] = useState<ReplyDraftTone>('DETAILED')
@@ -276,6 +281,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
     if (syncedInquiryIdRef.current !== selectedInquiry.id) {
       syncedInquiryIdRef.current = selectedInquiry.id
+      unsaved.current = false
       setDraftTone(selectedInquiry.draft?.tone ?? 'DETAILED')
       setDraftSubject(selectedInquiry.draft?.subject ?? '')
       setDraftBody(selectedInquiry.draft?.body ?? '')
@@ -424,6 +430,34 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     setDraftValidationCode(null)
   }
 
+  // nothing is saved or sent: the draft stays on this screen until the member does that
+  const applyAiDraft = (inquiryId: string, language: string, draft: AiReplyText) => {
+    unsaved.current = true
+    setDraftSubject(draft.subject)
+    setDraftBody(draft.body)
+    setDraftTranslation(draft.translation)
+    setDraftValidationCode(null)
+    setIsEditingDraft(true)
+    updateInquiryById(inquiryId, (prev) => ({
+      ...prev,
+      subState: null,
+      draft: normalizeInquiryReplyDraft(
+        {
+          id: '',
+          status: 'DRAFT',
+          tone: draftTone,
+          language,
+          subject: draft.subject,
+          body: draft.body,
+          translation: draft.translation || null,
+          translationLocale: draft.translationLocale,
+          pendingFields: draft.pendingFields,
+        },
+        channelConfigured,
+      ),
+    }))
+  }
+
   const handleSaveDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selectedInquiry || !canMutateSelected || savingDraft) return
@@ -474,6 +508,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         subState: prev.subState === 'blocked' || prev.subState === 'send_failed_retry' ? null : prev.subState,
         draft: normalizedDraft,
       }))
+      unsaved.current = false
       setFeedback({ kind: 'success', message: copy.feedback.draftSaved })
     } catch {
       setFeedback({ kind: 'error', message: copy.feedback.actionError })
@@ -490,15 +525,15 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     try {
       // A draft whose send failed cannot be sent again; 'draft-1' is the placeholder for no id.
       const knownDraftId = selectedInquiry.draft?.id ?? ''
-      let effectiveDraftId = knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
+      let effectiveDraftId = unsaved.current || knownDraftId === 'draft-1' || spentDraftIds.current.has(knownDraftId) ? '' : knownDraftId
       if (!effectiveDraftId) {
         const draftValidation = validateReplyDraftInput({
           subject: draftSubject || replySubject(selectedInquiry.subject, 'en'),
           body: draftBody,
           translation: draftTranslation,
           tone: draftTone,
-          language: 'en',
-          pendingFields: [],
+          language: selectedInquiry.draft?.language ?? 'en',
+          pendingFields: selectedInquiry.draft?.pendingFields ?? [],
           locale,
         })
         if (draftValidation.ok) {
@@ -510,6 +545,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           const saveJson = await safeReadJsonObject(saveRes)
           const savedDraftObj = saveJson?.draft as { id?: string } | undefined
           effectiveDraftId = String(savedDraftObj?.id ?? '')
+          if (effectiveDraftId) unsaved.current = false
         } else {
           setIsEditingDraft(true)
           setDraftValidationCode(draftValidation.code)
@@ -1670,6 +1706,25 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               </div>
 
+              {canMutateSelected && !isReadonlyNonAssignee && !buyerErased ? (
+                <AiReplyBox
+                  key={selectedInquiry.id}
+                  locale={locale}
+                  inquiryId={selectedInquiry.id}
+                  language={selectedInquiry.draft?.language ?? (detectMessageLanguage(selectedInquiry.message) ?? 'en').replace(/^zh$/, 'zh-CN')}
+                  tone={draftTone}
+                  disabled={savingDraft || sendingReply}
+                  hasText={() => Boolean(draftSubject.trim() || draftBody.trim() || draftTranslation.trim())}
+                  onApply={(draft) =>
+                    applyAiDraft(
+                      selectedInquiry.id,
+                      selectedInquiry.draft?.language ?? (detectMessageLanguage(selectedInquiry.message) ?? 'en').replace(/^zh$/, 'zh-CN'),
+                      draft,
+                    )
+                  }
+                />
+              ) : null}
+
               {/* 受控双语回复草稿区：可写角色进入编辑态时渲染表单，否则展示只读预览 */}
               {buyerErased ? (
                 <p data-buyer-erased="" role="status" className="rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink">
@@ -1722,6 +1777,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                     buyerName={selectedInquiry.piiRedacted || selectedInquiry.buyerName === selectedInquiry.shortRef ? null : selectedInquiry.buyerName}
                     buyerCompany={selectedInquiry.piiRedacted || selectedInquiry.buyerCompany === '—' ? null : selectedInquiry.buyerCompany}
                     onInsert={(subject, body) => {
+                      unsaved.current = true
                       if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
                       const caret = draftCaretRef.current?.inquiryId === selectedInquiry.id ? draftCaretRef.current.at : null
                       setDraftBody((typed) => placeTemplate(typed, body, caret))
@@ -1744,6 +1800,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       aria-invalid={draftValidationCode === 'SUBJECT_REQUIRED' ? 'true' : 'false'}
                       aria-describedby={draftValidationCode === 'SUBJECT_REQUIRED' ? draftSubjectErrId : undefined}
                       onChange={(e) => {
+                        unsaved.current = true
                         setDraftSubject(e.target.value)
                         if (draftValidationCode === 'SUBJECT_REQUIRED' && e.target.value.trim()) {
                           setDraftValidationCode(null)
@@ -1776,6 +1833,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       aria-invalid={draftValidationCode === 'BODY_REQUIRED' ? 'true' : 'false'}
                       aria-describedby={draftValidationCode === 'BODY_REQUIRED' ? draftBodyErrId : undefined}
                       onChange={(e) => {
+                        unsaved.current = true
                         setDraftBody(e.target.value)
                         if (draftValidationCode === 'BODY_REQUIRED' && e.target.value.trim()) {
                           setDraftValidationCode(null)
@@ -1802,7 +1860,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       data-draft-translation="true"
                       aria-invalid="false"
                       placeholder={copy.draftEditor.translationPlaceholder}
-                      onChange={(e) => setDraftTranslation(e.target.value)}
+                      onChange={(e) => {
+                        unsaved.current = true
+                        setDraftTranslation(e.target.value)
+                      }}
                       className="ui-interactive min-h-24 w-full resize-y rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand"
                     />
                   </div>

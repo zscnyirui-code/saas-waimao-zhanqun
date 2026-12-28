@@ -33,6 +33,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
 import { LiveInquiryThread } from '../inquiries/live-inquiry-thread'
@@ -232,6 +233,8 @@ const LIVE_INQ_COPY = {
     sendBlockedPending: '请先确认上方的待确认项，才能发送。',
     approveQueueAction: '批准并排入平台代发队列',
     noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
+    templateStart: '框里的起始文字是固定模板，不是 AI 写的。',
+    writeReply: '写回复（可用 AI 起草）',
     sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
     sentReceipt: '邮件服务已接收，回复已发给买家。',
     failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
@@ -290,6 +293,8 @@ const LIVE_INQ_COPY = {
     sendBlockedPending: 'Confirm the pending items above before sending.',
     approveQueueAction: 'Approve & queue reply',
     noBuyerEmail: 'Not sent: this inquiry has no buyer email address.',
+    templateStart: 'The starting text in the box is a fixed template, not written by AI.',
+    writeReply: 'Write the reply (AI draft available)',
     sandboxReceipt: 'Queued in platform outbound queue (Status: QUEUED · Sandbox queue; external mail transport not connected).',
     sentReceipt: 'The mail service accepted your reply to the buyer.',
     failedReceipt: 'The reply was not sent: the mail service did not accept it. Resend it from notification recovery.',
@@ -668,6 +673,14 @@ export function SalesInquiriesDesktop({
     if (liveEnabled && selected) {
       void loadStudioDetail(selected.id)
     }
+  }
+
+  function applyAiDraft(draft: AiReplyText) {
+    unsaved.current = true
+    setDraftSubject(draft.subject)
+    setDraftBody(draft.body)
+    setDraftTranslation(draft.translation)
+    setPendingFields(draft.pendingFields)
   }
 
   async function handleSaveStudioDraft(): Promise<{ id: string; pendingFields: LivePendingField[] } | undefined> {
@@ -1298,6 +1311,19 @@ export function SalesInquiriesDesktop({
                   <div className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-4">
                     <p className="type-body-strong text-ink">{t.studio.draftHeading}</p>
                     <p className="type-caption mt-1 text-warn">{t.studio.draftNotice}</p>
+                    {liveEnabled && canReply && !readOnlyRole ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 min-h-11"
+                        data-action="write-reply"
+                        disabled={!!assigned.view}
+                        onClick={studioFocus.openFrom(handleOpenStudio)}
+                      >
+                        {lt.writeReply}
+                      </Button>
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -1464,6 +1490,25 @@ export function SalesInquiriesDesktop({
                 </p>
               ) : liveEnabled && selected ? (
                 <div className="space-y-2.5">
+                  {canReply ? (
+                    <>
+                      <AiReplyBox
+                        key={selected.id}
+                        locale={locale}
+                        inquiryId={selected.id}
+                        language={(detectMessageLanguage(fullMessage ?? selected.summary) ?? 'en').replace(/^zh$/, 'zh-CN')}
+                        tone="DETAILED"
+                        disabled={studioBusy}
+                        hasText={() => draftId !== null || unsaved.current}
+                        onApply={applyAiDraft}
+                      />
+                      {draftId === null && !unsaved.current && draftBody ? (
+                        <p data-template-start="" className="text-xs text-ink-muted">
+                          {lt.templateStart}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : null}
                   <label className="flex flex-col gap-1 text-xs font-medium text-ink">
                     <span>{lt.subjectLabel}</span>
                     <input
