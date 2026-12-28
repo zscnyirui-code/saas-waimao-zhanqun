@@ -31,6 +31,7 @@ export interface RawNotificationItem {
   handover?: { count: number }
   budgetWarning?: boolean
   certificateCheck?: { name: string; passed: boolean; reason: string | null }
+  certificateExpired?: string
   eventType: string | null
   createdAt: string
   paymentRequestId?: string
@@ -84,6 +85,7 @@ export interface NotificationDrawerMessages {
   budgetWarning: string
   certificateChecked: string
   certificateRefused: string
+  certificateExpired: string
   approvalsDestinationLabel: string
   topupCreditedTitle: string
   topupSandboxTitle: string
@@ -135,6 +137,7 @@ const rawNotificationItemSchema = z.object({
   handover: z.object({ count: z.number().int().positive() }).optional(),
   budgetWarning: z.boolean().optional(),
   certificateCheck: z.object({ name: z.string(), passed: z.boolean(), reason: z.string().nullable() }).optional(),
+  certificateExpired: z.string().optional(),
   eventType: z.string().nullable(),
   createdAt: isoTimestampSchema,
   readAt: isoTimestampSchema.nullable(),
@@ -280,27 +283,29 @@ export function toNotificationViewItems(rawItems: readonly RawNotificationItem[]
     return {
       id: raw.id,
       category,
-      title: raw.certificateCheck
-        ? certificateCheckText(copy, raw.certificateCheck)
-        : raw.handover
-          ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
-          : raw.budgetWarning
-            ? copy.budgetWarning
-            : raw.inquiry
-              ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
-                raw.eventType === 'inquiry.buyer_replied'
-                ? eventTitle
-                : inquiryAlertTitle(locale, raw.inquiry)
-              : raw.bankAccount
-                ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
-                    .replace('{bank}', raw.bankAccount.bankName)
-                    .replace('{tail}', raw.bankAccount.accountLast4)
-                    .replace('{currency}', raw.bankAccount.currency)
-                : raw.topup
-                  ? topupCreditedText(copy, raw.topup)
-                  : raw.lowBalance
-                    ? lowBalanceText(copy, raw.lowBalance)
-                    : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
+      title: raw.certificateExpired
+        ? copy.certificateExpired.replace('{name}', () => raw.certificateExpired as string)
+        : raw.certificateCheck
+          ? certificateCheckText(copy, raw.certificateCheck)
+          : raw.handover
+            ? copy.handoverAssigned.replace('{count}', String(raw.handover.count))
+            : raw.budgetWarning
+              ? copy.budgetWarning
+              : raw.inquiry
+                ? // the alert wording says "new inquiry": a later message of the same buyer keeps its own event name
+                  raw.eventType === 'inquiry.buyer_replied'
+                  ? eventTitle
+                  : inquiryAlertTitle(locale, raw.inquiry)
+                : raw.bankAccount
+                  ? (raw.bankAccount.event === 'activated' ? copy.bankAccountActivatedTitle : copy.bankAccountAddedTitle)
+                      .replace('{bank}', raw.bankAccount.bankName)
+                      .replace('{tail}', raw.bankAccount.accountLast4)
+                      .replace('{currency}', raw.bankAccount.currency)
+                  : raw.topup
+                    ? topupCreditedText(copy, raw.topup)
+                    : raw.lowBalance
+                      ? lowBalanceText(copy, raw.lowBalance)
+                      : (pickNoticeText(raw.notice?.title, locale) ?? localizedTitle),
       // The buyer link is shown once, to the approver: tell the author who has it
       body: pickNoticeText(raw.notice?.body, locale) ?? (raw.eventType === 'quote.approval_approved' ? copy.approvedQuoteLinkHint : undefined),
       createdAt: raw.createdAt,

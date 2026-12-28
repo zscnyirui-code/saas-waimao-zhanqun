@@ -409,6 +409,7 @@
     "aiConfirmRun": "确认并执行",
     "aiCostCapSettings": "成本上限设置",
     "aiInjectionBlocked": "指令包含不安全的提示注入或脚本内容，已被安全拦截。",
+    "aiWorkspaceSuspended": "该工作空间已被暂停，暂时不能使用 AI。未调用模型，也未扣费。请联系平台客服。",
     "aiLabel": "告诉 AI 想怎么改",
     "aiPlaceholder": "例如：把标题改成 精密数控零件",
     "aiSubmit": "生成提议",

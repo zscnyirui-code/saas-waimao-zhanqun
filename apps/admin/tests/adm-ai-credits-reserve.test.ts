@@ -136,6 +136,30 @@ describe('the editor AI and the wallet', () => {
     await tdb?.close()
   })
 
+  it('refuses a suspended workspace before any call or charge, until the suspension is lifted', async () => {
+    const tenantId = people.boss?.tenantId
+    const before = await balance('boss')
+    const calledBefore = calls
+    await sql("UPDATE tenant SET status = 'SUSPENDED' WHERE id = $1::uuid", [tenantId])
+    who.session = people.boss ?? null
+    for (const bill of [true, false]) {
+      const res = bill
+        ? await aiProposeAction(toPuckData(demoHomePage('en')), 'Change the headline to LED', 'en')
+        : await proposeEditorAiEdit({
+            db: await who.getDb(),
+            session: people.boss as never,
+            page: demoHomePage('en'),
+            instruction: 'Change the headline to LED',
+            locale: 'en',
+          })
+      expect(res).toEqual({ ok: false, issues: [expect.stringContaining('suspended')] })
+    }
+    expect(calls).toBe(calledBefore)
+    expect(await balance('boss')).toBe(before)
+    await sql("UPDATE tenant SET status = 'ACTIVE' WHERE id = $1::uuid", [tenantId])
+    expect((await ask('boss')).mode).toBe('gateway')
+  })
+
   it('does not call the model once the monthly cap is reached', async () => {
     const tenantId = people.boss?.tenantId
     await sql("INSERT INTO budget (tenant_id, currency, scope, period, limit_micros) VALUES ($1::uuid, 'USD', 'TOTAL', 'MONTHLY', 100)", [tenantId])

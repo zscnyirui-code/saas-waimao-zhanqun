@@ -55,7 +55,8 @@ const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
   const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
-  if (row.payload.kind === 'certificate_check') return { number: null, path: '/facts' }
+  // every certificate notice leads to where it is renewed
+  if (row.event_type === 'certificate.expiring') return { number: null, path: '/facts' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -91,6 +92,7 @@ function title(mail: Due): string {
   const copy = mail.locale.startsWith('zh') ? zh : en
   if (mail.payload.kind === 'unread') return copy.unreadInquiry
   if (mail.payload.kind === 'budget_warning') return copy.budgetWarning
+  if (mail.payload.kind === 'certificate_expired') return copy.certificateExpired.replace('{name}', () => mail.payload.name ?? '')
   if (mail.payload.kind === 'certificate_check') {
     const { name = '', result, reason = null } = mail.payload
     return certificateCheckText(copy, { name, passed: result === 'PASSED', reason })
@@ -135,6 +137,7 @@ const BUDGET_WARNING_SQL = `
 
 export async function sweepNotifications(db: Db): Promise<{ sent: number; failed: number; mail: boolean }> {
   await db.asSystem(CTX, (tx) => tx.query('SELECT a6_scan()'))
+  await db.asSystem(CTX, (tx) => tx.query('SELECT b2_certificate_expired_scan()'))
   await db.asSystem(CTX, (tx) => tx.query(BUDGET_WARNING_SQL))
   await db.asSystem(CTX, (tx) => tx.query('SELECT h2_scan_quote_approvals()'))
   const config = resendConfig()

@@ -17,6 +17,7 @@
     "no_credits": "Your wallet does not have enough credit for this.",
     "insufficient_balance": "Your wallet does not have enough credit or budget for this. Nothing you typed was changed.",
     "over_budget": "The monthly AI budget is used up.",
+    "workspace_suspended": "This workspace is suspended, so AI requests are not available. Nothing was called or charged. Contact platform support.",
     "read_only": "Your role cannot use this.",
     "duplicate_request": "This request is already running.",
     "gateway_error": "The model did not answer. You were not charged. Try again.",

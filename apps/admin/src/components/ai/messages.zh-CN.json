@@ -17,6 +17,7 @@
     "no_credits": "钱包余额不足。",
     "insufficient_balance": "钱包余额或预算不足。您已输入的内容没有改动。",
     "over_budget": "本月的 AI 预算已用完。",
+    "workspace_suspended": "该工作空间已被暂停，暂时不能使用 AI。未调用模型，也未扣费。请联系平台客服。",
     "read_only": "您的角色不能使用此功能。",
     "duplicate_request": "这个请求正在处理中。",
     "gateway_error": "模型没有回应，本次未扣费。请重试。",

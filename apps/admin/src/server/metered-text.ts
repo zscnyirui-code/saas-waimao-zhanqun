@@ -19,6 +19,7 @@ import {
   reserveModelCall,
   type Shortfall,
   type Tokens,
+  workspaceSuspended,
 } from './ai-credits.ts'
 import type { PageSession } from './pages.ts'
 import { type CallableModel, type Env, type ResolvedModels, resolveModels } from './platform-model-routing.ts'
@@ -270,6 +271,9 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
   let shortfall: Shortfall | undefined
   const rejected: Answered[] = []
   const onRejected = (answer: Answered) => rejected.push(answer)
+  // before anything else, whether or not the call is billed
+  if (input.db && (await input.db.asTenant(memberCtx, (tx) => workspaceSuspended(tx, input.session.tenantId))))
+    return { status: 'unavailable', reason: 'workspace_suspended' }
   if (gateway === undefined) {
     const resolved = await resolveModels(input.db, input.session, task.route, input.env, task.dataLevel)
     gateway = resolved.ok ? createModelGateway(resolved, onRejected, task) : null
@@ -370,6 +374,8 @@ export const statedTokens = (tokens: Tokens): Tokens => ({ ...tokens, inputToken
 
 export async function readMeteredTextStatus(db: Db, session: PageSession, task: MeteredTextTask, worstCase: Tokens, env?: Env): Promise<MeteredTextStatus> {
   const off = (state: MeteredTextStatus['state']): MeteredTextStatus => ({ state, upTo: null, price: null })
+  const memberRead = { tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true } as const
+  if (await db.asTenant(memberRead, (tx) => workspaceSuspended(tx, session.tenantId))) return off('workspace_suspended')
   const resolved = await resolveModels(db, session, task.route, env, task.dataLevel)
   if (!resolved.ok) return off(resolved.reason === 'no_credentials' ? 'no_model' : 'not_allowed')
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
