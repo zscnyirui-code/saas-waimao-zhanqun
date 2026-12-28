@@ -443,7 +443,7 @@ function renderCaseStudies(props: Record<string, unknown>, idAttr: string, ctx: 
           : ''
       const link = item.link && typeof item.link === 'object' ? resolveLinkHref(item.link as Link, ctx) : null
       const linkHtml = link
-        ? `<a class="case-link" href="${escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${escapeHtml(siteChrome(ctx.locale).viewDetails)}</a>`
+        ? `<a class="case-link" href="${escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${escapeHtml(ctx.locale === 'zh-CN' ? '查看详情' : siteChrome(ctx.locale).viewDetails)}</a>`
         : ''
       return `<article class="case-item card">${img}<div class="case-body"><h3>${escapeHtml(asString(item.title))}</h3>${customer ? `<p class="case-customer">${escapeHtml(customer)}</p>` : ''}<p>${escapeHtml(asString(item.summary))}</p>${dl}${linkHtml}</div></article>`
     })
