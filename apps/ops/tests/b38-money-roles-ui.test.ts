@@ -17,8 +17,21 @@ async function render(element: ReturnType<typeof createElement>, body: unknown):
   return host
 }
 const offered = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLInputElement>('input[name="actionType"]'), (input) => input.value)
-const workbench = (role: string, adjustActions: string[]) =>
-  render(createElement(WalletMeteringWorkbench, { locale: 'en', currentStaffId: 'me', currentStaffRole: role, liveData: true }), {
+const request = (reviewId: string, actionType: string, initiatorStaffId: string) => ({
+  reviewId,
+  actionType,
+  tenantId: 't-1',
+  tenantName: 'Acme',
+  currency: 'USD',
+  amountMinor: actionType === 'FREE_QUOTA_CAP_ADJUST' ? null : '100',
+  quotaCapUnits: actionType === 'FREE_QUOTA_CAP_ADJUST' ? '9' : null,
+  initiatorStaffId,
+  initiatorLabel: 'someone',
+  reason: 'why',
+  requestedAt: '2026-01-01T00:00:00.000Z',
+})
+const workbench = (role: string, adjustActions: string[], extra: Record<string, unknown> = {}, locale = 'en') =>
+  render(createElement(WalletMeteringWorkbench, { locale, currentStaffId: 'me', currentStaffRole: role, liveData: true }), {
     canWrite: true,
     adjustActions,
     providerConnected: true,
@@ -27,6 +40,7 @@ const workbench = (role: string, adjustActions: string[]) =>
     pendingReviews: [],
     reconciliationItems: [],
     monthlyFeeLedger: [],
+    ...extra,
   })
 
 describe('wallet page by staff role', () => {
@@ -38,6 +52,22 @@ describe('wallet page by staff role', () => {
     expect(offered(operations)).toEqual(['COMPENSATION_GRANT', 'FREE_QUOTA_CAP_ADJUST'])
     expect(operations.querySelector<HTMLInputElement>('input[name="actionType"]:checked')?.value).toBe('COMPENSATION_GRANT')
     expect(operations.textContent).toContain(en.wallet.financeOnlyNote)
+  })
+
+  it('names who can decide each waiting request, and who to add when nobody else can', async () => {
+    const pendingReviews = [request('r-cap', 'FREE_QUOTA_CAP_ADJUST', 'other'), request('r-mine', 'MANUAL_CREDIT', 'me')]
+    // the page shows short references, so a card is picked by its place: the cap change first, my own request second
+    const note = (host: HTMLElement, id: string) => host.querySelectorAll('[data-pending-wallet-review]')[id === 'r-cap' ? 0 : 1]?.textContent ?? ''
+    const finance = await workbench('FINANCE_OPS', ['MANUAL_CREDIT'], { pendingReviews, peerStaffRoles: ['PLATFORM_ADMIN'] })
+    expect(note(finance, 'r-cap')).toContain('Only a platform administrator or Operations decides this request.')
+    expect(note(finance, 'r-mine')).toContain('Another person approves it: a platform administrator or Finance.')
+    expect(note(finance, 'r-mine')).not.toContain('Staff & Access')
+    const alone = await workbench('FINANCE_OPS', ['MANUAL_CREDIT'], { pendingReviews, peerStaffRoles: ['OPERATIONS'] })
+    expect(note(alone, 'r-mine')).toContain('No one else has such a role yet: add a platform administrator or Finance under Staff & Access.')
+    const zh = await workbench('FINANCE_OPS', ['MANUAL_CREDIT'], { pendingReviews, peerStaffRoles: [] }, 'zh-CN')
+    expect(note(zh, 'r-cap')).toContain('这条申请只能由平台管理员或运营办理。')
+    expect(note(zh, 'r-mine')).toContain('须由另一位平台管理员或财务复核。')
+    expect(note(zh, 'r-mine')).toContain('目前没有这样的第二个人：请在“员工与权限”添加平台管理员或财务。')
   })
 
   it('shows no publish button to a role that may not publish', async () => {

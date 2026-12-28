@@ -124,7 +124,7 @@ beforeAll(async () => {
       `INSERT INTO user_account (id, email, display_name) VALUES ($1, 'ops@staff.test', 'ops'), ($2, 'vn@shop.test', 'vn'), ($3, 'cn@shop.test', 'cn')`,
       [OPS, VN.userId, CN.userId],
     )
-    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'OPERATIONS')`, [OPS])
+    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'FINANCE_OPS')`, [OPS])
     await tx.query(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE'), ($3, $4, 'OWNER', 'ACTIVE')`, [
       VN.tenantId,
       VN.userId,
@@ -135,7 +135,7 @@ beforeAll(async () => {
   const now = Math.floor(Date.now() / 1000)
   const secret = resolveOpsSessionSecret()
   if (!secret) throw new Error('no secret')
-  const staff: OpsStaffSession = { staffId: OPS, email: 'ops@staff.test', role: 'OPERATIONS', mfaVerified: true, iat: now - 5, exp: now + 3600 }
+  const staff: OpsStaffSession = { staffId: OPS, email: 'ops@staff.test', role: 'FINANCE_OPS', mfaVerified: true, iat: now - 5, exp: now + 3600 }
   state.cookie = await signOpsSession(staff, secret)
 }, 120_000)
 
