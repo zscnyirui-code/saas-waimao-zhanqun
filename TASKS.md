@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2274 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2276 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 471 |
+| 就绪（ready） | 473 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 471
+## 就绪（ready）· 473
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -184,6 +184,7 @@
 | ADM-RESPONSE-TIME-WEEKLY-TODOS | Response times against win rate, and to-dos in the weekly report | feature | P0 |  | G2 |  |  |  |
 | ADM-RETEST-D22-ROLLBACK-STYLE | D-22 站点历史版本回滚同步恢复商户主题样式覆盖项与品牌徽标状态 | fix | P0 |  | C6 |  |  |  |
 | ADM-RETEST-D60-MOBILE-QUOTE-BUYER | Fix mobile pending quote approvals buyer identity end-to-end across /api/merchant/quotes and MobileApprovalWorkbench | fix | P0 |  | admin |  |  |  |
+| ADM-RETEST-D84-QUEUE-PARITY | Retest D-84: enforce exact parity between todos.unrepliedInquiries count and unreplied queue across API, SSR preload, and client filter | fix | P0 |  | admin |  |  |  |
 | ADM-ROLE-GATED-CONTROLS | Each role sees only the controls it may use | feature | P0 |  | A2 |  |  |  |
 | ADM-ROUTING-PREFS-CALLABLE-REAL | Model preferences offer only models that can be called | feature | P0 |  | H4 |  |  |  |
 | ADM-SALES-VISIBILITY-SWITCH-REAL | Owners can limit sales members to their own inquiries | feature | P0 |  | A2 |  |  |  |
@@ -459,6 +460,7 @@
 | ADM-BRAND-PAGES-PREVIEW-SEO-REDIRECTS | 修复品牌预览与线上快照对比、页面菜单真实页面清单、分享预览顶栏标志、SEO 站点级禁收状态及重定向 UTM 参数保留（D-37/D-64/D-66/D-39/D-40） | feature | P1 |  | C3 |  |  |  |
 | ADM-DEALS-MOBILE-TRACK6-CONNECTORS | UB-3 Wave 3 lane1: D-33 open deals buyer/company, D-63 mobile funnel consistency, D-60 mobile quote buyer, D-62 mobile contact companies, D-98 white-label & D-106 outside connectors | fix | P1 |  | admin |  |  |  |
 | ADM-PRODUCTS-FACTS-INBOX-CHATWOOT-HELP | Permanent product deletion, packaging/MOQ persistence, Verify Later fact persistence, SSR inquiry inbox hydration, honest Chatwoot live-chat connection readiness, and Help Center guides + TKT reference lookup | feature | P1 |  | B4 |  |  |  |
+| ADM-RETEST-D44-CANONICAL-ROLES | Unify canonical role codes and bilingual display names across /settings/members-audit and /team/roles-invite (D-44) | fix | P1 |  | A2 |  |  |  |
 | ADM-RETEST-D50-D48-COPY | Update D-50 routing-prefs and D-48 cost-cap bilingual copy to reflect enforced per-task caps and persisted hold policies | fix | P1 |  | A5 |  |  |  |
 | ADM-SITE-PREVIEW-MOBILE-ROLLBACK-TEMPLATES | Fix merchant editor preview, simple mobile block hide/unhide, release visual rollback, and template suite draft materialization | fix | P1 |  | C3 |  |  |  |
 | ADM-WALLET-BUDGETS-COSTCAP-REFUND-SLIP | Enforce AI category budgets (D-50), persist PostgreSQL cost-cap thresholds & holds (D-48), align wallet refundable balance (D-15), and wire real transfer-slip file upload (D-49) | fix | P1 |  | A5 |  |  |  |

@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-28">2026-12-28</time> · gemini：Fix D-84 unreplied inquiries summary card and queue parity（ADM-RETEST-D84-QUEUE-PARITY）</h3>
+      <p>Aligned GET /api/merchant/inquiries?status=unreplied, SSR loadHomeSummaryQueues, SSR /inquiries?status=unreplied, and client HomeSummaryWorkbench filtering/fallback count with todos.unrepliedInquiries (first_replied_at IS NULL AND status IN (&#39;NEW&#39;, &#39;IN_PROGRESS&#39;)).</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-28">2026-12-28</time> · gemini：Canonical role parity across /settings/members-audit and /team/roles-invite (D-44)（ADM-RETEST-D44-CANONICAL-ROLES）</h3>
+      <p>Unified OWNER/ADMIN/SALES/EDITOR/FINANCE/VIEWER role mapping and bilingual display names across GET /api/settings/members-audit, GET /api/team/roles-invite, /settings/members-audit, and /team/roles-invite without collapsing specialist roles to Member.</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-28">2026-12-28</time> · gemini：Update D-50 and D-48 bilingual copy to match enforced per-task budget caps and saved cost-cap policies（ADM-RETEST-D50-D48-COPY）</h3>
       <p>routing-prefs/messages.{en,zh-CN}.json, wallet/cost-cap/messages.{en,zh-CN}.json, adm-cost-cap-metering-wording.test.ts, retest-d50-d48-enforced-copy.test.ts</p>
     </article>
