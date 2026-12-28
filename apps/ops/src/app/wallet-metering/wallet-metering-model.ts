@@ -265,6 +265,11 @@ export function parseExplicitWalletMeteringViewState(raw?: string | string[]): O
   return null
 }
 
+/** The merchant app marks the payer field inside topup.note (`ref | payer:v1:name`); staff read the words, not the marker */
+export function merchantNoteText(note: string, paidByLabel: string): string {
+  return note.replace(' | payer:v1:', ` | ${paidByLabel}: `).replace(' | note:v1:', ' | ')
+}
+
 export function currencyDecimals(currency: WalletCurrency): number {
   return currency === 'VND' ? 0 : 2
 }

@@ -16,6 +16,8 @@ export interface OpsWriteContext {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const OPS_WRITE_ROLES: ReadonlySet<string> = new Set(['PLATFORM_ADMIN', 'OPERATIONS'])
+/** R-046: manual top-ups belong to finance as well */
+export const OPS_BANK_TOPUP_ROLES: ReadonlySet<string> = new Set([...OPS_WRITE_ROLES, 'FINANCE_OPS'])
 
 export class OpsWriteError extends Error {
   constructor(
@@ -68,11 +70,12 @@ export async function handleOpsWrite(
   request: Request,
   reason: string,
   run: (context: OpsWriteContext) => Promise<{ readonly status?: number; readonly body: Readonly<Record<string, unknown>> }>,
+  roles: ReadonlySet<string> = OPS_WRITE_ROLES,
 ): Promise<Response> {
   try {
     const auth = await requireOpsJsonMutation(request, { reason })
     if (auth instanceof Response) return auth
-    if (!OPS_WRITE_ROLES.has(auth.staff.staffRole)) return opsJsonFailure('forbidden')
+    if (!roles.has(auth.staff.staffRole)) return opsJsonFailure('forbidden')
     const result = await run(auth)
     return opsJsonOk(result.body, result.status ?? 200)
   } catch (error) {

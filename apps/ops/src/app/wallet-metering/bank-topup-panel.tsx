@@ -6,6 +6,7 @@ import {
   currencyDecimals,
   formatMinorCurrency,
   formatMinorToMajorInput,
+  merchantNoteText,
   parseMajorDecimalToMinorBigInt,
   scrubRawUuids,
   toDomSafeKey,
@@ -25,6 +26,7 @@ const COPY = {
     remittanceCode: 'Remittance code',
     slip: 'Download transfer slip',
     note: 'Merchant note',
+    paidBy: 'Paid by',
     submittedAt: 'Submitted (UTC)',
     bankReference: 'Bank statement reference',
     amount: 'Amount received',
@@ -48,6 +50,7 @@ const COPY = {
     remittanceCode: '转账附言码',
     slip: '下载转账水单',
     note: '商户备注',
+    paidBy: '付款户名',
     submittedAt: '提交时间（UTC）',
     bankReference: '银行流水号',
     amount: '实际到账金额',
@@ -110,7 +113,7 @@ function TopupForm({
   const reasonInputId = `${domPrefix}-reason`
   const rawDisplayName = locale === 'en' ? item.tenantLegalName?.trim() || item.tenantName : item.tenantName
   const displayTenantName = scrubRawUuids(rawDisplayName, 'TNT')
-  const safeNote = item.note ? scrubRawUuids(item.note, 'LDG') : '—'
+  const safeNote = item.note ? merchantNoteText(scrubRawUuids(item.note, 'LDG'), copy.paidBy) : '—'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
