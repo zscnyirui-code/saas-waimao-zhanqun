@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-RETEST-D50-D48-COPY",
+      "title": "Update D-50 routing-prefs and D-48 cost-cap bilingual copy to reflect enforced per-task caps and persisted hold policies",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "A5",
+      "deps": [],
+      "accept": "Bilingual messages for /settings/ai/routing-prefs and /wallet/cost-cap state accurately that per-task budget caps and cost-cap policies/hold decisions are saved and enforced, with zero stale preview or unenforced disclaimers and zero runtime behavior change"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-RETEST-D50-D48-COPY",
+      "text": "Copy-only update in routing-prefs/messages.{en,zh-CN}.json and wallet/cost-cap/messages.{en,zh-CN}.json plus unlocked wording and DOM regression tests."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "ADM-RETEST-D50-D48-COPY",
+      "title": "Update D-50 and D-48 bilingual copy to match enforced per-task budget caps and saved cost-cap policies",
+      "summary": "routing-prefs/messages.{en,zh-CN}.json, wallet/cost-cap/messages.{en,zh-CN}.json, adm-cost-cap-metering-wording.test.ts, retest-d50-d48-enforced-copy.test.ts"
+    }
+  ]
+}
