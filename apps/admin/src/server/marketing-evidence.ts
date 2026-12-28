@@ -1,8 +1,9 @@
 // F6 文章与 F8 落地页的发布依据：引用哪些已确认事实与平台行业知识库、生成什么站点页面、跨站独特性比对与线上版本核对。
 // 线上版本以 site.current_release_id 指向的 LIVE 版本所冻结的 site_spec_version.spec.pages 为准，不看草稿。
+
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
-import type { Tx } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { coreRegistry, type PageData, safeUrl } from '@platform/sitespec'
 import { isClaimConfirmedByFacts } from '@/app/seo/meta-persist/seo-claim-guard'
 import { inspectTextForHardcodedClaims } from '@/components/editor/fact-guard'
@@ -1105,4 +1106,57 @@ export function buildCampaignSocialBundle(params: {
       copy: `${clampedXLead}\n${xUrl}`,
     },
   ]
+}
+
+/**
+ * After any publish: a reviewed draft whose text is now on the live site is published, whichever button put it there.
+ * The release is already out, so a failure here is only logged.
+ */
+export async function markLiveArticlesPublished(db: Db, session: { readonly tenantId: string; readonly userId: string }): Promise<void> {
+  try {
+    await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+      const drafts = await tx.query<{ id: string; page_id: string } & Record<keyof ArticleContent, never>>(
+        `SELECT id::text AS id, site_page_id::text AS page_id, content_kind AS "contentKind", locale, title, summary,
+                body_markdown AS "bodyMarkdown", gated_download AS "gatedDownload"
+           FROM content_hub_article
+          WHERE tenant_id = $1::uuid AND status = 'DRAFT' AND fact_verified AND site_page_id IS NOT NULL`,
+        [session.tenantId],
+      )
+      for (const { id, page_id, ...article } of drafts.rows) {
+        const releaseId = await findArticleLiveReleaseId(tx, session.tenantId, id, page_id, article as unknown as ArticleContent)
+        if (!releaseId) continue
+        await tx.query(
+          `UPDATE content_hub_article
+              SET status = 'PUBLISHED', published_at = now(), published_release_id = $3::uuid,
+                  auto_publish_blocked_reason = NULL, updated_at = now()
+            WHERE tenant_id = $1::uuid AND id = $2::uuid`,
+          [session.tenantId, id, releaseId],
+        )
+      }
+    })
+  } catch (error) {
+    console.error('[content] could not mark published articles:', error instanceof Error ? error.message : error)
+  }
+}
+
+/** A language of the page's draft that the live release does not show as drafted: publishing must make a new release. */
+export async function liveLacksDraftLanguage(tx: Tx, tenantId: string, pageId: string): Promise<boolean> {
+  const res = await tx.query(
+    `SELECT 1
+       FROM page p
+       JOIN site s ON s.tenant_id = p.tenant_id AND s.id = p.site_id
+      CROSS JOIN LATERAL jsonb_each(p.draft_data -> 'locales') AS d(locale, document)
+      WHERE p.tenant_id = $1::uuid AND p.id = $2::uuid AND d.locale = ANY(s.locales)
+        AND NOT EXISTS (
+          SELECT 1
+            FROM site_release r
+            JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+           CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS e(entry)
+           WHERE r.tenant_id = p.tenant_id AND r.id = s.current_release_id AND r.status = 'LIVE'
+             AND e.entry ->> 'id' = p.id::text AND e.entry ->> 'locale' = d.locale
+             AND e.entry #>> '{document,root,props,title}' IS NOT DISTINCT FROM d.document #>> '{root,props,title}')
+      LIMIT 1`,
+    [tenantId, pageId],
+  )
+  return res.rows.length > 0
 }

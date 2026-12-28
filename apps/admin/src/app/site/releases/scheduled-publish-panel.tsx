@@ -1,6 +1,7 @@
 'use client'
 
 // C6-10: the real schedule. The server stores it; the runner publishes it (see server/scheduled-publish*.ts).
+import Link from 'next/link'
 import { type FormEvent, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatScheduledDisplay } from './release-schedule'
@@ -190,13 +191,32 @@ export function ScheduledPublishPanel({ lang, initialView }: { readonly lang: 'z
     </>
   )
 
-  const detailText = (reason: string, detail: string): string =>
-    reason === 'quality'
-      ? detail
-          .split(',')
-          .map((code) => s.findings[code] ?? code)
-          .join('; ')
-      : detail
+  const translationText = (detail: string) => {
+    const [languages = '', pages = ''] = detail.slice('translation_missing:'.length).split('|')
+    const names = new Intl.DisplayNames([lang], { type: 'language' })
+    const list = languages
+      .split(',')
+      .filter((code) => /^[a-z]{2}(-[A-Z]{2})?$/.test(code))
+      .map((code) => names.of(code) ?? code)
+      .join(lang === 'en' ? ', ' : '、')
+    return (
+      <>
+        {lang === 'en' ? `There is no ${list} translation yet for ${pages}. ` : `这些页面还没有${list}译文：${pages}。`}
+        <Link href="/site/languages" className="inline-flex min-h-11 items-center font-semibold underline">
+          {lang === 'en' ? 'Translate them under Site → Languages' : '到“网站 → 网站语言”补译文'}
+        </Link>
+      </>
+    )
+  }
+  const detailText = (reason: string, detail: string) =>
+    detail.startsWith('translation_missing:')
+      ? translationText(detail)
+      : reason === 'quality'
+        ? detail
+            .split(',')
+            .map((code) => s.findings[code] ?? code)
+            .join('; ')
+        : detail
 
   const item = (entry: ScheduledPublishItem) => (
     <li key={entry.id} data-scheduled-item={entry.status} className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm">
@@ -212,7 +232,7 @@ export function ScheduledPublishPanel({ lang, initialView }: { readonly lang: 'z
       {entry.reasonCode ? (
         <p className="text-xs text-danger [overflow-wrap:anywhere]">
           {s.reasons[entry.reasonCode] ?? s.reasons.unknown}
-          {entry.reasonDetail ? `: ${detailText(entry.reasonCode, entry.reasonDetail)}` : ''}
+          {entry.reasonDetail ? <>: {detailText(entry.reasonCode, entry.reasonDetail)}</> : null}
         </p>
       ) : null}
       {entry.status === 'PENDING' && view.canManage ? (

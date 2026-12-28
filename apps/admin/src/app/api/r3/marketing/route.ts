@@ -29,7 +29,9 @@ import {
   findArticleLiveReleaseId,
   findLiveReleasePage,
   listIndustryKnowledgeBase,
+  liveLacksDraftLanguage,
   loadUsableFacts,
+  markLiveArticlesPublished,
   readTenantIndustryPack,
   readTenantSite,
   readTenantStorefrontInfo,
@@ -1111,7 +1113,9 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const existingReleaseId = await findArticleLiveReleaseId(tx, session.tenantId, articleId, row.site_page_id, article)
-      if (existingReleaseId) {
+      // "publish" after a language was added or translated needs a release, not only the mark
+      const behind = action === 'one_click_publish_article' && row.site_page_id && (await liveLacksDraftLanguage(tx, session.tenantId, row.site_page_id))
+      if (existingReleaseId && !behind) {
         await tx.query(
           `UPDATE content_hub_article
               SET status = 'PUBLISHED',
@@ -1991,6 +1995,8 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
     })
+    // the same release may have put other reviewed drafts live
+    await markLiveArticlesPublished(db, session)
 
     if (errorResp) {
       const err: { readonly status: number; readonly body: Record<string, unknown> } = errorResp

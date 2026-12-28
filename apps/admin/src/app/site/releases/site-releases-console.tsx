@@ -66,6 +66,8 @@ const COPY = {
     publishAction: '立即发布新版本',
     publishing: '正在执行质检与发布…',
     qaBlockedTitle: '发布被数据库质检阻断（当前线上版本保持不变）',
+    translationBlockedTitle: '未发布：有页面还没有译文（当前线上版本保持不变）',
+    openLanguages: '到网站语言补译文',
     openFactsFix: '前往事实账本核验',
     inspectQa: '查看质检报告',
     rollbackAction: '回滚到此版本',
@@ -120,6 +122,8 @@ const COPY = {
     publishAction: 'Publish new release',
     publishing: 'Running QA & publishing…',
     qaBlockedTitle: 'Release blocked by database QA gate (current live site unchanged)',
+    translationBlockedTitle: 'Not published: some pages are not translated (current live site unchanged)',
+    openLanguages: 'Translate them under Site → Languages',
     openFactsFix: 'Open Fact Ledger to resolve',
     inspectQa: 'View QA Report',
     rollbackAction: 'Roll back to this version',
@@ -199,6 +203,7 @@ export function SiteReleasesConsole({
   const qaTriggerRef = useRef<HTMLElement | null>(null)
 
   const releases = snapshot?.releases ?? []
+  const untranslatedBlock = qaBlockers.some((f) => f.code === 'translation_missing')
   const currentLive =
     releases.find((r) => snapshot?.site?.currentReleaseId && r.id === snapshot.site.currentReleaseId) ?? releases.find((r) => r.status === 'LIVE') ?? null
   const deliveryReceipt = deriveDeliveryReceipt(snapshot)
@@ -397,17 +402,22 @@ export function SiteReleasesConsole({
             data-release-qa-blocker=""
             className="space-y-2 rounded-[var(--radius-control)] border border-danger bg-danger-soft p-4 text-xs text-danger"
           >
-            <p className="font-semibold">{t.qaBlockedTitle}</p>
+            <p className="font-semibold">{untranslatedBlock ? t.translationBlockedTitle : t.qaBlockedTitle}</p>
             <ul className="list-disc space-y-1 pl-5">
               {qaBlockers.map((finding) => (
                 <li key={finding.id}>
-                  <span className="font-mono font-medium">{finding.code}</span>: {finding.message}
+                  {untranslatedBlock ? null : (
+                    <>
+                      <span className="font-mono font-medium">{finding.code}</span>:{' '}
+                    </>
+                  )}
+                  {finding.message}
                 </li>
               ))}
             </ul>
             <div>
-              <Link href="/facts" className="inline-flex min-h-9 items-center font-medium text-brand underline">
-                {t.openFactsFix}
+              <Link href={untranslatedBlock ? '/site/languages' : '/facts'} className="inline-flex min-h-11 items-center font-medium text-brand underline">
+                {untranslatedBlock ? t.openLanguages : t.openFactsFix}
               </Link>
             </div>
           </div>

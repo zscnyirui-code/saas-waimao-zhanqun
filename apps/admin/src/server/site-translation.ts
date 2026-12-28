@@ -26,6 +26,8 @@ export type TranslationPage = {
   key: string
   type: PageType
   route: string
+  /** The page's own title, to tell custom pages apart */
+  title: string
   strings: (TranslatableString & { target: string })[]
   /** 这门语言已经有整页内容（可能比原文旧） */
   hasTarget: boolean
@@ -224,7 +226,7 @@ export async function loadSiteTranslation(db: Db, session: PageSession): Promise
               visitPageText(structuredClone(source), (k, v, _set, maxLength) =>
                 strings.push({ key: k, source: v, target: done.get(k) ?? '', ...(maxLength ? { maxLength } : {}) }),
               )
-              return { key, type, route, strings, hasTarget: target !== null, stale: stale.has(key) }
+              return { key, type, route, title: String(source.root?.props?.title ?? ''), strings, hasTarget: target !== null, stale: stale.has(key) }
             })
           : [],
     }
