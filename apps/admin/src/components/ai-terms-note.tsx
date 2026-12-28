@@ -16,7 +16,14 @@ export function AiTermsNote({
 }) {
   if (!terms) return null
   const en = locale === 'en'
-  const { price, currency, rate } = terms
+  const { prices, currency, rate } = terms
+  const figures = (p: NonNullable<(typeof prices)[number]['price']>) =>
+    en
+      ? `${usd(p.inputUsdMicrosPerMtok)} per 1M input tokens, ${usd(p.outputUsdMicrosPerMtok)} per 1M output tokens`
+      : `每百万输入 Token ${usd(p.inputUsdMicrosPerMtok)}，每百万输出 Token ${usd(p.outputUsdMicrosPerMtok)}`
+  const price = prices.find((t) => t.price)?.price ?? null
+  // One line while every task costs the same; otherwise each task with its own price
+  const same = new Set(prices.map((t) => (t.price ? figures(t.price) : ''))).size <= 1
   return (
     <div data-ai-terms className="mb-4 space-y-2">
       {terms.configured ? null : (
@@ -27,12 +34,24 @@ export function AiTermsNote({
       )}
       <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
         {price
-          ? en
-            ? `Published AI text price: ${usd(price.inputUsdMicrosPerMtok)} per 1M input tokens, ${usd(price.outputUsdMicrosPerMtok)} per 1M output tokens (price list v${price.version}).`
-            : `已公布的 AI 文本价格：每百万输入 Token ${usd(price.inputUsdMicrosPerMtok)}，每百万输出 Token ${usd(price.outputUsdMicrosPerMtok)}（价目表 v${price.version}）。`
-          : en
-            ? 'No price published yet for AI features.'
-            : 'AI 功能尚未公布价格。'}
+          ? same
+            ? en
+              ? `Published AI text price: ${figures(price)} (price list v${price.version}).`
+              : `已公布的 AI 文本价格：${figures(price)}（价目表 v${price.version}）。`
+            : en
+              ? `Published AI text prices (price list v${price.version}): ${prices
+                  .map((t) => `${t.task.en}: ${t.price ? figures(t.price) : 'no price available'}`)
+                  .join('; ')}.`
+              : `已公布的 AI 文本价格（价目表 v${price.version}）：${prices
+                  .map((t) => `${t.task.zh}：${t.price ? figures(t.price) : '暂无可用价格'}`)
+                  .join('；')}。`
+          : prices.length > 0 && prices.every((t) => t.blocked)
+            ? en
+              ? 'Your current model setting does not let AI features run.'
+              : '当前模型设置下，AI 功能无法运行。'
+            : en
+              ? 'No price published yet for AI features.'
+              : 'AI 功能尚未公布价格。'}
         {price && currency && currency !== 'USD'
           ? rate
             ? en

@@ -88,6 +88,8 @@ export interface NormalizedUsageLedgerItem {
   readonly memberName: string | null
   readonly blocked: boolean
   readonly failed: boolean
+  /** charged less than the tokens are worth: the approved ceiling was lower */
+  readonly capped: boolean
   readonly totalTokens: number
   readonly unitPriceLabel: string
   readonly deductedMicros: bigint | null
@@ -494,6 +496,7 @@ export function normalizeUsageLedgerItem(raw: unknown, fallbackCurrency: WalletC
     memberName: typeof obj.memberName === 'string' && obj.memberName.trim() ? redactRawUuids(obj.memberName.trim(), 'MEM') : null,
     blocked: obj.blocked === true,
     failed: obj.failed === true,
+    capped: obj.capped === true,
     totalTokens,
     unitPriceLabel,
     deductedMicros: toOptionalMicros(obj.deductedMicros),

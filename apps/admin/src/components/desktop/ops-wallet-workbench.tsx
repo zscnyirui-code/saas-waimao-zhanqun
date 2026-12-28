@@ -19,7 +19,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
-import { METERED_TASKS } from '@/server/metered-tasks'
 
 type LedgerSortKey = 'time' | 'type' | 'description' | 'amount' | 'balance'
 type LedgerRow = { at: string; type: string; description: string; amountMicros: string; balanceMicros: string }
@@ -118,6 +117,7 @@ const COPY = {
     priceTitle: '按量任务价目',
     priceDesc: '现行公开价目（美元）。本页不会为这些任务扣费；实际发生扣费时会逐笔记入右侧流水。',
     priceUnpublished: '尚未发布价目',
+    priceBlocked: '当前模型设置下无法使用',
     ledgerCutNote: '这里只列出最近 50 条。',
     ledgerCutLink: '打开完整用量明细',
     priceOpen: '打开页面',
@@ -221,6 +221,7 @@ const COPY = {
     priceTitle: 'Metered task prices',
     priceDesc: 'Published prices in USD. Nothing on this page charges for these tasks; any charge is listed in the ledger entry by entry.',
     priceUnpublished: 'No published price yet',
+    priceBlocked: 'Cannot run with your current model setting',
     ledgerCutNote: 'Only the latest 50 entries are listed here.',
     ledgerCutLink: 'Open the full usage ledger',
     priceOpen: 'Open page',
@@ -287,10 +288,20 @@ export interface WalletOverview {
   readonly monthlyCapMicros?: string | null
   readonly canExecuteUsage?: boolean
   /** The published text price every AI task is charged by; null while none is published */
-  readonly textPrice?: { readonly inputUsdMicrosPerMtok: number; readonly outputUsdMicrosPerMtok: number } | null
+  /** each metered task with the price of the model that would answer it now */
+  readonly taskPrices?: readonly {
+    readonly key: string
+    readonly href: string
+    readonly en: string
+    readonly zh: string
+    readonly price: { readonly inputUsdMicrosPerMtok: number; readonly outputUsdMicrosPerMtok: number } | null
+    readonly blocked: boolean
+  }[]
   readonly autoTopupEnabled?: boolean
   readonly invoiceCountThisMonth?: number
   readonly sandboxMicros?: string
+  /** sandbox test top-ups of the current UTC month, for the export */
+  readonly monthSandboxTopupMicros?: string
   /** Every usage charge of the current UTC month, for the export */
   readonly monthUsage?: readonly UsageExportRow[]
   readonly topupEntries?: WalletOverview['entries']
@@ -329,7 +340,7 @@ const csvCell = (value: string) => {
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 
-export function usageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>): string {
+export function usageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>, sandboxTopupMicros?: string): string {
   const amount = (micros: string) => (Number(micros) / 1_000_000).toFixed(6)
   const lines = rows.map((r) =>
     [
@@ -355,11 +366,17 @@ export function usageCsv(locale: string, currency: string, rows: NonNullable<Wal
   )
   const header =
     'time_utc,reference,task,model,input_tokens,cached_tokens,output_tokens,unit_price,exchange_rate,member,status,outcome,amount,balance_after,currency,note'
+  // sandbox test top-ups of the month on a line of their own, so that nobody reads them as money paid in
+  if (Number(sandboxTopupMicros ?? 0) !== 0) {
+    const note = locale === 'en' ? 'of which sandbox test credit, no real money' : '其中沙箱测试额度（非真实资金）'
+    lines.push(['', '', note, '', '', '', '', '', '', '', '', '', amount(sandboxTopupMicros ?? '0'), '', currency, 'SANDBOX'].map(csvCell).join(','))
+  }
   return [header, ...lines].join('\n')
 }
 
-function downloadUsageCsv(locale: string, currency: string, rows: NonNullable<WalletOverview['monthUsage']>): void {
-  const url = URL.createObjectURL(new Blob([usageCsv(locale, currency, rows)], { type: 'text/csv;charset=utf-8' }))
+function downloadUsageCsv(locale: string, overview: WalletOverview): void {
+  const csv = usageCsv(locale, overview.currency, overview.monthUsage ?? [], overview.monthSandboxTopupMicros)
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
   link.download = `wallet-usage-${new Date().toISOString().slice(0, 7)}.csv`
@@ -533,9 +550,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        activeOverview?.monthUsage ? downloadUsageCsv(locale, activeOverview.currency, activeOverview.monthUsage) : setDrawer('usageDetail')
-                      }
+                      onClick={() => (activeOverview?.monthUsage ? downloadUsageCsv(locale, activeOverview) : setDrawer('usageDetail'))}
                     >
                       {t.usageExportBtn}
                     </Button>
@@ -578,8 +593,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{t.priceDesc}</p>
                   </div>
                   <ul className="divide-y divide-line">
-                    {METERED_TASKS.map((task) => {
-                      const price = activeOverview.textPrice
+                    {(activeOverview.taskPrices ?? []).map((task) => {
+                      const price = task.price
                       const money = (micros: number) => formatMicros(String(micros), 'USD', locale)
                       return (
                         <li key={task.key} data-task-price={task.key} className="flex flex-wrap items-center justify-between gap-x-3">
@@ -590,7 +605,9 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                                 ? locale === 'en'
                                   ? `${money(price.inputUsdMicrosPerMtok)} / 1M input tokens · ${money(price.outputUsdMicrosPerMtok)} / 1M output tokens, by actual usage`
                                   : `每百万输入 Token ${money(price.inputUsdMicrosPerMtok)} · 每百万输出 Token ${money(price.outputUsdMicrosPerMtok)}，按实际用量`
-                                : t.priceUnpublished}
+                                : task.blocked
+                                  ? t.priceBlocked
+                                  : t.priceUnpublished}
                             </p>
                           </div>
                           <Link href={task.href} className="inline-flex min-h-11 items-center type-caption text-brand underline">

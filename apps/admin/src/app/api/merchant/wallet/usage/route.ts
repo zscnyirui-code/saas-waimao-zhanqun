@@ -72,6 +72,7 @@ export async function GET(request: Request): Promise<Response> {
             memberName: row.member_name,
             blocked: row.is_blocked,
             failed: row.is_failed,
+            capped: row.is_capped,
             unitPriceLabel: unitPriceLabel(row),
             currency: row.currency,
             // Keep exact settled ledger units; minor fields remain for older clients only.

@@ -133,7 +133,7 @@ describe('wallet pages with real data and no payment provider', () => {
     await publishTestPriceList(tdb)
     const after = await view()
     // one price for every AI task, the one charging uses; no per-task figure for work no feature does
-    expect(after.overview?.textPrice).toMatchObject({ inputUsdMicrosPerMtok: 1_300_000, outputUsdMicrosPerMtok: 2_600_000 })
+    expect(after.overview?.taskPrices?.[0]?.price).toMatchObject({ inputUsdMicrosPerMtok: 1_300_000, outputUsdMicrosPerMtok: 2_600_000 })
     expect(after.overview?.entries).toEqual([])
     expect(after.html).toContain('data-task-price="site.patch"')
     expect(after.html).not.toContain('data-task-price="inquiry.ai_reply_draft"')

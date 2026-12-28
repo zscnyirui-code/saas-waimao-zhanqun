@@ -14,7 +14,7 @@ export async function readBillingLedger(session: AdminSession) {
     const snapshot = await readWalletFinancialSnapshotInTx(tx, session.tenantId)
     const res = await tx.query<{
       id: string
-      kind: 'USAGE' | 'ADJUSTMENT' | 'COMPENSATION'
+      kind: 'USAGE' | 'ADJUSTMENT' | 'COMPENSATION' | 'REFUND'
       amount_micros: string
       occurred: string
       charge_id: string | null
@@ -25,7 +25,8 @@ export async function readBillingLedger(session: AdminSession) {
       output_tokens: string | null
       reason: string | null
     }>(
-      // one row per charge: a settled hold may hold several, each with its own reference and amount
+      // one row per charge: a settled hold may hold several, each with its own reference and amount. A reversal or refund is
+      // a line of its own in the month it was made, and what it takes back keeps its line: together they make the balance
       `SELECT l.id, l.kind, coalesce(-u.amount_micros, l.amount_micros)::text AS amount_micros,
               to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS occurred,
               u.id::text AS charge_id, u.run_id::text AS run_id, u.charge_kind, u.task_key,
@@ -33,30 +34,35 @@ export async function readBillingLedger(session: AdminSession) {
          FROM wallet_ledger l
          LEFT JOIN usage_charge u ON u.tenant_id = l.tenant_id AND l.kind = 'USAGE' AND (u.id = l.usage_charge_id OR u.hold_id = l.hold_id)
         WHERE l.tenant_id = $1::uuid
-          AND l.kind IN ('USAGE', 'ADJUSTMENT', 'COMPENSATION')
-          AND l.reverses_entry_id IS NULL
-          AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
+          AND l.kind IN ('USAGE', 'ADJUSTMENT', 'COMPENSATION', 'REFUND')
           AND l.created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' - interval '2 months'
         ORDER BY l.seq DESC, u.occurred_at DESC, u.id`,
       [session.tenantId],
     )
-    // Every entry, per month: what the balance did, so that a statement ties to it
-    const moved = await tx.query<{ period: string; opening: string; topups: string; other: string; closing: string }>(
-      `WITH entry AS (
-         SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS period, seq, kind, amount_micros, balance_after_micros
-           FROM wallet_ledger WHERE tenant_id = $1::uuid)
+    // Every entry, per month of its time, the same rule as the lines: what the balance did, so that a statement ties to
+    // it. A month opens with all that came before it, whatever order the entries were numbered in
+    const moved = await tx.query<{ period: string; opening: string; topups: string; sandbox: string; other: string; closing: string }>(
+      `WITH monthly AS (
+         SELECT to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS period,
+                coalesce(sum(l.amount_micros) FILTER (WHERE l.kind = 'TOPUP'), 0) AS topups,
+                coalesce(sum(l.amount_micros) FILTER (
+                  WHERE l.kind = 'TOPUP' AND t.provider IN ('sandbox', 'airwallex_sandbox')), 0) AS sandbox,
+                coalesce(sum(l.amount_micros) FILTER (WHERE l.kind <> 'TOPUP'), 0) AS other
+           FROM wallet_ledger l LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
+          WHERE l.tenant_id = $1::uuid
+          GROUP BY 1)
        SELECT period,
-              (array_agg(balance_after_micros - amount_micros ORDER BY seq))[1]::text AS opening,
-              coalesce(sum(amount_micros) FILTER (WHERE kind = 'TOPUP'), 0)::text AS topups,
-              coalesce(sum(amount_micros) FILTER (WHERE kind <> 'TOPUP'), 0)::text AS other,
-              (array_agg(balance_after_micros ORDER BY seq DESC))[1]::text AS closing
-         FROM entry GROUP BY period ORDER BY period`,
+              (sum(topups + other) OVER w - topups - other)::text AS opening,
+              topups::text AS topups, sandbox::text AS sandbox, other::text AS other,
+              (sum(topups + other) OVER w)::text AS closing
+         FROM monthly WINDOW w AS (ORDER BY period) ORDER BY period`,
       [session.tenantId],
     )
     const movements: BalanceMovement[] = moved.rows.map((r) => ({
       period: r.period,
       openingCents: toCents(r.opening),
       topupCents: toCents(r.topups),
+      sandboxTopupCents: toCents(r.sandbox),
       otherCents: toCents(r.other),
       closingCents: toCents(r.closing),
     }))
@@ -66,7 +72,13 @@ export async function readBillingLedger(session: AdminSession) {
     for (const row of res.rows) {
       const period = row.occurred.slice(0, 7)
       if (row.kind !== 'USAGE') {
-        adjustments.push({ id: row.id, period, recordedAt: row.occurred, reason: row.reason ?? row.kind, deltaCents: -toCents(row.amount_micros) })
+        adjustments.push({
+          id: row.id,
+          period,
+          recordedAt: row.occurred,
+          reason: row.reason ?? (row.kind === 'REFUND' ? 'Refund / 退款' : row.kind),
+          deltaCents: -toCents(row.amount_micros),
+        })
         continue
       }
       const sandbox = row.task_key === SANDBOX_TASK
