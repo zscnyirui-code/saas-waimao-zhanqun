@@ -97,6 +97,8 @@ export interface MerchantQuoteSummaryView {
   readonly lines?: readonly MerchantQuoteLineSummaryView[]
   /** Bank account frozen on the quote when it was sent; null means it has none */
   readonly payoutAccountId?: string | null
+  /** Accepted without a bank account: one may be added with the request, once */
+  readonly payoutAddable?: boolean
   /** Money that has arrived for this quote; absent when nothing has */
   readonly paidMinor?: string
   /** 只有列表读取才带：关联询盘或联系人的买家 */
@@ -311,7 +313,8 @@ const LIVE_QUOTES_COPY = {
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
     documentLanguage: '单据语言',
     documentLanguageAuto: '跟随买家（询盘、客户、站点默认）',
-    noBankAccount: '还没有可用的 {currency} 收款账户：现在发出的报价，买家无法通过银行转账付款。账户启用后，买家接受前可以用同一链接出新版本补上。',
+    noBankAccount:
+      '还没有可用的 {currency} 收款账户：现在发出的报价，买家无法通过银行转账付款。账户启用后，买家接受前可以出新版本补上；买家接受后，可在发起收款时补上。',
     severalBankAccounts:
       '有多个启用中的 {currency} 收款账户，报价不会带上任何一个，买家无法通过银行转账付款。只保留一个后，买家接受前可以用同一链接出新版本补上。',
     setUpBankAccount: '设置收款账户',
@@ -372,7 +375,8 @@ const LIVE_QUOTES_COPY = {
     paymentFailedQuoteExpired: '该报价单已过有效期，无法继续发起收款请求。',
     paymentFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
     paymentFailedPspNotConnected: '未检测到具备收款能力的有效支付机构连接。',
-    paymentFailedPayoutMissing: '这份报价没有挂上可用的收款账户。买家还没接受时，账户启用后出一个新版本（链接不变）；已接受的请复制报价发出新的一份。',
+    paymentFailedPayoutMissing: '这份报价没有挂上可用的收款账户。买家还没接受时，账户启用后出一个新版本（链接不变）；已接受的到“收款请求”里新建时补上账户。',
+    addAccountUnderPayments: '这份报价还没有收款账户。请到“收款请求”里新建：确认前会看到买家将收到哪个账户。',
     paymentFailedDuplicate: '该报价单当前里程碑已存在待收款单据。',
     paymentFailedForbidden: '当前账号没有创建收款请求的权限。',
     handoffBannerPrefix: '来自询盘交接：',
@@ -492,9 +496,9 @@ const LIVE_QUOTES_COPY = {
     documentLanguage: 'Document language',
     documentLanguageAuto: 'Follow the buyer (inquiry, customer, site default)',
     noBankAccount:
-      'No {currency} receiving account is active yet: the buyer will not be able to pay this quote by bank transfer. Once the account is active, a new version under the same link can add it until the buyer accepts.',
+      'No {currency} receiving account is active yet: the buyer will not be able to pay this quote by bank transfer. Once the account is active, a new version under the same link can add it until the buyer accepts; after that, add it when you request payment.',
     severalBankAccounts:
-      'Several {currency} receiving accounts are active, so the quote takes none of them and the buyer cannot pay it by bank transfer. Keep one; a new version under the same link can then add it until the buyer accepts.',
+      'Several {currency} receiving accounts are active, so the quote takes none of them and the buyer cannot pay it by bank transfer. Keep one; a new version under the same link can then add it until the buyer accepts; after that, add it when you request payment.',
     setUpBankAccount: 'Set up a receiving account',
     submitApproval: 'Submit for approval',
     whoApproves:
@@ -557,7 +561,9 @@ const LIVE_QUOTES_COPY = {
     paymentFailedQuoteWithdrawn: 'This quote has been withdrawn and cannot accept payment requests.',
     paymentFailedPspNotConnected: 'No active PSP connection with payment capability is connected.',
     paymentFailedPayoutMissing:
-      'No active bank account is attached to this quote. Once one is active, issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote.',
+      'No active bank account is attached to this quote. Once one is active, issue a new version under the same link if the buyer has not accepted yet; for an accepted quote, add the account when you create the request under Payments.',
+    addAccountUnderPayments:
+      'This quote has no bank account yet. Create the request under Payments: you will see which account the buyer gets before you confirm.',
     paymentFailedDuplicate: 'An active payment request already exists for this quote milestone.',
     paymentFailedForbidden: 'Your member role does not have permission to create payment requests.',
     handoffBannerPrefix: 'Inquiry handoff context:',
@@ -1293,6 +1299,11 @@ export function SalesQuotesDesktop({
     const channel = storedPaymentChannel(snapshot?.channels, activeQuote.currency)
     if (!channel) {
       setLiveError(missingChannelNotice(lang, snapshot?.channels).text)
+      return
+    }
+    // an account is added to an accepted quote only where it is named: the payment request dialog
+    if (channel.method === 'BANK_TRANSFER' && activeQuote.payoutAddable) {
+      setLiveError(lt.addAccountUnderPayments)
       return
     }
     setLiveBusy(true)

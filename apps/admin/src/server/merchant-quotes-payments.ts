@@ -189,6 +189,8 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     hasIssuedVersion: Boolean(row.has_issued_version),
     milestoneCount: Number(row.milestone_count ?? 1),
     payoutAccountId: row.payout_account_id,
+    // an accepted quote that went out without an account may still get one, with its first transfer request
+    ...(row.status === 'ACCEPTED' && row.payout_account_id === null ? { payoutAddable: true } : {}),
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
     ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
     ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
@@ -1131,15 +1133,31 @@ export async function createMerchantPaymentRequest(
       provider = conn.provider
       livemode = conn.mode === 'LIVE'
     } else if (input.method === 'BANK_TRANSFER') {
-      // payment_request_quote_payout_fkey: only the quote's own account can be used.
-      if (!quote.payout_account_id) {
-        throw new AppError('precondition_failed', 'this quote was sent without a bank account', { reason: 'payout_account_missing' })
+      // payment_request_quote_payout_fkey: only the quote's own account can be used. An accepted quote that went out
+      // without one gets the named account here, once, together with its request (E1-08; the database checks and records it).
+      let accountId = quote.payout_account_id
+      if (!accountId) {
+        if (quote.status !== 'ACCEPTED' || !input.payoutAccountId) {
+          throw new AppError('precondition_failed', 'this quote was sent without a bank account', { reason: 'payout_account_missing' })
+        }
+        const named = (
+          await tx.query<{ currency: string }>(
+            `SELECT currency FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`,
+            [input.payoutAccountId],
+          )
+        ).rows[0]
+        if (!named) throw new AppError('precondition_failed', 'no active locked payout account available', { reason: 'payout_account_inactive' })
+        if (named.currency !== quote.currency) {
+          throw new AppError('precondition_failed', 'the account is in another currency', { reason: 'payout_account_mismatch' })
+        }
+        accountId = input.payoutAccountId
+        await tx.query(`UPDATE quote SET payout_account_id = $2::uuid WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [quote.id, accountId])
       }
-      if (input.payoutAccountId && input.payoutAccountId !== quote.payout_account_id) {
+      if (input.payoutAccountId && input.payoutAccountId !== accountId) {
         throw new AppError('precondition_failed', 'the quote carries a different bank account', { reason: 'payout_account_mismatch' })
       }
       const paRes = await tx.query<{ id: string }>(`SELECT id FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`, [
-        quote.payout_account_id,
+        accountId,
       ])
       const pa = paRes.rows[0]
       if (!pa) {
