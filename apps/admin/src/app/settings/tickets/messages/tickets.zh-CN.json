@@ -38,7 +38,7 @@
   "timelineStepSubmittedDesc": "平台支持队列已登记该工单并分配唯一跟踪编号。",
   "timelineStepFirstResponse": "首次响应与时效",
   "dueLabel": "首次响应期限",
-  "dueEmpty": "暂未分配期限",
+  "dueEmpty": "暂未分配期限（目标 1 个工作日内首次响应）",
   "respondedLabel": "实际首次响应",
   "respondedEmpty": "等待支持人员首次响应",
   "timelineStepCurrentStatus": "当前处理阶段",

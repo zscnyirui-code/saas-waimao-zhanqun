@@ -102,6 +102,7 @@
       "number": "报价编号",
       "draftNumber": "签发时生成",
       "items": "货品",
+      "itemCountOne": "共 1 项",
       "itemCount": "共 {count} 项",
       "more": "另有 {count} 项未列出",
       "total": "合计",
