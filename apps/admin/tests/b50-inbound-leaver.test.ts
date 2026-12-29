@@ -1,6 +1,6 @@
 // A removed member gets no more copies of buyer mail: not for a later answer, not for a copy still waiting to be sent.
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { requeueDelivery } from '@/server/inquiry-actions'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -116,19 +116,73 @@ describe('buyer mail after a member is removed', () => {
     expect((await buyerWrites(token, 'e-7'))?.to_email).toBe('sales@a.test')
   })
 
-  it('a resent reply does not tell the buyer to answer a removed member', async () => {
+  /** A reply of the sales member, then removed, in the state given; the owner is now on the inquiry */
+  const left = async (state: string) => {
     await rows('DELETE FROM inquiry_setting WHERE tenant_id = $1', [A])
     await salesMembership('SUSPENDED')
     await answered(A, OWNER)
     const inquiry = uid(n)
-    await history(
-      'outbound_message',
-      `UPDATE outbound_message SET status = 'FAILED', failure_reason = 'provider_rejected:422', reply_to_email = 'sales@a.test' WHERE inquiry_id = $1`,
+    await history('outbound_message', `UPDATE outbound_message SET reply_to_email = 'sales@a.test', ${state} WHERE inquiry_id = $1`, [inquiry])
+    const [row] = await rows<{ id: string }>('SELECT id FROM outbound_message WHERE inquiry_id = $1', [inquiry])
+    return { inquiry, id: row?.id as string }
+  }
+  const press = (inquiry: string, id: string) =>
+    requeueDelivery(createEntryDb(tdb.appDriver, 'admin'), { tenantId: A, userId: OWNER } as never, inquiry, id, null)
+  /** What the mail provider was handed */
+  const provider = () => {
+    const handed: { key: string | null; replyTo: unknown }[] = []
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    vi.stubEnv('RESEND_FROM_EMAIL', 'no-reply@mail.test')
+    vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => {
+      handed.push({ key: new Headers(init?.headers).get('idempotency-key'), replyTo: [JSON.parse(String(init?.body)).reply_to].flat()[0] })
+      return Response.json({ id: `p-${handed.length}-${n}` })
+    })
+    return handed
+  }
+  const copies = (inquiry: string) =>
+    rows<{ status: string; reply_to_email: string; failure_reason: string | null }>(
+      'SELECT status, reply_to_email, failure_reason FROM outbound_message WHERE inquiry_id = $1 ORDER BY created_at, id',
       [inquiry],
     )
-    const [failed] = await rows<{ id: string }>('SELECT id FROM outbound_message WHERE inquiry_id = $1', [inquiry])
-    await requeueDelivery(createEntryDb(tdb.appDriver, 'admin'), { tenantId: A, userId: OWNER } as never, inquiry, failed?.id as string, null)
-    const [resent] = await rows<{ reply_to_email: string }>('SELECT reply_to_email FROM outbound_message WHERE idempotency_key = $1', [`resend:${failed?.id}`])
-    expect(resent?.reply_to_email).toBe('owner@a.test')
+
+  it('a resent reply does not tell the buyer to answer a removed member', async () => {
+    const { inquiry, id } = await left(`status = 'FAILED', failure_reason = 'provider_rejected:422'`)
+    await press(inquiry, id)
+    expect((await copies(inquiry)).map((c) => c.reply_to_email)).toEqual(['sales@a.test', 'owner@a.test'])
+  })
+
+  it('a reply the provider may have accepted is resent unchanged under its first key', async () => {
+    const { inquiry, id } = await left(`status = 'FAILED', failure_reason = 'provider_unreachable', provider = 'resend'`)
+    const handed = provider()
+    await press(inquiry, id)
+    expect(handed).toEqual([{ key: id, replyTo: 'sales@a.test' }])
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('a reply never handed over is closed and sent once with the resender’s address', async () => {
+    for (const from of ['the reply', 'the original of a waiting copy'] as const) {
+      const { inquiry, id } = await left(`updated_at = now() - interval '1 hour'`)
+      let pressed = id
+      if (from === 'the original of a waiting copy') {
+        await history('outbound_message', `UPDATE outbound_message SET status = 'FAILED', failure_reason = 'provider_rejected:422' WHERE id = $1`, [id])
+        await press(inquiry, id)
+        await history(
+          'outbound_message',
+          `UPDATE outbound_message SET updated_at = now() - interval '1 hour', reply_to_email = 'sales@a.test' WHERE idempotency_key = $1`,
+          [`resend:${id}`],
+        )
+        pressed = id
+      }
+      const handed = provider()
+      await Promise.all([press(inquiry, pressed), press(inquiry, pressed)])
+      await press(inquiry, pressed)
+      expect(handed.map((h) => h.replyTo)).toEqual(['owner@a.test'])
+      const all = await copies(inquiry)
+      expect(all.at(-1)).toMatchObject({ status: 'SENT', reply_to_email: 'owner@a.test' })
+      expect(all.at(-2)).toMatchObject({ status: 'FAILED', failure_reason: 'reply_to_removed' })
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
   })
 })

@@ -166,6 +166,17 @@ export interface PatchMerchantInquiryResult {
   readonly openQuotes: readonly { readonly id: string; readonly number: string }[]
 }
 
+async function lockInquiryMoney(tx: TenantTx, inquiryId: string): Promise<void> {
+  await tx.query('SELECT id FROM quote WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid ORDER BY id FOR NO KEY UPDATE', [inquiryId])
+  await tx.query(
+    `SELECT p.id FROM payment_request p
+      WHERE p.tenant_id = app_tenant_id()
+        AND p.quote_id IN (SELECT q.id FROM quote q WHERE q.tenant_id = app_tenant_id() AND q.inquiry_id = $1::uuid)
+      ORDER BY p.id FOR NO KEY UPDATE`,
+    [inquiryId],
+  )
+}
+
 /**
  * The status a lost inquiry had, as far as the state machine leads back to it: LOST only returns to IN_PROGRESS, and from
  * there to QUOTED, NEGOTIATING or WON. Nothing leads back to NEW.
@@ -250,6 +261,10 @@ export async function patchMerchantInquiry(
     if (!ctx.canReply) {
       throw new AppError('forbidden', 'insufficient permission to update inquiry')
     }
+
+    // An acceptance or a payment arriving now locks its quote or payment request and then the inquiry (1219), and leaves
+    // a lost one alone. Reopening takes the same locks first, in that order, so it sees the result or is seen by it.
+    if (input.reopen) await lockInquiryMoney(tx, inquiryId)
 
     const inqRes = await tx.query<{
       id: string
