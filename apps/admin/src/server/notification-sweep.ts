@@ -100,6 +100,8 @@ function shortTitle(mail: Due): string | null {
   return copy.certificateExpiredSubject.replace('{name}', () => (mail.payload as { name?: string }).name ?? '')
 }
 
+const isFailedRefund = (mail: Due) => mail.event_type === 'refund_request.decided' && mail.payload.result === 'FAILED'
+
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
@@ -120,6 +122,7 @@ function title(mail: Due): string {
     const reason = (mail.payload.reason ?? '').replace(/\s+/g, ' ').trim()
     if (outcome) return reason ? outcome.replace('{reason}', () => reason) : outcome.replace(/(: |：)\{reason\}/, '')
   }
+  if (isFailedRefund(mail)) return copy.refundFailed.title
   if (mail.payload.kind === 'handover') return copy.handoverAssigned.replace('{count}', String(mail.payload.count))
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
@@ -228,7 +231,7 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         const subject = title(await withReason(db, row).catch(() => row))
         const name = record?.number ? `${subject} · ${record.number}` : subject
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
-        const note = row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
+        const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
         const link = record && origin ? `${origin}${record.path}` : undefined
         return { name, subject: shortTitle(row) ?? name, line: [name, note, link].filter(Boolean).join('\n') }
       }),

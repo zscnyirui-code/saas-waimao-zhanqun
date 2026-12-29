@@ -1,5 +1,7 @@
 // A6-01：站内收件箱只返回当前成员的通知摘要；读取列表不改变已读状态。
 import { ERROR_CODES } from '@platform/core'
+import en from '@/components/ui/notification-drawer-messages.en.json'
+import zh from '@/components/ui/notification-drawer-messages.zh-CN.json'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -132,6 +134,15 @@ export async function GET(): Promise<Response> {
       // A5-06: why staff refused a bank transfer, as they wrote it for the merchant; the title is the event's own name.
       ...(row.event_type === 'wallet.topup_refused' && row.payload?.note
         ? { notice: { title: {}, body: { en: row.payload.note, 'zh-CN': row.payload.note } } }
+        : {}),
+      // A5-17: a refund whose transfer failed says so; the event's own name only says a request was decided.
+      ...(row.event_type === 'refund_request.decided' && row.payload?.result === 'FAILED'
+        ? {
+            notice: {
+              title: { en: en.refundFailed.title, 'zh-CN': zh.refundFailed.title },
+              body: { en: en.refundFailed.body, 'zh-CN': zh.refundFailed.body },
+            },
+          }
         : {}),
       // I1-07: a platform notice carries its own wording, per language.
       ...(row.event_type === 'announcement.published' && row.payload?.title && row.payload.body

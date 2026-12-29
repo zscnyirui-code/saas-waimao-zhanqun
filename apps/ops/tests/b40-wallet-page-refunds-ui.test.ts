@@ -65,6 +65,19 @@ describe('wallet page: refunds and who may do what', () => {
     expect(host.textContent).toContain('这份申请由财务或平台管理员处理。')
   })
 
+  it('offers to put the money back on an approved or paid request', async () => {
+    const paid = { ...request, status: 'PAID', refundableMicros: null, payoutMinor: '8000', feeMinor: '0', reference: 'OUT-1' }
+    const host = await render(createElement(RefundRequestPanel, { locale: 'en' }), { canWrite: true, requests: [paid] })
+    const form = host.querySelector<HTMLFormElement>('[data-refund-form="failed"]')
+    const reason = form?.querySelector<HTMLInputElement>('input[name="returnReason"]')
+    if (reason) reason.value = 'returned by the bank'
+    await act(async () => form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    expect(calls.find((c) => c.body)).toMatchObject({
+      url: `/api/ops/wallet-metering/refunds/${'a'.repeat(32)}/failed`,
+      body: { tenantId: 't-1', reason: 'returned by the bank', idempotencyKey: expect.stringMatching(/^refund-failed:/) },
+    })
+  })
+
   it('says who edits prices and receiving accounts, without asking for what would be refused', async () => {
     const prices = await render(createElement(PriceListPanel, { locale: 'en' }), { canWrite: false, lists: [], models: [], rates: [] })
     expect(prices.querySelector('[data-price-who-edits]')?.textContent).toContain('A platform administrator or Operations')

@@ -11,6 +11,8 @@ export interface WalletOwnRequest {
   readonly amountDisplay: string | null
   readonly detail: string | null
   readonly status: string
+  /** What an approved refund came to: kept as payment fee, and transferred to the merchant. */
+  readonly decided?: { readonly fee: string; readonly transfer: string }
 }
 
 const major = (minor: bigint, currency: string) => `${currency} ${toMajorString(money(Number(minor), currency as SupportedWalletCurrency))}`
@@ -24,8 +26,12 @@ export async function readWalletOwnRequestsInTx(tx: Tx, tenantId: string): Promi
     requested_micros: string
     status: string
     decision_note: string | null
+    approved_micros: string | null
+    fee_minor: string | null
+    payout_minor: string | null
   }>(
-    `SELECT id, created_at, currency, requested_micros::text AS requested_micros, status, decision_note
+    `SELECT id, created_at, currency, requested_micros::text AS requested_micros, status, decision_note,
+            approved_micros::text AS approved_micros, fee_minor::text AS fee_minor, payout_minor::text AS payout_minor
        FROM refund_request
       WHERE tenant_id = $1::uuid
       ORDER BY created_at DESC, id
@@ -52,9 +58,13 @@ export async function readWalletOwnRequestsInTx(tx: Tx, tenantId: string): Promi
     number: toShortWalletCode(r.id, 'RFD'),
     kind: 'REFUND',
     submittedAt: toIsoString(r.created_at),
-    amountDisplay: fromMicros(r.requested_micros, r.currency),
+    // once decided, the amount taken from the wallet, which can be less than was asked
+    amountDisplay: fromMicros(r.approved_micros ?? r.requested_micros, r.currency),
     detail: r.decision_note,
     status: r.status,
+    ...(r.status === 'APPROVED' || r.status === 'PAID'
+      ? { decided: { fee: major(BigInt(r.fee_minor ?? '0'), r.currency), transfer: major(BigInt(r.payout_minor ?? '0'), r.currency) } }
+      : {}),
   }))
   for (const t of tickets.rows) {
     const c = t.context

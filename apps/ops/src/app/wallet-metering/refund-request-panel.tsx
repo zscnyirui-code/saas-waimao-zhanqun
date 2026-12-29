@@ -50,11 +50,19 @@ const COPY = {
     refuseInvalid: 'Enter an internal reason and a note for the merchant, at least 4 characters each.',
     paidInvalid: 'Enter the reference and a reason of at least 4 characters.',
     failed: 'Nothing was changed. Reload the page and check the request.',
+    returnOpen: 'Transfer failed, put the money back',
+    returnHint: 'Puts the whole amount back in the wallet after a second person approves it in the adjustment queue below.',
+    returnReason: 'Why the transfer failed (4-500 characters)',
+    returnSubmit: 'Ask a second person',
+    returnPending: 'Transfer reported as failed. A second person has to approve putting the money back.',
+    returnInvalid: 'Enter why the transfer failed, at least 4 characters.',
     errors: {
       OVER_REQUESTED: 'You cannot deduct more than the merchant asked for.',
       OVER_REFUNDABLE: 'More than can be paid back now. Compensation and referral credit are never paid out.',
       ROUTE_NEEDS_ONLINE_TOPUP: 'Paying back to the original payment needs an online top-up.',
       FEE_OVER_TOPUP_FEE: 'The fee cannot exceed the payment fee of the chosen top-up.',
+      OVER_TOPUP: 'More than is left of that top-up payment after earlier refunds.',
+      DUPLICATE_EXTERNAL_REFERENCE: 'This reference already closes another refund.',
     },
     statuses: {
       REQUESTED: 'Waiting for a decision',
@@ -106,11 +114,19 @@ const COPY = {
     refuseInvalid: '请填写内部原因和给商户的说明，各不少于 4 字。',
     paidInvalid: '请填写流水号，以及不少于 4 字的原因。',
     failed: '没有任何改动。请刷新页面查看这份申请。',
+    returnOpen: '转账失败，把钱退回钱包',
+    returnHint: '第二位员工在下方调账队列批准后，整笔金额退回钱包。',
+    returnReason: '转账失败的原因（4 至 500 字）',
+    returnSubmit: '提交第二人复核',
+    returnPending: '已报告转账失败，等待第二位员工批准退回钱包。',
+    returnInvalid: '请填写转账失败的原因，不少于 4 字。',
     errors: {
       OVER_REQUESTED: '扣款不能超过商户申请的金额。',
       OVER_REFUNDABLE: '超过当前可退金额。补偿额度和推荐额度不可退。',
       ROUTE_NEEDS_ONLINE_TOPUP: '原路退回需要对应一笔在线充值。',
       FEE_OVER_TOPUP_FEE: '手续费不能超过所选充值当时的支付手续费。',
+      OVER_TOPUP: '超过该笔充值扣除此前退款后剩下的金额。',
+      DUPLICATE_EXTERNAL_REFERENCE: '这个流水号已经用在另一份退款上。',
     },
     statuses: {
       REQUESTED: '待处理',
@@ -154,6 +170,7 @@ interface Refund {
   readonly payoutMinor: string | null
   readonly route: keyof Copy['routes'] | null
   readonly reference: string | null
+  readonly reversalPending?: boolean
   readonly topups: readonly Topup[]
 }
 
@@ -174,6 +191,44 @@ function Field({ id, label, children }: { readonly id: string; readonly label: s
       </label>
       {children}
     </div>
+  )
+}
+
+/** A transfer that failed or came back: asks for the second-person reversal */
+function TransferFailed({ copy, item, onDone }: { readonly copy: Copy; readonly item: Refund; readonly onDone: () => Promise<void> }) {
+  const [key] = useState(() => `refund-failed:${crypto.randomUUID()}`)
+  const id = `refund-${item.refundRef}-return`
+  if (item.reversalPending) {
+    return (
+      <p data-refund-return-pending="" className="text-xs font-medium text-ink">
+        {copy.returnPending}
+      </p>
+    )
+  }
+  return (
+    <details data-refund-return="">
+      <summary className="ui-interactive inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-danger">{copy.returnOpen}</summary>
+      <div className="mt-2">
+        <RefundForm
+          copy={copy}
+          name="failed"
+          url={`/api/ops/wallet-metering/refunds/${item.refundRef}/failed`}
+          invalid={copy.returnInvalid}
+          onDone={onDone}
+          submitLabel={copy.returnSubmit}
+          submitClass={`${OUTLINE} border-danger bg-surface text-danger`}
+          body={(form) => {
+            const reason = text(form, 'returnReason')
+            return reason.length >= 4 ? { tenantId: item.tenantId, reason, idempotencyKey: key } : null
+          }}
+        >
+          <p className="text-xs text-ink-muted md:col-span-2">{copy.returnHint}</p>
+          <Field id={id} label={copy.returnReason}>
+            <input id={id} name="returnReason" type="text" required minLength={4} maxLength={500} autoComplete="off" className={FIELD} />
+          </Field>
+        </RefundForm>
+      </div>
+    </details>
   )
 }
 
@@ -455,7 +510,8 @@ export function RefundRequestPanel({ locale }: { readonly locale: string }) {
                       </div>
                     ))}
                 </dl>
-                {open && data.canWrite ? <Actions copy={copy} item={item} onDone={changed} /> : null}
+                {open && data.canWrite && !item.reversalPending ? <Actions copy={copy} item={item} onDone={changed} /> : null}
+                {data.canWrite && (item.status === 'APPROVED' || item.status === 'PAID') ? <TransferFailed copy={copy} item={item} onDone={changed} /> : null}
                 {open && !data.canWrite ? <p className="text-xs text-ink-muted">{copy.financeOnly}</p> : null}
               </article>
             )

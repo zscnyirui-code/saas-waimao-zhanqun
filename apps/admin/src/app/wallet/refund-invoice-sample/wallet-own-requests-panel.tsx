@@ -32,6 +32,14 @@ export function WalletOwnRequestsPanel({ copy, locale, requests }: { copy: Refun
                   <time dateTime={r.submittedAt}>{format.format(new Date(r.submittedAt))}</time>
                 </p>
                 {r.detail ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{r.detail}</p> : null}
+                {r.decided ? (
+                  <p data-refund-decided="" className="type-caption tabular-nums text-ink [overflow-wrap:anywhere]">
+                    {(r.status === 'PAID' ? copy.requests.decidedPaid : copy.requests.decidedApproved)
+                      .replace('{taken}', r.amountDisplay ?? '')
+                      .replace('{fee}', r.decided.fee)
+                      .replace('{transfer}', r.decided.transfer)}
+                  </p>
+                ) : null}
                 {r.kind === 'REFUND' && refundNext[r.status] ? (
                   <p data-refund-next="" className="type-caption text-ink [overflow-wrap:anywhere]">
                     {refundNext[r.status]}

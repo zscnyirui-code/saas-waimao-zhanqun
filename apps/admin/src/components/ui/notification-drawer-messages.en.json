@@ -23,6 +23,10 @@
   "markOneReadAria": "Mark as read: {title}",
   "readBadge": "Read",
   "unreadBadge": "Unread",
+  "refundFailed": {
+    "title": "Refund transfer failed",
+    "body": "The refund transfer did not go through. The amount is back in your wallet and you can send a new refund request."
+  },
   "fallbackEventTitle": "System notification",
   "approvalsDestinationLabel": "Open approvals",
   "topupCreditedTitle": "Top-up received: {amount}. New balance: {balance}",

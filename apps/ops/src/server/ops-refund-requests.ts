@@ -1,9 +1,11 @@
 // A5-17 / R-046: finance sees merchants' refund requests for unused wallet balance and decides them.
 // Approving books the REFUND ledger entry (0151 trigger) and moves no money: finance transfers it outside the platform and
-// then records the bank or channel reference, which marks the request PAID.
+// then records the bank or channel reference, which marks the request PAID. A transfer that fails or comes back is undone
+// by the existing second-person ledger reversal, which puts the money back and marks the request FAILED.
 
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from './ops-api-http'
 import { appendOpsAudit, OPS_BANK_TOPUP_ROLES, type OpsDb, type OpsWriteContext, OpsWriteError, textField, uuidField } from './ops-finance-write'
+import { submitWalletAdjustment } from './ops-wallet-writes'
 
 // Audit rows under the tenant carry fixed words only; what staff wrote goes to a row without a tenant.
 const APPROVE_NOTE = '运营台钱包：批准余额退款申请'
@@ -77,6 +79,7 @@ interface Row {
   route: string | null
   reference: string | null
   paid_at: Date | string | null
+  reversal_pending: boolean
 }
 
 interface TopupRow {
@@ -107,7 +110,11 @@ export async function listRefundRequests(): Promise<Response> {
                 COALESCE(NULLIF(btrim(asker.display_name), ''), asker.email) AS requested_by, f.created_at,
                 COALESCE(NULLIF(btrim(decider.display_name), ''), decider.email) AS decided_by, f.decided_at, f.decision_note,
                 f.approved_micros::text AS approved_micros, f.fee_minor::text AS fee_minor, f.payout_minor::text AS payout_minor,
-                f.route, COALESCE(f.bank_reference, f.provider_refund_id) AS reference, f.paid_at
+                f.route, COALESCE(f.bank_reference, f.provider_refund_id) AS reference, f.paid_at,
+                EXISTS (SELECT 1 FROM wallet_ledger l
+                          JOIN staff_action a ON a.tenant_id = l.tenant_id AND a.params->>'originalEntryId' = l.id::text
+                         WHERE l.tenant_id = f.tenant_id AND l.refund_request_id = f.id
+                           AND a.action_type = 'LEDGER_REVERSAL' AND a.status = 'PENDING_REVIEW') AS reversal_pending
            FROM refund_request f
            JOIN tenant t ON t.id = f.tenant_id
            LEFT JOIN user_account asker ON asker.id = f.requested_by
@@ -154,6 +161,7 @@ export async function listRefundRequests(): Promise<Response> {
           route: r.route,
           reference: r.reference,
           paidAt: iso(r.paid_at),
+          reversalPending: r.reversal_pending,
           topups: topups.map((t) => ({
             topupRef: hex(t.id),
             method: t.method,
@@ -268,6 +276,17 @@ export async function decideRefundRequest({ db, staff, body }: OpsWriteContext, 
         : undefined
       if (topupId && !topup) throw new OpsWriteError('not_found')
       if (route === 'ORIGINAL_PAYMENT' && topup?.method !== 'ONLINE') throw new OpsWriteError('conflict', 'ROUTE_NEEDS_ONLINE_TOPUP')
+      // the channel cannot send back more than the payment still holds; a failed (reversed) refund no longer counts
+      if (route === 'ORIGINAL_PAYMENT' && topup) {
+        const used = await tx.query<{ micros: string }>(
+          `SELECT COALESCE(sum(approved_micros), 0)::text AS micros FROM refund_request
+            WHERE tenant_id = $1::uuid AND topup_id = $2::uuid AND status IN ('APPROVED', 'PAID')`,
+          [tenantId, topupId],
+        )
+        if (approvedMicros + BigInt(used.rows[0]?.micros ?? '0') > BigInt(topup.amount_minor) * factor) {
+          throw new OpsWriteError('conflict', 'OVER_TOPUP')
+        }
+      }
       // decision 72: at most the fee of the top-up the money came in with
       if (feeMinor > BigInt(topup?.fee_minor ?? '0')) throw new OpsWriteError('conflict', 'FEE_OVER_TOPUP_FEE')
     }
@@ -319,6 +338,10 @@ export async function recordRefundPaid({ db, staff, body }: OpsWriteContext, ref
     const row = await lockRequest(tx, refundId, tenantId)
     if (row.status === 'PAID' && row.reference === reference) return { body: { status: 'PAID', deduplicated: true } }
     if (row.status !== 'APPROVED') throw new OpsWriteError('conflict')
+    // one outgoing transfer closes one request
+    await tx.query("SELECT pg_advisory_xact_lock(hashtext('refund-reference:' || upper($1)))", [reference])
+    const used = await tx.query('SELECT 1 FROM refund_request WHERE upper(btrim(COALESCE(bank_reference, provider_refund_id))) = upper($1)', [reference])
+    if (used.rows.length > 0) throw new OpsWriteError('conflict', 'DUPLICATE_EXTERNAL_REFERENCE')
     await recordStaffAction(tx, {
       staffId: staff.staffId,
       tenantId,
@@ -333,4 +356,41 @@ export async function recordRefundPaid({ db, staff, body }: OpsWriteContext, ref
     await tx.query(`UPDATE refund_request SET status = 'PAID', ${column} = $2 WHERE id = $1::uuid`, [refundId, reference])
     return { body: { status: 'PAID', deduplicated: false } }
   })
+}
+
+/**
+ * The transfer of an approved or paid refund failed or came back: asks a second person to reverse its deduction in full,
+ * through the wallet's ordinary reversal queue (same roles, same checks, same authenticator code on approval).
+ */
+export async function reportRefundTransferFailed(context: OpsWriteContext, refundRef: string) {
+  const refundId = uuidFromRef(refundRef)
+  const tenantId = uuidField(context.body.tenantId)
+  const reason = textField(context.body.reason)
+  const { staffId } = context.staff
+  const entry = await context.db.asPlatform({ staffId, reason: '运营台读取退款扣款流水' }, async (tx) => {
+    const row = await lockRequest(tx, refundId, tenantId)
+    if (row.status !== 'APPROVED' && row.status !== 'PAID') throw new OpsWriteError('conflict')
+    const found = await tx.query<{ id: string; currency: string; micros: string }>(
+      `SELECT id::text, currency, (-amount_micros)::text AS micros FROM wallet_ledger
+        WHERE tenant_id = $1::uuid AND refund_request_id = $2::uuid AND kind = 'REFUND'`,
+      [tenantId, refundId],
+    )
+    if (!found.rows[0]) throw new OpsWriteError('conflict')
+    return found.rows[0]
+  })
+  return submitWalletAdjustment(
+    {
+      ...context,
+      body: {
+        actionType: 'REVERSAL',
+        tenantId,
+        currency: entry.currency,
+        amountMicros: entry.micros,
+        originalEntryId: entry.id,
+        reason,
+        idempotencyKey: context.body.idempotencyKey,
+      },
+    },
+    { refundEntry: true },
+  )
 }

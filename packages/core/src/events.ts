@@ -57,7 +57,7 @@ export const EVENTS = {
   'wallet.auto_topup_failed': def('自动充值失败', o({ reason: z.string().max(300) }), true),
   'budget.reached': def('某项预算用尽，该项自动化暂停', o({ scope: z.string(), period: z.string() }), true),
   'usage.charged': def('记了一笔消耗', o({ charge_id: id, task_key: z.string(), amount_micros: z.number().int(), currency })),
-  'refund_request.decided': def('钱包退款申请有了结果', o({ request_id: id, result: z.enum(['APPROVED', 'REJECTED']) }), true),
+  'refund_request.decided': def('钱包退款申请有了结果', o({ request_id: id, result: z.enum(['APPROVED', 'REJECTED', 'FAILED']) }), true),
 
   // ---- 企业数字资产
   'source_file.uploaded': def('上传了资料', o({ source_file_id: id, kind: z.string(), data_level: z.string() })),

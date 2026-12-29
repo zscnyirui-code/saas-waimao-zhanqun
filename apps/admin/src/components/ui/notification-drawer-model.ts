@@ -67,6 +67,7 @@ export interface NotificationViewItem {
 
 export interface NotificationDrawerMessages {
   publishFailed: Record<string, string>
+  refundFailed: { title: string; body: string }
   bellAriaUnloaded: string
   bellAriaWithUnread: string
   drawerTitle: string

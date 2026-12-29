@@ -41,6 +41,7 @@ export interface WalletActionParams {
 const SUBMIT_NOTE = '运营台钱包调账：提交复核'
 const APPROVE_NOTE = '运营台钱包调账：第二人批准'
 const CLOSE_NOTE = '运营台钱包调账：撤回或驳回'
+const REFUND_RETURNED = 'Refund transfer failed, amount returned / 退款转账失败，金额退回'
 
 export function microsPerMinor(currency: string): bigint {
   return currency === 'VND' ? 1_000_000n : 10_000n
@@ -50,7 +51,8 @@ const POSITIVE_INTEGER_RE = /^[1-9]\d{0,14}$/
 // a top-up is stored in minor units; these two post to the ledger in micros
 const MICRO_ACTIONS: ReadonlySet<string> = new Set(['COMPENSATION_GRANT', 'REVERSAL'])
 
-export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContext) {
+/** refundEntry: only the refund panel may ask to reverse a REFUND entry (a transfer that failed or came back). */
+export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContext, { refundEntry = false } = {}) {
   const actionType = body.actionType as WalletAction
   if (typeof body.actionType !== 'string' || !Object.hasOwn(WALLET_ACTION_TYPES, actionType)) throw new OpsWriteError('invalid_input')
   requireActionRole(staff.staffRole, WALLET_ACTION_TYPES[actionType])
@@ -125,6 +127,8 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
     }
 
     if (originalEntryId) {
+      // two requests for one entry queue here, so the second sees the first
+      await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`wallet-reversal:${originalEntryId}`])
       const entry = await tx.query<{ kind: string; amount_micros: string; reversed: boolean }>(
         `SELECT l.kind, l.amount_micros::text,
                 EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id) AS reversed
@@ -133,7 +137,7 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       )
       const original = entry.rows[0]
       if (!original) throw new OpsWriteError('not_found')
-      if (!['TOPUP', 'COMPENSATION', 'USAGE'].includes(original.kind)) throw new OpsWriteError('invalid_input')
+      if (!['TOPUP', 'COMPENSATION', 'USAGE', ...(refundEntry ? ['REFUND'] : [])].includes(original.kind)) throw new OpsWriteError('invalid_input')
       const micros = BigInt(original.amount_micros)
       const remaining = original.reversed ? 0n : micros < 0n ? -micros : micros
       const requested = amountMicros ? BigInt(amountMicros) : BigInt(amountMinor ?? '0') * microsPerMinor(walletCurrency ?? '')
@@ -247,14 +251,27 @@ export async function approveWalletAdjustment({ db, staff, body }: OpsWriteConte
           ],
         )
       } else if (params.actionType === 'REVERSAL') {
+        const original = await tx.query<{ refund_request_id: string | null }>(
+          'SELECT refund_request_id::text FROM wallet_ledger WHERE tenant_id = $1::uuid AND id = $2::uuid',
+          [tenantId, params.originalEntryId],
+        )
+        const refundId = original.rows[0]?.refund_request_id
         const posted = await tx.query(
           `INSERT INTO wallet_ledger (tenant_id, currency, kind, amount_micros, reverses_entry_id, reason, staff_id, idempotency_key)
            SELECT tenant_id, currency, 'ADJUSTMENT', -amount_micros, id, $3, $4::uuid, $5
              FROM wallet_ledger WHERE tenant_id = $1::uuid AND id = $2::uuid
            RETURNING id`,
-          [tenantId, params.originalEntryId, params.reason, staff.staffId, `staff_action:${reviewId}`],
+          // the merchant reads the ledger reason: for a returned refund it is fixed text, not what staff wrote
+          [tenantId, params.originalEntryId, refundId ? REFUND_RETURNED : params.reason, staff.staffId, `staff_action:${reviewId}`],
         )
         if (posted.rows.length !== 1) throw new OpsWriteError('conflict')
+        if (refundId) {
+          await tx.query(`SELECT a6_emit($1::uuid, 'refund_request.decided', $2, $3::jsonb, ARRAY['wallet.manage'])`, [
+            tenantId,
+            `refund_request.decided:${refundId}:failed`,
+            JSON.stringify({ request_id: refundId, result: 'FAILED' }),
+          ])
+        }
       } else {
         await tx.query('UPDATE tenant SET free_limit_monthly_pageviews = $2::bigint WHERE id = $1::uuid', [tenantId, params.quotaCapUnits])
       }

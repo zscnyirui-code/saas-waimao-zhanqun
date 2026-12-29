@@ -19,22 +19,22 @@
     "placeholderDash": "—"
   },
   "refund": {
-    "sectionTitle": "未用余额原路退款申请",
-    "sectionSubtitle": "以下各项退款金额均由服务端账本实时权威核定直出，原充值通道退回，运营补偿与活动赠送额度不可折现退回。",
+    "sectionTitle": "未用余额退款申请",
+    "sectionSubtitle": "每份申请由财务人员审核后人工转账。实际退款金额以审核时未用的实付余额为准。运营补偿与活动赠送额度不退。",
     "refundableTopupLabel": "可退充值本金",
     "channelFeeLabel": "渠道手续费扣除",
     "nonRefundableGrantLabel": "不可退运营补偿与赠送额度",
-    "estimatedNetLabel": "服务端核定预计实退净额",
-    "originalChannelLabel": "原路退回账户",
-    "originalChannelFallback": "按原充值付款路径退回",
+    "estimatedNetLabel": "当前未用实付余额（未扣支付手续费）",
+    "originalChannelLabel": "退款方式",
+    "originalChannelFallback": "由财务人员人工转账",
     "feeBreakdownHeading": "渠道手续费扣除明细",
-    "feeBreakdownEmpty": "当前无渠道手续费扣除项。",
+    "feeBreakdownEmpty": "原充值的支付手续费（如有）由财务在审核时确定。",
     "grantBreakdownHeading": "不可退运营补偿与赠送额度明细",
     "grantBreakdownEmpty": "当前无运营补偿或赠送额度项。",
     "refundNoteLabel": "退款补充说明（选填）",
     "refundNotePlaceholder": "可填写财务归档备注或项目结项说明",
     "openConfirmBtn": "核对并申请退回未用余额",
-    "unavailableNotice": "当前无可退充值余额或通道暂不支持自助发起原路退款。",
+    "unavailableNotice": "当前没有可申请退还的未用实付余额。",
     "submitFailedError": "退款申请提交未成功，您的备注草稿已保留，请核对网络后重试。",
     "wrongCodeError": "验证码不正确，退款申请未提交。请换一个新的验证码再试。",
     "codeLockedError": "验证码错误次数过多，退款申请未提交。请稍等几分钟再试。",
@@ -42,16 +42,16 @@
     "pendingSubtitle": "由我们的财务人员审核您的申请。批准后这笔金额从钱包扣除，并由财务人工转账给您（扣除该笔充值当时的支付手续费）。进度见下方您提交过的申请。",
     "applicationNoLabel": "退款申请单号",
     "submittedAtLabel": "提交受理时间",
-    "returnRouteGuide": "原路退回说明：银行对公与原支付通道通常在受理核对完成后按原付款路径退回，期间该笔申请金额已锁定不可重复提交。"
+    "returnRouteGuide": "财务作出决定前，这笔金额仍可在钱包中使用。批准后由财务人工转账。"
   },
   "dialog": {
-    "title": "确认提交未用余额原路退款",
-    "description": "请再次核对服务端返回的权威实退净额与原路退回路径，确认提交后将锁定该笔退款申请。",
+    "title": "确认提交未用余额退款申请",
+    "description": "财务人员会审核申请并人工转账。决定之前金额仍可使用，实际退款以审核时未用的实付余额为准。",
     "closeLabel": "关闭确认窗口",
     "cancelBtn": "返回修改",
     "confirmBtn": "确认提交退款申请",
     "submittingBtn": "正在提交退款申请…",
-    "notice": "运营补偿与活动赠送额度不计入实退净额；提交成功后不可重复发起同一批次未用余额退回。"
+    "notice": "运营补偿与活动赠送额度不退。待审核中的申请会占用可申请金额。"
   },
   "dispute": {
     "sectionTitle": "单笔按量消耗账单争议",
@@ -160,6 +160,8 @@
       "DISPUTE": "扣费争议",
       "INVOICE": "开票申请"
     },
+    "decidedApproved": "从钱包扣除 {taken}，扣留支付手续费 {fee}，应转给您 {transfer}。",
+    "decidedPaid": "从钱包扣除 {taken}，扣留支付手续费 {fee}，已转给您 {transfer}。",
     "refundNext": {
       "REQUESTED": "等待财务审核，钱包里的钱还没有扣除。",
       "APPROVED": "金额已从钱包扣除，财务将人工转账给您（如有充值手续费会扣除）。",
