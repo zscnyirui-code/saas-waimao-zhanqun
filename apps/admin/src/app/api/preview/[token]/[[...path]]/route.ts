@@ -9,7 +9,8 @@ const HEADERS = {
   'Cache-Control': 'private, no-store',
   'X-Robots-Tag': 'noindex, nofollow',
   // Merchant content on the admin origin: an opaque sandbox keeps its scripts away from the console and its forms inert.
-  'Content-Security-Policy': "sandbox allow-scripts; frame-ancestors 'none'",
+  // allow-downloads: the Download buttons of a site are links with the download attribute, which Chrome blocks without it.
+  'Content-Security-Policy': "sandbox allow-scripts allow-downloads; frame-ancestors 'none'",
   'Access-Control-Allow-Origin': '*',
 }
 
@@ -35,7 +36,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     const body = file.contentType.startsWith('text/html')
       ? previewHtml(typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content), `/api/preview/${token}`)
       : file.content
-    return new Response(body as BodyInit, { headers: { ...HEADERS, 'Content-Type': file.contentType } })
+    // The sandbox gives the page an origin of its own, so the download attribute of a link no longer counts: the file
+    // itself has to say that it is one.
+    const headers = new Headers({ ...HEADERS, 'Content-Type': file.contentType })
+    if (wanted.startsWith('assets/downloads/')) headers.set('Content-Disposition', 'attachment')
+    return new Response(body as BodyInit, { headers })
   } catch (error) {
     console.error('[preview] render failed:', error instanceof Error ? error.message : error)
     return new Response('Preview could not be rendered.', { status: 503, headers: HEADERS })

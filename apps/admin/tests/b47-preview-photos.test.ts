@@ -216,3 +216,26 @@ it('shows an approved photo in a draft preview, not an unapproved one, and reads
   await revokePreviewLink(db, session as never, siteId, link.id)
   expect((await get(token, photos[0] as string)).status).toBe(404)
 })
+
+it('lets the Download button of the preview save its file, and nothing more of the sandbox', async () => {
+  const pdf = Buffer.from('%PDF-1.4\n%%EOF\n')
+  const key = `sources/${tenantId}/catalogue.pdf`
+  await getDefaultStorefrontPublishBundle()?.storage.putObject({ tenantId, path: key, body: pdf, contentType: 'application/pdf' } as never)
+  await platform(
+    `INSERT INTO source_file (tenant_id, kind, storage_key, sha256, mime_type, size_bytes, file_name, category, data_level, data_level_confirmed_by, data_level_confirmed_at, scan_status)
+     VALUES ($1, 'PDF', $2, repeat('d', 64), 'application/pdf', $3, 'catalogue.pdf', 'CATALOG', 'PUBLIC', $4, now(), 'CLEAN')`,
+    [tenantId, key, pdf.length, userId],
+  )
+  const link = await createPreviewLink(db, session as never, siteId, { scope: 'draft', hours: 24, note: null }, ORIGIN)
+  const token = link.url.split('/').pop() as string
+  const page = await get(token, 'downloads')
+  // Chromium blocks every download from a sandboxed page without allow-downloads; never allow-same-origin here
+  expect(page.headers.get('content-security-policy')).toBe("sandbox allow-scripts allow-downloads; frame-ancestors 'none'")
+  expect(page.headers.get('content-disposition')).toBeNull()
+  const href = (await page.text()).match(/assets\/downloads\/[^"]+\.pdf/)?.[0] as string
+  const file = await get(token, href)
+  expect(file.status).toBe(200)
+  // the sandbox makes the link cross-origin, where the download attribute is ignored
+  expect(file.headers.get('content-disposition')).toBe('attachment')
+  expect(Buffer.from(await file.arrayBuffer()).equals(pdf)).toBe(true)
+})
