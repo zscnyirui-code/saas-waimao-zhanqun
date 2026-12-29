@@ -11,8 +11,12 @@ export const shownNameSql = (a: string): string =>
 
 /** The file name a browser sent, without any folder or control character. */
 export const keptFileName = (sent: string): string =>
-  (sent.split(/[\\/]/).at(-1) ?? '')
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: they are what is removed
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .trim()
+  // by whole characters: half an emoji is refused by the database
+  [
+    ...(sent.split(/[\\/]/).at(-1) ?? '')
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: they are what is removed
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .trim(),
+  ]
     .slice(0, 160)
+    .join('')
