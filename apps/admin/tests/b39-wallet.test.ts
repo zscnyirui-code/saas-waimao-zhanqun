@@ -124,8 +124,8 @@ describe('batch 39 wallet', () => {
 
   it('preselects only a currency that can be both paid and used', async () => {
     const found = await options('rich')
-    expect(found.find((o) => o.code === 'CNY')).toEqual({ code: 'CNY', receivable: false, priced: false })
-    expect(found.find((o) => o.code === 'USD')).toEqual({ code: 'USD', receivable: true, priced: true })
+    expect(found.find((o) => o.code === 'CNY')).toMatchObject({ code: 'CNY', receivable: false, priced: false })
+    expect(found.find((o) => o.code === 'USD')).toMatchObject({ code: 'USD', receivable: true, priced: true })
     expect(preselectedCurrency(found, 'CNY')).toBe('USD')
     expect(
       preselectedCurrency(
@@ -166,5 +166,54 @@ describe('batch 39 wallet', () => {
     expect(await count()).toBe(0)
     expect((await post(transferPost, '/api/wallet/transfers', { currency: 'CNY', amountMinor: 7250, remittanceRef: 'REF-3' })).status).toBe(201)
     expect(minimumTopupText('CNY', 'zh-CN')).toContain('72.50')
+  })
+
+  it('still takes a small transfer that is already pending, and opens nothing new below the minimum', async () => {
+    const { tenantId, userId } = as('rich')
+    for (const note of ['OLD-1', 'OLD-2'])
+      await sql(
+        `INSERT INTO topup (tenant_id, currency, method, status, amount_minor, note, created_by)
+         VALUES ($1::uuid, 'CNY', 'MANUAL', 'PENDING', 5000, $2, $3::uuid)`,
+        [tenantId, note, userId],
+      )
+    const count = async () => (await sql('SELECT 1 FROM topup WHERE tenant_id = $1::uuid', [tenantId])).length
+
+    const before = await count()
+
+    const transfer = await post(transferPost, '/api/wallet/transfers', { currency: 'CNY', amountMinor: 5000, remittanceRef: 'OLD-1' })
+    expect(transfer.status).toBe(200)
+    expect(await transfer.json()).toMatchObject({ deduplicated: true })
+    const slip = await post(slipPost, '/api/wallet/transfer-slips', { currency: 'CNY', amountMinor: 5000, slipReferenceNo: 'OLD-2' })
+    expect(slip.status).toBe(200)
+    expect(await slip.json()).toMatchObject({ status: 'duplicate' })
+    expect(await count()).toBe(before)
+  })
+
+  it('opens no first wallet by bank transfer in a currency the platform cannot be paid in, when it can be in another', async () => {
+    const tenantId = (
+      await sql<{ id: string }>(
+        `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+         VALUES ('unopened', 'unopened', 'unopened', 'MY', 'lighting', '1.0', 'ACTIVE') RETURNING id::text AS id`,
+      )
+    )[0]?.id as string
+    const userId = (await sql<{ id: string }>("INSERT INTO user_account (email, display_name) VALUES ('u@x.test', 'u') RETURNING id::text AS id"))[0]
+      ?.id as string
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, 'OWNER', 'ACTIVE')", [tenantId, userId])
+    people.unopened = { tenantId, userId }
+    as('unopened')
+    const wallets = () => sql('SELECT currency FROM wallet WHERE tenant_id = $1::uuid', [tenantId])
+
+    // the one receiving account is in dollars
+    for (const [handler, path, extra] of [
+      [transferPost, '/api/wallet/transfers', { remittanceRef: 'NEW-1' }],
+      [slipPost, '/api/wallet/transfer-slips', { slipReferenceNo: 'NEW-1' }],
+    ] as const) {
+      const refused = await post(handler, path, { currency: 'CNY', amountMinor: 100000, ...extra })
+      expect(refused.status).toBe(400)
+      expect(await refused.json()).toMatchObject({ reason: 'no_receiving_account', payableCurrencies: ['USD'] })
+    }
+    expect(await wallets()).toEqual([])
+    expect((await post(transferPost, '/api/wallet/transfers', { currency: 'USD', amountMinor: 100000, remittanceRef: 'NEW-2' })).status).toBe(201)
+    expect(await wallets()).toEqual([{ currency: 'USD' }])
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
-import { currencyOptionLabel } from '@/components/wallet-currency-choice'
+import { BankBlockedNotice, currencyOptionLabel } from '@/components/wallet-currency-choice'
+import { bankBlockedReason, serverBankRefusal } from '@/lib/wallet-currency-choice'
 import type { WalletCurrencyOption } from '@/server/wallet-currency'
 // 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
 // 严守 Tokens v2 零硬编码色值、全交互控件 min-h-11（>=44px）、1440px/390px 零横向溢出、核销前零虚增余额与零虚构费率。
@@ -143,6 +144,11 @@ export function WalletGovernancePanel({
   }
   const walletCurrency = storedCurrency ?? (chosenCurrency || null)
   const writeBlocked = readOnly || walletCurrency === null
+  const [refusal, setRefusal] = useState<{ currency: string; text: string } | null>(null)
+  const bankBlocked =
+    storedCurrency === null
+      ? (bankBlockedReason(currencyOptions, walletCurrency, locale) ?? (refusal && refusal.currency === walletCurrency ? refusal.text : null))
+      : null
   // 文案按人民币写；钱包是别的币种时换成该币种
   const copy =
     walletCurrency === 'CNY'
@@ -244,7 +250,7 @@ export function WalletGovernancePanel({
 
   const handleSlipSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (submittingSlip) return
+    if (submittingSlip || bankBlocked) return
 
     const nextErrors: { amount?: string; payerName?: string; remittanceRef?: string; slipFile?: string } = {}
     const parsedAmount = parseCnyYuanToCents(transferAmountYuan, walletCurrency)
@@ -309,7 +315,13 @@ export function WalletGovernancePanel({
           }),
         })
         if (!res.ok) {
-          const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+          const body = (await res.json().catch(() => null)) as { reason?: unknown } | null
+          const refused = serverBankRefusal(body, walletCurrency ?? '', locale)
+          if (refused) {
+            setRefusal({ currency: walletCurrency ?? '', text: refused })
+            return
+          }
+          const reason = body?.reason
           // the fields were checked above, so a refused request with a file is the file
           setTransferErrors(
             reason === 'virus_found'
@@ -747,10 +759,12 @@ export function WalletGovernancePanel({
               ) : null}
             </div>
 
+            <BankBlockedNotice text={bankBlocked} />
+
             <Button
               type="submit"
               data-action="submit-transfer-slip"
-              disabled={writeBlocked || submittingSlip}
+              disabled={writeBlocked || submittingSlip || bankBlocked !== null}
               aria-busy={submittingSlip ? 'true' : undefined}
               className="min-h-11 w-full sm:w-auto"
             >

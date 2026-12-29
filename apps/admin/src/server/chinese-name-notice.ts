@@ -1,6 +1,7 @@
 // The Chinese page takes the saved zh-CN copy of a product. Without one it shows the English title even when the
 // merchant typed a Chinese name, so that is said before publishing.
 
+import { AppError, isAppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { AdminSession } from './session'
 
@@ -9,6 +10,9 @@ export type ChineseNameRow = { readonly id: string; readonly sku: string | null;
 /** Products on sale, with a Chinese name and no zh-CN copy, on a site that publishes English and Chinese */
 export async function listUntakenChineseNames(db: Db, session: AdminSession): Promise<ChineseNameRow[]> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    // the same read check as the product list: these are product names
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'read') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to read products')
     const res = await tx.query<{ id: string; sku: string | null; name_zh: string; title: string }>(
       `SELECT p.id::text AS id, p.sku, p.name_zh, en.title
          FROM product p
@@ -23,7 +27,11 @@ export async function listUntakenChineseNames(db: Db, session: AdminSession): Pr
 }
 
 export async function chineseNameNotices(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<{ text: string; href: string }[]> {
-  const rows = await listUntakenChineseNames(db, session)
+  // a role that may not read products is told nothing; the notice list it sits in still loads
+  const rows = await listUntakenChineseNames(db, session).catch((error: unknown) => {
+    if (isAppError(error) && error.code === 'forbidden') return []
+    throw error
+  })
   const n = rows.length
   if (n === 0) return []
   // which products, and no advice: a Chinese name may be one meant for internal use

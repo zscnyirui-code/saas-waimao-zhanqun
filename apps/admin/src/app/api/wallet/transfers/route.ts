@@ -5,6 +5,7 @@ import { isBelowMinimumTopup } from '@/lib/min-topup'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
+import { payableInsteadOf } from '@/server/wallet-currency'
 import { type StoredTransferSlipObject, validateAndStoreTransferSlipBytes } from '@/server/wallet-medium-pg'
 import { attachSlipToPendingTopup, auditSlipUpload, decodeSlipBase64, isSameSlip, screenSlip } from '@/server/wallet-slip-attach'
 import {
@@ -70,7 +71,8 @@ export async function POST(request: Request): Promise<Response> {
     const scanStatus = slipBytes ? await screenSlip(db, session, slipBytes, parsed.data.slipFileName ?? '') : 'PENDING'
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
-      if (isBelowMinimumTopup(amountMinorBig, requestedCurrency)) return null
+      // the minimum applies to a new top-up only: one already pending still takes its slip and answers as duplicate
+      const belowMinimum = isBelowMinimumTopup(amountMinorBig, requestedCurrency)
 
       let walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
         `SELECT currency
@@ -81,6 +83,9 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       if (!walletRes.rows[0]) {
+        if (belowMinimum) return null
+        const payableCurrencies = await payableInsteadOf(tx, requestedCurrency)
+        if (payableCurrencies) return { payableCurrencies }
         walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
           `INSERT INTO wallet (tenant_id, currency, created_by)
            VALUES ($1::uuid, $2, $3::uuid)
@@ -124,6 +129,7 @@ export async function POST(request: Request): Promise<Response> {
 
       let record = existingRes.rows[0]
       let deduplicated = Boolean(record)
+      if (!record && belowMinimum) return null
 
       let stored: StoredTransferSlipObject | null = null
       // a row that has its slip keeps it, so nothing more is written to disk
@@ -193,6 +199,7 @@ export async function POST(request: Request): Promise<Response> {
     })
 
     if (!outcome) return jsonFailure('invalid_input', 400, { reason: 'below_minimum' })
+    if ('payableCurrencies' in outcome) return jsonFailure('invalid_input', 400, { reason: 'no_receiving_account', ...outcome })
     return jsonOk(outcome.payload, outcome.statusCode)
   } catch (error) {
     return mapRouteError(error)

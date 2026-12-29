@@ -35,6 +35,14 @@ export function currencyOptionLabel(option: WalletCurrencyOption, locale: 'zh-CN
   return locale === 'en' ? `${option.code} (${account}, ${price})` : `${option.code}（${account}，${price}）`
 }
 
+export function BankBlockedNotice({ text }: { readonly text: string | null }) {
+  return text ? (
+    <p role="status" data-bank-blocked="" className="type-caption text-ink [overflow-wrap:anywhere]">
+      {text}
+    </p>
+  ) : null
+}
+
 export function WalletCurrencyChoice({
   options,
   value,

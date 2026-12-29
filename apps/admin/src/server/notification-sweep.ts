@@ -15,6 +15,7 @@ const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
 
 interface Due {
   readonly id: string
+  readonly attempts: number
   readonly tenant_id: string
   readonly user_id: string
   readonly digest: boolean
@@ -160,40 +161,62 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
 /** What a buyer did and the merchant is waiting for: the per-minute job sends these, not only the hourly one. */
 export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_message', 'payment.slip_uploaded']
 
+// A temporary failure releases the row for a later try; the same idempotency key keeps the provider from sending twice.
+const MAX_ATTEMPTS = 4
+const RETRY_MINUTES = [2, 10, 60]
+const isTemporary = (failure: string) => /^provider_unreachable|^provider_rejected:(408|409|425|429|5\d\d)\b/.test(failure)
+
+// $1: only these event types. A claim older than the jobs' 600 s limit was left by a killed job and is taken over, within
+// the day the provider remembers its key. A row the merchant already resent by hand is left alone.
+const DUE_FROM = 'notification n, user_account u'
+const DUE_WHERE = `
+       d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider_message_id IS NULL
+   AND (d.provider IS NULL OR (d.provider = 'resend_sweep' AND d.updated_at < now() - interval '10 minutes'
+                               AND d.updated_at > now() - interval '23 hours'))
+   AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
+   AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
+   AND n.created_at > a6_activated_at()
+   AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND NOT d.digest))
+   AND NOT EXISTS (SELECT 1 FROM notification_delivery f WHERE f.tenant_id = d.tenant_id AND f.fallback_of_id = d.id)
+   AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
+   AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
+
 /**
  * Sends the e-mails that are due. With `events` only those event types and no digest mail (a digest is one mail over
- * every type). A row is claimed before it is sent, so overlapping jobs never mail it twice.
+ * every type). Each mail is claimed just before it is sent, so overlapping jobs never mail it twice.
  */
 export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
 
-  // claiming first means two overlapping runs cannot mail the same row
-  const due = await db.asSystem(CTX, async (tx) => {
-    const res = await tx.query<Due & Record<string, unknown>>(
-      `UPDATE notification_delivery d SET provider = 'resend', attempts = 1
-         FROM notification n, user_account u
-        WHERE d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider IS NULL
-          AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
-          AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
-          AND n.created_at > a6_activated_at()
-          AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND NOT d.digest))
-          AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
-          AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')
-      RETURNING d.id, d.tenant_id, n.user_id, d.digest, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
+  const waiting = await db.asSystem(CTX, async (tx) => {
+    const res = await tx.query<{ id: string; tenant_id: string; user_id: string; digest: boolean; attempts: number }>(
+      `SELECT d.id, d.tenant_id, n.user_id, d.digest, d.attempts FROM notification_delivery d, ${DUE_FROM} WHERE ${DUE_WHERE} ORDER BY d.id`,
       [events],
     )
     return res.rows
   })
 
-  // one mail per digest member and workspace, one mail per other delivery
-  const mails = new Map<string, Due[]>()
-  for (const row of due) {
-    const key = row.digest ? `digest:${row.tenant_id}:${row.user_id}` : row.id
-    mails.set(key, [...(mails.get(key) ?? []), row])
+  // one mail per digest member and workspace, one mail per other delivery; retried digest rows stay together
+  const mails = new Map<string, string[]>()
+  for (const row of waiting) {
+    const key = row.digest ? `digest:${row.tenant_id}:${row.user_id}:${row.attempts}` : row.id
+    mails.set(key, [...(mails.get(key) ?? []), row.id])
   }
   const total = { sent: 0, failed: 0, mail: true }
-  for (const rows of mails.values()) {
+  for (const ids of mails.values()) {
+    const rows = await db.asSystem(CTX, async (tx) => {
+      const res = await tx.query<Due & Record<string, unknown>>(
+        `UPDATE notification_delivery d SET provider = 'resend_sweep', attempts = d.attempts + 1
+           FROM ${DUE_FROM}
+          WHERE ${DUE_WHERE} AND d.id = ANY($2::uuid[])
+         RETURNING d.id, d.tenant_id, n.user_id, d.digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
+        [events, ids],
+      )
+      return res.rows.sort((a, b) => (a.id < b.id ? -1 : 1))
+    })
+    // another job took it in the meantime
+    if (!rows.length) continue
     const first = rows[0] as Due
     const zhCN = first.locale.startsWith('zh')
     const origin = adminOrigin()
@@ -219,19 +242,24 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
       idempotencyKey: first.id,
     })
     const ok = 'messageId' in result
+    const retry = !ok && isTemporary(result.failure) && first.attempts < MAX_ATTEMPTS
+    const delay = retry ? (RETRY_MINUTES[first.attempts - 1] ?? 60) : 0
     await db.asSystem(CTX, async (tx) => {
       for (const [index, row] of rows.entries()) {
         await tx.query(
-          `UPDATE notification_delivery SET status = $3, provider_message_id = $4, error_code = $5, error = $6
+          `UPDATE notification_delivery SET status = $3, provider_message_id = $4, error_code = $5, error = $6,
+                  provider = CASE WHEN $3 = 'QUEUED' THEN NULL ELSE 'resend' END,
+                  not_before = CASE WHEN $3 = 'QUEUED' THEN now() + make_interval(mins => $7::int) ELSE not_before END
             WHERE tenant_id = $1 AND id = $2`,
           [
             row.tenant_id,
             row.id,
-            ok ? 'SENT' : 'FAILED',
+            ok ? 'SENT' : retry ? 'QUEUED' : 'FAILED',
             // the provider's id is unique per message, so a digest keeps it on its first row
             ok && index === 0 ? result.messageId : null,
-            ok ? null : 'send_failed',
+            ok ? null : retry ? 'send_retry' : 'send_failed',
             ok ? null : result.failure.slice(0, 500),
+            delay,
           ],
         )
       }

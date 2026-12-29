@@ -6,6 +6,7 @@ import { type ChangeEvent, type FormEvent, useId, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Input } from '@/components/ui/input'
+import { BankBlockedNotice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
 import type { FirstFundCopy } from './estimate-balance-card'
@@ -26,6 +27,8 @@ export interface BankTransferCardProps {
   readonly locale: 'zh-CN' | 'en'
   readonly activeCurrency: WalletCurrency
   readonly isCurrencyLocked: boolean
+  /** why no transfer may open the wallet in this currency */
+  readonly bankBlocked?: string | null
   /** no currency is chosen yet, so nothing may be submitted in one */
   readonly currencyUndecided?: boolean
   readonly onlineGatewayConnected: boolean
@@ -59,6 +62,7 @@ export function BankTransferCard({
   activeCurrency,
   isCurrencyLocked,
   currencyUndecided = false,
+  bankBlocked = null,
   onlineGatewayConnected,
   beneficiaryAccount,
   availableBalanceMinor,
@@ -475,12 +479,14 @@ export function BankTransferCard({
           </div>
         ) : null}
 
+        <BankBlockedNotice text={bankBlocked} />
+
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
           <Button
             type="submit"
             variant="default"
             data-transfer-action="submit"
-            disabled={submitting || currencyUndecided}
+            disabled={submitting || currencyUndecided || bankBlocked !== null}
             aria-busy={submitting ? 'true' : undefined}
             className="ui-press-primary min-h-11"
           >
