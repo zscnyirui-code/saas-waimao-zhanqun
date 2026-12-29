@@ -91,7 +91,11 @@
     "cancelAction": "取消",
     "saveAction": "保存给买家的备注",
     "savingAction": "正在保存…",
-    "actionError": "备注没有保存成功，您输入的内容已保留，请重试。"
+    "actionError": "备注没有保存成功，您输入的内容已保留，请重试。",
+    "changedError": "未保存：这份报价在您打开后被改过。现在保存着的备注与您输入的内容一起显示，请核对后再保存。",
+    "storedLabel": "现在保存着的备注",
+    "storedEmpty": "（没有备注）",
+    "readError": "未保存：报价读取失败。您输入的内容已保留，请重试。"
   },
   "receipts": {
     "sentBack": "已退回给提交人。",

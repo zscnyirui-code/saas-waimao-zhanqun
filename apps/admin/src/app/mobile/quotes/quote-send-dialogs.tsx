@@ -258,6 +258,11 @@ export function QuoteSendConfirmDialog({
   )
 }
 
+export interface StoredNote {
+  readonly note: string
+  readonly version: string | undefined
+}
+
 export interface QuoteRevisionDraftDialogProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -268,7 +273,10 @@ export interface QuoteRevisionDraftDialogProps {
   readonly actionError: string | null
   /** A request waits: the text is the reason it goes back with, not a note on the draft */
   readonly sendBack?: boolean
-  readonly onSaveRevision: (combinedNotes: string) => void
+  /** the note stored now, after a save was refused because the quote had changed */
+  readonly stored?: StoredNote | null
+  /** `read` is what the box was filled from: the save must not replace anything newer than that */
+  readonly onSaveRevision: (combinedNotes: string, read: StoredNote) => void
 }
 
 export function QuoteRevisionDraftDialog({
@@ -280,6 +288,7 @@ export function QuoteRevisionDraftDialog({
   saving,
   actionError,
   sendBack = false,
+  stored = null,
   onSaveRevision,
 }: QuoteRevisionDraftDialogProps) {
   const words = sendBack ? { ...copy.revisionDialog, ...copy.sendBackDialog } : copy.revisionDialog
@@ -302,15 +311,18 @@ export function QuoteRevisionDraftDialog({
   // filled when the dialog opens only: a quote read again meanwhile must not replace what was typed. One exception:
   // if the request stopped waiting, the box turns into the printed note, and a typed reason must not stay in it.
   const wasRef = useRef({ open: false, sendBack })
+  const readRef = useRef<StoredNote>({ note: '', version: undefined })
+  const version = quote?.updatedAtIso ?? undefined
   useEffect(() => {
     const was = wasRef.current
     if (open && (!was.open || (was.sendBack && !sendBack))) {
       setNotesText(initialQuoteNotes)
       setSelectedReason(null)
       setNotesError(null)
+      readRef.current = { note: initialQuoteNotes, version }
     }
     wasRef.current = { open, sendBack }
-  }, [initialQuoteNotes, open, sendBack])
+  }, [initialQuoteNotes, open, sendBack, version])
 
   function requestClose() {
     if (!saving && open) {
@@ -346,7 +358,7 @@ export function QuoteRevisionDraftDialog({
     }
     setNotesError(null)
     const reasonPrefix = sendBack && selectedReason ? `[${words.reasons[selectedReason]}] ` : ''
-    onSaveRevision(`${reasonPrefix}${trimmed}`)
+    onSaveRevision(`${reasonPrefix}${trimmed}`, stored ?? readRef.current)
   }
 
   const totalText = quote ? formatMinorCurrency(quote.currency, quote.totalMinor) : '—'
@@ -465,6 +477,13 @@ export function QuoteRevisionDraftDialog({
             </p>
           ) : null}
         </div>
+
+        {stored && !sendBack ? (
+          <div data-note-stored="" className="space-y-1 rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft px-3 py-2 text-xs text-ink">
+            <p className="font-semibold">{copy.revisionDialog.storedLabel}</p>
+            <p className="whitespace-pre-line [overflow-wrap:anywhere]">{stored.note || copy.revisionDialog.storedEmpty}</p>
+          </div>
+        ) : null}
 
         {actionError ? (
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger [overflow-wrap:anywhere]">

@@ -34,6 +34,7 @@ const seedRow = (sql: string, params: unknown[] = []) => platform(sql, params)
 const STAND_INS = [
   'page',
   'site_release',
+  'site_spec_version',
   'page_version',
   'release_page',
   'product',
@@ -294,6 +295,39 @@ describe('a use blocks the delete and is named with a link', () => {
       expect(onDisk(asset.storage_key)).toBe(true)
     },
   )
+
+  it('names the published versions that keep a picture, one entry each', async () => {
+    const asset = await upload(png())
+    for (const [number, route] of [
+      [7, '/first'],
+      [8, '/second'],
+    ] as const) {
+      const [release, spec, version, page] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()]
+      await seedRow(
+        `INSERT INTO site_spec_version (id, tenant_id, site_id, version, schema_version, spec, author_type) VALUES ($1, $2, gen_random_uuid(), $3, 1, '{}'::jsonb, 'SYSTEM')`,
+        [spec, A, number],
+      )
+      await seedRow(
+        `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, published_at) VALUES ($1, $2, gen_random_uuid(), $3, 'SUPERSEDED', now())`,
+        [release, A, spec],
+      )
+      await seedRow(`INSERT INTO page_version (id, tenant_id, page_id, version, data, author_type) VALUES ($1, $2, $3, 1, $4::jsonb, 'SYSTEM')`, [
+        version,
+        A,
+        page,
+        draft(asset.id),
+      ])
+      await seedRow(`INSERT INTO release_page (tenant_id, release_id, page_id, page_version_id, route, page_type) VALUES ($1, $2, $3, $4, $5, 'ABOUT')`, [
+        A,
+        release,
+        page,
+        version,
+        route,
+      ])
+    }
+    const kept = (await usesOf(await dropAsset(asset.id))).filter((u) => u.kind === 'published_version')
+    expect(kept.map((u) => u.label).sort()).toEqual(['v7', 'v8'])
+  })
 
   it('tells a role only the kind of a use it may not read', async () => {
     const asset = await upload(png())

@@ -3,6 +3,7 @@
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import {
   type BrandArchiveDraft,
   evaluateBrandContrastGate,
@@ -697,6 +698,7 @@ export function BrandArchiveCard({
             {fontUploadError ? (
               <p id={fontUploadErrId} role="alert" data-font-upload-error="true" className="type-caption font-medium text-danger">
                 {fontUploadError}
+                <StorageSupportLink message={fontUploadError} locale={locale} />
               </p>
             ) : null}
 

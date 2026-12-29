@@ -46,6 +46,7 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { isolateLtrText } from './rtl-isolate.ts'
 import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
 import { localizeSystemLabels } from './system-labels.ts'
 import type {
@@ -1485,6 +1486,8 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-main :is(p, li, h1, h2, h3, h4, td, blockquote) a:not([class]) { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }`,
     // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
     `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
+    // chat messages are written by script: each bubble takes the direction of its own text (only sites that need it)
+    ...(settings.locales.some((locale) => isRtl(locale)) ? [`[dir="rtl"] .buyer-chat-msg { unicode-bidi: plaintext; }`] : []),
     `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
@@ -3862,6 +3865,13 @@ export function appendBuyerPagesToRelease(
   })
 }
 
+/** Every right-to-left page of a release, whichever renderer wrote it; the others are not touched. */
+export function isolateRightToLeftPages(files: Record<string, { readonly content: string; readonly contentType: string }>): void {
+  for (const [path, file] of Object.entries(files)) {
+    if (path.endsWith('.html')) files[path] = { ...file, content: isolateLtrText(file.content) }
+  }
+}
+
 export function compileStaticSiteRelease(source: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
   const input = withSearchPage(withoutEmptyProductPage(source))
   const plan = prepareCompilePlan(input, registry)
@@ -3901,6 +3911,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
 
   appendBuyerPagesToRelease(input, plan, files, sitemapRoutes)
+  isolateRightToLeftPages(files)
 
   files['robots.txt'] = {
     content: plan.siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${plan.baseUrl}/sitemap.xml`,

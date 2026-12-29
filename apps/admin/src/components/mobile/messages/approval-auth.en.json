@@ -100,7 +100,12 @@
       "submittingAction": "Saving…",
       "closeLabel": "Close return sheet",
       "cancelLabel": "Cancel"
-    }
+    },
+    "noteChangedError": "Not saved: this quote was changed after you opened it. The note stored now is shown with your text: check it, then save again.",
+    "noteStoredLabel": "Note stored now",
+    "noteStoredEmpty": "(no note)",
+    "noteReadError": "Not saved: the quote could not be read. Your text is kept; try again.",
+    "sendBackChangedError": "Not sent back: this quote was changed after you opened it, or is no longer waiting. The list has been read again: check it, then decide."
   },
   "facts": {
     "sectionTitle": "Pending Publish Facts",

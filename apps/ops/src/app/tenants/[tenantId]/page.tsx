@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { formatMalaysiaAuditDateTime } from '@/app/staff-audit/staff-audit-model'
 import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
@@ -9,7 +10,7 @@ import { parseJitState } from '@/components/workbench/detail-state'
 import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
 import { TenantLimits } from '@/components/workbench/tenant-limits'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
-import { MEMBER_LIMIT_ROLES, readOpsTenantLimits } from '@/server/ops-tenant-limits'
+import { MEMBER_LIMIT_ROLES, readOpsTenantLimits, readOpsTenantStorageUsed } from '@/server/ops-tenant-limits'
 import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import { loadOpsLiveTenantDetailData } from '@/server/ops-workbench-loader'
 
@@ -62,6 +63,9 @@ export default async function OpsTenantDetailPage({
   const limits =
     liveDetail.connected && liveDetail.staff && resolvedUuid ? await readOpsTenantLimits(await getOpsDb(), liveDetail.staff.staffId, resolvedUuid) : null
 
+  const storageUsed =
+    limits && liveDetail.staff && resolvedUuid ? await readOpsTenantStorageUsed(await getOpsDb(), liveDetail.staff.staffId, resolvedUuid) : null
+
   const safeDisplayId = maskTenantDisplayId(resolvedUuid ?? decodedTenantId)
 
   return (
@@ -91,6 +95,10 @@ export default async function OpsTenantDetailPage({
               tenantId={resolvedUuid}
               locale={locale}
               limits={limits}
+              {...(storageUsed === null ? {} : { storageUsedBytes: storageUsed })}
+              changes={(liveDetail.detail?.pendingActions ?? []).flatMap((action) =>
+                action.limitChange ? [{ ...action.limitChange, id: action.id, at: formatMalaysiaAuditDateTime(Date.parse(action.requestedAt)) }] : [],
+              )}
               canChange={(MEMBER_LIMIT_ROLES as readonly string[]).includes(liveDetail.staff?.staffRole ?? '')}
             />
           ) : null}

@@ -9,6 +9,7 @@ import type { SettingsOverview } from '@/server/settings-overview'
 export const LIVE_COPY = {
   'zh-CN': {
     notSet: '未设置',
+    hiddenFromRole: '你的角色看不到',
     open: {
       company: '编辑资料',
       members: '管理成员与邀请',
@@ -30,6 +31,7 @@ export const LIVE_COPY = {
   },
   en: {
     notSet: 'Not set',
+    hiddenFromRole: 'Not visible to your role',
     open: {
       company: 'Edit Profile',
       members: 'Manage members and invites',
@@ -118,7 +120,7 @@ export function LiveMembers({
           m.name,
           m.email,
           (ROLE_NAMES[locale] as Readonly<Record<string, string>>)[m.role] ?? m.role,
-          m.lastLoginAt ? formatAt(m.lastLoginAt, locale, timeZone) : t.notSet,
+          m.lastLoginAt ? formatAt(m.lastLoginAt, locale, timeZone) : m.lastLoginHidden ? t.hiddenFromRole : t.notSet,
         ])}
       />
     </section>

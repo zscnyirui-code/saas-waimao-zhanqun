@@ -1,9 +1,5 @@
 'use client'
 
-// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · 素材桌面工作台。
-// 复用 UploadDropzone、Button、SegmentedControl、SortableHeader、SkeletonCard、SkeletonTable、Breadcrumb、Sheet、DataRow；
-// 默认离线模式 100% 兼容既有锁测；开启 liveStorage 时直连 GET /api/merchant/assets/storage-usage（no-store），
-// 并提供客户端格式/大小预检、内容指纹与同名同大小去重、一键定位、失败项仅重试与未接对象存储诚实本地预检降级。
 import Link from 'next/link'
 import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
@@ -35,6 +31,11 @@ import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { useTableSort } from '@/components/ui/use-table-sort'
+// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · 素材桌面工作台。
+// 复用 UploadDropzone、Button、SegmentedControl、SortableHeader、SkeletonCard、SkeletonTable、Breadcrumb、Sheet、DataRow；
+// 默认离线模式 100% 兼容既有锁测；开启 liveStorage 时直连 GET /api/merchant/assets/storage-usage（no-store），
+// 并提供客户端格式/大小预检、内容指纹与同名同大小去重、一键定位、失败项仅重试与未接对象存储诚实本地预检降级。
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import {
   ASSET_FILTER_KEYS,
   ASSET_SORT_KEYS,
@@ -684,6 +685,7 @@ export function AssetsDesktopWorkbench({
                   }
                 >
                   {item.message}
+                  <StorageSupportLink message={item.message} locale={locale} />
                 </p>
               </li>
             ))}

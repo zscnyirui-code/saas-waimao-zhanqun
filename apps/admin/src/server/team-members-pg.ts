@@ -360,6 +360,8 @@ export async function loadMembersDirectoryApiPayloadFromDb(
         id: r.member_id,
         targetId: r.member_id,
         lastLoginAt: manages || r.user_id === session.userId ? (lastLogin.get(r.user_id) ?? null) : null,
+        // null above then means "not for this role", not "never signed in"
+        lastLoginHidden: !manages && r.user_id !== session.userId,
         name: displayName,
         displayName,
         email: emailStr,

@@ -101,6 +101,7 @@
     "currentUserBadge": "当前本人",
     "unnamedMember": "未命名成员",
     "neverLoggedIn": "尚无登录记录",
+    "lastLoginHidden": "你的角色看不到",
     "protectedOwnerButton": "所有者不可直接移除",
     "protectedSelfButton": "不可移除当前本人",
     "removeMemberButton": "移除成员",

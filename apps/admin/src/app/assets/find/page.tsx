@@ -145,6 +145,7 @@ export default async function FindAssetsPage({ searchParams }: { searchParams: P
               </ul>
             )}
             <SimilarImages
+              locale={locale}
               copy={copy}
               originalsCopy={locale === 'en' ? originalsEn : originalsZhCN}
               images={data.all.assets.filter((asset) => asset.isImage)}

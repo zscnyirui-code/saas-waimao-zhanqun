@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import { cn } from '@/lib/utils'
 import { AssetDetailDrawer } from './asset-detail-drawer'
 import {
@@ -962,6 +963,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-danger/35 bg-danger-soft p-3 text-xs text-ink">
                       <p role="alert" className="min-w-0 flex-1 font-medium text-danger [overflow-wrap:anywhere]">
                         {errMsg}
+                        <StorageSupportLink message={errMsg} locale={locale} />
                         {entry.errorDetail ? ` (${entry.errorDetail})` : ''}
                       </p>
                       {entry.status === 'failed' ? (

@@ -1,10 +1,12 @@
 // B5 素材库：按本租户读取已存素材、取文件内容、保存图片描述。上传在 /api/merchant/assets/uploads。
+
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import type { AssetOriginKind, EditorMediaAsset } from '@/editor/factual-photo-guard'
 import { getDefaultStorefrontPublishBundle, PUBLIC_PHOTO_SQL } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { refusedByScan } from '@/server/virus-scan'
+import { shownNameSql } from './asset-name.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 
@@ -26,8 +28,8 @@ interface AssetRow {
   scan_reason: string | null
 }
 
-// 原始文件名记在 source_file 里；没有来源文件的素材用对象键的最后一段
-const SELECT_ASSET = `SELECT a.id, s.file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.sha256,
+// 原始文件名记在 source_file 里（标志记在素材自身）；都没有的用对象键的最后一段
+const SELECT_ASSET = `SELECT a.id, ${shownNameSql('a')} AS file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.sha256,
          (SELECT count(*)::int FROM product_asset p WHERE p.tenant_id=a.tenant_id AND p.asset_id=a.id) AS used, a.created_at, s.scan_status, s.scan_reason
     FROM asset a LEFT JOIN source_file s ON s.tenant_id=a.tenant_id AND s.id=a.source_file_id
    WHERE a.tenant_id=$1`
@@ -68,7 +70,7 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
       alt: string | null
       public_ready: boolean
     }>(
-      `SELECT p.id, s.file_name, p.storage_key, p.origin, p.alt_text->>$2 AS alt,
+      `SELECT p.id, ${shownNameSql('p')} AS file_name, p.storage_key, p.origin, p.alt_text->>$2 AS alt,
               EXISTS (SELECT 1 FROM asset a
                         JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
                         JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id

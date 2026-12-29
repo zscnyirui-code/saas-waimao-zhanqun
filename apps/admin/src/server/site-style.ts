@@ -58,7 +58,7 @@ export async function saveSiteStyle(
   db: Db,
   session: AdminSession,
   input: z.infer<typeof siteStyleSchema>,
-  logo: { readonly file: Uint8Array | null; readonly remove: boolean },
+  logo: { readonly file: Uint8Array | null; readonly name?: string; readonly remove: boolean },
 ) {
   await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     const row = (await tx.query<SiteRow>(`${SELECT_SITE} FOR UPDATE OF s`, [session.tenantId])).rows[0]
@@ -100,9 +100,15 @@ export async function saveSiteStyle(
     if (logo.file || logo.remove) {
       let writeLogo: (() => Promise<unknown>) | undefined
       const assetId = logo.file
-        ? await storeLogo(tx, session, logo.file, (write) => {
-            writeLogo = write
-          })
+        ? await storeLogo(
+            tx,
+            session,
+            logo.file,
+            (write) => {
+              writeLogo = write
+            },
+            logo.name,
+          )
         : null
       await tx.query(
         `INSERT INTO brand (tenant_id, logo_asset_id) VALUES ($1, $2)

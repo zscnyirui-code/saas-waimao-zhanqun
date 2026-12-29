@@ -100,6 +100,7 @@ export async function loadMembersAuditSnapshot(db: Db, session: AdminSession) {
             role: uiRole(m.role),
             status: 'active',
             lastActiveAtIso: m.lastLoginAt,
+            lastActiveHidden: m.lastLoginHidden === true,
             isCurrentUser: m.isCurrentUser,
           })),
         ...directory.invites

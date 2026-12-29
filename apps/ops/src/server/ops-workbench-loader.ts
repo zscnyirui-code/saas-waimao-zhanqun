@@ -22,9 +22,9 @@ import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { kybAwaitingSecondSql } from '@/server/ops-kyb-waiting'
 import { readOpsSectionFigures } from '@/server/ops-section-figures'
+import { readOpsTenantDetail } from '@/server/ops-tenant-detail'
 import { loadOpsTenantRemittanceCodes, loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import {
-  getOpsTenantDetailFromDb,
   isValidOpsUuid,
   listOpsAbuseReportsFromDb,
   listOpsAuditLogsFromDb,
@@ -724,7 +724,7 @@ export async function loadOpsLiveTenantDetailData(tenantId: string): Promise<Ops
     if (!resolvedTenantId) {
       return { connected: false }
     }
-    const detail = await getOpsTenantDetailFromDb(db, {
+    const detail = await readOpsTenantDetail(db, {
       staffId: staff.staffId,
       tenantId: resolvedTenantId,
       reason: '运营台页面读取租户360脱敏概览',

@@ -91,7 +91,11 @@
     "cancelAction": "Cancel",
     "saveAction": "Save buyer note",
     "savingAction": "Saving...",
-    "actionError": "Could not save the note. Your text is kept; please retry."
+    "actionError": "Could not save the note. Your text is kept; please retry.",
+    "changedError": "Not saved: this quote was changed after you opened it. The note stored now is shown with your text: check it, then save again.",
+    "storedLabel": "Note stored now",
+    "storedEmpty": "(no note)",
+    "readError": "Not saved: the quote could not be read. Your text is kept; try again."
   },
   "receipts": {
     "sentBack": "Sent back to the author.",
