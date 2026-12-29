@@ -83,6 +83,10 @@ export const productTextRequestSchema = z.strictObject({
     .string()
     .regex(/^\d{1,18}$/)
     .optional(),
+  statedMicros: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .optional(),
 })
 export type ProductTextRequest = z.infer<typeof productTextRequestSchema>
 
@@ -217,6 +221,7 @@ async function ask<T>(
     idempotencyKey,
     bill: true,
     ...(input.request.confirmedMicros ? { confirmedMicros: input.request.confirmedMicros } : {}),
+    ...(input.request.statedMicros ? { statedMicros: input.request.statedMicros } : {}),
     ...(input.env ? { env: input.env } : {}),
     run: async (gateway) => {
       const response = await gateway.invoke({

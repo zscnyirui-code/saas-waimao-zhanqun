@@ -52,6 +52,9 @@ export function AiPanel({
   const [proposalNo, setProposalNo] = useState(0)
   const [notApplied, setNotApplied] = useState<string | null>(null)
   const [applying, setApplying] = useState(false)
+  // a higher figure the server answered with replaces the one read with the page
+  const [raisedTo, setRaisedTo] = useState<string | null>(null)
+  const upTo = status?.upTo ? { ...status.upTo, amountMicros: raisedTo ?? status.upTo.amountMicros } : undefined
   const dataRef = useRef(data)
   dataRef.current = data
   const inputRef = useRef<HTMLInputElement>(null)
@@ -70,12 +73,13 @@ export function AiPanel({
     setNotApplied(null)
     setReview(null)
     setSubmittedInstruction(trimmed)
-    const to = confirmed ? [pageId ?? null, confirmed] : pageId ? [pageId] : []
-    const r = await aiProposeAction(data, trimmed, locale, ...(to as [string?, string?])).catch((err: unknown) => {
+    const to = upTo ? [pageId ?? null, confirmed, upTo.amountMicros] : confirmed ? [pageId ?? null, confirmed] : pageId ? [pageId] : []
+    const r = await aiProposeAction(data, trimmed, locale, ...(to as [string?, string?, string?])).catch((err: unknown) => {
       setFailure(String(err))
       return null
     })
     setBusy(false)
+    if (r && !r.ok && r.confirm) setRaisedTo(r.confirm.amountMicros)
     if (r) {
       setProposalNo((n) => n + 1)
       setReview({ source, locale, result: r })
@@ -163,9 +167,9 @@ export function AiPanel({
       {isGateway || status?.mode === 'paid' ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
       {willPay && status?.price ? (
         <p data-ai-cost="true" className="mt-1 text-sm text-ink-muted">
-          {status.upTo
+          {upTo
             ? [
-                (status.backup ? shared.costWithBackup : shared.cost).replace('{amount}', money(status.upTo)),
+                (status.backup ? shared.costWithBackup : shared.cost).replace('{amount}', money(upTo)),
                 perMtok(shared.price, status.price),
                 ...(status.backup ? [perMtok(shared.backupPrice, status.backup)] : []),
               ].join(' ')

@@ -8,10 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AiPanel } from '../src/app/editor/ai-panel'
 import { demoHomePage, requiredBlockIdsOf } from '../src/app/editor/demo-page'
 import { EditorClient } from '../src/app/editor/editor-client'
+import { MeteredTextBox } from '../src/components/ai/metered-text-box'
 
-const answer = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const answer = vi.hoisted(() => ({ value: {} as Record<string, unknown>, calls: [] as unknown[][] }))
 vi.mock('@/app/editor/actions', () => ({
-  aiProposeAction: async () => answer.value,
+  aiProposeAction: async (...args: unknown[]) => {
+    answer.calls.push(args)
+    return answer.value
+  },
   saveDraftAction: vi.fn(),
   previewAction: vi.fn(),
   publishReleaseAction: vi.fn(),
@@ -118,5 +122,32 @@ describe('the editor AI panel', () => {
     expect(host.textContent).toContain('not charged')
     expect(host.textContent).toContain(MESSAGES.en.editor.aiSandboxTag)
     expect(host.textContent).not.toContain(MESSAGES.en.editor.aiGatewayTag)
+  })
+})
+
+describe('a stated maximum', () => {
+  const raised = { amountMicros: '2500000', thresholdMicros: '0', currency: 'MYR' }
+  const click = (selector: string) => act(async () => host.querySelector<HTMLButtonElement>(selector)?.click())
+
+  it('goes with the editor request, and a higher figure is shown for a second click', async () => {
+    answer.calls.length = 0
+    answer.value = { ok: false, issues: ['grown'], confirm: raised }
+    await panel('en', paid)
+    await ask()
+    expect(answer.calls[0]?.[5]).toBe('1170000')
+    expect(host.querySelector('[data-ai-cost]')?.textContent).toContain('Up to MYR 2.50 per request')
+    await click('[data-ai-confirm]')
+    expect(answer.calls[1]?.[4]).toBe('2500000')
+  })
+
+  it('goes with a metered box request, and the box shows the higher figure', async () => {
+    const run = vi.fn(async () => ({ status: 'refused' as const, reason: 'estimate_raised', confirm: raised }))
+    await render('en', h(MeteredTextBox, { locale: 'en', label: 'Write', run, status: { state: 'ready', upTo: paid.upTo, price } }))
+    await click('[data-action="ai-run"]')
+    expect(run.mock.calls[0]?.slice(1)).toEqual([undefined, '1170000'])
+    expect(host.textContent).toContain('it can now cost up to MYR 2.5000')
+    expect(host.textContent).toContain('Up to MYR 2.5000 per request')
+    await click('[data-action="ai-confirm"]')
+    expect(run.mock.calls[1]?.slice(1)).toEqual(['2500000', '2500000'])
   })
 })

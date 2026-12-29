@@ -407,6 +407,7 @@
     "aiNoChargeCaption": "No charge for this call (via {endpoint})",
     "aiValidationClean": "Verified: valid schema · required blocks kept · fact bindings intact",
     "aiConfirmNeeded": "This edit is estimated at up to {amount}, over your per-task confirmation threshold of {threshold}. No model was called and nothing was charged. Confirm to run it.",
+    "aiEstimateRaised": "This request has grown since the price was shown: it can now cost up to {amount}. No model was called and nothing was charged. Confirm to run it.",
     "aiConfirmTitle": "Confirm the cost before this edit runs",
     "aiConfirmRun": "Confirm and run",
     "aiCostCapSettings": "Cost-cap settings",

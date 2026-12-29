@@ -78,6 +78,8 @@ export interface ProposeEditorAiInput {
   userCountry?: string | null
   /** the estimate the merchant agreed to, when the edit is over the saved per-task threshold */
   confirmedMicros?: string
+  /** the "up to" shown before the click */
+  statedMicros?: string
   /** whether the program's review will refuse this answer, so that its charge is marked as blocked */
   isBlocked?: (proposal: AiProposal) => boolean
 }
@@ -158,6 +160,7 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     worstCase: worstCaseTokens(input.page, checked.instruction),
     idempotencyKey,
     ...(input.confirmedMicros ? { confirmedMicros: input.confirmedMicros } : {}),
+    ...(input.statedMicros ? { statedMicros: input.statedMicros } : {}),
     ...(input.gateway !== undefined ? { gateway: input.gateway } : {}),
     ...(input.bill !== undefined ? { bill: input.bill } : {}),
     ...(input.env ? { env: input.env } : {}),
@@ -193,7 +196,8 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
     const { amountMicros, thresholdMicros, currency } = result.confirm
     const ui = input.uiLocale ?? (input.locale === 'en' ? 'en' : 'zh-CN')
     const money = (micros: string) => formatExactMicros(micros, ui, currency)
-    const message = MESSAGES[ui].editor.aiConfirmNeeded.replace('{amount}', money(amountMicros)).replace('{threshold}', money(thresholdMicros))
+    const words = result.reason === 'estimate_raised' ? MESSAGES[ui].editor.aiEstimateRaised : MESSAGES[ui].editor.aiConfirmNeeded
+    const message = words.replace('{amount}', money(amountMicros)).replace('{threshold}', money(thresholdMicros))
     return { ok: false, issues: [message], confirm: result.confirm }
   }
   const proposal = await createSandboxProposer().propose({ page: input.page, instruction: checked.instruction, locale: input.locale })

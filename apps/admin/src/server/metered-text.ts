@@ -236,6 +236,8 @@ export interface MeteredTextInput<T> {
   /** one key per request: a repeated key is never called or charged a second time */
   readonly idempotencyKey: string
   readonly confirmedMicros?: string
+  /** the "up to" shown to the member: nothing is called or charged above it */
+  readonly statedMicros?: string
   /** an injected gateway; otherwise the configured provider */
   readonly gateway?: ModelGateway | null
   readonly bill?: boolean
@@ -287,6 +289,7 @@ export async function runMeteredTextTask<T>(input: MeteredTextInput<T>): Promise
           taskKey: task.code,
           permission: task.permission,
           ...(input.confirmedMicros ? { confirmedMicros: input.confirmedMicros } : {}),
+          ...(input.statedMicros ? { statedMicros: input.statedMicros } : {}),
         }),
       )
       if ('refused' in reserved) {

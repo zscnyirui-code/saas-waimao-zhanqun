@@ -5,6 +5,7 @@
   "working": "Writing…",
   "confirm": "Confirm up to {amount} and continue",
   "confirmNeeded": "This request can cost up to {amount}, above your confirmation threshold of {threshold}. Nothing was called or charged yet.",
+  "estimateRaised": "This request has grown since the price was shown: it can now cost up to {amount}. No model was called and nothing was charged. Confirm to run it.",
   "charged": "Charged {amount}.",
   "topUp": "Top up",
   "removedTitle": "Taken out:",

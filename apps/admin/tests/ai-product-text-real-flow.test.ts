@@ -226,6 +226,28 @@ describe('AI product copy and translation', () => {
     expect(await sql("SELECT 1 FROM hold WHERE status = 'ACTIVE'")).toEqual([])
   })
 
+  it('charges no more than the figure shown when the saved text has grown since the screen loaded', async () => {
+    const shown = async (get: typeof draftGet, locale: string) =>
+      ((await call(get, 'boss', locale)).status as unknown as { upTo: { amountMicros: string } }).upTo.amountMicros
+    const drafting = await shown(draftGet, 'en')
+    const translating = await shown(translateGet, 'zh-CN')
+    const before = await balance()
+    await sql("UPDATE product_copy SET description = $1 WHERE locale = 'en'", ['Built for warehouses. '.repeat(400)])
+    for (const [post, locale, stated] of [
+      [draftPost, 'en', drafting],
+      [translatePost, 'zh-CN', translating],
+    ] as const) {
+      const refused = await call(post, 'boss', locale, { locale, requestKey: crypto.randomUUID(), statedMicros: stated })
+      expect(refused).toMatchObject({ status: 'refused', reason: 'estimate_raised' })
+      expect(BigInt((refused as unknown as { confirm: { amountMicros: string } }).confirm.amountMicros)).toBeGreaterThan(BigInt(stated))
+    }
+    expect(sent).toHaveLength(0)
+    expect(await balance()).toBe(before)
+    answer = () => reply(honest)
+    const now = await shown(draftGet, 'en')
+    expect(await call(draftPost, 'boss', 'en', { locale: 'en', requestKey: crypto.randomUUID(), statedMicros: now })).toMatchObject({ status: 'ok' })
+  })
+
   it('calls nothing for a viewer, another workspace, no price or no model', async () => {
     const before = await balance()
     expect((await draft('viewer')).http).toBe(403)
