@@ -12,7 +12,8 @@ import { certificateName } from '../lib/fact-attributes.ts'
 import { classifyHighRiskCategory, isInternalFact } from '../lib/fact-evidence-rule.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { displayFactValue } from './pages.ts'
-import { buyerSpecName, isStoredKeyLabel } from './spec-names.ts'
+import { withOwnNameTranslation } from './site-own-texts.ts'
+import { buyerSpecName, capitalisedKeyLabel } from './spec-names.ts'
 
 export interface ArticleContent {
   readonly contentKind: string
@@ -529,19 +530,18 @@ export async function findLiveReleasePage(tx: Tx, tenantId: string, pageId: stri
 /** 线上页面仍是审核过的那份：标题、正文、事实表与知识库出处一致且没有被隐藏；版式和其他区块允许商户调整 */
 type SpecRow = { label: string; value: { $fact: string } }
 
-function showsReviewedArticle(document: PageData, keys: ReadonlyMap<string, string>, reviewed: PageData): boolean {
-  // releases built before rows carried names hold the stored key as the label: the same content
+function showsReviewedArticle(document: PageData, accepted: ReadonlyMap<string, ReadonlySet<string>>, reviewed: PageData): boolean {
+  // a release may name a row as older versions did, or with the translation publishing wrote: the same content
   const wanted = (reviewed.content.find((b) => b.props.id === 'article-facts')?.props as { source?: { rows?: SpecRow[] } } | undefined)?.source?.rows
   const asNamed = (props: unknown) => {
     const source = (props as { source?: { rows?: SpecRow[] } }).source
     if (!source?.rows) return props
     const rows = source.rows.map((row) => {
       const named = wanted?.find((w) => w.value.$fact === row.value.$fact)
-      return named && isStoredKeyLabel(row.label, keys.get(row.value.$fact) ?? '') ? { ...row, label: named.label } : row
+      return named && accepted.get(row.value.$fact)?.has(row.label) ? { ...row, label: named.label } : row
     })
     return { ...(props as object), source: { ...source, rows } }
   }
-  if (document.root?.props?.title !== reviewed.root?.props?.title) return false
   const requiredIds = new Set(['article-content', 'article-facts', 'article-kb-references'])
   return reviewed.content
     .filter((b) => typeof b.props.id === 'string' && requiredIds.has(b.props.id))
@@ -585,11 +585,32 @@ export async function findArticleLiveReleaseId(
       [tenantId, articleId],
     ),
   ])
+  const settings = await tx.query<{ current: unknown; released: unknown }>(
+    `SELECT s.settings AS current, v.spec #> '{site,settings}' AS released
+       FROM site s
+       JOIN site_release r ON r.tenant_id = s.tenant_id AND r.id = $2::uuid AND r.site_id = s.id
+       JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+      WHERE s.tenant_id = $1::uuid`,
+    [tenantId, live.releaseId],
+  )
+  const accepted = new Map(
+    facts.rows.map((f) => {
+      const label = (names: Readonly<Partial<Record<string, string>>> | null | undefined) =>
+        buyerSpecName(f.attribute_key, names, article.locale as SiteLocale).slice(0, 60)
+      const translated = [settings.rows[0]?.current, settings.rows[0]?.released].map((held) =>
+        label(withOwnNameTranslation(f.names as Record<string, string> | null, article.locale as SiteLocale, held)),
+      )
+      return [
+        f.fact_id,
+        new Set([f.attribute_key.replaceAll('_', ' ').slice(0, 60), capitalisedKeyLabel(f.attribute_key), label(f.names), ...translated]),
+      ] as const
+    }),
+  )
   // 改版前生成的页面正文没有排版，内容相同就仍视为同一份已审核内容
   const shows = [true, false].some((format) =>
     showsReviewedArticle(
       live.document,
-      new Map(facts.rows.map((f) => [f.fact_id, f.attribute_key])),
+      accepted,
       buildArticlePage(
         article,
         facts.rows.map((f) => ({ id: f.fact_id, attributeKey: f.attribute_key, names: f.names })),

@@ -39,10 +39,19 @@ export function buyerSpecName(attributeKey: string, names: Readonly<Partial<Reco
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** What earlier versions wrote into page tables in place of a name; such a label is nobody's wording. */
-export function isStoredKeyLabel(label: string, attributeKey: string): boolean {
+/** The key with a capital, as article tables were written before rows carried names */
+export function capitalisedKeyLabel(attributeKey: string): string {
   const words = attributeKey.replaceAll('_', ' ')
-  return label === words.slice(0, 60) || label === (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 80)
+  return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 80)
+}
+
+/**
+ * What earlier versions wrote into page tables in place of a name, so it is nobody's wording. A capitalised platform
+ * key ("Weight", "Material") is a word a merchant may well have typed; only an own field's x_ marks it as ours.
+ */
+export function isStoredKeyLabel(label: string, attributeKey: string): boolean {
+  if (label === attributeKey.replaceAll('_', ' ').slice(0, 60)) return true
+  return attributeKey.startsWith('x_') && label === capitalisedKeyLabel(attributeKey)
 }
 
 export const PACK_ENUM_LABELS: FactEnumLabels = Object.fromEntries(
