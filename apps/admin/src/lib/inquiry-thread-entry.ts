@@ -17,5 +17,7 @@ export interface InquiryThreadEntry {
   readonly attachments?: readonly { readonly id: string; readonly fileName: string; readonly sizeBytes: number }[]
   readonly automatic?: boolean
   readonly senderUnverified?: boolean
+  /** The mail came from another address than the one given with the inquiry. */
+  readonly otherAddress?: boolean
   readonly copySent?: boolean
 }

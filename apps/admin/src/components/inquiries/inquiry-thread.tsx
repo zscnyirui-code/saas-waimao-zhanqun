@@ -13,6 +13,7 @@ const COPY = {
     sandbox: 'Stored on the platform only. External mail is not connected, so it has not reached the buyer.',
     automatic: 'Automatic answer',
     unverified: 'The sender could not be verified.',
+    otherAddress: 'Sent from a different address than the inquiry. Check that it really is the buyer before acting on it.',
     attachments: 'Attachments (not stored):',
     files: 'Files from the buyer (virus-scanned on download):',
     copyNotSent: 'No copy has reached your mailbox.',
@@ -40,6 +41,7 @@ const COPY = {
     sandbox: '只保存在平台内。外部邮件尚未接通，买家没有收到。',
     automatic: '自动回复',
     unverified: '无法核实发件人。',
+    otherAddress: '发件地址与询盘填写的邮箱不同，按信中要求操作前请先核实是否为买家本人。',
     attachments: '附件（未保存）：',
     files: '买家上传的文件（下载时做病毒扫描）：',
     copyNotSent: '转给你邮箱的副本还没有送达。',
@@ -107,6 +109,11 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
             <time dateTime={entry.atIso}>{time(entry.atIso)} UTC</time>
           </div>
           {entry.fromEmail || entry.toEmail ? <p className="mt-1 break-all text-xs text-ink-muted">{entry.fromEmail ?? entry.toEmail}</p> : null}
+          {entry.otherAddress ? (
+            <p data-other-address="" className="mt-1.5 text-xs font-medium text-danger">
+              {t.otherAddress}
+            </p>
+          ) : null}
           {entry.senderUnverified ? <p className="mt-1.5 text-xs text-danger">{t.unverified}</p> : null}
           {entry.subject ? <p className="mt-1 break-words text-sm font-medium text-ink">{entry.subject}</p> : null}
           {entry.body === null ? (

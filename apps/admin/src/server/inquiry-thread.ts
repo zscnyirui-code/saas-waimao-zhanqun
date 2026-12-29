@@ -48,6 +48,11 @@ export async function readInquiryThreadInTx(
       ORDER BY m.received_at, m.id`,
     [inquiry.id],
   )
+  const inquirer = await tx.query<{ buyer_email: string | null }>('SELECT buyer_email FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [
+    inquiry.id,
+  ])
+  const address = (value: string | null | undefined) => (value ?? '').trim().toLowerCase()
+  const asked = address(inquirer.rows[0]?.buyer_email)
   // the file names can carry the buyer's contact details, like the message text of later mails
   const files = redacted
     ? []
@@ -93,6 +98,7 @@ export async function readInquiryThreadInTx(
         fromEmail: redacted ? '***' : m.from_email,
         automatic: m.automatic,
         senderUnverified: m.sender_unverified,
+        ...(asked && address(m.from_email) !== asked ? { otherAddress: true } : {}),
         // no copy was queued (no mailbox on file, or the merchant wrote it): nothing to report
         ...(m.copy_status === null ? {} : { copySent: m.copy_status === 'SENT' || m.copy_status === 'DELIVERED' }),
       }),
