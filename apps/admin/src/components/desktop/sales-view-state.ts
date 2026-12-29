@@ -85,6 +85,7 @@ export interface DesktopQuoteRow {
   sentBack?: boolean
   paymentStatus: string
   tab: QuoteTabKey
+  readonly sentBackReason?: string
 }
 
 export interface SortState<K extends string> {

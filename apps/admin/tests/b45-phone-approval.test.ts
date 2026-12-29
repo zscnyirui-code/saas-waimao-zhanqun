@@ -280,6 +280,28 @@ describe('what the phone writes into the notes the buyer reads', () => {
     expect((await stored(id)).quote?.notes).toBe('Pack in cartons')
   })
 
+  it('a send-back from a card that is out of date rejects nothing and reads the quote again', async () => {
+    const id = await open()
+    await phoneHome()
+    who.session = sales
+    const changed = await saveQuote(
+      request(`/api/merchant/quotes/${id}`, 'PATCH', JSON.stringify({ lines: [{ description: 'Lamp', quantity: '1', unit: 'pcs', unitPriceMinor: '2500' }] })),
+      { params: Promise.resolve({ quoteId: id }) },
+    )
+    expect(changed.status).toBe(200)
+    expect((await submit(request(`/api/merchant/quotes/${id}/submit-approval`, 'POST', '{}'), { params: Promise.resolve({ quoteId: id }) })).status).toBe(200)
+    who.session = owner
+    await press(onCard(id, 'reject'))
+    await press('[data-quote-reject-reason="price_margin"]')
+    await press('[data-quote-reject-submit]')
+    expect((await stored(id)).requests.map((r) => r.status)).not.toContain('REJECTED')
+    expect($(`[data-quote-error="${id}"]`)).not.toBeNull()
+    expect($(card(id))?.textContent).toContain('25.00')
+    // the reason is still there, and the card now shows the new amount: the next press sends it back
+    await press('[data-quote-reject-submit]')
+    expect((await stored(id)).requests.map((r) => r.status)).toContain('REJECTED')
+  })
+
   it('a quote that was sent back says so: no approve card, not counted as pending', async () => {
     const id = await open()
     const [request1] = (await (
@@ -296,7 +318,7 @@ describe('what the phone writes into the notes the buyer reads', () => {
     ).toBe(200)
     await phoneHome()
     expect($(card(id))?.textContent).toContain('Sent back')
-    expect($(card(id))?.textContent).not.toContain('too cheap')
+    expect($(card(id))?.textContent).toContain('too cheap')
     expect($(onCard(id, 'approve'))).toBeNull()
 
     await act(async () => root.unmount())
@@ -307,7 +329,10 @@ describe('what the phone writes into the notes the buyer reads', () => {
     await settle()
     await press(`[data-quote-select="${id}"]`)
     expect($(`[data-quotes-detail="${id}"]`)?.textContent).toContain('Sent back')
+    expect($(`[data-quotes-detail="${id}"]`)?.textContent).toContain('too cheap')
     expect($('[data-quotes-action="approve"]')).toBeNull()
+    const listed = (await (await listQuotes(request('/api/merchant/quotes'))).json()) as { quotes: { id: string; sentBackReason?: string }[] }
+    expect(listed.quotes.find((q) => q.id === id)?.sentBackReason).toBe('too cheap')
     const waiting = (await (await listQuotes(request('/api/merchant/quotes'))).json()) as { quotes: { status: string; sentBack?: boolean }[] }
     const drafts = waiting.quotes.filter((q) => q.status === 'DRAFT' && !q.sentBack).length
     expect($('[data-quotes-count]')?.textContent).toBe(drafts > 0 ? `${drafts} pending` : 'Approval queue')

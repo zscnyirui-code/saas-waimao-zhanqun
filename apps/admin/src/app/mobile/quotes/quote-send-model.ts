@@ -32,6 +32,7 @@ export interface MobileQuoteSummaryItem {
   readonly sellerNameMissing?: boolean
   /** the last approval request was rejected: nobody is waiting for an answer */
   readonly sentBack?: boolean
+  readonly sentBackReason?: string | null
 }
 
 export interface MobileQuoteLineItem {
@@ -116,6 +117,7 @@ export function parseQuoteSummaryItem(raw: unknown): MobileQuoteSummaryItem | nu
     hasStaleVariantPrice: Boolean(raw.hasStaleVariantPrice),
     ...(raw.sellerNameMissing === true ? { sellerNameMissing: true } : {}),
     sentBack: raw.sentBack === true,
+    sentBackReason: nonEmptyStringOrNull(raw.sentBackReason),
   }
 }
 

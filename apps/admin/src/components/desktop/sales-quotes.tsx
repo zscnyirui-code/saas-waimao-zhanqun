@@ -70,6 +70,8 @@ export interface MerchantQuoteSummaryView {
   readonly awaitingApproval?: boolean
   /** A draft whose approval request was refused and not asked again */
   readonly sentBack?: boolean
+  /** why it was sent back, as its author reads it */
+  readonly sentBackReason?: string
   readonly id: string
   readonly kind: string
   readonly status: string
@@ -824,6 +826,7 @@ export function SalesQuotesDesktop({
         paymentRequestId: pr?.id,
         ...(q.awaitingApproval ? { awaitingApproval: true } : {}),
         ...(q.sentBack ? { sentBack: true } : {}),
+        ...(q.sentBackReason ? { sentBackReason: q.sentBackReason } : {}),
       }
     })
     const paymentRows: DesktopQuoteRow[] = snapshot.paymentRequests.map((pr) => ({
@@ -1767,6 +1770,11 @@ export function SalesQuotesDesktop({
                             <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">
                               {row.awaitingApproval ? lt.waitingForApproval : row.sentBack ? lt.sentBack : lt.statusNames[row.status]}
                             </span>
+                            {row.sentBack && row.sentBackReason ? (
+                              <span data-quote-sent-back-reason="" className="type-caption mt-1 block max-w-xs text-ink-muted [overflow-wrap:anywhere]">
+                                {row.sentBackReason}
+                              </span>
+                            ) : null}
                           </td>
                           <td className="type-body px-3 py-3 text-ink-muted">
                             {liveEnabled && row.tab !== 'payments' && row.paymentRequestId ? (

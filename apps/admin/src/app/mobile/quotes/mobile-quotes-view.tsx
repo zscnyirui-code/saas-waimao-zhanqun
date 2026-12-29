@@ -684,8 +684,9 @@ export function MobileQuotesView({
                     <span className="text-sm font-bold tabular-nums text-ink">{formatMinorCurrency(activeQuote.currency, activeQuote.totalMinor)}</span>
                   </div>
                   {activeQuote.sentBack ? (
-                    <p data-quotes-sent-back-badge="" className="inline-block rounded bg-warn-soft px-2 py-0.5 font-medium text-warn">
+                    <p data-quotes-sent-back-badge="" className="rounded bg-warn-soft px-2 py-1 font-medium text-warn [overflow-wrap:anywhere]">
                       {copy.sentBackBadge}
+                      {activeQuote.sentBackReason ? <span className="block whitespace-pre-line font-normal">{activeQuote.sentBackReason}</span> : null}
                     </p>
                   ) : null}
 

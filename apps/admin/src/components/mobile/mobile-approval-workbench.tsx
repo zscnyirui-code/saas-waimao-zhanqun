@@ -43,6 +43,7 @@ interface PendingQuoteItem {
   readonly updatedAtIso: string | null
   readonly awaitingApproval: boolean
   readonly sentBack: boolean
+  readonly sentBackReason: string
   /** printed on the quote for the buyer */
   readonly notes: string
   readonly lineCount: number
@@ -180,6 +181,7 @@ export function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null 
       updatedAtIso: trimNonEmpty(row.updatedAtIso),
       awaitingApproval: row.awaitingApproval === true,
       sentBack: row.sentBack === true,
+      sentBackReason: typeof row.sentBackReason === 'string' ? row.sentBackReason : '',
       notes: typeof row.notes === 'string' ? row.notes : '',
       paymentTerms: typeof row.paymentTerms === 'string' ? row.paymentTerms : null,
       leadTime: typeof row.leadTime === 'string' ? row.leadTime : null,
@@ -609,9 +611,20 @@ export function MobileApprovalWorkbench({
         markSessionExpired()
         return
       }
-      const waiting = detail.ok
-        ? ((await detail.json().catch(() => null)) as { approval?: { approvalId?: string | null; canDecide?: boolean } } | null)?.approval
+      const current = detail.ok
+        ? ((await detail.json().catch(() => null)) as {
+            quote?: { updatedAtIso?: string }
+            approval?: { approvalId?: string | null; canDecide?: boolean }
+          } | null)
         : undefined
+      const waiting = current?.approval
+      // the card may be out of date (price changed and submitted again): refuse and read it again, as approving does
+      const shown = quotesState.status === 'ready' ? quotesState.data.find((item) => item.id === targetId)?.updatedAtIso : null
+      if (shown && current?.quote?.updatedAtIso && current.quote.updatedAtIso !== shown) {
+        setQuoteErrors((prev) => ({ ...prev, [targetId]: copy.quotes.changedError }))
+        await loadQuotes()
+        return
+      }
       const approvalId = waiting?.canDecide ? waiting.approvalId : null
       // what was written for the buyer is never sent as a reason, and a reason is never written for the buyer
       if (buyerNote === null ? !approvalId : Boolean(waiting?.approvalId)) {
@@ -1038,6 +1051,11 @@ export function MobileApprovalWorkbench({
                         {quote.sentBack ? copy.quotes.sentBackBadge : copy.quotes.draftBadge}
                       </span>
                     </div>
+                    {quote.sentBack && quote.sentBackReason ? (
+                      <p data-quote-sent-back-reason={quote.id} className="whitespace-pre-line text-xs text-warn [overflow-wrap:anywhere]">
+                        {quote.sentBackReason}
+                      </p>
+                    ) : null}
 
                     <dl className="grid grid-cols-2 gap-2 text-xs">
                       <div data-quote-buyer={quote.id} className="col-span-2 min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
