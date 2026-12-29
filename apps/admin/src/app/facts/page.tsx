@@ -5,6 +5,7 @@ import { CertificatesPanel } from '@/components/certificates-panel'
 import { parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { FactsDesktopWorkbench, type MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { roleGate } from '@/components/role-gate'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
@@ -33,17 +34,21 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
     isUnprovisionedLocalDemoSession(session),
   ])
   const title = t('facts')
+  // a role that may not read the ledger is told so, not shown a workbench that looks unconnected
+  const blocked = unprovisionedDemo ? null : await roleGate(session, 'facts', '/facts')
+  if (blocked) return blocked
   const incotermsTitle = (locale === 'en' ? en : zhCN).title
 
   let initialSnapshot: MerchantFactsSnapshotView | null = null
   let reviewDetails: FactReviewDetails | undefined
   let tracking: FactTracking | undefined
   let forProduct: { id: string; name: string } | undefined
+  let readFailed = false
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listMerchantFactsSnapshot(await getDb(), session, undefined, locale)
     } catch {
-      initialSnapshot = null
+      readFailed = true
     }
     reviewDetails = await readFactReviewDetails(await getDb(), session, locale).catch(() => undefined)
     tracking = await readFactTracking(await getDb(), session, locale).catch(() => undefined)
@@ -64,6 +69,11 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
   return (
     <AppShell current="/facts" title={title}>
       <div className="space-y-6">
+        {readFailed && (
+          <p role="alert" data-facts-read-failed="" className="rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft p-4 type-body text-ink">
+            {locale === 'en' ? 'Your fact ledger could not be read just now. Reload the page to try again.' : '事实账本这次读取失败，请刷新页面重试。'}
+          </p>
+        )}
         {tracking && <ExpiryReminders locale={trackingLocale} items={tracking.expiring} specNames={names} />}
         <FactsDesktopWorkbench
           locale={locale}
