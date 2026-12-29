@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-RESTORE-MEMBER-ACCESS",
+      "title": "Restore access for a removed member",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "Owner and permitted admin can restore a removed member within the member limit, with audit; other roles 403; inviting a removed address stays refused."
+    },
+    {
+      "op": "task_note",
+      "id": "A2-RESTORE-MEMBER-ACCESS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "A2-RESTORE-MEMBER-ACCESS",
+      "title": "Restore access for a removed member",
+      "summary": "Removed members can be let back in with Restore access on the members page."
+    }
+  ]
+}

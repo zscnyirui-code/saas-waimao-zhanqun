@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-APPROVE-WHAT-WAS-SHOWN",
+      "title": "An approver issues only the quote version they saw",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Sending a quote with another member's waiting request needs the version shown, else 409; a matching one records APPROVED with audit; sending back needs a reason and reaches the author, on desktop and phone."
+    },
+    {
+      "op": "task_note",
+      "id": "E1-APPROVE-WHAT-WAS-SHOWN",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "E1-APPROVE-WHAT-WAS-SHOWN",
+      "title": "An approver issues only the quote version they saw",
+      "summary": "Approving a quote from the phone or the list no longer issues a price changed in the meantime and is recorded as approved. Sending back reaches the author."
+    }
+  ]
+}
