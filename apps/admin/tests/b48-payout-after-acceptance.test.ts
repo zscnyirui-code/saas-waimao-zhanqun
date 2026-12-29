@@ -20,7 +20,7 @@ import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quote
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
-import { POST as createRequest } from '@/app/api/payment-requests/route'
+import { POST as createRequest, GET as listRequests } from '@/app/api/payment-requests/route'
 
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
 
@@ -384,6 +384,18 @@ describe('b48 a bank account added after the buyer accepted', () => {
     expect(mails).toHaveLength(1)
     expect(await ask(owner, quote.id, { milestoneSeq: 2 })).toMatchObject({ status: 201 })
     expect(await rows()).toEqual([{ milestone_seq: 1 }, { milestone_seq: 2 }])
+  }, 120_000)
+
+  it('b50: the payments list carries no quote lines or notes, the quote list still does', async () => {
+    const owner = await workspace()
+    const quote = await sentWithoutAccount(owner)
+    ctx.session = owner
+    const answer = (await (await listRequests(request('/api/payment-requests', 'GET'))).json()) as { quotes: Json[] }
+    const light = answer.quotes.find((q) => q.id === quote.id)
+    expect(light).toMatchObject({ currency: 'USD', totalMinor: '240000' })
+    expect(light).not.toHaveProperty('lines')
+    expect(light).not.toHaveProperty('notes')
+    expect((await listed(owner, quote.id))?.lines).toHaveLength(1)
   }, 120_000)
 
   it('b50: marks a withdrawn or lapsed offer as taking no request, but not an accepted quote past its date', async () => {
