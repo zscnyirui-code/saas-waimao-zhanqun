@@ -16,6 +16,10 @@ const LABELS = {
     amountError: 'Enter the amount you transferred.',
     limit: 'Three slips are already waiting for the seller to check. Please contact the seller.',
     failed: 'The slip was not sent. Please try again.',
+    waitingState: 'Slip received, being checked',
+    waiting:
+      'We received your bank slip on {date}. The seller is checking it against their bank account; this page shows the result once they have. There is no need to pay or send it again.',
+    another: 'Send another file',
   },
   'zh-CN': {
     heading: '已经付款？请上传转账凭证',
@@ -30,6 +34,9 @@ const LABELS = {
     amountError: '请填写您转账的金额。',
     limit: '已有三份凭证等待卖家核对。请直接联系卖家。',
     failed: '凭证没有提交成功，请重试。',
+    waitingState: '凭证已收到，核对中',
+    waiting: '我们已于 {date} 收到您的转账凭证。卖家正在与银行账户核对，核对后本页会显示结果。无需重复付款或再次发送。',
+    another: '再发送一个文件',
   },
   'zh-TW': {
     heading: '已經付款？請上傳匯款憑證',
@@ -44,6 +51,9 @@ const LABELS = {
     amountError: '請填寫您匯款的金額。',
     limit: '已有三份憑證等待賣家核對。請直接聯絡賣家。',
     failed: '憑證沒有送出成功，請重試。',
+    waitingState: '憑證已收到，核對中',
+    waiting: '我們已於 {date} 收到您的匯款憑證。賣家正在與銀行帳戶核對，核對後本頁會顯示結果。無需重複付款或再次傳送。',
+    another: '再傳送一個檔案',
   },
   ar: {
     heading: 'هل دفعت؟ ارفع إيصال التحويل',
@@ -58,6 +68,10 @@ const LABELS = {
     amountError: 'أدخل المبلغ الذي حوّلته.',
     limit: 'هناك ثلاثة إيصالات بانتظار تحقق البائع. يرجى التواصل معه.',
     failed: 'لم يُرسل الإيصال. حاول مرة أخرى.',
+    waitingState: 'استُلم الإيصال وهو قيد التحقق',
+    waiting:
+      'استلمنا إيصال التحويل بتاريخ {date}. يتحقق البائع منه في حسابه المصرفي، وستظهر النتيجة في هذه الصفحة بعد ذلك. لا حاجة إلى الدفع أو الإرسال مرة أخرى.',
+    another: 'إرسال ملف آخر',
   },
 } as const
 
@@ -80,7 +94,7 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
   form.noValidate = true;
   form.setAttribute('data-slip-form', '');
   const heading = document.createElement('h4');
-  heading.textContent = t.heading;
+  heading.textContent = pr.slipSentAtIso ? t.another : t.heading;
   form.appendChild(heading);
   function field(name, type, text) {
     const id = 'bt-slip-' + name + '-' + pr.id;
@@ -146,6 +160,7 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
           message.focus();
           const refused = card.querySelector('[data-slip-rejected]');
           if (refused) refused.remove();
+          markWaiting();
           return;
         }
         send.disabled = false;
@@ -156,6 +171,32 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
         say(t.failed);
       });
   });
+  function markWaiting() {
+    const state = card.querySelector('[data-payment-status]');
+    if (state) state.textContent = t.waitingState;
+    const late = card.querySelector('[data-payment-overdue]');
+    if (late) late.remove();
+  }
+  if (pr.slipSentAtIso) {
+    // the server has a slip that waits: say so, and make a second file a step of its own
+    markWaiting();
+    const waiting = document.createElement('p');
+    waiting.setAttribute('data-slip-waiting', '');
+    waiting.textContent = t.waiting.replace('{date}', String(pr.slipSentAtIso).slice(0, 10));
+    const another = document.createElement('button');
+    another.type = 'button';
+    another.className = 'bt-btn bt-btn-secondary';
+    another.setAttribute('data-slip-another', '');
+    another.textContent = t.another;
+    another.addEventListener('click', function () {
+      another.remove();
+      form.hidden = false;
+      file.focus();
+    });
+    form.hidden = true;
+    card.appendChild(waiting);
+    card.appendChild(another);
+  }
   card.appendChild(form);
 }`
 }

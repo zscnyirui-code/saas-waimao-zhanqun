@@ -201,7 +201,7 @@
     "draftNotice": "这是第 {version} 版。发送之前，买家看到的仍是第 {previous} 版。",
     "draftNoticeClosed": "这是第 {version} 版。买家已打不开第 {previous} 版。",
     "sendKeepsLinkBody": "当前工作区尚未接入外部发信通道，不会发送邮件。确认后，买家手里的原链接会显示这一版。",
-    "sendKeepsLinkCta": "确认并发送",
+    "sendKeepsLinkCta": "确认并更新买家链接",
     "previousAccepted": "买家已接受第 {previous} 版，第 {version} 版不能再发送。请删除这份草稿。",
     "linkKept": "已发送。买家手里的原链接现在显示这一版。",
     "paymentOpen": "这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。"

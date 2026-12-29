@@ -1588,7 +1588,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                 >
                   {copy.summary.submitApproval}
                 </Button>
-              ) : (
+              ) : approval?.state === 'PENDING' && approval.canDecide && approval.approvalId ? null : (
+                // while a request waits for this member, the decision panel above is the one way to approve
                 <Button
                   type="button"
                   variant="default"

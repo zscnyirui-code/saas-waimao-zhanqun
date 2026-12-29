@@ -965,7 +965,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             card.appendChild(title);
             const meta = document.createElement('p');
             const names = JSON.parse(root.getAttribute('data-payment-names') || '{}');
-            meta.textContent = (names[pr.method] || String(pr.method)) + ' · ' + (names[pr.status] || String(pr.status));
+            meta.textContent = (names[pr.method] || String(pr.method)) + ' · ';
+            const state = document.createElement('span');
+            state.setAttribute('data-payment-status', '');
+            state.textContent = names[pr.status] || String(pr.status);
+            meta.appendChild(state);
             card.appendChild(meta);
             if (pr.status === 'PENDING' && typeof pr.expiresAtIso === 'string') {
               const due = document.createElement('p');

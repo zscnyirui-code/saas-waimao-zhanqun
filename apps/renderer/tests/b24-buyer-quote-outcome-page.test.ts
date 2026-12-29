@@ -154,6 +154,7 @@ describe('buyer quote page: what was paid and what was refused', () => {
     await settle()
     expect(page.one('[data-slip-message]').textContent).toContain(status === 202 ? 'We received your slip' : 'was not sent')
     expect(page.doc.querySelector('[data-slip-rejected]') !== null).toBe(stillShown)
+    expect(page.one('[data-payment-status]').textContent).toBe(status === 202 ? 'Slip received, being checked' : 'Awaiting payment')
   })
 
   it.each([EN, ZH, 'zh-TW/quote/index.html', 'ar/quote/index.html'])('%s: names every method and state the database allows', async (file) => {
@@ -165,6 +166,27 @@ describe('buyer quote page: what was paid and what was refused', () => {
       const page = await openPage({ file, read: { status: 200, body: quote(status) }, view: { status: 500, body: {} } })
       expect(page.one('#bt-live-meta-grid').textContent).not.toContain(status)
     }
+  })
+
+  it.each([
+    [EN, 'We received your bank slip on 2026-12-28', 'being checked', 'Send another file', 'Awaiting payment'],
+    [ZH, '我们已于 2026-12-28 收到您的转账凭证', '核对中', '再发送一个文件', '待付款'],
+    ['zh-TW/quote/index.html', '我們已於 2026-12-28 收到您的匯款憑證', '核對中', '再傳送一個檔案', '待付款'],
+    ['ar/quote/index.html', '2026-12-28', 'قيد التحقق', 'إرسال ملف آخر', 'بانتظار الدفع'],
+  ])('%s: b45: a slip that waits is said, and another file is a step of its own', async (file, received, checking, another, waitingWords) => {
+    const card = await cards(file, request({ slipSentAtIso: '2026-12-28T09:30:00.000Z', overdue: true }))
+    expect(card.querySelector('[data-slip-waiting]')?.textContent).toContain(received)
+    const state = card.querySelector('[data-payment-status]')?.textContent
+    expect(state).toContain(checking)
+    expect(state).not.toContain(waitingWords)
+    expect(card.querySelector('[data-payment-overdue]')).toBeNull()
+    const form = card.querySelector<HTMLFormElement>('[data-slip-form]')
+    expect(form?.hidden).toBe(true)
+    const more = card.querySelector<HTMLButtonElement>('[data-slip-another]')
+    expect(more?.textContent).toBe(another)
+    more?.click()
+    expect(form?.hidden).toBe(false)
+    expect(card.querySelector('[data-slip-another]')).toBeNull()
   })
 
   it('translates the platform default stage labels on the Chinese page and leaves typed text alone', async () => {

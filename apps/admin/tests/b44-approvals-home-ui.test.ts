@@ -88,6 +88,20 @@ describe('the editor of a waiting quote', () => {
   })
 })
 
+describe('batch 45: one way to approve', () => {
+  it('offers no second "approve" button beside the waiting request', async () => {
+    const host = await mount(h(QuoteEditorWorkbench, { quoteId: QUOTE, locale: 'en', autoFetch: false, initialSnapshot: snapshot(waiting) } as never))
+    expect(host.querySelector('[data-quote-decide="approve"]')).not.toBeNull()
+    expect(host.querySelector('[data-quote-action="open-send-confirm"]')).toBeNull()
+  })
+
+  it('keeps the send button when nothing waits for a decision', async () => {
+    const none = { ...waiting, state: null, approvalId: null }
+    const host = await mount(h(QuoteEditorWorkbench, { quoteId: QUOTE, locale: 'en', autoFetch: false, initialSnapshot: snapshot(none) } as never))
+    expect(host.querySelector('[data-quote-action="open-send-confirm"]')).not.toBeNull()
+  })
+})
+
 describe('an approver with unsaved edits', () => {
   const edit = async (host: HTMLElement, value: string) => {
     const price = [...host.querySelectorAll('input')].find((input) => input.value === '1000')

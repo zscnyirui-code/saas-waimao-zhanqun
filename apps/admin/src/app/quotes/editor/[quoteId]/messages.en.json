@@ -201,7 +201,7 @@
     "draftNotice": "This is version {version}. The buyer still sees version {previous} until you send this one.",
     "draftNoticeClosed": "This is version {version}. The buyer can no longer open version {previous}.",
     "sendKeepsLinkBody": "Outbound email is not configured for this workspace, so no email is sent. The link the buyer already has shows this version after you confirm.",
-    "sendKeepsLinkCta": "Confirm & Send",
+    "sendKeepsLinkCta": "Confirm & update the buyer link",
     "previousAccepted": "The buyer accepted version {previous}, so version {version} cannot be sent. Delete this draft.",
     "linkKept": "Sent. The link the buyer already has now shows this version.",
     "paymentOpen": "This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."
