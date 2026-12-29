@@ -496,6 +496,7 @@ export async function aiProposeAction(
   localeInput: unknown,
   pageIdInput?: unknown,
   confirmedInput?: unknown,
+  statedInput?: unknown,
 ): Promise<AiProposeResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
@@ -570,6 +571,7 @@ export async function aiProposeAction(
       bill: true,
       isBlocked: (proposal) => !judge(proposal).ok,
       ...(typeof confirmedInput === 'string' && /^\d{1,18}$/.test(confirmedInput) ? { confirmedMicros: confirmedInput } : {}),
+      ...(typeof statedInput === 'string' && /^\d{1,18}$/.test(statedInput) ? { statedMicros: statedInput } : {}),
     })
     if (!proposed.ok) return proposed
 

@@ -148,14 +148,21 @@ export function AiReplyBox({
     else apply(draft)
   }
 
-  async function request(requestKey: string, confirmedMicros?: string) {
+  async function request(requestKey: string, confirmedMicros?: string, statedMicros?: string) {
     setOffer(null)
     const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}/ai-draft`, {
       method: 'POST',
       mode: 'same-origin',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestKey, language, tone, uiLocale: locale === 'en' ? 'en' : 'zh-CN', ...(confirmedMicros ? { confirmedMicros } : {}) }),
+      body: JSON.stringify({
+        requestKey,
+        language,
+        tone,
+        uiLocale: locale === 'en' ? 'en' : 'zh-CN',
+        ...(confirmedMicros ? { confirmedMicros } : {}),
+        ...(statedMicros ? { statedMicros } : {}),
+      }),
     })
     if (!res.ok) return aiHttpRefusal(res.status)
     const result = (await res.json()) as AiReplyResult

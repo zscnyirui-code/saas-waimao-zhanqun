@@ -5,6 +5,7 @@
   "working": "正在撰写…",
   "confirm": "确认最多花费 {amount} 并继续",
   "confirmNeeded": "本次最多花费 {amount}，超过您设定的确认阈值 {threshold}。尚未调用模型，也未扣费。",
+  "estimateRaised": "显示价格之后，这次请求的内容变多了：现在最多 {amount}。未调用模型，未扣费。确认后执行。",
   "charged": "已扣费 {amount}。",
   "topUp": "去充值",
   "removedTitle": "已删去：",

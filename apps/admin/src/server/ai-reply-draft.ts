@@ -51,6 +51,10 @@ export const aiReplyRequestSchema = z.strictObject({
     .string()
     .regex(/^\d{1,18}$/)
     .optional(),
+  statedMicros: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .optional(),
 })
 export type AiReplyRequest = z.infer<typeof aiReplyRequestSchema>
 
@@ -107,7 +111,7 @@ function askedValues(message: string, quantity: string | null, names: readonly s
   }))
 }
 
-async function readContext(db: Db, session: AdminSession, inquiryId: string, request: Omit<AiReplyRequest, 'requestKey' | 'confirmedMicros'>) {
+async function readContext(db: Db, session: AdminSession, inquiryId: string, request: Omit<AiReplyRequest, 'requestKey' | 'confirmedMicros' | 'statedMicros'>) {
   const loaded = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const context = await loadReplyContext(tx, session, inquiryId, {
       language: request.language,
@@ -214,6 +218,7 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
     idempotencyKey: `reply.draft:${inquiryId}:${request.requestKey}`,
     bill: true,
     ...(request.confirmedMicros ? { confirmedMicros: request.confirmedMicros } : {}),
+    ...(request.statedMicros ? { statedMicros: request.statedMicros } : {}),
     ...(env ? { env } : {}),
     run: async (gateway) => {
       const response = await gateway.invoke({

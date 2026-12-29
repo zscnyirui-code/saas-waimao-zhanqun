@@ -198,7 +198,7 @@ export async function noticeLowCredits(tx: Tx, tenantId: string): Promise<void> 
 export async function reserveModelCall(
   tx: Tx,
   session: PageSession,
-  call: Call & { idempotencyKey: string; confirmedMicros?: string },
+  call: Call & { idempotencyKey: string; confirmedMicros?: string; statedMicros?: string },
 ): Promise<
   { holdId: string; endpointKeys: readonly string[]; confirmed: boolean } | { refused: ModelCallRefusal; confirm?: CostConfirmation; shortfall?: Shortfall }
 > {
@@ -215,13 +215,17 @@ export async function reserveModelCall(
   if (threshold !== null && worst > BigInt(call.confirmedMicros ?? 0)) {
     return { refused: 'confirm_required', confirm: { amountMicros: String(worst), thresholdMicros: String(threshold), currency } }
   }
+  // The "up to" the member saw is a maximum: a request that has grown past it is not sent until they see the new figure
+  if (call.statedMicros !== undefined && worst > BigInt(call.statedMicros) && worst > BigInt(call.confirmedMicros ?? 0)) {
+    return { refused: 'estimate_raised', confirm: { amountMicros: String(worst), thresholdMicros: call.statedMicros, currency } }
+  }
   const hold = await tx.query<{ id: string }>(
     `INSERT INTO hold (tenant_id, currency, amount_micros, task_key, idempotency_key)
      VALUES ($1::uuid, $2, $3::bigint, $5, $4) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING RETURNING id::text AS id`,
     [session.tenantId, currency, worst.toString(), call.idempotencyKey, call.taskKey ?? EDITOR_AI_TASK.key],
   )
   const holdId = hold.rows[0]?.id
-  return holdId ? { holdId, endpointKeys: priced, confirmed: threshold !== null } : { refused: 'duplicate_request' }
+  return holdId ? { holdId, endpointKeys: priced, confirmed: threshold !== null || call.statedMicros !== undefined } : { refused: 'duplicate_request' }
 }
 
 /** What the supplier charges for these tokens by the price list, in USD micros; undefined while no price is published */

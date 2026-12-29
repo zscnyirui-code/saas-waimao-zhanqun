@@ -326,7 +326,7 @@ export function TrilingualCopyPanel({
     else putModelText(next)
   }
 
-  const requestModelText = async (kind: 'ai-draft' | 'ai-translate', requestKey: string, confirmedMicros?: string) => {
+  const requestModelText = async (kind: 'ai-draft' | 'ai-translate', requestKey: string, confirmedMicros?: string, statedMicros?: string) => {
     const targetLocale = activeCopyLocale
     const manual = () => {
       setAiManualDegradedByLocale((prev) => ({ ...prev, [targetLocale]: true }))
@@ -340,7 +340,7 @@ export function TrilingualCopyPanel({
       method: 'POST',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ locale: targetLocale, requestKey, ...(confirmedMicros ? { confirmedMicros } : {}) }),
+      body: JSON.stringify({ locale: targetLocale, requestKey, ...(confirmedMicros ? { confirmedMicros } : {}), ...(statedMicros ? { statedMicros } : {}) }),
     })
     // 严格遵守诚实降级铁律：404 / 501 / 503（未接通）仅提示手动填写；其他失败如实说明原因。任何情况下都不改动输入框文本
     if (res.status === 404 || res.status === 501 || res.status === 503) return manual()
@@ -648,7 +648,7 @@ export function TrilingualCopyPanel({
                 {...(rawProductId ? { storageKey: aiKey('ai-draft', activeCopyLocale) } : {})}
                 onRestore={(kept) => takeModelText(activeCopyLocale, kept as ProductText)}
                 label={copy.copy.requestAiBtn}
-                run={(key, confirmed) => requestModelText('ai-draft', key, confirmed)}
+                run={(key, confirmed, stated) => requestModelText('ai-draft', key, confirmed, stated)}
               />
               {translation?.sourceLocale ? (
                 <MeteredTextBox
@@ -658,7 +658,7 @@ export function TrilingualCopyPanel({
                   storageKey={aiKey('ai-translate', activeCopyLocale)}
                   onRestore={(kept) => takeModelText(activeCopyLocale, kept as ProductText)}
                   label={copy.copy.translateBtn.replace('{language}', copy.copy.locales[translation.sourceLocale])}
-                  run={(key, confirmed) => requestModelText('ai-translate', key, confirmed)}
+                  run={(key, confirmed, stated) => requestModelText('ai-translate', key, confirmed, stated)}
                 />
               ) : null}
               {aiOffer && aiOffer.locale === activeCopyLocale ? (

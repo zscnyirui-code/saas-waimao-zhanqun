@@ -161,4 +161,31 @@ describe('batch 29 credits', () => {
     expect(walletTaskName('site.patch', 'zh-CN')).toBe('编辑器 AI 修改')
     expect(walletTaskName('something.new', 'en')).toBe('something.new')
   })
+
+  it('never goes above the figure shown when the draft has grown since: it says the new one and waits for a second click', async () => {
+    const page = toPuckData(demoHomePage('en'))
+    const click = (data: unknown, stated: string, confirmed?: string) => {
+      as('rich')
+      return aiProposeAction(data, 'Change the headline to LED', 'en', undefined, confirmed, stated)
+    }
+    const shown = (await status('rich')).upTo?.amountMicros as string
+    const count = async () =>
+      (await sql('SELECT 1 FROM usage_charge WHERE tenant_id = $1::uuid UNION ALL SELECT 1 FROM hold WHERE tenant_id = $1::uuid', [people.rich?.tenantId]))
+        .length
+    const before = await count()
+
+    const grown = structuredClone(page)
+    const [first] = grown.content
+    for (let i = 0; i < 40; i++) grown.content.push({ ...first, props: { ...structuredClone(first?.props), id: `grown-${i}` } } as never)
+    const refused = await click(grown, shown)
+    expect(refused).toMatchObject({ ok: false, confirm: { currency: 'USD' } })
+    const higher = (refused as { confirm: { amountMicros: string } }).confirm.amountMicros
+    expect(BigInt(higher)).toBeGreaterThan(BigInt(shown))
+    expect((refused as { issues: string[] }).issues.join(' ')).toMatch(/grown.*No model was called and nothing was charged/)
+    expect(await count()).toBe(before)
+
+    expect(await click(grown, shown, higher)).toMatchObject({ ok: true, mode: 'gateway' })
+    // an unchanged draft needs one click
+    expect(await click(page, shown)).toMatchObject({ ok: true, mode: 'gateway' })
+  })
 })

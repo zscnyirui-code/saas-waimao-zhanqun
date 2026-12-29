@@ -100,7 +100,7 @@ export function MeteredTextBox({
   /** null: not known yet, the server still decides */
   status: MeteredTextStatus | { readonly state: 'no_role' | 'unreadable' } | null
   label: string
-  run: (requestKey: string, confirmedMicros?: string) => Promise<MeteredTextAnswer | null>
+  run: (requestKey: string, confirmedMicros?: string, statedMicros?: string) => Promise<MeteredTextAnswer | null>
   disabled?: boolean
   action?: string
   /** where this box's last paid answer is kept for this browser tab */
@@ -120,6 +120,10 @@ export function MeteredTextBox({
   const [restorable, setRestorable] = useState<unknown>(undefined)
   const [interrupted, setInterrupted] = useState(false)
   const requestKey = useRef<string | null>(null)
+  // the "up to" on screen: the one read with the page, or the higher one the server answered with since
+  const [raised, setRaised] = useState<{ from: string; to: string } | null>(null)
+  const read = status && 'upTo' in status ? status.upTo?.amountMicros : undefined
+  const stated = read && raised?.from === read ? raised.to : read
 
   useEffect(() => {
     if (!storageKey) return
@@ -145,7 +149,8 @@ export function MeteredTextBox({
     // kept until an answer arrives: after a reload this says the call was cut off
     keep(storageKey, { pending: true })
     try {
-      const result = await run(requestKey.current, confirmedMicros)
+      const result = await run(requestKey.current, confirmedMicros, stated)
+      if (read && result?.status === 'refused' && result.confirm) setRaised({ from: read, to: result.confirm.amountMicros })
       // a confirmation resends the same request; anything the server took on gets a new key next time
       if (result && !(result.status === 'refused' && result.confirm)) requestKey.current = null
       setAnswer(result ?? 'failed')
@@ -184,7 +189,7 @@ export function MeteredTextBox({
       </button>
       {priced?.upTo ? (
         <p className="text-xs text-ink-muted">
-          {fill(priced.backup ? t.costWithBackup : t.cost, { amount: money(priced.upTo.currency, priced.upTo.amountMicros) })}
+          {fill(priced.backup ? t.costWithBackup : t.cost, { amount: money(priced.upTo.currency, stated ?? priced.upTo.amountMicros) })}
         </p>
       ) : null}
       {priced?.price ? <p className="text-xs text-ink-muted">{fill(t.price, perMtok(priced.price))}</p> : null}
@@ -209,7 +214,7 @@ export function MeteredTextBox({
         {confirm ? (
           <>
             <p>
-              {fill(t.confirmNeeded, {
+              {fill(refused?.reason === 'estimate_raised' ? t.estimateRaised : t.confirmNeeded, {
                 amount: money(confirm.currency, confirm.amountMicros),
                 threshold: money(confirm.currency, confirm.thresholdMicros),
               })}
