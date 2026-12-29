@@ -268,7 +268,8 @@
     "releasesError": "Could not load live site releases from server right now."
   },
   "saved": {
-    "chooseModel": "Your industry pack was set at sign-up. Choose your business type to save this step:",
+    "chooseModel": "Your workspace currently uses the {industry} catalogue. Choose your business type to save this step:",
+    "chooseModelChangeable": "Your workspace currently uses the {industry} catalogue. You can change it below until you add a product, confirm a fact or publish (a file read in step 2 can add products). Choose your business type to save this step:",
     "savedTitle": "Saved for this workspace",
     "savedNone": "Nothing saved yet. Start setup above, then save your industry and markets below.",
     "industry": "Industry pack",
