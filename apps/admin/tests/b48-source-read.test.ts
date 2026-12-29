@@ -22,6 +22,7 @@ vi.mock('next/link', () => ({ default: (props: Record<string, unknown>) => h('a'
 import { POST } from '@/app/api/onboarding/sources/route'
 import resumeEn from '@/app/onboarding/resume-import/messages.en.json'
 import resumeZh from '@/app/onboarding/resume-import/messages.zh-CN.json'
+import { parseCreateImportSourceResponse } from '@/app/onboarding/resume-import/resume-import-model'
 import { SavedSources } from '@/app/onboarding/wizard-saved'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -192,10 +193,51 @@ describe('batch 48: reading an uploaded file', () => {
     ['repeated-header.csv', 'Item No.,Name,Wattage\n1,Lamp,36W\n2,Spot,18W\nItem No.,Name,Wattage\n1,Tube,9W\n2,Bulb,7W\n', []],
     ['eleven-total.csv', 'Item No.,Wattage\n11,9W\n12,40W\nTotal,49W\n', []],
     ['model-total.csv', 'Model,Wattage\nAB-31,36W\nTotal,36W\nSubtotal:,36W\n合计,36W\nModel,Wattage\n', ['lamps: AB-31 wattage']],
-    ['long-and-short.csv', 'Item No.,Wattage\n1001,36W\n12,9W\n', ['lamps: 1001 wattage']],
   ])('%s: totals, repeated headers and short item numbers name no product', async (name, csv, facts) => {
     await upload('lamps', name, csv)
     expect(await stored(name)).toEqual(facts)
+  })
+
+  it.each([
+    ['mixed-short.csv', 'Item No.,Name\n850,Lamp\n900,Spot\n1000,Tube\n1200,Bulb\n', 2, []],
+    ['left-one.csv', 'Item No.,Wattage\n1001,36W\n12,9W\n', 1, ['lamps: 1001 wattage']],
+    ['left-two.csv', 'Item No.,Wattage\nOutdoor,\n850,9W\n1000,36W\nTotal,45W\n900,5W\n', 2, ['lamps: 1000 wattage']],
+  ])('%s: says how many rows were left out for a short item number', async (name, csv, count, facts) => {
+    // the Name column alone yields no fact, so give the first file one
+    const text = name === 'mixed-short.csv' ? csv.replace('Name', 'Wattage').replace(/Lamp|Spot|Tube|Bulb/g, '9W') : csv
+    const source = await upload('lamps', name, text)
+    expect(source).toMatchObject({ status: 'PARTIAL', readCode: 'ROWS_LEFT_OUT', rowsLeftOut: count })
+    expect(await stored(name)).toEqual(name === 'mixed-short.csv' ? ['lamps: 1000 wattage', 'lamps: 1200 wattage'] : facts)
+    for (const [locale, messages] of [
+      ['en', resumeEn],
+      ['zh-CN', resumeZh],
+    ] as const) {
+      const codes = messages.sources.queue.readCodes
+      const expected = (count === 1 ? codes.ROWS_LEFT_OUT_ONE : codes.ROWS_LEFT_OUT).replace('{count}', String(count))
+      const html = renderToStaticMarkup(h(SavedSources, { locale, sources: [source as never], busy: false, failed: false }))
+      expect(html).toContain(expected)
+      expect(parseCreateImportSourceResponse({ source }, 1)).toMatchObject({ readCode: 'ROWS_LEFT_OUT', rowsLeftOut: count })
+    }
+  })
+
+  it('words the notice as asked', () => {
+    expect(resumeEn.sources.queue.readCodes.ROWS_LEFT_OUT.replace('{count}', '2')).toBe(
+      '2 rows were left out because their item number is only a row count or too short to name a product. Add a Model column to include them.',
+    )
+  })
+
+  it('leaves nothing out, and says nothing, when a model column names the products', async () => {
+    const source = await upload('lamps', 'with-model.csv', 'Item No.,Model,Wattage\n850,AB-850,9W\n900,AB-900,5W\n')
+    expect(source).toMatchObject({ status: 'DONE', readCode: null })
+    expect(source).not.toHaveProperty('rowsLeftOut')
+  })
+
+  it.each([
+    ['grand-total.csv', 'Model,Wattage\nAB-51,36W\nGrand Total,36W\nGRAND TOTAL:,36W\n'],
+    ['header-blank.csv', 'Model,Name,Wattage\nAB-52,Lamp,36W\nModel,,Wattage\n'],
+  ])('%s: a grand total and a header repeated with a blank cell name no product', async (name, csv) => {
+    await upload('lamps', name, csv)
+    expect((await stored(name)).map((f) => f.split(' ')[1])).toEqual([name === 'grand-total.csv' ? 'AB-51' : 'AB-52'])
   })
 
   it('takes a total in a "label: value" line as no product', async () => {

@@ -273,11 +273,22 @@ export interface ImportSourceQueueItem {
   readonly persistenceMode: SourcePersistenceMode
   readonly readCode?: ReadCode | null
   readonly factsProposed?: number
+  readonly rowsLeftOut?: number
   readonly virusScanned?: boolean
   readonly scanRefused?: boolean
 }
 
-const READ_CODES = ['UNREADABLE', 'NO_TEXT', 'MACRO', 'WRONG_FORMAT', 'NO_MODEL_COLUMN', 'NOTHING_RECOGNISED', 'TOO_MANY_FACTS', 'NOT_UTF8'] as const
+const READ_CODES = [
+  'UNREADABLE',
+  'NO_TEXT',
+  'MACRO',
+  'WRONG_FORMAT',
+  'NO_MODEL_COLUMN',
+  'NOTHING_RECOGNISED',
+  'TOO_MANY_FACTS',
+  'ROWS_LEFT_OUT',
+  'NOT_UTF8',
+] as const
 export type ReadCode = (typeof READ_CODES)[number]
 
 const rawServerSourceItemSchema = z.object({
@@ -293,6 +304,7 @@ const rawServerSourceItemSchema = z.object({
   anomalyCode: z.string().nullable().optional(),
   readCode: z.string().nullable().optional(),
   factsProposed: z.number().int().nonnegative().optional(),
+  rowsLeftOut: z.number().int().positive().optional(),
   virusScanned: z.boolean().optional(),
   scanRefused: z.boolean().optional(),
 })
@@ -330,6 +342,7 @@ function toQueueItemFromRaw(raw: z.infer<typeof rawServerSourceItemSchema>, ordi
     persistenceMode: 'server_persisted',
     ...(READ_CODES.includes(raw.readCode as ReadCode) ? { readCode: raw.readCode as ReadCode } : {}),
     ...(raw.factsProposed ? { factsProposed: raw.factsProposed } : {}),
+    ...(raw.rowsLeftOut ? { rowsLeftOut: raw.rowsLeftOut } : {}),
     ...(raw.virusScanned ? { virusScanned: true } : {}),
     ...(raw.scanRefused ? { scanRefused: true } : {}),
   }

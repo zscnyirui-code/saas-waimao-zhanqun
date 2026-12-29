@@ -781,7 +781,10 @@ export function ImportSourcesPanel({
                       ) : null}
                       {item.readCode && !item.scanRefused ? (
                         <p data-source-read-code={item.readCode} className="text-sm text-danger">
-                          {t.queue.readCodes[item.readCode]}
+                          {t.queue.readCodes[item.readCode === 'ROWS_LEFT_OUT' && item.rowsLeftOut === 1 ? 'ROWS_LEFT_OUT_ONE' : item.readCode].replace(
+                            '{count}',
+                            String(item.rowsLeftOut),
+                          )}
                         </p>
                       ) : null}
                     </div>
