@@ -76,14 +76,15 @@ export function applyBlockImageEdit(page: PageData, blockId: string, fieldName: 
     throw new AppError('validation_failed', decision.detail)
   }
   const cur = block.props[fieldName]
-  const fallbackAlt = asset.alt ?? asset.label ?? ''
+  // never the label: it is the file name, and the description is public
+  const ownAlt = asset.alt ?? ''
   if (fieldName === 'media') {
     const existing = cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as Record<string, unknown>) : {}
     const existingImg = existing.image && typeof existing.image === 'object' ? (existing.image as { alt?: string }) : undefined
-    block.props[fieldName] = { kind: 'image', image: { assetId: asset.assetId, alt: fallbackAlt || existingImg?.alt || '' } }
+    block.props[fieldName] = { kind: 'image', image: { assetId: asset.assetId, alt: ownAlt || existingImg?.alt || '' } }
   } else {
     const existingImg = cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as { alt?: string }) : undefined
-    block.props[fieldName] = { assetId: asset.assetId, alt: fallbackAlt || existingImg?.alt || '' }
+    block.props[fieldName] = { assetId: asset.assetId, alt: ownAlt || existingImg?.alt || '' }
   }
   return next
 }

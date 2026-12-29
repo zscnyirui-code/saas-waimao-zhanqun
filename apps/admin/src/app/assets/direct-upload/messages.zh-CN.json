@@ -130,6 +130,7 @@
     "emptyDescription": "目录服务已正常接通；请在上方选择 JPEG、PNG、WebP 或 PDF 文件发起签名直传。",
     "filteredEmptyTitle": "当前筛选条件下没有匹配素材",
     "filteredEmptyDescription": "请调整检索关键词或切换至全部分组查看。",
+    "fontPreviewBadge": "字体文件",
     "pdfPreviewBadge": "PDF 文档",
     "vectorPreviewBadge": "矢量图形",
     "imageFallbackBadge": "已入库图像",

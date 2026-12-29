@@ -121,6 +121,8 @@ function queueStateBadgeClass(state: DirectUploadQueueState): string {
   return 'border-line bg-surface-muted text-ink-muted'
 }
 
+const isFont = (asset: { readonly mimeType: string }) => asset.mimeType.startsWith('font/')
+
 export function AssetDirectUploadWorkbench({
   locale,
   initialCatalogPayload,
@@ -1102,29 +1104,35 @@ export function AssetDirectUploadWorkbench({
                       <Image unoptimized src={asset.thumbnailUrl} alt={asset.fileName} width={480} height={176} className="h-full w-full object-cover" />
                     ) : (
                       <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted">
-                        {asset.mimeType === 'application/pdf'
-                          ? copy.catalog.pdfPreviewBadge
-                          : asset.mimeType === 'image/svg+xml'
-                            ? copy.catalog.vectorPreviewBadge
-                            : copy.catalog.imageFallbackBadge}
+                        {isFont(asset)
+                          ? copy.catalog.fontPreviewBadge
+                          : asset.mimeType === 'application/pdf'
+                            ? copy.catalog.pdfPreviewBadge
+                            : asset.mimeType === 'image/svg+xml'
+                              ? copy.catalog.vectorPreviewBadge
+                              : copy.catalog.imageFallbackBadge}
                       </span>
                     )}
-                    <span
-                      data-origin-badge={asset.originKind}
-                      className={cn(
-                        'absolute left-2.5 top-2.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold shadow-sm',
-                        originBadgeClass(asset.originKind),
-                      )}
-                    >
-                      {copy.origins[asset.originKind]}
-                    </span>
+                    {/* only a picture can be a photo; what was declared AI or licensed still says so */}
+                    {asset.isImage || asset.originKind !== 'uploaded' ? (
+                      <span
+                        data-origin-badge={asset.originKind}
+                        className={cn(
+                          'absolute left-2.5 top-2.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold shadow-sm',
+                          originBadgeClass(asset.originKind),
+                        )}
+                      >
+                        {copy.origins[asset.originKind]}
+                      </span>
+                    ) : null}
                   </div>
 
                   <div className="min-w-0 space-y-2 p-4 [overflow-wrap:anywhere]">
                     <div className="space-y-0.5">
                       <h3 className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{asset.fileName}</h3>
                       <p className="font-mono text-xs text-ink-muted">
-                        {asset.shortRef} · {formatAssetBytes(asset.sizeBytes)} · {copy.groups[asset.group]}
+                        {asset.shortRef} · {formatAssetBytes(asset.sizeBytes)}
+                        {isFont(asset) ? '' : ` · ${copy.groups[asset.group]}`}
                       </p>
                     </div>
 
@@ -1159,11 +1167,13 @@ export function AssetDirectUploadWorkbench({
                       </p>
                     ) : null}
 
-                    <p className="text-xs text-ink-muted">
-                      {asset.altLocalesFilled.length > 0
-                        ? `${copy.catalog.altCoveragePrefix}${asset.altLocalesFilled.join(', ')}`
-                        : copy.catalog.altCoverageNone}
-                    </p>
+                    {isFont(asset) ? null : (
+                      <p className="text-xs text-ink-muted">
+                        {asset.altLocalesFilled.length > 0
+                          ? `${copy.catalog.altCoveragePrefix}${asset.altLocalesFilled.join(', ')}`
+                          : copy.catalog.altCoverageNone}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1174,7 +1184,7 @@ export function AssetDirectUploadWorkbench({
                         <a href={`/assets/photo/${asset.id.replaceAll('-', '')}`}>{copy.catalog.publicUseAction}</a>
                       </Button>
                     ) : null}
-                    {access.canEditAlt ? (
+                    {access.canEditAlt && !isFont(asset) ? (
                       <Button
                         type="button"
                         variant="outline"
@@ -1185,7 +1195,7 @@ export function AssetDirectUploadWorkbench({
                         {copy.catalog.editAltAction}
                       </Button>
                     ) : null}
-                    {access.canBindSlots ? (
+                    {access.canBindSlots && asset.isImage ? (
                       <Button
                         type="button"
                         variant="outline"

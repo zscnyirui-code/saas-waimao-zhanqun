@@ -1,8 +1,10 @@
 // B5-09：按文件名、类型、标签、产品查找素材；商户自定标签记在 asset.tags 里（tag: 前缀）。
+
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { z } from 'zod'
 import type { AdminSession } from '@/server/session'
+import { shownNameSql } from './asset-name.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 const CATEGORIES = ['product', 'factory', 'certificate', 'general'] as const
@@ -66,14 +68,14 @@ export async function findAssets(db: Db, session: AdminSession, search: AssetSea
       tags: string[]
       products: string[]
     }>(
-      `SELECT a.id, a.source_file_id, s.file_name, a.storage_key, a.kind, a.size_bytes, a.created_at, a.tags,
+      `SELECT a.id, a.source_file_id, ${shownNameSql('a')} AS file_name, a.storage_key, a.kind, a.size_bytes, a.created_at, a.tags,
               ARRAY(SELECT ${PRODUCT_LABEL} FROM product p WHERE p.tenant_id = a.tenant_id
                       AND EXISTS (SELECT 1 FROM product_asset pa WHERE pa.tenant_id = p.tenant_id AND pa.product_id = p.id AND pa.asset_id = a.id)
                      ORDER BY 1) AS products
          FROM asset a
          LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
         WHERE a.tenant_id = app_tenant_id()
-          AND strpos(lower(coalesce(s.file_name, a.storage_key)), lower($1::text)) > 0
+          AND strpos(lower(coalesce(${shownNameSql('a')}, a.storage_key)), lower($1::text)) > 0
           AND ($2::text IS NULL OR a.kind = $2)
           AND ($3::text IS NULL OR $3 = ANY(a.tags))
           AND ($4::text IS NULL OR $4 = ANY(a.tags))

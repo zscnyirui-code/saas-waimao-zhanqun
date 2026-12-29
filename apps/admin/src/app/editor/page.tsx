@@ -5,6 +5,7 @@ import { normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { type EditorAiStatus, readEditorAiStatus } from '@/server/ai-proposer'
+import { missingPictures } from '@/server/asset-uses'
 import { getDb } from '@/server/db'
 import { type ContentLanguageInfo, loadContentLanguage } from '@/server/editor-content-language'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
@@ -121,6 +122,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   let initialPages: SitePageSummary[] | undefined
   let initialBaseThemeId: string | undefined
   let aiStatus: EditorAiStatus | undefined
+  let missing: readonly string[] = []
   try {
     const db = await getDb()
     if (requestedPageId) {
@@ -143,6 +145,14 @@ export default async function EditorPage(props?: EditorPageProps) {
     // Read after the draft: it only describes what publishing does, and the page still opens without it
     if (main && !language) language = await loadContentLanguage(db, session).catch(() => null)
     if (loaded?.status === 'ok' && loaded.page) {
+      const shown = loaded.page
+      try {
+        missing = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+          missingPictures(tx, session.tenantId, shown),
+        )
+      } catch {
+        // 读不到素材库时不提示，页面照常打开
+      }
       initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
       // Without it the panel says nothing about cost until the first answer; the editor still opens
       aiStatus = await readEditorAiStatus(db, session, loaded.page).catch(() => undefined)
@@ -195,6 +205,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         initialPage={loaded.page}
         locale={locale}
         uiLocale={uiLocale}
+        missingPictures={missing}
         {...(language && locale !== language.defaultLocale && !language.defaultLive
           ? {
               publishGuard: {

@@ -83,6 +83,18 @@ export function namedPictures(doc: unknown): string[] {
   return [...found]
 }
 
+/** The sample picture a new image field starts with: it is not a library file. */
+const SAMPLE_PICTURE = '00000000-0000-4000-8000-00000000a101'
+
+/** Pictures a stored page names that this workspace's library does not have. */
+export async function missingPictures(tx: Queryable, tenantId: string, doc: unknown): Promise<string[]> {
+  const named = namedPictures(doc).filter((id) => id !== SAMPLE_PICTURE)
+  if (named.length === 0) return []
+  const held = await tx.query<{ id: string }>(`SELECT id FROM asset WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [tenantId, named])
+  const there = new Set(held.rows.map((row) => row.id))
+  return named.filter((id) => !there.has(id))
+}
+
 const RELEASES = `r.tenant_id = app_tenant_id() AND r.status IN ('BUILDING', 'READY', 'LIVE', 'SUPERSEDED')`
 
 export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<AssetUse[]> {
@@ -142,12 +154,12 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
   // a stored release can be restored, so its pages and settings are uses too
   await add(
     'published_version',
-    `SELECT DISTINCT rp.route AS label, NULL AS ref FROM release_page rp
-       JOIN site_release r ON r.tenant_id = rp.tenant_id AND r.id = rp.release_id
-       JOIN page_version v ON v.tenant_id = rp.tenant_id AND v.id = rp.page_version_id
-      WHERE ${RELEASES} AND v.data::text ILIKE ANY($1::text[])
-     UNION SELECT NULL, NULL FROM site_release r LEFT JOIN site_spec_version s ON s.tenant_id = r.tenant_id AND s.id = r.spec_version_id
-      WHERE ${RELEASES} AND (r.settings_snapshot::text ILIKE ANY($1::text[]) OR s.spec::text ILIKE ANY($1::text[]))`,
+    `SELECT DISTINCT 'v' || coalesce(s.version, 1) AS label, NULL AS ref FROM site_release r
+       LEFT JOIN site_spec_version s ON s.tenant_id = r.tenant_id AND s.id = r.spec_version_id
+      WHERE ${RELEASES} AND (r.settings_snapshot::text ILIKE ANY($1::text[]) OR s.spec::text ILIKE ANY($1::text[])
+        OR EXISTS (SELECT 1 FROM release_page rp JOIN page_version v ON v.tenant_id = rp.tenant_id AND v.id = rp.page_version_id
+                    WHERE rp.tenant_id = r.tenant_id AND rp.release_id = r.id AND v.data::text ILIKE ANY($1::text[])))
+      ORDER BY label`,
     [marks],
     at('/site/releases'),
   )

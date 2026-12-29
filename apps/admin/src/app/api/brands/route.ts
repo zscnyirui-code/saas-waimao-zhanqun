@@ -35,6 +35,7 @@ export async function POST(request: Request): Promise<Response> {
         accentColor: form.get('useColour') === 'on' ? text('accentColor') : '',
         logoAssetId: text('logoAssetId'),
         logoFile: file instanceof File && file.size > 0 ? new Uint8Array(await file.arrayBuffer()) : null,
+        logoFileName: file instanceof File ? file.name : '',
       })
       // A live brand site follows its profile at once
       if (brand.publishedAt) {
