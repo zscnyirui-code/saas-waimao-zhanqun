@@ -15,6 +15,7 @@ import {
   UnansweredFilter,
 } from '@/components/inbox-search'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { LocalTime } from '@/components/local-time'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import en from './mobile-inquiries-messages.en.json'
 import zhCN from './mobile-inquiries-messages.zh-CN.json'
@@ -61,10 +62,6 @@ function filterItemsByTab(items: readonly MobileInquiryListItem[], tab: MobileIn
   if (tab === 'new') return items.filter((item) => item.status === 'NEW')
   if (tab === 'mine') return items.filter((item) => item.isMine)
   return items.filter((item) => item.status === 'IN_PROGRESS' || item.status === 'QUOTED' || item.status === 'NEGOTIATING')
-}
-
-function formatTimestamp(iso: string): string {
-  return iso.length >= 16 ? iso.slice(0, 16).replace('T', ' ') : iso
 }
 
 function isListItem(raw: unknown): raw is MobileInquiryListItem {
@@ -426,9 +423,7 @@ export function MobileInquiriesLive({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{buyerName}</span>
-                      <time dateTime={item.receivedAtIso} className="shrink-0 text-xs tabular-nums text-ink-muted">
-                        {formatTimestamp(item.receivedAtIso)}
-                      </time>
+                      <LocalTime iso={item.receivedAtIso} className="shrink-0 text-xs tabular-nums text-ink-muted" />
                     </div>
                     <p className="mt-1 truncate text-xs text-ink-muted">
                       {[item.buyerCompany, item.buyerCountry, inquiryChannelLabel(item.channel, locale)].filter(Boolean).join(' · ')}

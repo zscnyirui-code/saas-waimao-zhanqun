@@ -1,8 +1,9 @@
 'use client'
 
+import { type FormEvent, type ReactNode, useState } from 'react'
 // I5-04 / I5-01: the data requests buyers sent from the merchant's public site: who, what, by when, the recorded step and
 // the staff answers. Forms follow modern-web-guidance `forms` (native required, one-time-code, no raw :invalid styling).
-import { type FormEvent, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ExportFileDownload } from './export-file-download'
@@ -152,7 +153,7 @@ function BuyerCard({
     }
   }
 
-  const fact = (label: string, value: string) => (
+  const fact = (label: string, value: ReactNode) => (
     <div className="min-w-0">
       <dt className="type-caption text-ink-muted">{label}</dt>
       <dd className="whitespace-pre-wrap type-body text-ink">{value}</dd>
@@ -166,8 +167,8 @@ function BuyerCard({
       </h3>
       <dl className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
         {fact(copy.from, [item.requesterName, item.requesterEmail].filter(Boolean).join(' · ') || copy.withheld)}
-        {fact(copy.received, formatDsarTimestamp(item.createdAt, locale) ?? '')}
-        {fact(copy.due, `${formatDsarTimestamp(item.dueAt, locale) ?? ''}${overdue ? ` · ${copy.overdue}` : ''}`)}
+        {fact(copy.received, <ReaderTime value={formatDsarTimestamp(item.createdAt, locale) ?? ''} />)}
+        {fact(copy.due, <ReaderTime value={`${formatDsarTimestamp(item.dueAt, locale) ?? ''}${overdue ? ` · ${copy.overdue}` : ''}`} />)}
         {item.note ? fact(copy.note, redactRawUuids(item.note, 'DSR')) : null}
       </dl>
       {item.requesterEmail ? (

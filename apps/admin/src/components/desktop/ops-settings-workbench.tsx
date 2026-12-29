@@ -427,7 +427,8 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
   const live = LIVE_COPY[locale]
   const company = overview?.company
   const twoFactor = overview?.twoFactor
-  const stored = (value: string | undefined) => (company ? value || live.notSet : '—')
+  const companyHidden = overview?.companyAccess === 'none'
+  const stored = (value: string | undefined) => (company ? value || live.notSet : companyHidden ? live.hiddenFromRole : '—')
   const [section, setSection] = useState<SettingsSection>('company')
   const memberSort = useTableSort({ columns: MEMBER_SORT_KEYS })
   const auditSort = useTableSort({ columns: AUDIT_SORT_KEYS })
@@ -555,7 +556,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   <h2 className="type-h2 text-ink">{t.companyHeading}</h2>
                   <p className="type-body text-ink-muted">{t.companySubtitle}</p>
                 </div>
-                {company ? (
+                {companyHidden || overview?.companyAccess === 'read' ? null : company ? (
                   <LiveLink href="/settings/profile-brand" variant="default">
                     {live.open.company}
                   </LiveLink>
@@ -565,6 +566,12 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                   </Button>
                 )}
               </div>
+
+              {companyHidden ? (
+                <p role="status" data-company-hidden="" className="type-body text-ink-muted">
+                  {live.companyHidden}
+                </p>
+              ) : null}
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
                 <div className="space-y-4">
@@ -586,7 +593,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                           {t.editContactLink}
                         </Link>
                       ) : null}
-                      <CompanyEmployeeCountRow key={`${verificationScope}:${locale}`} locale={locale} />
+                      {companyHidden ? null : <CompanyEmployeeCountRow key={`${verificationScope}:${locale}`} locale={locale} />}
                       <DataRow label={t.fieldTimezone} value={stored(company?.timeZone)} />
                     </div>
                   </section>
@@ -654,12 +661,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {section === 'members' ? (
             <div className="space-y-4">
               {overview?.members ? (
-                <LiveMembers
-                  locale={locale}
-                  timeZone={overview.timeZone}
-                  members={overview.members}
-                  head={[t.colMember, t.colMail, t.colRole, t.colLastLogin]}
-                />
+                <LiveMembers locale={locale} members={overview.members} head={[t.colMember, t.colMail, t.colRole, t.colLastLogin]} />
               ) : (
                 <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -850,13 +852,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
 
           {/* D20 审计日志 */}
           {section === 'audit' && overview?.audit ? (
-            <LiveAudit
-              locale={locale}
-              timeZone={overview.timeZone}
-              events={overview.audit}
-              heading={t.auditHeading}
-              head={[t.colTime, t.colActor, t.colAuditAction, t.colTarget]}
-            />
+            <LiveAudit locale={locale} events={overview.audit} heading={t.auditHeading} head={[t.colTime, t.colActor, t.colAuditAction, t.colTarget]} />
           ) : null}
           {section === 'audit' && !overview?.audit ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

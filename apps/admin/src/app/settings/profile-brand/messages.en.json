@@ -31,6 +31,8 @@
       "error": "Save failed"
     },
     "fields": {
+      "companyNameEnLabel": "English company name (as registered for export)",
+      "companyNameEnHint": "Optional. Buyers who read no Chinese see this name on quotes, emails and your website.",
       "companyNameLabel": "Company Legal / Trading Name",
       "companyNameHint": "Enter your official registered company name (up to 160 characters).",
       "companyNamePlaceholder": "e.g. Starlight Precision Optics Ltd.",
@@ -60,6 +62,7 @@
     },
     "validation": {
       "summaryError": "Please fix the highlighted company profile fields before saving.",
+      "companyNameEnTooLong": "Keep the English company name to 160 characters.",
       "companyNameRequired": "Enter a company name (1 to 160 characters).",
       "registeredAddressRequired": "Enter an office or registered address (1 to 300 characters).",
       "employeeCountInvalid": "Enter a valid positive integer employee count (1 to 2,000,000).",

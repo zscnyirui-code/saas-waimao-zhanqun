@@ -1,13 +1,13 @@
 'use client'
 
 // 新建里程碑收款请求模态弹窗（复用原生 <dialog> 原语 Dialog，满足 mwg: dialog / forms 无障碍表单规范）。
-import { type FormEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react'
+import { type FormEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { merchantMoney } from '@/lib/money'
 import { getDepositCopy, splitDeposit } from './payment-deposit'
 import type { PaymentCopy } from './payment-messages'
 import {
-  formatExactMinorAmount,
   generatePaymentIdempotencyKey,
   isUuidText,
   type PaymentChannelsSnapshot,
@@ -43,7 +43,7 @@ export function PaymentCreateDialog({
   onCreated,
 }: PaymentCreateDialogProps) {
   const formUid = useId()
-  const issuedQuotes = useMemo(() => quotes.filter((q) => ['SENT', 'VIEWED', 'ACCEPTED'].includes(q.status.toUpperCase())), [quotes])
+  const issuedQuotes = useMemo(() => quotes.filter((q) => ['SENT', 'VIEWED', 'ACCEPTED'].includes(q.status.toUpperCase()) && !q.paidInFull), [quotes])
 
   const defaultMethod: PaymentMethodKey =
     channels.pspConnections.length > 0
@@ -126,9 +126,19 @@ export function PaymentCreateDialog({
   const canSplit = selectedQuote !== undefined && (selectedQuote.milestoneCount ?? 1) <= 1 && !plannedQuoteIds.has(selectedQuote.id)
   const split = canSplit ? splitDeposit(selectedQuote.totalMinor, depositPercent.trim()) : null
 
+  // shown beside the submit button, which stays on screen while the form scrolls
+  const blockedReason = method === 'BANK_TRANSFER' ? (accountProblem ?? (channels.payoutAccounts.length === 0 ? copy.createDialog.noPayoutHint : null)) : null
+  const blockedId = `${formUid}-blocked`
+  const errorRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (!errorMessage) return
+    errorRef.current?.scrollIntoView({ block: 'nearest' })
+    errorRef.current?.focus()
+  }, [errorMessage])
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting) return
+    if (submitting || blockedReason) return
 
     const effectiveQuoteId = (issuedQuotes.length > 0 ? selectedQuoteId : manualQuoteId).trim()
     if (!isUuidText(effectiveQuoteId)) {
@@ -237,6 +247,8 @@ export function PaymentCreateDialog({
           setErrorMessage(copy.createDialog.submitFailedLinkInactive)
         } else if (data.reason === 'quote_not_issued' || data.reason === 'quote_not_active') {
           setErrorMessage(copy.createDialog.submitFailedQuoteNotIssued)
+        } else if (data.reason === 'quote_paid_in_full') {
+          setErrorMessage(copy.createDialog.submitFailedPaidInFull)
         } else if (data.reason === 'quote_expired') {
           setErrorMessage(copy.createDialog.submitFailedQuoteExpired)
         } else if (data.reason === 'quote_withdrawn') {
@@ -298,22 +310,40 @@ export function PaymentCreateDialog({
       preventDismiss={submitting}
       returnFocusRef={returnFocusRef}
       footer={
-        <>
-          <Button type="button" variant="outline" disabled={submitting} onClick={() => onOpenChange(false)} className="ui-press-outline min-h-11">
-            {copy.actions.cancelCreate}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="default"
-            data-payments-action="submit-create"
-            aria-busy={submitting || undefined}
-            disabled={submitting}
-            className="ui-press-primary min-h-11"
-          >
-            {submitting ? copy.actions.submittingCreate : copy.actions.submitCreate}
-          </Button>
-        </>
+        <div data-payment-footer="" className="flex w-full flex-col gap-2">
+          {blockedReason ? (
+            <p id={blockedId} data-payout-problem="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">
+              {blockedReason}
+            </p>
+          ) : null}
+          {errorMessage ? (
+            <p
+              ref={errorRef}
+              role="alert"
+              tabIndex={-1}
+              className="max-h-32 overflow-y-auto rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
+            >
+              {errorMessage}
+            </p>
+          ) : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" disabled={submitting} onClick={() => onOpenChange(false)} className="ui-press-outline min-h-11">
+              {copy.actions.cancelCreate}
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="default"
+              data-payments-action="submit-create"
+              aria-busy={submitting || undefined}
+              aria-describedby={blockedReason ? blockedId : undefined}
+              disabled={submitting || blockedReason !== null}
+              className="ui-press-primary min-h-11"
+            >
+              {submitting ? copy.actions.submittingCreate : copy.actions.submitCreate}
+            </Button>
+          </div>
+        </div>
       }
     >
       <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
@@ -337,14 +367,16 @@ export function PaymentCreateDialog({
             >
               {issuedQuotes.map((q) => (
                 <option key={q.id} value={q.id}>
-                  {(q.number ?? q.id.slice(0, 8)) + ' · ' + formatExactMinorAmount(q.currency, q.totalMinor)}
+                  {(q.number ?? q.id.slice(0, 8)) + ' · ' + merchantMoney(q.totalMinor, q.currency)}
                 </option>
               ))}
             </select>
           </div>
         ) : (
           <div className="flex flex-col gap-1.5">
-            <p className="type-caption text-ink-muted">{copy.createDialog.noIssuedQuotesHint}</p>
+            <p className="type-caption text-ink-muted">
+              {quotes.some((q) => q.paidInFull) ? copy.createDialog.allQuotesPaidHint : copy.createDialog.noIssuedQuotesHint}
+            </p>
             <label htmlFor={quoteInputId} className="type-body-strong text-ink">
               {copy.createDialog.quoteIdInputLabel}
             </label>
@@ -392,8 +424,8 @@ export function PaymentCreateDialog({
             {split ? (
               <output htmlFor={depositId} className="type-caption text-ink">
                 {depositCopy.preview
-                  .replace('{deposit}', formatExactMinorAmount(selectedQuote.currency, split[0].amountMinor))
-                  .replace('{balance}', formatExactMinorAmount(selectedQuote.currency, split[1].amountMinor))}
+                  .replace('{deposit}', merchantMoney(split[0].amountMinor, selectedQuote.currency))
+                  .replace('{balance}', merchantMoney(split[1].amountMinor, selectedQuote.currency))}
               </output>
             ) : null}
           </div>
@@ -467,15 +499,11 @@ export function PaymentCreateDialog({
 
         {method === 'BANK_TRANSFER' ? (
           <div className="space-y-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={payoutSelectId} className="type-body-strong text-ink">
-                {copy.createDialog.payoutAccountLabel}
-              </label>
-              {accountProblem ? (
-                <p data-payout-problem="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">
-                  {accountProblem}
-                </p>
-              ) : channels.payoutAccounts.length > 0 ? (
+            {blockedReason ? null : (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={payoutSelectId} className="type-body-strong text-ink">
+                  {copy.createDialog.payoutAccountLabel}
+                </label>
                 <select
                   id={payoutSelectId}
                   name="payoutAccountId"
@@ -491,17 +519,13 @@ export function PaymentCreateDialog({
                     </option>
                   ))}
                 </select>
-              ) : (
-                <p className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn">
-                  {copy.createDialog.noPayoutHint}
-                </p>
-              )}
-              {adding && !accountProblem ? (
-                <p data-payout-adding="" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-ink">
-                  {copy.createDialog.accountAddedNotice}
-                </p>
-              ) : null}
-            </div>
+                {adding && !accountProblem ? (
+                  <p data-payout-adding="" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-ink">
+                    {copy.createDialog.accountAddedNotice}
+                  </p>
+                ) : null}
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor={transferRefId} className="type-body-strong text-ink">
@@ -653,12 +677,6 @@ export function PaymentCreateDialog({
             className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink"
           />
         </div>
-
-        {errorMessage ? (
-          <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger">
-            {errorMessage}
-          </p>
-        ) : null}
       </form>
     </Dialog>
   )

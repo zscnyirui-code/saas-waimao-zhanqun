@@ -1,5 +1,6 @@
 // 水单核销财务门禁、无损 BigInt 全额/部分退款校验、争议举证倒计时与 36 位 UUID 脱敏纯领域模型（服务端与客户端同构复用，零客户端指令）。
 
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type ReconcileDisputeCopy = typeof zhMessages
@@ -383,15 +384,8 @@ export function formatMinorAmount(minor: bigint, currency: string): string {
 }
 
 export function formatUtcDateTime(isoString: string | null | undefined): string {
-  if (!isoString) return '—'
-  const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) return '—'
-  const yyyy = String(date.getUTCFullYear())
-  const mm = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(date.getUTCDate()).padStart(2, '0')
-  const hh = String(date.getUTCHours()).padStart(2, '0')
-  const mi = String(date.getUTCMinutes()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd} ${hh}:${mi} UTC`
+  if (!isoString || Number.isNaN(Date.parse(isoString))) return '—'
+  return localTime(isoString, 'UTC')
 }
 
 export function normalizeMemoToken(memo: string): string {

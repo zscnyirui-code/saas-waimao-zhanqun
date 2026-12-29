@@ -2,6 +2,7 @@
 
 import { type ReactNode, type RefObject, useId } from 'react'
 import { Button } from '@/components/ui/button'
+import { shownFactValue } from '@/lib/fact-value-text'
 import { EvidenceUpload } from './evidence-upload'
 import {
   type AdjudicableFactRow,
@@ -57,7 +58,9 @@ function SourceEntryCard({
   emptyText,
   fact,
   copy,
+  locale,
 }: {
+  locale: string
   slot: 'source-a' | 'source-b'
   title: string
   subtitle: string
@@ -90,7 +93,7 @@ function SourceEntryCard({
         {fact ? (
           <div className="space-y-3">
             <div className="rounded-[var(--radius-control)] border border-line bg-surface p-3">
-              <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{scrubUuidText(fact.valueDisplay)}</p>
+              <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{shownFactValue(scrubUuidText(fact.valueDisplay), locale)}</p>
               {fact.sourceExcerpt ? <p className="mt-1.5 text-xs text-ink-muted [overflow-wrap:anywhere]">{scrubUuidText(fact.sourceExcerpt)}</p> : null}
             </div>
 
@@ -223,6 +226,7 @@ export function SourceComparisonPanel({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SourceEntryCard
+          locale={locale}
           slot="source-a"
           title={copy.comparison.sourceATitle}
           subtitle={copy.comparison.sourceASubtitle}
@@ -231,6 +235,7 @@ export function SourceComparisonPanel({
           copy={copy}
         />
         <SourceEntryCard
+          locale={locale}
           slot="source-b"
           title={copy.comparison.sourceBTitle}
           subtitle={copy.comparison.sourceBSubtitle}

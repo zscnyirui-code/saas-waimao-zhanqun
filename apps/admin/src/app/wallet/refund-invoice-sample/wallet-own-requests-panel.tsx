@@ -1,12 +1,12 @@
 'use client'
 
 import { useId } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import type { NormalizedOwnRequest, RefundInvoiceMessages } from './wallet-refund-invoice-model'
 
 /** What this workspace has already sent, with the status staff last set. */
-export function WalletOwnRequestsPanel({ copy, locale, requests }: { copy: RefundInvoiceMessages; locale: string; requests: readonly NormalizedOwnRequest[] }) {
+export function WalletOwnRequestsPanel({ copy, requests }: { copy: RefundInvoiceMessages; locale: string; requests: readonly NormalizedOwnRequest[] }) {
   const headingId = useId()
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
   const statuses = copy.requests.statuses as Readonly<Record<string, string>>
   const refundNext = copy.requests.refundNext as Readonly<Record<string, string>>
   return (
@@ -29,7 +29,9 @@ export function WalletOwnRequestsPanel({ copy, locale, requests }: { copy: Refun
                   {copy.requests.kinds[r.kind]} · {r.number}
                 </p>
                 <p className="type-caption text-ink-muted">
-                  <time dateTime={r.submittedAt}>{format.format(new Date(r.submittedAt))}</time>
+                  <time dateTime={r.submittedAt}>
+                    <ReaderTime value={r.submittedAt} />
+                  </time>
                 </p>
                 {r.detail ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{r.detail}</p> : null}
                 {r.decided ? (

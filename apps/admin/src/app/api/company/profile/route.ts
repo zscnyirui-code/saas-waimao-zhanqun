@@ -3,12 +3,16 @@ import { randomUUID } from 'node:crypto'
 import { type FactValue, factValueSchema } from '@platform/core'
 import { z } from 'zod'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { soleLatinName } from '@/server/buyer-seller-name'
+import { loadCompanyNames, refreshCompanyNameInDrafts } from '@/server/company-names'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
 
 const putCompanyProfileSchema = z.strictObject({
   companyName: z.string().trim().min(1).max(160),
+  // left out: the stored English name stays; empty: only the one name is kept
+  companyNameEn: z.string().trim().max(160).optional(),
   registeredAddress: z.string().trim().min(1).max(300),
   // a number left empty records nothing; it never removes a fact confirmed before
   employeeCount: z.number().int().min(1).max(2_000_000).nullish(),
@@ -34,6 +38,12 @@ function pickLocalizedCompanyName(legalNames: unknown, shortNames: unknown, tena
     return ''
   }
   return fromMap(legalNames) || fromMap(shortNames) || (tenantDisplayZh?.trim() ?? '') || (tenantLegal?.trim() ?? '')
+}
+
+/** What the English name field shows: the name kept beside the other, or the only one when it is in Latin letters */
+function englishName(legalNames: Readonly<Record<string, unknown>> | null | undefined): string {
+  const { 'zh-CN': zh, en } = legalNames ?? {}
+  return typeof zh === 'string' && typeof en === 'string' && en !== zh ? en : soleLatinName(legalNames)
 }
 
 export async function GET(): Promise<Response> {
@@ -97,6 +107,7 @@ export async function GET(): Promise<Response> {
 
       return {
         companyName: pickLocalizedCompanyName(row.legal_names, row.short_names, row.display_name_zh, row.legal_name),
+        companyNameEn: englishName(row.legal_names as Record<string, unknown> | null),
         registeredAddress: row.registered_address ?? '',
         // offered as a starting value on the screen only; the public one, kept apart from the registered one
         factoryAddress: row.factory_address ?? '',
@@ -123,7 +134,7 @@ export async function PUT(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
 
     const { session } = gated
-    const { companyName, registeredAddress, employeeCount, foundedYear } = parsed.data
+    const { companyName, companyNameEn, registeredAddress, employeeCount, foundedYear } = parsed.data
     const db = await getDb()
 
     const saved = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -136,12 +147,17 @@ export async function PUT(request: Request): Promise<Response> {
       )
       const currentNames =
         existingProfile.rows[0]?.legal_names && typeof existingProfile.rows[0].legal_names === 'object' ? existingProfile.rows[0].legal_names : {}
+      // the field still holding the company's one name follows a rename in Latin letters
+      const sole = soleLatinName(currentNames)
+      let english = companyNameEn ?? englishName(currentNames)
+      if (english === sole && !/\p{Script=Han}/u.test(companyName)) english = ''
       const nextLegalNames = {
         ...currentNames,
         'zh-CN': companyName,
-        en: companyName,
+        en: english || companyName,
       }
 
+      const namesBefore = await loadCompanyNames(tx)
       const upserted = await tx.query<{ updated_at: Date | string }>(
         `INSERT INTO company_profile (tenant_id, legal_names, registered_address)
          VALUES ($1::uuid, $2::jsonb, $3)
@@ -151,6 +167,10 @@ export async function PUT(request: Request): Promise<Response> {
          RETURNING updated_at`,
         [session.tenantId, JSON.stringify(nextLegalNames), registeredAddress],
       )
+
+      // generated headings and titles of the draft follow, as on a save of /content/brand
+      const namesAfter = await loadCompanyNames(tx)
+      const drafts = namesBefore && namesAfter ? await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter) : undefined
 
       const upsertConfirmedNumericFact = async (attributeKey: 'employee_count' | 'founded_year', numericValue: number) => {
         const currentConfirmed = await tx.query<{ id: string; value: unknown }>(
@@ -206,19 +226,29 @@ export async function PUT(request: Request): Promise<Response> {
           session.tenantId,
           session.userId,
           JSON.stringify({
-            fields: ['companyName', 'registeredAddress', ...(employeeCount != null ? ['employeeCount'] : []), ...(foundedYear != null ? ['foundedYear'] : [])],
+            fields: [
+              'companyName',
+              ...(companyNameEn !== undefined ? ['companyNameEn'] : []),
+              'registeredAddress',
+              ...(employeeCount != null ? ['employeeCount'] : []),
+              ...(foundedYear != null ? ['foundedYear'] : []),
+            ],
           }),
         ],
       )
 
+      const shownEnglish = englishName(nextLegalNames)
       return {
         profile: {
           companyName,
+          // what the field holds now, so that the next save does not bring an old name back
+          ...(companyNameEn !== undefined || shownEnglish ? { companyNameEn: shownEnglish } : {}),
           registeredAddress,
           employeeCount: recorded('employee_count'),
           foundedYear: recorded('founded_year'),
         },
         receiptId: auditRes.rows[0]?.id ?? session.tenantId,
+        ...(drafts?.lockedPages.length ? { lockedPages: drafts.lockedPages } : {}),
         updatedAt: new Date(upserted.rows[0]?.updated_at ?? Date.now()).toISOString(),
       }
     })

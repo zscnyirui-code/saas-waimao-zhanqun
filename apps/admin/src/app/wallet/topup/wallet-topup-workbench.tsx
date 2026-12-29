@@ -4,6 +4,7 @@ import type { WalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { BankBlockedNotice, WalletCurrencyChoice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
@@ -87,14 +88,6 @@ function recordStatusBadgeClass(status: TopupRecordStatus): string {
     case 'failed':
       return 'border-danger/30 bg-danger-soft text-danger'
   }
-}
-
-/** Server times are ISO strings: show them in the reader's language and time zone */
-function formatWhen(value: string, locale: EnabledAdminLocale): string {
-  const time = /^\d{4}-\d{2}-\d{2}T/.test(value) ? new Date(value) : null
-  return time && !Number.isNaN(time.getTime())
-    ? new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(time)
-    : value
 }
 
 export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
@@ -1032,7 +1025,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   <span className="type-h3 font-mono text-ink">{formatMinorAmount(rec.amountMinor, locale, rec.currency)}</span>
                   {rec.createdAt ? (
                     <time dateTime={rec.createdAt} className="type-caption text-ink-subtle">
-                      {formatWhen(rec.createdAt, locale)}
+                      <ReaderTime value={rec.createdAt} />
                     </time>
                   ) : null}
                 </div>
@@ -1353,7 +1346,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   </div>
                   <div>
                     <dt className="type-caption text-ink-muted">{copy.dialog.succeeded.settledAtLabel}</dt>
-                    <dd className="type-caption text-ink">{formatWhen(onlineReceipt.settledAt, locale)}</dd>
+                    <dd className="type-caption text-ink">
+                      <ReaderTime value={onlineReceipt.settledAt} />
+                    </dd>
                   </div>
                 </dl>
 
@@ -1482,7 +1477,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   ) : (
                     <p className="type-caption text-ink [overflow-wrap:anywhere]">
                       {copy.dialog.transfer.remittanceCodeMissing}{' '}
-                      <a href="/onboarding/first-fund" className="inline-flex min-h-11 items-center font-medium underline">
+                      <a href="/onboarding/first-fund?from=wallet-topup" className="inline-flex min-h-11 items-center font-medium underline">
                         {copy.dialog.transfer.chooseCurrency}
                       </a>
                     </p>

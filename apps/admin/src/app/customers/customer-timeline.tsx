@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { formatMinorAmount } from '@/app/finance/disputes/dispute-bankslip-model'
+import { ReaderTime } from '@/components/local-time'
 import type { TimelineEvent } from '@/server/customer-timeline'
 
 const COPY = {
@@ -92,7 +93,7 @@ export function CustomerTimeline({ contactId, locale, empty }: { readonly contac
               ) : null}
             </span>
             <time dateTime={event.at} className="text-xs tabular-nums text-ink-muted">
-              {event.at.slice(0, 16).replace('T', ' ')} UTC
+              <ReaderTime value={`${event.at.slice(0, 16).replace('T', ' ')} UTC`} />
             </time>
           </li>
         ))}

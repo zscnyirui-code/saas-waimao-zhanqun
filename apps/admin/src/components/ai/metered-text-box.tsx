@@ -110,9 +110,7 @@ export function MeteredTextBox({
 }) {
   const t = locale === 'en' ? en : zhCN
   // the ledger's own rounding: every stored digit
-  const money = (currency: string, micros: string | number) =>
-    // at least four decimals, the way these amounts have been shown
-    formatExactMicros(String(micros), locale === 'en' ? 'en' : 'zh-CN', currency).replace(/(\.\d*)?$/, (fraction) => `.${fraction.slice(1).padEnd(4, '0')}`)
+  const money = (currency: string, micros: string | number) => formatExactMicros(String(micros), locale === 'en' ? 'en' : 'zh-CN', currency)
   const reasons = t.reasons as Record<string, string>
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<MeteredTextAnswer | 'failed' | null>(null)

@@ -113,7 +113,7 @@ export async function loadSettingsOverview(db: Db, session: AdminSession) {
       console.error('settings overview part failed', error)
       return null
     })
-  const [company, members, audit, twoFactor, timeZone, kyb] = await Promise.all([
+  const [company, members, audit, twoFactor, timeZone, kyb, companyAccess] = await Promise.all([
     part(loadCompany(db, session)),
     part(loadMembers(db, session)),
     part(loadAudit(db, session)),
@@ -125,9 +125,20 @@ export async function loadSettingsOverview(db: Db, session: AdminSession) {
       }),
     ),
     part(loadKyb(db, session)),
+    part(
+      db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+        const res = await tx.query<{ read: boolean; write: boolean }>(
+          "SELECT app_member_can($1::uuid, 'fact.manage', 'read') AS read, app_member_can($1::uuid, 'fact.manage', 'write') AS write",
+          [session.tenantId],
+        )
+        return res.rows[0]?.write ? ('write' as const) : res.rows[0]?.read ? ('read' as const) : ('none' as const)
+      }),
+    ),
   ])
   return {
     company,
+    /** what this member may do with the company profile; null when that could not be asked */
+    companyAccess,
     kyb,
     members,
     audit,

@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { certificateStatement } from '@/lib/certificate-service'
@@ -546,7 +547,9 @@ export function VerificationWorkbench({
               </div>
               <div className="min-w-0">
                 <dt className="type-caption text-ink-muted">{copy.branches.kybpending.nextReviewLabel}</dt>
-                <dd className="type-body-strong text-ink">{formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.kybpending.nextReviewFallback}</dd>
+                <dd className="type-body-strong text-ink">
+                  <ReaderTime value={formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.kybpending.nextReviewFallback} />
+                </dd>
               </div>
             </dl>
           </div>
@@ -789,7 +792,9 @@ export function VerificationWorkbench({
               </div>
               <div className="min-w-0">
                 <dt className="type-caption text-ink-muted">{copy.branches.appealed.nextReviewLabel}</dt>
-                <dd className="type-body-strong text-ink">{formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.appealed.nextReviewFallback}</dd>
+                <dd className="type-body-strong text-ink">
+                  <ReaderTime value={formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.appealed.nextReviewFallback} />
+                </dd>
               </div>
             </dl>
           </div>
@@ -811,7 +816,9 @@ export function VerificationWorkbench({
             </div>
             <dl className="rounded-[var(--radius-control)] border border-warn/40 bg-warn-soft/40 p-3.5">
               <dt className="type-caption text-ink-muted">{copy.branches.recheck.nextReviewLabel}</dt>
-              <dd className="type-body-strong text-ink">{formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.trust.nextAnnualReviewFallback}</dd>
+              <dd className="type-body-strong text-ink">
+                <ReaderTime value={formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.trust.nextAnnualReviewFallback} />
+              </dd>
             </dl>
             <div className="flex flex-wrap items-center gap-3">
               <Button
@@ -841,7 +848,9 @@ export function VerificationWorkbench({
             </div>
             <dl className="rounded-[var(--radius-control)] border border-line bg-surface-muted/40 p-3.5">
               <dt className="type-caption text-ink-muted">{copy.branches.trust.nextAnnualReviewLabel}</dt>
-              <dd className="type-body-strong text-ink">{formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.trust.nextAnnualReviewFallback}</dd>
+              <dd className="type-body-strong text-ink">
+                <ReaderTime value={formatUtcDateTime(caseData.nextReviewAt) ?? copy.branches.trust.nextAnnualReviewFallback} />
+              </dd>
             </dl>
             <div className="flex flex-wrap items-center gap-3">
               <Button asChild className="ui-press-primary min-h-11">

@@ -3,6 +3,7 @@
 import type { WalletCurrency } from '@platform/core'
 import Link from 'next/link'
 import { type ChangeEvent, type FormEvent, useId, useRef } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Input } from '@/components/ui/input'
@@ -263,7 +264,11 @@ export function BankTransferCard({
             {activeTransferRecord.creditedAtDisplay ? (
               <DataRow
                 label={copy.transferCard.creditedReceipt.creditedAtLabel}
-                value={<span className="font-mono">{activeTransferRecord.creditedAtDisplay}</span>}
+                value={
+                  <span className="font-mono">
+                    <ReaderTime value={activeTransferRecord.creditedAtDisplay} />
+                  </span>
+                }
               />
             ) : null}
           </div>
@@ -315,7 +320,11 @@ export function BankTransferCard({
             />
             <DataRow
               label={copy.transferCard.pendingReviewPanel.submittedAtLabel}
-              value={<span className="font-mono">{activeTransferRecord.submittedAtDisplay}</span>}
+              value={
+                <span className="font-mono">
+                  <ReaderTime value={activeTransferRecord.submittedAtDisplay} />
+                </span>
+              }
             />
           </div>
         </div>

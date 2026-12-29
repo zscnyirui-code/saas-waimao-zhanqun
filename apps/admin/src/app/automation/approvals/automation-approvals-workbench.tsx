@@ -57,6 +57,7 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
   const [buyerLink, setBuyerLink] = useState<string | null>(null)
   const [receipts, setReceipts] = useState<readonly ApprovalDecisionReceipt[]>([])
   const [statusBanner, setStatusBanner] = useState<string | null>(null)
+  const [refusal, setRefusal] = useState<string | null>(null)
 
   const targetIdMapRef = useRef<Readonly<Record<string, string>>>(initialParsed ? initialParsed.targetIdByRef : fallbackWorkspace.targetIdByRef)
   const requestSeqRef = useRef(0)
@@ -137,6 +138,7 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
 
   function handleOpenDialog(mode: DecisionDialogMode, item: ApprovalQueueItem) {
     setSubmitError(null)
+    setRefusal(null)
     setDialogMode(mode)
     setDialogTarget(item)
     setDialogOpen(true)
@@ -182,7 +184,15 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
           persisted = false
           setBackendMode('standby')
         } else if (!res.ok) {
-          setSubmitError(copy.dialog.submitFailedError)
+          const refused = (await res.json().catch(() => null)) as { reason?: unknown } | null
+          if (res.status === 409 && dialogTarget.quote) {
+            // what was shown is no longer what waits
+            setDialogOpen(false)
+            setRefusal(copy.dialog.changed)
+            void loadWorkspace()
+          } else {
+            setSubmitError(refused?.reason === 'expired_validity' ? copy.dialog.expiredValidity : copy.dialog.submitFailedError)
+          }
           return
         }
         const url = res.ok ? ((await res.json().catch(() => null)) as { buyerViewUrl?: unknown } | null)?.buyerViewUrl : null
@@ -244,6 +254,16 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
         </p>
       ) : null}
 
+      {refusal ? (
+        <p
+          role="alert"
+          data-approvals-refusal=""
+          className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
+        >
+          {refusal}
+        </p>
+      ) : null}
+
       {buyerLink ? (
         <p role="status" data-buyer-link="" className="type-body text-ink [overflow-wrap:anywhere]">
           {copy.receipts.buyerLink}{' '}
@@ -253,8 +273,6 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
           <span className="block text-ink-muted">{copy.receipts.buyerLinkPassOn}</span>
         </p>
       ) : null}
-
-      <AutonomyGrantsSummarySection copy={copy} autonomy={snapshot.autonomy} grants={snapshot.grants} />
 
       <ApprovalQueueSection
         copy={copy}
@@ -278,6 +296,8 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
         onOpenApprove={(item) => handleOpenDialog('APPROVE', item)}
         onOpenReject={(item) => handleOpenDialog('REJECT', item)}
       />
+
+      <AutonomyGrantsSummarySection copy={copy} autonomy={snapshot.autonomy} grants={snapshot.grants} />
 
       <ApprovalDecisionDialog
         copy={copy}

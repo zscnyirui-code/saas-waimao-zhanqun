@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
 import {
@@ -238,7 +239,9 @@ export function AccountSessionsEventsPanel({
                   ) : null}
                   <div className="flex items-center gap-1">
                     <dt>{t.lastActiveLabel}:</dt>
-                    <dd>{formattedTime}</dd>
+                    <dd>
+                      <ReaderTime value={formattedTime} />
+                    </dd>
                   </div>
                 </dl>
 
@@ -323,7 +326,9 @@ export function AccountSessionsEventsPanel({
                     >
                       <th scope="row" className="block pb-1.5 text-xs font-medium text-ink md:table-cell md:px-4 md:py-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span>{timeText}</span>
+                          <span>
+                            <ReaderTime value={timeText} />
+                          </span>
                           <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs font-normal text-ink-muted">{evt.code}</span>
                         </div>
                       </th>

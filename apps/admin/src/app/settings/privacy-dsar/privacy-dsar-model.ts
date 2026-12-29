@@ -1,6 +1,7 @@
 // 纯同构数据主体请求（查阅 / 可携带导出 / 资料更正 / 账户与工作区删除）领域模型。
 // 严禁声明客户端指令或引入 Node 专属模块，确保前后端与测试环境行为一致。
 
+import { localTime } from '../../../lib/local-time'
 export type DsarLocale = 'zh-CN' | 'en'
 
 export type DsarRequestKind = 'lookup' | 'portability' | 'rectification' | 'erasure'
@@ -356,23 +357,9 @@ export function isDownloadExpired(expiresAtIso: string | null, nowMs = Date.now(
   return expMs <= nowMs
 }
 
-export function formatDsarTimestamp(iso: string | null, locale: DsarLocale): string | null {
-  if (!iso) return null
-  const ms = Date.parse(iso)
-  if (!Number.isFinite(ms)) return null
-  try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-      hour12: false,
-    }).format(new Date(ms))
-  } catch {
-    return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
-  }
+export function formatDsarTimestamp(iso: string | null, _locale: DsarLocale): string | null {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return null
+  return localTime(iso, 'UTC')
 }
 
 export function normalizeDsarRecord(raw: unknown, indexHint = 0): DsarRequestRecord | null {

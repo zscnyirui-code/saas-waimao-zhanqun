@@ -117,14 +117,14 @@
       "loadingPacks": "Loading published pack choices…",
       "emptyPacks": "No published industry packs are currently available.",
       "packLegend": "Published industry pack (server catalog)",
-      "businessTypeLegend": "Business type for onboarding record",
+      "businessTypeLegend": "Business type for onboarding record (cannot be changed once saved)",
       "submit": "Save selection to server",
       "saving": "Saving selection and verifying server step…",
       "saved": "Selection saved and verified—server progress has advanced to Target markets and languages.",
       "proceed": "Proceed to next step",
       "errors": {
         "missing-session": "Select “Start or resume setup” above before saving your industry and business type.",
-        "missing-selection": "Load and choose a published industry pack and a business type before saving.",
+        "missing-selection": "Choose an industry pack and a business type before saving.",
         "login": "Your session expired. Sign in again to save your selection.",
         "forbidden": "You do not have permission to confirm the onboarding industry.",
         "not-found": "The current onboarding session was not found. Check setup progress above.",
@@ -166,10 +166,10 @@
     "skippedStatus": "Candidate fact skipped and excluded from published pages."
   },
   "l10": {
-    "badge": "Step 4 · Cost Estimate & 3 Real-Content Themes",
+    "badge": "Step 4 · Cost and website theme",
     "title": "Review Cost Estimate & Choose Site Theme",
     "costTitle": "Model Usage Estimate Policy (No Auto-Charge)",
-    "costNotice": "Layout inspection is free. Before any paid model run, step and full estimates require confirmation. First top-up locks billing currency; beta slips require manual bank matching.",
+    "costNotice": "This step only reads the layout of your files and is free. Every paid AI action shows its price first and charges only after you confirm. The currency cannot be changed after the first top-up; during the beta a transfer counts once we have matched it by hand.",
     "costEstimatedLabel": "Current Estimate / Wallet Balance",
     "costEstimatedValue": "— · Calculated after files connect",
     "themesTitle": "Choose 1 of 3 Industry Themes (confirmed facts only)",
@@ -268,8 +268,8 @@
     "releasesError": "Could not load live site releases from server right now."
   },
   "saved": {
-    "chooseModel": "Your workspace currently uses the {industry} catalogue. Choose your business type to save this step:",
-    "chooseModelChangeable": "Your workspace currently uses the {industry} catalogue. You can change it below until you add a product, confirm a fact or publish (a file read in step 2 can add products). Choose your business type to save this step:",
+    "chooseModel": "Your workspace currently uses the {industry} catalogue. Choose your business type to save this step (it cannot be changed once saved):",
+    "chooseModelChangeable": "Your workspace currently uses the {industry} catalogue. You can change it below until you add a product, confirm a fact or publish (a file read in step 2 can add products). Choose your business type to save this step (it cannot be changed once saved):",
     "savedTitle": "Saved for this workspace",
     "savedNone": "Nothing saved yet. Start setup above, then save your industry and markets below.",
     "industry": "Industry pack",

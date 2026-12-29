@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { certificateStatement } from '@/lib/certificate-service'
@@ -635,7 +636,9 @@ export function KybWorkbench({
             {formattedNextReview ? (
               <div className="min-w-0">
                 <dt className="type-caption text-ink-muted">{copy.matrix.nextReviewAtLabel}</dt>
-                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">{formattedNextReview}</dd>
+                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink [overflow-wrap:anywhere]">
+                  <ReaderTime value={formattedNextReview} />
+                </dd>
               </div>
             ) : null}
           </dl>
@@ -684,7 +687,7 @@ export function KybWorkbench({
               {resolved.reviewRound !== null ? (
                 <p className="text-xs font-medium text-ink-muted">
                   {copy.matrix.reviewRoundLabel}: <span className="tabular-nums">{resolved.reviewRound}</span>
-                  {formattedNextReview ? ` · ${copy.matrix.nextReviewAtLabel}: ${formattedNextReview}` : ''}
+                  <ReaderTime value={formattedNextReview ? ` · ${copy.matrix.nextReviewAtLabel}: ${formattedNextReview}` : ''} />
                 </p>
               ) : null}
             </div>
@@ -901,7 +904,7 @@ export function KybWorkbench({
               <h3 className="text-sm font-semibold text-info [overflow-wrap:anywhere]">{copy.form.receipts.draftSavedTitle}</h3>
               <p className="text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">{copy.form.receipts.draftSavedDesc}</p>
               <p className="text-xs text-ink-muted">
-                {copy.form.receipts.draftSavedTimeLabel}: {formatUtcDateTime(feedback.savedAt) ?? feedback.savedAt}
+                {copy.form.receipts.draftSavedTimeLabel}: <ReaderTime value={formatUtcDateTime(feedback.savedAt) ?? feedback.savedAt} />
               </p>
             </div>
           ) : null}
@@ -918,7 +921,9 @@ export function KybWorkbench({
                 {copy.form.receipts.submissionIdLabel}: <span className="tabular-nums">{feedback.receipt.submissionId}</span>
                 {' · '}
                 {copy.form.receipts.submittedAtLabel}:{' '}
-                <span className="tabular-nums">{formatUtcDateTime(feedback.receipt.submittedAt) ?? feedback.receipt.submittedAt}</span>
+                <span className="tabular-nums">
+                  <ReaderTime value={formatUtcDateTime(feedback.receipt.submittedAt) ?? feedback.receipt.submittedAt} />
+                </span>
               </p>
             </div>
           ) : null}

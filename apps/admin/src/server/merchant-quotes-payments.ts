@@ -15,7 +15,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { SELLER_NAME_MISSING_SQL, sellerNameInTx } from './buyer-seller-name'
+import { chineseNameAbroad, sellerNameInTx } from './buyer-seller-name'
 import { KEPT, PAID } from './order-tracking'
 import { approveRequestOnSend, refuseNoteOverRequest, withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
@@ -138,7 +138,7 @@ interface QuoteSummaryLineSqlRow {
 }
 
 interface QuoteSqlRow {
-  seller_name_missing?: boolean
+  seller_name_seen?: string
   awaiting_approval?: boolean
   sent_back?: boolean
   sent_back_reason?: string | null
@@ -162,6 +162,7 @@ interface QuoteSqlRow {
   milestone_count: number
   payout_account_id?: string | null
   paid_minor?: string
+  paid_in_full?: boolean
   lines?: QuoteSummaryLineSqlRow[] | null
 }
 
@@ -192,12 +193,13 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     // an accepted quote that went out without an account may still get one, with its first transfer request
     ...(row.status === 'ACCEPTED' && row.payout_account_id === null ? { payoutAddable: true } : {}),
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
-    ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
+    ...(row.seller_name_seen ? { sellerNameMissing: true, sellerNameSeen: row.seller_name_seen } : {}),
     ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
     ...(row.sent_back ? { sentBack: true } : {}),
     ...(row.sent_back && row.sent_back_reason ? { sentBackReason: row.sent_back_reason } : {}),
     ...(row.notes ? { notes: row.notes } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
+    ...(row.paid_in_full ? { paidInFull: true } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
       position: Number(line.position ?? index),
@@ -265,6 +267,15 @@ const SENT_BACK = `(q.status = 'DRAFT' AND (SELECT a.status FROM approval_reques
 const WAITING_FOR_APPROVAL = `(q.status = 'DRAFT' AND EXISTS (SELECT 1 FROM approval_request a
   WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE' AND a.subject_id = q.id AND a.status = 'PENDING' AND a.expires_at > now()))`
 
+/** Every instalment of quote `q` has a succeeded or disputed request. One refunded or returned in full is REFUNDED
+ *  (1420 for transfers), so its instalment is free again */
+const NOTHING_LEFT_TO_REQUEST = `EXISTS (SELECT 1 FROM payment_plan p
+   WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'
+     AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p.milestones) m
+                      WHERE NOT EXISTS (SELECT 1 FROM payment_request r
+                                         WHERE r.tenant_id = p.tenant_id AND r.plan_id = p.id AND r.milestone_seq = (m->>'seq')::int
+                                           AND r.status IN ('SUCCEEDED', 'DISPUTED'))))`
+
 const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
@@ -282,7 +293,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.notes,
          q.payout_account_id,
          q.inquiry_id,
-         ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,
+         ${NOTHING_LEFT_TO_REQUEST} AS paid_in_full,
          ${WAITING_FOR_APPROVAL} AS awaiting_approval,
          ${SENT_BACK} AS sent_back,
          (SELECT a.decision_note FROM approval_request a
@@ -312,6 +323,14 @@ const QUOTE_SUMMARY_QUERY = `
          ), '[]'::jsonb) AS lines
     FROM quote q
 `
+
+/** Quote rows, with the company name on a draft its foreign buyer would read in Chinese only */
+async function queryQuotes(tx: Tx, sql: string, params: unknown[]) {
+  const res = await tx.query<QuoteSqlRow>(sql, params)
+  const seen = res.rows.some((q) => q.status === 'DRAFT') ? await chineseNameAbroad(tx) : undefined
+  if (seen) for (const q of res.rows) if (q.status === 'DRAFT' && !q.locale.startsWith('zh')) q.seller_name_seen = seen
+  return res
+}
 
 /** `$1` is the search term of the quote list, null for all quotes */
 const QUOTE_MATCHES = `
@@ -364,7 +383,8 @@ export async function listMerchantQuotesAndPayments(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quotes')
 
-    const quotesRes = await tx.query<QuoteSqlRow>(
+    const quotesRes = await queryQuotes(
+      tx,
       `${QUOTE_SUMMARY_QUERY}
        WHERE q.tenant_id = app_tenant_id()
          AND ${QUOTE_MATCHES}
@@ -489,7 +509,7 @@ export async function readMerchantQuoteDetail(db: Db, session: AdminSession, quo
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quote')
 
-    const qRes = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const qRes = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const q = qRes.rows[0]
     if (!q) throw new AppError('not_found', 'quote not found')
 
@@ -621,7 +641,7 @@ export async function createMerchantQuoteDraft(
       [quoteId, input.currency],
     )
 
-    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const readback = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
     if (!row) throw new AppError('not_found', 'created quote not found')
     return toQuoteSummaryView(row)
@@ -725,7 +745,7 @@ export async function updateMerchantQuoteDraft(
     )
     await withdrawQuoteApproval(tx, quoteId)
 
-    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const readback = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
     if (!row) throw new AppError('not_found', 'updated quote not found')
     return toQuoteSummaryView(row)
@@ -915,7 +935,7 @@ export async function approveAndSendMerchantQuote(
 
       const links = await quoteBuyerLinks(tx, session, cur.tenant_slug, cur.locale, rawBuyerToken)
 
-      const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+      const readback = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
       if (!row) throw new AppError('not_found', 'issued quote not found')
       // The database keeps the previous version's token on a new version, so the one made above opens nothing
@@ -1001,6 +1021,7 @@ export async function createMerchantPaymentRequest(
       payout_account_id: string | null
       valid_until: Date | null
       has_public_token: boolean
+      paid_in_full: boolean
     }>(
       `SELECT id,
               status,
@@ -1009,8 +1030,9 @@ export async function createMerchantPaymentRequest(
               inquiry_id,
               payout_account_id,
               valid_until,
-              public_token_hash IS NOT NULL AS has_public_token
-         FROM quote
+              public_token_hash IS NOT NULL AS has_public_token,
+              ${NOTHING_LEFT_TO_REQUEST} AS paid_in_full
+         FROM quote q
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
       [input.quoteId],
@@ -1029,6 +1051,7 @@ export async function createMerchantPaymentRequest(
     if (!['SENT', 'VIEWED', 'ACCEPTED'].includes(quote.status)) {
       throw new AppError('conflict', 'payment requests can only be created from issued active quotes', { reason: 'quote_not_active' })
     }
+    if (quote.paid_in_full) throw new AppError('conflict', 'this quote is already paid in full', { reason: 'quote_paid_in_full' })
     const quoteTotal = BigInt(quote.total_minor)
     if (quoteTotal <= 0n) {
       throw new AppError('conflict', 'quote total must be greater than zero', { reason: 'zero_quote_total' })

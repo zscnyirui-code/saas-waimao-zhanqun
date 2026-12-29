@@ -161,6 +161,7 @@ export function ProfileBrandWorkbench({
           if (body && typeof body === 'object' && 'profile' in body && body.profile && typeof body.profile === 'object') {
             const prof = body.profile as Record<string, unknown>
             const cName = typeof prof.companyName === 'string' ? redactRawUuids(prof.companyName.trim(), 'PRF') : ''
+            const cNameEn = typeof prof.companyNameEn === 'string' ? redactRawUuids(prof.companyNameEn.trim(), 'PRF') : ''
             const regAddr = typeof prof.registeredAddress === 'string' ? redactRawUuids(prof.registeredAddress.trim(), 'PRF') : ''
             const empNum = typeof prof.employeeCount === 'number' && Number.isFinite(prof.employeeCount) ? String(Math.trunc(prof.employeeCount)) : ''
             const yearNum = typeof prof.foundedYear === 'number' && Number.isFinite(prof.foundedYear) ? String(Math.trunc(prof.foundedYear)) : ''
@@ -169,6 +170,7 @@ export function ProfileBrandWorkbench({
             setCompanyDraft((prev) => ({
               ...prev,
               companyName: prev.companyName || cName,
+              ...(cNameEn ? { companyNameEn: prev.companyNameEn ?? cNameEn } : {}),
               registeredAddress: prev.registeredAddress || regAddr || copied,
               employeeCount: prev.employeeCount || empNum,
               foundedYear: prev.foundedYear || yearNum,
@@ -292,6 +294,7 @@ export function ProfileBrandWorkbench({
         <>
           {canEditCompany ? (
             <CompanyProfileCard
+              locale={locale}
               copy={copy}
               draft={companyDraft}
               addressCopied={copiedAddress !== '' && companyDraft.registeredAddress === copiedAddress}

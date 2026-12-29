@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
@@ -469,7 +470,9 @@ export function AuditLogWorkbench({ locale, workspaceRef, initialEvents = [], in
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <dt className="text-ink-muted">{copy.exportFlow.receiptRequestedAtLabel}:</dt>
-                <dd className="font-mono text-ink">{formatAuditUtcTimestamp(exportReceipt.requestedAt, locale, copy.table.unknownTime)}</dd>
+                <dd className="font-mono text-ink">
+                  <ReaderTime value={formatAuditUtcTimestamp(exportReceipt.requestedAt, locale, copy.table.unknownTime)} />
+                </dd>
               </div>
               {exportReceipt.recordCount !== null ? (
                 <div className="flex flex-wrap items-center gap-1.5">

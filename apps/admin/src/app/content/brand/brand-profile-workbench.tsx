@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { type CSSProperties, type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
+import { lockedPagesText } from '@/lib/locked-pages'
 import {
   type BrandFieldVisibility,
   type BrandFontFamily,
@@ -588,6 +589,7 @@ export function BrandProfileWorkbench({
             {reviewState.updatedDraftTexts ? (
               <p data-draft-names-updated="">{copy.review.draftNamesUpdated.replace('{n}', String(reviewState.updatedDraftTexts))}</p>
             ) : null}
+            {reviewState.lockedPages ? <p data-locked-pages="">{lockedPagesText(reviewState.lockedPages, locale)}</p> : null}
             {reviewState.receiptId ? (
               <p className="font-mono text-xs text-ink">
                 {copy.review.receiptIdPrefix}

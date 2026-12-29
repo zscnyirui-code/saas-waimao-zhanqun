@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useId, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
@@ -301,7 +302,7 @@ export function SessionsPasskeysSection({
                     ) : null}
                   </div>
                   <p className="text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">
-                    {browserText} · {osText} · {regionText} · {tSessions.lastActiveLabel}: {formattedTime}
+                    {browserText} · {osText} · {regionText} · {tSessions.lastActiveLabel}: <ReaderTime value={formattedTime} />
                   </p>
                 </div>
 
@@ -557,7 +558,7 @@ export function SessionsPasskeysSection({
                       </span>
                     </div>
                     <p className="text-xs leading-5 text-ink-muted [overflow-wrap:anywhere]">
-                      {tWebauthn.registeredAtLabel}: {regTime} · {tWebauthn.lastUsedAtLabel}: {usedTime}
+                      {tWebauthn.registeredAtLabel}: <ReaderTime value={regTime} /> · {tWebauthn.lastUsedAtLabel}: <ReaderTime value={usedTime} />
                     </p>
                   </div>
 

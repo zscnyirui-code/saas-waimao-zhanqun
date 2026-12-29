@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useId } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { type AuditEventRecord, type AuditLogMessages, type AuditSpecificCategory, formatAuditUtcTimestamp } from './audit-log-model'
 
 export interface AuditEventsViewProps {
@@ -120,10 +121,12 @@ export function AuditEventsView({ locale, copy, events }: AuditEventsViewProps) 
                   <div className="space-y-0.5">
                     {event.occurredAt ? (
                       <time dateTime={event.occurredAt} className="block font-mono text-xs text-ink">
-                        {utcText}
+                        <ReaderTime value={utcText} />
                       </time>
                     ) : (
-                      <span className="block text-xs text-ink-muted">{utcText}</span>
+                      <span className="block text-xs text-ink-muted">
+                        <ReaderTime value={utcText} />
+                      </span>
                     )}
                     <span className="block font-mono text-xs text-ink-subtle">
                       {t.eventRefPrefix}: {event.code}

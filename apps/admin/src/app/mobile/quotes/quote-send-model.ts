@@ -1,6 +1,7 @@
 // 手机端报价审批、发送前价格/权限/过期守卫与快照解析纯函数模型（无 'use client'，零硬编码色值）。
 
-const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND'])
+import { merchantMoney } from '@/lib/money'
+
 const PENDING_QUOTE_STATUSES = new Set(['DRAFT', 'PENDING', 'PENDING_APPROVAL', 'NEEDS_REVIEW'])
 const STALE_PRICE_STATUSES = new Set(['PENDING', 'EXPIRED', 'STALE', 'OUTDATED'])
 
@@ -30,6 +31,7 @@ export interface MobileQuoteSummaryItem {
   readonly hasStaleVariantPrice: boolean
   /** the buyer would read a Chinese company name only */
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   /** the last approval request was rejected: nobody is waiting for an answer */
   readonly sentBack?: boolean
   readonly sentBackReason?: string | null
@@ -116,6 +118,7 @@ export function parseQuoteSummaryItem(raw: unknown): MobileQuoteSummaryItem | nu
     notes: nonEmptyStringOrNull(raw.notes),
     hasStaleVariantPrice: Boolean(raw.hasStaleVariantPrice),
     ...(raw.sellerNameMissing === true ? { sellerNameMissing: true } : {}),
+    ...(typeof raw.sellerNameSeen === 'string' ? { sellerNameSeen: raw.sellerNameSeen } : {}),
     sentBack: raw.sentBack === true,
     sentBackReason: nonEmptyStringOrNull(raw.sentBackReason),
   }
@@ -183,21 +186,7 @@ export function parseMobileQuoteDetailPayload(payload: unknown): {
 }
 
 export function formatMinorCurrency(currency: string, minorText: string | null): string {
-  const code = currency.trim().toUpperCase() || 'USD'
-  if (minorText === null || minorText.trim() === '') {
-    return `${code} —`
-  }
-  const num = Number(minorText.trim())
-  if (!Number.isFinite(num)) {
-    return `${code} —`
-  }
-  const isZeroDecimal = ZERO_DECIMAL_CURRENCIES.has(code)
-  const major = isZeroDecimal ? num : num / 100
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: isZeroDecimal ? 0 : 2,
-    maximumFractionDigits: isZeroDecimal ? 0 : 2,
-  }).format(major)
-  return `${code} ${formatted}`
+  return merchantMoney(minorText ?? '', currency.trim().toUpperCase())
 }
 
 export function formatIsoDateShort(iso: string | null): string | null {

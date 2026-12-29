@@ -434,7 +434,7 @@ export function OnboardingMarketsConfirm({
           >
             {locales.map((code) => (
               <option key={code} value={code} disabled={!producible(code)}>
-                {code}
+                {LOCALE_OPTIONS.find((opt) => opt.code === code)?.label[locale] ?? code}
               </option>
             ))}
           </select>

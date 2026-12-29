@@ -12,6 +12,7 @@ import { type AdminSession, requireSession } from '@/server/session'
 import { readWalletOwnRequestsInTx } from '../../api/wallet/_requests'
 import { requireActiveWalletMemberRole } from '../../api/wallet/_shared'
 import { readWalletBudgetInvoicePayload } from '../../api/wallet/budget-invoice/route'
+import { NoWalletNotice } from '../no-wallet-notice'
 import refundEnMessages from '../refund-invoice-sample/messages.en.json'
 import refundZhMessages from '../refund-invoice-sample/messages.zh-CN.json'
 import { WalletOwnRequestsPanel } from '../refund-invoice-sample/wallet-own-requests-panel'
@@ -109,6 +110,8 @@ export default async function WalletBudgetInvoicePage(props?: { searchParams?: P
 
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
+        ) : initialSnapshot && !initialSnapshot.currency ? (
+          <NoWalletNotice locale={locale} />
         ) : (
           <WalletBudgetInvoiceWorkbench
             key={scopeKey}

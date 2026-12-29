@@ -60,7 +60,7 @@ export default async function WalletBillingPage() {
             availablePeriods={recentBillingPeriods()}
             initialBalanceCents={ledger.balanceCents}
             // No wallet yet means nothing was ever charged: zeros, and a plain note instead of a balance
-            currency={ledger.currency ?? 'USD'}
+            currency={ledger.currency ?? ''}
             walletNotOpened={ledger.currency === null}
             sandboxCents={ledger.sandboxCents}
             usageItems={ledger.usageItems.map((u) => ({ ...u, modelOrChannel: walletTaskName(u.modelOrChannel, locale) }))}

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { lockedPagesText, readLockedPages } from '@/lib/locked-pages'
 import {
   type CompanyProfileDraft,
   type CompanyProfileFieldErrorCode,
@@ -14,6 +15,7 @@ import {
 } from './profile-brand-model'
 
 export interface CompanyProfileCardProps {
+  readonly locale?: string
   readonly copy: ProfileBrandMessages
   readonly draft: CompanyProfileDraft
   readonly addressCopied?: boolean
@@ -25,7 +27,15 @@ export interface CompanyProfileCardProps {
 const INPUT_CLASS =
   'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2.5 type-body text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted'
 
-export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraftChange, onForbiddenDetected, onAnnounce }: CompanyProfileCardProps) {
+export function CompanyProfileCard({
+  locale = 'en',
+  copy,
+  draft,
+  addressCopied = false,
+  onDraftChange,
+  onForbiddenDetected,
+  onAnnounce,
+}: CompanyProfileCardProps) {
   const t = copy.company
   const uid = useId()
 
@@ -33,6 +43,9 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
   const nameId = `${uid}-company-name`
   const nameHintId = `${uid}-company-name-hint`
   const nameErrId = `${uid}-company-name-err`
+  const enId = 'company-name-en'
+  const enHintId = `${enId}-hint`
+  const enErrId = `${enId}-err`
   const addrId = `${uid}-company-address`
   const addrHintId = `${uid}-company-address-hint`
   const addrErrId = `${uid}-company-address-err`
@@ -45,6 +58,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
   const yearErrId = `${uid}-company-year-err`
 
   const nameRef = useRef<HTMLInputElement>(null)
+  const enRef = useRef<HTMLInputElement>(null)
   const addrRef = useRef<HTMLInputElement>(null)
   const empRef = useRef<HTMLInputElement>(null)
   const yearRef = useRef<HTMLInputElement>(null)
@@ -52,6 +66,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
 
   const [saveState, setSaveState] = useState<SaveLifecycleState>('idle')
   const [unconnected, setUnconnected] = useState(false)
+  const [lockedText, setLockedText] = useState('')
   const [receiptRef, setReceiptRef] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof CompanyProfileDraft, CompanyProfileFieldErrorCode>>>({})
 
@@ -59,6 +74,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
     const code = fieldErrors[field]
     if (!code) return null
     if (field === 'companyName') return t.validation.companyNameRequired
+    if (field === 'companyNameEn') return t.validation.companyNameEnTooLong
     if (field === 'registeredAddress') return t.validation.registeredAddressRequired
     if (field === 'employeeCount') return t.validation.employeeCountInvalid
     return t.validation.foundedYearInvalid
@@ -84,7 +100,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
   }
 
   const handleFieldBlur = (field: keyof CompanyProfileDraft) => {
-    if (!draft[field].trim()) return
+    if (!draft[field]?.trim()) return
     const check = validateCompanyProfileDraft(draft)
     if (!check.ok && check.fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: check.fieldErrors[field] }))
@@ -93,6 +109,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
 
   const focusFirstInvalid = (errors: Partial<Record<keyof CompanyProfileDraft, CompanyProfileFieldErrorCode>>) => {
     if (errors.companyName) nameRef.current?.focus()
+    else if (errors.companyNameEn) enRef.current?.focus()
     else if (errors.registeredAddress) addrRef.current?.focus()
     else if (errors.employeeCount) empRef.current?.focus()
     else if (errors.foundedYear) yearRef.current?.focus()
@@ -151,11 +168,19 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
           : null
       const safeRef = rawReceipt ? toShortProfileRef(rawReceipt, 'PRF') : null
       setReceiptRef(safeRef ? redactRawUuids(safeRef, 'PRF') : null)
-      const stored = (bodyJson as { profile?: { employeeCount?: unknown; foundedYear?: unknown } } | null)?.profile
+      setLockedText(lockedPagesText(readLockedPages((bodyJson as { lockedPages?: unknown } | null)?.lockedPages), locale))
+      const stored = (bodyJson as { profile?: { companyNameEn?: unknown; employeeCount?: unknown; foundedYear?: unknown } } | null)?.profile
       const asText = (value: unknown, typed: string) => (typeof value === 'number' ? String(value) : value === null ? '' : typed)
       if (stored) {
-        const next = { ...draft, employeeCount: asText(stored.employeeCount, draft.employeeCount), foundedYear: asText(stored.foundedYear, draft.foundedYear) }
-        if (next.employeeCount !== draft.employeeCount || next.foundedYear !== draft.foundedYear) onDraftChange(next)
+        const english = typeof stored.companyNameEn === 'string' ? { companyNameEn: stored.companyNameEn } : {}
+        const next = {
+          ...draft,
+          ...english,
+          employeeCount: asText(stored.employeeCount, draft.employeeCount),
+          foundedYear: asText(stored.foundedYear, draft.foundedYear),
+        }
+        if (next.companyNameEn !== draft.companyNameEn || next.employeeCount !== draft.employeeCount || next.foundedYear !== draft.foundedYear)
+          onDraftChange(next)
       }
       setSaveState('saved')
       onAnnounce(t.feedback.savedTitle)
@@ -173,6 +198,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
   }
 
   const nameErrorText = resolveFieldErrorText('companyName')
+  const enErrorText = resolveFieldErrorText('companyNameEn')
   const addrErrorText = resolveFieldErrorText('registeredAddress')
   const empErrorText = resolveFieldErrorText('employeeCount')
   const yearErrorText = resolveFieldErrorText('foundedYear')
@@ -241,6 +267,35 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
             {nameErrorText ? (
               <p id={nameErrId} role="alert" className="type-caption font-medium text-danger">
                 {nameErrorText}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex min-w-0 scroll-mt-24 flex-col gap-1.5">
+            <label htmlFor={enId} className="type-body-strong text-ink">
+              {t.fields.companyNameEnLabel}
+            </label>
+            <input
+              ref={enRef}
+              id={enId}
+              name="companyNameEn"
+              type="text"
+              lang="en"
+              maxLength={160}
+              autoComplete="off"
+              value={draft.companyNameEn ?? ''}
+              aria-invalid={enErrorText ? 'true' : 'false'}
+              aria-describedby={enErrorText ? `${enHintId} ${enErrId}` : enHintId}
+              onChange={(event) => handleFieldInput('companyNameEn', event.target.value)}
+              onBlur={() => handleFieldBlur('companyNameEn')}
+              className={`${INPUT_CLASS} scroll-mt-24`}
+            />
+            <p id={enHintId} className="type-caption text-ink-muted">
+              {t.fields.companyNameEnHint}
+            </p>
+            {enErrorText ? (
+              <p id={enErrId} role="alert" className="type-caption font-medium text-danger">
+                {enErrorText}
               </p>
             ) : null}
           </div>
@@ -358,6 +413,7 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
               </p>
             ) : null}
             <p className="type-caption text-ink-muted">{t.feedback.savedDefaultNote}</p>
+            {lockedText ? <p data-locked-pages="">{lockedText}</p> : null}
           </div>
         ) : null}
 

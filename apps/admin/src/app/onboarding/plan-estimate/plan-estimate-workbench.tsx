@@ -369,6 +369,7 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
       />
 
       <FactRiskReviewPanel
+        locale={locale}
         copy={copy}
         phase={factsState.phase}
         grouped={groupedFacts}

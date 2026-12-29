@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
+import { useReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ROLE_NAMES } from '@/lib/role-names'
 import type { SettingsOverview } from '@/server/settings-overview'
@@ -10,6 +11,7 @@ export const LIVE_COPY = {
   'zh-CN': {
     notSet: '未设置',
     hiddenFromRole: '你的角色看不到',
+    companyHidden: '公司资料由工作区的所有者、管理员和编辑负责，你的角色看不到。需要改动请联系他们。',
     open: {
       company: '编辑资料',
       members: '管理成员与邀请',
@@ -32,6 +34,8 @@ export const LIVE_COPY = {
   en: {
     notSet: 'Not set',
     hiddenFromRole: 'Not visible to your role',
+    companyHidden:
+      'The company profile is handled by workspace owners, admins and editors; your role cannot see it. Ask one of them if something needs to change.',
     open: {
       company: 'Edit Profile',
       members: 'Manage members and invites',
@@ -62,9 +66,6 @@ export function LiveLink({ href, children, variant = 'outline' }: { href: string
 }
 
 const CARD = 'min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
-const formatAt = (iso: string, locale: EnabledAdminLocale, timeZone: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(iso))
-
 function Table({ caption, head, rows }: { caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }) {
   return (
     <section aria-label={caption} className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
@@ -97,15 +98,14 @@ function Table({ caption, head, rows }: { caption: string; head: readonly string
 
 export function LiveMembers({
   locale,
-  timeZone,
   members,
   head,
 }: {
   locale: EnabledAdminLocale
-  timeZone: string
   members: NonNullable<SettingsOverview['members']>
   head: readonly string[]
 }) {
+  const at = useReaderTime()
   const t = LIVE_COPY[locale]
   return (
     <section className={CARD}>
@@ -120,7 +120,7 @@ export function LiveMembers({
           m.name,
           m.email,
           (ROLE_NAMES[locale] as Readonly<Record<string, string>>)[m.role] ?? m.role,
-          m.lastLoginAt ? formatAt(m.lastLoginAt, locale, timeZone) : m.lastLoginHidden ? t.hiddenFromRole : t.notSet,
+          m.lastLoginAt ? at(m.lastLoginAt) : m.lastLoginHidden ? t.hiddenFromRole : t.notSet,
         ])}
       />
     </section>
@@ -129,17 +129,16 @@ export function LiveMembers({
 
 export function LiveAudit({
   locale,
-  timeZone,
   events,
   heading,
   head,
 }: {
   locale: EnabledAdminLocale
-  timeZone: string
   events: NonNullable<SettingsOverview['audit']>
   heading: string
   head: readonly string[]
 }) {
+  const at = useReaderTime()
   const t = LIVE_COPY[locale]
   return (
     <section className={CARD}>
@@ -150,7 +149,7 @@ export function LiveAudit({
       {events.length ? (
         <>
           <p className="type-caption text-ink-muted">{t.auditLatest}</p>
-          <Table caption={heading} head={head} rows={events.map((e) => [formatAt(e.at, locale, timeZone), e.actor, e.action, e.target])} />
+          <Table caption={heading} head={head} rows={events.map((e) => [at(e.at), e.actor, e.action, e.target])} />
         </>
       ) : (
         <p className="type-body text-ink-muted">{t.auditNone}</p>

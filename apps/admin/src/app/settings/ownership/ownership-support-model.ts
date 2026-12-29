@@ -1,5 +1,7 @@
 // 所有权转让 24h 冷静期与客服临时只读授权纯领域模型（RSC-safe，无客户端指令，零硬编码色值）。
+
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type OwnershipSupportMessages = typeof zhMessages
@@ -583,16 +585,7 @@ export function expireSupportGrantIfNeeded(snapshot: OwnershipSupportSnapshot, n
   }
 }
 
-export function formatUtcTimestamp(iso: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
-  if (!iso || typeof iso !== 'string') return fallback
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return fallback
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(parsed)
+export function formatUtcTimestamp(iso: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
+  if (!iso || typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fallback
+  return localTime(iso, 'UTC')
 }

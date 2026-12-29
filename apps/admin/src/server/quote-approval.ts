@@ -1,8 +1,10 @@
 // E1-04 / H2-06: a member who may not send a quote submits it; a member who may approves (issues it) or rejects.
 // State lives in approval_request + workflow_run; trigger_info records who asked and which version of the draft they asked about.
-import { AppError, money, toMajorString } from '@platform/core'
+
+import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { createExtendedPgRepositories } from '@platform/db-repositories'
+import { merchantMoney } from '@/lib/money'
 import { approveAndSendMerchantQuote } from './merchant-quotes-payments'
 import type { AdminSession } from './session'
 
@@ -36,13 +38,17 @@ async function finishRun(tx: Tx, runId: string | null, stepId: string | null, ap
   ])
 }
 
-/** The draft changed, was sent or was deleted: the pending request no longer describes it. */
-export async function withdrawQuoteApproval(tx: Tx, quoteId: string): Promise<void> {
+/**
+ * The draft changed, was sent or was deleted: the pending request no longer describes it. With `sentBackBecause` the
+ * submitter did not make the change, so the draft comes back to them with that reason.
+ */
+export async function withdrawQuoteApproval(tx: Tx, quoteId: string, sentBackBecause?: string): Promise<void> {
   const res = await tx.query<{ run_id: string | null; step_id: string | null }>(
-    `UPDATE approval_request SET status = 'EXPIRED', decided_at = now(), decision_note = 'WITHDRAWN'
+    `UPDATE approval_request SET status = $2, decided_at = now(), decision_note = $3,
+            decided_by = CASE WHEN $2 = 'REJECTED' THEN app_user_id() ELSE decided_by END
       WHERE tenant_id = app_tenant_id() AND subject_type = 'QUOTE' AND subject_id = $1::uuid AND status = 'PENDING'
       RETURNING run_id::text AS run_id, step_id::text AS step_id`,
-    [quoteId],
+    [quoteId, sentBackBecause ? 'REJECTED' : 'EXPIRED', sentBackBecause ?? 'WITHDRAWN'],
   )
   for (const row of res.rows) await finishRun(tx, row.run_id, row.step_id, false)
 }
@@ -245,7 +251,6 @@ export async function submitQuoteForApproval(db: Db, session: AdminSession, quot
       idempotencyKey: `quote-approval:${quoteId}:${prior.length}`,
       triggerInfo: { quoteId, quoteUpdatedAt: quote.updated_at.toISOString(), requestedBy: session.userId },
     })
-    const amount = toMajorString(money(quote.total_minor ?? '0', quote.currency))
     const { approvalId } = await h2.recordWorkflowStepAndApprovalInDb({
       tenantId: session.tenantId,
       runId: run.id,
@@ -257,7 +262,7 @@ export async function submitQuoteForApproval(db: Db, session: AdminSession, quot
         subjectId: quoteId,
         requestedFromUserId: owner.user_id,
         channel: 'IN_APP',
-        summaryZh: `报价审批：${quote.currency} ${amount}`,
+        summaryZh: `报价审批：${merchantMoney(quote.total_minor ?? '0', quote.currency)}`,
         expiresAtIso: new Date(Date.now() + EXPIRES_MS).toISOString(),
       },
     })

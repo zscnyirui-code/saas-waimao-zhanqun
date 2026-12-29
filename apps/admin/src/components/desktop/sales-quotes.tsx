@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { draftQuoteName } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
+import { useReaderTime } from '@/components/local-time'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { buyerMailNotice } from '@/components/sales/buyer-payment-mail'
 import { MinorAmountCheck, minorUnitExample, smallAmount } from '@/components/sales/minor-price-hint'
@@ -25,6 +26,7 @@ import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { merchantMoney } from '@/lib/money'
 import { shownPaymentLabel } from '@/lib/payment-label'
 import { payoutReadyText } from '@/lib/payout-ready'
 import type { QuoteBuyer } from '@/server/quote-buyer'
@@ -68,6 +70,7 @@ export interface MerchantQuoteLineSummaryView {
 
 export interface MerchantQuoteSummaryView {
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   /** A draft somebody submitted and nobody has decided yet */
   readonly awaitingApproval?: boolean
   /** A draft whose approval request was refused and not asked again */
@@ -196,33 +199,16 @@ function getCurrencyMinorScale(currency: string): { readonly digits: number; rea
   return { digits, divisor: 10 ** digits }
 }
 
-function formatMinorMoney(currency: string, minorText: string): string {
-  const cleanCurrency = currency.trim().toUpperCase()
-  const trimmedMinor = minorText.trim()
-  if (/^-?\d+$/.test(trimmedMinor)) {
-    const { digits } = getCurrencyMinorScale(cleanCurrency)
-    const raw = BigInt(trimmedMinor)
-    const negative = raw < 0n
-    const abs = negative ? -raw : raw
-    const prefix = cleanCurrency ? `${cleanCurrency} ` : ''
-    if (digits === 0) {
-      return `${prefix}${negative ? '-' : ''}${abs.toString()}`
-    }
-    const scale = 10n ** BigInt(digits)
-    const major = abs / scale
-    const frac = (abs % scale).toString().padStart(digits, '0')
-    return `${prefix}${negative ? '-' : ''}${major.toString()}.${frac}`
-  }
-  const num = Number(trimmedMinor)
-  if (!Number.isFinite(num)) return `${cleanCurrency} ${trimmedMinor}`.trim()
-  return `${cleanCurrency} ${(num / 100).toFixed(2)}`.trim()
-}
-
 /** 归档产品被拒时返回产品名 */
 async function archivedNames(res: Response): Promise<string | null> {
   const body = (await res.json?.().catch(() => null)) as { code?: string; products?: string[] } | null | undefined
   return body?.code === 'product_archived' ? (body.products ?? []).join(', ') : null
 }
+
+const formatMinorMoney = (currency: string, minorText: string) => merchantMoney(minorText, currency.trim().toUpperCase())
+
+/** The printable sheet keeps its ungrouped figures: the locked preview test reads them that way. */
+const formatPreviewMoney = (currency: string, minorText: string) => formatMinorMoney(currency, minorText).replace(/,/g, '')
 
 function computeLineSubtotalMinor(quantityText: string, unitPriceMinorText: string): string | null {
   const qtyMatch = /^(\d+)(?:\.(\d{1,3}))?$/.exec(quantityText.trim())
@@ -338,6 +324,7 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: '到收款请求页添加收款链接',
     noChannelNoLinks: '尚未启用支付机构，收款链接暂未开放，请使用银行电汇。',
     useBankTransfer: '到收款请求页创建电汇收款请求',
+    paidInFull: '这份报价的款项已经全部收到，没有可再发起的收款。',
     requestExists: '这份报价已经有收款请求。',
     paymentWords: {
       PENDING: '待买家付款',
@@ -522,6 +509,7 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: 'Add a payment link on Payment requests',
     noChannelNoLinks: 'No payment provider is connected, and payment links are not available yet. Use bank transfer.',
     useBankTransfer: 'Create a bank transfer request on Payment requests',
+    paidInFull: 'Every payment of this quote has already been made; there is nothing left to request.',
     requestExists: 'A payment request already exists for this quote.',
     paymentWords: {
       PENDING: 'Awaiting payment',
@@ -657,6 +645,7 @@ export function missingChannelNotice(locale: string, channels: MerchantQuotesSna
 /** What to say when the server refuses a new payment request. */
 export function paymentRequestFailure(locale: string, body: { readonly reason?: string }) {
   const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  if (body.reason === 'quote_paid_in_full') return { text: lt.paidInFull, action: lt.openPayments }
   return body.reason === 'payment_request_exists' ? { text: lt.requestExists, action: lt.openPayments } : { text: lt.errorGeneric, action: null }
 }
 
@@ -679,6 +668,7 @@ export function SalesQuotesDesktop({
   const t = copy.quotes
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const lt = LIVE_QUOTES_COPY[lang]
+  const readerTime = useReaderTime()
 
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
   const [activeTab, setActiveTab] = useState<QuoteTabKey>('quotes')
@@ -865,8 +855,10 @@ export function SalesQuotesDesktop({
       // a waiting draft is shown, filtered and counted as waiting, not as a draft
       if (statusFilter === 'waiting' && !row.awaitingApproval) return false
       if (statusFilter && statusFilter !== 'waiting' && (row.status !== statusFilter || row.awaitingApproval)) return false
-      const needle = search.trim().toLowerCase()
-      return !needle || `${row.code} ${row.buyer} ${row.amountDisplay}`.toLowerCase().includes(needle)
+      // 9250, 9,250.00 and the shown USD 9,250.00 all find it: grouping commas are ignored on both sides
+      const plain = (text: string) => text.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1')
+      const needle = plain(search.trim())
+      return !needle || plain(`${row.code} ${row.buyer} ${row.amountDisplay}`).includes(needle)
     })
   }, [mergedRows, activeTab, validFilterDate, statusFilter, search])
   const hiddenByFilters = filtered.length === 0 && (mergedRows.some((row) => row.tab === activeTab) || (statusFilter === 'waiting' && activeTab === 'quotes'))
@@ -935,7 +927,7 @@ export function SalesQuotesDesktop({
     liveEnabled && lineFormShown && channels && !channels.pspConnections?.length && !channels.paymentLinks?.length
       ? bankAccounts === 0
         ? quoteCurrency
-          ? `${lt.noBankAccount.replace('{currency}', quoteCurrency)} ${payoutReadyText(locale, quoteCurrency, channels.pendingPayoutAccounts?.find((a) => a.currency === quoteCurrency)?.readyAtIso ?? null)}`
+          ? `${lt.noBankAccount.replace('{currency}', quoteCurrency)} ${readerTime(payoutReadyText(locale, quoteCurrency, channels.pendingPayoutAccounts?.find((a) => a.currency === quoteCurrency)?.readyAtIso ?? null))}`
           : lt.noBankAccount
         : quoteCurrency && bankAccounts > 1
           ? lt.severalBankAccounts
@@ -1878,7 +1870,7 @@ export function SalesQuotesDesktop({
                   </p>
                 )}
               </div>
-              {canSend && activeQuote?.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+              {canSend && activeQuote?.sellerNameMissing ? <SellerNameNotice locale={locale} name={activeQuote?.sellerNameSeen} /> : null}
               <div className="flex flex-wrap gap-2">
                 <Button
                   ref={previewTriggerRef}
@@ -2813,14 +2805,14 @@ export function SalesQuotesDesktop({
                                         {line.unitPriceMinor}
                                         {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
                                         {lt.pdfMinorUnitFormulaEq}
-                                        {formatMinorMoney(previewCurrency, line.unitPriceMinor)}
+                                        {formatPreviewMoney(previewCurrency, line.unitPriceMinor)}
                                       </>
                                     ) : (
                                       lt.pdfPricePendingCell
                                     )}
                                   </td>
                                   <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
-                                    {lineSubtotal !== null ? formatMinorMoney(previewCurrency, lineSubtotal) : lt.totalPending}
+                                    {lineSubtotal !== null ? formatPreviewMoney(previewCurrency, lineSubtotal) : lt.totalPending}
                                   </td>
                                 </tr>
                               )
@@ -2838,10 +2830,10 @@ export function SalesQuotesDesktop({
                                 {activeQuote.totalMinor}
                                 {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
                                 {lt.pdfMinorUnitFormulaEq}
-                                {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                                {formatPreviewMoney(previewCurrency, activeQuote.totalMinor)}
                               </td>
                               <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
-                                {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                                {formatPreviewMoney(previewCurrency, activeQuote.totalMinor)}
                               </td>
                             </tr>
                           )
@@ -2868,13 +2860,13 @@ export function SalesQuotesDesktop({
                                 </span>
                               ) : (
                                 <div data-quote-pdf-field="minor-breakdown" className="space-y-0.5">
-                                  <span className="block font-medium text-ink">{formatMinorMoney(previewCurrency, previewUnitMinorValue)}</span>
+                                  <span className="block font-medium text-ink">{formatPreviewMoney(previewCurrency, previewUnitMinorValue)}</span>
                                   <span className="block text-xs text-ink-muted">
                                     {lt.pdfMinorUnitFormulaPrefix}
                                     {previewUnitMinorValue}
                                     {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
                                     {lt.pdfMinorUnitFormulaEq}
-                                    {formatMinorMoney(previewCurrency, previewUnitMinorValue)}
+                                    {formatPreviewMoney(previewCurrency, previewUnitMinorValue)}
                                   </span>
                                 </div>
                               )}
@@ -2882,7 +2874,7 @@ export function SalesQuotesDesktop({
                             <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
                               {previewPricePending || previewComputedSubtotalMinor === null
                                 ? lt.totalPending
-                                : formatMinorMoney(previewCurrency, previewComputedSubtotalMinor)}
+                                : formatPreviewMoney(previewCurrency, previewComputedSubtotalMinor)}
                             </td>
                           </tr>
                         )}
@@ -2899,7 +2891,7 @@ export function SalesQuotesDesktop({
                         {previewPricePending
                           ? lt.totalPending
                           : previewTotalMinor !== null
-                            ? formatMinorMoney(previewCurrency, previewTotalMinor)
+                            ? formatPreviewMoney(previewCurrency, previewTotalMinor)
                             : selectedTableRow
                               ? selectedTableRow.amountDisplay
                               : copy.common.dash}

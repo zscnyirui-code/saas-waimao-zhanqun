@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import enMessages from './messages.en.json'
@@ -781,7 +782,7 @@ export function ReconExportsWorkbench({
                   <DataRow label={copy.exportLifecycle.receipt.checksumLabel} value={latestReceipt.checksumDigest} />
                   <DataRow
                     label={copy.exportLifecycle.receipt.generatedAtLabel}
-                    value={formatUtcTimestamp(latestReceipt.generatedAt, locale, latestReceipt.generatedAt)}
+                    value={<ReaderTime value={formatUtcTimestamp(latestReceipt.generatedAt, locale, latestReceipt.generatedAt)} />}
                   />
                   <DataRow
                     label={copy.exportLifecycle.receipt.sourceScopeLabel}
@@ -815,8 +816,8 @@ export function ReconExportsWorkbench({
                     <div className="min-w-0 space-y-1">
                       <p className="font-mono type-body-strong text-ink">{entry.exportId}</p>
                       <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                        {formatUtcTimestamp(entry.generatedAt, locale, entry.generatedAt)} · {interpolateTemplate(copy.history.rows, { count: entry.rowCount })}{' '}
-                        · {entry.checksumDigest}
+                        <ReaderTime value={formatUtcTimestamp(entry.generatedAt, locale, entry.generatedAt)} /> ·{' '}
+                        {interpolateTemplate(copy.history.rows, { count: entry.rowCount })} · {entry.checksumDigest}
                       </p>
                     </div>
                     {entry.csv === null ? (

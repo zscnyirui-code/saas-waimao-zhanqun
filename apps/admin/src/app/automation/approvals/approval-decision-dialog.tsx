@@ -5,6 +5,7 @@
 // 在高风险批准时强制显式勾选影响范围确认，关闭时精准归还触发焦点。
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { ApprovalQuoteFacts } from './approval-quote-facts'
 import { type ApprovalQueueItem, MIN_REJECTION_REASON_LENGTH, validateApprovalDecision } from './automation-approvals-model'
 import type zhCN from './messages.zh-CN.json'
 
@@ -176,10 +177,14 @@ export function ApprovalDecisionDialog({ copy, open, mode, target, submitting, s
 
           <div className="space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 text-sm">
             <p className="font-semibold text-ink [overflow-wrap:anywhere]">{target.title}</p>
-            <div className="space-y-1">
-              <p className="type-caption font-medium text-ink-muted">{copy.queue.fields.proposedAction}</p>
-              <p className="type-body text-ink [overflow-wrap:anywhere]">{target.proposedAction}</p>
-            </div>
+            {target.quote ? (
+              <ApprovalQuoteFacts copy={copy} quote={target.quote} brief />
+            ) : (
+              <div className="space-y-1">
+                <p className="type-caption font-medium text-ink-muted">{copy.queue.fields.proposedAction}</p>
+                <p className="type-body text-ink [overflow-wrap:anywhere]">{target.proposedAction}</p>
+              </div>
+            )}
             <div className="space-y-1 border-t border-line pt-2">
               <p className="type-caption font-medium text-ink-muted">{copy.queue.fields.impactScope}</p>
               <p className="type-body text-ink [overflow-wrap:anywhere]">{target.impactScope}</p>

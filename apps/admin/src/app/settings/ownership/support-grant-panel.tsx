@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import {
   type ActiveSupportGrant,
@@ -221,7 +222,7 @@ export function SupportGrantPanel({
             </p>
             {endedGrant ? (
               <p className="text-xs text-ink-muted">
-                {t.noAccessEndedAtLabel}: {formatUtcTimestamp(endedGrant.endedAt, locale, endedGrant.endedAt)}
+                {t.noAccessEndedAtLabel}: <ReaderTime value={formatUtcTimestamp(endedGrant.endedAt, locale, endedGrant.endedAt)} />
               </p>
             ) : null}
             <p className="text-xs text-ink-muted">{t.noAccessAuditHint}</p>
@@ -285,7 +286,9 @@ export function SupportGrantPanel({
             ).map(([label, value]) => (
               <div key={label} className="grid gap-1 sm:grid-cols-[12rem_1fr]">
                 <dt className="text-xs font-medium text-ink-muted">{label}</dt>
-                <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{redactRawUuid(value, 'REF')}</dd>
+                <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {label === t.requestAtLabel ? <ReaderTime value={value} /> : redactRawUuid(value, 'REF')}
+                </dd>
               </div>
             ))}
           </dl>
@@ -429,7 +432,8 @@ export function SupportGrantPanel({
                   className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink"
                 >
                   <p className="font-medium">
-                    {t.statuses[entry.status]} · {redactRawUuid(entry.staffName, 'STF')} · {formatUtcTimestamp(entry.requestedAt, locale, entry.requestedAt)}
+                    {t.statuses[entry.status]} · {redactRawUuid(entry.staffName, 'STF')} ·{' '}
+                    <ReaderTime value={formatUtcTimestamp(entry.requestedAt, locale, entry.requestedAt)} />
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-ink-muted [overflow-wrap:anywhere]">{redactRawUuid(entry.reason, 'REF')}</p>
                 </li>

@@ -1,6 +1,8 @@
 // 登录设备会话、无密码通行密钥与自助诊断工单纯领域模型（服务端安全，无客户端指令，零硬编码色值）。
+
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { analyzeHelpRedaction } from '@/components/ui/help-redaction'
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type SecurityDiagnosticsMessages = typeof zhMessages
@@ -572,21 +574,7 @@ export function composeTicketSubmissionBody(description: string, snapshot: Diagn
   return combined.slice(0, 8000)
 }
 
-export function formatSessionTimestamp(iso: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
-  if (typeof iso !== 'string' || !iso.trim()) return fallback
-  const ts = Date.parse(iso)
-  if (Number.isNaN(ts)) return fallback
-  try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: 'UTC',
-    }).format(new Date(ts))
-  } catch {
-    return fallback
-  }
+export function formatSessionTimestamp(iso: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
+  if (typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fallback
+  return localTime(iso, 'UTC')
 }

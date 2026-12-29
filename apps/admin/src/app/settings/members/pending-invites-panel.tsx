@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
 import { formatMemberTimestamp, type MembersInviteMessages, type PendingInviteRecord } from './members-invite-model'
@@ -88,11 +89,15 @@ export function PendingInvitesPanel({ locale, copy, invites, canManage, resendin
                   <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
                     <div className="flex items-center gap-1">
                       <dt>{p.issuedAtLabel}:</dt>
-                      <dd>{issuedText}</dd>
+                      <dd>
+                        <ReaderTime value={issuedText} />
+                      </dd>
                     </div>
                     <div className="flex items-center gap-1">
                       <dt>{p.expiresAtLabel}:</dt>
-                      <dd>{expiresText}</dd>
+                      <dd>
+                        <ReaderTime value={expiresText} />
+                      </dd>
                     </div>
                   </dl>
                 </div>

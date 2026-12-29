@@ -1,6 +1,8 @@
 // 成员名录与角色邀请（UI-AU-07）纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
+
 import { can, canAssignRole, isRole, type Role } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { localTime } from '../../../lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type MembersInviteMessages = typeof zhMessages
@@ -382,16 +384,7 @@ export function removePendingInviteByCode(list: readonly PendingInviteRecord[], 
   return list.filter((item) => item.code !== code)
 }
 
-export function formatMemberTimestamp(iso: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
-  if (!iso || typeof iso !== 'string') return fallback
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return fallback
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(parsed)
+export function formatMemberTimestamp(iso: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
+  if (!iso || typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fallback
+  return localTime(iso, 'UTC')
 }

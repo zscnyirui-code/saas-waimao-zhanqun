@@ -4,6 +4,7 @@
 
 import type { MyReferralSummary } from '@platform/db-repositories/referral'
 import type { ReactNode } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { buildReferralShareUrl, formatBpsAsPercent, formatMicros, formatUsdMicros } from './referral-model'
@@ -16,7 +17,7 @@ export type ReferralSettingsState =
 const cardClass = 'rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]'
 const thClass = 'px-3 py-2 text-left text-xs font-medium text-ink-muted'
 const tdClass = 'px-3 py-2 align-top text-sm text-ink [overflow-wrap:anywhere]'
-const utc = (iso: string) => iso.slice(0, 16).replace('T', ' ')
+const utc = (iso: string) => <ReaderTime value={`${iso.slice(0, 16).replace('T', ' ')} UTC`} />
 
 function TableFrame({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   return (

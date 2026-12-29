@@ -6,7 +6,7 @@
   "toolbar": {
     "heading": "审计记录与合规导出",
     "workspaceRefLabel": "工作区引用",
-    "utcNotice": "时间统一按 UTC 标准时记录",
+    "utcNotice": "时间按你设备的时区显示；日期筛选以 UTC 日为准",
     "matchedCountLabel": "当前展示记录",
     "refreshButton": "刷新记录",
     "refreshingButton": "刷新中…",
@@ -50,7 +50,7 @@
     "colActor": "操作成员",
     "colAction": "执行动作",
     "colTarget": "目标对象",
-    "colTimeUtc": "发生时间（UTC）",
+    "colTimeUtc": "发生时间",
     "colSourceIp": "来源 IP",
     "unknownActor": "工作区成员",
     "unknownTarget": "工作区资源",
@@ -72,7 +72,7 @@
     "emptyFilteredBody": "请尝试放宽成员关键词、切换动作类别或扩大起止日期范围，也可一键清空全部筛选条件。",
     "clearFiltersButton": "清空筛选条件",
     "emptyInitialTitle": "当前工作区暂无已记录的审计事件",
-    "emptyInitialBody": "当团队成员执行登录验证、角色调整、站点发布或数据导出后，相关审计流水将在此按 UTC 时间顺序呈现。"
+    "emptyInitialBody": "当团队成员执行登录验证、角色调整、站点发布或数据导出后，相关审计流水将在此按时间顺序呈现。"
   },
   "exportFlow": {
     "stepUpTitle": "导出商户审计日志",
@@ -85,7 +85,7 @@
     "receiptScopeLabel": "筛选范围",
     "receiptAllActors": "全部成员",
     "receiptAllDates": "全量时间范围",
-    "receiptRequestedAtLabel": "受理时间（UTC）",
+    "receiptRequestedAtLabel": "受理时间",
     "receiptRecordCountLabel": "纳入记录数",
     "receiptToastSuccess": "已完成二次验证并提交审计日志导出请求。",
     "pendingTitle": "审计日志导出服务尚未接通",

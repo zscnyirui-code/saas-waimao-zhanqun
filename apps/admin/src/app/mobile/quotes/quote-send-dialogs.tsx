@@ -185,7 +185,7 @@ export function QuoteSendConfirmDialog({
         </p>
       ) : null}
 
-      {quote?.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+      {quote?.sellerNameMissing ? <SellerNameNotice locale={locale} name={quote?.sellerNameSeen} /> : null}
 
       <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
         <p className="font-semibold text-ink">{copy.sendDialog.summaryHeading}</p>

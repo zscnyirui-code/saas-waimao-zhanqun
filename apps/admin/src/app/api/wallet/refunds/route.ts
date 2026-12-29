@@ -1,7 +1,9 @@
 // A5-17 / 决策 88 / ADM-WALLET-REFUND-INVOICE-API：未用余额退款申请 POST /api/wallet/refunds（严格排除不可退运营补偿额度，落盘 REQUESTED refund_request）。
 // GET 给退款与开票页读本租户的可退额度、用量明细和已开票据。
-import { AppError, money, toMajorString } from '@platform/core'
+
+import { AppError } from '@platform/core'
 import { z } from 'zod'
+import { merchantMoney } from '@/lib/money'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { hasTwoFactor } from '@/server/members-audit-pg'
@@ -42,7 +44,7 @@ const refundRequestBodySchema = z.strictObject({
   note: z.string().trim().max(1000).optional(),
 })
 
-const display = (micros: bigint, currency: string) => `${currency} ${toMajorString(money(Number(micros / microsPerMinorUnit(currency)), currency))}`
+const display = (micros: bigint, currency: string) => merchantMoney(micros / microsPerMinorUnit(currency), currency)
 
 export async function GET(): Promise<Response> {
   try {
@@ -115,7 +117,7 @@ export async function GET(): Promise<Response> {
           sampleNo: row.number,
           issuedAt: toIsoString(row.issued_at),
           invoiceTitle: '',
-          faceAmountDisplay: `${row.currency} ${toMajorString(money(Number(row.total_minor), row.currency))}`,
+          faceAmountDisplay: merchantMoney(row.total_minor, row.currency),
         })),
       }
     })

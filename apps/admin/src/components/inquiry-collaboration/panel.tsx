@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react'
+import { LocalTime } from '@/components/local-time'
 import type { CollaborationView } from '@/server/inquiry-collaboration'
 import en from './en.json'
 import zhCN from './zh-CN.json'
@@ -188,7 +189,7 @@ export function InquiryCollaboration({ inquiryId, locale }: { inquiryId: string;
                 <li key={n.id} data-note="" className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                     <span className="font-medium text-ink">{n.author ?? copy.formerMember}</span>
-                    <time dateTime={n.createdAtIso}>{n.createdAtIso.slice(0, 16).replace('T', ' ')} UTC</time>
+                    <LocalTime iso={n.createdAtIso} />
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{n.body}</p>
                   {n.mentions.length ? (

@@ -4,14 +4,16 @@ import Link from 'next/link'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { BuyerPaymentMail } from '@/components/sales/buyer-payment-mail'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { merchantMoney } from '@/lib/money'
 // 收款请求无障碍详情抽屉（基于 Radix DialogPrimitive：提供 role="dialog"、焦点围栏、Esc 退出与关闭精准归焦，全部交互目标 >= 44px）。
 import { FULL_PAYMENT_LABEL, shownPaymentLabel } from '@/lib/payment-label'
 import { cn } from '@/lib/utils'
 import type { PaymentCopy } from './payment-messages'
-import { formatExactMinorAmount, formatUtcTimestamp, type PaymentRequestViewItem, resolveSettlementEnvironment, shownPaymentStatus } from './payment-model'
+import { formatUtcTimestamp, type PaymentRequestViewItem, resolveSettlementEnvironment, shownPaymentStatus } from './payment-model'
 import { PaymentEnvironmentBadge, PaymentStatusBadge } from './payment-status-badge'
 
 export interface VerifiedLiveStatusPatch {
@@ -173,7 +175,7 @@ export function PaymentDetailDrawer({ item, copy, locale = 'zh-CN', onOpenChange
                 <div className="space-y-2.5">
                   <DataRow
                     label={copy.drawer.fields.exactAmount}
-                    value={<span className="font-semibold tabular-nums">{formatExactMinorAmount(item.currency, item.amountMinor)}</span>}
+                    value={<span className="font-semibold tabular-nums">{merchantMoney(item.amountMinor, item.currency)}</span>}
                   />
                   <DataRow
                     label={copy.drawer.fields.quoteNumber}
@@ -202,10 +204,10 @@ export function PaymentDetailDrawer({ item, copy, locale = 'zh-CN', onOpenChange
                     label={copy.drawer.fields.status}
                     value={<PaymentStatusBadge status={shownPaymentStatus(item)} method={item.method} livemode={item.livemode} copy={copy} />}
                   />
-                  <DataRow label={copy.drawer.fields.expiresAt} value={formatUtcTimestamp(item.expiresAtIso)} />
+                  <DataRow label={copy.drawer.fields.expiresAt} value={<ReaderTime value={formatUtcTimestamp(item.expiresAtIso)} />} />
                   <DataRow
                     label={copy.drawer.fields.statusChangedAt}
-                    value={item.statusChangedAtIso ? formatUtcTimestamp(item.statusChangedAtIso) : copy.drawer.statusChangedPendingHint}
+                    value={<ReaderTime value={item.statusChangedAtIso ? formatUtcTimestamp(item.statusChangedAtIso) : copy.drawer.statusChangedPendingHint} />}
                   />
                   <DataRow
                     label={copy.drawer.fields.requestId}

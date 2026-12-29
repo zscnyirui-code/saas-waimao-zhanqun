@@ -41,7 +41,7 @@ afterAll(async () => {
 })
 
 it.each([
-  ['VND', '1500000', 'VND 1500000'],
+  ['VND', '1500000', 'VND 1,500,000'],
   ['KWD', '1500', 'KWD 1.500'],
   ['USD', '1500', 'USD 15.00'],
 ])('%s: the approval summary and the queue use the currency decimals', async (currency, unitPriceMinor, shown) => {

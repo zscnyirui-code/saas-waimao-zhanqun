@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { AuditExportStepUpDialog, RemoveMemberStepUpDialog } from './members-audit-dialogs'
@@ -860,7 +861,12 @@ export function MembersAuditWorkbench({
                           <span aria-hidden="true">·</span>
                           <span>
                             {copy.members.colLastActive}:{' '}
-                            {formatUtcDisplay(member.lastActiveAtIso, member.lastActiveHidden ? copy.members.lastActiveHidden : copy.members.neverActive)}
+                            <ReaderTime
+                              value={formatUtcDisplay(
+                                member.lastActiveAtIso,
+                                member.lastActiveHidden ? copy.members.lastActiveHidden : copy.members.neverActive,
+                              )}
+                            />
                           </span>
                         </div>
                       </div>
@@ -1371,7 +1377,9 @@ export function MembersAuditWorkbench({
                         <span className="[overflow-wrap:anywhere]">
                           {entry.actorName} ({entry.maskedActorEmail})
                         </span>
-                        <span className="font-mono">{formatUtcDisplay(entry.occurredAtIso, '—')}</span>
+                        <span className="font-mono">
+                          <ReaderTime value={formatUtcDisplay(entry.occurredAtIso, '—')} />
+                        </span>
                       </div>
                     </li>
                   ))}
@@ -1425,7 +1433,9 @@ export function MembersAuditWorkbench({
                             <div className="text-sm text-ink [overflow-wrap:anywhere]">{entry.actionLabel}</div>
                             <div className="text-xs text-ink-muted [overflow-wrap:anywhere]">{entry.targetSummary}</div>
                           </td>
-                          <td className="px-4 py-3.5 align-top font-mono text-xs text-ink">{formatUtcDisplay(entry.occurredAtIso, '—')}</td>
+                          <td className="px-4 py-3.5 align-top font-mono text-xs text-ink">
+                            <ReaderTime value={formatUtcDisplay(entry.occurredAtIso, '—')} />
+                          </td>
                           <td className="px-4 py-3.5 align-top font-mono text-xs text-ink-muted">{entry.shortRef}</td>
                         </tr>
                       ))}

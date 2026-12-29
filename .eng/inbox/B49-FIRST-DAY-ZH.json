@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B49-FIRST-DAY-ZH",
+      "title": "First day in Chinese: setup wording and times in the reader's zone",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A3",
+      "deps": [],
+      "accept": "Step 1 says before the click what is final; the wallet currency link leads back; times show the reader's zone with its name; stored values never change by viewing"
+    },
+    {
+      "op": "task_note",
+      "id": "B49-FIRST-DAY-ZH",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B49-FIRST-DAY-ZH",
+      "title": "First day in Chinese: setup wording and times in the reader's zone",
+      "summary": "Setup texts, the way back to top-up and local times with the zone named. On phones Publish has its own row."
+    }
+  ]
+}

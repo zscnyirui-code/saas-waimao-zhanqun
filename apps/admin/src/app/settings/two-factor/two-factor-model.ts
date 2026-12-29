@@ -1,6 +1,7 @@
 // 纯同构两步验证（TOTP）与一次性恢复码领域模型及本地确定性 ISO/IEC 18004 SVG 二维码矩阵编码器。
 // 严禁声明客户端指令或引入 Node 专属模块，确保前后端与测试环境行为一致。
 
+import { localTime } from '@/lib/local-time'
 export type TwoFactorLocale = 'zh-CN' | 'en'
 
 export type TwoFactorStatusKind = 'disabled' | 'enabled' | 'load_error' | 'forbidden' | 'unconnected'
@@ -322,23 +323,9 @@ export function formatRecoveryCodesTxtContent(params: {
   ].join('\n')
 }
 
-export function formatBoundTimestamp(boundAtIso: string | null, locale: TwoFactorLocale): string | null {
-  if (!boundAtIso) return null
-  const ms = Date.parse(boundAtIso)
-  if (!Number.isFinite(ms)) return null
-  try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-      hour12: false,
-    }).format(new Date(ms))
-  } catch {
-    return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
-  }
+export function formatBoundTimestamp(boundAtIso: string | null, _locale: TwoFactorLocale): string | null {
+  if (!boundAtIso || !Number.isFinite(Date.parse(boundAtIso))) return null
+  return localTime(boundAtIso, 'UTC')
 }
 
 // ============================================================================

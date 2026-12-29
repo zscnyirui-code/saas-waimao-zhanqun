@@ -1,6 +1,6 @@
 // The workspace's own refund, dispute and invoice requests with their current status, read from the rows that exist.
-import { money, toMajorString } from '@platform/core'
 import type { Tx } from '@platform/db'
+import { merchantMoney } from '@/lib/money'
 import { microsPerMinorUnit, type SupportedWalletCurrency, toIsoString, toShortWalletCode } from './_shared'
 
 export interface WalletOwnRequest {
@@ -15,7 +15,7 @@ export interface WalletOwnRequest {
   readonly decided?: { readonly fee: string; readonly transfer: string }
 }
 
-const major = (minor: bigint, currency: string) => `${currency} ${toMajorString(money(Number(minor), currency as SupportedWalletCurrency))}`
+const major = (minor: bigint, currency: string) => merchantMoney(minor, currency)
 const fromMicros = (micros: string, currency: string) => major(BigInt(micros) / microsPerMinorUnit(currency as SupportedWalletCurrency), currency)
 
 export async function readWalletOwnRequestsInTx(tx: Tx, tenantId: string): Promise<WalletOwnRequest[]> {
