@@ -59,6 +59,7 @@ const CLIENT_REASONS: ReadonlySet<unknown> = new Set([
   'claim_first',
   'reminder_daily_limit',
   'request_expired',
+  'account_unavailable',
 ])
 
 export function mapRouteError(error: unknown): Response {

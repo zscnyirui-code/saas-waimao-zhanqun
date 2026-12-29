@@ -385,6 +385,8 @@ describe('b28 quote revisions', () => {
         },
       ],
       ['disputed', (id) => force(id, `status = 'DISPUTED', paid_at = now()`)],
+      // a bank transfer stays payable past its date, so the seller has to cancel it first
+      ['bank transfer past its date', (id) => force(id, `created_at = now() - interval '9 days', expires_at = now() - interval '1 day'`)],
       [
         'slip waiting on an expired request',
         async (id) => {
@@ -401,7 +403,6 @@ describe('b28 quote revisions', () => {
     }
     const free: [string, string][] = [
       ['expired by status', `status = 'EXPIRED'`],
-      ['past its expiry', `created_at = now() - interval '9 days', expires_at = now() - interval '1 day'`],
       ['failed', `status = 'FAILED'`],
       ['refunded', `status = 'REFUNDED', paid_at = now()`],
     ]
@@ -559,7 +560,19 @@ describe('b28 quote revisions', () => {
     const account = await payoutAccount(owner)
     const first = await sent(owner)
     const requestId = await requestFor(owner, first.id, account)
-    await force(requestId, `created_at = now() - interval '9 days', expires_at = now() - interval '1 day'`)
+    // a payment link: its due date closes it, unlike a bank transfer
+    const link = randomUUID()
+    await sql(`INSERT INTO payment_link_domain (host, provider_label) VALUES ('buy.stripe.com', 'Stripe') ON CONFLICT DO NOTHING`)
+    await sql(`INSERT INTO payment_link (id, tenant_id, kind, label, url, created_by) VALUES ($1, $2, 'URL', 'L', 'https://buy.stripe.com/b28', $3)`, [
+      link,
+      owner.tenantId,
+      owner.userId,
+    ])
+    await force(
+      requestId,
+      `method = 'PAYMENT_LINK', payment_link_id = '${link}', payout_account_id = NULL, transfer_reference = NULL,
+       created_at = now() - interval '9 days', expires_at = now() - interval '1 day'`,
+    )
     expect((await send(owner, await draftRevision(owner, first.id))).status).toBe(200)
     expect(await sql('SELECT status FROM payment_request WHERE id = $1', [requestId])).toEqual([{ status: 'EXPIRED' }])
     ctx.session = owner

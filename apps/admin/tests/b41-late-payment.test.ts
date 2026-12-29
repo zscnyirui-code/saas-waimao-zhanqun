@@ -15,6 +15,7 @@ const ctx = vi.hoisted(() => ({ session: null as { tenantId: string; userId: str
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
+import { POST as reviseQuote } from '@/app/api/merchant/quotes/[quoteId]/revise/route'
 import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/route'
 import { POST as createQuote } from '@/app/api/merchant/quotes/route'
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
@@ -338,5 +339,63 @@ describe('b41 an overdue payment request', () => {
     expect((await reads(owner, other.token)).shipment).toBeNull()
     const stranger = await workspace()
     expect((await reads(stranger, (await quoted(stranger)).token)).shipment).toBeNull()
+  })
+
+  it('tells a buyer reached only by a reminder that the request is cancelled', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner)
+    vi.stubEnv('RESEND_API_KEY', '')
+    const made = await ask(owner, quote)
+    expect(made.buyerMail).toBe('queued')
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    expect((await remindRoute(owner, made.id)).status).toBe(200)
+    expect((await cancelIt(owner, made.id)).buyerMail).toBe('sent')
+    expect(mails.map((m) => m.to)).toEqual([[BUYER]])
+  })
+
+  it('does not count a reminder the provider refused as having reached the buyer', async () => {
+    const owner = await workspace()
+    const quote = await quoted(owner)
+    vi.stubEnv('RESEND_API_KEY', '')
+    const made = await ask(owner, quote)
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(12))
+    provider = 422
+    expect((await remindRoute(owner, made.id)).status).toBe(503)
+    provider = 200
+    expect((await cancelIt(owner, made.id)).buyerMail).toBeUndefined()
+    expect(mails).toEqual([])
+  })
+
+  const revise = async (owner: Session, quoteId: string) => {
+    ctx.session = owner
+    const params = { params: Promise.resolve({ quoteId }) }
+    const res = await reviseQuote(request(`/api/merchant/quotes/${quoteId}/revise`, 'POST', {}), params)
+    return { status: res.status, body: (await res.json()) as { reason?: string } }
+  }
+
+  it('will not let a new version close an overdue bank transfer: the seller cancels it first', async () => {
+    const { owner, quote, id } = await overdue()
+    expect(await revise(owner, quote.id)).toMatchObject({ status: 409, body: { reason: 'payment_open' } })
+    expect((await reads(owner, quote.token)).paymentRequests).toMatchObject([{ id, status: 'PENDING' }])
+    expect((await cancelIt(owner, id)).buyerMail).toBe('sent')
+    expect((await revise(owner, quote.id)).status).toBeLessThan(300)
+  })
+
+  it('still lets a new version replace an overdue payment link', async () => {
+    const { owner, quote, id } = await overdue()
+    await asLink(owner, id)
+    expect((await revise(owner, quote.id)).status).toBeLessThan(300)
+  })
+
+  it('sends no reminder while there is no account to show, and says why', async () => {
+    const { owner, quote, id } = await overdue()
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE payout_account DISABLE TRIGGER USER')
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`UPDATE payout_account SET status = 'RETIRED', retired_at = now() WHERE id = $1`, [quote.account])
+      await tx.query('RESET ROLE')
+      await tx.query('ALTER TABLE payout_account ENABLE TRIGGER USER')
+    })
+    expect(await remindRoute(owner, id)).toMatchObject({ status: 409, body: { reason: 'account_unavailable' }, text: '' })
   })
 })

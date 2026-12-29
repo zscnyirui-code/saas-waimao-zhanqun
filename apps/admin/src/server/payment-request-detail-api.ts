@@ -1914,7 +1914,7 @@ export async function cancelMerchantPaymentRequest(
     })
 
     const updated = await loadCorePaymentRequestOrThrow(tx, pr.id)
-    // a buyer who was mailed this request is told that it is gone
+    // a buyer whom the request mail or a reminder reached is told that it is gone
     const mailed = await tx.query<{ to_email: string; suppressed: boolean }>(
       `SELECT m.to_email, EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = m.tenant_id AND s.email = lower(m.to_email)) AS suppressed
          FROM outbound_message m
@@ -1923,7 +1923,19 @@ export async function cancelMerchantPaymentRequest(
         ORDER BY m.created_at DESC LIMIT 1`,
       [pr.id, MAYBE_ACCEPTED],
     )
-    const to = mailed.rows[0]
+    const reminded = mailed.rows[0]
+      ? false
+      : (await tx.query('SELECT 1 FROM payment_reminder WHERE tenant_id = app_tenant_id() AND payment_request_id = $1::uuid AND NOT refused LIMIT 1', [pr.id]))
+          .rows.length > 0
+    const to =
+      mailed.rows[0] ??
+      (reminded && pr.buyer_email
+        ? {
+            to_email: pr.buyer_email,
+            suppressed:
+              (await tx.query('SELECT 1 FROM suppression_list WHERE tenant_id = app_tenant_id() AND email = lower($1)', [pr.buyer_email])).rows.length > 0,
+          }
+        : undefined)
     const locale = to
       ? (await tx.query<{ locale: string }>('SELECT locale FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [pr.quote_id])).rows[0]?.locale
       : undefined
@@ -2094,6 +2106,15 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
     const honesty = buildChannelHonesty(pr)
     if (!honesty.b008Connected) {
       throw new AppError('external_unavailable', 'B008_EMAIL_UNCONNECTED')
+    }
+    // as on the buyer's page: without an active account there is nothing to pay into
+    if (pr.method === 'BANK_TRANSFER') {
+      const account = await tx.query(`SELECT 1 FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`, [
+        pr.payout_account_id,
+      ])
+      if (account.rows.length === 0) {
+        throw new AppError('conflict', 'the bank account of this request cannot be shown to the buyer', { reason: 'account_unavailable' })
+      }
     }
     if (!pr.buyer_email) {
       throw new AppError('precondition_failed', 'no buyer email associated with quote inquiry')

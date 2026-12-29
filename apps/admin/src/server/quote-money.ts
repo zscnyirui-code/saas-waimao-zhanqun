@@ -10,14 +10,15 @@ const VERSIONS = `WITH RECURSIVE versions AS (
 
 /**
  * Closes requests past their expiry that are still stored as PENDING, so money arriving late cannot be booked on a
- * replaced version. Run before quoteHasOpenPayment: it waits for a reconciliation holding one of these rows, and the
+ * replaced version. A bank transfer stays payable past its date (the buyer's page says so), so it is left open: the
+ * seller cancels it first, which tells the buyer. Run before quoteHasOpenPayment: it waits for a reconciliation holding one of these rows, and the
  * check then sees what that booked.
  */
 export async function expireLapsedRequests(tx: Queryable, quoteId: string): Promise<void> {
   await tx.query(
     `${VERSIONS}
      UPDATE payment_request SET status = 'EXPIRED'
-      WHERE tenant_id = app_tenant_id() AND quote_id IN (SELECT id FROM versions) AND status = 'PENDING' AND expires_at <= now()`,
+      WHERE tenant_id = app_tenant_id() AND quote_id IN (SELECT id FROM versions) AND status = 'PENDING' AND method <> 'BANK_TRANSFER' AND expires_at <= now()`,
     [quoteId],
   )
 }
@@ -28,7 +29,7 @@ export async function quoteHasOpenPayment(tx: Queryable, quoteId: string): Promi
      SELECT EXISTS (SELECT 1 FROM payment_request pr
        WHERE pr.tenant_id = app_tenant_id() AND pr.quote_id IN (SELECT id FROM versions) AND (
          pr.status IN ('PROCESSING', 'DISPUTED')
-         OR (pr.status = 'PENDING' AND pr.expires_at > now())
+         OR (pr.status = 'PENDING' AND (pr.method = 'BANK_TRANSFER' OR pr.expires_at > now()))
          OR (pr.status = 'SUCCEEDED' AND pr.livemode IS DISTINCT FROM false AND ${KEPT} > 0)
          -- part of the amount arrived on a request that is not settled
          OR (pr.status <> 'SUCCEEDED' AND pr.status <> 'REFUNDED' AND
