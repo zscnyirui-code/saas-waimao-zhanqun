@@ -53,6 +53,52 @@ async function toAsset(file: File): Promise<boolean> {
   return second?.ok === true
 }
 
+export interface WizardProgress {
+  readonly done: Record<StepKey, boolean>
+  readonly doneCount: number
+  readonly percent: number
+  /** where a fresh visit resumes: the first step that is not done (the last step when all are) */
+  readonly resumeStepIndex: number
+}
+
+/**
+ * The single progress derivation for the wizard: stepper states, the percent shown and
+ * the step a fresh visit resumes at all come from this one done map. A step counts as
+ * done when its onboarding checkpoint is stored or the work it asks for is already stored
+ * (sources uploaded, facts confirmed, theme chosen, site published).
+ */
+export function deriveWizardProgress(input: {
+  readonly completedSteps: readonly string[]
+  readonly sessionStatus: 'IN_PROGRESS' | 'COMPLETED' | null
+  readonly industrySavedWithMarkets: boolean
+  readonly hasSources: boolean
+  readonly confirmedFacts: number
+  readonly themeChosen: boolean
+  readonly generated: boolean
+  readonly published: boolean
+}): WizardProgress {
+  const completed = input.completedSteps
+  const done: Record<StepKey, boolean> =
+    input.sessionStatus === 'COMPLETED'
+      ? { industry: true, upload: true, capture: true, theme: true, generate: true, launch: true }
+      : {
+          industry: (completed.includes('INDUSTRY') && completed.includes('MARKETS')) || input.industrySavedWithMarkets,
+          upload: input.hasSources || completed.includes('MATERIALS'),
+          capture: input.confirmedFacts > 0 || completed.includes('FACTS'),
+          theme: input.themeChosen || completed.includes('STYLE'),
+          generate: input.generated || completed.includes('PREVIEW'),
+          launch: input.published || completed.includes('PUBLISH'),
+        }
+  const doneCount = STEP_ORDER.filter((step) => done[step]).length
+  const firstOpen = STEP_ORDER.findIndex((step) => !done[step])
+  return {
+    done,
+    doneCount,
+    percent: Math.round((doneCount / STEP_ORDER.length) * 100),
+    resumeStepIndex: firstOpen === -1 ? STEP_ORDER.length - 1 : firstOpen,
+  }
+}
+
 export function useWizardStore(saved: SavedWizardState | undefined) {
   const [sources, setSources] = useState<readonly Source[]>(saved?.sources ?? [])
   const [pages, setPages] = useState<readonly string[]>(saved?.pages ?? [])
@@ -74,24 +120,21 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     return true
   }
 
-  const completed = saved?.session?.completedSteps ?? []
-  const done: Record<StepKey, boolean> = {
-    industry: completed.includes('INDUSTRY') && completed.includes('MARKETS'),
-    upload: sources.length > 0,
-    capture: facts.confirmed > 0,
-    theme: theme !== null,
-    generate: generated,
-    launch: saved?.published === true || completed.includes('PUBLISH'),
-  }
+  const progress = deriveWizardProgress({
+    completedSteps: saved?.session?.completedSteps ?? [],
+    sessionStatus: saved?.session?.status ?? null,
+    industrySavedWithMarkets: Boolean(saved?.industrySaved && saved.targetMarkets.length > 0),
+    hasSources: sources.length > 0,
+    confirmedFacts: facts.confirmed,
+    themeChosen: theme !== null,
+    generated,
+    published: saved?.published === true,
+  })
+  const done = progress.done
 
-  // a new visit continues at the first step that still has nothing stored
+  // a new visit continues at the first step that is not done yet
   function initialStep(): number {
-    if (!saved || saved.session?.status === 'COMPLETED') return 0
-    if (saved.published) return STEP_ORDER.indexOf('launch')
-    return Math.max(
-      0,
-      STEP_ORDER.findIndex((step) => !done[step]),
-    )
+    return saved ? progress.resumeStepIndex : 0
   }
 
   return {
@@ -105,6 +148,8 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
       setGenerated(true)
     },
     done,
+    doneCount: progress.doneCount,
+    percent: progress.percent,
     busy,
     uploadFailed,
     saveFailed,

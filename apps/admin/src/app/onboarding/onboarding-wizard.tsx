@@ -165,7 +165,7 @@ export function OnboardingWizard({
 
   function stepState(idx: number): StepperItemState {
     if (saved) {
-      const done = store.done[STEP_ORDER[idx] as StepKey] || (STEP_ORDER[idx] === 'industry' && industryConfirmed && storedMarkets !== null)
+      const done = store.done[STEP_ORDER[idx] as StepKey]
       if (idx !== stepIndex) return done ? 'done' : 'upcoming'
     } else if (idx < stepIndex) return 'done'
     if (idx === stepIndex) {
@@ -257,13 +257,11 @@ export function OnboardingWizard({
                   ? `Step ${stepIndex + 1} / ${STEP_ORDER.length} · ${copy.steps[currentStep]}`
                   : `第 ${stepIndex + 1} / ${STEP_ORDER.length} 步 · ${copy.steps[currentStep]}`}
               </span>
-              <span className="shrink-0 tabular-nums text-ink-muted">
-                {Math.round(((saved ? Object.values(store.done).filter(Boolean).length : stepIndex + 1) / STEP_ORDER.length) * 100)}%
-              </span>
+              <span className="shrink-0 tabular-nums text-ink-muted">{saved ? store.percent : Math.round(((stepIndex + 1) / STEP_ORDER.length) * 100)}%</span>
             </div>
             <progress
               aria-label={copy.stepperLabel}
-              value={saved ? Object.values(store.done).filter(Boolean).length : stepIndex + 1}
+              value={saved ? store.doneCount : stepIndex + 1}
               max={STEP_ORDER.length}
               className="h-2 w-full overflow-hidden rounded-full accent-brand"
             />

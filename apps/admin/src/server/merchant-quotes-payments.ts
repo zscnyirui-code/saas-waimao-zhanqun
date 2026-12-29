@@ -22,6 +22,7 @@ import { refuseArchivedProducts } from './quote-archived-products'
 import { defaultQuoteLocale } from './quote-locale'
 import { expireLapsedRequests, quoteHasOpenPayment } from './quote-money'
 import { quoteLinePriceSource, storedLinePriceSources } from './quote-price-link'
+import { quoteSendSanityProblems } from './quote-send-sanity'
 
 export interface MerchantIssuedQuoteSummaryView extends MerchantQuoteSummaryView {
   readonly buyerViewToken: string
@@ -720,11 +721,12 @@ export async function approveAndSendMerchantQuote(
         lead_time: string | null
         valid_until: Date | null
         terms: string | null
+        total_minor: string
         updated_at: Date
         tenant_slug: string
         revises_quote_id: string | null
       }>(
-        `SELECT q.id, q.revises_quote_id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.updated_at,
+        `SELECT q.id, q.revises_quote_id, q.status, q.kind, q.locale, q.currency, q.incoterm, q.incoterm_place, q.payment_terms, q.lead_time, q.valid_until, q.terms, q.total_minor::text AS total_minor, q.updated_at,
               t.slug AS tenant_slug
          FROM quote q
          JOIN tenant t ON t.id = q.tenant_id
@@ -757,9 +759,6 @@ export async function approveAndSendMerchantQuote(
         ORDER BY position ASC`,
         [quoteId],
       )
-      if (linesRes.rows.length === 0 || linesRes.rows.some((l) => l.unit_price_minor === null)) {
-        throw new AppError('conflict', 'all quote lines must be priced before sending')
-      }
 
       let effectiveValidUntil: string
       if (input?.validUntil !== undefined) {
@@ -774,6 +773,30 @@ export async function approveAndSendMerchantQuote(
         effectiveValidUntil = cur.valid_until.toISOString()
       } else {
         effectiveValidUntil = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString()
+      }
+
+      // Pre-send sanity: lines, quantities, prices, total and validity must all hold together.
+      const problems = quoteSendSanityProblems({
+        currency: cur.currency,
+        totalMinor: cur.total_minor,
+        validUntil: effectiveValidUntil,
+        lines: linesRes.rows.map((l) => ({
+          position: l.position,
+          kind: l.kind,
+          quantity: l.quantity,
+          unitPriceMinor: l.unit_price_minor,
+          amountMinor: l.amount_minor,
+        })),
+      })
+      if (problems.length > 0) {
+        // The long-standing refusal for a draft that simply is not priced yet keeps its shape.
+        if (problems.every((p) => p === 'no_lines' || p.endsWith('_unpriced'))) {
+          throw new AppError('conflict', 'all quote lines must be priced before sending', { problems })
+        }
+        throw new AppError('validation_failed', 'quote failed the pre-send sanity check', {
+          reason: 'quote_sanity_failed',
+          problems,
+        })
       }
 
       const rawBuyerToken = randomBytes(24).toString('base64url')

@@ -27,6 +27,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ quo
     if (isAppError(error) && error.message === 'all quote lines must be priced before sending') {
       return jsonFailure('conflict', 409, { reason: 'unpriced_lines' })
     }
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'quote_sanity_failed') {
+      const problems = (error.details as { problems?: string[] }).problems ?? []
+      return jsonFailure('validation_failed', 422, { reason: 'quote_sanity_failed', problems })
+    }
     if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'expired_validity') {
       return jsonFailure('validation_failed', 422, { reason: 'expired_validity' })
     }

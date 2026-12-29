@@ -299,6 +299,7 @@ const LIVE_QUOTES_COPY = {
     issuedByApprover: '需要买家链接时，请向批准人索取；有发送权限的成员也可以生成新链接。',
     saveFailedNotice: '草稿保存失败，已完整保留你的全部输入，请核对后重新保存。',
     expiredValidityNotice: '报价单有效期已过期，请选择未来的有效截止日期后再保存或签发。',
+    quoteSanityNotice: '报价单发送前检查未通过，请修正后重试：',
     amountTooLargeNotice: '金额超出上限，请减小数量或单价。',
     viewedQuoteReadOnlyBadge: '已签发单据 · 只读明细',
     checkPassed: '已通过',
@@ -476,6 +477,7 @@ const LIVE_QUOTES_COPY = {
     issuedByApprover: 'For the buyer link, ask the approver or anyone allowed to send quotes. They can also create a new one.',
     saveFailedNotice: 'Failed to save draft. All your inputs have been preserved.',
     expiredValidityNotice: 'Quote validity date has expired. Select a future valid-until date before saving or sending.',
+    quoteSanityNotice: 'The quote did not pass the pre-send check. Fix these and try again: ',
     amountTooLargeNotice: 'An amount is too large. Lower the quantity or the unit price.',
     viewedQuoteReadOnlyBadge: 'Issued quote · Read-only lines',
     checkPassed: 'Passed',
@@ -1203,9 +1205,15 @@ export function SalesQuotesDesktop({
         return
       }
       if (!res.ok) {
-        const errBody = (await res.json?.().catch(() => null)) as { reason?: string } | null | undefined
+        const errBody = (await res.json?.().catch(() => null)) as { reason?: string; problems?: string[] } | null | undefined
         setGuardState('save_failed')
-        setLiveError(errBody?.reason === 'expired_validity' ? lt.expiredValidityNotice : lt.errorGeneric)
+        setLiveError(
+          errBody?.reason === 'expired_validity'
+            ? lt.expiredValidityNotice
+            : errBody?.reason === 'quote_sanity_failed'
+              ? lt.quoteSanityNotice + (errBody.problems ?? []).join(', ')
+              : lt.errorGeneric,
+        )
         return
       }
       const issued = (await res.json()) as { quote: MerchantQuoteSummaryView; buyerViewUrl?: string }

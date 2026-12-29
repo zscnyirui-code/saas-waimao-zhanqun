@@ -829,6 +829,7 @@ export async function createMerchantDraftFact(
 
 /** A person turns a draft down; the database trigger checks the role. */
 export async function rejectMerchantDraftFact(db: Db, session: AdminSession, factId: string, reason: string): Promise<void> {
+  if (!reason.trim()) throw new AppError('validation_failed', 'a reason is required to reject a fact', { reason: 'reason_required' })
   try {
     await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       const res = await tx.query(`UPDATE fact SET status = 'REJECTED' WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'DRAFT'`, [factId])

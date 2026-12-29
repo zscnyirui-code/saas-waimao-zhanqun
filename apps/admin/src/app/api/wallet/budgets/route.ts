@@ -135,7 +135,13 @@ export async function PUT(request: Request): Promise<Response> {
     if (!result) {
       return jsonFailure('not_found')
     }
-    return jsonOk(result)
+    const categoriesTotalCents =
+      body.categories.socialMarketingCents + body.categories.inquiryHandlingCents + body.categories.siteSupportCents + body.categories.weeklyReportCents
+    const warnings =
+      categoriesTotalCents > body.monthlyTotalCents
+        ? [{ code: 'categories_exceed_total', monthlyTotalCents: body.monthlyTotalCents, categoriesTotalCents }]
+        : []
+    return jsonOk({ ...result, warnings })
   } catch (error) {
     return mapRouteError(error)
   }

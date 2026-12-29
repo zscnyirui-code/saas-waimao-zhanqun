@@ -405,6 +405,12 @@ export function computeLiveAllocatedTotalCents(draft: WalletBudgetDraftForm, cur
   return sum
 }
 
+/** True when the four category budgets add up past the monthly total (saving is still allowed, with a warning). */
+export function budgetCategoriesExceedTotal(draft: WalletBudgetDraftForm, currency?: string | null): boolean {
+  const total = parseYuanInputToCentsBigInt(draft.monthlyTotalYuan, { allowZero: true, currency })
+  return total.ok && computeLiveAllocatedTotalCents(draft, currency) > total.cents
+}
+
 export function getBudgetDraftStorageKey(scopeKey?: string): string {
   const cleanScope = (scopeKey ?? '').trim() || 'default'
   return `adm-wallet-budget-overrun-draft:${cleanScope}`
