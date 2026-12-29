@@ -24,6 +24,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ pr
       const { merchantNamesOfSpecs } = await import('@/server/spec-names')
       return jsonFailure('conflict', undefined, { reason: 'specs_unconfirmed', specs, specNames: await merchantNamesOfSpecs(await getDb(), session, specs) })
     }
+    if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'picture_deleted') {
+      return jsonFailure('invalid_input', undefined, { reason: 'picture_deleted' })
+    }
     return mapRouteError(error)
   }
 }

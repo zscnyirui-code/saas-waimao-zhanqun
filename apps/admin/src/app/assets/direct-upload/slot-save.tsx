@@ -30,7 +30,7 @@ export function SaveMainPhoto(props: {
   const { copy, products } = props
   const id = useId()
   const [productId, setProductId] = useState('')
-  const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
+  const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'failed' | 'deleted'>('idle')
   const chosen = products.find((p) => p.id === productId)
 
   async function save() {
@@ -40,7 +40,8 @@ export function SaveMainPhoto(props: {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ mainAssetId: props.assetId }),
     }).catch(() => null)
-    setState(res?.ok ? 'saved' : 'failed')
+    const gone = res && !res.ok && ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'picture_deleted'
+    setState(res?.ok ? 'saved' : gone ? 'deleted' : 'failed')
     if (res?.ok) props.onSaved()
   }
 
@@ -78,6 +79,7 @@ export function SaveMainPhoto(props: {
           {copy.slotGuard.savedMain.replace('{fileName}', props.fileName).replace('{product}', chosen.name)}
         </p>
       ) : null}
+      {state === 'deleted' ? <p className="text-danger">{copy.slotGuard.pictureDeleted}</p> : null}
       {state === 'failed' ? <p className="text-danger">{copy.slotGuard.saveFailed}</p> : null}
       {chosen ? (
         <PhotoOrder

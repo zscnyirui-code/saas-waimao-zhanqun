@@ -42,7 +42,7 @@ export function PhotoOrder(props: {
 }) {
   const { text, productId, mainId } = props
   const [ids, setIds] = useState<readonly string[] | null>(null)
-  const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle')
+  const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'failed' | 'deleted'>('idle')
   // 保存后列表重排，键盘焦点要回到按过的按钮；按钮没了就回到面板
   const root = useRef<HTMLDivElement>(null)
   const pressed = useRef<HTMLButtonElement | null>(null)
@@ -71,7 +71,8 @@ export function PhotoOrder(props: {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ photoAssetIds: next }),
     }).catch(() => null)
-    setState(res?.ok ? 'saved' : 'failed')
+    const gone = res && !res.ok && ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'picture_deleted'
+    setState(res?.ok ? 'saved' : gone ? 'deleted' : 'failed')
     if (!res?.ok) return
     pressed.current = button
     setIds(next)
@@ -202,8 +203,8 @@ export function PhotoOrder(props: {
           </div>
         </details>
       )}
-      <output className={`block ${state === 'failed' ? 'text-danger' : 'text-ok'}`}>
-        {state === 'saved' ? text.saved : state === 'failed' ? text.failed : ''}
+      <output className={`block ${state === 'failed' || state === 'deleted' ? 'text-danger' : 'text-ok'}`}>
+        {state === 'saved' ? text.saved : state === 'failed' ? text.failed : state === 'deleted' ? text.deleted : ''}
       </output>
     </div>
   )

@@ -33,6 +33,7 @@ const TEXT = {
     library: '从素材库选择',
     libraryEmpty: '素材库里还没有照片。',
     libraryUpload: '去上传 →',
+    notInLibrary: '素材库里没有这张图片（可能已删除），网站会略去它。请换一张。',
     notPublic: '买家暂时看不到',
     notPublicDetail: '这张照片还没有公开，或还在等病毒扫描。发布后网站会先略去它。',
     notPublicFix: '打开照片页处理 →',
@@ -88,6 +89,7 @@ const TEXT = {
     library: 'Choose from your photos',
     libraryEmpty: 'There are no photos in your library yet.',
     libraryUpload: 'Upload photos →',
+    notInLibrary: 'This picture is not in your library (it may have been deleted), so the site leaves it out. Choose another one.',
     notPublic: 'Not visible to buyers yet',
     notPublicDetail: 'This photo is not public yet, or is still waiting for the virus scan. The published site leaves it out until then.',
     notPublicFix: 'Open the photo page →',
@@ -486,6 +488,13 @@ function ImageEditorBody({
   ) : null
 
   const chosen = mediaAssets?.find((asset) => asset.assetId === assetId)
+  // the list holds the 200 newest pictures; a full one cannot tell that an older picture is gone
+  const missingNote =
+    mediaAssets && mediaAssets.length < 200 && assetId !== '' && assetId !== SAMPLE_ASSET_ID && !assetInvalid && !chosen ? (
+      <p role="status" data-photo-missing="true" style={{ margin: 0, color: 'var(--color-warn)', fontSize: 12 }}>
+        {t.notInLibrary}
+      </p>
+    ) : null
   const notPublicNote =
     chosen?.publicReady === false ? (
       <p role="status" data-photo-not-public="true" style={{ margin: 0, color: 'var(--color-warn)', fontSize: 12 }}>
@@ -552,6 +561,7 @@ function ImageEditorBody({
           </button>
         ) : null}
       </div>
+      {missingNote}
       {notPublicNote}
       <label htmlFor={`${idPrefix}-asset`} style={labelStyle}>
         <span>{t.assetId}</span>

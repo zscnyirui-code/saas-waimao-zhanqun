@@ -20,6 +20,7 @@ const ERRORS: Readonly<Record<BrandError, readonly [en: string, zh: string]>> = 
   address_taken: ['This address is already taken.', '这个地址已被占用。'],
   invalid_tagline: ['The tagline can have up to 160 characters, without < or >.', '标语最多 160 个字符，且不能含尖括号。'],
   invalid_colour: ['Choose a valid colour.', '请选择有效的颜色。'],
+  logo_deleted: ['This picture was deleted. Choose another logo.', '这张图片已经删除。请换一个标志。'],
   invalid_logo: ['The logo must be a PNG, JPEG or WebP image of at most 1 MB.', '标志需为不超过 1 MB 的 PNG、JPEG 或 WebP 图片。'],
   virus_found: ['The logo was refused: the virus scanner found malware in it. Choose another logo.', '标志已拒收：病毒扫描发现恶意内容。请选择其他标志。'],
   // the figures arrive in `detail`; the page words them

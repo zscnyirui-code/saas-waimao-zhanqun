@@ -24,10 +24,10 @@ export function storageFullText(locale: string, full: StorageFull): string {
     const what = full.keptAsSource
       ? 'The photo is in your source list, but no library copy was made, so it cannot be used on the website yet.'
       : 'Nothing was stored.'
-    return `Storage is full: ${used} of ${limit} used. ${what} You can delete unused files under Assets > Original files (logos and fonts cannot be deleted there), or ask support for more space.`
+    return `Storage is full: ${used} of ${limit} used. ${what} You can delete unused files under Assets > Search and clean up, or ask support for more space.`
   }
   const what = full.keptAsSource ? '照片已在资料列表中，但没有生成素材库副本，暂时不能用在网站上。' : '本次未保存任何内容。'
-  return `存储空间不足：已用 ${used}，上限 ${limit}。${what}可到“素材库 > 原件管理”删除不再使用的原件（标志和字体不能在那里删除），或联系客服增加空间。`
+  return `存储空间不足：已用 ${used}，上限 ${limit}。${what}可到“素材库 > 查找与清理”删除不再使用的文件，或联系客服增加空间。`
 }
 
 const isBytes = (value: unknown): value is string => typeof value === 'string' && /^\d{1,19}$/.test(value)

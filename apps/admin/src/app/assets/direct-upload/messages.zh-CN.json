@@ -85,10 +85,12 @@
     "productPlaceholder": "请选择产品",
     "saveMainAction": "保存为产品主图",
     "savedMain": "已保存：{fileName} 是 {product} 的主图。",
+    "pictureDeleted": "这张图片已经删除。请刷新页面后另选一张。",
     "saveFailed": "保存失败，产品主图未改动。",
     "noProducts": "还没有产品，先到“产品”页建一个。",
     "notStored": "平台目前不保存工厂车间实拍位，什么都没有改动。",
     "photos": {
+      "deleted": "这张图片已经删除。请刷新页面后另选一张。",
       "title": "产品页上的照片",
       "hint": "按此顺序显示，最多 6 张，第一张是主图。照片经确认公开并通过文件扫描后才会出现。",
       "photoAlt": "产品照片 {n}",
