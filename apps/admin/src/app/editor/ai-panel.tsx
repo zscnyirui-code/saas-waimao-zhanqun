@@ -96,11 +96,24 @@ export function AiPanel({
   const stale = hasChange && !matchesDraft()
   // Before a request the server says what the next one will do; an answer that did use the model says so itself
   const willPay = status?.mode === 'paid' && !status.short && !(proposal?.mode === 'sandbox' && proposal.fallbackReason === 'insufficient_balance')
-  const isGateway = proposal?.mode === 'gateway' || willPay
+  // the model was asked and did not give a usable answer: what follows, if anything, is the free sandbox's
+  const modelFailed = proposal?.mode === 'sandbox' && (proposal.fallbackReason === 'gateway_error' || proposal.fallbackReason === 'output_rejected')
+  const isGateway = proposal?.mode === 'gateway' || (willPay && !modelFailed)
   const lacking = proposal?.mode === 'sandbox' && proposal.fallbackReason === 'insufficient_balance'
   const rate = (micros: string) => `USD ${usdPerMtok.format(Number(micros) / 1_000_000)}`
 
-  const money = (charge: { amountMicros: number; currency: string }) => `${charge.currency} ${(charge.amountMicros / 1_000_000).toFixed(6)}`
+  const money = (charge: { amountMicros: number | string; currency: string }) =>
+    formatExactMicros(String(charge.amountMicros), uiLocale === 'en' ? 'en' : 'zh-CN', charge.currency)
+  const shared = uiLocale === 'en' ? aiEn : aiZh
+  const perMtok = (words: string, p: { inputUsdMicrosPerMtok: string; outputUsdMicrosPerMtok: string }) =>
+    words
+      .replace('{input}', usdPerMtok.format(Number(p.inputUsdMicrosPerMtok) / 1_000_000))
+      .replace('{output}', usdPerMtok.format(Number(p.outputUsdMicrosPerMtok) / 1_000_000))
+
+  // a failed call with nothing to apply is said as a failure, without an empty proposal
+  const callFailed =
+    modelFailed && !hasChange ? (proposal.charge ? t('aiCallFailedCharged', { amount: money(proposal.charge) }) : shared.reasons.gateway_error) : null
+  const shown = callFailed ? null : proposal
 
   const fallbackBanner =
     proposal?.mode === 'sandbox'
@@ -150,7 +163,13 @@ export function AiPanel({
       {isGateway || status?.mode === 'paid' ? null : <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>}
       {willPay && status?.price ? (
         <p data-ai-cost="true" className="mt-1 text-sm text-ink-muted">
-          {t('aiPaidNote', { input: rate(status.price.inputUsdMicrosPerMtok), output: rate(status.price.outputUsdMicrosPerMtok) })}{' '}
+          {status.upTo
+            ? [
+                (status.backup ? shared.costWithBackup : shared.cost).replace('{amount}', money(status.upTo)),
+                perMtok(shared.price, status.price),
+                ...(status.backup ? [perMtok(shared.backupPrice, status.backup)] : []),
+              ].join(' ')
+            : t('aiPaidNote', { input: rate(status.price.inputUsdMicrosPerMtok), output: rate(status.price.outputUsdMicrosPerMtok) })}{' '}
           <a className="text-brand underline" href="/wallet">
             {t('aiPriceList')}
           </a>
@@ -262,7 +281,7 @@ export function AiPanel({
       ) : null}
 
       <p role="status" aria-live="polite" className="mt-2 text-sm font-medium empty:hidden">
-        {proposal ? t('aiSummary', { summary: proposal.summary }) : (note?.text ?? '')}
+        {shown ? t('aiSummary', { summary: shown.summary }) : (note?.text ?? '')}
       </p>
 
       {appliedCount !== null ? (
@@ -278,7 +297,13 @@ export function AiPanel({
         </section>
       ) : null}
 
-      {proposal ? (
+      {callFailed ? (
+        <p role="alert" className="mt-3 rounded-[var(--radius-control)] bg-danger-soft p-3 text-sm text-danger">
+          {callFailed}
+        </p>
+      ) : null}
+
+      {proposal && !callFailed ? (
         <div className="mt-3 space-y-3">
           {submittedInstruction ? (
             <div className="flex justify-end">
@@ -349,7 +374,11 @@ export function AiPanel({
                   const zh = uiLocale !== 'en'
                   const unchanged = zh ? '草稿没有改动。' : 'The draft is unchanged.'
                   const charged =
-                    isGateway && proposal.charge ? (zh ? '模型已运行，本次提议的费用照常收取。' : 'The model ran, so the proposal stays charged.') : ''
+                    proposal.mode === 'gateway' && proposal.charge
+                      ? zh
+                        ? '模型已运行，本次提议的费用照常收取。'
+                        : 'The model ran, so the proposal stays charged.'
+                      : ''
                   const refuse = (why: string) => setNotApplied([why, unchanged, charged].filter(Boolean).join(zh ? '' : ' '))
                   try {
                     const holder = (await lockHolderNow?.()) ?? null

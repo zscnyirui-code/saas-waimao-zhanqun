@@ -50,10 +50,12 @@ async function loadPageDraftById(
       site_default_locale?: EditorLocale
       site_locales?: string[]
       can_edit?: boolean
+      can_publish?: boolean
       page_type: string
     }>(
       `SELECT id, site_id, route, page_type, draft_version, draft_data,
               app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
+              app_member_can(tenant_id, 'site.publish', 'write') AS can_publish,
               (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings,
               (SELECT s.default_locale FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_default_locale,
               (SELECT s.locales FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_locales
@@ -93,6 +95,7 @@ async function loadPageDraftById(
       },
       ...(main ? { defaultLocale: main } : {}),
       ...(row.can_edit === false ? { canEdit: false as const } : {}),
+      ...(row.can_publish === false ? { canPublish: false as const } : {}),
       ...(!isEditablePageType(row.page_type) ? { lockedPageType: row.page_type } : {}),
     }
     recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
@@ -155,6 +158,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   }
 
   const canEdit = !(loaded && 'canEdit' in loaded && loaded.canEdit === false)
+  const canPublish = !(loaded && 'canPublish' in loaded && loaded.canPublish === false)
 
   // Pages the editor cannot save say so at once, before anything is typed
   const lockedType = loaded && 'lockedPageType' in loaded ? String(loaded.lockedPageType) : null
@@ -212,6 +216,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         factValues={loaded.factValues}
         {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
         canEdit={canEdit}
+        canPublish={canPublish}
         {...(aiStatus ? { aiStatus } : {})}
         loadPhotos={editorPhotosAction}
       />
