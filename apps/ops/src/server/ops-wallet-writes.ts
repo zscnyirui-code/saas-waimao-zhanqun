@@ -137,6 +137,15 @@ export async function submitWalletAdjustment({ db, staff, body }: OpsWriteContex
       )
       const original = entry.rows[0]
       if (!original) throw new OpsWriteError('not_found')
+      if (original.kind === 'REFUND' && refundEntry) {
+        // recording the transfer takes the same row lock, so of the two one sees the other
+        const request = await tx.query<{ status: string }>(
+          `SELECT f.status FROM refund_request f JOIN wallet_ledger l ON l.tenant_id = f.tenant_id AND l.refund_request_id = f.id
+            WHERE l.tenant_id = $1::uuid AND l.id = $2::uuid FOR UPDATE OF f`,
+          [tenantId, originalEntryId],
+        )
+        if (request.rows[0]?.status !== 'APPROVED' && request.rows[0]?.status !== 'PAID') throw new OpsWriteError('conflict')
+      }
       if (!['TOPUP', 'COMPENSATION', 'USAGE', ...(refundEntry ? ['REFUND'] : [])].includes(original.kind)) throw new OpsWriteError('invalid_input')
       const micros = BigInt(original.amount_micros)
       const remaining = original.reversed ? 0n : micros < 0n ? -micros : micros

@@ -338,6 +338,14 @@ export async function recordRefundPaid({ db, staff, body }: OpsWriteContext, ref
     const row = await lockRequest(tx, refundId, tenantId)
     if (row.status === 'PAID' && row.reference === reference) return { body: { status: 'PAID', deduplicated: true } }
     if (row.status !== 'APPROVED') throw new OpsWriteError('conflict')
+    // the money is on its way back to the wallet: sending it out too would pay the merchant twice
+    const returning = await tx.query(
+      `SELECT 1 FROM wallet_ledger l JOIN staff_action a ON a.tenant_id = l.tenant_id AND a.params->>'originalEntryId' = l.id::text
+        WHERE l.tenant_id = $1::uuid AND l.refund_request_id = $2::uuid
+          AND a.action_type = 'LEDGER_REVERSAL' AND a.status = 'PENDING_REVIEW'`,
+      [tenantId, refundId],
+    )
+    if (returning.rows.length > 0) throw new OpsWriteError('conflict', 'REVERSAL_PENDING')
     // one outgoing transfer closes one request
     await tx.query("SELECT pg_advisory_xact_lock(hashtext('refund-reference:' || upper($1)))", [reference])
     const used = await tx.query('SELECT 1 FROM refund_request WHERE upper(btrim(COALESCE(bank_reference, provider_refund_id))) = upper($1)', [reference])
