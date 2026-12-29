@@ -214,7 +214,7 @@ const MAIL_WORDS = {
     cancelledSubject: (ref: string, seller: string) => `付款請求已取消：報價單 ${ref}（${seller}）`,
     cancelled: (ref: string, seller: string) => `${seller} 已取消報價單 ${ref} 的一筆付款請求。請不要再為它付款；如果您已經付款，請聯絡賣家。`,
     payLink: '付款連結：',
-    transferRef: '銀行轉帳附言：',
+    transferRef: '銀行匯款附言：',
   },
   ar: {
     noNumber: '(انظر الرابط)',

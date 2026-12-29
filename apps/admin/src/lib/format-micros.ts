@@ -27,3 +27,37 @@ export function topupCreditedText(copy: { readonly topupCreditedTitle: string; r
 export function lowBalanceText(copy: { readonly lowBalanceTitle: string }, low: { readonly currency: string; readonly availableMicros: string }): string {
   return copy.lowBalanceTitle.replace('{balance}', `${low.currency} ${plainAmountFromMicros(low.availableMicros, low.currency)}`)
 }
+
+/** What the merchant is told about a decided refund request, in the bell and in the e-mail alike */
+export function refundDecisionText(
+  copy: { refundApproved: { title: string; body: string; bodyWithFee: string }; refundRefused: { title: string; body: string } },
+  decided: {
+    result: string
+    currency: string | null
+    approvedMicros: string | null
+    feeMinor: string | null
+    payoutMinor: string | null
+    note: string | null
+  },
+): { title: string; body: string } | null {
+  if (decided.result === 'APPROVED' && decided.currency && decided.approvedMicros) {
+    const currency = decided.currency
+    const money = (micros: string) => `${currency} ${plainAmountFromMicros(micros, currency)}`
+    const ofMinor = (minor: string) => money(String(BigInt(minor) * (currency === 'VND' ? 1_000_000n : 10_000n)))
+    const amount = money(decided.approvedMicros)
+    // a kept fee makes what is transferred differ from what was approved
+    if (decided.feeMinor && decided.payoutMinor && BigInt(decided.feeMinor) > 0n) {
+      const body = copy.refundApproved.bodyWithFee
+        .replace('{amount}', () => amount)
+        .replace('{fee}', ofMinor(decided.feeMinor))
+        .replace('{payout}', ofMinor(decided.payoutMinor))
+      return { title: copy.refundApproved.title, body }
+    }
+    return { title: copy.refundApproved.title, body: copy.refundApproved.body.replace('{amount}', () => amount) }
+  }
+  // what staff wrote for the merchant comes first
+  if (decided.result === 'REJECTED') {
+    return { title: copy.refundRefused.title, body: (decided.note ? `${decided.note} ` : '') + copy.refundRefused.body }
+  }
+  return null
+}

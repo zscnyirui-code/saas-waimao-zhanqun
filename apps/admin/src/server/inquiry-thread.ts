@@ -38,10 +38,13 @@ export async function readInquiryThreadInTx(
     automatic: boolean
     sender_unverified: boolean
     copy_status: string | null
+    copy_without_files: boolean
     received_at: Date
   }>(
     `SELECT m.id, m.from_email, m.subject, m.body_text, m.attachment_names, m.automatic, m.sender_unverified, m.received_at,
-            o.status AS copy_status
+            o.status AS copy_status,
+            -- the mail webhook says so above the first blank line of the copy; the buyer's own words come after it
+            coalesce(strpos(split_part(o.body_text, E'\\n\\n', 1), E'\\nAttachments too large to copy') > 0, false) AS copy_without_files
        FROM inbound_message m
        LEFT JOIN outbound_message o ON o.tenant_id = m.tenant_id AND o.id = m.copy_message_id
       WHERE m.tenant_id = app_tenant_id() AND m.inquiry_id = $1::uuid
@@ -106,6 +109,7 @@ export async function readInquiryThreadInTx(
         ...(asked && address(m.from_email) !== asked && !own.has(address(m.from_email)) ? { otherAddress: true } : {}),
         // no copy was queued (no mailbox on file, or the merchant wrote it): nothing to report
         ...(m.copy_status === null ? {} : { copySent: m.copy_status === 'SENT' || m.copy_status === 'DELIVERED' }),
+        ...(m.copy_without_files ? { copyWithoutFiles: true } : {}),
       }),
     ),
   ]

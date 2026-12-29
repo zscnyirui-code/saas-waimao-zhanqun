@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
-import { parseWalletMeteringSnapshotPayload } from '../src/app/wallet-metering/wallet-metering-model'
+import { parseWalletMeteringSnapshotPayload, reversalCandidates, validateWalletAdjustmentDraft } from '../src/app/wallet-metering/wallet-metering-model'
 import { readOpsWalletMeteringSnapshotPayload } from '../src/server/ops-wallet-metering-snapshot'
 
 const staffId = randomUUID()
@@ -48,5 +48,30 @@ describe('Ops recent ledger', () => {
     expect(debit).toMatchObject({ entryType: 'REFUND_DEBIT', remainingReversibleMinor: '500' })
     const parsed = parseWalletMeteringSnapshotPayload(payload)
     expect(parsed.ok ? parsed.snapshot.ledgerEntries.map((e) => e.entryType) : []).toContain('REFUND_DEBIT')
+  })
+
+  it('does not offer a refund debit to the general reversal and says where it is reversed', async () => {
+    const payload = await readOpsWalletMeteringSnapshotPayload(createEntryDb(tdb.appDriver, 'ops') as never, {
+      staff: { staffId, staffRole: 'FINANCE_OPS' } as never,
+    })
+    const parsed = parseWalletMeteringSnapshotPayload(payload)
+    if (!parsed.ok) throw new Error('snapshot did not parse')
+    const debit = parsed.snapshot.ledgerEntries.find((e) => e.entryType === 'REFUND_DEBIT')
+    if (!debit) throw new Error('no refund debit')
+    expect(reversalCandidates(parsed.snapshot, debit.tenantSafeKey).map((e) => e.entryType)).toEqual(['MANUAL_CREDIT'])
+    const check = validateWalletAdjustmentDraft(
+      {
+        actorRole: 'FINANCE_OPS',
+        actionType: 'REVERSAL',
+        tenantSafeKey: debit.tenantSafeKey,
+        amountMajor: '5',
+        quotaCapInput: '',
+        externalReferenceId: '',
+        originalEntrySafeKey: debit.safeKey,
+        reason: 'take the refund back',
+      },
+      parsed.snapshot,
+    )
+    expect(check).toMatchObject({ ok: false, errorCode: 'REFUND_REVERSED_IN_PANEL', field: 'originalEntry' })
   })
 })

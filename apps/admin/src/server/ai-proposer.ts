@@ -96,6 +96,8 @@ export interface EditorAiStatus {
   readonly short: 'credits' | 'budget' | 'workspace_suspended' | 'no_price' | null
   /** the wallet currency no price or exchange rate is published for */
   readonly currency?: string
+  /** the most the next request needs, when the credits or the monthly cap are too low for it */
+  readonly needed?: { readonly amountMicros: string; readonly currency: string }
   readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
 }
 
@@ -117,6 +119,9 @@ export async function readEditorAiStatus(db: Db, session: PageSession, page: Pag
     return {
       mode: 'paid',
       short: 'refused' in check ? (check.short ?? null) : null,
+      ...('refused' in check && check.shortfall && check.shortfall.neededMicros !== null
+        ? { needed: { amountMicros: String(check.shortfall.neededMicros), currency: check.shortfall.currency } }
+        : {}),
       price: price ? { inputUsdMicrosPerMtok: String(price.inputUsdMicrosPerMtok), outputUsdMicrosPerMtok: String(price.outputUsdMicrosPerMtok) } : null,
     }
   })

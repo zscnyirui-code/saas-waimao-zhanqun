@@ -130,16 +130,38 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
  * The documents the reviewers asked for, without touching what was filed: all of them are stored and the case goes back
  * to review once, or nothing is stored. Only while they are waiting.
  */
+/** What each kind of document answers, as written into the note to the reviewers */
+const REQUESTED_ITEM: Readonly<Record<KybDocType, string>> = {
+  REGISTRATION_CERT: '营业登记证明 Business registration proof',
+  OWNERSHIP_PROOF: '受益所有人声明 Beneficial owner declaration',
+  ADDRESS_PROOF: '经营场所证明 Proof of business address',
+  OTHER: '授权委托书或其他 Authorisation letter or other',
+}
+
 export async function submitKybDocuments(
   db: Db,
   session: AdminSession,
-  input: { readonly documents: readonly (KybSubmission['file'] & { readonly docType: KybDocType })[]; readonly supplementRemark: string },
+  input: {
+    readonly documents: readonly (KybSubmission['file'] & { readonly docType: KybDocType; readonly alsoDocTypes?: readonly KybDocType[] })[]
+    readonly supplementRemark: string
+  },
 ) {
   const root = process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront'
-  const documents = input.documents.map((file) => {
+  // one combined scan can answer several requested items: stored once, the note says which
+  const byHash = new Map<string, KybSubmission['file'] & { docType: KybDocType; kinds: Set<KybDocType>; sha256: string; objectPath: string }>()
+  for (const file of input.documents) {
     const sha256 = createHash('sha256').update(file.bytes).digest('hex')
-    return { ...file, sha256, objectPath: `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc` }
-  })
+    const entry = byHash.get(sha256) ?? { ...file, kinds: new Set(), sha256, objectPath: `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc` }
+    for (const kind of [file.docType, ...(file.alsoDocTypes ?? [])]) entry.kinds.add(kind)
+    byHash.set(sha256, entry)
+  }
+  const documents = [...byHash.values()]
+  const shared = documents
+    .filter((file) => file.kinds.size > 1)
+    .map((file) => `${file.name}: ${[...file.kinds].map((kind) => REQUESTED_ITEM[kind]).join('; ')}`)
+  const note = [input.supplementRemark, ...(shared.length ? ['一份文件对应多项要求 / One file answers several requested items', ...shared] : [])]
+    .filter(Boolean)
+    .join('\n')
 
   return db
     .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -149,6 +171,7 @@ export async function submitKybDocuments(
       const kybCase = found.rows[0]
       if (kybCase?.status !== 'NEEDS_INFO') throw new AppError('conflict', 'not_submittable')
 
+      const stored: { fileName: string; docType: string; uploadedOn: string }[] = []
       for (const file of documents) {
         await writeStorefrontObjectToDisk(root, {
           tenantId: session.tenantId,
@@ -156,26 +179,35 @@ export async function submitKybDocuments(
           body: encryptFile(file.bytes, session.tenantId),
           contentType: 'application/octet-stream',
         })
-        const inserted = await tx.query(
+        const inserted = await tx.query<{ day: string }>(
           `INSERT INTO kyb_document (tenant_id, case_id, doc_type, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-           ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING RETURNING id`,
+           ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING
+           RETURNING to_char(created_at AT TIME ZONE coalesce((SELECT time_zone FROM tenant WHERE id = app_tenant_id()), 'UTC'), 'YYYY-MM-DD') AS day`,
           [session.tenantId, kybCase.id, file.docType, file.objectPath, file.name, file.type, file.bytes.byteLength, file.sha256, session.userId],
         )
         // the same file again answers nothing
-        if (inserted.rows.length === 0) throw new AppError('conflict', 'same_file')
+        const day = inserted.rows[0]?.day
+        if (!day) throw new AppError('conflict', 'same_file')
+        stored.push({ fileName: file.name, docType: file.docType, uploadedOn: day })
       }
       const done = await tx.query<{ submitted_at: Date }>(`UPDATE kyb_case SET status = 'IN_REVIEW' WHERE tenant_id = $1 AND id = $2 RETURNING submitted_at`, [
         session.tenantId,
         kybCase.id,
       ])
-      await noteForReviewers(tx, session, kybCase.id, input.supplementRemark)
+      await noteForReviewers(tx, session, kybCase.id, note)
       await tx.query(
         `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
          VALUES ($1, 'USER', $2, 'kyb.submit', 'kyb_case', $3, '{}'::jsonb)`,
         [session.tenantId, session.userId, kybCase.id],
       )
-      return { submissionId: kybCase.id, submittedAt: done.rows[0]?.submitted_at?.toISOString(), reviewMode: 'MANUAL_QUEUE', status: 'IN_REVIEW' }
+      return {
+        submissionId: kybCase.id,
+        submittedAt: done.rows[0]?.submitted_at?.toISOString(),
+        reviewMode: 'MANUAL_QUEUE',
+        status: 'IN_REVIEW',
+        documents: stored,
+      }
     })
     .catch(async (error) => {
       const files = documents.map((file) => path.resolve(root, 'objects', ...file.objectPath.split('/')))

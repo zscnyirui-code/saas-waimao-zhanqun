@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C6-REPUBLISH-ON-PG16",
+      "title": "A second publish works on PostgreSQL 16 and 17",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "Publish, rollback and scheduled publish work on 16 and 18; a release still pointed to is refused on both"
+    },
+    {
+      "op": "task_note",
+      "id": "C6-REPUBLISH-ON-PG16",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "C6-REPUBLISH-ON-PG16",
+      "title": "A second publish works on PostgreSQL 16 and 17",
+      "summary": "The release pointer check runs as the platform role on every supported database version."
+    }
+  ]
+}

@@ -125,6 +125,8 @@ export function VerificationWorkbench({
   const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' })
   const [refreshing, setRefreshing] = useState(false)
   const [recheckFormOpen, setRecheckFormOpen] = useState(false)
+  // files sent since the page was read, so the list does not wait for a reload
+  const [sentNow, setSentNow] = useState<KybFiled['documents']>([])
 
   // 申诉表单状态（仅在 kybdeny 且 appealUsed === false 时渲染与提交）
   const [appealValues, setAppealValues] = useState<AppealFormValues>({
@@ -345,6 +347,8 @@ export function VerificationWorkbench({
   const keyedSupplements = buildKeyedStrings(supplementItems.length > 0 ? supplementItems : [copy.branches.kybmore.defaultItem])
 
   const panelMode = caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'
+
+  const uploaded = [...sentNow, ...(filed?.documents ?? [])]
 
   const markFiled = () => {
     setFiledAs(panelMode)
@@ -828,6 +832,19 @@ export function VerificationWorkbench({
         ) : null}
       </section>
 
+      {/* first while something is asked for: the full form is far below, after the level table */}
+      {showSubmissionPanel && panelMode === 'supplement' && filed && filedAs === null ? (
+        <SupplementDocumentPanel
+          copy={copy.submission.documentOnly}
+          itemLabels={itemLabels}
+          requestedItems={effectiveMerchantRequest?.items ?? []}
+          onFiled={(documents) => {
+            setSentNow(documents)
+            markFiled()
+          }}
+        />
+      ) : null}
+
       {/* 核验材料存证清单（严格遵循零前端推断原则：未显式上报时展示“未提供单项进度”） */}
       <section
         data-slot="verification-materials-section"
@@ -874,13 +891,13 @@ export function VerificationWorkbench({
         </div>
       </section>
 
-      {filed?.documents.length ? (
+      {uploaded.length ? (
         <section data-slot="kyb-uploaded-files" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-5">
           <h2 className="type-h2 text-ink">{copy.submission.documentOnly.uploadedTitle}</h2>
           <ul className="space-y-1">
-            {filed.documents.map((doc, i) => (
+            {uploaded.map((doc, i) => (
               // two uploads can share a name and a day
-              // biome-ignore lint/suspicious/noArrayIndexKey: a server-rendered list that never reorders
+              // biome-ignore lint/suspicious/noArrayIndexKey: plain text rows without state
               <li key={i} className="type-body text-ink [overflow-wrap:anywhere]">
                 {`${redactRawUuid(doc.fileName, 'KYB')} · ${(copy.submission.documentOnly.types as Record<string, string>)[doc.docType] ?? doc.docType} · ${copy.submission.documentOnly.uploadedOn} ${doc.uploadedOn}`}
               </li>
@@ -893,15 +910,6 @@ export function VerificationWorkbench({
       <VerificationTiersTable copy={tiersWithCertificate(copy.tiers, certificateService, locale)} currentTier={effectiveTrustTier} />
 
       {/* 企业主体与最终受益人材料提交表单（在 kyb / kybmore 或主动展开的 recheck 阶段挂载） */}
-      {showSubmissionPanel && panelMode === 'supplement' && filed && filedAs === null ? (
-        <SupplementDocumentPanel
-          copy={copy.submission.documentOnly}
-          itemLabels={itemLabels}
-          requestedItems={effectiveMerchantRequest?.items ?? []}
-          onFiled={markFiled}
-        />
-      ) : null}
-
       {/* the full form stays below, filled in, for a change to the company details */}
       {showSubmissionPanel ? (
         <VerificationSubmissionPanel

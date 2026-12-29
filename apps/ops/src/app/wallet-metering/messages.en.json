@@ -125,6 +125,7 @@
       "DUPLICATE_EXTERNAL_REFERENCE": "This external bank or payment reference has already been credited. Duplicate posting blocked; existing entry:",
       "ORIGINAL_ENTRY_REQUIRED": "Reversal requires selecting a valid original credit or debit ledger entry.",
       "REVERSAL_EXCEEDS_REMAINING": "Reversal amount cannot exceed the remaining reversible balance of the original entry:",
+      "REFUND_REVERSED_IN_PANEL": "Refunds are reversed in the refund panel, not here.",
       "AMOUNT_REQUIRED": "Enter a valid adjustment amount.",
       "AMOUNT_INVALID_FORMAT": "Invalid amount format. Enter a positive decimal: up to two fractional digits for a bank credit, up to six for a compensation or reversal.",
       "AMOUNT_MUST_BE_POSITIVE": "Adjustment amount in minor integer units must be greater than zero.",

@@ -125,6 +125,7 @@
       "DUPLICATE_EXTERNAL_REFERENCE": "该外部银行或支付流水号已存在入账记录，系统已幂等拦截重复入账。已登记流水：",
       "ORIGINAL_ENTRY_REQUIRED": "冲正操作必须选择并关联有效的原始入账或扣费流水。",
       "REVERSAL_EXCEEDS_REMAINING": "冲正金额不得超过所选原流水的剩余可冲正余额：",
+      "REFUND_REVERSED_IN_PANEL": "退款请在退款面板中冲回，不在这里冲正。",
       "AMOUNT_REQUIRED": "请输入有效的调整金额。",
       "AMOUNT_INVALID_FORMAT": "金额格式不正确。请输入正数：银行入账最多两位小数，补偿与冲正最多六位。",
       "AMOUNT_MUST_BE_POSITIVE": "调整金额换算为最小整数单位后必须大于零。",

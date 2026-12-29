@@ -15,6 +15,7 @@ import {
   formatMinorToMajorInput,
   type PendingWalletReviewItem,
   parseMajorDecimalToMinorBigInt,
+  reversalCandidates,
   toShortEntityRef,
   validateWalletAdjustmentDraft,
   WALLET_ADJUSTMENT_ACTIONS,
@@ -166,9 +167,7 @@ export function WalletAdjustmentPanel({
   }, [prefillContext])
 
   const selectedTenant = snapshot.tenants.find((t) => t.safeKey === tenantSafeKey) ?? snapshot.tenants[0] ?? null
-  const eligibleOriginalEntries = snapshot.ledgerEntries.filter(
-    (entry) => selectedTenant && entry.tenantSafeKey === selectedTenant.safeKey && entry.entryType !== 'REVERSAL',
-  )
+  const eligibleOriginalEntries = selectedTenant ? reversalCandidates(snapshot, selectedTenant.safeKey) : []
   const minorPreview =
     actionType !== 'FREE_QUOTA_CAP_ADJUST' ? parseMajorDecimalToMinorBigInt(amountMajor, currencyDecimals(selectedTenant?.currency ?? 'USD')) : null
   const fullAmountOnly = serverBacked && actionType === 'REVERSAL'

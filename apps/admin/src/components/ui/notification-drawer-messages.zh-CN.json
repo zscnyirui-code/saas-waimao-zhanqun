@@ -24,7 +24,11 @@
   "readBadge": "已读",
   "unreadBadge": "未读",
   "refundFailed": { "title": "退款转账失败", "body": "退款转账没有成功，金额已退回钱包，您可以重新提交退款申请。" },
-  "refundApproved": { "title": "退款申请已通过", "body": "通过金额：{amount}。平台财务会人工转账给您。" },
+  "refundApproved": {
+    "title": "退款申请已通过",
+    "body": "通过金额：{amount}。平台财务会人工转账给您。",
+    "bodyWithFee": "通过金额：{amount}。扣除手续费 {fee}，平台财务会人工转账 {payout} 给您。"
+  },
   "refundRefused": { "title": "退款申请未通过", "body": "钱包余额没有扣减。" },
   "fallbackEventTitle": "系统通知",
   "approvalsDestinationLabel": "打开审批",
@@ -86,7 +90,12 @@
   "changelogDestinationLabel": "打开更新日志",
   "handoverAssigned": "有 {count} 条询盘分配给你",
   "kybOutcome": { "APPROVED": "企业验证已通过", "NEEDS_INFO": "企业验证需要补充资料：{reason}", "REJECTED": "企业验证未通过：{reason}" },
-  "kybNext": {"APPROVED": "已上线的网站需要重新发布一次，搜索引擎才能收录。", "NEEDS_INFO": "请在“设置 > 企业验证”页面补交所需材料。", "REJECTED": "可在“设置 > 企业验证”页面提交申诉（每轮一次）；申诉次数用完后请提交客服工单。"},
+  "kybNext": {
+    "REJECTED_FINAL": "本审核轮次的申诉已经用过，如需继续办理请提交客服工单。",
+    "APPROVED": "已上线的网站需要重新发布一次，搜索引擎才能收录。",
+    "NEEDS_INFO": "请在“设置 > 企业验证”页面补交所需材料。",
+    "REJECTED": "可在“设置 > 企业验证”页面提交申诉（每轮一次）；申诉次数用完后请提交客服工单。"
+  },
   "ticketOutcome": { "RESOLVED": "您的工单已标记为已解决", "CLOSED": "您的工单已关闭" },
   "events": {
     "security.alert": "安全提醒",
