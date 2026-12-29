@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "004385c07c5b9d9cf518cef24c6745f07fb2ce547546a753c73f33970bb177ea",
+  "head": "374814895c6fd890920f5ff3983183f3d802b494d2e460a85db53ba78267edba",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13400,
+  "seq": 13402,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -66194,6 +66194,28 @@
       "status_reason": "主线已合入交付（commit 5dce4f43f）",
       "title": "锁定买家两次变更需求后的报价草稿修订链",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "E1-BUYER-NOTE-AND-LONG-LINES": {
+      "accept": "On the phone, text for a draft that is not waiting is labelled as printed for the buyer and shows the current note; a send-back reason never reaches the quote; a line of 2000 characters is complete in the PDF.",
+      "attempts": 0,
+      "created_at": "2026-12-29T10:35:20.710Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-BUYER-NOTE-AND-LONG-LINES",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T10:35:21.059Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "No internal remark in the buyer's quote, and no lost text in its PDF",
+      "updated_at": "2026-12-29T10:35:21.059Z"
     },
     "E1-D1-RELIST-SNAPSHOT-DOT5": {
       "accept": "全迁移 PGlite 实仓登记两款合成商品和一笔买家询盘，按两条询盘条目显式保存未填价报价草稿。仅在隔离夹具中移除一款商品并按同一 slug 创建新型号，目录读到新 ID，原询盘和报价对应行只断开旧关联，不自动挂到新商品；名称、数量、单位、来源、另一商品关联及草稿未发状态保留。",
