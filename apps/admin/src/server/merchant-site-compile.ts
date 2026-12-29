@@ -450,9 +450,7 @@ interface TenantRow {
 
 interface CompanyProfileRow {
   readonly contacts: Partial<Record<'phone' | 'email' | 'address', { readonly value: string; readonly public: boolean }>> | null
-  readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity' | 'companyStory', 'public' | 'private'>> | null
-  readonly story: Readonly<Record<string, string>> | null
-  readonly storyConfirmed: boolean
+  readonly fieldVisibility: Partial<Record<'companyName' | 'numericFacts' | 'brandIdentity', 'public' | 'private'>> | null
 }
 
 interface SiteRow {
@@ -1418,24 +1416,6 @@ function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
   return `item-${fallbackId.slice(0, 8)}`
 }
 
-/** The story under the page heading, unless the merchant already has it (or a block of that name) on the page. */
-function withCompanyStory(doc: PageData, story: string | undefined): PageData {
-  const paragraphs = (story ?? '')
-    .split(/\n+/)
-    .map((line) => sanitizePlainText(line, 4000).trim())
-    .filter(Boolean)
-    .slice(0, 100)
-  const [first] = paragraphs
-  if (!first || doc.content.some((block) => block.props.id === 'company-story') || JSON.stringify(doc.content).includes(JSON.stringify(first).slice(1, -1)))
-    return doc
-  const block = {
-    type: 'RichText',
-    props: { id: 'company-story', _v: 1, width: 'normal', content: { blocks: paragraphs.map((text) => ({ type: 'p', children: [{ text }] })) } },
-  }
-  const after = doc.content.findIndex((b) => b.type === 'Hero') + 1
-  return { ...doc, content: [...doc.content.slice(0, after), block, ...doc.content.slice(after)] } as PageData
-}
-
 function withSpecNames(
   doc: PageData,
   locale: SiteLocale,
@@ -2022,8 +2002,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId],
     )
     const profileRes = await tx.query<CompanyProfileRow>(
-      `SELECT contacts, field_visibility AS "fieldVisibility", story, story_confirmed_at IS NOT NULL AS "storyConfirmed"
-         FROM company_profile WHERE tenant_id = $1::uuid`,
+      `SELECT contacts, field_visibility AS "fieldVisibility" FROM company_profile WHERE tenant_id = $1::uuid`,
       [session.tenantId],
     )
     const siteRes = await tx.query<SiteRow>(`SELECT default_locale, locales, settings FROM site WHERE id = $1::uuid AND tenant_id = $2::uuid`, [
@@ -2701,17 +2680,6 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       isSiteLocale(loc) && doc ? [[loc, withSpecNames(doc, loc, specFacts, snapshot.site?.settings)]] : [],
     )
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(named) } }
-  }
-
-  // B3-07: the confirmed company story goes on the company page. A publish that carries live pages adds nothing to them.
-  const profile = snapshot.profile
-  if (!params.live && !params.publishedDocs && profile?.storyConfirmed && profile.fieldVisibility?.companyStory !== 'private') {
-    for (const [i, page] of pages.entries()) {
-      if (page.type !== 'ABOUT') continue
-      const { locales: docs } = page.document as { locales: Partial<Record<SiteLocale, PageData>> }
-      const told = Object.entries(docs).flatMap(([loc, doc]) => (isSiteLocale(loc) && doc ? [[loc, withCompanyStory(doc, profile.story?.[loc])]] : []))
-      pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(told) } }
-    }
   }
 
   // what no page may cite: certifications not to be said in the merchant's name, and what stays with the merchant
