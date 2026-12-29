@@ -71,9 +71,13 @@ export async function readSetupNames(tx: Tx, tenantId: string, siteId: string): 
   return new Set(names.filter((n): n is string => typeof n === 'string' && Boolean(n.trim())).map(storedAtSetup))
 }
 
+/** The workspace name stands for the Chinese name only when it is Chinese (as buyer-seller-name has it) */
+const chineseDisplayName = (workspace: CompanyNames['workspace']) =>
+  /\p{Script=Han}/u.test(workspace?.display_name_zh ?? '') ? workspace?.display_name_zh : null
+
 /** Setup names a heading may not show now: those no longer in use, and every name while names are not shown. */
 export function outdatedNames({ workspace, legalNames, shortNames, shown }: CompanyNames, setupNames: ReadonlySet<string>): string[] {
-  const all = [workspace?.legal_name, workspace?.display_name_zh, ...Object.values(legalNames), ...Object.values(shortNames)]
+  const all = [workspace?.legal_name, chineseDisplayName(workspace), ...Object.values(legalNames), ...Object.values(shortNames)]
   const current = new Set(all.filter((n): n is string => Boolean(n?.trim())).map(storedAtSetup))
   return shown ? [...setupNames].filter((name) => !current.has(name)) : [...current, ...setupNames]
 }
@@ -82,7 +86,9 @@ export function companyNames({ workspace, legalNames, shortNames, shown, signUpL
   const zh = locale.startsWith('zh')
   const allowed = (name: string) => Boolean(name) && !signUpLabels.has(name)
   const formName = (names: Names) => (zh ? [names['zh-CN'], names.en] : [names.en, names['zh-CN'], ...Object.values(names)]).map(cleanName).find(allowed)
-  const workspaceName = [zh ? workspace?.display_name_zh : null, workspace?.legal_name].map(cleanName).find(allowed)
+  const workspaceName = (zh ? [chineseDisplayName(workspace), legalNames['zh-CN'], workspace?.legal_name] : [workspace?.legal_name])
+    .map(cleanName)
+    .find(allowed)
 
   const registered = formName(legalNames)
   const shortName = shown ? formName(shortNames) : undefined

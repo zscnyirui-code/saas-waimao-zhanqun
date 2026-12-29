@@ -33,7 +33,9 @@ export function companyNameFor(source: CompanyNameSource, locale: SiteLocale): s
   const shown = source.field_visibility?.companyName !== 'private'
   const short = shown ? (source.short_names ?? {}) : {}
   const legal = shown ? (source.legal_names ?? {}) : {}
-  if (locale.startsWith('zh')) return clean(short['zh-CN'] || short.en || source.display_name_zh || source.legal_name)
+  // the workspace name stands for the Chinese name only when it is Chinese (as buyer-seller-name has it)
+  const display = /\p{Script=Han}/u.test(source.display_name_zh ?? '') ? source.display_name_zh : null
+  if (locale.startsWith('zh')) return clean(short['zh-CN'] || short.en || display || legal['zh-CN'] || source.legal_name)
   const latin = [short.en, short['zh-CN'], short.vi, legal.en, legal['zh-CN'], legal.vi].map(clean).find((n) => n && !chineseOnly(n))
   return latin || clean(source.legal_name)
 }
