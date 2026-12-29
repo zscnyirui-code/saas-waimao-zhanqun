@@ -122,6 +122,7 @@ export interface MerchantInquiryDetailView {
     readonly assigneeName: string | null
     readonly contactId: string | null
     readonly message: string
+    readonly subject: string | null
     readonly internalNote: string | null
     readonly notes: readonly MerchantInquiryNoteSummary[]
     readonly receivedAtIso: string
@@ -443,6 +444,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         assignee_name: string | null
         contact_id: string | null
         message: string
+        subject: string | null
         received_at: Date
         updated_at: Date
         intake_entry_kind: string | null
@@ -463,6 +465,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               (SELECT coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)) FROM user_account u WHERE u.id = inquiry.assignee_id) AS assignee_name,
               contact_id,
               message,
+              subject,
               received_at,
               updated_at,
               intake_signals->>'entryKind' AS intake_entry_kind,
@@ -560,6 +563,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         assigneeName: inq.assignee_name,
         contactId: ctx.piiRedacted ? null : inq.contact_id,
         message: inq.message,
+        // the buyer's own words: withheld from those who do not see contact details
+        subject: ctx.piiRedacted ? null : inq.subject,
         internalNote: notes[0]?.body ?? null,
         notes,
         receivedAtIso: inq.received_at.toISOString(),

@@ -52,3 +52,9 @@ export async function newerReply(res: Response, locale: string): Promise<{ id: s
         : `没有发送：在您上次查看之后，已有一封更新的回复发给了买家，内容是：“${said}”。如仍要发送您这封，请再按一次发送。`,
   }
 }
+
+/** For a reply with no subject yet: the buyer's own subject, else a plain one in the reply's language. */
+export function replySubject(subject: string | null, language: string): string {
+  if (subject) return /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.slice(0, 500)
+  return language.startsWith('zh') ? 'Re: 您的询盘' : 'Re: Your inquiry'
+}
