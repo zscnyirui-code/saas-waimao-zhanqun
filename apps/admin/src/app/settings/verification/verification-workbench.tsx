@@ -37,6 +37,8 @@ export interface VerificationWorkbenchProps {
   /** What the reviewer asked for, read on the server for the owner; the progress endpoint does not carry review text. */
   readonly merchantRequest?: { readonly items: readonly string[]; readonly note: string | null } | null
   readonly serverContext?: VerificationServerContextInput | null
+  readonly needsTopup?: boolean
+  readonly draftKey?: string
 }
 
 type LoadState =
@@ -90,7 +92,15 @@ function buildKeyedStrings(items: readonly string[]): ReadonlyArray<{ readonly k
   return out
 }
 
-export function VerificationWorkbench({ locale, initialContext, nowMs, merchantRequest = null, serverContext = null }: VerificationWorkbenchProps) {
+export function VerificationWorkbench({
+  locale,
+  initialContext,
+  nowMs,
+  merchantRequest = null,
+  serverContext = null,
+  needsTopup = false,
+  draftKey,
+}: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
   const rawId = useId()
@@ -848,6 +858,8 @@ export function VerificationWorkbench({ locale, initialContext, nowMs, merchantR
         <VerificationSubmissionPanel
           copy={copy.submission}
           mode={filedAs ?? panelMode}
+          needsTopup={needsTopup}
+          {...(draftKey ? { draftKey } : {})}
           onFiled={() => {
             setFiledAs(panelMode)
             setLoadState({

@@ -571,7 +571,7 @@ export function OnboardingWizard({
                 onChange={(e) => {
                   if (!e.target.files) return
                   if (saved) {
-                    void store.addFiles(Array.from(e.target.files))
+                    void store.addFiles(Array.from(e.target.files), { photos: true })
                     return
                   }
                   setCapturedPhotos((prev) => [...prev, ...Array.from(e.target.files ?? []).map((f) => f.name)])
@@ -832,7 +832,9 @@ export function OnboardingWizard({
             <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
               {copy.l11.title}
             </h2>
-            <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">{copy.l11.t0Notice}</p>
+            <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">
+              {saved?.verified ? copy.l11.verifiedNotice : copy.l11.t0Notice}
+            </p>
 
             <div>
               <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal">

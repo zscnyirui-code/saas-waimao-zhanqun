@@ -90,6 +90,7 @@ export interface NormalizedQuoteRevisionRecord {
 }
 
 export interface QuoteDetailRecordInput {
+  readonly sellerNameMissing?: boolean
   readonly id: string
   readonly number?: string | null
   readonly version?: number
@@ -170,6 +171,7 @@ export interface NormalizedQuoteSnapshot {
   readonly paymentOpen: boolean
   readonly bankGap: 'none' | 'several' | null
   readonly linkLive: boolean
+  readonly sellerNameMissing?: boolean
   readonly inquiryId?: string
   /** Language of the buyer-facing document */
   readonly locale: string
@@ -754,6 +756,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     paymentOpen: raw.paymentOpen === true,
     bankGap: raw.bankGap ?? null,
     linkLive: raw.linkLive === true,
+    ...(quoteObj?.sellerNameMissing ? { sellerNameMissing: true } : {}),
     ...(raw.inquiryId ? { inquiryId: raw.inquiryId } : {}),
     locale: quoteObj?.locale ?? '',
     buyerMessages: raw.buyerMessages ?? [],

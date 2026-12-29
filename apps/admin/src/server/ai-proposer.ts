@@ -93,7 +93,9 @@ export interface EditorAiStatus {
   /** `paid`: a real model with a published price; `sandbox`: the built-in proposal, which costs nothing */
   readonly mode: 'paid' | 'sandbox'
   /** why a paid model will not be called now */
-  readonly short: 'credits' | 'budget' | 'workspace_suspended' | null
+  readonly short: 'credits' | 'budget' | 'workspace_suspended' | 'no_price' | null
+  /** the wallet currency no price or exchange rate is published for */
+  readonly currency?: string
   readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
 }
 
@@ -106,6 +108,10 @@ export async function readEditorAiStatus(db: Db, session: PageSession, page: Pag
     if (await workspaceSuspended(tx, session.tenantId)) return { ...free, short: 'workspace_suspended' }
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
     const check = await checkModelCall(tx, session, { endpointKeys, worstCase: worstCaseTokens(page, '') })
+    if ('refused' in check && check.refused === 'price_unavailable') {
+      const wallet = await tx.query<{ currency: string }>('SELECT currency FROM wallet WHERE tenant_id = $1::uuid', [session.tenantId])
+      return { ...free, short: 'no_price', currency: wallet.rows[0]?.currency ?? 'USD' }
+    }
     if ('refused' in check && !check.short) return free
     const price = await readTextPrice(tx, endpointKeys.slice(0, 1))
     return {

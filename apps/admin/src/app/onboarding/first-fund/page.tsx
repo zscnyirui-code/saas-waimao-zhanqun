@@ -6,8 +6,11 @@ import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { readAiTerms } from '@/server/ai-terms'
+import { airwallexFor } from '@/server/airwallex'
+import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
+import { preselectedCurrency, readWalletCurrencyOptions, type WalletCurrencyOption } from '@/server/wallet-currency'
 import { normalizeFirstFundCurrency } from './first-fund-model'
 import { OnboardingFirstFundWorkbench } from './first-fund-workbench'
 import en from './messages.en.json'
@@ -26,6 +29,18 @@ async function enforceFirstFundSession(): Promise<AdminSession> {
   }
 }
 
+async function loadCurrencyOptions(session: AdminSession): Promise<readonly WalletCurrencyOption[] | undefined> {
+  try {
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) =>
+      readWalletCurrencyOptions(tx, { onlineGateway: (await airwallexFor(tx, session.tenantId)) !== null }),
+    )
+  } catch {
+    // the lock itself is still confirmed by the merchant and checked by the server
+    return undefined
+  }
+}
+
 export default async function OnboardingFirstFundPage(props?: { searchParams?: Promise<{ currency?: string; from?: string }> }) {
   const session = await enforceFirstFundSession()
   const [rawLocale, unprovisionedDemo, resolvedSearch] = await Promise.all([
@@ -36,7 +51,11 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const defaultFallback = uiLocale === 'en' ? 'USD' : 'CNY'
-  const initialCurrency = normalizeFirstFundCurrency(resolvedSearch?.currency, defaultFallback)
+  const preferred = normalizeFirstFundCurrency(resolvedSearch?.currency, defaultFallback)
+  // A5-05: the choice is permanent, so only a currency that can be paid and used is offered as selected
+  const currencyOptions = unprovisionedDemo ? undefined : await loadCurrencyOptions(session)
+  const preselected = currencyOptions ? preselectedCurrency(currencyOptions, preferred) : preferred
+  const initialCurrency = preselected ?? preferred
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -75,7 +94,13 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
           <LocalDemoNotice locale={uiLocale} />
         </div>
       ) : (
-        <OnboardingFirstFundWorkbench key={`${uiLocale}:${initialCurrency}`} locale={uiLocale} initialCurrency={initialCurrency} />
+        <OnboardingFirstFundWorkbench
+          key={`${uiLocale}:${initialCurrency}`}
+          locale={uiLocale}
+          initialCurrency={initialCurrency}
+          undecided={preselected === null}
+          {...(currencyOptions ? { currencyOptions } : {})}
+        />
       )}
     </AppShell>
   )

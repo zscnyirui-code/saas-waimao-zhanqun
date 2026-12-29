@@ -7,7 +7,8 @@ import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
 import { isValidUuid } from './api-http'
-import { quoteBuyerLinks, SELLER_LEGAL_NAME_SQL } from './merchant-quotes-payments'
+import { buyerSellerName, SELLER_NAME_COLUMNS, type SellerNames } from './buyer-seller-name'
+import { quoteBuyerLinks } from './merchant-quotes-payments'
 import { MAYBE_ACCEPTED, replySenderInTx } from './reply-dispatch'
 import type { AdminSession } from './session'
 import { resendConfig } from './verification-mail'
@@ -37,7 +38,6 @@ interface Facts {
   number: string | null
   locale: string
   tenant_slug: string
-  seller: string
   has_email: boolean
   may_send: boolean
   may_read: boolean
@@ -60,13 +60,12 @@ interface Row {
   recent: boolean
 }
 
-async function facts(tx: Tx, requestId: string): Promise<Facts> {
+async function facts(tx: Tx, requestId: string): Promise<Facts & { readonly seller: string }> {
   const row = isValidUuid(requestId)
     ? (
-        await tx.query<Facts>(
+        await tx.query<Facts & SellerNames>(
           `SELECT r.status, r.amount_minor::text AS amount_minor, r.currency, r.expires_at, q.number, q.locale, t.slug AS tenant_slug,
-                  coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id
-                             ORDER BY v.revision DESC LIMIT 1), ${SELLER_LEGAL_NAME_SQL}) AS seller, coalesce(i.buyer_email, c.email) IS NOT NULL AS has_email,
+                  ${SELLER_NAME_COLUMNS}, coalesce(i.buyer_email, c.email) IS NOT NULL AS has_email,
                   app_member_can(app_tenant_id(), 'payment_request.create', 'write') AS may_send,
                   app_member_can(app_tenant_id(), 'payment_request.create', 'read') AS may_read,
                   EXISTS (SELECT 1 FROM inquiry_setting s WHERE s.tenant_id = r.tenant_id AND s.sending_paused_at IS NOT NULL) AS paused,
@@ -77,13 +76,14 @@ async function facts(tx: Tx, requestId: string): Promise<Facts> {
              JOIN tenant t ON t.id = r.tenant_id
              LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
              LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
+             LEFT JOIN company_profile p ON p.tenant_id = r.tenant_id
             WHERE r.tenant_id = app_tenant_id() AND r.id = $1::uuid`,
           [requestId],
         )
       ).rows[0]
     : undefined
   if (!row) throw new AppError('not_found', 'payment request not found')
-  return row
+  return { ...row, seller: buyerSellerName(row, row.locale).name }
 }
 
 /** The attempts for one request, oldest first */
@@ -160,12 +160,15 @@ function mailWords(locale: string) {
   return { words: MAIL_WORDS[language], amountLocale: language.startsWith('zh') ? ('zh-CN' as const) : ('en' as const) }
 }
 
+/** The code in brackets, unless the formatted amount already carries it */
+const withCode = (amount: string, currency: string, open = ' (', close = ')') => (amount.includes(currency) ? amount : `${amount}${open}${currency}${close}`)
+
 const MAIL_WORDS = {
   en: {
     noNumber: 'your quote',
     subject: (ref: string, seller: string) => `Payment request: ${ref} from ${seller}`,
     sent: (ref: string, seller: string) => `${seller} has sent you a payment request for quote ${ref}.`,
-    amount: (amount: string, currency: string) => `Amount: ${amount} (${currency})`,
+    amount: (amount: string, currency: string) => `Amount: ${withCode(amount, currency)}`,
     due: (date: string) => `Due date: ${date}`,
     view: 'View the quote and how to pay: ',
     reminderSubject: (ref: string, seller: string) => `Payment reminder: ${ref} from ${seller}`,
@@ -179,12 +182,12 @@ const MAIL_WORDS = {
     noNumber: '（见链接）',
     subject: (ref: string, seller: string) => `付款请求：报价单 ${ref}（${seller}）`,
     sent: (ref: string, seller: string) => `${seller} 就报价单 ${ref} 向您发出付款请求。`,
-    amount: (amount: string, currency: string) => `金额：${amount}（${currency}）`,
+    amount: (amount: string, currency: string) => `金额：${withCode(amount, currency, '（', '）')}`,
     due: (date: string) => `请在 ${date} 前付款。`,
     view: '查看报价与付款方式：',
     reminderSubject: (ref: string, seller: string) => `付款提醒：报价单 ${ref}（${seller}）`,
     reminder: (ref: string, seller: string, label: string) => `${seller} 提醒您支付报价单 ${ref} 的款项（${label}）。`,
-    amountDue: (amount: string, currency: string) => `应付金额：${amount}（${currency}）`,
+    amountDue: (amount: string, currency: string) => `应付金额：${withCode(amount, currency, '（', '）')}`,
     dueBy: (date: string) => `请在 ${date} 前付款。`,
     payLink: '付款链接：',
     transferRef: '银行转账附言：',
@@ -193,12 +196,12 @@ const MAIL_WORDS = {
     noNumber: '（見連結）',
     subject: (ref: string, seller: string) => `付款請求：報價單 ${ref}（${seller}）`,
     sent: (ref: string, seller: string) => `${seller} 就報價單 ${ref} 向您發出付款請求。`,
-    amount: (amount: string, currency: string) => `金額：${amount}（${currency}）`,
+    amount: (amount: string, currency: string) => `金額：${withCode(amount, currency, '（', '）')}`,
     due: (date: string) => `請在 ${date} 前付款。`,
     view: '查看報價與付款方式：',
     reminderSubject: (ref: string, seller: string) => `付款提醒：報價單 ${ref}（${seller}）`,
     reminder: (ref: string, seller: string, label: string) => `${seller} 提醒您支付報價單 ${ref} 的款項（${label}）。`,
-    amountDue: (amount: string, currency: string) => `應付金額：${amount}（${currency}）`,
+    amountDue: (amount: string, currency: string) => `應付金額：${withCode(amount, currency, '（', '）')}`,
     dueBy: (date: string) => `請在 ${date} 前付款。`,
     payLink: '付款連結：',
     transferRef: '銀行轉帳附言：',
@@ -207,12 +210,12 @@ const MAIL_WORDS = {
     noNumber: '(انظر الرابط)',
     subject: (ref: string, seller: string) => `طلب دفع: عرض السعر ${ref} من ${seller}`,
     sent: (ref: string, seller: string) => `أرسل إليك ${seller} طلب دفع لعرض السعر ${ref}.`,
-    amount: (amount: string, currency: string) => `المبلغ: ${amount} (${currency})`,
+    amount: (amount: string, currency: string) => `المبلغ: ${withCode(amount, currency)}`,
     due: (date: string) => `تاريخ الاستحقاق: ${date}`,
     view: 'اعرض عرض السعر وطرق الدفع: ',
     reminderSubject: (ref: string, seller: string) => `تذكير بالدفع: ${ref} من ${seller}`,
     reminder: (ref: string, seller: string, label: string) => `هذا تذكير من ${seller} بخصوص ${ref} (${label}).`,
-    amountDue: (amount: string, currency: string) => `المبلغ المستحق: ${amount} (${currency})`,
+    amountDue: (amount: string, currency: string) => `المبلغ المستحق: ${withCode(amount, currency)}`,
     dueBy: (date: string) => `يُرجى الدفع قبل ${date}.`,
     payLink: 'رابط الدفع: ',
     transferRef: 'بيان التحويل المصرفي: ',
@@ -253,7 +256,7 @@ export function paymentReminderMail(input: {
   }
 }
 
-async function compose(tx: Tx, session: AdminSession, f: Facts) {
+async function compose(tx: Tx, session: AdminSession, f: Facts & { readonly seller: string }) {
   const token = randomBytes(24).toString('base64url')
   const { buyerViewUrl } = await quoteBuyerLinks(tx, session, f.tenant_slug, f.locale, token)
   const { words, amountLocale } = mailWords(f.locale)

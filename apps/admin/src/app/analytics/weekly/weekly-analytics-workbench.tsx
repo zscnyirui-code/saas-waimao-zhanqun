@@ -44,6 +44,8 @@ export interface WeeklyAnalyticsWorkbenchProps {
   storedPageviews?: PageviewItem[]
   initialCandidates?: ReadonlyArray<WeeklyRecipientCandidate>
   initialMemberDirectory?: ReadonlyArray<WeeklyRecipientCandidate>
+  /** the server has a mail service, so the report is really sent */
+  mailConnected?: boolean
 }
 
 async function fetchPageviews(signal: AbortSignal): Promise<Exclude<PageviewsState, 'loading'>> {
@@ -95,6 +97,7 @@ function formatCandidateDisplay(member: WeeklyRecipientCandidate): string {
 }
 
 export function WeeklyAnalyticsWorkbench({
+  mailConnected = false,
   locale,
   initialPeriod,
   referenceUtcDay,
@@ -633,7 +636,7 @@ export function WeeklyAnalyticsWorkbench({
             data-weekly-delivery-notice
             className="mt-4 rounded-[var(--radius-control)] border border-info/25 bg-info-soft px-3.5 py-3 text-xs leading-relaxed text-ink"
           >
-            {copy.recipients.deliveryNotice}
+            {mailConnected ? copy.recipients.deliveryNoticeConnected : copy.recipients.deliveryNotice}
           </div>
 
           <form

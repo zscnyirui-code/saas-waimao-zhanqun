@@ -97,11 +97,11 @@
         "scope": "Presents verified workshop lines, QA workflows, and operating history"
       },
       "certificates": {
-        "title": "Certificates & Compliance Evidence",
+        "title": "Certificates & Compliance Evidence (not made at setup)",
         "scope": "Publishes only active certifications backed by verified, non-expired evidence documents"
       },
       "faq": {
-        "title": "Buyer FAQ & Trade Terms",
+        "title": "Buyer FAQ & Trade Terms (not made at setup)",
         "scope": "Covers lead times, sample policies, Incoterms, and after-sales warranty terms"
       },
       "contact": {

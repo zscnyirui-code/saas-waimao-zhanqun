@@ -31,13 +31,13 @@
       "manageDomains": "前往域名设置",
       "states": {
         "unconfigured": "站点尚未初始化域名配置",
-        "platform_subdomain_preview": "平台预览子域（noindex · 未绑定自有域名）",
+        "platform_subdomain_preview": "平台子域（未绑定自有域名）",
         "custom_pending_dns": "自有域名待配置 DNS 解析（证书尚未签发）",
         "custom_verifying": "自有域名 DNS 校验与证书申请中",
         "custom_tls_active": "自有域名 HTTPS 证书已生效",
         "custom_failed": "自有域名或证书核验未通过"
       },
-      "honestNote": "平台子域仅用于内部预览并标注 noindex；自有域名完成 TXT/CNAME 校验后方签发正式证书。"
+      "honestNote": "企业验证（T1）通过前，平台子域会标注 noindex；通过后重新发布即去掉。自有域名完成 TXT/CNAME 校验后方签发正式证书。"
     },
     "locales": {
       "label": "多语言译文覆盖摘要",

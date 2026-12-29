@@ -4,6 +4,8 @@
 
 import { currencyExponent, isWalletCurrency, type WalletCurrency } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { isBelowMinimumTopup } from '../../../lib/min-topup'
+import { unopenedCurrencyOptions, type WalletCurrencyOption } from '../../../lib/wallet-currency-choice'
 import type zhMessages from './messages.zh-CN.json'
 
 export type WalletTopupMessages = typeof zhMessages
@@ -37,6 +39,7 @@ export type TopupValidationErrorCode =
   | 'AMOUNT_INVALID_FORMAT'
   | 'AMOUNT_NON_POSITIVE'
   | 'AMOUNT_OUT_OF_RANGE'
+  | 'AMOUNT_BELOW_MINIMUM'
   | 'REMITTANCE_REF_REQUIRED'
   | 'REMITTANCE_REF_INVALID'
   | SlipValidationErrorCode
@@ -107,6 +110,8 @@ export interface WalletTopupSummaryInput {
   readonly beneficiaryAccount?: string
   readonly beneficiarySwift?: string
   readonly beneficiaryCurrency?: string
+  /** present while there is no wallet: the currency is still to be chosen */
+  readonly currencyOptions?: readonly WalletCurrencyOption[]
   readonly remittanceCode?: string
   readonly beneficiaryName?: string
   readonly beneficiaryBank?: string
@@ -129,6 +134,8 @@ export interface NormalizedWalletTopupSnapshot {
   readonly beneficiaryAccount?: string
   readonly beneficiarySwift?: string
   readonly beneficiaryCurrency?: string
+  /** present while there is no wallet: the currency is still to be chosen */
+  readonly currencyOptions?: readonly WalletCurrencyOption[]
   readonly remittanceCode?: string
   readonly beneficiaryName: string
   readonly beneficiaryBank: string
@@ -373,6 +380,8 @@ export function validateOnlineTopupInput(params: {
     else if (parsed.code === 'NON_POSITIVE') errors.amount = 'AMOUNT_NON_POSITIVE'
     else if (parsed.code === 'OUT_OF_RANGE') errors.amount = 'AMOUNT_OUT_OF_RANGE'
     else errors.amount = 'AMOUNT_INVALID_FORMAT'
+  } else if (isBelowMinimumTopup(parsed.minor, params.currency ?? 'CNY')) {
+    errors.amount = 'AMOUNT_BELOW_MINIMUM'
   }
 
   if (Object.keys(errors).length > 0 || !parsed.ok) {
@@ -418,6 +427,8 @@ export function validateBankTransferInput(params: {
     else if (parsedAmount.code === 'NON_POSITIVE') errors.amount = 'AMOUNT_NON_POSITIVE'
     else if (parsedAmount.code === 'OUT_OF_RANGE') errors.amount = 'AMOUNT_OUT_OF_RANGE'
     else errors.amount = 'AMOUNT_INVALID_FORMAT'
+  } else if (isBelowMinimumTopup(parsedAmount.minor, params.currency ?? 'CNY')) {
+    errors.amount = 'AMOUNT_BELOW_MINIMUM'
   }
 
   const cleanRemittanceRef = redactRawUuids(params.remittanceRef.trim(), 'REF')
@@ -575,6 +586,7 @@ export function normalizeWalletTopupSnapshot(input?: WalletTopupSummaryInput): N
     ...(input.beneficiaryAccount ? { beneficiaryAccount: input.beneficiaryAccount } : {}),
     ...(input.beneficiarySwift ? { beneficiarySwift: input.beneficiarySwift } : {}),
     ...(input.beneficiaryCurrency ? { beneficiaryCurrency: input.beneficiaryCurrency } : {}),
+    ...(input.currencyOptions ? { currencyOptions: input.currencyOptions } : {}),
     ...(input.remittanceCode ? { remittanceCode: input.remittanceCode } : {}),
     records: (input.records ?? []).map((item) => normalizeWalletTopupRecord(item, currency)),
   }
@@ -650,6 +662,7 @@ export function parseWalletSummaryApiResponse(raw: unknown): NormalizedWalletTop
     beneficiaryAccount: typeof raw.beneficiaryAccount === 'string' ? raw.beneficiaryAccount : undefined,
     beneficiarySwift: typeof raw.beneficiarySwift === 'string' ? raw.beneficiarySwift : undefined,
     beneficiaryCurrency: typeof raw.beneficiaryCurrency === 'string' ? raw.beneficiaryCurrency : undefined,
+    currencyOptions: unopenedCurrencyOptions(raw) ?? undefined,
     remittanceCode: typeof raw.remittanceCode === 'string' ? raw.remittanceCode : undefined,
     records,
   })

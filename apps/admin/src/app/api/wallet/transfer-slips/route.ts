@@ -1,7 +1,10 @@
+import { payableInsteadOf } from '@/server/wallet-currency'
 // A5-05 / A5-06 / D-49：线下转账水单提报 POST /api/wallet/transfer-slips（支持 multipart/form-data 与 base64 JSON 真实文件上传、SHA-256 校验与对象存储落盘）。
+
 import { publicUrl } from '@platform/access-gate'
 import { AppError } from '@platform/core'
 import { z } from 'zod'
+import { isBelowMinimumTopup } from '@/lib/min-topup'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { type AdminSession, currentSession } from '@/server/session'
@@ -175,6 +178,8 @@ export async function POST(request: Request): Promise<Response> {
     const scanStatus = upload ? await screenSlip(db, session, upload.bytes, upload.fileName) : 'PENDING'
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      // the minimum applies to a new top-up only: one already pending still takes its slip and answers as duplicate
+      const belowMinimum = isBelowMinimumTopup(amountMinorBig, requestedCurrency)
 
       let walletRes = await tx.query<{ currency: SupportedWalletCurrency; remittance_code: string }>(
         `SELECT currency, remittance_code
@@ -185,6 +190,9 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       if (!walletRes.rows[0]) {
+        if (belowMinimum) return null
+        const payableCurrencies = await payableInsteadOf(tx, requestedCurrency)
+        if (payableCurrencies) return { payableCurrencies }
         walletRes = await tx.query<{ currency: SupportedWalletCurrency; remittance_code: string }>(
           `INSERT INTO wallet (tenant_id, currency, created_by)
            VALUES ($1::uuid, $2, $3::uuid)
@@ -247,6 +255,8 @@ export async function POST(request: Request): Promise<Response> {
         }
       }
 
+      if (belowMinimum) return null
+
       let storedObject: StoredTransferSlipObject | null = null
       if (submission.rawUpload) {
         storedObject = await validateAndStoreTransferSlipBytes({
@@ -298,6 +308,8 @@ export async function POST(request: Request): Promise<Response> {
       }
     })
 
+    if (!receipt) return jsonFailure('invalid_input', 400, { reason: 'below_minimum' })
+    if ('payableCurrencies' in receipt) return jsonFailure('invalid_input', 400, { reason: 'no_receiving_account', ...receipt })
     return jsonOk(receipt, receipt.status === 'duplicate' ? 200 : 201)
   } catch (error) {
     return mapRouteError(error)

@@ -47,6 +47,8 @@ export interface BrandProfileWorkbenchProps {
   readonly initialReviewState?: BrandReviewState
   readonly publishedSnapshot?: PublishedBrandSnapshot | null
   readonly canWrite?: boolean
+  /** false: the workspace has no stored brand, so there are no stored colours to check yet */
+  readonly hasStoredBrand?: boolean
 }
 
 const colorContrastResponseSchema = z.object({
@@ -133,6 +135,7 @@ export function BrandProfileWorkbench({
   initialReviewState,
   publishedSnapshot,
   canWrite = true,
+  hasStoredBrand,
 }: BrandProfileWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   const baseId = useId()
@@ -318,8 +321,9 @@ export function BrandProfileWorkbench({
   }, [locale])
 
   useEffect(() => {
-    void Promise.allSettled([loadColorContrast(), loadLogoPreflight(), loadNumericFacts(), loadStoryBaseline()])
-  }, [loadColorContrast, loadLogoPreflight, loadNumericFacts, loadStoryBaseline])
+    if (hasStoredBrand === false) setContrastApi({ status: 'empty' })
+    void Promise.allSettled([hasStoredBrand === false ? null : loadColorContrast(), loadLogoPreflight(), loadNumericFacts(), loadStoryBaseline()])
+  }, [hasStoredBrand, loadColorContrast, loadLogoPreflight, loadNumericFacts, loadStoryBaseline])
 
   const updateDraftField = <K extends keyof BrandProfileDraft>(field: K, value: BrandProfileDraft[K]) => {
     if (field === 'companyStory') {
@@ -675,7 +679,7 @@ export function BrandProfileWorkbench({
                   <p className="type-caption text-ink-muted">{copy.formSection.legalNameHint}</p>
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-1.5">
+                <div id="company-display-name" className="flex min-w-0 scroll-mt-24 flex-col gap-1.5">
                   <label htmlFor={displayNameId} className="type-body-strong text-ink">
                     {copy.formSection.displayNameLabel}
                   </label>

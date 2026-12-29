@@ -34,6 +34,8 @@ export interface SavedWizardState {
   readonly confirmedFacts: number
   readonly pendingFacts: number
   readonly published?: boolean
+  /** Business verification passed (T1 or higher) */
+  readonly verified?: boolean
   /** A3-03: what the minimum materials are checked against */
   readonly materials: { readonly photoProducts: number; readonly contact: boolean }
   /** A3-11: launch tasks the stored records show as done */
@@ -76,9 +78,10 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
         site_locales: string[]
         theme: SavedWizardState['theme']
         own_colors: Record<string, string> | null
+        trust_level: string
       }>(
         `SELECT s.id, s.status, s.current_step AS "currentStep", s.completed_steps AS "completedSteps",
-                t.industry_pack, s.industry_pack AS saved_pack, p.names, s.step_data #>> '{INDUSTRY,businessType}' AS business_type,
+                t.industry_pack, t.trust_level, s.industry_pack AS saved_pack, p.names, s.step_data #>> '{INDUSTRY,businessType}' AS business_type,
                 s.target_markets, s.site_locales,
                 s.step_data #>> '{WIZARD,theme}' AS theme,
                 (SELECT w.settings #> '{theme,overrides,color}' FROM site w WHERE w.tenant_id = t.id ORDER BY w.created_at LIMIT 1) AS own_colors
@@ -118,7 +121,8 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
                 EXISTS (SELECT 1 FROM kyb_case WHERE tenant_id = $1 AND status = 'APPROVED') AS kyb,
                 EXISTS (SELECT 1 FROM site_domain WHERE tenant_id = $1 AND status = 'ACTIVE') AS domain,
                 EXISTS (SELECT 1 FROM social_account WHERE tenant_id = $1 AND status IN ('ACTIVE', 'EXPIRING')) AS social,
-                EXISTS (SELECT 1 FROM psp_connection WHERE tenant_id = $1 AND status = 'ACTIVE' AND mode = 'LIVE') AS payment,
+                (EXISTS (SELECT 1 FROM psp_connection WHERE tenant_id = $1 AND status = 'ACTIVE' AND mode = 'LIVE')
+                  OR EXISTS (SELECT 1 FROM payout_account WHERE tenant_id = $1 AND status = 'ACTIVE')) AS payment,
                 (SELECT count(*) > 3 FROM product WHERE tenant_id = $1 AND status <> 'DISCONTINUED') AS products,
                 (SELECT count(*) > 1 FROM membership WHERE tenant_id = $1 AND status = 'ACTIVE') AS team`,
         [session.tenantId],
@@ -143,6 +147,7 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
     confirmedFacts: stored.facts?.confirmed ?? 0,
     pendingFacts: stored.facts?.pending ?? 0,
     published: stored.published,
+    verified: row !== undefined && row.trust_level !== 'T0',
     materials: { photoProducts: stored.launch?.photo_products ?? 0, contact: stored.launch?.contact ?? false },
     doneTasks: (['kyb', 'domain', 'social', 'payment', 'products', 'team'] as const).filter((key) => stored.launch?.[key]),
   }

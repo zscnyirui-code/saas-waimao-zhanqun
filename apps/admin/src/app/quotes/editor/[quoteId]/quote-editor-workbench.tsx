@@ -5,8 +5,9 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { BuyerLinkActions } from '@/components/sales/buyer-link-receipt'
-import { MinorPriceHint } from '@/components/sales/minor-price-hint'
+import { MinorAmountCheck, minorUnitExample, smallAmount } from '@/components/sales/minor-price-hint'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -1134,7 +1135,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
                 <div className="min-w-0 space-y-1.5">
                   <label htmlFor={`${baseId}-freight`} className="block text-sm font-medium text-ink">
-                    {copy.terms.freightMinorLabel}
+                    {copy.terms.freightMinorLabel} ({minorUnitExample(locale, currency)})
                   </label>
                   <input
                     id={`${baseId}-freight`}
@@ -1148,18 +1149,29 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                     value={freightMinorText}
                     disabled={isReadOnly}
                     aria-invalid="false"
+                    aria-describedby={`${baseId}-freight-check`}
                     onChange={(e) => {
                       setFreightMinorText(e.target.value)
                       setSaveFeedback('none')
                     }}
                     className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm text-ink disabled:opacity-55"
                   />
+                  <MinorAmountCheck
+                    id={`${baseId}-freight-check`}
+                    locale={locale}
+                    currency={currency}
+                    text={isReadOnly ? '' : freightMinorText}
+                    onUse={(minor) => {
+                      setFreightMinorText(minor)
+                      setSaveFeedback('none')
+                    }}
+                  />
                 </div>
 
                 {snapshotMeta.storedQuote ? null : (
                   <div className="min-w-0 space-y-1.5">
                     <label htmlFor={`${baseId}-discount`} className="block text-sm font-medium text-ink">
-                      {copy.terms.discountMinorLabel}
+                      {copy.terms.discountMinorLabel} ({minorUnitExample(locale, currency)})
                     </label>
                     <input
                       id={`${baseId}-discount`}
@@ -1173,11 +1185,22 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                       value={discountMinorText}
                       disabled={isReadOnly}
                       aria-invalid="false"
+                      aria-describedby={`${baseId}-discount-check`}
                       onChange={(e) => {
                         setDiscountMinorText(e.target.value)
                         setSaveFeedback('none')
                       }}
                       className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm text-ink disabled:opacity-55"
+                    />
+                    <MinorAmountCheck
+                      id={`${baseId}-discount-check`}
+                      locale={locale}
+                      currency={currency}
+                      text={isReadOnly ? '' : discountMinorText}
+                      onUse={(minor) => {
+                        setDiscountMinorText(minor)
+                        setSaveFeedback('none')
+                      }}
                     />
                   </div>
                 )}
@@ -1410,7 +1433,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
                           <div className="min-w-0 space-y-1 lg:col-span-1">
                             <label htmlFor={`${baseId}-price-${index}`} className="block text-xs font-medium text-ink">
-                              {copy.lines.unitPriceMinorLabel}
+                              {copy.lines.unitPriceMinorLabel} ({minorUnitExample(locale, currency)})
                             </label>
                             <input
                               id={`${baseId}-price-${index}`}
@@ -1424,11 +1447,17 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                               value={line.unitPriceMinorText}
                               disabled={isReadOnly}
                               aria-invalid={lineInvalid ? 'true' : 'false'}
-                              aria-describedby={lineInvalid ? lineErrorId : undefined}
+                              aria-describedby={lineInvalid ? `${baseId}-price-${index}-check ${lineErrorId}` : `${baseId}-price-${index}-check`}
                               onChange={(e) => handleUpdateLine(line.id, 'unitPriceMinorText', e.target.value)}
                               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 font-mono text-sm text-ink disabled:opacity-55"
                             />
-                            <MinorPriceHint locale={locale} currency={currency} text={line.unitPriceMinorText} />
+                            <MinorAmountCheck
+                              id={`${baseId}-price-${index}-check`}
+                              locale={locale}
+                              currency={currency}
+                              text={isReadOnly ? '' : line.unitPriceMinorText}
+                              onUse={(minor) => handleUpdateLine(line.id, 'unitPriceMinorText', minor)}
+                            />
                           </div>
 
                           {snapshotMeta.storedQuote ? null : (
@@ -1928,6 +1957,32 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               </dd>
             </div>
           </dl>
+
+          <ul data-send-summary="lines" className="space-y-1.5 text-sm text-ink">
+            {lines.map((line) => {
+              const small = smallAmount(locale, currency, line.unitPriceMinorText)
+              return (
+                <li key={line.id} className="[overflow-wrap:anywhere]">
+                  {line.description || line.sku} · {line.quantity} × {formatMinorMoney(toMinorBigInt(line.unitPriceMinorText), currency, locale)}
+                  {small ? <span className="block rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 font-semibold text-ink">{small.words}</span> : null}
+                </li>
+              )
+            })}
+            {(
+              [
+                [copy.summary.freight, freightMinorText],
+                [copy.summary.discount, discountMinorText],
+              ] as const
+            ).map(([label, text]) => {
+              const small = smallAmount(locale, currency, text)
+              return small ? (
+                <li key={label} className="rounded-[var(--radius-control)] bg-warn-soft px-2 py-1 font-semibold text-ink [overflow-wrap:anywhere]">
+                  {label}: {small.words}
+                </li>
+              ) : null
+            })}
+          </ul>
+          {snapshotMeta.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
 
           {snapshotMeta.emailConfigured ? (
             <p data-email-channel-notice="configured" className="type-caption text-ink-muted [overflow-wrap:anywhere]">

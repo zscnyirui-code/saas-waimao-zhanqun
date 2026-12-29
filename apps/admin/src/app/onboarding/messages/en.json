@@ -208,17 +208,18 @@
     "badge": "Step 6 · First Publish & Post-Launch Checklist",
     "title": "Preview Tier Status & 6 Guided Next Steps",
     "t0Notice": "Current tier is T0: preview on platform subdomain with automatic noindex. Reach T1 business verification for custom domains; online checkout through a payment provider is not connected yet.",
+    "verifiedNotice": "Business verification has passed: you can bind your own domain, and the platform subdomain drops noindex once you publish again. Online checkout through a payment provider is not connected yet.",
     "tasksTitle": "Six Post-Launch Tasks",
     "tasks": {
       "kyb": {
         "title": "1. Complete Business Verification (T1)",
         "desc": "Separate from payment eligibility; does not guarantee search indexing.",
         "tag": "Required",
-        "href": "/settings/kyb"
+        "href": "/settings/verification"
       },
       "domain": {
         "title": "2. Connect Custom Domain",
-        "desc": "Currently T0; review DNS requirements without altering email MX records.",
+        "desc": "Review DNS requirements without altering email MX records; binding needs business verification.",
         "tag": "Todo",
         "href": "/site/domains"
       },

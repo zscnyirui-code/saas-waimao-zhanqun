@@ -19,6 +19,7 @@ import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
 import { requireSession } from '@/server/session'
+import { readWalletCurrencyOptions, type WalletCurrencyOption } from '@/server/wallet-currency'
 import { readPlatformReceivingAccount } from '@/server/wallet-receiving-account'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -58,6 +59,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
   let initialSlipRecords: readonly TransferSlipReceipt[] = []
   let liveApiEnabled = false
   let pricesPublished = false
+  let currencyOptions: readonly WalletCurrencyOption[] | undefined
   let readOnly = false
 
   if (session && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
@@ -149,6 +151,8 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
           : null
 
         return {
+          // only asked before the wallet exists: afterwards its currency cannot change
+          currencyOptions: snapshot.walletOpened ? undefined : await readWalletCurrencyOptions(tx),
           receiving: receivingRes,
           pricesPublished: priceRes.rows[0]?.published === true,
           ratio: bRow?.warning_ratio_pct ?? 80,
@@ -185,6 +189,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
       liveApiEnabled = true
       readOnly = loaded.readOnly
       pricesPublished = loaded.pricesPublished
+      currencyOptions = loaded.currencyOptions
     } catch {
       walletCurrency = null
       liveApiEnabled = true
@@ -213,6 +218,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
         <WalletGovernancePanel
           key={scopeKey}
           locale={locale}
+          {...(currencyOptions ? { currencyOptions } : {})}
           initialBalanceCents={initialBalanceCents}
           initialSpentCents={initialSpentCents}
           {...exact}

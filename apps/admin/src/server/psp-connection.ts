@@ -80,9 +80,14 @@ export async function listPspConnections(): Promise<Response> {
     if (session instanceof Response) return session
     if (!hasConfiguredDatabaseUrl()) return jsonFailure('external_unavailable', 503)
     const db = await getDb()
-    const rows = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => ((await canManage(tx, session)) ? findConnections(tx) : null))
-    if (!rows) return jsonFailure('forbidden')
-    return jsonOk({ connections: rows.map(toSnapshot), backendConnected: true, b007SandboxAvailable: false })
+    const read = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      if (!(await canManage(tx, session))) return null
+      const tenant = await tx.query<{ trust_level: string }>('SELECT trust_level FROM tenant WHERE id = $1', [session.tenantId])
+      return { rows: await findConnections(tx), kybTier: tenant.rows[0]?.trust_level }
+    })
+    if (!read) return jsonFailure('forbidden')
+    const { kybTier } = read
+    return jsonOk({ connections: read.rows.map((row) => ({ ...toSnapshot(row), kybTier })), kybTier, backendConnected: true, b007SandboxAvailable: false })
   } catch (error) {
     return mapRouteError(error)
   }
@@ -167,7 +172,8 @@ export async function savePspConnection(request: Request): Promise<Response> {
         ],
       )
       const row = (await findConnections(tx))[0]
-      return row ? jsonOk({ connection: toSnapshot(row) }) : jsonFailure('external_unavailable', 503)
+      const tenant = await tx.query<{ trust_level: string }>('SELECT trust_level FROM tenant WHERE id = $1', [session.tenantId])
+      return row ? jsonOk({ connection: { ...toSnapshot(row), kybTier: tenant.rows[0]?.trust_level } }) : jsonFailure('external_unavailable', 503)
     })
   } catch (error) {
     return mapRouteError(error)

@@ -401,6 +401,7 @@
     "aiChargeCapped": "The model used more than the reserved estimate. You were charged the reserved ceiling only.",
     "aiFallbackDuplicate": "This request was already sent, so the model was not called again and nothing more was charged.",
     "aiFallbackPriceUnavailable": "No price is published for this model in your wallet currency, so no model was called and no credits were used.",
+    "aiNoPriceInCurrency": "No price or exchange rate is published yet for your wallet currency ({currency}), so a request now only gets the sandbox proposal (fixed rules) and uses no credits. Contact platform support.",
     "aiCostCaption": "Charged {amount} to your wallet (via {endpoint})",
     "aiNoChargeCaption": "No charge for this call (via {endpoint})",
     "aiValidationClean": "Verified: valid schema · required blocks kept · fact bindings intact",

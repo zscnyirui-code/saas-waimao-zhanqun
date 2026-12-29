@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { cn } from '@/lib/utils'
+import type { WalletCurrencyOption } from '@/server/wallet-currency'
 import type { FirstFundCopy } from './estimate-balance-card'
 import { formatMinorBigInt, getMinimumTopupMinorBigInt, SUPPORTED_FIRST_FUND_CURRENCIES } from './first-fund-model'
 
@@ -14,15 +15,28 @@ export interface CurrencyLockCardProps {
   readonly activeCurrency: WalletCurrency
   readonly isLocked: boolean
   readonly lockFailed: boolean
+  readonly options?: readonly WalletCurrencyOption[]
+  readonly undecided?: boolean
   readonly onSelectCurrency: (next: WalletCurrency) => void
   readonly onConfirmLockCurrency: (lockedCurrency: WalletCurrency) => void
 }
 
-export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, lockFailed, onSelectCurrency, onConfirmLockCurrency }: CurrencyLockCardProps) {
+export function CurrencyLockCard({
+  copy,
+  locale,
+  activeCurrency,
+  isLocked,
+  lockFailed,
+  options,
+  undecided = false,
+  onSelectCurrency,
+  onConfirmLockCurrency,
+}: CurrencyLockCardProps) {
   const baseId = useId()
   const lockTriggerRef = useRef<HTMLButtonElement>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  const unpayable = options?.find((o) => o.code === activeCurrency)?.receivable === false
   const minTopupMinor = getMinimumTopupMinorBigInt(activeCurrency)
   const minTopupDisplay = formatMinorBigInt(minTopupMinor, activeCurrency, locale)
   const activeMeta = copy.currencyCard.currencies[activeCurrency]
@@ -57,7 +71,8 @@ export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, lockF
         <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {SUPPORTED_FIRST_FUND_CURRENCIES.map((code) => {
             const radioId = `${baseId}-currency-${code}`
-            const checked = activeCurrency === code
+            const checked = !undecided && activeCurrency === code
+            const option = isLocked ? undefined : options?.find((o) => o.code === code)
             const meta = copy.currencyCard.currencies[code]
             return (
               <div
@@ -87,12 +102,25 @@ export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, lockF
                 >
                   <span className="type-body-strong text-ink">{meta.name}</span>
                   <span className="type-caption text-ink-muted [overflow-wrap:anywhere]">{meta.hint}</span>
+                  {option ? (
+                    <span data-currency-readiness={option.receivable && option.priced ? 'ready' : 'missing'} className="type-caption text-ink">
+                      {option.receivable ? copy.currencyCard.readiness.receivable : copy.currencyCard.readiness.notReceivable}
+                      {' · '}
+                      {option.priced ? copy.currencyCard.readiness.priced : copy.currencyCard.readiness.notPriced}
+                    </span>
+                  ) : null}
                 </label>
               </div>
             )
           })}
         </div>
       </fieldset>
+
+      {!isLocked && options && !options.some((o) => o.receivable && o.priced) ? (
+        <p data-currency-none-usable="" role="status" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 text-sm text-ink">
+          {copy.currencyCard.readiness.noneUsable}
+        </p>
+      ) : null}
 
       {isLocked ? (
         <div data-currency-locked-readonly="" role="status" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft p-3.5 text-sm text-ink">
@@ -118,6 +146,7 @@ export function CurrencyLockCard({ copy, locale, activeCurrency, isLocked, lockF
             type="button"
             variant="outline"
             data-currency-action="open-lock-confirm"
+            disabled={undecided || unpayable}
             onClick={() => setConfirmOpen(true)}
             className="ui-press-outline min-h-11 shrink-0"
           >

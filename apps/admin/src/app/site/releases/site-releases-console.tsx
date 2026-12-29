@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import publishEn from '@/app/editor/publish-messages/en.json'
 import publishZhCN from '@/app/editor/publish-messages/zh-CN.json'
+import { DraftNoticeList, useDraftNotices } from '@/components/publish-draft-notices'
 import { FixPlaceLink, type PublishNoticeView, publishNoticesOf } from '@/components/publish-notices'
 import { Button } from '@/components/ui/button'
 import receiptEn from './delivery-receipt-messages.en.json'
@@ -181,9 +182,12 @@ export function SiteReleasesConsole({
   initialSnapshot = null,
   canPublish = true,
   initialSchedule = null,
+  askDraftNotices = false,
   outdatedNotice = null,
   siteHostname = null,
 }: {
+  /** set by the page: read what the next publish will say */
+  readonly askDraftNotices?: boolean
   readonly locale: string
   readonly canPublish?: boolean
   readonly initialSnapshot?: SiteReleasesSnapshotView | null
@@ -200,6 +204,8 @@ export function SiteReleasesConsole({
   const [snapshot, setSnapshot] = useState<SiteReleasesSnapshotView | null>(initialSnapshot)
   const [outdated, setOutdated] = useState(outdatedNotice)
   const [busy, setBusy] = useState(false)
+  const [published, setPublished] = useState(0)
+  const draftNotices = useDraftNotices(lang, { enabled: askDraftNotices && canPublish, version: published })
   const [reconciling, setReconciling] = useState(false)
   const [reconcileState, setReconcileState] = useState<{
     readonly kind: 'verified' | 'drift'
@@ -324,6 +330,7 @@ export function SiteReleasesConsole({
     } catch {
       setErrorMsg(t.errorGeneric)
     } finally {
+      setPublished((n) => n + 1)
       setBusy(false)
     }
   }
@@ -389,6 +396,7 @@ export function SiteReleasesConsole({
             ) : null}
           </div>
         </div>
+        <DraftNoticeList locale={lang} state={draftNotices} />
         {canPublish ? null : (
           <p data-publish-role-note="" className="text-sm text-ink-muted">
             {lang === 'en'
@@ -494,7 +502,11 @@ export function SiteReleasesConsole({
         onReconcile={() => void handleReconcileLive()}
       />
 
-      {initialSchedule ? <ScheduledPublishPanel lang={lang} initialView={initialSchedule} /> : <ScheduledPublishSection lang={lang} />}
+      {initialSchedule ? (
+        <ScheduledPublishPanel lang={lang} initialView={initialSchedule} draftNotices={<DraftNoticeList locale={lang} state={draftNotices} />} />
+      ) : (
+        <ScheduledPublishSection lang={lang} />
+      )}
 
       <section
         aria-labelledby="release-history-heading"

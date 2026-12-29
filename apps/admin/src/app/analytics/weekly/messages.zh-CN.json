@@ -51,6 +51,7 @@
     "title": "经营周报订阅收件人",
     "scope": "管理除店主以外额外接收经营周报的活跃团队成员名单。",
     "deliveryNotice": "店主账号默认接收周报；收件人名单已持久化保存，外部邮件投递待通道开通后自动生效。",
+    "deliveryNoticeConnected": "店主账号默认接收周报；收件人名单已持久化保存。邮件通道已接通，每周一发送上一周的周报。",
     "memberLabel": "团队成员",
     "memberPlaceholder": "请选择活跃团队成员",
     "fieldLabel": "团队成员邮箱或姓名",

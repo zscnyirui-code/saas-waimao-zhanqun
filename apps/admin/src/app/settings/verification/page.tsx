@@ -10,6 +10,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readMerchantKybServerContext } from '@/server/merchant-kyb-context'
 import { requireSession } from '@/server/session'
+import { kybDraftKey } from './kyb-draft'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildDefaultVerificationContext } from './verification-model'
@@ -33,6 +34,16 @@ export default async function SettingsVerificationPage() {
     !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
       ? await readMerchantKybServerContext(await getDb(), session).catch(() => null)
       : null
+
+  // R-063: filing needs one credited top-up; said before anything is typed
+  const needsTopup = serverContext
+    ? await (await getDb())
+        .asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+          tx.query("SELECT 1 FROM topup WHERE tenant_id = $1 AND status = 'CREDITED' LIMIT 1", [session.tenantId]),
+        )
+        .then((res) => res.rows.length === 0)
+        .catch(() => false)
+    : false
 
   return (
     <AppShell current="/settings/verification" title={copy.pageTitle}>
@@ -61,6 +72,8 @@ export default async function SettingsVerificationPage() {
             initialContext={initialContext}
             merchantRequest={serverContext?.merchantRequest ?? null}
             serverContext={serverContext}
+            needsTopup={needsTopup}
+            draftKey={kybDraftKey(initialContext.workspaceRef, initialContext.accountRef)}
           />
         )}
       </div>

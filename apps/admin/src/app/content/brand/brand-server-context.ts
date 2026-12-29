@@ -32,6 +32,7 @@ export interface LoadedBrandPageContext {
   readonly initialDraft?: Partial<BrandProfileDraft>
   readonly initialVisibility?: Partial<BrandVisibilityMap>
   readonly publishedSnapshot?: PublishedBrandSnapshot | null
+  readonly hasStoredBrand?: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -158,7 +159,9 @@ export async function loadBrandPageContext(db: Db, session: AdminSession, uiLoca
         )
         liveRelease = releaseRows[0] ?? null
       }
+      const brand = await tx.query('SELECT 1 FROM brand WHERE tenant_id = $1::uuid', [session.tenantId])
       return {
+        hasStoredBrand: brand.rows.length > 0,
         tenant: tenantRows[0] ?? null,
         site,
         liveRelease,
@@ -214,6 +217,7 @@ export async function loadBrandPageContext(db: Db, session: AdminSession, uiLoca
   }
 
   return {
+    hasStoredBrand: dbInfo.hasStoredBrand,
     initialDraft,
     initialVisibility: stored?.visibility,
     publishedSnapshot,

@@ -4,6 +4,8 @@ import type { WalletCurrency } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { bankBlockedReason, serverBankRefusal } from '@/lib/wallet-currency-choice'
+import type { WalletCurrencyOption } from '@/server/wallet-currency'
 import { slipFileToBase64 } from '../../wallet/slip-base64'
 import { BankTransferCard } from './bank-transfer-card'
 import { CurrencyLockCard } from './currency-lock-card'
@@ -31,9 +33,13 @@ import zhMessages from './messages.zh-CN.json'
 export interface OnboardingFirstFundWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly initialCurrency: WalletCurrency
+  /** which currencies can be paid and used; absent when it could not be read */
+  readonly currencyOptions?: readonly WalletCurrencyOption[]
+  /** no currency can be both paid and used: none is shown as selected */
+  readonly undecided?: boolean
 }
 
-export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: OnboardingFirstFundWorkbenchProps) {
+export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currencyOptions, undecided = false }: OnboardingFirstFundWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   // 1. 建站预估输入状态（语种数 + 候选与已确认事实规模）
@@ -82,6 +88,12 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
       }),
     [walletSnapshot.currency, walletSnapshot.currencyLocked, clientLockedCurrency, draftCurrency],
   )
+
+  const [picked, setPicked] = useState(false)
+  const unchosen = undecided && !picked && !effectiveCurrencyState.isLocked
+  const [refusal, setRefusal] = useState<{ currency: string; text: string } | null>(null)
+  const openingIn = effectiveCurrencyState.isLocked || unchosen ? null : effectiveCurrencyState.effectiveCurrency
+  const bankBlocked = bankBlockedReason(currencyOptions, openingIn, locale) ?? (refusal && refusal.currency === openingIn ? refusal.text : null)
 
   const estimate = useMemo(() => {
     if (!estimateInputs) return null
@@ -311,7 +323,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
   }
 
   const handleSubmitTransfer = async () => {
-    if (submitting) return
+    if (submitting || bankBlocked) return
     const activeCurrency = effectiveCurrencyState.effectiveCurrency
 
     const check = validateBankTransferEvidence({
@@ -366,6 +378,17 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         if (reason === 'virus_found') setServerSubmitError('virus')
         else setTransferPhase('evidence_insufficient')
         return
+      }
+      if (res.status === 400) {
+        const body = await res
+          .clone()
+          .json()
+          .catch(() => null)
+        const refused = serverBankRefusal(body, activeCurrency, locale)
+        if (refused) {
+          setRefusal({ currency: activeCurrency, text: refused })
+          return
+        }
       }
       // the fields were checked above, so a refused request with a file is the file
       if ((res.status === 400 || res.status === 413) && slipBytesRef.current) {
@@ -498,7 +521,12 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         locale={locale}
         activeCurrency={effectiveCurrencyState.effectiveCurrency}
         isLocked={effectiveCurrencyState.isLocked}
-        onSelectCurrency={handleSelectCurrency}
+        onSelectCurrency={(next) => {
+          setPicked(true)
+          handleSelectCurrency(next)
+        }}
+        undecided={unchosen}
+        {...(currencyOptions ? { options: currencyOptions } : {})}
         lockFailed={lockFailed}
         onConfirmLockCurrency={(currency) => void handleConfirmLockCurrency(currency)}
       />
@@ -508,6 +536,8 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency }: Onboar
         locale={locale}
         activeCurrency={effectiveCurrencyState.effectiveCurrency}
         isCurrencyLocked={effectiveCurrencyState.isLocked}
+        currencyUndecided={unchosen}
+        bankBlocked={bankBlocked}
         onlineGatewayConnected={walletSnapshot.onlineGatewayConnected}
         beneficiaryAccount={walletSnapshot.beneficiaryAccount}
         availableBalanceMinor={walletSnapshot.availableBalanceMinor}

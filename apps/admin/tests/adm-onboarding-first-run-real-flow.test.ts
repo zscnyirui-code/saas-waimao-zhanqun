@@ -231,7 +231,7 @@ describe('ADM-ONBOARDING-FIRST-RUN-REAL first run of a new signup', () => {
     await open(OnboardingPage)
     await goTo('launch')
     const href = (key: string) => get(`[data-onboarding-task="${key}"] a`).getAttribute('href')
-    expect([href('kyb'), href('payment'), href('team')]).toEqual(['/settings/kyb', '/settings/payments', '/settings/members'])
+    expect([href('kyb'), href('payment'), href('team')]).toEqual(['/settings/verification', '/settings/payments', '/settings/members'])
     expect(host.querySelectorAll('[data-onboarding-task-done]')).toHaveLength(0)
 
     await rows(`INSERT INTO product (tenant_id, name_zh, slug) SELECT $1, 'p' || n, 'p' || n FROM generate_series(1, 4) n RETURNING 1 AS ok`, [tenantId])

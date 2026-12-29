@@ -51,6 +51,7 @@
     "title": "Weekly Report Recipients",
     "scope": "Manage additional active team members who receive weekly performance reports alongside the store owner.",
     "deliveryNotice": "The store owner receives weekly reports by default. Recipient list changes are saved persistently, and external email delivery activates automatically once the mail channel is enabled.",
+    "deliveryNoticeConnected": "The store owner receives weekly reports by default. Recipient list changes are saved. Mail delivery is connected: the report for the previous week is sent each Monday.",
     "memberLabel": "Team member",
     "memberPlaceholder": "Choose an active team member",
     "fieldLabel": "Team member email or name",

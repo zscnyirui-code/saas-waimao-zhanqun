@@ -43,6 +43,7 @@ async function open(canReply: boolean | undefined, locale: string) {
   })
   await act(async () => host.querySelector<HTMLButtonElement>('[data-action="open-inquiry-more-sheet"]')?.click())
   return {
+    claimButtons: [...host.querySelectorAll('[data-action="claim-inline"]')].map((el) => el.textContent),
     text: host.textContent ?? '',
     actions: WRITE_ACTIONS.filter((name) => host.querySelector(`[data-action="${name}"]`)),
     fields: host.querySelectorAll('textarea, input[name="subject"]').length,
@@ -69,5 +70,11 @@ describe('inquiry detail for a role without reply permission', () => {
     expect(page.actions).toEqual(WRITE_ACTIONS)
     expect(page.fields).toBeGreaterThan(1)
     expect(page.menu).toEqual(['assign', 'copy-link', 'export', 'mark-spam'])
+  })
+})
+
+describe('an unclaimed inquiry on the phone', () => {
+  it('has the claim button where it asks to claim it, not only under more actions', async () => {
+    expect((await open(true, 'zh-CN')).claimButtons).toEqual(['分给自己处理'])
   })
 })

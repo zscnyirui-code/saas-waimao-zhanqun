@@ -93,7 +93,7 @@ const ZERO_DECIMAL_CURRENCIES = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY
 
 const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND'])
 
-function getCurrencyMinorExponent(currency: string): number {
+export function getCurrencyMinorExponent(currency: string): number {
   const upper = currency.trim().toUpperCase()
   if (ZERO_DECIMAL_CURRENCIES.has(upper)) return 0
   if (THREE_DECIMAL_CURRENCIES.has(upper)) return 3

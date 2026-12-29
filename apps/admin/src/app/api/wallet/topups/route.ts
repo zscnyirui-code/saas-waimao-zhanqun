@@ -1,7 +1,9 @@
 // A5-05 / A5-06：商户充值记录列表只读接口 GET /api/wallet/topups（直连 topup 表，严格租户 RLS 与短编码脱敏）。
+
 import { randomUUID } from 'node:crypto'
 import type { Tx } from '@platform/db'
 import { z } from 'zod'
+import { isBelowMinimumTopup } from '@/lib/min-topup'
 import { airwallexClient, airwallexFor } from '@/server/airwallex'
 import { AIRWALLEX_SANDBOX_PROVIDER } from '@/server/airwallex-settle'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
@@ -106,6 +108,7 @@ export async function POST(request: Request): Promise<Response> {
     const db = await getDb()
     const row = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
+      if (isBelowMinimumTopup(BigInt(amountMinor), currency)) return 'below'
       if (!(await paymentSandboxAllowed(tx, session.tenantId))) return 'live'
       await openOrLockWallet(tx, session, currency)
       // An unpaid test payment for the same amount is reused, so a repeated click does not pile up orders
@@ -124,6 +127,7 @@ export async function POST(request: Request): Promise<Response> {
       )
       return created.rows[0]
     })
+    if (row === 'below') return jsonFailure('invalid_input', 400, { reason: 'below_minimum' })
     if (row === 'live') return startHostedPayment(request, session, currency, BigInt(amountMinor))
     if (!row) return jsonFailure('external_unavailable')
 

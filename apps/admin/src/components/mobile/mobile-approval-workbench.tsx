@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import approvalsEn from '@/app/automation/approvals/messages.en.json'
 import approvalsZh from '@/app/automation/approvals/messages.zh-CN.json'
+import { DraftNoticeList, useDraftNotices } from '@/components/publish-draft-notices'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
 import { evidenceHref } from '@/lib/fact-evidence-rule'
@@ -38,6 +40,7 @@ interface PendingQuoteItem {
   readonly leadTime: string | null
   readonly validUntilIso: string | null
   readonly lineCount: number
+  readonly sellerNameMissing?: boolean
 }
 
 interface QuoteLineDetailItem {
@@ -242,6 +245,8 @@ export interface MobileApprovalWorkbenchProps {
   readonly currentPath?: string
   readonly initialTab?: ApprovalTabKey
   readonly autoLoad?: boolean
+  /** set by the page: the publish sheet reads what the publish will say */
+  readonly askDraftNotices?: boolean
   /** The pages pass this: pause and resume write the stored stop switch. Without it the card is a preview that stores nothing. */
   readonly persistAutomation?: boolean
   /** What the member's role reaches: a section it cannot read is neither loaded nor shown */
@@ -252,6 +257,7 @@ export interface MobileApprovalWorkbenchProps {
 const MAY_ALL = { quotes: true, sendQuote: true, facts: true, site: true } as const
 
 export function MobileApprovalWorkbench({
+  askDraftNotices = false,
   locale,
   currentPath = '/mobile/approvals',
   initialTab = 'all',
@@ -1067,6 +1073,7 @@ export function MobileApprovalWorkbench({
                       >
                         {copy.quotes.rejectAction}
                       </Button>
+                      {may.sendQuote && quote.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
                       {may.sendQuote ? (
                         <Button
                           type="button"
@@ -1573,6 +1580,7 @@ export function MobileApprovalWorkbench({
         closeLabel={copy.site.publishSheet.closeLabel}
         cancelLabel={copy.site.publishSheet.cancelLabel}
       >
+        {askDraftNotices && publishSheetOpen ? <MobileDraftNotices locale={locale} /> : null}
         <Button
           type="button"
           data-site-action="confirm-publish"
@@ -1614,4 +1622,9 @@ export function MobileApprovalWorkbench({
       <MobileSessionExpiredSheet open={sessionSheetOpen} onOpenChange={setSessionSheetOpen} locale={locale} returnPath={currentPath} />
     </div>
   )
+}
+
+/** Read when the sheet opens, not with the whole screen. */
+function MobileDraftNotices({ locale }: { readonly locale: string }) {
+  return <DraftNoticeList locale={locale} state={useDraftNotices(locale)} />
 }

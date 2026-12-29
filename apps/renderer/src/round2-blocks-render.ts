@@ -746,6 +746,9 @@ export const ROUND2_STATIC_CSS: readonly string[] = [
   `.catalog-filter-group { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 0.75rem; margin-block-end: 0.75rem; }`,
   `.filter-option { display: flex; align-items: center; gap: 0.5rem; padding-block: 0.25rem; }`,
   `.catalog-list-view .catalog-list { display: grid; gap: 1rem; }`,
+  // a lone product keeps its column instead of stretching its photo over the page
+  `.block-catalog .card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }`,
+  `.catalog-list-item .card-img { inline-size: min(100%, 16rem); }`,
   `.catalog-pagination .pagination-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 0; }`,
   `.page-link { display: inline-flex; min-inline-size: 44px; min-block-size: 44px; padding-inline: 0.5rem; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); text-decoration: none; color: var(--color-text); }`,
   `.page-link.is-current { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }`,

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { KybDraftCleanup } from '@/components/kyb-draft-cleanup'
 import { isCurrentPath, type NavIconKey } from '@/components/nav'
 import { useVisibleNav } from '@/components/nav-access'
 import { NavIcon } from '@/components/nav-icons'
@@ -161,6 +162,7 @@ export function MoreGroupedCards({
           <li>
             {signOutAction ? (
               <form action={signOutAction}>
+                <KybDraftCleanup />
                 <button
                   type="submit"
                   className="ui-interactive flex min-h-11 min-h-[47px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-danger hover:bg-danger-soft"

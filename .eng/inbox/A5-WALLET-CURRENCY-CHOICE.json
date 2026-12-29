@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-WALLET-CURRENCY-CHOICE",
+      "title": "The wallet currency is chosen knowingly and the minimum top-up is enforced",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "Only a currency with an account and a price is preselected; amounts below the minimum are refused by the server"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-WALLET-CURRENCY-CHOICE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-28",
+      "task": "A5-WALLET-CURRENCY-CHOICE",
+      "title": "The wallet currency is chosen knowingly and the minimum top-up is enforced",
+      "summary": "Clear wallet currency choice, minimum top-up enforced, buyer-action mails within a minute."
+    }
+  ]
+}

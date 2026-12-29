@@ -148,11 +148,10 @@ function buildPendingCommercialFields(facts: readonly UsableTenantFact[], mercha
     {
       key: 'unit_price',
       kind: 'PRICE',
-      label: isZh ? '单价与起订量确认' : 'Unit price & MOQ confirmation',
+      label: hasMoqFact(facts) ? (isZh ? '单价确认' : 'Unit price confirmation') : isZh ? '单价与起订量确认' : 'Unit price & MOQ confirmation',
     },
   ]
-  const hasConfirmedLeadTime = facts.some((f) => /lead_time|delivery_days|production_days/i.test(f.attributeKey))
-  if (!hasConfirmedLeadTime) {
+  if (!hasLeadTimeFact(facts)) {
     fields.push({
       key: 'lead_time',
       kind: 'LEAD_TIME',
@@ -188,15 +187,59 @@ function composeBuyerSubject(params: {
   }
 }
 
-function composeBuyerBody(params: {
+const INCOTERM_RE = /\b(?:EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b/i
+// a place named right after the term: "CIF Oslo", "FOB port of Ningbo", "CIF 奥斯陆"
+const PLACE_RE = /^[\s,:-]*(?:(?:to|port of)\s+)?(?!(?:Price|Terms?|Quot\w*|Please|And|Or)\b)(?:\p{Lu}\p{L}+|\p{Script=Han}{2,})/u
+
+const hasMoqFact = (facts: readonly UsableTenantFact[]) => facts.some((f) => /moq|min(imum)?_?order/i.test(f.attributeKey))
+const hasLeadTimeFact = (facts: readonly UsableTenantFact[]) => facts.some((f) => /lead_time|delivery_days|production_days/i.test(f.attributeKey))
+
+/** Price, MOQ, lead time, the lead-in of the open list, its joiner, and the question for the port alone */
+const TERM_WORDS = {
+  en: ['unit price', 'MOQ', 'lead time', 'Still to be confirmed', ', ', 'Could you confirm your destination port?'],
+  es: ['precio unitario', 'MOQ', 'plazo de producción', 'Pendiente de confirmación', ', ', '¿Puede confirmar el puerto de destino?'],
+  de: ['Stückpreis', 'Mindestbestellmenge', 'Lieferzeit', 'Noch zu bestätigen', ', ', 'Bitte teilen Sie uns Ihren Zielhafen mit.'],
+  fr: ['prix unitaire', 'MOQ', 'délai de fabrication', 'Reste à confirmer', ', ', 'Merci de préciser le port de destination.'],
+  ar: ['سعر الوحدة', 'الحد الأدنى للطلب', 'مدة التسليم', 'بانتظار التأكيد', '، ', 'يرجى تأكيد ميناء الوصول.'],
+  zh: ['单价', '起订量', '生产交期', '待人工确认', '、', '请告知目的港。'],
+} as const
+
+/**
+ * The open-terms wording when the buyer or the facts already settle part of it; null keeps the template's full sentence.
+ * The price is always open.
+ */
+function termWording(locale: SiteLocale, message: string, facts: readonly UsableTenantFact[], withMoq: boolean) {
+  const lang = locale.startsWith('zh') ? 'zh' : locale === 'es' || locale === 'de' || locale === 'fr' || locale === 'ar' ? locale : 'en'
+  const [price, moq, lead, open, joiner, askPort] = TERM_WORDS[lang]
+  const term = INCOTERM_RE.exec(message)
+  const port = !!term && PLACE_RE.test(message.slice(term.index + term[0].length))
+  const moqKnown = withMoq && hasMoqFact(facts)
+  const leadKnown = hasLeadTimeFact(facts)
+  const list = [price, withMoq && !moqKnown ? moq : '', leadKnown ? '' : lead].filter(Boolean).join(joiner)
+  const colon = lang === 'zh' ? '：' : lang === 'fr' ? ' : ' : ': '
+  return {
+    open: moqKnown || leadKnown ? `${open}${colon}${list}${colon}[TBD]${lang === 'zh' ? '。' : '.'}` : null,
+    ask: term ? (port ? '' : askPort) : null,
+  }
+}
+
+export function composeBuyerBody(params: {
   readonly buyerLocale: SiteLocale
   readonly tone: ReplyDraftTone
   readonly buyerName: string
   readonly sellerName: string
   readonly quantities: readonly string[]
   readonly focusSnippet: string
+  /** the buyer's own words, for what they already said about shipping */
+  readonly message: string
   readonly facts: readonly UsableTenantFact[]
 }): string {
+  const short = termWording(params.buyerLocale, params.message, params.facts, false)
+  const full = termWording(params.buyerLocale, params.message, params.facts, true)
+  /** the template's sentence about what is open, or what is left of it */
+  const open = (sentence: string) => short.open ?? sentence
+  /** the closing paragraph of the detailed reply: what is open, then the shipping question */
+  const closing = (sentence: string, question: string) => [full.open ?? sentence, full.ask ?? question].filter(Boolean).join(' ')
   const qtyNote = params.quantities.length > 0 ? params.quantities.join(', ') : null
   const factBullets = params.facts.map((f) => `- ${factName(f, params.buyerLocale)}: ${f.buyerFormatted}`).join('\n')
 
@@ -206,48 +249,48 @@ function composeBuyerBody(params: {
       const excerpt = params.focusSnippet ? `\nReferencia de su solicitud: "${params.focusSnippet}"` : ''
       const factsSection = factBullets ? `\n\nDatos verificados de fábrica y cumplimiento:\n${factBullets}` : ''
       if (params.tone === 'SHORT') {
-        return `Hola ${params.buyerName},\n\nGracias por su consulta${reqRef}. Hemos revisado sus requisitos.${factsSection}\n\nPrecio unitario y plazo de entrega pendientes de confirmación final: [TBD].\n\nAtentamente,\n${params.sellerName}`
+        return `Hola ${params.buyerName},\n\nGracias por su consulta${reqRef}. Hemos revisado sus requisitos.${factsSection}\n\n${open('Precio unitario y plazo de entrega pendientes de confirmación final: [TBD].')}\n\nAtentamente,\n${params.sellerName}`
       }
       if (params.tone === 'FOLLOW_UP') {
-        return `Hola ${params.buyerName},\n\nDamos seguimiento a su consulta${reqRef} para confirmar sus especificaciones objetivo y puerto de destino.${excerpt}${factsSection}\n\nPrecio unitario y plazo de entrega sujetos a confirmación comercial: [TBD].\n\nQuedamos atentos a sus comentarios,\n${params.sellerName}`
+        return `Hola ${params.buyerName},\n\nDamos seguimiento a su consulta${reqRef} para confirmar sus especificaciones objetivo y puerto de destino.${excerpt}${factsSection}\n\n${open('Precio unitario y plazo de entrega sujetos a confirmación comercial: [TBD].')}\n\nQuedamos atentos a sus comentarios,\n${params.sellerName}`
       }
-      return `Hola ${params.buyerName},\n\nGracias por contactar a ${params.sellerName}. Hemos revisado detenidamente su consulta${reqRef}.${excerpt}${factsSection}\n\nTérminos comerciales pendientes de validación final (precio unitario / MOQ y plazo de producción): [TBD]. Por favor confirme Incoterm preferido y puerto de destino para emitir la cotización formal.\n\nCordialmente,\n${params.sellerName}`
+      return `Hola ${params.buyerName},\n\nGracias por contactar a ${params.sellerName}. Hemos revisado detenidamente su consulta${reqRef}.${excerpt}${factsSection}\n\n${closing('Términos comerciales pendientes de validación final (precio unitario / MOQ y plazo de producción): [TBD].', 'Por favor confirme Incoterm preferido y puerto de destino para emitir la cotización formal.')}\n\nCordialmente,\n${params.sellerName}`
     }
     case 'de': {
       const reqRef = qtyNote ? ` (${qtyNote})` : ''
       const excerpt = params.focusSnippet ? `\nBezug auf Ihre Anfrage: "${params.focusSnippet}"` : ''
       const factsSection = factBullets ? `\n\nGeprüfte Produkt- und Werksangaben:\n${factBullets}` : ''
       if (params.tone === 'SHORT') {
-        return `Guten Tag ${params.buyerName},\n\nvielen Dank für Ihre Anfrage${reqRef}. Wir haben Ihre Anforderungen geprüft.${factsSection}\n\nStückpreis und Lieferzeit stehen unter Vorbehalt der finalen Bestätigung: [TBD].\n\nMit freundlichen Grüßen\n${params.sellerName}`
+        return `Guten Tag ${params.buyerName},\n\nvielen Dank für Ihre Anfrage${reqRef}. Wir haben Ihre Anforderungen geprüft.${factsSection}\n\n${open('Stückpreis und Lieferzeit stehen unter Vorbehalt der finalen Bestätigung: [TBD].')}\n\nMit freundlichen Grüßen\n${params.sellerName}`
       }
       if (params.tone === 'FOLLOW_UP') {
-        return `Guten Tag ${params.buyerName},\n\nwir möchten kurz zu Ihrer Anfrage${reqRef} nachfragen und uns nach Ihrer Rückmeldung zu den Zielspezifikationen erkundigen.${excerpt}${factsSection}\n\nStückpreis und Lieferzeit nach finaler Freigabe: [TBD].\n\nMit freundlichen Grüßen\n${params.sellerName}`
+        return `Guten Tag ${params.buyerName},\n\nwir möchten kurz zu Ihrer Anfrage${reqRef} nachfragen und uns nach Ihrer Rückmeldung zu den Zielspezifikationen erkundigen.${excerpt}${factsSection}\n\n${open('Stückpreis und Lieferzeit nach finaler Freigabe: [TBD].')}\n\nMit freundlichen Grüßen\n${params.sellerName}`
       }
-      return `Guten Tag ${params.buyerName},\n\nvielen Dank für Ihre Anfrage${reqRef} an ${params.sellerName}.${excerpt}${factsSection}\n\nStückpreis, Mindestbestellmenge und Lieferzeit bedürfen vor Versand noch der abschließenden kaufmännischen Bestätigung: [TBD]. Bitte teilen Sie uns Ihren gewünschten Incoterm und Zielhafen mit.\n\nMit freundlichen Grüßen\n${params.sellerName}`
+      return `Guten Tag ${params.buyerName},\n\nvielen Dank für Ihre Anfrage${reqRef} an ${params.sellerName}.${excerpt}${factsSection}\n\n${closing('Stückpreis, Mindestbestellmenge und Lieferzeit bedürfen vor Versand noch der abschließenden kaufmännischen Bestätigung: [TBD].', 'Bitte teilen Sie uns Ihren gewünschten Incoterm und Zielhafen mit.')}\n\nMit freundlichen Grüßen\n${params.sellerName}`
     }
     case 'fr': {
       const reqRef = qtyNote ? ` (${qtyNote})` : ''
       const excerpt = params.focusSnippet ? `\nRéférence de votre demande : "${params.focusSnippet}"` : ''
       const factsSection = factBullets ? `\n\nInformations vérifiées d'usine et de conformité :\n${factBullets}` : ''
       if (params.tone === 'SHORT') {
-        return `Bonjour ${params.buyerName},\n\nMerci pour votre demande${reqRef}. Nous avons examiné votre besoin.${factsSection}\n\nPrix unitaire et délai de livraison en attente de confirmation finale : [TBD].\n\nCordialement,\n${params.sellerName}`
+        return `Bonjour ${params.buyerName},\n\nMerci pour votre demande${reqRef}. Nous avons examiné votre besoin.${factsSection}\n\n${open('Prix unitaire et délai de livraison en attente de confirmation finale : [TBD].')}\n\nCordialement,\n${params.sellerName}`
       }
       if (params.tone === 'FOLLOW_UP') {
-        return `Bonjour ${params.buyerName},\n\nNous revenons vers vous concernant votre demande${reqRef} afin de confirmer vos spécifications et votre calendrier de livraison.${excerpt}${factsSection}\n\nPrix unitaire et délai sous réserve de validation commerciale : [TBD].\n\nCordialement,\n${params.sellerName}`
+        return `Bonjour ${params.buyerName},\n\nNous revenons vers vous concernant votre demande${reqRef} afin de confirmer vos spécifications et votre calendrier de livraison.${excerpt}${factsSection}\n\n${open('Prix unitaire et délai sous réserve de validation commerciale : [TBD].')}\n\nCordialement,\n${params.sellerName}`
       }
-      return `Bonjour ${params.buyerName},\n\nMerci d'avoir contacté ${params.sellerName} au sujet de votre projet${reqRef}.${excerpt}${factsSection}\n\nLes conditions commerciales (prix unitaire / MOQ et délai de fabrication) restent à confirmer avant envoi : [TBD]. Merci de préciser l'Incoterm souhaité et le port de destination.\n\nCordialement,\n${params.sellerName}`
+      return `Bonjour ${params.buyerName},\n\nMerci d'avoir contacté ${params.sellerName} au sujet de votre projet${reqRef}.${excerpt}${factsSection}\n\n${closing('Les conditions commerciales (prix unitaire / MOQ et délai de fabrication) restent à confirmer avant envoi : [TBD].', "Merci de préciser l'Incoterm souhaité et le port de destination.")}\n\nCordialement,\n${params.sellerName}`
     }
     case 'ar': {
       const reqRef = qtyNote ? ` (${qtyNote})` : ''
       const excerpt = params.focusSnippet ? `\nملخص طلبكم: "${params.focusSnippet}"` : ''
       const factsSection = factBullets ? `\n\nالبيانات والمواصفات المعتمدة لدينا:\n${factBullets}` : ''
       if (params.tone === 'SHORT') {
-        return `مرحباً ${params.buyerName}،\n\nشكراً لاستفساركم${reqRef}. لقد راجعنا متطلباتكم.${factsSection}\n\nسعر الوحدة ومدة التسليم قيد التأكيد النهائي: [TBD].\n\nمع خالص التحية،\n${params.sellerName}`
+        return `مرحباً ${params.buyerName}،\n\nشكراً لاستفساركم${reqRef}. لقد راجعنا متطلباتكم.${factsSection}\n\n${open('سعر الوحدة ومدة التسليم قيد التأكيد النهائي: [TBD].')}\n\nمع خالص التحية،\n${params.sellerName}`
       }
       if (params.tone === 'FOLLOW_UP') {
-        return `مرحباً ${params.buyerName}،\n\nنتابع معكم بخصوص استفساركم${reqRef} للتأكد من المواصفات المطلوبة وميناء الوصول.${excerpt}${factsSection}\n\nسعر الوحدة ومدة التوريد بانتظار الاعتماد التجاري: [TBD].\n\nمع خالص التحية،\n${params.sellerName}`
+        return `مرحباً ${params.buyerName}،\n\nنتابع معكم بخصوص استفساركم${reqRef} للتأكد من المواصفات المطلوبة وميناء الوصول.${excerpt}${factsSection}\n\n${open('سعر الوحدة ومدة التوريد بانتظار الاعتماد التجاري: [TBD].')}\n\nمع خالص التحية،\n${params.sellerName}`
       }
-      return `مرحباً ${params.buyerName}،\n\nشكراً لتواصلكم مع ${params.sellerName} بخصوص طلبكم${reqRef}.${excerpt}${factsSection}\n\nيرجى ملاحظة أن سعر الوحدة والحد الأدنى للطلب ومدة التسليم قيد المراجعة النهائية: [TBD]. يرجى تأكيد شروط الشحن (Incoterms) وميناء الوصول لإعداد عرض السعر الرسمي.\n\nمع خالص التحية،\n${params.sellerName}`
+      return `مرحباً ${params.buyerName}،\n\nشكراً لتواصلكم مع ${params.sellerName} بخصوص طلبكم${reqRef}.${excerpt}${factsSection}\n\n${closing('يرجى ملاحظة أن سعر الوحدة والحد الأدنى للطلب ومدة التسليم قيد المراجعة النهائية: [TBD].', 'يرجى تأكيد شروط الشحن (Incoterms) وميناء الوصول لإعداد عرض السعر الرسمي.')}\n\nمع خالص التحية،\n${params.sellerName}`
     }
     case 'zh-CN':
     case 'zh-TW': {
@@ -255,24 +298,24 @@ function composeBuyerBody(params: {
       const excerpt = params.focusSnippet ? `\n询盘要点摘录：“${params.focusSnippet}”` : ''
       const factsSection = factBullets ? `\n\n已核实工厂与产品资质参数：\n${factBullets}` : ''
       if (params.tone === 'SHORT') {
-        return `您好 ${params.buyerName}：\n\n感谢您的询盘${reqRef}，我们已核对您的项目需求。${factsSection}\n\n单价与交货期需人工最终确认：[TBD]。\n\n此致\n${params.sellerName}`
+        return `您好 ${params.buyerName}：\n\n感谢您的询盘${reqRef}，我们已核对您的项目需求。${factsSection}\n\n${open('单价与交货期需人工最终确认：[TBD]。')}\n\n此致\n${params.sellerName}`
       }
       if (params.tone === 'FOLLOW_UP') {
-        return `您好 ${params.buyerName}：\n\n跟进您此前的询盘${reqRef}，期待确认目标规格与目的港安排。${excerpt}${factsSection}\n\n单价与交货期以最终商务核实为准：[TBD]。\n\n此致\n${params.sellerName}`
+        return `您好 ${params.buyerName}：\n\n跟进您此前的询盘${reqRef}，期待确认目标规格与目的港安排。${excerpt}${factsSection}\n\n${open('单价与交货期以最终商务核实为准：[TBD]。')}\n\n此致\n${params.sellerName}`
       }
-      return `您好 ${params.buyerName}：\n\n感谢联系 ${params.sellerName}，我们已详细审阅您的询盘${reqRef}。${excerpt}${factsSection}\n\n单价、起订量及生产交期需人工核实后生效：[TBD]。请告知目标贸易术语（Incoterms）与目的港以便出具正式报价。\n\n此致\n${params.sellerName}`
+      return `您好 ${params.buyerName}：\n\n感谢联系 ${params.sellerName}，我们已详细审阅您的询盘${reqRef}。${excerpt}${factsSection}\n\n${closing('单价、起订量及生产交期需人工核实后生效：[TBD]。', '请告知目标贸易术语（Incoterms）与目的港以便出具正式报价。')}\n\n此致\n${params.sellerName}`
     }
     default: {
       const reqRef = qtyNote ? ` (${qtyNote})` : ''
       const excerpt = params.focusSnippet ? `\nInquiry requirement noted: "${params.focusSnippet}"` : ''
       const factsSection = factBullets ? `\n\nVerified factory & compliance facts:\n${factBullets}` : ''
       if (params.tone === 'SHORT') {
-        return `Dear ${params.buyerName},\n\nThank you for your inquiry${reqRef}. We have reviewed your requirements.${factsSection}\n\nUnit price and lead time are pending final confirmation: [TBD].\n\nBest regards,\n${params.sellerName}`
+        return `Dear ${params.buyerName},\n\nThank you for your inquiry${reqRef}. We have reviewed your requirements.${factsSection}\n\n${open('Unit price and lead time are pending final confirmation: [TBD].')}\n\nBest regards,\n${params.sellerName}`
       }
       if (params.tone === 'FOLLOW_UP') {
-        return `Dear ${params.buyerName},\n\nWe are following up on your inquiry${reqRef} to check whether you need any further technical details or target schedule adjustments.${excerpt}${factsSection}\n\nUnit price and delivery lead time remain subject to final confirmation: [TBD].\n\nBest regards,\n${params.sellerName}`
+        return `Dear ${params.buyerName},\n\nWe are following up on your inquiry${reqRef} to check whether you need any further technical details or target schedule adjustments.${excerpt}${factsSection}\n\n${open('Unit price and delivery lead time remain subject to final confirmation: [TBD].')}\n\nBest regards,\n${params.sellerName}`
       }
-      return `Dear ${params.buyerName},\n\nThank you for contacting ${params.sellerName} regarding your project${reqRef}.${excerpt}${factsSection}\n\nCommercial commitments (unit price, MOQ, and production lead time) are pending final verification: [TBD]. Could you confirm your preferred Incoterms and destination port so we can prepare a formal quotation?\n\nBest regards,\n${params.sellerName}`
+      return `Dear ${params.buyerName},\n\nThank you for contacting ${params.sellerName} regarding your project${reqRef}.${excerpt}${factsSection}\n\n${closing('Commercial commitments (unit price, MOQ, and production lead time) are pending final verification: [TBD].', 'Could you confirm your preferred Incoterms and destination port so we can prepare a formal quotation?')}\n\nBest regards,\n${params.sellerName}`
     }
   }
 }
@@ -593,6 +636,7 @@ export async function generateMerchantInquiryBilingualDraft(
       sellerName,
       quantities,
       focusSnippet,
+      message: inq.message,
       facts: usableFacts,
     }).slice(0, 20_000)
 

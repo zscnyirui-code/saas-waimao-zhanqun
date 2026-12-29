@@ -4,6 +4,7 @@
 import type { Data } from '@puckeditor/core'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
+import { usdPerMtok } from '@/components/ai/metered-text-box'
 import { popUndoState, pushUndoState } from '@/editor/ai-edit'
 import { HoldToTalk } from '@/editor/hold-to-talk'
 import { deepEqual } from '@/editor/tree'
@@ -94,7 +95,7 @@ export function AiPanel({
   const willPay = status?.mode === 'paid' && !status.short && !(proposal?.mode === 'sandbox' && proposal.fallbackReason === 'insufficient_balance')
   const isGateway = proposal?.mode === 'gateway' || willPay
   const lacking = proposal?.mode === 'sandbox' && proposal.fallbackReason === 'insufficient_balance'
-  const rate = (micros: string) => `USD ${(Number(micros) / 1_000_000).toFixed(2)}`
+  const rate = (micros: string) => `USD ${usdPerMtok.format(Number(micros) / 1_000_000)}`
 
   const money = (charge: { amountMicros: number; currency: string }) => `${charge.currency} ${(charge.amountMicros / 1_000_000).toFixed(6)}`
 
@@ -155,6 +156,10 @@ export function AiPanel({
       {status?.short === 'workspace_suspended' ? (
         <p data-ai-short={status.short} className="mt-1 text-sm text-ink">
           {t('aiWorkspaceSuspended')}
+        </p>
+      ) : status?.short === 'no_price' ? (
+        <p data-ai-short={status.short} className="mt-1 text-sm text-ink">
+          {t('aiNoPriceInCurrency', { currency: status.currency ?? '' })}
         </p>
       ) : status?.short || lacking ? (
         <p data-ai-short={status?.short ?? 'unknown'} className="mt-1 text-sm text-ink">

@@ -966,6 +966,17 @@ export function MobileInquiryDetail({
           {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
             <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">
               <p className="text-sm text-warn">{canMutate ? copy.escalationNotice : copy.unassignedNotice}</p>
+              {canMutate ? (
+                <button
+                  type="button"
+                  data-action="claim-inline"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleAssignSelf()}
+                  className="ui-interactive mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
+                >
+                  {copy.assignSelfAction}
+                </button>
+              ) : null}
             </section>
           ) : null}
 

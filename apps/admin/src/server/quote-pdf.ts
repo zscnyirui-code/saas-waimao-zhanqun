@@ -3,7 +3,8 @@
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
-import { readMerchantQuoteDetail, SELLER_LEGAL_NAME_SQL } from '@/server/merchant-quotes-payments'
+import { sellerNameInTx } from '@/server/buyer-seller-name'
+import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
 import { quoteShownStatusSql, trimQuantity } from '@/server/quote-editor-server'
 import type { AdminSession } from '@/server/session'
 
@@ -178,17 +179,17 @@ export async function renderMerchantQuotePdf(
       terms: string | null
       issued_at: Date | null
       created_at: Date
-      seller: string
+      seller: string | null
       shown_status: string
     }>(
       `SELECT ${quoteShownStatusSql('q')} AS shown_status, q.locale, q.revision, q.notes, q.terms, q.sent_at AS issued_at, q.created_at,
-              coalesce((SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id), ${SELLER_LEGAL_NAME_SQL}) AS seller
+              (SELECT v.document->>'sellerLegalName' FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS seller
          FROM quote q
-         JOIN tenant t ON t.id = q.tenant_id
         WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`,
       [quoteId],
     )
-    return res.rows[0]
+    const row = res.rows[0]
+    return row && { ...row, seller: row.seller ?? (await sellerNameInTx(tx, row.locale)).documentName }
   })
   if (!extra) throw new AppError('not_found', 'quote not found')
 
@@ -223,7 +224,8 @@ export async function renderMerchantQuotePdf(
   else if (extra.shown_status === 'WITHDRAWN') text(t.withdrawn, 11)
   else if (extra.shown_status === 'EXPIRED') text(t.expired, 11)
   else if (quote.status === 'REVISED') text(t.revised, 11)
-  text(`${t.seller}: ${extra.seller}`)
+  // The Chinese font is not embedded: a reader without it would print "Northgate Lighting ()".
+  text(`${t.seller}: ${extra.locale.startsWith('zh') ? extra.seller : extra.seller.replace(/^(\P{Script=Han}+?) \(.*\p{Script=Han}.*\)$/u, '$1')}`)
   if (quote.number) text(`${t.number}: ${quote.number}    ${t.version}: ${extra.revision}`)
   text(`${t.date}: ${(extra.issued_at ?? extra.created_at).toISOString().slice(0, 10)}`)
   if (quote.validUntilIso) text(`${t.validUntil}: ${quote.validUntilIso.slice(0, 10)}`)
