@@ -193,6 +193,13 @@ describe('refund faults', () => {
     expect((await approved('rest fits', '1000', online)).status).toBe(200)
   })
 
+  it('does not record a transfer while putting the money back waits for a second person', async () => {
+    const c = await approved('stale page', '100')
+    expect((await failed(c.ref, 'b40-failed-0000000006')).status).toBe(202)
+    const late = await paid(c.ref, 'OUT-LATE')
+    expect([late.status, late.body.detailCode]).toEqual([409, 'REVERSAL_PENDING'])
+  })
+
   it('lets one bank reference close one refund, the identical retry aside', async () => {
     const a = await approved('ref a', '500')
     const b = await approved('ref b', '500')

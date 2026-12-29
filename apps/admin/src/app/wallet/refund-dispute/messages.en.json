@@ -38,16 +38,16 @@
     "refundableCapHint": "Excludes pending arrivals, frozen holds, and promo grants"
   },
   "refundSection": {
-    "title": "Original-Route Unused Balance Refund",
-    "subtitle": "Only settled, unfrozen paid balance can be returned to the original payment method, gated by 6-digit authenticator verification.",
+    "title": "Unused Balance Refund",
+    "subtitle": "Only settled, unfrozen paid balance can be refunded. Our finance staff check each request and transfer the money by hand.",
     "openRefundBtn": "Request Original-Route Refund",
     "noRefundableHint": "Current refundable ceiling is 0. Pending arrivals and frozen holds cannot be refunded.",
-    "pspUnconnectedInline": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+    "pspUnconnectedInline": "No automatic refund here: send a refund request and finance transfers it by hand",
     "submitErrorBanner": "Refund verification was rejected by the server. Please check your authenticator code and try again.",
     "stepUpActionTitle": "Authorize Original-Route Wallet Balance Refund",
     "stepUpRiskPrefix": "Submitting unused wallet balance refund to original payment channel: ",
-    "routesHeading": "Registered Original Payment Return Channels",
-    "routesEmpty": "No eligible original payment return channels recorded yet.",
+    "routesHeading": "How a Refund Is Returned",
+    "routesEmpty": "Finance staff decide the account when they check your request.",
     "routeCapPrefix": "Channel return ceiling: "
   },
   "refundOverlay": {

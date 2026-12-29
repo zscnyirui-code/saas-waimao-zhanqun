@@ -63,6 +63,7 @@ const COPY = {
       FEE_OVER_TOPUP_FEE: 'The fee cannot exceed the payment fee of the chosen top-up.',
       OVER_TOPUP: 'More than is left of that top-up payment after earlier refunds.',
       DUPLICATE_EXTERNAL_REFERENCE: 'This reference already closes another refund.',
+      REVERSAL_PENDING: 'Not recorded: this transfer was reported as failed and is waiting for a second person. Do not send it; reload the page.',
     },
     statuses: {
       REQUESTED: 'Waiting for a decision',
@@ -127,6 +128,7 @@ const COPY = {
       FEE_OVER_TOPUP_FEE: '手续费不能超过所选充值当时的支付手续费。',
       OVER_TOPUP: '超过该笔充值扣除此前退款后剩下的金额。',
       DUPLICATE_EXTERNAL_REFERENCE: '这个流水号已经用在另一份退款上。',
+      REVERSAL_PENDING: '没有记录：这笔转账已报告失败，正在等第二位员工复核。请不要再转账，刷新页面查看。',
     },
     statuses: {
       REQUESTED: '待处理',

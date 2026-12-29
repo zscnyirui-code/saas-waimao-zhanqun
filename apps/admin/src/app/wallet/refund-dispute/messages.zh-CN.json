@@ -38,16 +38,16 @@
     "refundableCapHint": "已剔除待到账、冻结额与不可退赠金"
   },
   "refundSection": {
-    "title": "原路退回未用余额",
-    "subtitle": "仅支持退回已入账且未冻结的实付余额，提交前须通过 6 位动态验证码高敏二次验证。",
+    "title": "未用余额退款",
+    "subtitle": "仅可申请退还已入账且未冻结的实付余额。每份申请由财务人员审核后人工转账。",
     "openRefundBtn": "申请原路退回未用余额",
     "noRefundableHint": "当前可原路退回上限为 0，待到账与冻结额不可申请退回。",
-    "pspUnconnectedInline": "支付机构未接入（仅支持账本核对与人工工单）",
+    "pspUnconnectedInline": "这里没有自动退款：请提交退款申请，由财务人工转账",
     "submitErrorBanner": "原路退款提交未通过服务端核验，请核对二次验证码或稍后重试。",
     "stepUpActionTitle": "确认原路退回未用钱包余额",
     "stepUpRiskPrefix": "即将向原支付通道发起未用余额原路退回：",
-    "routesHeading": "已登记原支付退回通道",
-    "routesEmpty": "暂无可用原路退回支付通道记录。",
+    "routesHeading": "退款如何返还",
+    "routesEmpty": "收款账户由财务审核申请时确定。",
     "routeCapPrefix": "通道可退上限："
   },
   "refundOverlay": {

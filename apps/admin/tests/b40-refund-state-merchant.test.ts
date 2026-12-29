@@ -4,6 +4,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
 import en from '@/app/wallet/refund-dispute/messages.en.json'
+import zh from '@/app/wallet/refund-dispute/messages.zh-CN.json'
 import invoiceEn from '@/app/wallet/refund-invoice-sample/messages.en.json'
 import { WalletOwnRequestsPanel } from '@/app/wallet/refund-invoice-sample/wallet-own-requests-panel'
 import { resolveEventRouteAndCategory } from '@/components/ui/notification-drawer-model'
@@ -40,5 +41,9 @@ describe('merchant refund state', () => {
   it('leads the notice to that page and does not deny refunds on the dispute page', () => {
     expect(resolveEventRouteAndCategory('refund_request.decided').targetHref).toBe('/wallet/refund-invoice-sample')
     expect(en.notices.pspUnconnectedBody).toContain('send a refund request')
+    for (const section of [en.refundSection, zh.refundSection]) {
+      const shown = [section.title, section.subtitle, section.pspUnconnectedInline, section.routesHeading, section.routesEmpty].join(' ')
+      expect(shown).not.toMatch(/original|manual support tickets only|原路|原支付|仅支持账本核对/i)
+    }
   })
 })
