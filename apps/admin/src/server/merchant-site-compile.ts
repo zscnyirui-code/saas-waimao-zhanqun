@@ -13,6 +13,7 @@ import {
   AppError,
   type FactRecord,
   formatFactValue,
+  isAppError,
   isFactUsable,
   isSiteLocale,
   SITE_LOCALES,
@@ -20,7 +21,7 @@ import {
   scanFactRefs,
   type TrustLevel,
 } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Queryable } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
@@ -647,6 +648,8 @@ export interface AssembledMerchantSitePayload {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly filesOnRequest?: Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
+  /** The photos and files whose bytes go into the release because the merchant made them public. */
+  readonly approvedFiles?: ApprovedFiles
   readonly buyerPages: BuyerPagesCompileInput
   /** /seo/redirects rules, compiled into the release for the edge to answer with 301 */
   readonly redirectMap?: Readonly<Record<string, string>>
@@ -3741,6 +3744,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     assets,
     binaryFiles,
     filesOnRequest,
+    approvedFiles: { photoAssetIds: [...stagedPhotoByAssetId.keys()], fileKeys: [...releaseFileHref.keys()] },
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     enableStorefrontChat: snapshot.webChatEnabled,
@@ -3867,6 +3871,46 @@ function excludedInEveryLanguage(site: AssembledMerchantSitePayload['siteSpec'])
   }
 }
 
+export interface ApprovedFiles {
+  readonly photoAssetIds: readonly string[]
+  readonly fileKeys: readonly string[]
+}
+
+const WITHDRAWN = 'withdrawn_while_publishing'
+
+export const withdrawnText = (locale: string): string =>
+  locale === 'en'
+    ? 'A picture or file was withdrawn while publishing, so nothing was published. Publish again.'
+    : '发布过程中有图片或文件被撤回，本次未发布。请重新发布。'
+
+export const isWithdrawnWhilePublishing = (error: unknown): boolean =>
+  isAppError(error) && (error.details as { reason?: unknown } | undefined)?.reason === WITHDRAWN
+
+/** Stops the publish when something read for it is no longer public: a release goes out whole or not at all. */
+async function assertStillApproved(tx: Queryable, approved: ApprovedFiles): Promise<void> {
+  if (approved.photoAssetIds.length === 0 && approved.fileKeys.length === 0) return
+  const { rows } = await tx.query<{ gone: boolean }>(
+    `SELECT EXISTS (
+              SELECT 1 FROM unnest($1::uuid[]) AS w(id)
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM asset a
+                   JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+                   JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+                  WHERE a.tenant_id = app_tenant_id() AND a.id = w.id AND ${PUBLIC_PHOTO_SQL}))
+         OR EXISTS (
+              SELECT 1 FROM unnest($2::text[]) AS k(key)
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM source_file sf
+                  WHERE sf.tenant_id = app_tenant_id()
+                    AND (sf.storage_key = k.key
+                         OR sf.id IN (SELECT source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND storage_key = k.key))
+                    AND sf.data_level = 'PUBLIC' AND sf.data_level_confirmed_by IS NOT NULL
+                    AND sf.data_level_confirmed_at IS NOT NULL AND sf.scan_status = 'CLEAN')) AS gone`,
+    [[...approved.photoAssetIds], [...approved.fileKeys]],
+  )
+  if (rows[0]?.gone) throw new AppError('conflict', withdrawnText('en'), { reason: WITHDRAWN })
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3874,6 +3918,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
   readonly releaseId: string
   readonly assembled: AssembledMerchantSitePayload
   readonly confirmedFacts?: ReadonlyMap<string, FactRecord>
+  /** Given when the release goes online: what was approved is checked once more on it, just before the files are written. */
+  readonly approvalTx?: Queryable
 }): Promise<{ readonly hostname: string; readonly storagePrefix: string; readonly filePaths: readonly string[] }> {
   const { target, repos, session, releaseId, assembled } = params
   const nowFn = target.now ?? (() => new Date())
@@ -3921,6 +3967,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
     ...withSiteEventsScript(artifact.files),
     ...(assembled.binaryFiles ?? {}),
   }
+
+  if (params.approvalTx && assembled.approvedFiles) await assertStillApproved(params.approvalTx, assembled.approvedFiles)
 
   const published = await target.siteEngine.publishStaticRelease({
     tenantId: session.tenantId,

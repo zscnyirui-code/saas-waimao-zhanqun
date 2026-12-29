@@ -33,6 +33,10 @@ const ERRORS: Readonly<Record<BrandError, readonly [en: string, zh: string]>> = 
   main_site_unpublished: ['Publish your main site first: brand sites use its published pages.', '请先发布主站：品牌站使用主站已发布的页面。'],
   legal_required: ['Accept the current platform agreements in the editor before publishing.', '发布前请先在编辑器签署最新的平台协议。'],
   publish_failed: ['Publishing failed. The site was not changed.', '发布失败，站点未发生变化。'],
+  withdrawn: [
+    'A picture or file was withdrawn while publishing, so nothing was published. Publish again.',
+    '发布过程中有图片或文件被撤回，本次未发布。请重新发布。',
+  ],
   unchecked_claim: [
     'The brand site was not published. It names a certification with no checked certificate.',
     '品牌站未发布：文字提到了没有核对通过证书的认证。',

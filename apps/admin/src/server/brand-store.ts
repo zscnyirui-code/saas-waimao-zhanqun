@@ -76,6 +76,7 @@ export type BrandError =
   | 'legal_required'
   | 'publish_failed'
   | 'unchecked_claim'
+  | 'withdrawn'
 
 export class BrandFailure extends Error {
   readonly code: BrandError

@@ -24,6 +24,7 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   getDefaultStorefrontPublishBundle,
+  isWithdrawnWhilePublishing,
   type LiveSiteContent,
   parseReleaseVisualSnapshot,
   type ReleaseSiteRecord,
@@ -255,11 +256,15 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string, 
   const blocker = claims.find((claim) => claim.severity === 'BLOCKER')
   if (blocker) throw new BrandFailure('unchecked_claim', blocker.message)
   await compileAndCutoverStorefrontRelease({
+    // no publish transaction here: the last check of what is approved reads for itself
+    approvalTx: { query: (sql, values) => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => tx.query(sql, values)) },
     target,
     repos: createPgDatabaseRepositories(db),
     session,
     releaseId: randomUUID(),
     assembled: branded,
+  }).catch((error: unknown) => {
+    throw isWithdrawnWhilePublishing(error) ? new BrandFailure('withdrawn') : error
   })
   return host
 }

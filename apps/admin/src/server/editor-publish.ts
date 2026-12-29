@@ -40,6 +40,7 @@ import {
   getConfiguredStorefrontPublishTarget,
   getDefaultStorefrontPublishBundle,
   heldArticle,
+  isWithdrawnWhilePublishing,
   type LiveSiteContent,
   loadConfirmedFactsForSiteSpec,
   normalizePageDataForCompile,
@@ -47,6 +48,7 @@ import {
   resetDefaultStorefrontPublishBundle,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
+  withdrawnText,
 } from '@/server/merchant-site-compile'
 import { bindingsOf, loadHomeDraft, missingFactIssues } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
@@ -1283,8 +1285,9 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale },
       storagePrefix,
-      beforeCommitLive: async (liveCandidate) => {
+      beforeCommitLive: async (liveCandidate, tx) => {
         await compileAndCutoverStorefrontRelease({
+          approvalTx: tx,
           target: onLive?.target ?? storefrontTarget,
           repos,
           session,
@@ -1361,7 +1364,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       }
     }
     if (appErr.code === 'conflict') {
-      return { ok: false, code: 'conflict', message: appErr.message }
+      return { ok: false, code: 'conflict', message: isWithdrawnWhilePublishing(appErr) ? withdrawnText(ui) : appErr.message }
     }
     if (appErr.code === 'forbidden') {
       return { ok: false, code: 'forbidden', message: appErr.message }

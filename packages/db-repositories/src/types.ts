@@ -1,7 +1,7 @@
 // 基于 @platform/db (0001..0006 基线 schema + RLS app_user / app_platform) 的真实 SQL 持久化仓储契约。
 
 import type { Actor, AuditSink, FactReader, FactRecord, FactSubjectType, FactUsageRecorder, FactValue } from '@platform/core'
-import type { Tx } from '@platform/db'
+import type { Queryable, Tx } from '@platform/db'
 
 export interface PgTenantSeedInput {
   readonly tenantId: string
@@ -97,7 +97,8 @@ export interface PgDatabaseRepositories {
     readonly factCheckJson: Record<string, unknown>
     readonly storagePrefix: string
     /** 可选：质检通过推进 LIVE 后、数据库事务提交前执行的静态编译上传与边缘切流钩子；抛错将整体回滚发布事务 */
-    readonly beforeCommitLive?: (summary: PgSiteReleaseSummary) => Promise<void>
+    /** Runs last in the publish transaction, with its connection: a second one cannot be opened from here. */
+    readonly beforeCommitLive?: (summary: PgSiteReleaseSummary, tx: Queryable) => Promise<void>
   }): Promise<PgSiteReleaseSummary>
 
   /**

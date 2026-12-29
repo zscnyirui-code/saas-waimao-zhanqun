@@ -17,7 +17,7 @@ import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget 
 import { saveAssetAlt } from '../src/server/merchant-assets'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { createHomeDraft } from '../src/server/pages'
-import { rollbackSiteRelease } from '../src/server/site-releases'
+import { rollbackSiteRelease, triggerExplicitSitePublish } from '../src/server/site-releases'
 
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession, requireSession: currentSession }))
@@ -304,4 +304,70 @@ it('keeps a photo that is approved again while the publish is reading it', async
   expect(onDisk(fileOf(first))).toBe(false)
   const [live] = await platform<{ storage_prefix: string }>("SELECT storage_prefix FROM site_release WHERE tenant_id = $1 AND status = 'LIVE'", [tenantId])
   expect(await released(`${live?.storage_prefix}assets/products/photo.${createHash('sha256').update(second).digest('hex')}.webp`)).toBe(true)
+}, 180_000)
+
+const liveRelease = async () => (await platform<{ id: string }>("SELECT id FROM site_release WHERE tenant_id = $1 AND status = 'LIVE'", [tenantId]))[0]?.id
+
+/** Publishes with two approved photos on the home page and withdraws the one read first once the other is being read. */
+const withdrawnDuringPublish = async (names: readonly [string, string], bytes: readonly [Buffer, Buffer]) => {
+  const photos = [await upload(names[0]), await upload(names[1])] as const
+  for (const [i, photo] of photos.entries()) {
+    expect((await sizes(photo.id, [bytes[i] as Buffer])).status).toBe(201)
+    await platform("UPDATE source_file SET scan_status = 'CLEAN' WHERE id = $1", [photo.source_file_id])
+  }
+  await onHome('en', [photos[0].id, photos[1].id])
+  const first = photos[0].id < photos[1].id ? photos[0] : photos[1]
+  const before = await liveRelease()
+  let reads = 0
+  beforeRead = async (file) => {
+    if (!bytes.some((b) => file === fileOf(b)) || ++reads !== 2) return
+    beforeRead = undefined
+    // pictures placed on pages are read in the order of their ids
+    expect((await withdraw(first.id)).status).toBe(200)
+  }
+  const [page] = await platform<{ id: string; draft_version: number; draft_data: { locales: Record<string, unknown> } }>(
+    `SELECT id, draft_version, draft_data FROM page WHERE tenant_id = $1 AND route = '/'`,
+    [tenantId],
+  )
+  stepMs += 60_000
+  const result = await publishReleaseAction(page?.draft_data.locales.en, 'en', {
+    siteId,
+    pageId: page?.id,
+    expectedDraftVersion: page?.draft_version,
+  })
+  expect(beforeRead).toBeUndefined()
+  expect(result).toMatchObject({ ok: false, code: 'conflict', message: expect.stringContaining('withdrawn while publishing') })
+  expect(await liveRelease()).toBe(before)
+  // the next publish goes out without it
+  stepMs += 60_000
+  expect((await publish('en')).join()).toContain(names[photos.indexOf(first)])
+  expect(await liveRelease()).not.toBe(before)
+}
+
+it('publishes nothing when a photo already read is withdrawn during the publish', async () => {
+  await withdrawnDuringPublish(['gone.png', 'stays.png'], [Buffer.concat([small, Buffer.from('gone!')]), Buffer.concat([small, Buffer.from('stays')])])
+}, 180_000)
+
+it('publishes nothing either when the two photos have the same website bytes', async () => {
+  const same = Buffer.concat([small, Buffer.from('twins')])
+  await withdrawnDuringPublish(['twin-a.png', 'twin-b.png'], [same, same])
+}, 180_000)
+
+it('says so in the Releases console too, and records no release', async () => {
+  const bytes = Buffer.concat([small, Buffer.from('console')])
+  const photo = await upload('console.png')
+  expect((await sizes(photo.id, [bytes])).status).toBe(201)
+  await platform("UPDATE source_file SET scan_status = 'CLEAN' WHERE id = $1", [photo.source_file_id])
+  await onHome('en', [photo.id])
+  const before = await liveRelease()
+  // the approval goes while the file is being read: the assembly already chose the photo
+  beforeRead = async (file) => {
+    if (file !== fileOf(bytes)) return
+    beforeRead = undefined
+    await platform("UPDATE source_file SET data_level = 'INTERNAL' WHERE id = $1", [photo.source_file_id])
+  }
+  stepMs += 60_000
+  const outcome = await triggerExplicitSitePublish(db, session as never, 'en')
+  expect(outcome).toMatchObject({ ok: false, findings: [{ code: 'withdrawn_while_publishing' }] })
+  expect(await liveRelease()).toBe(before)
 }, 180_000)

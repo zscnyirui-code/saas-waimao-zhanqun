@@ -30,11 +30,13 @@ import {
   type AssembledMerchantSitePayload,
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
+  isWithdrawnWhilePublishing,
   loadConfirmedFactsForSiteSpec,
   omittedPicturesOf,
   parseReleaseVisualSnapshot,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
+  withdrawnText,
 } from '@/server/merchant-site-compile'
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
@@ -175,6 +177,15 @@ export type ExplicitPublishOutcome =
         readonly fixUrl: string
       }>
     }
+
+/** Nothing was published: what the release holds was withdrawn while it was being made. */
+const withdrawnOutcome = (ui: EditorLocale): ExplicitPublishOutcome => ({
+  ok: false,
+  code: 'validation_failed',
+  releaseId: '',
+  qaReportId: null,
+  findings: [{ id: 'withdrawn_while_publishing', severity: 'BLOCKER', code: 'withdrawn_while_publishing', message: withdrawnText(ui), fixUrl: '/assets' }],
+})
 
 /**
  * Compiles the release, writes its files and switches the public route. Returns the way back, for when the database
@@ -389,8 +400,9 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       storagePrefix,
       releaseId,
       // writes the public files before the release is marked live; a failure leaves the previous release in place
-      beforeCommitLive: async (candidate: { releaseId: string }) => {
+      beforeCommitLive: async (candidate: { releaseId: string }, tx) => {
         undoRoute = await writePublicFiles({
+          approvalTx: tx,
           target: storefrontTarget,
           repos,
           session,
@@ -423,6 +435,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
     return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)
+    if (isWithdrawnWhilePublishing(err)) return withdrawnOutcome(uiLocale)
     if (isAppError(err) && err.code === 'validation_failed') {
       const details = (err.details ?? {}) as { releaseId?: unknown; qaReportId?: unknown }
       const releaseId = typeof details.releaseId === 'string' ? details.releaseId : ''
@@ -717,13 +730,15 @@ export async function rollbackSiteRelease(
     if (!row) throw new AppError('not_found', 'rolled back release not found')
     // last step of the transaction: if the files or the route cannot be written, the rollback is not recorded
     if (!files) throw new AppError('not_found', 'target release specification not found')
-    undoRoute = await writePublicFiles({ ...files, session, releaseId: newReleaseId })
+    undoRoute = await writePublicFiles({ ...files, session, releaseId: newReleaseId, approvalTx: tx })
     return { ok: true as const, release: toReleaseRowView(row) }
   })
   const txOutcome = await transaction.catch(async (err: unknown) => {
     await restoreRoute(undoRoute)
+    if (isWithdrawnWhilePublishing(err)) return null
     throw err
   })
+  if (!txOutcome) return withdrawnOutcome(uiLocale)
 
   if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
   if (!txOutcome.ok) {
