@@ -147,10 +147,19 @@ describe('batch 41 verification', () => {
   })
 
   it('takes the requested document alone and announces a second request and a second refusal', async () => {
-    const only = (name: string) => ({ documentOnly: true, docType: 'ADDRESS_PROOF', file: pdf(name), supplementRemark: '' })
+    const only = (...names: string[]) => ({
+      documentOnly: true,
+      documents: names.map((name) => ({ docType: 'ADDRESS_PROOF', ...pdf(name) })),
+      supplementRemark: '',
+    })
     expect((await post(only('bill'), OTHER, A)).status).toBe(403)
     expect((await post(only('reg'))).status).toBe(409)
-    expect((await post(only('bill'))).status).toBe(201)
+    // one of several already there: nothing is stored and the case keeps waiting
+    expect((await post(only('letter', 'reg'))).status).toBe(409)
+    expect(await platform('SELECT status FROM kyb_case')).toEqual([{ status: 'NEEDS_INFO' }])
+    expect((await post(only('bill', 'bill back'))).status).toBe(201)
+    const filed = await readKybFiled(createEntryDb(tdb.appDriver, 'admin'), { tenantId: A, userId: OWNER })
+    expect(filed?.documents.map((d) => d.fileName).sort()).toEqual(['bill back.pdf', 'bill.pdf', 'reg.pdf'])
     expect(await platform('SELECT status, legal_name FROM kyb_case')).toEqual([{ status: 'IN_REVIEW', legal_name: 'Acme Lighting Sdn Bhd' }])
     await decide('NEEDS_INFO', 'The bill is too old.')
     await sweepNotifications(worker())

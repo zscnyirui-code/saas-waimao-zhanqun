@@ -894,7 +894,12 @@ export function VerificationWorkbench({
 
       {/* 企业主体与最终受益人材料提交表单（在 kyb / kybmore 或主动展开的 recheck 阶段挂载） */}
       {showSubmissionPanel && panelMode === 'supplement' && filed && filedAs === null ? (
-        <SupplementDocumentPanel copy={copy.submission.documentOnly} requestedItems={effectiveMerchantRequest?.items ?? []} onFiled={markFiled} />
+        <SupplementDocumentPanel
+          copy={copy.submission.documentOnly}
+          itemLabels={itemLabels}
+          requestedItems={effectiveMerchantRequest?.items ?? []}
+          onFiled={markFiled}
+        />
       ) : null}
 
       {/* the full form stays below, filled in, for a change to the company details */}
