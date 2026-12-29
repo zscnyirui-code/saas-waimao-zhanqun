@@ -4,6 +4,7 @@
 import { currencyExponent, isCurrencyCode, WALLET_CURRENCIES } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { CURRENCY_OPTIONS } from '@/components/desktop/quote-price-guard'
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type FinanceReconExportsMessages = typeof zhMessages
@@ -256,21 +257,9 @@ export function formatMinorToCsvAmount(minor: bigint | number | string, currency
   return `${normCurrency} ${formatMinorToPlainMajor(minor, normCurrency)}`
 }
 
-export function formatUtcTimestamp(iso: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
-  if (!iso || typeof iso !== 'string') return fallback
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return fallback
-  const fmtLocale = locale === 'en' ? 'en-US' : 'zh-CN'
-  const formatted = new Intl.DateTimeFormat(fmtLocale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
-  }).format(parsed)
-  return `${formatted} UTC`
+export function formatUtcTimestamp(iso: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
+  if (!iso || typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fallback
+  return localTime(iso, 'UTC')
 }
 
 // 防 CSV 公式注入：以 =、+、-、@（含前导空格或制表符）开头的文本自动前置单引号转义。

@@ -25,6 +25,7 @@ import {
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { regionName } from '@/components/inquiry-insight/region-name'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { LocalTime } from '@/components/local-time'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -199,7 +200,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     source: channelText(item.channel, locale),
     history: en ? 'Direct intake' : '站点直达进件',
     owner: item.isMine ? (en ? 'Assigned to you' : '本人接单') : item.assigneeId ? (en ? 'Assigned' : '已指派') : en ? 'Unassigned' : '待认领',
-    receivedLabel: item.receivedAtIso.slice(0, 16).replace('T', ' '),
+    receivedLabel: <LocalTime iso={item.receivedAtIso} />,
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
     ...(item.status === 'QUARANTINED' ? { quarantined: true } : {}),
@@ -256,7 +257,7 @@ const LIVE_INQ_COPY = {
     noBuyerEmail: '未发送：这条询盘没有可用的买家邮箱。',
     templateStart: '框里的起始文字是固定模板，不是 AI 写的。',
     writeReply: '写回复（可用 AI 起草）',
-    sandboxReceipt: '已排入平台代发队列（状态：QUEUED · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
+    sandboxReceipt: '已排入平台代发队列（状态：等待发送 · 沙盒队列，未连接外部真实邮件通道，不虚报已送达）。',
     sentReceipt: '邮件服务已接收，回复已发给买家。',
     failedReceipt: '回复没有发出：邮件服务未接收，可到通知恢复页重发。',
     errorGeneric: '操作暂未完成，请确认询盘认领状态或待填商业条款。',
@@ -293,7 +294,7 @@ const LIVE_INQ_COPY = {
     statusFailed: '状态未保存，请核对当前成员权限或稍后再试。',
     exportNote: '导出需要导出权限和两步验证码，每次导出都会记入审计日志。',
     openExport: '前往安全导出',
-    quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：DRAFT），可前往报价工作台补齐已确认单价。',
+    quoteDraftCreated: '已为当前询盘创建关联私有报价草稿（状态：草稿），可前往报价工作台补齐已确认单价。',
     quoteContextReady: '已准备买家与询盘上下文交接参数，点击下方链接前往报价工作台建单。',
     quoteDraftFailed: '未能自动创建关联报价草稿（需先认领该询盘并具备报价权限）；你仍可直接跳转报价工作台手动建单。',
     teamNotesLink: '打开团队备注与标签',

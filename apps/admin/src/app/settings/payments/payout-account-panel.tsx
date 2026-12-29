@@ -1,9 +1,10 @@
 'use client'
 
-// E2-05 / E2-08: the owner's receiving bank account. Only the last four characters ever come back from the server.
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
+// E2-05 / E2-08: the owner's receiving bank account. Only the last four characters ever come back from the server.
+import { useReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import en from './payout-messages.en.json'
@@ -50,6 +51,7 @@ const input = 'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border bo
 
 export function PayoutAccountPanel({ locale }: { locale: EnabledAdminLocale }) {
   const copy: Copy = locale === 'en' ? en : zh
+  const time = useReaderTime()
   const [state, setState] = useState<LoadState>('loading')
   const [accounts, setAccounts] = useState<readonly Account[]>([])
   const [notice, setNotice] = useState<Notice>(null)
@@ -98,8 +100,6 @@ export function PayoutAccountPanel({ locale }: { locale: EnabledAdminLocale }) {
     const { code, ...values } = Object.fromEntries(new FormData(form)) as Record<string, string>
     if (await send('/api/merchant/payout-accounts', values, 'saved', code?.trim())) form.reset()
   }
-
-  const time = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 
   return (
     <section id="payout-account" aria-labelledby="payout-account-heading" data-payout-state={state} className={`${card} min-w-0 space-y-4`}>

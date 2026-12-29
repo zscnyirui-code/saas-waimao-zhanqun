@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { ReaderTime } from '@/components/local-time'
 import { memberRole } from '@/server/member-may'
 import { DATASET_ALLOWED_ROLES, loadG6OpenApiWorkspace } from '@/server/r3r4-growth-store'
 import { OUTSIDE_CONNECTOR_CATALOG } from '@/server/r4-partner-extensions-store'
@@ -485,7 +486,9 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                               {d.httpStatusCode !== null ? ` (HTTP ${d.httpStatusCode})` : ''}
                             </span>
                           </span>
-                          <span className="text-[11px] text-ink-muted">{d.createdAt.slice(0, 19).replace('T', ' ')} UTC</span>
+                          <span className="text-[11px] text-ink-muted">
+                            <ReaderTime value={`${d.createdAt.slice(0, 19).replace('T', ' ')} UTC`} />
+                          </span>
                         </div>
                         <p className="truncate text-ink-muted">
                           {d.targetUrl} — {!isEn && d.payloadSummary.startsWith(`Signed ${d.eventType} `) ? `${d.eventType} 签名事件推送` : d.payloadSummary}
@@ -499,13 +502,17 @@ export default async function DataExportAndOpenApiPage(props?: { readonly search
                         <p className="truncate font-mono text-[11px] text-ink-muted">{d.signatureHeader}</p>
                         {d.deliveryStatus === 'FAILED' ? (
                           <p data-delivery-retry="" className="text-ink-muted">
-                            {d.nextAttemptAt
-                              ? isEn
-                                ? `Attempts: ${d.attempts}. Sent again automatically after ${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC.`
-                                : `已发送 ${d.attempts} 次，${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC 之后自动重发。`
-                              : isEn
-                                ? `Attempts: ${d.attempts}. No further automatic attempts.`
-                                : `已发送 ${d.attempts} 次，不再自动重发。`}
+                            <ReaderTime
+                              value={
+                                d.nextAttemptAt
+                                  ? isEn
+                                    ? `Attempts: ${d.attempts}. Sent again automatically after ${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC.`
+                                    : `已发送 ${d.attempts} 次，${d.nextAttemptAt.slice(0, 16).replace('T', ' ')} UTC 之后自动重发。`
+                                  : isEn
+                                    ? `Attempts: ${d.attempts}. No further automatic attempts.`
+                                    : `已发送 ${d.attempts} 次，不再自动重发。`
+                              }
+                            />
                           </p>
                         ) : null}
                         {d.deliveryStatus === 'FAILED' && apiData.canManage ? (

@@ -1,7 +1,8 @@
 'use client'
 
-// 询盘往来记录（手机详情页与桌面收件箱共用）：按时间顺序，纯文本。
 import { useState } from 'react'
+// 询盘往来记录（手机详情页与桌面收件箱共用）：按时间顺序，纯文本。
+import { LocalTime } from '@/components/local-time'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 
 const COPY = {
@@ -76,8 +77,6 @@ const COPY = {
   },
 } as const
 
-const time = (iso: string) => iso.slice(0, 16).replace('T', ' ')
-
 type Refusal = keyof (typeof COPY)['en']['refused']
 
 /** Downloads the file, or says why not: following the link would leave the page for the route's JSON. */
@@ -119,7 +118,7 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
               {entry.automatic ? ` · ${t.automatic}` : ''}
               {entry.status ? ` · ${t.status[entry.status as keyof typeof t.status] ?? entry.status}` : ''}
             </span>
-            <time dateTime={entry.atIso}>{time(entry.atIso)} UTC</time>
+            <LocalTime iso={entry.atIso} />
           </div>
           {!entry.unknownSender && (entry.fromEmail || entry.toEmail) ? (
             <p className="mt-1 break-all text-xs text-ink-muted">{entry.fromEmail ?? entry.toEmail}</p>

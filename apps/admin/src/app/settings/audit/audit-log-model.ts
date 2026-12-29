@@ -1,5 +1,7 @@
 // 商户审计日志与高敏导出二次验证（UI-MB-08）纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
+
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { localTime } from '@/lib/local-time'
 import { isAuditCalendarDate } from './audit-calendar-date'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -362,20 +364,7 @@ export function normalizeAuditExportReceipt(raw: unknown, filters: AuditFilterSt
   }
 }
 
-export function formatAuditUtcTimestamp(iso: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
-  if (!iso || typeof iso !== 'string') return fallback
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return fallback
-  const fmtLocale = locale === 'en' ? 'en-US' : 'zh-CN'
-  const formatted = new Intl.DateTimeFormat(fmtLocale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
-  }).format(parsed)
-  return `${formatted} UTC`
+export function formatAuditUtcTimestamp(iso: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
+  if (!iso || typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fallback
+  return localTime(iso, 'UTC')
 }

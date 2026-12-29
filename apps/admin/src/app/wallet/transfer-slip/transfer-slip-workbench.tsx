@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { BankBlockedNotice, WalletCurrencyChoice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
@@ -483,7 +484,7 @@ export function TransferSlipWorkbench({
               </div>
               {summaryUpdatedText ? (
                 <p className="type-caption text-ink-muted tabular-nums">
-                  {copy.summary.updatedAtLabel}：{summaryUpdatedText}
+                  {copy.summary.updatedAtLabel}：<ReaderTime value={summaryUpdatedText} />
                 </p>
               ) : null}
             </div>
@@ -564,7 +565,9 @@ export function TransferSlipWorkbench({
                       {copy.rates.captionPrefix}
                       <span className="font-mono font-medium text-ink">{activeSchedule.version}</span>
                       {copy.rates.captionEffectivePrefix}
-                      <span className="tabular-nums">{formatWalletTimestamp(activeSchedule.effectiveFromIso, locale) ?? activeSchedule.effectiveFromIso}</span>
+                      <span className="tabular-nums">
+                        <ReaderTime value={formatWalletTimestamp(activeSchedule.effectiveFromIso, locale) ?? activeSchedule.effectiveFromIso} />
+                      </span>
                     </caption>
                     <thead className="border-b border-line bg-canvas">
                       <tr>
@@ -591,7 +594,7 @@ export function TransferSlipWorkbench({
                             {formatScaledMinorBigInt(row.unitPriceMinor, row.currency, locale, row.priceScale)}
                           </td>
                           <td className="px-4 py-3 type-caption text-ink-muted tabular-nums">
-                            {formatWalletTimestamp(row.effectiveFromIso, locale) ?? row.effectiveFromIso}
+                            <ReaderTime value={formatWalletTimestamp(row.effectiveFromIso, locale) ?? row.effectiveFromIso} />
                           </td>
                         </tr>
                       ))}
@@ -821,7 +824,7 @@ export function TransferSlipWorkbench({
                   <div className="min-w-0">
                     <dt className="type-caption text-ink-muted">{copy.receipt.matched.creditedAtLabel}</dt>
                     <dd data-matched-at="" className="type-body text-ink tabular-nums [overflow-wrap:anywhere]">
-                      {formatWalletTimestamp(latestReceipt.creditedAtIso, locale) ?? latestReceipt.creditedAtIso}
+                      <ReaderTime value={formatWalletTimestamp(latestReceipt.creditedAtIso, locale) ?? latestReceipt.creditedAtIso} />
                     </dd>
                   </div>
                   <div className="min-w-0">

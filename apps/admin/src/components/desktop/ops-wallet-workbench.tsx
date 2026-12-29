@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { walletTaskName } from '@/app/wallet/task-name'
 import { formatCnyAmount, pickText, WALLET_BILLING_PRINCIPLES, WALLET_USAGE_CATEGORIES, type WalletTab } from '@/components/desktop/ops-model'
+import { ReaderTime } from '@/components/local-time'
 import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -744,7 +745,9 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     ) : (
                       rows.map((e) => (
                         <tr key={e.id} data-ledger-kind={e.kind} className="border-b border-line last:border-b-0">
-                          <td className="px-4 py-3 type-caption text-ink-muted tabular-nums">{e.at.slice(0, 16).replace('T', ' ')} UTC</td>
+                          <td className="px-4 py-3 type-caption text-ink-muted tabular-nums">
+                            <ReaderTime value={`${e.at.slice(0, 16).replace('T', ' ')} UTC`} />
+                          </td>
                           <td className="px-4 py-3 type-body text-ink">{e.type}</td>
                           <td className="px-4 py-3 type-body text-ink [overflow-wrap:anywhere]">{e.description}</td>
                           <td className="px-4 py-3 type-body text-ink tabular-nums">

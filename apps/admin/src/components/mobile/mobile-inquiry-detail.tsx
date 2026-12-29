@@ -7,6 +7,7 @@ import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-languag
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { regionName } from '@/components/inquiry-insight/region-name'
+import { LocalTime } from '@/components/local-time'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import type { MeteredTextStatus } from '@/lib/ai-types'
 import { CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
@@ -129,10 +130,6 @@ function withQuoteText(draft: string, quoted: { readonly body: string; readonly 
 }
 
 const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
-
-function formatTimestamp(iso: string): string {
-  return iso.length >= 16 ? iso.slice(0, 16).replace('T', ' ') : iso
-}
 
 function normalizeTone(raw: string | null | undefined): ReplyTone {
   if (raw === 'SHORT' || raw === 'FOLLOW_UP') return raw
@@ -932,7 +929,7 @@ export function MobileInquiryDetail({
               <span className="inline-flex shrink-0 rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">{statusLabel}</span>
             </div>
             <p className="text-xs text-ink-muted">
-              <time dateTime={detail.inquiry.receivedAtIso}>{formatTimestamp(detail.inquiry.receivedAtIso)}</time>
+              <LocalTime iso={detail.inquiry.receivedAtIso} />
               {' · '}
               {inquiryChannelLabel(detail.inquiry.channel, locale)}
             </p>

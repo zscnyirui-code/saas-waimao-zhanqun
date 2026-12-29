@@ -1,5 +1,6 @@
 // 纯函数视图状态解析、筛选与排序模块（无 'use client'，供 RSC 页面与客户端工作台共用，防止 RSC 边界报错）
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
+import type { ReactNode } from 'react'
 import type { SortDirection } from '@/components/ui/sortable-header'
 
 export type DesktopViewState = 'loading' | 'empty' | 'error'
@@ -41,7 +42,7 @@ export interface DesktopInquiryRow {
   assigned?: boolean
   /** the colleague who holds it, when the server named them */
   assigneeName?: string
-  receivedLabel: string
+  receivedLabel: ReactNode
   channel: string
   email: string
   phone: string

@@ -1,4 +1,5 @@
 // 角色权限矩阵、全局无权说明与移除成员会话吊销工作台纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
+
 import {
   type Condition,
   can,
@@ -12,6 +13,7 @@ import {
   type Role,
 } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type RolesDevicesMessages = typeof zhMessages
@@ -820,16 +822,7 @@ export function buildDefaultSecurityWorkbenchSnapshot(input?: {
   }
 }
 
-export function formatSecurityTimestamp(iso: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
-  if (!iso || typeof iso !== 'string') return fallback
-  const parsed = new Date(iso)
-  if (Number.isNaN(parsed.getTime())) return fallback
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(parsed)
+export function formatSecurityTimestamp(iso: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
+  if (!iso || typeof iso !== 'string' || Number.isNaN(Date.parse(iso))) return fallback
+  return localTime(iso, 'UTC')
 }

@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import {
   composeTicketSubmissionBody,
@@ -333,7 +334,7 @@ export function DiagnosticsTicketSection({
                 <span className="text-xs font-medium text-ink">{tDiag.snapshotHeading}</span>
                 <span className="font-mono text-xs text-ink-muted">
                   {tDiag.snapshotCodeLabel}: {diagnosticSnapshot.snapshotCode} · {tDiag.capturedAtLabel}:{' '}
-                  {formatSessionTimestamp(diagnosticSnapshot.capturedAt, locale, diagnosticSnapshot.capturedAt)}
+                  <ReaderTime value={formatSessionTimestamp(diagnosticSnapshot.capturedAt, locale, diagnosticSnapshot.capturedAt)} />
                 </span>
               </div>
               <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap rounded bg-surface p-3 font-mono text-xs leading-5 text-ink [overflow-wrap:anywhere]">

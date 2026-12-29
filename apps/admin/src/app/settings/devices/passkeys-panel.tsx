@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
@@ -344,11 +345,15 @@ export function PasskeysPanel({
                     <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
                       <div className="flex items-center gap-1">
                         <dt>{t.registeredAtLabel}:</dt>
-                        <dd>{regTime}</dd>
+                        <dd>
+                          <ReaderTime value={regTime} />
+                        </dd>
                       </div>
                       <div className="flex items-center gap-1">
                         <dt>{t.lastUsedAtLabel}:</dt>
-                        <dd>{usedTime}</dd>
+                        <dd>
+                          <ReaderTime value={usedTime} />
+                        </dd>
                       </div>
                     </dl>
                   </div>

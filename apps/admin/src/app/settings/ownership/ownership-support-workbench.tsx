@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast-viewport'
 import enMessages from './messages.en.json'
@@ -544,9 +545,11 @@ export function OwnershipSupportWorkbench({ locale, initialSnapshot, autoFetch =
         >
           <h2 className="type-h3 text-ink">{copy.ownership.incomingTitle}</h2>
           <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">
-            {(incoming.status === 'PENDING' ? copy.ownership.incomingPending : copy.ownership.incomingCooling)
-              .replace('{owner}', incoming.ownerName)
-              .replace('{until}', formatUtcTimestamp(incoming.until, locale, incoming.until))}
+            <ReaderTime
+              value={(incoming.status === 'PENDING' ? copy.ownership.incomingPending : copy.ownership.incomingCooling)
+                .replace('{owner}', incoming.ownerName)
+                .replace('{until}', formatUtcTimestamp(incoming.until, locale, incoming.until))}
+            />
           </p>
           <div className="flex flex-wrap gap-2">
             {incoming.status === 'PENDING' ? (

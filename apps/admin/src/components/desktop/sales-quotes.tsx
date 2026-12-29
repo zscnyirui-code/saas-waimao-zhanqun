@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { draftQuoteName } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
+import { useReaderTime } from '@/components/local-time'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { buyerMailNotice } from '@/components/sales/buyer-payment-mail'
 import { MinorAmountCheck, minorUnitExample, smallAmount } from '@/components/sales/minor-price-hint'
@@ -667,6 +668,7 @@ export function SalesQuotesDesktop({
   const t = copy.quotes
   const lang: 'en' | 'zh-CN' = locale === 'en' ? 'en' : 'zh-CN'
   const lt = LIVE_QUOTES_COPY[lang]
+  const readerTime = useReaderTime()
 
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
   const [activeTab, setActiveTab] = useState<QuoteTabKey>('quotes')
@@ -925,7 +927,7 @@ export function SalesQuotesDesktop({
     liveEnabled && lineFormShown && channels && !channels.pspConnections?.length && !channels.paymentLinks?.length
       ? bankAccounts === 0
         ? quoteCurrency
-          ? `${lt.noBankAccount.replace('{currency}', quoteCurrency)} ${payoutReadyText(locale, quoteCurrency, channels.pendingPayoutAccounts?.find((a) => a.currency === quoteCurrency)?.readyAtIso ?? null)}`
+          ? `${lt.noBankAccount.replace('{currency}', quoteCurrency)} ${readerTime(payoutReadyText(locale, quoteCurrency, channels.pendingPayoutAccounts?.find((a) => a.currency === quoteCurrency)?.readyAtIso ?? null))}`
           : lt.noBankAccount
         : quoteCurrency && bankAccounts > 1
           ? lt.severalBankAccounts

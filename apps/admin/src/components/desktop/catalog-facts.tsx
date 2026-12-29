@@ -4,6 +4,7 @@
 // 与 adm-fact-pending-sync / adm-fact-dnt-inventory / adm-fact-pending-session / adm-fact-incoterms / adm-fact-unconnected-states 全部锁测兼容：
 // 初始渲染 main#main 内零 form/input/textarea/select（新建候选事实与 UploadDropzone 均置于打开后的 Sheet Portal 中）、零自动 fetch、
 // 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
+import { shownFactValue } from '@/lib/fact-value-text'
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { InternalFactLabel } from '@/components/internal-fact-label'
@@ -129,7 +130,7 @@ const LIVE_FACT_COPY = {
     statusExpired: 'UTC 已到期不可对外使用',
     statusRejected: '已驳回',
     createSheetTitle: '录入企业或产品候选事实',
-    createSheetDesc: '新录入条目统一以候选状态（DRAFT）保存，经有权限成员人工确认后方可被页面与商品详情引用。',
+    createSheetDesc: '新录入条目统一以“候选待确认”状态保存，经有权限成员人工确认后方可被页面与商品详情引用。',
     attrKeyLabel: '属性名称',
     attrKeyHint: '从列表中选择（认证、原产国、常用参数）；列表里没有时直接输入你自己的名称。',
     textValueLabel: '事实文本内容',
@@ -672,7 +673,7 @@ export function FactsDesktopWorkbench({
                           ) : null}
                         </td>
                         <td className="px-3 py-3 text-sm text-ink">
-                          {row.valueDisplay}
+                          {shownFactValue(row.valueDisplay, normLocale)}
                           <span className="mt-0.5 block text-xs text-ink-muted">
                             {lt.riskLabel}: {riskName(row.riskLevel, normLocale)}
                             {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}

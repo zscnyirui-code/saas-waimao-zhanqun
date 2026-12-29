@@ -1,6 +1,7 @@
 // 对账流水、水单核销三态、无损 BigInt 退款上限校验、角色授权门禁与机构退款回执时间线纯领域模型（RSC 服务端与客户端同构复用，零客户端指令）。
 // 全程采用 BigInt 整数最小货币单位核算，杜绝 IEEE-754 浮点精度损耗，并全局脱敏 36 位原始 UUID 与付款方长账号。
 
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type ReconciliationMessages = typeof zhMessages
@@ -351,14 +352,7 @@ export function formatMinorToPlainMajor(minor: bigint | number | string, currenc
 
 export function formatUtcTimestamp(iso: string | null | undefined): string {
   if (!iso) return '-'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return redactRawUuids(iso)
-  const yyyy = d.getUTCFullYear()
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const hh = String(d.getUTCHours()).padStart(2, '0')
-  const min = String(d.getUTCMinutes()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`
+  return Number.isNaN(Date.parse(iso)) ? redactRawUuids(iso) : localTime(iso, 'UTC')
 }
 
 function normalizeLockReason(raw: ManualMatchLockReasonCode | null | undefined, channelSource: LedgerChannelSource): ManualMatchLockReasonCode {

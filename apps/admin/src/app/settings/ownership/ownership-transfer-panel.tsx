@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useId, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
 import {
@@ -270,7 +271,7 @@ export function OwnershipTransferPanel({
               <div className="min-w-0 space-y-0.5">
                 <dt className="text-xs text-ink-muted">{t.coolingUntilLabel}</dt>
                 <dd className="font-mono text-xs font-medium text-ink">
-                  {formatUtcTimestamp(activeTransfer.coolingOffUntil, locale, activeTransfer.coolingOffUntil)}
+                  <ReaderTime value={formatUtcTimestamp(activeTransfer.coolingOffUntil, locale, activeTransfer.coolingOffUntil)} />
                 </dd>
               </div>
             )}

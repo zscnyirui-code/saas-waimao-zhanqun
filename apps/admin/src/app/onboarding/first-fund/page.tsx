@@ -56,30 +56,35 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
   const currencyOptions = unprovisionedDemo ? undefined : await loadCurrencyOptions(session)
   const preselected = currencyOptions ? preselectedCurrency(currencyOptions, preferred) : preferred
   const initialCurrency = preselected ?? preferred
+  // a merchant sent here by the wallet to choose its currency goes back there, not into the wizard
+  const walletBack = resolvedSearch?.from === 'wallet-transfer' ? '/wallet/transfer' : resolvedSearch?.from === 'wallet-topup' ? '/wallet/topup' : null
 
   return (
-    <AppShell current="/onboarding" title={copy.pageTitle}>
+    <AppShell current={walletBack ? '/wallet' : '/onboarding'} title={copy.pageTitle}>
       <header className="w-full min-w-0 max-w-6xl space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="type-h1 text-ink">{copy.pageTitle}</h1>
           <div className="flex flex-wrap items-center gap-2">
-            {resolvedSearch?.from === 'wallet-transfer' ? (
+            {walletBack ? (
               <Button asChild className="min-h-11">
-                <Link href="/wallet/transfer" data-wizard-nav="back-wallet-transfer">
-                  {copy.nav.openWalletTransfer}
+                <Link href={walletBack} data-wizard-nav="back-wallet-transfer">
+                  {copy.nav.backToWallet}
                 </Link>
               </Button>
-            ) : null}
-            <Button asChild variant="outline" className="ui-press-outline min-h-11">
-              <Link href="/onboarding/fact-review" data-wizard-nav="back-fact-review">
-                {copy.nav.backToFactReview}
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="ui-press-outline min-h-11">
-              <Link href="/onboarding" data-wizard-nav="back-wizard">
-                {copy.nav.backToWizard}
-              </Link>
-            </Button>
+            ) : (
+              <>
+                <Button asChild variant="outline" className="ui-press-outline min-h-11">
+                  <Link href="/onboarding/fact-review" data-wizard-nav="back-fact-review">
+                    {copy.nav.backToFactReview}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="ui-press-outline min-h-11">
+                  <Link href="/onboarding" data-wizard-nav="back-wizard">
+                    {copy.nav.backToWizard}
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
         <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
@@ -98,6 +103,7 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
           key={`${uiLocale}:${initialCurrency}`}
           locale={uiLocale}
           initialCurrency={initialCurrency}
+          walletBack={walletBack}
           undecided={preselected === null}
           {...(currencyOptions ? { currencyOptions } : {})}
         />

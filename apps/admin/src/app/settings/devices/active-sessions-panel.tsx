@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
 import {
@@ -215,7 +216,9 @@ export function ActiveSessionsPanel({
                   </div>
                   <div className="flex items-center gap-1" data-slot="session-last-active">
                     <dt>{t.lastActiveLabel}:</dt>
-                    <dd>{formattedTime}</dd>
+                    <dd>
+                      <ReaderTime value={formattedTime} />
+                    </dd>
                   </div>
                 </dl>
 

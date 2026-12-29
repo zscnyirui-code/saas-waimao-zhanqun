@@ -1,6 +1,7 @@
 // 收款渠道接入、只写掩码凭据、沙箱回调完整性诊断与正式环境三项门禁纯领域模型（服务端与客户端同构复用）。
 // 严格执行：密钥只写不读掩码化、HTTPS 白名单回跳与开放重定向拦截、36 位原始 UUID 全量确定性脱敏。
 
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type PspOnboardingMessages = typeof zhMessages
@@ -467,23 +468,10 @@ export function validateOx01TotpCode(
   return { ok: true, code: trimmed }
 }
 
-export function formatPspTimestamp(iso: string | null | undefined, locale: string): string {
+export function formatPspTimestamp(iso: string | null | undefined, _locale: string): string {
   if (!iso) return '—'
-  const ms = Date.parse(iso)
-  if (!Number.isFinite(ms)) return redactRawUuids(iso, 'REF')
-  try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-      hour12: false,
-    }).format(new Date(ms))
-  } catch {
-    return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
-  }
+  if (!Number.isFinite(Date.parse(iso))) return redactRawUuids(iso, 'REF')
+  return localTime(iso, 'UTC')
 }
 
 export function normalizePspOnboardingSnapshot(input?: PspOnboardingSnapshotInput | null): NormalizedPspOnboardingSnapshot {

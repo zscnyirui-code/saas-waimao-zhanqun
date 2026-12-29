@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import type { KybFiled } from '@/server/kyb-filed'
 import { clearKybDraft, loadKybDraft, nextRowSeq, saveKybDraft } from './kyb-draft'
@@ -351,7 +352,9 @@ export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = 
             </div>
             <div className="min-w-0">
               <dt className="type-caption text-ink-muted">{copy.receipts.submittedAtLabel}</dt>
-              <dd className="type-body text-ink">{feedback.submittedAt}</dd>
+              <dd className="type-body text-ink">
+                <ReaderTime value={feedback.submittedAt} />
+              </dd>
             </div>
           </dl>
         </div>

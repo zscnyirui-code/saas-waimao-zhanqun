@@ -11,6 +11,7 @@ import { SellerNameNotice } from '@/components/seller-name-notice'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
 import { evidenceHref } from '@/lib/fact-evidence-rule'
+import { shownFactValue } from '@/lib/fact-value-text'
 import { merchantMoney } from '@/lib/money'
 import enCopy from './messages/approval-auth.en.json'
 import zhCopy from './messages/approval-auth.zh-CN.json'
@@ -1287,7 +1288,7 @@ export function MobileApprovalWorkbench({
                       </div>
                     </div>
 
-                    <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{fact.valueDisplay}</p>
+                    <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{shownFactValue(fact.valueDisplay, locale)}</p>
                     <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">
                       {subjectText} · {fact.validUntil ? `${copy.facts.validUntilPrefix}${fact.validUntil}` : copy.facts.longTermValid}
                     </p>

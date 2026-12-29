@@ -1,6 +1,6 @@
 {
   "pageTitle": "Payment Channel Onboarding & Live Cutover",
-  "pageSubtitle": "Configure cross-border payment service provider or corporate wire details, diagnose sandbox webhook completeness, and switch to live settlement with step-up verification once all three readiness gates pass.",
+  "pageSubtitle": "Set how buyers pay you. Bank transfer: enter your receiving account below; a new account can be turned on 24 hours after you save it. Online payment: enter the account ID and two keys from your payment provider; after saving, a test and business verification are still needed before real payments. Money goes straight to you; the platform never holds it.",
   "nav": {
     "backToSettings": "Back to Settings",
     "openVerification": "Enterprise Verification & Tier",
@@ -47,25 +47,25 @@
     }
   },
   "formSection": {
-    "heading": "Payment Channel & Write-Only Masked Configuration",
-    "description": "All API signing keys and full bank account numbers enforce a strict write-only policy: plaintext inputs are cleared immediately upon saving, leaving only an irreversible last-four mask.",
+    "heading": "Online payment: provider account and keys",
+    "description": "Copy these from the developer pages of your payment provider (only Airwallex for now). Keys are stored encrypted and never shown again.",
     "connectionRefLabel": "Connection Reference",
     "environmentLabel": "Active Environment",
     "providerLegend": "Select payment settlement channel",
-    "clientIdLabel": "Merchant Client or Public Account ID",
+    "clientIdLabel": "Client ID",
     "clientIdPlaceholder": "e.g., awx_client_global_01 or acct_merchant_01",
-    "clientIdHint": "Public application or account identifier without private signing material. A new client ID needs both keys entered again.",
-    "apiSecretFieldLabel": "API Access Private Key (Write-Only)",
-    "apiSecretFieldPlaceholder": "Enter the provider-issued API private key",
+    "clientIdHint": "The ID your provider uses for your account; it is not a password. If you change it, enter both keys again.",
+    "apiSecretFieldLabel": "API key",
+    "apiSecretFieldPlaceholder": "Paste the API key from your payment provider",
     "apiSecretRotatePlaceholder": "Masked key on file; enter a new key to rotate or leave blank to keep existing",
-    "apiSecretFieldHint": "Cleared immediately after saving; raw private keys are never echoed back by client or server.",
-    "webhookSecretFieldLabel": "Webhook Signing Key (Write-Only)",
-    "webhookSecretFieldPlaceholder": "Enter the webhook signature verification key",
+    "apiSecretFieldHint": "The platform uses it to ask the provider to collect payments for you. It is not shown again after saving.",
+    "webhookSecretFieldLabel": "Webhook signing key",
+    "webhookSecretFieldPlaceholder": "Paste the webhook signing key from your payment provider",
     "webhookSecretRotatePlaceholder": "Masked signing key on file; enter a new key to rotate or leave blank to keep existing",
-    "webhookSecretFieldHint": "Used to verify cryptographic signatures on payment capture, refund, and dispute callbacks.",
+    "webhookSecretFieldHint": "The platform uses it to check that \"paid\" and \"refunded\" notices really come from the provider.",
     "savedMaskPrefix": "Saved mask:",
     "unconfiguredMaskText": "No masked key saved yet",
-    "writeOnlySecurityNote": "Security safeguard: sensitive fields disable browser autofill and retain only redacted summaries after submission.",
+    "writeOnlySecurityNote": "The browser does not remember these keys; only the last characters are shown after saving.",
     "bankNameLabel": "Beneficiary Bank Name",
     "bankNamePlaceholder": "e.g., HSBC Hong Kong Commercial Banking",
     "accountHolderLabel": "Corporate Beneficiary Name",
@@ -115,8 +115,8 @@
     "twoFactorLink": "Set up two-factor authentication"
   },
   "sandboxSection": {
-    "heading": "Sandbox Test Collection & Webhook Completeness Diagnostics",
-    "description": "Trigger a simulated sandbox charge and verify mandatory asynchronous webhook events before processing real funds.",
+    "heading": "Test payment (no real money)",
+    "description": "Before real payments, run one in the test environment to check that paid, failed and refunded notices arrive. The platform has to open the test channel first; no date is set yet.",
     "runTestBtn": "Run Sandbox Test Charge",
     "testingBtn": "Verifying sandbox webhooks...",
     "pendingPlatformBtn": "Pending platform activation",
@@ -149,8 +149,8 @@
     "testErrorNotice": "Sandbox test request could not be completed. Check your connection or configuration and retry."
   },
   "goLiveSection": {
-    "heading": "Pre-Live Readiness Checklist",
-    "description": "Switching to live fund settlement requires passing enterprise KYB trust tier verification, full sandbox webhook verification, and compliance agreement signing.",
+    "heading": "Three things to finish before taking real payments",
+    "description": "Business verification, a passed test payment and signing the payment terms: all three are needed before you can take real money.",
     "gates": {
       "kybTitle": "Enterprise KYB Trust Tier Qualified",
       "kybTierPrefix": "Current tier:",

@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { analyzeHelpRedaction } from '@/components/ui/help-redaction'
 import enCopy from './messages/tickets.en.json'
@@ -97,8 +98,6 @@ export function TicketThread({
     }
   }
 
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
-
   return (
     <section data-ticket-thread={ticketId} aria-label={copy.heading} className="space-y-3 border-t border-line pt-3">
       <h4 className="text-xs font-semibold text-ink">{copy.heading}</h4>
@@ -110,7 +109,9 @@ export function TicketThread({
               <p className="text-xs text-ink-muted">
                 <span className="font-semibold text-ink">{copy.authors[message.authorType]}</span>
                 {' · '}
-                <time dateTime={message.createdAt}>{time.format(new Date(message.createdAt))} UTC</time>
+                <time dateTime={message.createdAt}>
+                  <ReaderTime value={message.createdAt} />
+                </time>
               </p>
               <p className="mt-1 whitespace-pre-wrap text-sm text-ink [overflow-wrap:anywhere]">{message.body}</p>
             </li>

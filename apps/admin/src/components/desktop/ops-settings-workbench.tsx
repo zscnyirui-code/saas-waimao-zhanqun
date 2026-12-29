@@ -661,12 +661,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {section === 'members' ? (
             <div className="space-y-4">
               {overview?.members ? (
-                <LiveMembers
-                  locale={locale}
-                  timeZone={overview.timeZone}
-                  members={overview.members}
-                  head={[t.colMember, t.colMail, t.colRole, t.colLastLogin]}
-                />
+                <LiveMembers locale={locale} members={overview.members} head={[t.colMember, t.colMail, t.colRole, t.colLastLogin]} />
               ) : (
                 <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -857,13 +852,7 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
 
           {/* D20 审计日志 */}
           {section === 'audit' && overview?.audit ? (
-            <LiveAudit
-              locale={locale}
-              timeZone={overview.timeZone}
-              events={overview.audit}
-              heading={t.auditHeading}
-              head={[t.colTime, t.colActor, t.colAuditAction, t.colTarget]}
-            />
+            <LiveAudit locale={locale} events={overview.audit} heading={t.auditHeading} head={[t.colTime, t.colActor, t.colAuditAction, t.colTarget]} />
           ) : null}
           {section === 'audit' && !overview?.audit ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

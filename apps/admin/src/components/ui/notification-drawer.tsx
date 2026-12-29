@@ -5,6 +5,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouse
 import { Icon } from '@/components/icons'
 import enCollab from '@/components/inquiry-collaboration/en.json'
 import zhCollab from '@/components/inquiry-collaboration/zh-CN.json'
+import { ReaderTime } from '@/components/local-time'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import enMessages from './notification-drawer-messages.en.json'
 import zhMessages from './notification-drawer-messages.zh-CN.json'
@@ -556,7 +557,7 @@ export function NotificationDrawer({ locale: explicitLocale, initialUnreadCount 
 
                     <div className="mt-1.5">
                       <time dateTime={item.createdAt} className="font-mono text-xs text-ink-muted tabular-nums">
-                        {item.formattedTime}
+                        <ReaderTime value={item.formattedTime} />
                       </time>
                     </div>
 

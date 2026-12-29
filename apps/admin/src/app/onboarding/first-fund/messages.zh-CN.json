@@ -6,6 +6,8 @@
     "backToFactReview": "返回事实确认",
     "continueToStylePreview": "继续前往风格预览",
     "openWalletTransfer": "打开钱包转账治理台",
+    "backToWallet": "返回钱包",
+    "estimateBadgeOutsideWizard": "费用与余额",
     "openOnlineTopup": "到充值页在线付款"
   },
   "routeState": {

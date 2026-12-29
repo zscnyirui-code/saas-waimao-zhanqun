@@ -1,6 +1,7 @@
 // 收款退款、水单人工核销与收款账户 24 小时冷静期纯领域模型（RSC 服务端与客户端同构复用，零客户端指令）。
 // 全程使用 BigInt 最小货币单位整数运算，杜绝 IEEE-754 浮点精度误差，并全局脱敏 36 位原始 UUID。
 
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type PaymentRefundPayoutMessages = typeof zhMessages
@@ -359,14 +360,7 @@ export function formatMinorToPlainMajor(minor: bigint | number | string, currenc
 
 export function formatUtcDisplay(iso: string | null | undefined): string {
   if (!iso) return '-'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return redactRawUuids(iso)
-  const yyyy = d.getUTCFullYear()
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const hh = String(d.getUTCHours()).padStart(2, '0')
-  const min = String(d.getUTCMinutes()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`
+  return Number.isNaN(Date.parse(iso)) ? redactRawUuids(iso) : localTime(iso, 'UTC')
 }
 
 export function validateOx01TotpCode(
