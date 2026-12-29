@@ -1,5 +1,6 @@
 // Batch 43: what a new merchant's public company and contact pages state.
 import { randomUUID } from 'node:crypto'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -7,8 +8,11 @@ import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 const env = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb: env.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
+import OnboardingPreflightPage from '@/app/onboarding/preflight/page'
 import { runPublishRelease } from '@/server/editor-publish'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
@@ -103,4 +107,27 @@ describe('b43: the company and contact pages of a new merchant', () => {
     }
     expect(files.get('company/index.html')).toContain('347')
   }, 90_000)
+})
+
+describe('b43: the publish check', () => {
+  const publishCheck = async (shop: Shop) => {
+    env.session = shop
+    return renderToStaticMarkup(await OnboardingPreflightPage())
+  }
+
+  it('names the contacts and company facts the public site lacks, with where to enter them', async () => {
+    const shop = await openShop('gap-shop')
+    const html = await publishCheck(shop)
+    for (const gap of ['contact', 'address', 'companyFacts']) expect(html).toContain(`data-public-site-gap="${gap}"`)
+    expect(html).toContain('href="/content/brand"')
+    expect(html).toContain('href="/settings/profile-brand"')
+
+    await asPlatform('UPDATE company_profile SET contacts = $2::jsonb WHERE tenant_id = $1', [
+      shop.tenantId,
+      JSON.stringify({ email: { value: 'a@neutral-host.test', public: true }, address: { value: '1 Road', public: false } }),
+    ])
+    const after = await publishCheck(shop)
+    expect(after).not.toContain('data-public-site-gap="contact"')
+    expect(after).toContain('data-public-site-gap="address"')
+  }, 60_000)
 })

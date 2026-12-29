@@ -136,6 +136,24 @@ function postToSite(origin: string, hostname: string, signature: string, body: s
   })
 }
 
+/** Whether the public site service can accept a buyer's form now; null when it could not be asked */
+export async function probeBuyerForm(env: NodeJS.ProcessEnv = process.env): Promise<boolean | null> {
+  const secret = env.SESSION_SECRET?.trim()
+  if (!secret) return null
+  // no site has this name, so a service that does not know the question stores nothing
+  const hostname = 'form-probe.invalid'
+  const idempotencyKey = `probe-${randomUUID()}`
+  const expiresAt = Date.now() + 60_000
+  const signature = createHmac('sha256', secret).update(`form-selftest:v1\n${hostname}\n${idempotencyKey}\n${expiresAt}`).digest('hex')
+  const body = JSON.stringify({ probe: true, idempotencyKey, expiresAt })
+  try {
+    const answer = await postToSite(env.STOREFRONT_INTERNAL_ORIGIN || 'http://127.0.0.1:3400', hostname, signature, body)
+    return answer.status === 200 ? answer.botCheck : null
+  } catch {
+    return null
+  }
+}
+
 async function checkForm(
   db: Db,
   session: AdminSession,
