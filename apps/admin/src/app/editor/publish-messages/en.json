@@ -8,6 +8,7 @@
   "activeHostname": "Active host: {hostname}",
   "qaBlockedTitle": "Quality check failed — publish blocked ({issuesSummary})",
   "conflictTitle": "Publish conflict — refresh the latest draft and try again",
+  "withdrawnTitle": "Nothing was published",
   "noSiteTitle": "No site available to publish",
   "forbiddenTitle": "Permission denied for publishing",
   "failedPreservedVersionTitle": "Publish failed · Version v{version} remains live",

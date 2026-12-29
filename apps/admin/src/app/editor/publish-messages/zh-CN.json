@@ -8,6 +8,7 @@
   "activeHostname": "生效域名：{hostname}",
   "qaBlockedTitle": "质检未通过，已阻断发布（{issuesSummary}）",
   "conflictTitle": "发布冲突，请刷新最新草稿后重试",
+  "withdrawnTitle": "本次没有发布",
   "noSiteTitle": "当前无可用站点，无法发布",
   "forbiddenTitle": "没有发布权限",
   "failedPreservedVersionTitle": "发布失败 · 线上已保留版本 v{version}",

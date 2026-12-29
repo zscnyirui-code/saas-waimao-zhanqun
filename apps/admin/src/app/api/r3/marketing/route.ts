@@ -1904,7 +1904,11 @@ export async function POST(request: Request): Promise<Response> {
               `UPDATE content_hub_article
                   SET auto_publish_blocked_reason = $3, updated_at = now()
                 WHERE tenant_id = $1::uuid AND id = $2::uuid`,
-              [session.tenantId, job.articleId, untranslated ? 'translation_missing' : `site_publish_${pub.code}`],
+              [
+                session.tenantId,
+                job.articleId,
+                untranslated ? 'translation_missing' : pub.code === 'conflict' && pub.reason ? pub.reason : `site_publish_${pub.code}`,
+              ],
             )
           }
         })
@@ -1912,6 +1916,7 @@ export async function POST(request: Request): Promise<Response> {
       if (job.holdAsDraftOnFailure) {
         const target = new URL(safeReturn, url.origin)
         if (wantsHtmlNavigation && job.kind === 'campaign') {
+          if (pub.code === 'conflict' && pub.reason) for (const [key, value] of Object.entries(publishBlockedParams(pub))) target.searchParams.set(key, value)
           target.searchParams.set('notice', pub.code === 'live_site_required' ? 'draft_saved_publish_site_first' : 'draft_saved_publish_pending')
         }
         return NextResponse.redirect(target, 303)

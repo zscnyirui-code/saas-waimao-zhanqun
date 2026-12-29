@@ -115,7 +115,7 @@ type PublishFeedback =
     }
   | { kind: 'validation_failed'; issues: string[]; fixes?: readonly string[] }
   | { kind: 'no_site'; message: string }
-  | { kind: 'conflict'; message: string }
+  | { kind: 'conflict'; message: string; withdrawn?: boolean }
   | { kind: 'forbidden'; message: string }
   | { kind: 'failed'; message: string; previousVersion?: number | null }
 type Panel = PreviewRequest | { kind: 'publish'; result: PublishFeedback } | null
@@ -629,7 +629,8 @@ export function EditorClient({
     } else if (r.code === 'no_site') {
       setPanel({ kind: 'publish', result: { kind: 'no_site', message: r.message } })
     } else if (r.code === 'conflict') {
-      setPanel({ kind: 'publish', result: { kind: 'conflict', message: r.message } })
+      const withdrawn = 'reason' in r && r.reason === 'withdrawn_while_publishing'
+      setPanel({ kind: 'publish', result: { kind: 'conflict', message: r.message, ...(withdrawn ? { withdrawn } : {}) } })
     } else if (r.code === 'forbidden') {
       setPanel({ kind: 'publish', result: { kind: 'forbidden', message: r.message } })
     } else {
@@ -1370,7 +1371,7 @@ export function EditorClient({
                   data-publish-status="conflict"
                   className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
                 >
-                  <p className="font-medium">{publishCopy.conflictTitle}</p>
+                  <p className="font-medium">{panel.result.withdrawn ? publishCopy.withdrawnTitle : publishCopy.conflictTitle}</p>
                   <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
                 </div>
               ) : panel.result.kind === 'no_site' ? (

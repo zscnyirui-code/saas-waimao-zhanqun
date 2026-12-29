@@ -118,7 +118,7 @@ export type PublishReleaseResult =
     }
   | { ok: false; code: 'no_site'; message: string }
   | { ok: false; code: 'live_site_required'; message: string }
-  | { ok: false; code: 'conflict'; message: string }
+  | { ok: false; code: 'conflict'; message: string; reason?: 'withdrawn_while_publishing' }
   | { ok: false; code: 'forbidden'; message: string }
   | { ok: false; code: 'failed'; message: string }
 
@@ -1364,7 +1364,9 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       }
     }
     if (appErr.code === 'conflict') {
-      return { ok: false, code: 'conflict', message: isWithdrawnWhilePublishing(appErr) ? withdrawnText(ui) : appErr.message }
+      return isWithdrawnWhilePublishing(appErr)
+        ? { ok: false, code: 'conflict', message: withdrawnText(ui), reason: 'withdrawn_while_publishing' }
+        : { ok: false, code: 'conflict', message: appErr.message }
     }
     if (appErr.code === 'forbidden') {
       return { ok: false, code: 'forbidden', message: appErr.message }

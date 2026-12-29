@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
@@ -12,6 +13,9 @@ import { readStorageUse } from '../../../packages/db-repositories/src/storage-qu
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { DELETE, POST } from '../src/app/api/merchant/assets/[assetId]/publication/route'
 import { publishReleaseAction } from '../src/app/editor/actions'
+import CampaignsPage from '../src/app/marketing/campaigns/page'
+import ContentHubPage from '../src/app/marketing/content-hub/page'
+import { publishBlockedParams } from '../src/app/marketing/publish-blocked-params'
 import { storeUpload } from '../src/server/asset-upload'
 import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget } from '../src/server/editor-publish'
 import { saveAssetAlt } from '../src/server/merchant-assets'
@@ -22,6 +26,8 @@ import { rollbackSiteRelease, triggerExplicitSitePublish } from '../src/server/s
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession, requireSession: currentSession }))
 vi.mock('@/server/db', () => ({ getDb }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
+vi.mock('next/navigation', async (original) => ({ ...(await original()), useRouter: () => ({ refresh: () => {} }) }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -337,6 +343,18 @@ const withdrawnDuringPublish = async (names: readonly [string, string], bytes: r
   })
   expect(beforeRead).toBeUndefined()
   expect(result).toMatchObject({ ok: false, code: 'conflict', message: expect.stringContaining('withdrawn while publishing') })
+  // a landing page or article published from marketing says the same, not that the site set-up is incomplete
+  const params = publishBlockedParams(result as never)
+  expect(params).toMatchObject({ withdrawn: '1', reason: expect.stringContaining('withdrawn while publishing') })
+  for (const [Page, extra] of [
+    [CampaignsPage, { error: 'site_publish_failed' }],
+    [CampaignsPage, { notice: 'draft_saved_publish_pending' }],
+    [ContentHubPage, { error: 'site_publish_failed' }],
+  ] as const) {
+    const html = renderToStaticMarkup((await (Page as (p: unknown) => Promise<unknown>)({ searchParams: Promise.resolve({ ...params, ...extra }) })) as never)
+    expect(html).toContain('A picture or file was withdrawn while publishing')
+    expect(html).not.toMatch(/pre-publish/i)
+  }
   expect(await liveRelease()).toBe(before)
   // the next publish goes out without it
   stepMs += 60_000
