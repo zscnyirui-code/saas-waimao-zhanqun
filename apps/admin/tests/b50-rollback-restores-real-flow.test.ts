@@ -13,10 +13,11 @@ import { createPlatformBackendRuntime } from '../../../packages/orchestration/sr
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
+import { saveInquiryDesigner } from '../src/server/inquiry-form-designer'
 import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { generateOnboardingDraft } from '../src/server/onboarding-generate'
 import { loadHomeDraft } from '../src/server/pages'
-import { rollbackSiteRelease } from '../src/server/site-releases'
+import { listSiteReleasesSnapshot, rollbackSiteRelease } from '../src/server/site-releases'
 
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession, requireSession: currentSession }))
@@ -125,6 +126,8 @@ describe('batch 50: what a rollback brings back', () => {
     await phone(s, '+8613800000002')
     await publishedHome(s)
 
+    // the screens must know whether menu and languages come back with a version
+    expect((await listSiteReleasesSnapshot(db, owner(s))).releases.map((r) => r.recordsSite)).toEqual([true, true])
     stepMs += 60_000
     expect((await rollbackSiteRelease(db, owner(s), first)).ok).toBe(true)
     const html = await (await worker.fetch(new Request(`https://${s.host}/`))).text()
@@ -136,5 +139,75 @@ describe('batch 50: what a rollback brings back', () => {
       [s.tenantId],
     )
     expect(draft?.h).toBe('Heading of the second version')
+  }, 180_000)
+
+  // the public intake follows the form settings of today, so the form on the restored pages must too
+  it('keeps the inquiry form of today, in the files and in what the release records', async () => {
+    const s = await seller('b50-form')
+    const form = (company: string, quantity: 'optional' | 'hidden') =>
+      saveInquiryDesigner(db, owner(s), s.siteId, {
+        fields: (['email', 'name', 'company', 'country', 'phone', 'quantity', 'message'] as const).map((key) => ({
+          key,
+          visibility: key === 'quantity' ? quantity : 'optional',
+          labels: { en: key === 'company' ? company : key, 'zh-CN': key, 'zh-TW': key },
+        })),
+      })
+    await form('Firm V1', 'optional')
+    await publishedHome(s)
+    const first = String(await releaseId(s))
+    await form('Firm V2', 'hidden')
+    await publishedHome(s)
+
+    stepMs += 60_000
+    expect((await rollbackSiteRelease(db, owner(s), first)).ok).toBe(true)
+    const html = await (await worker.fetch(new Request(`https://${s.host}/`))).text()
+    expect(html).toContain('Firm V2')
+    expect(html).not.toContain('Firm V1')
+    expect(html).not.toContain('name="quantity"')
+    const [stored] = await sql<{ label: boolean }>(
+      `SELECT (v.spec->'site'->'settings'->'inquiryForm')::text LIKE '%Firm V2%' AS label
+         FROM site_release r JOIN site_spec_version v ON v.id = r.spec_version_id WHERE r.id = $1`,
+      [await releaseId(s)],
+    )
+    expect(stored?.label).toBe(true)
+  }, 180_000)
+
+  // a version that shows a corrected figure cannot go back online: said with the figure's name and page, no ids
+  it('names the changed figure and its page when a version can no longer go online', async () => {
+    const s = await seller('b50-fact')
+    const [fact] = await sql<{ id: string }>(
+      `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+       VALUES ($1, 'COMPANY', 'x_floor_area', '{"t":"text","text":"5000 m2"}', 'OWNER_INPUT', 'CONFIRMED', $2, now()) RETURNING id`,
+      [s.tenantId, s.userId],
+      s,
+    )
+    const stats = { type: 'FactoryStats', props: { id: 'b50-stats', _v: 1, items: [{ label: 'Floor area', value: { $fact: fact?.id } }] } }
+    await sql(
+      `UPDATE page SET draft_data = jsonb_set(draft_data, '{locales,en,content}', (draft_data->'locales'->'en'->'content') || $2::jsonb), draft_version = draft_version + 1
+        WHERE tenant_id = $1 AND route = '/'`,
+      [s.tenantId, JSON.stringify([stats])],
+    )
+    await publishedHome(s)
+    const first = String(await releaseId(s))
+    await sql(
+      `UPDATE page SET draft_data = jsonb_set(draft_data, '{locales,en,content}', (draft_data->'locales'->'en'->'content') - -1), draft_version = draft_version + 1
+        WHERE tenant_id = $1 AND route = '/'`,
+      [s.tenantId],
+    )
+    await publishedHome(s)
+    await sql("UPDATE fact SET status = 'SUPERSEDED' WHERE id = $1", [fact?.id], s)
+
+    for (const [locale, words] of [
+      ['en', /floor area.*on the page \/.*changed.*cannot go back online/i],
+      ['zh-CN', /页面 \/ .*floor area.*改过.*无法重新上线/i],
+    ] as const) {
+      stepMs += 60_000
+      const outcome = await rollbackSiteRelease(db, owner(s), first, locale)
+      if (outcome.ok) throw new Error('expected a blocked rollback')
+      const [finding] = outcome.findings
+      expect(finding?.message).toMatch(words)
+      expect(finding?.message).not.toContain(fact?.id)
+      expect(finding).toMatchObject({ code: 'rollback_changed_fact', fixUrl: '/site/pages' })
+    }
   }, 180_000)
 })

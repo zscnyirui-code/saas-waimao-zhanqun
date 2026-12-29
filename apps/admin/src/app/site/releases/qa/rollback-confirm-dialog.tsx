@@ -307,7 +307,7 @@ export function RollbackConfirmDialog({
               >
                 <p className="font-semibold text-warn">{dCopy.impactHeading}</p>
                 <ul className="list-disc space-y-1 pl-4">
-                  <li>{rollbackWords(locale).scope}</li>
+                  <li>{rollbackWords(locale, selectedRelease?.recordsSite !== false).scope}</li>
                   <li>{dCopy.impactRecompile}</li>
                   <li>{dCopy.impactQaGate}</li>
                   <li>{dCopy.impactDraftSafe}</li>
@@ -436,7 +436,7 @@ export function RollbackConfirmDialog({
                           {serverError.findings.map((finding: ScrubbedRollbackBlockedFinding) => (
                             <li key={finding.slotKey} className="[overflow-wrap:anywhere]">
                               {/* a certification finding is said in words: the code would mean nothing to a merchant */}
-                              {finding.code.includes('certification') ? null : (
+                              {finding.code.includes('certification') || finding.code === 'rollback_changed_fact' ? null : (
                                 <code className="mr-1.5 font-mono font-semibold text-danger">{finding.code}</code>
                               )}
                               <span>{finding.scrubbedMessage}</span>
