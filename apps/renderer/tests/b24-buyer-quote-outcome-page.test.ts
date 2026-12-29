@@ -132,10 +132,10 @@ describe('buyer quote page: what was paid and what was refused', () => {
   })
 
   it.each([
-    [EN, 'was not accepted'],
-    [ZH, '未被接受'],
-    ['zh-TW/quote/index.html', '未被接受'],
-    ['ar/quote/index.html', 'لم يُقبل'],
+    [EN, 'could not match'],
+    [ZH, '无法将您的转账凭证'],
+    ['zh-TW/quote/index.html', '無法將您的匯款憑證'],
+    ['ar/quote/index.html', 'تعذّرت مطابقة'],
   ])('%s: says that the slip was not accepted and keeps the upload form', async (file, wording) => {
     const card = await cards(file, request({ slipRejected: true }))
     expect(card.querySelector('[data-slip-rejected]')?.textContent).toContain(wording)

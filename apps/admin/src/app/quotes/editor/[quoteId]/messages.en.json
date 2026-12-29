@@ -126,7 +126,7 @@
     "expiredValidityNotice": "Quote validity date has expired. Select a future valid-until date before saving or sending.",
     "approvalHint": "Submit the saved draft and a member who may send quotes will approve or reject it.",
     "approvalPending": "Waiting for approval. Saving a change withdraws the request.",
-    "approvalRejected": "Rejected: ",
+    "approvalRejected": "Sent back: ",
     "approvalSaveFirst": "Save the draft before submitting it.",
     "approvalSubmitFailed": "The request was not submitted. Check that every line is priced, then try again."
   },

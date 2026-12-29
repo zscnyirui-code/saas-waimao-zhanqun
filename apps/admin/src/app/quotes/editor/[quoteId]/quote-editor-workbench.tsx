@@ -945,6 +945,16 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         </section>
       ) : null}
 
+      {approval?.state === 'REJECTED' && status === 'DRAFT' ? (
+        <p
+          data-quote-sent-back=""
+          className="rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4 type-body-strong text-ink [overflow-wrap:anywhere]"
+        >
+          {copy.summary.approvalRejected}
+          {approval.reason ?? ''}
+        </p>
+      ) : null}
+
       {approval?.state === 'PENDING' && approval.canDecide && approval.approvalId ? (
         <QuoteDecision
           key={approval.approvalId}

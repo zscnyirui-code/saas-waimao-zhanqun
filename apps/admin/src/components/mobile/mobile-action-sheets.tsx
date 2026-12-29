@@ -186,6 +186,8 @@ export function MobileShareActionSheet({ open, onOpenChange, locale, shareUrl, s
 export interface MobileInquiryMoreSheetProps {
   /** false: only what a member who may not reply can do */
   readonly canReply?: boolean
+  /** false once somebody holds the inquiry */
+  readonly claimOffered?: boolean
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
   readonly locale: string
@@ -197,6 +199,7 @@ export interface MobileInquiryMoreSheetProps {
 
 export function MobileInquiryMoreSheet({
   canReply = true,
+  claimOffered = true,
   open,
   onOpenChange,
   locale,
@@ -216,7 +219,7 @@ export function MobileInquiryMoreSheet({
       closeLabel={c.common.close}
       cancelLabel={c.common.cancel}
       options={[
-        ...(canReply ? [{ id: 'assign', label: c.inquiryMore.assign, description: c.inquiryMore.assignDesc, onSelect: onAssign }] : []),
+        ...(canReply && claimOffered ? [{ id: 'assign', label: c.inquiryMore.assign, description: c.inquiryMore.assignDesc, onSelect: onAssign }] : []),
         { id: 'copy-link', label: c.inquiryMore.copyLink, description: c.inquiryMore.copyLinkDesc, onSelect: onCopyLink },
         { id: 'export', label: c.inquiryMore.export, description: c.inquiryMore.exportDesc, onSelect: onExport },
         ...(canReply

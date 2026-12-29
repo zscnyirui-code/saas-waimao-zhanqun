@@ -102,6 +102,17 @@ describe('batch 45: one way to approve', () => {
   })
 })
 
+describe('batch 45: a quote sent back', () => {
+  it('says why at the top of the editor', async () => {
+    const back = { canSubmit: true, state: 'REJECTED', reason: 'Price is too low' }
+    const host = await mount(h(QuoteEditorWorkbench, { quoteId: QUOTE, locale: 'en', autoFetch: false, initialSnapshot: snapshot(back) } as never))
+    const notice = host.querySelector('[data-quote-sent-back]')
+    expect(notice?.textContent).toContain('Price is too low')
+    const form = host.querySelector('form')
+    expect(form && notice && notice.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe('an approver with unsaved edits', () => {
   const edit = async (host: HTMLElement, value: string) => {
     const price = [...host.querySelectorAll('input')].find((input) => input.value === '1000')

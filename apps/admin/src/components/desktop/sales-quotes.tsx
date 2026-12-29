@@ -68,6 +68,8 @@ export interface MerchantQuoteSummaryView {
   readonly sellerNameMissing?: boolean
   /** A draft somebody submitted and nobody has decided yet */
   readonly awaitingApproval?: boolean
+  /** A draft whose approval request was refused and not asked again */
+  readonly sentBack?: boolean
   readonly id: string
   readonly kind: string
   readonly status: string
@@ -242,6 +244,7 @@ const LIVE_QUOTES_COPY = {
     statusFilterLabel: '状态',
     statusAll: '全部状态',
     waitingForApproval: '等待审批',
+    sentBack: '已退回',
     decideApproval: '批准或退回',
     statusNames: { draft: '草稿', sent: '已发送', viewed: '已查看', accepted: '已接受', expired: '已过期', superseded: '已被新版替代', withdrawn: '已撤回' },
     noCustomer: '未关联客户',
@@ -409,6 +412,7 @@ const LIVE_QUOTES_COPY = {
     statusFilterLabel: 'Status',
     statusAll: 'All statuses',
     waitingForApproval: 'Waiting for approval',
+    sentBack: 'Sent back',
     decideApproval: 'Approve or send back',
     statusNames: {
       draft: 'Draft',
@@ -812,6 +816,7 @@ export function SalesQuotesDesktop({
         paymentStatus: paymentLabel,
         paymentRequestId: pr?.id,
         ...(q.awaitingApproval ? { awaitingApproval: true } : {}),
+        ...(q.sentBack ? { sentBack: true } : {}),
       }
     })
     const paymentRows: DesktopQuoteRow[] = snapshot.paymentRequests.map((pr) => ({
@@ -1745,7 +1750,7 @@ export function SalesQuotesDesktop({
                           <td className="type-body px-3 py-3 tabular-nums text-ink-muted">{row.validUntil}</td>
                           <td className="px-3 py-3">
                             <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">
-                              {row.awaitingApproval ? lt.waitingForApproval : lt.statusNames[row.status]}
+                              {row.awaitingApproval ? lt.waitingForApproval : row.sentBack ? lt.sentBack : lt.statusNames[row.status]}
                             </span>
                           </td>
                           <td className="type-body px-3 py-3 text-ink-muted">

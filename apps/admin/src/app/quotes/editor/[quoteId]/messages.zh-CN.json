@@ -126,7 +126,7 @@
     "expiredValidityNotice": "报价单有效期已过期，请先选择晚于当前时刻的未来有效截止日期后再保存或签发。",
     "approvalHint": "提交已保存的草稿，由有发送权限的成员批准或驳回。",
     "approvalPending": "等待审批中。保存任何修改都会撤回本次申请。",
-    "approvalRejected": "已驳回：",
+    "approvalRejected": "已退回：",
     "approvalSaveFirst": "请先保存草稿再提交。",
     "approvalSubmitFailed": "没有提交成功。请确认每一行都已定价后重试。"
   },
