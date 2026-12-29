@@ -59,6 +59,7 @@
     "priceExpiryVariant": "Variant & price risk: line items include pending or expired variant pricing. Verify current catalog prices before sending.",
     "priceExpiryCombined": "Variant & validity risk: quote validity has expired and variant pricing is marked stale. Verify pricing carefully before sending.",
     "sendExpiredValidityError": "Sending blocked: this quote validity date has expired. Update a future valid-until date on the draft before issuing.",
+    "sendChangedError": "Not issued: this quote was changed after you opened it. It has been read again: check the figures, then approve.",
     "sendActionError": "Could not issue quote. Your draft remains intact — check network or line details and retry.",
     "sendPaymentOpenError": "Not sent: the previous version has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."
   },

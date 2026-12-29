@@ -40,6 +40,8 @@ interface PendingQuoteItem {
   readonly paymentTerms: string | null
   readonly leadTime: string | null
   readonly validUntilIso: string | null
+  readonly updatedAtIso: string | null
+  readonly awaitingApproval: boolean
   readonly lineCount: number
   readonly sellerNameMissing?: boolean
 }
@@ -172,6 +174,8 @@ export function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null 
       totalMinor: typeof row.totalMinor === 'string' ? row.totalMinor : '0',
       incoterm: typeof row.incoterm === 'string' ? row.incoterm : null,
       incotermPlace: typeof row.incotermPlace === 'string' ? row.incotermPlace : null,
+      updatedAtIso: trimNonEmpty(row.updatedAtIso),
+      awaitingApproval: row.awaitingApproval === true,
       paymentTerms: typeof row.paymentTerms === 'string' ? row.paymentTerms : null,
       leadTime: typeof row.leadTime === 'string' ? row.leadTime : null,
       validUntilIso: typeof row.validUntilIso === 'string' ? row.validUntilIso : null,
@@ -521,6 +525,12 @@ export function MobileApprovalWorkbench({
     }
   }
 
+  /** The quote on screen is out of date: read the list again and drop the lines shown for it. */
+  async function reloadQuote(quoteId: string) {
+    setInspectedQuotes((prev) => ({ ...prev, [quoteId]: { open: false, loading: false, lines: null } }))
+    await loadQuotes()
+  }
+
   async function handleApproveQuote(quote: PendingQuoteItem) {
     const lockKey = `quote-approve:${quote.id}`
     if (!acquireLock(lockKey)) return
@@ -535,7 +545,8 @@ export function MobileApprovalWorkbench({
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        // only the version on this card may be issued
+        body: JSON.stringify({ expectedUpdatedAt: quote.updatedAtIso ?? undefined }),
       })
       if (res.status === 401) {
         markSessionExpired()
@@ -553,10 +564,13 @@ export function MobileApprovalWorkbench({
             ? copy.quotes.unpricedError
             : payload?.code === 'forbidden'
               ? copy.quotes.forbiddenError
-              : payload?.code === 'conflict'
-                ? copy.quotes.changedError
-                : copy.quotes.actionError
+              : payload?.reason === 'expired_validity'
+                ? copy.quotes.expiredValidityError
+                : payload?.code === 'conflict'
+                  ? copy.quotes.changedError
+                  : copy.quotes.actionError
         setQuoteErrors((prev) => ({ ...prev, [quote.id]: message }))
+        if (res.status === 409) await reloadQuote(quote.id)
         return
       }
       const assignedNumber = typeof payload?.quote?.number === 'string' && payload.quote.number.trim() ? payload.quote.number : quote.id
@@ -582,12 +596,28 @@ export function MobileApprovalWorkbench({
     const combinedNotes = trimmedNote ? `[${quoteRejectReason}] ${reasonText} — ${trimmedNote}` : `[${quoteRejectReason}] ${reasonText}`
 
     try {
-      const res = await requestFetch(`/api/merchant/quotes/${targetId}`, {
-        method: 'PATCH',
+      // A waiting request is rejected, so its author is told. Saving a note on the draft would only withdraw it.
+      const detail = await requestFetch(`/api/merchant/quotes/${targetId}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (detail.status === 401) {
+        markSessionExpired()
+        return
+      }
+      const listed = quotesState.status === 'ready' ? quotesState.data.find((item) => item.id === targetId) : undefined
+      // without the answer, only a card that showed no waiting request may still be saved as a note
+      if (!detail.ok && listed?.awaitingApproval) {
+        setQuoteErrors((prev) => ({ ...prev, [targetId]: copy.quotes.actionError }))
+        return
+      }
+      const waiting = detail.ok
+        ? ((await detail.json().catch(() => null)) as { approval?: { approvalId?: string | null; canDecide?: boolean } } | null)?.approval
+        : undefined
+      const approvalId = waiting?.canDecide ? waiting.approvalId : null
+      const res = await requestFetch(approvalId ? `/api/merchant/workflows/approvals/${encodeURIComponent(approvalId)}` : `/api/merchant/quotes/${targetId}`, {
+        method: approvalId ? 'POST' : 'PATCH',
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes: combinedNotes }),
+        body: JSON.stringify(approvalId ? { decision: 'REJECT', reason: combinedNotes } : { notes: combinedNotes }),
       })
       if (res.status === 401) {
         // 401 保留现场：不关闭或清空已填退回原因与备注
@@ -595,13 +625,19 @@ export function MobileApprovalWorkbench({
         return
       }
       if (!res.ok) {
-        setQuoteErrors((prev) => ({ ...prev, [targetId]: copy.quotes.actionError }))
+        setQuoteErrors((prev) => ({ ...prev, [targetId]: res.status === 409 ? copy.quotes.changedError : copy.quotes.actionError }))
+        if (res.status === 409) {
+          setQuoteRejectTargetId(null)
+          await reloadQuote(targetId)
+        }
         return
       }
       setQuoteRejectTargetId(null)
       setQuoteRejectReason(null)
       setQuoteRejectNote('')
       setQuoteRejectedReceipt(copy.quotes.rejectedReceipt)
+      // the saved note or the decision changed what the card stands for
+      await loadQuotes()
     } catch {
       setQuoteErrors((prev) => ({ ...prev, [targetId]: copy.quotes.actionError }))
     } finally {

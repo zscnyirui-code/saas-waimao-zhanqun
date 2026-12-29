@@ -130,7 +130,11 @@ describe('quote approval notifications', () => {
     expect(await told(sales, first.quoteId)).toEqual(approved)
 
     const second = await submitted()
-    expect((await send(post(owner, `/api/merchant/quotes/${second.quoteId}/send`, {}), params({ quoteId: second.quoteId }))).status).toBe(200)
+    const seen = await testDb.db.asTenant({ ...owner, actor: 'MEMBER', readOnly: true }, async (tx) =>
+      (await tx.query<{ at: Date }>('SELECT updated_at AS at FROM quote WHERE id = $1::uuid', [second.quoteId])).rows[0]?.at.toISOString(),
+    )
+    const body = { expectedUpdatedAt: seen }
+    expect((await send(post(owner, `/api/merchant/quotes/${second.quoteId}/send`, body), params({ quoteId: second.quoteId }))).status).toBe(200)
     expect(await told(sales, second.quoteId)).toEqual(approved)
   })
 
