@@ -34,6 +34,8 @@ const def = {
     // Tenant sites are <slug>.residential-agent.com: Cloudflare's certificate covers *.residential-agent.com, one level only
     PLATFORM_SITE_ROOT_DOMAIN: process.env.PLATFORM_SITE_ROOT_DOMAIN || 'residential-agent.com',
     SITE_DOMAIN: process.env.SITE_DOMAIN || 'residential-agent.com',
+    // Links in mails (invitations, sign-in) use this address, never the host a request claims; the mail jobs have the same default
+    ADMIN_PUBLIC_ORIGIN: process.env.ADMIN_PUBLIC_ORIGIN || 'https://admin.residential-agent.com',
   },
 }
 
