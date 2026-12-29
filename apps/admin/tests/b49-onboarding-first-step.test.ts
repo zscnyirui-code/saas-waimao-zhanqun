@@ -3,6 +3,8 @@
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import en from '../../../packages/i18n/messages/en.json'
+import zh from '../../../packages/i18n/messages/zh-CN.json'
 import { OnboardingIndustryConfirm } from '@/app/onboarding/onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from '@/app/onboarding/onboarding-markets-confirm'
 import { OnboardingStep1Provider, type OnboardingSessionSnapshot } from '@/app/onboarding/onboarding-step1-context'
@@ -61,4 +63,8 @@ it('the default language is chosen by name', async () => {
     }),
   )
   expect([...host.querySelectorAll('[data-onboarding-default-locale] option')].map((o) => o.textContent)).toEqual(['英语 (en)', '简体中文 (zh-CN)'])
+})
+
+it('the home card that counts quotes says it counts quotes, not money', () => {
+  expect([zh.home.statQuoted, en.home.statQuoted]).toEqual(['报价单数', 'Quotes'])
 })
