@@ -257,7 +257,7 @@ function SourceResult({ locale, source }: { readonly locale: Locale; readonly so
     <div data-onboarding-source-status={source.status} className="break-normal">
       <p className={failed ? 'text-danger' : 'text-ink-muted'}>{text}</p>
       {partial ? <p className="text-ink-muted">{partial}</p> : null}
-      {failed || found ? (
+      {found && source.factsProposed > 0 ? (
         <Link href="/facts" className="inline-flex min-h-11 items-center text-brand underline">
           {t.openFacts}
         </Link>

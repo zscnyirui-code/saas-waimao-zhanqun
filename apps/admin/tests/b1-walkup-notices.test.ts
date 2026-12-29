@@ -29,11 +29,15 @@ describe('wizard step 2', () => {
   it('shows why a file gave nothing and where to go next', () => {
     const shown = html({})
     expect(shown).toContain('could be matched with certainty')
-    expect(shown).toContain('href="/facts"')
+    expect(shown).toContain('href="/products/new-sku"')
+    // nothing was read, so there are no facts to open
+    expect(shown).not.toContain('href="/facts"')
   })
 
   it('shows how many facts were found', () => {
-    expect(html({ status: 'DONE', readCode: null, factsProposed: 3 })).toContain('Facts found, waiting for your confirmation: 3')
+    const shown = html({ status: 'DONE', readCode: null, factsProposed: 3 })
+    expect(shown).toContain('Facts found, waiting for your confirmation: 3')
+    expect(shown).toContain('href="/facts"')
   })
 
   it('does not call an unread file read', () => {
