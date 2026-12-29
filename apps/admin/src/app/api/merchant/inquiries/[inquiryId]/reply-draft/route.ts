@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 export async function PUT(request: Request, { params }: { params: Promise<{ inquiryId: string }> }): Promise<Response> {
   try {
-    const auth = await requireJsonMutationSession(request)
+    const auth = await requireJsonMutationSession(request, { maxBytes: 262_144 }) // 20,000 characters and a translation of 40,000
     if (auth instanceof Response) return auth
     const { inquiryId } = await params
     if (!isValidUuid(inquiryId)) return jsonFailure('not_found')
