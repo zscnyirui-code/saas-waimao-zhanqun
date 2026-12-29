@@ -231,7 +231,13 @@ export default async function HomePage() {
       <EnforcementNotices locale={locale} actions={enforcements} />
 
       {lowCredits ? (
-        <LowCreditsNotice state={lowCredits} locale={locale} href="/wallet" action={isEn ? 'Open the wallet' : '查看钱包'} className="mt-4 md:mt-6" />
+        <LowCreditsNotice
+          state={lowCredits}
+          locale={locale}
+          href="/wallet"
+          action={isEn ? 'Open the wallet' : '查看钱包'}
+          className="mt-4 mb-4 md:mt-6 md:mb-0"
+        />
       ) : null}
 
       {nextStep ? (

@@ -4,6 +4,9 @@
 import type { Data } from '@puckeditor/core'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
+import { formatExactMicros } from '@/app/wallet/exact-amount'
+import aiEn from '@/components/ai/messages.en.json'
+import aiZh from '@/components/ai/messages.zh-CN.json'
 import { usdPerMtok } from '@/components/ai/metered-text-box'
 import { popUndoState, pushUndoState } from '@/editor/ai-edit'
 import { HoldToTalk } from '@/editor/hold-to-talk'
@@ -174,6 +177,14 @@ export function AiPanel({
               {t('aiBudgetSettings')}
             </a>
           ) : null}
+        </p>
+      ) : null}
+      {status?.needed ? (
+        <p data-ai-needed="" className="text-sm text-ink">
+          {(uiLocale === 'en' ? aiEn : aiZh).needed.replace(
+            '{amount}',
+            formatExactMicros(status.needed.amountMicros, uiLocale === 'en' ? 'en' : 'zh-CN', status.needed.currency),
+          )}
         </p>
       ) : null}
 

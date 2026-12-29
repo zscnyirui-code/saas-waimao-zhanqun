@@ -2,7 +2,7 @@
 import { ERROR_CODES } from '@platform/core'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import zh from '@/components/ui/notification-drawer-messages.zh-CN.json'
-import { plainAmountFromMicros } from '@/lib/format-micros'
+import { refundDecisionText } from '@/lib/format-micros'
 import { getDb } from '@/server/db'
 import { securityEventWords } from '@/server/security-event-words'
 import { currentSession } from '@/server/session'
@@ -62,26 +62,10 @@ function eventNotice(row: InboxRow): { notice?: { title: Record<string, string>;
   if (row.payload?.result === 'FAILED') {
     return { notice: { title: both(en.refundFailed.title, zh.refundFailed.title), body: both(en.refundFailed.body, zh.refundFailed.body) } }
   }
-  if (row.payload?.result === 'APPROVED' && row.refund_currency && row.refund_approved) {
-    const amount = `${row.refund_currency} ${plainAmountFromMicros(row.refund_approved, row.refund_currency)}`
-    return {
-      notice: {
-        title: both(en.refundApproved.title, zh.refundApproved.title),
-        body: both(en.refundApproved.body.replace('{amount}', amount), zh.refundApproved.body.replace('{amount}', amount)),
-      },
-    }
-  }
-  if (row.payload?.result === 'REJECTED') {
-    // what staff wrote for the merchant comes first
-    const note = row.refund_note ? `${row.refund_note} ` : ''
-    return {
-      notice: {
-        title: both(en.refundRefused.title, zh.refundRefused.title),
-        body: both(note + en.refundRefused.body, note + zh.refundRefused.body),
-      },
-    }
-  }
-  return {}
+  const decided = { result: row.payload?.result ?? '', currency: row.refund_currency, approvedMicros: row.refund_approved, note: row.refund_note }
+  const english = refundDecisionText(en, decided)
+  const chinese = refundDecisionText(zh, decided)
+  return english && chinese ? { notice: { title: both(english.title, chinese.title), body: both(english.body, chinese.body) } } : {}
 }
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable'): Response {
