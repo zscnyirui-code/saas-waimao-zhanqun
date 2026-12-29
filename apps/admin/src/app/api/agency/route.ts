@@ -6,7 +6,7 @@ import { SESSION_COOKIE } from '@/server/auth'
 import { getDb } from '@/server/db'
 import { configuredAdminOrigin } from '@/server/public-admin-origin'
 import { currentSession } from '@/server/session'
-import { sendMail } from '@/server/verification-mail'
+import { isVerificationMailConfigured, sendMail } from '@/server/verification-mail'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,12 +60,13 @@ export async function POST(request: Request): Promise<Response> {
     if (agencyName.length < 2 || agencyName.length > 160) return back(page, 'invalid_agency_name')
     if (scope !== 'CONTENT_ONLY' && scope !== 'OPERATE_NO_PAYOUT') return back(page, 'invalid_scope')
     if (!Number.isInteger(bps) || bps < 0 || bps > 5000) return back(page, 'invalid_share')
-    // the mail is its links: without the admin's address none is sent, and the page says so
+    // the mail is its links: without the admin's address or a mail service none is sent, and the page says so
     const origin = configuredAdminOrigin()
+    const mailSetUp = origin !== '' && isVerificationMailConfigured()
     let failed = false
     for (const { company, email } of clients) {
       const sent =
-        origin !== '' &&
+        mailSetUp &&
         (await sendMail({
           email,
           subject: `${agencyName} invites ${company} to open a website workspace`,
@@ -76,7 +77,7 @@ export async function POST(request: Request): Promise<Response> {
         tx.query('SELECT a2_agency_invite_save($1, $2, $3, $4, $5, $6)', [email, company, agencyName, scope, bps, sent ? 'SENT' : 'FAILED']),
       )
     }
-    return back(page, failed ? 'mail_failed' : undefined)
+    return back(page, failed ? (mailSetUp ? 'mail_failed' : 'mail_not_set_up') : undefined)
   }
 
   if (!UUID_RE.test(id)) return NextResponse.json({ code: 'invalid_id' }, { status: 400 })

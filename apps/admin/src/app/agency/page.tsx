@@ -1,7 +1,9 @@
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { loadAgencyWorkspace, microsToAmount, statementMonth } from '@/server/agency-pg'
+import { derivePublicOriginFromHeaders } from '@/server/d6-f7-operations-pg'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import { card, errorText, field, primaryButton, scopeLabel, secondaryButton } from './copy'
@@ -28,6 +30,8 @@ export default async function AgencyPage({ searchParams }: { searchParams?: Prom
   const data = await loadAgencyWorkspace(await getDb(), session.userId, range)
   const pending = data.clients.filter((c) => c.status === 'PENDING')
   const active = data.clients.filter((c) => c.status === 'ACTIVE')
+  // shown to the inviter only, so the address their own browser used will do
+  const passOn = params?.error === 'mail_not_set_up' ? (derivePublicOriginFromHeaders(await headers()) ?? '') : ''
   const inviteStatus = (i: (typeof data.invites)[number]): string => {
     if (i.status === 'APPROVED') return isEn ? 'Approved' : '已同意'
     if (i.status === 'DECLINED') return isEn ? 'Declined' : '已拒绝'
@@ -50,6 +54,12 @@ export default async function AgencyPage({ searchParams }: { searchParams?: Prom
           <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
             {errorText(params.error, isEn)}
           </p>
+        ) : null}
+        {passOn ? (
+          <ol data-invite-pass-on="" className="list-decimal space-y-1 pl-5 text-sm text-ink">
+            <li>{isEn ? `Sign up with the invited email address: ${passOn}/signup` : `用受邀邮箱注册：${passOn}/signup`}</li>
+            <li>{isEn ? `Then approve or decline under ${passOn}/partners` : `注册后在 ${passOn}/partners 同意或拒绝授权`}</li>
+          </ol>
         ) : null}
 
         {pending.length > 0 ? (

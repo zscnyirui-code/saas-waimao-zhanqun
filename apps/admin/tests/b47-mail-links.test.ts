@@ -6,9 +6,14 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
 const who = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn() }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
+vi.mock('next/headers', async (original) => ({ ...(await original()), headers: async () => new Headers({ host: 'shown.test', 'x-forwarded-proto': 'https' }) }))
 vi.mock('@/server/db', () => ({ getDb: who.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => who.session, requireSession: async () => who.session }))
 
+import { renderToStaticMarkup } from 'react-dom/server'
+import AgencyPage from '@/app/agency/page'
 import { POST as agency } from '@/app/api/agency/route'
 import { POST as legacyResend } from '@/app/api/members/invites/[inviteId]/resend/route'
 import { POST as legacyInvite } from '@/app/api/members/invites/route'
@@ -162,7 +167,15 @@ describe('links in mails', () => {
         JSON.stringify(answers),
       ).toEqual([true, true, true, true])
       expect(await restoreSpoofed()).toBe(200)
-      expect(await inviteClient()).toContain('mail_failed')
+      const back = await inviteClient()
+      expect(back).toContain('error=mail_not_set_up')
+      // not "the mail service did not accept it": there is none to try again, so the inviter gets what to pass on
+      who.session = owner
+      const html = renderToStaticMarkup((await AgencyPage({ searchParams: Promise.resolve({ error: 'mail_not_set_up' }) })) as never)
+      expect(html).toContain('Email is not set up')
+      expect(html).toContain('https://shown.test/signup')
+      expect(html).toContain('https://shown.test/partners')
+      expect(html).not.toContain('not accepted by the mail service')
       // the restore mail still goes, without a link
       expect(sent).toHaveLength(1)
       expect(sent[0]?.text).not.toMatch(/https?:/)
