@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E3-OVERDUE-TRANSFER-PAYABLE",
+      "title": "A late buyer can still see and pay a bank transfer",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "The overdue request stays on its own quote page with the account; cancelled, link and card requests stay closed"
+    },
+    {
+      "op": "task_note",
+      "id": "E3-OVERDUE-TRANSFER-PAYABLE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "E3-OVERDUE-TRANSFER-PAYABLE",
+      "title": "A late buyer can still see and pay a bank transfer",
+      "summary": "Overdue bank transfers stay visible and payable for the buyer."
+    }
+  ]
+}

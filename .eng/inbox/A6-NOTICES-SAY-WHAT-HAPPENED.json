@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-NOTICES-SAY-WHAT-HAPPENED",
+      "title": "Notices say what happened",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A6",
+      "deps": [],
+      "accept": "Security alerts and refund decisions carry their content in the bell and the list"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-NOTICES-SAY-WHAT-HAPPENED",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "A6-NOTICES-SAY-WHAT-HAPPENED",
+      "title": "Notices say what happened",
+      "summary": "In-app notices name the event and the amount."
+    }
+  ]
+}
