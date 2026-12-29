@@ -137,7 +137,7 @@ export default async function OnboardingPreflightPage() {
         <div data-chinese-name="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
           <h2 className="font-semibold text-warn">{copy.checklist.chineseNameTitle}</h2>
           <p>{copy.checklist.chineseName}</p>
-          <Link href="/content/brand" className="inline-flex min-h-11 items-center text-brand underline">
+          <Link href="/settings/profile-brand#company-name-en" className="inline-flex min-h-11 items-center text-brand underline">
             {copy.checklist.addEnglishName}
           </Link>
         </div>

@@ -157,11 +157,18 @@ export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraft
           : null
       const safeRef = rawReceipt ? toShortProfileRef(rawReceipt, 'PRF') : null
       setReceiptRef(safeRef ? redactRawUuids(safeRef, 'PRF') : null)
-      const stored = (bodyJson as { profile?: { employeeCount?: unknown; foundedYear?: unknown } } | null)?.profile
+      const stored = (bodyJson as { profile?: { companyNameEn?: unknown; employeeCount?: unknown; foundedYear?: unknown } } | null)?.profile
       const asText = (value: unknown, typed: string) => (typeof value === 'number' ? String(value) : value === null ? '' : typed)
       if (stored) {
-        const next = { ...draft, employeeCount: asText(stored.employeeCount, draft.employeeCount), foundedYear: asText(stored.foundedYear, draft.foundedYear) }
-        if (next.employeeCount !== draft.employeeCount || next.foundedYear !== draft.foundedYear) onDraftChange(next)
+        const english = typeof stored.companyNameEn === 'string' ? { companyNameEn: stored.companyNameEn } : {}
+        const next = {
+          ...draft,
+          ...english,
+          employeeCount: asText(stored.employeeCount, draft.employeeCount),
+          foundedYear: asText(stored.foundedYear, draft.foundedYear),
+        }
+        if (next.companyNameEn !== draft.companyNameEn || next.employeeCount !== draft.employeeCount || next.foundedYear !== draft.foundedYear)
+          onDraftChange(next)
       }
       setSaveState('saved')
       onAnnounce(t.feedback.savedTitle)

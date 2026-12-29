@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { type FactValue, factValueSchema } from '@platform/core'
 import { z } from 'zod'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { soleLatinName } from '@/server/buyer-seller-name'
+import { loadCompanyNames, refreshCompanyNameInDrafts } from '@/server/company-names'
 import { getDb } from '@/server/db'
 
 export const dynamic = 'force-dynamic'
@@ -38,10 +40,10 @@ function pickLocalizedCompanyName(legalNames: unknown, shortNames: unknown, tena
   return fromMap(legalNames) || fromMap(shortNames) || (tenantDisplayZh?.trim() ?? '') || (tenantLegal?.trim() ?? '')
 }
 
-/** The English name kept beside a Chinese-key legal name; '' while there is one name only */
+/** What the English name field shows: the name kept beside the other, or the only one when it is in Latin letters */
 function englishName(legalNames: Readonly<Record<string, unknown>> | null | undefined): string {
   const { 'zh-CN': zh, en } = legalNames ?? {}
-  return typeof zh === 'string' && typeof en === 'string' && en !== zh ? en : ''
+  return typeof zh === 'string' && typeof en === 'string' && en !== zh ? en : soleLatinName(legalNames)
 }
 
 export async function GET(): Promise<Response> {
@@ -145,12 +147,17 @@ export async function PUT(request: Request): Promise<Response> {
       )
       const currentNames =
         existingProfile.rows[0]?.legal_names && typeof existingProfile.rows[0].legal_names === 'object' ? existingProfile.rows[0].legal_names : {}
+      // the field still holding the company's one name follows a rename in Latin letters
+      const sole = soleLatinName(currentNames)
+      let english = companyNameEn ?? englishName(currentNames)
+      if (english === sole && !/\p{Script=Han}/u.test(companyName)) english = ''
       const nextLegalNames = {
         ...currentNames,
         'zh-CN': companyName,
-        en: (companyNameEn ?? englishName(currentNames)) || companyName,
+        en: english || companyName,
       }
 
+      const namesBefore = await loadCompanyNames(tx)
       const upserted = await tx.query<{ updated_at: Date | string }>(
         `INSERT INTO company_profile (tenant_id, legal_names, registered_address)
          VALUES ($1::uuid, $2::jsonb, $3)
@@ -160,6 +167,10 @@ export async function PUT(request: Request): Promise<Response> {
          RETURNING updated_at`,
         [session.tenantId, JSON.stringify(nextLegalNames), registeredAddress],
       )
+
+      // generated headings and titles of the draft follow, as on a save of /content/brand
+      const namesAfter = await loadCompanyNames(tx)
+      if (namesBefore && namesAfter) await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter)
 
       const upsertConfirmedNumericFact = async (attributeKey: 'employee_count' | 'founded_year', numericValue: number) => {
         const currentConfirmed = await tx.query<{ id: string; value: unknown }>(
@@ -226,10 +237,12 @@ export async function PUT(request: Request): Promise<Response> {
         ],
       )
 
+      const shownEnglish = englishName(nextLegalNames)
       return {
         profile: {
           companyName,
-          ...(companyNameEn !== undefined ? { companyNameEn } : {}),
+          // what the field holds now, so that the next save does not bring an old name back
+          ...(companyNameEn !== undefined || shownEnglish ? { companyNameEn: shownEnglish } : {}),
           registeredAddress,
           employeeCount: recorded('employee_count'),
           foundedYear: recorded('founded_year'),

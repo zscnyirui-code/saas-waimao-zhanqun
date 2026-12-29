@@ -8,6 +8,7 @@ import { createPgBrandVoiceRepository } from '@platform/db-repositories/brand-vo
 import { assertStorageRoom } from '@platform/db-repositories/storage-quota'
 import { contrastRatio, FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
+import { soleLatinName } from './buyer-seller-name'
 import { loadCompanyNames, refreshCompanyNameInDrafts } from './company-names'
 import type { AdminSession } from './session.ts'
 import { chooseSiteLook, siteLook } from './site-style.ts'
@@ -167,6 +168,12 @@ function withName(names: Names, value: string): Names {
     else delete next[k]
   }
   return next
+}
+
+/** A Chinese legal name typed over the only, Latin one goes beside it: the Latin one stays as the English name */
+function withLegalName(names: Names, value: string): Names {
+  const latin = soleLatinName(names)
+  return latin && /\p{Script=Han}/u.test(value) ? { ...names, 'zh-CN': value, en: latin } : withName(names, value)
 }
 
 async function authorize(tx: Tx, tenantId: string, mode: 'read' | 'write') {
@@ -443,7 +450,7 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
          story_confirmed_at = CASE WHEN $7 THEN NULL ELSE company_profile.story_confirmed_at END`,
       [
         session.tenantId,
-        JSON.stringify(withName(current?.legalNames ?? {}, profile.legalName)),
+        JSON.stringify(withLegalName(current?.legalNames ?? {}, profile.legalName)),
         JSON.stringify(withName(current?.shortNames ?? {}, profile.displayName)),
         profile.factoryAddress || null,
         JSON.stringify(contacts),
