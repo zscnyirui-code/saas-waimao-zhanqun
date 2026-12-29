@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
 import { EnforcementNotices } from '@/components/enforcement-notices'
 import { Icon, type IconName } from '@/components/icons'
+import { LowCreditsNotice } from '@/components/low-credits-notice'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
 import type { NavIconKey } from '@/components/nav'
@@ -11,6 +12,7 @@ import { NavIcon } from '@/components/nav-icons'
 import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
+import { readLowCredits } from '@/server/low-credits'
 import { loadMaterialGaps } from '@/server/material-gaps'
 import { memberMay } from '@/server/member-may'
 import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
@@ -171,6 +173,11 @@ export default async function HomePage() {
       ? await (async () => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, liveNoindexSinceVerification))().catch(() => false)
       : false
 
+  const lowCredits =
+    db && canQueryAdminTenantBusinessData(session, status.roles) && (await memberMay(session, 'wallet.manage'))
+      ? await (async () => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => readLowCredits(tx, session.tenantId)))().catch(() => null)
+      : null
+
   // Until the site has been published once: the one thing to do next. An empty workspace has the starter card instead.
   const unpublishedStep =
     liveSnapshot &&
@@ -222,6 +229,10 @@ export default async function HomePage() {
       </div>
 
       <EnforcementNotices locale={locale} actions={enforcements} />
+
+      {lowCredits ? (
+        <LowCreditsNotice state={lowCredits} locale={locale} href="/wallet" action={isEn ? 'Open the wallet' : '查看钱包'} className="mt-4 md:mt-6" />
+      ) : null}
 
       {nextStep ? (
         <section
