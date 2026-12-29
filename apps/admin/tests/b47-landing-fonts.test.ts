@@ -7,7 +7,8 @@ it('brings the whole font set with the landing page', () => {
   const fonts = siteFonts({ heading: 'manrope', body: 'inter' }, ['en', 'ru'])
   if (!fonts) throw new Error('no fonts')
   const compiled = {
-    'offer/index.html': { content: `<link rel="stylesheet" href="/${fonts.cssPath}">`, contentType: 'text/html' },
+    'offer/index.html': { content: `<link rel="stylesheet" href="/assets/site.0123456789ab.css">`, contentType: 'text/html' },
+    'assets/site.0123456789ab.css': { content: fonts.css, contentType: 'text/css' },
     ...fonts.files,
     ...fonts.binaryFiles,
   }

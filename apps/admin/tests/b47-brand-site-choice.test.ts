@@ -127,7 +127,7 @@ describe('one choice of colours and fonts for the site', () => {
     expect(out, JSON.stringify(out)).toMatchObject({ ok: true })
     const site = await publishedFiles()
     expect(site).toContain('#7a1f5c')
-    expect(site).toMatch(/<link rel="stylesheet" href="\/assets\/fonts\.[a-f0-9]{12}\.css">/)
+    expect(site).toMatch(/<link rel="stylesheet" href="\/assets\/site\.[a-f0-9]+\.css">/)
     expect(site).toMatch(/@font-face\{font-family:'Manrope'/)
     expect(site).toMatch(/@@\S+\/assets\/fonts\/manrope-latin-wght-normal\.[a-f0-9]{12}\.woff2/)
     expect(site).toMatch(/@@\S+\/assets\/fonts\/noto-serif-latin-wght-normal\.[a-f0-9]{12}\.woff2/)
@@ -139,7 +139,7 @@ describe('one choice of colours and fonts for the site', () => {
     const link = await createPreviewLink(await mocks.getDb(), a, a.siteId, { scope: 'draft', hours: 24, note: null }, 'https://admin.neutral-host.test')
     const preview = await openPreview(await mocks.getDb(), link.url.split('/').filter(Boolean).at(-1) ?? '')
     const home = await preview?.file('index.html')
-    const sheet = /href="\/(assets\/fonts\.[a-f0-9]{12}\.css)"/.exec(String(home?.content))?.[1] ?? ''
+    const sheet = /href="\/(assets\/site\.[a-f0-9]+\.css)"/.exec(String(home?.content))?.[1] ?? ''
     const css = await preview?.file(sheet)
     const font = /url\((fonts\/manrope-latin-wght-normal\.[a-f0-9]{12}\.woff2)\)/.exec(String(css?.content))?.[1] ?? ''
     expect((await preview?.file(`assets/${font}`))?.contentType).toBe('font/woff2')

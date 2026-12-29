@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { compileStaticSiteRelease } from '../src/compiler.ts'
 import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from '../src/extended-blocks.ts'
+import { compileIncrementalSiteRelease } from '../src/incremental.ts'
 import { siteFonts } from '../src/site-fonts.ts'
 
 const names = (files: Readonly<Record<string, unknown>>) => Object.keys(files).sort()
@@ -37,7 +38,7 @@ describe('the files a chosen font needs', () => {
 
   // a browser picks by weight first and only then by character: two scripts share a family only under the same weights
   it('declares every script of a family under the same weights', () => {
-    const css = String(Object.entries(siteFonts({ heading: 'ibm-plex-sans' }, ['en', 'ar'])?.files ?? {}).find(([n]) => n.endsWith('.css'))?.[1].content)
+    const css = siteFonts({ heading: 'ibm-plex-sans' }, ['en', 'ar'])?.css ?? ''
     const weights = (subset: string) =>
       [
         ...new Set([...css.matchAll(new RegExp(`font-weight:([0-9 ]+);src:url\\(fonts/[a-z-]+-${subset}-(?:wght|[0-9]{3})-normal`, 'g'))].map((m) => m[1])),
@@ -52,7 +53,7 @@ describe('the files a chosen font needs', () => {
     for (const [name, file] of Object.entries(fonts.binaryFiles)) {
       expect(name).toContain(createHash('sha256').update(file.content).digest('hex').slice(0, 12))
     }
-    const css = String(fonts.files[fonts.cssPath]?.content)
+    const { css } = fonts
     expect(css).toContain("font-family:'Manrope'")
     expect(css).toContain("font-family:'Noto Serif'")
     expect(css).toContain('font-display:swap')
@@ -82,17 +83,27 @@ describe('a compiled site', () => {
     expect(Object.values(files).some((f) => String(f.content).includes('assets/fonts'))).toBe(false)
   })
 
-  it('links the chosen fonts from every page and leaves the theme stylesheet alone apart from the names', () => {
+  it('puts the chosen fonts into the one site stylesheet and preloads two files on every page', () => {
     const files = compile({ heading: 'manrope', body: 'noto-serif' })
-    const sheet = names(files).find((n) => /^assets\/fonts\.[a-f0-9]{12}\.css$/.test(n))
-    expect(sheet).toBeTruthy()
+    const sheets = names(files).filter((n) => /^assets\/site\.[a-f0-9]{12}\.css$/.test(n))
+    expect(sheets).toHaveLength(1)
+    const css = String(files[sheets[0] ?? '']?.content)
+    expect(css).toContain("font-family:'Manrope'")
+    for (const [, url] of css.matchAll(/url\((fonts\/[^)]+)\)/g)) expect(files[`assets/${url}`]?.contentType).toBe('font/woff2')
     const pages = names(files).filter((n) => n.endsWith('.html'))
     expect(pages.length).toBeGreaterThan(3)
     for (const page of pages) {
       const html = String(files[page]?.content)
-      expect(html).toContain(`<link rel="stylesheet" href="/${sheet}">`)
       expect(html.match(/<link rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/[^"]+" crossorigin>/g)?.length).toBe(2)
     }
-    expect(files[names(files).find((n) => n.endsWith('.woff2')) ?? '']?.contentType).toBe('font/woff2')
+  })
+
+  it('carries the font files through an incremental rebuild too', () => {
+    const input = buildDemoCompileInput()
+    ;(input.site.settings as { theme: { overrides?: unknown } }).theme.overrides = { font: { body: 'inter' } }
+    const full = compileStaticSiteRelease(input, FULL_BLOCK_REGISTRY)
+    const next = compileIncrementalSiteRelease(full, input, input, FULL_BLOCK_REGISTRY).artifact
+    expect(next.files).toEqual(full.files)
+    expect(Object.keys(next.binaryFiles ?? {})).toEqual(Object.keys(full.binaryFiles ?? {}))
   })
 })

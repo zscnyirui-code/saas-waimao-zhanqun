@@ -15,8 +15,9 @@ export interface SiteFontFile {
 }
 
 export interface SiteFonts {
-  readonly cssPath: string
-  /** the stylesheet and the licence texts */
+  /** the @font-face rules, written for a stylesheet that sits in assets/ */
+  readonly css: string
+  /** the licence texts */
   readonly files: Readonly<Record<string, SiteFontFile>>
   /** the woff2 files */
   readonly binaryFiles: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
@@ -158,8 +159,6 @@ export function siteFonts(chosen: { readonly heading?: string | undefined; reado
   // naming the licence texts here says where they are, and whatever copies this stylesheet's files takes them too
   const licences = Object.keys(files).map((file) => `/${file}`)
   const css = `/* SIL Open Font License 1.1: ${licences.join(' ')} */\n${rules.join('\n')}\n`
-  const cssPath = `assets/fonts.${hashed(css)}.css`
-  files[cssPath] = { content: css, contentType: 'text/css; charset=utf-8' }
   const preload = (locale: string) => {
     const script = scriptOf(locale)
     return families
@@ -170,5 +169,5 @@ export function siteFonts(chosen: { readonly heading?: string | undefined; reado
       })
       .slice(0, 2)
   }
-  return { cssPath, files, binaryFiles, preload }
+  return { css, files, binaryFiles, preload }
 }

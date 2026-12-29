@@ -5,6 +5,7 @@ import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
 import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { markCertificateOnlyPages } from './certificate-marks.ts'
 import {
+  addFontFiles,
   appendBuyerPagesToRelease,
   buildProductGridDependencySnapshot,
   type CompileInput,
@@ -541,8 +542,11 @@ export function compileIncrementalSiteRelease(
   }
   markCertificateOnlyPages(files, nextPlan.baseUrl)
 
+  const binaryFiles = addFontFiles(files, nextPlan)
+
   return {
     artifact: {
+      ...(binaryFiles ? { binaryFiles } : {}),
       files,
       hashedCssPath: nextPlan.hashedCssPath,
       hashedInteractiveJsPath: nextPlan.hashedInteractiveJsPath,

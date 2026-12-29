@@ -3198,6 +3198,7 @@ export interface PreparedCompilePlan {
   readonly pagesById: ReadonlyMap<string, SitePageInput>
   readonly publicProductsByLocale: ReadonlyMap<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>>
   readonly cssContent: string
+  readonly fonts: SiteFonts | null
   readonly hashedCssPath: string
   readonly jsContent: string | null
   readonly hashedInteractiveJsPath: string | null
@@ -3239,7 +3240,10 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   const publicProductsByLocale = buildPublicProductsByLocale(input, validation.settings, resolvableFacts, pagesById)
 
-  const cssContent = buildThemeCss(input.theme, validation.settings)
+  // without a choice of the merchant's own the stylesheet is exactly the theme's
+  const chosenFonts = validation.settings.theme.overrides?.font
+  const fonts = chosenFonts ? siteFonts(chosenFonts, validation.settings.locales) : null
+  const cssContent = buildThemeCss(input.theme, validation.settings) + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
   const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))
@@ -3270,6 +3274,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     pagesById,
     publicProductsByLocale,
     cssContent,
+    fonts,
     hashedCssPath,
     jsContent,
     hashedInteractiveJsPath,
@@ -3864,24 +3869,22 @@ export function appendBuyerPagesToRelease(
 }
 
 /**
- * The files of the fonts the merchant chose, linked from every page. A stylesheet of its own, so that a site without a
- * choice publishes exactly what it did before; its addresses are relative, so a preview serves them too.
+ * The files the stylesheet's font rules need, and an early fetch of at most two of them on every page. Pages kept from
+ * the last release already have theirs: a different choice changes the stylesheet's name, which rebuilds every page.
  */
-function addChosenFonts(
+export function addFontFiles(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
-  settings: SiteSettings,
+  plan: PreparedCompilePlan,
 ): SiteFonts['binaryFiles'] | null {
-  const chosen = settings.theme.overrides?.font
-  if (!chosen) return null
-  const fonts = siteFonts(chosen, settings.locales)
+  const { fonts, validatedSettings } = plan
   if (!fonts) return null
   for (const [name, page] of Object.entries(files)) {
-    if (!name.endsWith('.html')) continue
-    const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? settings.defaultLocale
-    const links = [
-      ...fonts.preload(locale).map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`),
-      `<link rel="stylesheet" href="/${fonts.cssPath}">`,
-    ].join('\n')
+    if (!name.endsWith('.html') || page.content.includes('<link rel="preload" as="font"')) continue
+    const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? validatedSettings.defaultLocale
+    const links = fonts
+      .preload(locale)
+      .map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`)
+      .join('\n')
     files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
   }
   Object.assign(files, fonts.files)
@@ -3939,7 +3942,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
-  const binaryFiles = addChosenFonts(files, plan.validatedSettings)
+  const binaryFiles = addFontFiles(files, plan)
 
   return {
     ...(binaryFiles ? { binaryFiles } : {}),
