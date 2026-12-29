@@ -8,10 +8,11 @@ import type { ModelGateway } from '@platform/core'
 import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { PageData } from '@platform/sitespec'
+import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { type AiLocale, type AiProposal, createGatewayAiProposer, createSandboxProposer, detectPromptInjection, validateInstruction } from '@/editor/ai-edit'
 import { type CostConfirmation, checkModelCall, type ModelCharge, readTextPrice, type Shortfall, type Tokens, workspaceSuspended } from './ai-credits.ts'
 import { EDITOR_AI_TASK } from './metered-tasks.ts'
-import { type AiFallbackReason, type MeteredTextTask, runMeteredTextTask } from './metered-text.ts'
+import { type AiFallbackReason, type MeteredTextTask, runMeteredTextTask, statedTokens } from './metered-text.ts'
 import type { PageSession } from './pages.ts'
 import { type Env, resolveModels } from './platform-model-routing.ts'
 
@@ -99,6 +100,10 @@ export interface EditorAiStatus {
   /** the most the next request needs, when the credits or the monthly cap are too low for it */
   readonly needed?: { readonly amountMicros: string; readonly currency: string }
   readonly price: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string } | null
+  /** the most the next request can cost, in the wallet's currency */
+  readonly upTo?: { readonly amountMicros: string; readonly currency: string }
+  /** the price of a dearer model that may answer instead */
+  readonly backup?: { readonly inputUsdMicrosPerMtok: string; readonly outputUsdMicrosPerMtok: string }
 }
 
 /** Same conditions as proposeEditorAiEdit, without reserving or calling anything */
@@ -109,16 +114,23 @@ export async function readEditorAiStatus(db: Db, session: PageSession, page: Pag
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     if (await workspaceSuspended(tx, session.tenantId)) return { ...free, short: 'workspace_suspended' }
     const endpointKeys = resolved.candidates.map((c) => c.endpointKey)
-    const check = await checkModelCall(tx, session, { endpointKeys, worstCase: worstCaseTokens(page, '') })
+    const check = await checkModelCall(tx, session, { endpointKeys, worstCase: statedTokens(worstCaseTokens(page, '')) })
     if ('refused' in check && check.refused === 'price_unavailable') {
       const wallet = await tx.query<{ currency: string }>('SELECT currency FROM wallet WHERE tenant_id = $1::uuid', [session.tenantId])
       return { ...free, short: 'no_price', currency: wallet.rows[0]?.currency ?? 'USD' }
     }
     if ('refused' in check && !check.short) return free
     const price = await readTextPrice(tx, endpointKeys.slice(0, 1))
+    let backup: EditorAiStatus['backup']
+    for (const key of endpointKeys.slice(1)) {
+      const other = await readTextPrice(tx, [key])
+      if (other && price && (other.inputUsdMicrosPerMtok > price.inputUsdMicrosPerMtok || other.outputUsdMicrosPerMtok > price.outputUsdMicrosPerMtok))
+        backup = { inputUsdMicrosPerMtok: String(other.inputUsdMicrosPerMtok), outputUsdMicrosPerMtok: String(other.outputUsdMicrosPerMtok) }
+    }
     return {
       mode: 'paid',
       short: 'refused' in check ? (check.short ?? null) : null,
+      ...('refused' in check ? {} : { upTo: { amountMicros: String(check.worst), currency: check.currency }, ...(backup ? { backup } : {}) }),
       ...('refused' in check && check.shortfall && check.shortfall.neededMicros !== null
         ? { needed: { amountMicros: String(check.shortfall.neededMicros), currency: check.shortfall.currency } }
         : {}),
@@ -179,8 +191,8 @@ export async function proposeEditorAiEdit(input: ProposeEditorAiInput): Promise<
   }
   if (result.status === 'unavailable' && result.confirm) {
     const { amountMicros, thresholdMicros, currency } = result.confirm
-    const money = (micros: string) => `${currency} ${(Number(micros) / 1_000_000).toFixed(6)}`
     const ui = input.uiLocale ?? (input.locale === 'en' ? 'en' : 'zh-CN')
+    const money = (micros: string) => formatExactMicros(micros, ui, currency)
     const message = MESSAGES[ui].editor.aiConfirmNeeded.replace('{amount}', money(amountMicros)).replace('{threshold}', money(thresholdMicros))
     return { ok: false, issues: [message], confirm: result.confirm }
   }

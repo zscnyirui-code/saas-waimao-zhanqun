@@ -1,5 +1,4 @@
 'use server'
-// 编辑器的服务端动作：预览与发布复用同一静态编译器；publishAction 保持只读预检，publishReleaseAction 直连受控落库与原子静态落盘。
 import { AppError, isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
@@ -11,6 +10,8 @@ import { type ContrastProblem, coreRegistry, type PageData, type PageType, type 
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
+// 编辑器的服务端动作：预览与发布复用同一静态编译器；publishAction 保持只读预检，publishReleaseAction 直连受控落库与原子静态落盘。
+import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
@@ -575,11 +576,9 @@ export async function aiProposeAction(
     const reviewed = judge(proposed.proposal)
     if (!reviewed.ok) {
       // A5-11: the model ran, so the merchant is told what this refused answer cost
+      const ui = await uiLocaleOf()
       const charged = proposed.charge
-        ? MESSAGES[await uiLocaleOf()].editor.aiBlockedCharged.replace(
-            '{amount}',
-            `${proposed.charge.currency} ${(proposed.charge.amountMicros / 1_000_000).toFixed(6)}`,
-          )
+        ? MESSAGES[ui].editor.aiBlockedCharged.replace('{amount}', formatExactMicros(String(proposed.charge.amountMicros), ui, proposed.charge.currency))
         : null
       return { ok: false, issues: charged ? [charged, ...reviewed.issues] : reviewed.issues }
     }

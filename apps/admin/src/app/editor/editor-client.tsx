@@ -84,6 +84,8 @@ type Props = {
   publishGuard?: PublishGuard
   /** False for roles without page.edit: every write control is shown read-only. */
   canEdit?: boolean
+  /** false: the member may edit but not publish (site.publish), known before the click */
+  canPublish?: boolean
   aiStatus?: EditorAiStatus
 }
 export type PublishGuard = { language: string; defaultLanguage: string; switchHref: string | null }
@@ -162,6 +164,7 @@ export function EditorClient({
   onVersionRestored,
   onLeaveEditor,
   canEdit = true,
+  canPublish = true,
   aiStatus,
 }: Props) {
   const t = useTranslations('editor')
@@ -885,7 +888,8 @@ export function EditorClient({
         type="button"
         variant="default"
         className="min-h-10"
-        disabled={busy || isReadOnly}
+        disabled={busy || isReadOnly || !canPublish}
+        aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
         onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
       >
         {t('publish')}
@@ -1078,6 +1082,17 @@ export function EditorClient({
             className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
           >
             {zh ? '当前角色只能查看此页面，不能编辑或发布。' : 'Your role can view this page but cannot edit or publish it.'}
+          </p>
+        ) : null}
+        {canEdit && !canPublish ? (
+          <p
+            id="editor-publish-who"
+            data-editor-publish-who=""
+            className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
+          >
+            {zh
+              ? '只有所有者、管理员或获得发布授权的编辑可以发布。请先保存草稿，再请他们发布。'
+              : 'Only the owner, an admin or an editor given publishing permission can publish. Save the draft, then ask one of them to publish it.'}
           </p>
         ) : null}
         {isReadOnlyByLock ? (

@@ -109,7 +109,7 @@ describe('batch 29 credits', () => {
 
   it('says before the first request whether a priced model will be used', async () => {
     const price = { inputUsdMicrosPerMtok: '39000000', outputUsdMicrosPerMtok: '156000000' }
-    expect(await status('rich')).toEqual({ mode: 'paid', short: null, price })
+    expect(await status('rich')).toEqual({ mode: 'paid', short: null, price, upTo: { amountMicros: expect.any(String), currency: 'USD' } })
     expect(await status('poor')).toEqual({ mode: 'paid', short: 'credits', price, needed: { amountMicros: expect.any(String), currency: 'USD' } })
     expect(await status('rich', {})).toEqual({ mode: 'sandbox', short: null, price: null })
   })

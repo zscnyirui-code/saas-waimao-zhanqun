@@ -30,6 +30,8 @@ export type LoadHomeResult =
       fallbackLocale?: SiteLocale
       defaultLocale?: SiteLocale
       canEdit?: false
+      /** present only as false, for a member without site.publish */
+      canPublish?: false
     }
 
 export type SaveDraftInput = {
@@ -112,9 +114,10 @@ export function displayFactValue(value: unknown, locale = 'en'): string {
 
 export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLocale): Promise<LoadHomeResult> {
   return db.asTenant(ctxOf(session), async (tx) => {
-    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale; can_edit?: boolean }>(
+    const site = await tx.query<{ id: string; settings?: unknown; locales?: string[]; default_locale?: SiteLocale; can_edit?: boolean; can_publish?: boolean }>(
       // The same page.edit check the writes use, so read-only roles see disabled controls.
-      `SELECT id, settings, locales, default_locale, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit
+      `SELECT id, settings, locales, default_locale, app_member_can(tenant_id, 'page.edit', 'write') AS can_edit,
+              app_member_can(tenant_id, 'site.publish', 'write') AS can_publish
          FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
       [session.tenantId],
     )
@@ -154,6 +157,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
       ...fallback,
       ...known,
       ...readOnly,
+      ...(siteRow.can_publish === false ? { canPublish: false as const } : {}),
     }
     recordLoadedPageSiteSettings(out, siteId, siteRow.settings)
     return out
