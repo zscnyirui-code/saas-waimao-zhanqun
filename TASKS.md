@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2301 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2304 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 498 |
+| 就绪（ready） | 501 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 498
+## 就绪（ready）· 501
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -43,6 +43,7 @@
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
 | A5-CREDITS-TRUE-BEFORE-AND-AFTER | AI price shown before the first click, equal amounts on every page | feature | P0 |  | A5 |  |  |  |
 | A5-MIGRATION-ORDER-DEPLOY | Renumber the budget warning migration so deployments run again | feature | P0 |  | A5 |  |  |  |
+| A5-MONEY-DUTY-ROLES | Money duties in Ops follow the staff roles of decision R-046 | feature | P0 |  | A5 |  |  |  |
 | A5-MONEY-PAGES-TRUE | Wallet and deposit pages state real prices, tasks and balances | feature | P0 |  | A5 |  |  |  |
 | A5-PRICE-LIST-REAL-CODES | Ops price list: copy the version in force, offer the charged code, confirm publishing | feature | P0 |  | A5 |  |  |  |
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
@@ -240,6 +241,7 @@
 | B1-WORKBOOK-READ-ONE-PASS | Read workbooks in one pass, with a time limit | fix | P0 |  | B1 |  |  |  |
 | B2-ARCHIVED-PRODUCT-NOT-IN-QUOTES | Archived products cannot be added to new quotes | feature | P0 |  | E1 |  |  |  |
 | B2-CERTIFICATE-CHECK | Certificates go public only after a staff check | feature | P0 |  | B2 |  |  |  |
+| B2-CERTIFICATE-EMPTY-PAGE | A factory page that held only ended certificates leaves the menu | feature | P0 |  | B2 |  |  |  |
 | B2-CERTIFICATE-EXPIRY | An expired certificate leaves the live site by itself | feature | P0 |  | B2 |  |  |  |
 | B2-INTAKE-IMPACT-AND-REASON | Rejecting a fact shows where it is used, and the reason stays after reload | feature | P0 |  | B2 |  |  |  |
 | B2-INTERNAL-FACTS-PRIVATE | Costs, margins, commissions and suppliers never reach buyers or the public | feature | P0 |  | B2 |  |  |  |
@@ -293,6 +295,7 @@
 | D2-PHONE-STATUS-FILTER-AND-EXPORT | Phone inquiry list: filter by each stored status and lead to the export | feature | P0 |  | D2 |  |  |  |
 | D2-SAVED-REPLY-SURVIVES-RELOAD | Saved inquiry replies come back after a reload and an empty reply is never sent | feature | P0 |  | D2 |  |  |  |
 | D3-AI-REPLY-DRAFT | AI reply draft from confirmed facts, and replies send what is on screen | feature | P0 |  | D3 |  |  |  |
+| D3-BUYER-MAIL-LANGUAGE | Unsubscribe page, outreach footer and payment mails in the buyer's language | feature | P0 |  | D3 |  |  |  |
 | D3-OPS-RESUMES-PAUSED-SENDING | 运营台解除商户的代发暂停（D3-10） | feature | P0 |  | D3 |  |  |  |
 | D3-STUDIO-SHOWS-QUARANTINED | The studio and the inbox agree on quarantined inquiries, and the inbox can quarantine and restore | feature | P0 |  | D3 |  |  |  |
 | D4-07-GOOGLE-VISION-OCR | Wire Google Cloud Vision DOCUMENT_TEXT_DETECTION for D4-07 business-card scan with strict CARD_OCR vs MANUAL provenance | feature | P0 |  | D4 |  |  |  |
