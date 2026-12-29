@@ -7,6 +7,7 @@ import { OnboardingFirstFundWorkbench } from '@/app/onboarding/first-fund/first-
 import { OnboardingIndustryConfirm } from '@/app/onboarding/onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from '@/app/onboarding/onboarding-markets-confirm'
 import { type OnboardingSessionSnapshot, OnboardingStep1Provider } from '@/app/onboarding/onboarding-step1-context'
+import { localTime } from '@/lib/local-time'
 import en from '../../../packages/i18n/messages/en.json'
 import zh from '../../../packages/i18n/messages/zh-CN.json'
 
@@ -17,7 +18,7 @@ const session = (currentStep: string, completedSteps: string[]) =>
 const render = async (initial: OnboardingSessionSnapshot, child: ReactNode) => {
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
-  await act(async () => root?.render(h(OnboardingStep1Provider, { initial, children: child })))
+  await act(async () => root?.render(h(OnboardingStep1Provider, { initial } as Parameters<typeof OnboardingStep1Provider>[0], child)))
 }
 
 beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
@@ -77,4 +78,9 @@ it('first-fund opened from the wallet leads back to the wallet, not into the wiz
   expect(links).toContain('/wallet/transfer')
   expect(links.filter((href) => href.startsWith('/onboarding'))).toEqual([])
   expect(host.textContent).not.toContain('步骤 5')
+})
+
+it('a moment is shown in the reader’s zone, with the zone named', () => {
+  expect(localTime('2026-12-30T05:06:00.000Z', 'Asia/Shanghai')).toBe('2026-12-30 13:06 GMT+8')
+  expect(localTime('2026-12-30T05:06:00.000Z', 'UTC')).toBe('2026-12-30 05:06 UTC')
 })

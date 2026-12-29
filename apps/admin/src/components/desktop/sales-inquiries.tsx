@@ -25,6 +25,7 @@ import {
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { regionName } from '@/components/inquiry-insight/region-name'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { LocalTime } from '@/components/local-time'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -197,7 +198,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     source: channelText(item.channel, locale),
     history: en ? 'Direct intake' : '站点直达进件',
     owner: item.isMine ? (en ? 'Assigned to you' : '本人接单') : item.assigneeId ? (en ? 'Assigned' : '已指派') : en ? 'Unassigned' : '待认领',
-    receivedLabel: item.receivedAtIso.slice(0, 16).replace('T', ' '),
+    receivedLabel: <LocalTime iso={item.receivedAtIso} />,
     summary: item.messagePreview,
     status: mapDbStatusToFilter(item.status),
     ...(item.status === 'QUARANTINED' ? { quarantined: true } : {}),
