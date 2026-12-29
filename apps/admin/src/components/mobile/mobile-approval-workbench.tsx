@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import approvalsEn from '@/app/automation/approvals/messages.en.json'
 import approvalsZh from '@/app/automation/approvals/messages.zh-CN.json'
+import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { DraftNoticeList, useDraftNotices } from '@/components/publish-draft-notices'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
 import { SellerNameNotice } from '@/components/seller-name-notice'
@@ -972,7 +973,7 @@ export function MobileApprovalWorkbench({
                 const inspecting = Boolean(activeLocks[`quote-inspect:${quote.id}`])
                 const quoteError = quoteErrors[quote.id]
                 const incotermDisplay = quote.incoterm ? `${quote.incoterm}${quote.incotermPlace ? ` ${quote.incotermPlace}` : ''}` : copy.quotes.unsetValue
-                const quoteRefDisplay = quote.number ?? quote.quoteNumber ?? quote.id.replace(/-/g, '').slice(0, 8).toUpperCase()
+                const quoteRefDisplay = quote.number ?? quote.quoteNumber ?? toShortQuoteRef(quote.id)
                 const buyerTitle = [quote.buyerName, quote.buyerCompany].filter(Boolean).join(' · ')
 
                 return (

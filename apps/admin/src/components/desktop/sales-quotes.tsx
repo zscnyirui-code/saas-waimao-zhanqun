@@ -5,6 +5,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
@@ -791,7 +792,7 @@ export function SalesQuotesDesktop({
       return {
         id: q.id,
         tab,
-        code: q.number ? `${q.number}${q.versionLabel ? ` · v${q.versionLabel}` : ''}` : `DRAFT-${q.id.slice(0, 6)}`,
+        code: q.number ? `${q.number}${q.versionLabel ? ` · v${q.versionLabel}` : ''}` : toShortQuoteRef(q.id),
         buyer: q.customerName ?? lt.noCustomer,
         amountValue: Number(q.totalMinor) || 0,
         amountDisplay: formatMinorMoney(q.currency, q.totalMinor),

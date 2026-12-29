@@ -57,6 +57,8 @@ const CLIENT_REASONS: ReadonlySet<unknown> = new Set([
   'reply_has_placeholder',
   'draft_changed',
   'claim_first',
+  'assigned_elsewhere',
+  'not_claimable',
   'reminder_daily_limit',
   'request_expired',
   'account_unavailable',

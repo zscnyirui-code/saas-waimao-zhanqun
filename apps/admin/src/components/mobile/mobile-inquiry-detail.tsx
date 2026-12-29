@@ -9,6 +9,7 @@ import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { regionName } from '@/components/inquiry-insight/region-name'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import type { MeteredTextStatus } from '@/lib/ai-types'
+import { CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { takeQuoteLink } from '@/lib/quote-link-handoff'
@@ -340,7 +341,7 @@ export function MobileInquiryDetail({
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(CLAIM_ONLY_IF_FREE),
       })
       if (res.status === 403) {
         setReplyForbidden(true)
@@ -349,7 +350,11 @@ export function MobileInquiryDetail({
         return
       }
       if (!res.ok) {
-        setReplyError(copy.errorAssignGeneric)
+        const refused = await claimRefusal(res, detail.inquiry.id, locale)
+        if (refused?.reason === 'assigned_elsewhere') {
+          setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, assigneeId: refused.assigneeId, assigneeName: refused.assigneeName } } : prev))
+          setStatusMessage(refused.message)
+        } else setReplyError(refused?.message ?? copy.errorAssignGeneric)
         closeSheet()
         return
       }

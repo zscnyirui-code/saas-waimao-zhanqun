@@ -271,4 +271,62 @@ describe('inbound buyer mail', () => {
     expect(env('admin')).toEqual([DOMAIN, undefined])
     expect(env('edge', { ...secrets, resend_inbound_webhook_secret: '' })).toEqual([undefined, undefined])
   })
+
+  it('reads the real sender, not an address a quoted name or comment holds', async () => {
+    const { bareAddress } = await import(/* @vite-ignore */ INBOUND)
+    expect(
+      [
+        'Anna <Anna@Buyer-Co.de>',
+        'anna@buyer-co.de',
+        '"<owner@in-a.test>" <x@evil.example>',
+        '"a \\" <owner@in-a.test>" <x@evil.example>',
+        '(<owner@in-a.test>) x@evil.example',
+        'owner@in-a.test <x@evil.example>',
+        '<owner@in-a.test> <x@evil.example>',
+        'Smith, Jo <jo@list.example>',
+        'x@evil.example, owner@in-a.test',
+        '<x@evil.example>, <owner@in-a.test>',
+        'owner@in-a.test, x <x@evil.example>',
+        '"<owner@in-a.test>"',
+        'x@evil.example <broken',
+        '"open <owner@in-a.test>',
+        '',
+        'x\u0000y@evil.example',
+        'x@evil\u0001.example',
+        '=?utf-8?q?owner@in-a.test?=',
+      ].map((value) => bareAddress(value)),
+    ).toEqual([
+      'anna@buyer-co.de',
+      'anna@buyer-co.de',
+      'x@evil.example',
+      'x@evil.example',
+      'x@evil.example',
+      'x@evil.example',
+      'x@evil.example',
+      'jo@list.example',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+    ])
+  })
+
+  it('stores a forged display name under the real address, and an unreadable sender as unknown', async () => {
+    const { id, replyTo } = await inquiry(TENANT_A, 'inbound-intake-forged', DOMAIN)
+    received = { ...received, from: '"<owner@in-a.test>" <x@evil.example>', authentication: { dmarc: 'none' } }
+    expect((await post('forged-1', replyTo)).status).toBe(200)
+    received = { ...received, from: 'owner@in-a.test, x@evil.example' }
+    expect((await post('forged-2', replyTo)).status).toBe(200)
+
+    expect(await messages(id)).toMatchObject([{ from_email: 'x@evil.example' }, { from_email: 'unknown', sender_unverified: true }])
+    const thread = (await readMerchantInquiryDetail(createEntryDb(tdb.appDriver, 'admin'), owner(), id)).thread
+    expect(thread.filter((entry) => entry.teamAddress)).toEqual([])
+    expect(thread.filter((entry) => entry.unknownSender)).toHaveLength(1)
+  })
 })

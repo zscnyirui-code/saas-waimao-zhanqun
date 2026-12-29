@@ -92,7 +92,7 @@
       "BUSINESS_REGISTRATION_PROOF": "最新企业注册登记证明核验件",
       "BENEFICIAL_OWNER_DECLARATION": "最终受益所有人签章穿透声明",
       "ADDRESS_UTILITY_STATEMENT": "近三个月实际经营场所水电或物业账单",
-      "AUTHORIZED_SIGNATORY_LETTER": "法定代表人或授权签署人授权委托书"
+      "AUTHORIZED_SIGNATORY_LETTER": "授权签署人授权委托书或其他文件"
     },
     "merchantGuidanceLabel": "给商户的补件指引说明（选填，供商户端回读展示）",
     "merchantRejectionLabel": "给商户看的拒绝理由（选填）",

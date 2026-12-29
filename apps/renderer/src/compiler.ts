@@ -3471,8 +3471,15 @@ const COMPANY_FACTS_TITLE: Partial<Record<SiteLocale, string>> = { 'zh-CN': '公
 function withConfirmedCompanyFacts(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
   const metrics = input.buyerPages?.factory?.confirmedMetrics ?? []
   if (metrics.length === 0 || data.content.some((block) => block.type === 'SpecTable')) return data
-  const table = {
-    type: 'SpecTable',
+  const after = data.content[0]?.type === 'PageHeader' ? 1 : 0
+  return { ...data, content: [...data.content.slice(0, after), companyFactsTable(metrics, locale), ...data.content.slice(after)] }
+}
+
+type ConfirmedMetric = NonNullable<NonNullable<CompileInput['buyerPages']>['factory']>['confirmedMetrics'][number]
+
+function companyFactsTable(metrics: readonly ConfirmedMetric[], locale: SiteLocale) {
+  return {
+    type: 'SpecTable' as const,
     props: {
       id: 'confirmed-company-facts',
       _v: 1,
@@ -3481,8 +3488,26 @@ function withConfirmedCompanyFacts(data: PageData, input: CompileInput, locale: 
       source: { kind: 'rows' as const, rows: metrics.slice(0, 40).map((m) => ({ label: m.label.slice(0, 60), value: m.value })) },
     },
   }
-  const after = data.content[0]?.type === 'PageHeader' ? 1 : 0
-  return { ...data, content: [...data.content.slice(0, after), table, ...data.content.slice(after)] }
+}
+
+/**
+ * The generated company page is not editable and lists only the facts confirmed by the day it was made: add the ones
+ * confirmed since, to its own table when it has one.
+ */
+function withFactsConfirmedSince(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
+  const listed = JSON.stringify(data.content)
+  const metrics = (input.buyerPages?.factory?.confirmedMetrics ?? []).filter((m) => m.factRefId && !listed.includes(m.factRefId))
+  if (metrics.length === 0) return data
+  const table = companyFactsTable(metrics, locale)
+  const at = data.content.findIndex((block) => block.type === 'SpecTable' && block.props.id === 'company-facts')
+  if (at >= 0) {
+    const own = data.content[at] as unknown as { props: { source: { rows: unknown[] } } }
+    const source = { ...own.props.source, rows: [...own.props.source.rows, ...table.props.source.rows] }
+    const merged = { ...data.content[at], props: { ...own.props, source } } as unknown as PageData['content'][number]
+    return { ...data, content: data.content.map((block, i) => (i === at ? merged : block)) }
+  }
+  // under the headline
+  return { ...data, content: [...data.content.slice(0, 1), table, ...data.content.slice(1)] as PageData['content'] }
 }
 
 export function compileSinglePageForLocale(
@@ -3501,7 +3526,12 @@ export function compileSinglePageForLocale(
   const published = withoutUnfilledExamples(localized, locale)
   const stated = localizeDefaultWording(published, locale)
   const lostExamples = published.content.length < localized.content.length
-  const informed = page.type === 'FACTORY' && lostExamples ? withConfirmedCompanyFacts(stated, input, locale) : stated
+  const informed =
+    page.type === 'ABOUT'
+      ? withFactsConfirmedSince(stated, input, locale)
+      : page.type === 'FACTORY' && lostExamples
+        ? withConfirmedCompanyFacts(stated, input, locale)
+        : stated
   const headed = page.route === TEMPLATE_PRODUCT_ROUTE ? withHeading(informed) : informed
   const rawPageData = withCertificateRecords(headed, input, locale)
 

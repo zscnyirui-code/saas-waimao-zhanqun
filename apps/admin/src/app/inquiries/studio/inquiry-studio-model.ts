@@ -1,6 +1,7 @@
 // 询盘双语回复工作台十类子状态、三大真实业务动作校验、分渠道送达恢复与升级时间线纯同构领域模型（无客户端指令、零副作用）。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 
 export const INQUIRY_STUDIO_STATES = [
   'spam',
@@ -467,7 +468,7 @@ export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index 
     ...(input.sellerNameMissing ? { sellerNameMissing: true } : {}),
     subState: rawSubState,
     linkedQuoteId,
-    linkedQuoteShortRef: linkedQuoteId ? toShortInquiryRef(linkedQuoteId, 'QTE') : null,
+    linkedQuoteShortRef: linkedQuoteId ? toShortQuoteRef(linkedQuoteId) : null,
     internalNote: internalNoteTrimmed ? redactRawUuids(internalNoteTrimmed, 'INQ') : null,
     attachments: (input.attachments ?? []).map((att, idx) => normalizeInquiryAttachment(att, idx)),
     draft: input.draft ? normalizeInquiryReplyDraft(input.draft, defaultChannelConfigured) : null,

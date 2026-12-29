@@ -206,6 +206,7 @@
   },
   "readOnlyNotice": "只读权限：只有所有者、管理员和财务成员可以提交水单或修改预算。",
   "currencyChoice": {
+    "checking": "你的转账凭证正在核对中。财务确认到账后钱包即开通。",
     "label": "结算币种",
     "placeholder": "请选择币种",
     "unset": "结算币种",

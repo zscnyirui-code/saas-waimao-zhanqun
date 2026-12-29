@@ -159,8 +159,8 @@ export interface LiveAssetsCopy {
 
 export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
   'zh-CN': {
-    subtitleLoading: '正在读取实时存储用量… 文件按原样保存（含相机位置信息）；AI 生成素材强制保留来源标签。',
-    subtitleUnavailable: '实时存储用量暂不可读取。文件按原样保存（含相机位置信息）；AI 生成素材强制保留来源标签。',
+    subtitleLoading: '正在读取实时存储用量… 照片的 GPS 定位在上传时清除，其余按原样保存；AI 生成素材强制保留来源标签。',
+    subtitleUnavailable: '实时存储用量暂不可读取。照片的 GPS 定位在上传时清除，其余按原样保存；AI 生成素材强制保留来源标签。',
     storageSectionTitle: '实时存储用量概览',
     storageLoading: '正在读取实时存储用量与素材统计…',
     storageTotalLabel: '已用总存储',
@@ -247,9 +247,9 @@ export const LIVE_ASSETS_COPY: Record<CatalogLocale, LiveAssetsCopy> = {
     foldersLabel: '已建文件夹：',
   },
   en: {
-    subtitleLoading: 'Reading live storage usage… Files are kept unchanged, including camera location data; AI visuals keep mandatory provenance labels.',
+    subtitleLoading: 'Reading live storage usage… Photo GPS location is removed on upload and the rest is kept; AI visuals keep mandatory provenance labels.',
     subtitleUnavailable:
-      'Live storage usage is currently unavailable. Files are kept unchanged, including camera location data; AI visuals keep provenance labels.',
+      'Live storage usage is currently unavailable. Photo GPS location is removed on upload and the rest is kept; AI visuals keep provenance labels.',
     storageSectionTitle: 'Live storage usage overview',
     storageLoading: 'Loading live storage usage and asset totals…',
     storageTotalLabel: 'Total storage used',

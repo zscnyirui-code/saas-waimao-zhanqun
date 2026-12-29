@@ -140,7 +140,7 @@ describe('batch 42 one file for several items', () => {
     expect(bodies[0]?.documents).toHaveLength(1)
     expect([await count(), onDisk()]).toEqual([(before[0] as number) + 1, (before[1] as number) + 1])
     const note = await lastNote()
-    for (const part of ['combined.pdf', 'Business registration', '营业登记', 'address', '经营场所']) expect(note).toContain(part)
+    for (const part of ['combined.pdf', 'business registration extract', '企业注册登记证明', 'address', '经营场所']) expect(note).toContain(part)
     await act(async () => view.unmount())
     host.remove()
   })

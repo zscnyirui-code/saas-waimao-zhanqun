@@ -219,7 +219,7 @@ describe('b41 a waiting verification decision and its context', () => {
     const files = renderToStaticMarkup(
       createElement(KybManualScreening as never, { locale: 'en', view, version: 2, lists: {}, required: [], awaitingSecond: false } as never),
     )
-    expect(files).toContain('Registration certificate · 2026-12-01')
-    expect(files).toContain('Registration certificate · 2026-12-20')
+    expect(files).toContain('Certified business registration extract · 2026-12-01')
+    expect(files).toContain('Certified business registration extract · 2026-12-20')
   }, 120000)
 })

@@ -106,7 +106,10 @@ export async function readInquiryThreadInTx(
         fromEmail: redacted ? '***' : m.from_email,
         automatic: m.automatic,
         senderUnverified: m.sender_unverified,
-        ...(asked && address(m.from_email) !== asked && !own.has(address(m.from_email)) ? { otherAddress: true } : {}),
+        // the address is only what the mail says about itself, so it never vouches for a colleague
+        ...(own.has(address(m.from_email)) && address(m.from_email) !== asked ? { teamAddress: true } : {}),
+        ...(m.from_email.includes('@') ? {} : { unknownSender: true }),
+        ...(asked && m.from_email.includes('@') && address(m.from_email) !== asked && !own.has(address(m.from_email)) ? { otherAddress: true } : {}),
         // no copy was queued (no mailbox on file, or the merchant wrote it): nothing to report
         ...(m.copy_status === null ? {} : { copySent: m.copy_status === 'SENT' || m.copy_status === 'DELIVERED' }),
         ...(m.copy_without_files ? { copyWithoutFiles: true } : {}),

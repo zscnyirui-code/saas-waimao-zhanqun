@@ -40,7 +40,7 @@
     "uncategorizedOption": "Uncategorized root",
     "provenanceLabel": "Default provenance badge",
     "dropzoneTitle": "Drop photos, certificate scans, or videos here, or click to browse",
-    "dropzoneHint": "Supports JPG / PNG / WebP / PDF up to 20 MB per file; MP4 cannot be stored yet. Files are kept unchanged, so remove photo location metadata before uploading.",
+    "dropzoneHint": "Supports JPG / PNG / WebP / PDF up to 20 MB per file; MP4 cannot be stored yet. Camera GPS location is removed from photos on upload; PDF files are kept as they are.",
     "dropzoneInputAria": "Select asset files for transfer"
   },
   "queue": {

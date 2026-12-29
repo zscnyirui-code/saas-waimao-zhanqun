@@ -34,6 +34,10 @@ const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
 
 export const assignInquirySchema = z.strictObject({
   assigneeId: z.string().refine(isValidUuid).optional(),
+  /** a claim from a list that may be old: never take the inquiry from a colleague */
+  onlyIfFree: z.boolean().optional(),
+  /** the claim is on the way to a quote, which spam and held inquiries do not get */
+  forQuote: z.boolean().optional(),
 })
 
 export const pendingFieldSchema = z.strictObject({
@@ -615,13 +619,18 @@ export async function assignMerchantInquiry(
     )
     if (!memberCheck.rows.length) throw new AppError('not_found', 'assignee member not found')
 
-    const inqRes = await tx.query<{ id: string; status: string; assignee_id: string | null }>(
-      `SELECT id, status, assignee_id FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
+    const inqRes = await tx.query<{ id: string; status: string; assignee_id: string | null; held_for_review: boolean }>(
+      `SELECT id, status, assignee_id, held_for_review FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
       [inquiryId],
     )
     const cur = inqRes.rows[0]
     if (!cur) throw new AppError('not_found', 'inquiry not found')
     if (ctx.ownOnly && cur.assignee_id !== session.userId) throw new AppError('not_found', 'inquiry not found')
+
+    if (input.onlyIfFree && cur.assignee_id && cur.assignee_id !== session.userId)
+      throw new AppError('conflict', 'inquiry is assigned to someone else', { reason: 'assigned_elsewhere' })
+    if (input.forQuote && (cur.status === 'SPAM' || cur.held_for_review))
+      throw new AppError('conflict', 'inquiry is in spam or under review', { reason: 'not_claimable' })
 
     const nextStatus = cur.status === 'NEW' ? 'IN_PROGRESS' : cur.status
     await tx.query(`UPDATE inquiry SET assignee_id = $2::uuid, status = $3 WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [

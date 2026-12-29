@@ -456,6 +456,8 @@ export interface PreflightChecklistEvaluation {
 }
 
 export interface PreflightEvaluationInput {
+  /** why buyers may not get through the inquiry form although the merchant's own settings are complete */
+  readonly buyerFormNote?: string | null
   readonly qaPhase: PanelPhase
   readonly releasesSnapshot: ReleasesSnapshotView | null
   readonly qaReport: ReleaseQaReportView | null
@@ -703,11 +705,14 @@ export function evaluatePreflightChecklist(input: PreflightEvaluationInput): Pre
     contactStatus = 'pass'
   }
 
+  const formNote = contactStatus === 'pass' || contactStatus === 'warning' ? (input.buyerFormNote ?? undefined) : undefined
+  if (formNote) contactStatus = 'warning'
+
   const pillars: Record<PreflightPillarKey, PillarEvaluation> = {
     qa_report: { key: 'qa_report', status: qaStatus, manageHref: '/editor', activeCustomDomainHostname: null, note: qaNote },
     legal_agreement: { key: 'legal_agreement', status: legalStatus, manageHref: '/legal-hold?next=/onboarding/preflight', activeCustomDomainHostname: null },
     domain: { key: 'domain', status: domainStatus, manageHref: '/site/domains', activeCustomDomainHostname },
-    contact_info: { key: 'contact_info', status: contactStatus, manageHref: '/editor/form-designer', activeCustomDomainHostname: null },
+    contact_info: { key: 'contact_info', status: contactStatus, manageHref: '/editor/form-designer', activeCustomDomainHostname: null, note: formNote },
   }
 
   const statuses = [qaStatus, legalStatus, domainStatus, contactStatus]

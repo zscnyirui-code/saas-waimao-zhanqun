@@ -4,6 +4,7 @@ import { detectMessageLanguage } from '@platform/crm-inquiries/inquiry-insight'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { forgetAiAnswer } from '@/components/ai/metered-text-box'
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
@@ -25,6 +26,7 @@ import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
+import { assignedWord, CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
 import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { refusedSendText } from '@/lib/refused-send-text'
 import { cn } from '@/lib/utils'
@@ -57,7 +59,6 @@ import {
   type ReplyDraftValidationErrorCode,
   redactRawUuids,
   resolveInquiryStudioState,
-  toShortInquiryRef,
   validateInternalNoteInput,
   validateReplyDraftInput,
 } from './inquiry-studio-model'
@@ -788,7 +789,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         setFeedback({ kind: 'error', message: copy.feedback.actionError })
         return
       }
-      const quoteShortRef = toShortInquiryRef(createdQuoteId, 'QTE')
+      const quoteShortRef = toShortQuoteRef(createdQuoteId)
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
         subState: 'converted_quote',
@@ -808,16 +809,21 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
     }
   }
 
-  const handleClaim = async (): Promise<boolean> => {
+  const handleClaim = async (forQuote = false): Promise<boolean> => {
     if (!selectedInquiry) return false
     try {
       const res = await fetch(`${INQUIRY_API_ENDPOINTS.list}/${encodeURIComponent(selectedInquiry.id)}/assign`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: '{}',
+        body: JSON.stringify({ ...CLAIM_ONLY_IF_FREE, ...(forQuote ? { forQuote } : {}) }),
       })
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: copy.feedback.actionError })
+        const refused = await claimRefusal(res, selectedInquiry.id, locale)
+        if (refused?.reason === 'assigned_elsewhere') {
+          const assigneeDisplay = refused.assigneeName ?? assignedWord(locale)
+          updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, isMine: false, assigneeDisplay }))
+        }
+        setFeedback({ kind: 'error', message: refused?.message ?? copy.feedback.actionError })
         return false
       }
     } catch {
@@ -830,7 +836,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
   }
 
   const handleClaimAndQuote = async () => {
-    if (!creatingQuote && (await handleClaim())) await handleCreateQuote()
+    if (!creatingQuote && (await handleClaim(true))) await handleCreateQuote()
   }
 
   const handleSaveInternalNote = async (event: FormEvent<HTMLFormElement>) => {

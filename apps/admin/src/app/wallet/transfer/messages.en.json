@@ -206,6 +206,7 @@
   },
   "readOnlyNotice": "Read-only access: only workspace owners, admins and finance members can submit slips or change budget limits.",
   "currencyChoice": {
+    "checking": "Your transfer slip is being checked. The wallet opens when finance confirms it.",
     "label": "Settlement currency",
     "placeholder": "Choose a currency",
     "unset": "settlement currency",

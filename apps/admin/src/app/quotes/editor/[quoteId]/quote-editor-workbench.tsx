@@ -17,6 +17,7 @@ import {
   calculateQuoteTotals,
   evaluateQuotePermissions,
   formatMinorMoney,
+  freightLineLabel,
   type NormalizedQuoteLineItem,
   type NormalizedQuoteRevisionRecord,
   type NormalizedQuoteSnapshot,
@@ -443,7 +444,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               ? [
                   {
                     kind: 'SHIPPING',
-                    description: snapshotMeta.freightLabel ?? copy.summary.freight,
+                    description: freightLineLabel(snapshotMeta.freightLabel, docLocale || snapshotMeta.locale),
                     quantity: '1',
                     unitPriceMinor: totals.freightMinor.toString(),
                   },

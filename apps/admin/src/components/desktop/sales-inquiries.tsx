@@ -33,6 +33,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { assignedWord, CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
@@ -501,6 +502,7 @@ export function SalesInquiriesDesktop({
   const [studioError, setStudioError] = useState<string | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
+  const [taken, setTaken] = useState<{ readonly id: string; readonly text: string } | null>(null)
   const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
@@ -614,26 +616,36 @@ export function SalesInquiriesDesktop({
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(CLAIM_ONLY_IF_FREE),
       })
-      if (!res.ok) setStudioError(lt.assignFailed)
+      setTaken(null)
+      if (!res.ok) {
+        const refused = await refusedClaim(res, selected)
+        // said next to the list button too, which works with the dialog closed
+        if (refused) setTaken({ id: selected.id, text: refused })
+        setStudioError(refused ?? lt.assignFailed)
+      }
       if (res.ok) {
         setStudioError(null)
-        const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
-        const nextStatus: ConcreteInquiryStatus = selected.status === 'new' ? 'processing' : selected.status
-        setStatusOverrides((prev) => ({
-          ...prev,
-          [selected.id]: { status: nextStatus, mine: true, owner: assignedOwner },
-        }))
-        setLiveItems((prev) =>
-          prev
-            ? prev.map((r) => (r.id === selected.id ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: assignedOwner } : r))
-            : prev,
-        )
+        markClaimed(selected)
       }
     } finally {
       setStudioBusy(false)
     }
+  }
+
+  function markClaimed(claimed: DesktopInquiryRow) {
+    const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+    const nextStatus: ConcreteInquiryStatus = claimed.status === 'new' ? 'processing' : claimed.status
+    setStatusOverrides((prev) => ({
+      ...prev,
+      [claimed.id]: { status: nextStatus, mine: true, owner: assignedOwner },
+    }))
+    setLiveItems((prev) =>
+      prev
+        ? prev.map((r) => (r.id === claimed.id ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: assignedOwner } : r))
+        : prev,
+    )
   }
 
   function clearReplyBox() {
@@ -939,10 +951,10 @@ export function SalesInquiriesDesktop({
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
+          body: JSON.stringify(CLAIM_ONLY_IF_FREE),
         })
         if (!res.ok) {
-          setFollowupError(lt.assignFailed)
+          setFollowupError((await refusedClaim(res, selected)) ?? lt.assignFailed)
           return
         }
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
@@ -1011,6 +1023,17 @@ export function SalesInquiriesDesktop({
     markLocally(lt.localStageSuffix)
   }
 
+  /** A refused claim in words; a row a colleague took since the list was read is shown as theirs. */
+  async function refusedClaim(res: Response, row: DesktopInquiryRow): Promise<string | null> {
+    const refusal = await claimRefusal(res, row.id, locale)
+    if (refusal?.reason === 'assigned_elsewhere') {
+      const change = { assigned: true, mine: false, owner: refusal.assigneeName ?? assignedWord(locale) } as const
+      setStatusOverrides((prev) => ({ ...prev, [row.id]: { ...prev[row.id], status: row.status, ...change } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === row.id ? { ...r, ...change } : r)) : prev))
+    }
+    return refusal?.message ?? null
+  }
+
   async function handleConvertToQuote() {
     if (!selected || followupBusy) return
     setFollowupError(null)
@@ -1022,6 +1045,21 @@ export function SalesInquiriesDesktop({
         const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' }
         if (typeof window !== 'undefined' && window.location?.origin) {
           reqHeaders.Origin = window.location.origin
+        }
+        // the draft needs the inquiry to be the member's own: claim one that nobody holds, never a colleague's
+        if (selected.mine === false && selected.assigned === false && selected.status !== 'spam' && !selected.quarantined) {
+          const claimed = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...CLAIM_ONLY_IF_FREE, forQuote: true }),
+          })
+          if (!claimed.ok) {
+            setFollowupError((await refusedClaim(claimed, selected)) ?? lt.assignFailed)
+            return
+          }
+          markClaimed(selected)
         }
         const res = await fetch(`/api/merchant/inquiries/${selected.id}/quote-drafts`, {
           method: 'POST',
@@ -1224,6 +1262,12 @@ export function SalesInquiriesDesktop({
           </Button>
         </div>
       </div>
+
+      {taken && taken.id === selected?.id ? (
+        <p role="alert" data-claim-refused="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-ink">
+          {taken.text}
+        </p>
+      ) : null}
 
       {unanswered && !assigned.view ? <UnansweredFilter locale={locale} only={unanswered} onRemove={removeUnanswered} /> : null}
 

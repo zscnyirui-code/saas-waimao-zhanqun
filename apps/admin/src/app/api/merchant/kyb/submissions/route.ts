@@ -60,8 +60,8 @@ function fileOf(sent: z.infer<typeof uploaded>) {
   return { name: sent.name, type: sent.type, bytes }
 }
 
-function failure(code: ErrorCode, reason?: string) {
-  return Response.json({ error: code, reason }, { status: ERROR_CODES[code], headers })
+function failure(code: ErrorCode, reason?: string, files?: unknown) {
+  return Response.json({ error: code, reason, files }, { status: ERROR_CODES[code], headers })
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -90,7 +90,10 @@ export async function POST(request: Request): Promise<Response> {
     if (!file) return failure('invalid_input')
     return Response.json(await submitKybDossier(await getDb(), session, { ...fields, file }), { status: 201, headers })
   } catch (e) {
-    if (isAppError(e)) return failure(e.code, /^[a-z_]+$/.test(e.message) ? e.message : undefined)
+    if (isAppError(e)) {
+      const reason = /^[a-z_]+$/.test(e.message) ? e.message : undefined
+      return failure(e.code, reason, reason === 'same_file' ? (e.details as { files?: string[] } | undefined)?.files : undefined)
+    }
     if (e instanceof Error && e.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
   }

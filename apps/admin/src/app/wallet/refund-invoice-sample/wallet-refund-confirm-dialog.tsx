@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
@@ -22,10 +23,17 @@ export interface WalletRefundConfirmDialogProps {
  * - 严格直出服务端返回的权威金额字符串，不执行任何前端扣算；提交中锁定控件防止重复发起。
  */
 export function WalletRefundConfirmDialog({ open, copy, quote, refundNote, submitting, submitError, onCancel, onConfirm }: WalletRefundConfirmDialogProps) {
+  // money moves on confirm, so focus starts on the safe action (mwg: dialog)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const shown = open && quote !== null
+  useEffect(() => {
+    if (shown) cancelRef.current?.focus()
+  }, [shown])
+
   return (
     <Dialog
       id="wallet-refund-confirm-dialog"
-      open={open && quote !== null}
+      open={shown}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && !submitting) {
           onCancel()
@@ -37,7 +45,15 @@ export function WalletRefundConfirmDialog({ open, copy, quote, refundNote, submi
       preventDismiss={submitting}
       footer={
         <>
-          <Button type="button" variant="outline" data-action="cancel-refund-dialog" disabled={submitting} onClick={onCancel} className="min-h-11">
+          <Button
+            ref={cancelRef}
+            type="button"
+            variant="outline"
+            data-action="cancel-refund-dialog"
+            disabled={submitting}
+            onClick={onCancel}
+            className="min-h-11"
+          >
             {copy.dialog.cancelBtn}
           </Button>
           <Button type="button" data-action="confirm-submit-refund" disabled={submitting} onClick={onConfirm} className="min-h-11">

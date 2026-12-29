@@ -64,7 +64,7 @@
   "seatFull": {
     "badge": "Workspace Seats Full",
     "title": "Active member seats in this workspace are currently full",
-    "body": "Your valid invitation remains preserved until its 7-day expiry. Once a workspace administrator frees a seat, re-check below to join.",
+    "body": "Your valid invitation remains preserved until its 7-day expiry. Ask a workspace administrator to free a seat or to ask support for a higher limit, then re-check below to join.",
     "retryCheckButton": "Re-check Seat Availability",
     "backToHomeButton": "Back to Home"
   },

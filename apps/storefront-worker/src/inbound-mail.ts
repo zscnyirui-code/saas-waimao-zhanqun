@@ -13,7 +13,40 @@ const NO_TENANT = '00000000-0000-0000-0000-000000000000'
 
 const reply = (status: number, body: Record<string, unknown>) => jsonResponse(status, body, { noindex: true })
 
-const bareAddress = (value: string): string => (value.match(/<([^<>]+)>/)?.[1] ?? value).trim().toLowerCase()
+/**
+ * The one address a From or To value names, lower case; '' when there is not exactly one to read. The sender chooses this
+ * text: quoted names and comments can hold anything that looks like an address, so they are dropped first.
+ * Exported for its test.
+ */
+export function bareAddress(value: string): string {
+  let plain = ''
+  let quoted = false
+  let depth = 0
+  for (let i = 0; i < value.length; i++) {
+    const c = value[i]
+    if ((quoted || depth > 0) && c === '\\') i++
+    else if (quoted) quoted = c !== '"'
+    else if (c === '(') depth++
+    else if (depth > 0) depth -= c === ')' ? 1 : 0
+    else if (c === '"') {
+      quoted = true
+      plain += ' '
+    } else plain += c
+  }
+  if (quoted || depth > 0) return ''
+  const angles = [...plain.matchAll(/<([^<>]*)>/g)]
+  const last = angles.at(-1)
+  let address = plain
+  if (last) {
+    const outside = plain.replace(/<[^<>]*>/g, ' ')
+    // nothing may follow it, and a comma makes a list unless it only splits an unquoted name ("Smith, Jo <...>")
+    if (plain.slice(last.index + last[0].length).trim() || (outside.includes(',') && (angles.length > 1 || outside.includes('@')))) return ''
+    address = last[1] ?? ''
+  }
+  address = address.trim().toLowerCase()
+  // the database refuses a NUL, and '?' in a domain is an encoded word, not an address
+  return address.length <= 320 && /^[^\s\p{Cc}@<>,;:"]+@[^\s\p{Cc}@<>,;:"?]+$/u.test(address) ? address : ''
+}
 
 /** HTML beyond this is not converted: the stored text is at most 40 000 characters. */
 const MAX_HTML_CHARS = 200_000
@@ -107,7 +140,8 @@ export async function handleInboundMail(request: Request, pgEdge: StorefrontPgEd
     const mail = await fetchReceivedMail(apiKey, emailId)
     const files = mail && (await fetchReceivedAttachments(apiKey, emailId))
     if (!mail || !files) return reply(503, { code: 'external_unavailable' })
-    const from = wellFormed(bareAddress(mail.from))
+    // 'unknown' holds no '@': it matches no member and no buyer, and nothing is addressed to it
+    const from = wellFormed(bareAddress(mail.from)) || 'unknown'
     const platform = process.env.RESEND_FROM_EMAIL?.trim() || process.env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
     // our own mail coming back would go round for ever
     if (from.endsWith(`@${domain}`) || from === bareAddress(platform)) {
@@ -125,12 +159,16 @@ export async function handleInboundMail(request: Request, pgEdge: StorefrontPgEd
       ),
     )
     const subject = wellFormed(String(mail.subject ?? '').replaceAll('\u0000', ''))
-    const unverified = mail.authentication?.dmarc === 'fail'
+    const unverified = mail.authentication?.dmarc === 'fail' || from === 'unknown'
     const size = files.reduce((sum, file) => sum + (file.size ?? 0), 0)
     const attach = size <= MAX_COPY_ATTACHMENT_BYTES
     const copyBody = [
-      `Buyer reply from ${from}. Replying to this copy writes to them directly and is not recorded in the inquiry.`,
-      `买家回信，发件人 ${from}。直接回复本邮件会发给对方，但不会记录在询盘里。`,
+      ...(from === 'unknown'
+        ? ['A reply arrived whose From line holds no single readable address.', '收到一封来信，无法读出唯一的发件地址。']
+        : [
+            `Buyer reply from ${from}. Replying to this copy writes to them directly and is not recorded in the inquiry.`,
+            `买家回信，发件人 ${from}。直接回复本邮件会发给对方，但不会记录在询盘里。`,
+          ]),
       ...(unverified ? ['Warning: the sender could not be verified. 注意：发件人身份未通过验证。'] : []),
       ...(!attach ? [`Attachments too large to copy 附件过大未随信转发: ${names.join(', ')}`] : []),
       '',
