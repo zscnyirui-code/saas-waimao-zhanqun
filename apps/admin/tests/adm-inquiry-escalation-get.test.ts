@@ -125,8 +125,20 @@ async function snapshot() {
 }
 
 it('原 POST 保存后当前租户可读；同账号切到另一租户读其自身值；VIEWER 可读不可写', async () => {
-  const timers = pair(1440, 1)
+  // Owner-approved 2026-12-28 (A5): escalation earlier than the reminder is
+  // rejected; equal minutes at the inclusive bound are accepted.
+  const timers = pair(1440, 1440)
   await login(active, owner)
+  await check(write(pair(1440, 1)), 400, {
+    code: 'invalid_input',
+    reason: 'escalate_before_remind',
+    message: '升级时间不能早于提醒时间：请把未处理升级分钟数设为大于或等于未读提醒分钟数。',
+  })
+  await check(write(pair(45, 10)), 400, {
+    code: 'invalid_input',
+    reason: 'escalate_before_remind',
+    message: '升级时间不能早于提醒时间：请把未处理升级分钟数设为大于或等于未读提醒分钟数。',
+  })
   await check(write(timers), 200, { changed: true })
   const saved = await snapshot()
   expect(saved.audits).toContainEqual(expect.objectContaining({ tenant_id: active, actor_id: owner, action: 'notification.inquiry_escalation.update' }))

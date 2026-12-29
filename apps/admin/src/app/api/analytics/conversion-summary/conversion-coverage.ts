@@ -1,12 +1,18 @@
 import type { Db } from '@platform/db'
 import type { AdminSession } from '@/server/session'
 
-export type ConversionSeriesStatus = 'COMPLETE' | 'INCOMPLETE_SERIES' | 'PARTIAL_OVERLAP' | 'ZERO_DENOMINATOR'
+export type ConversionSeriesStatus = 'COMPLETE' | 'PARTIAL_COVERAGE' | 'INCOMPLETE_SERIES' | 'PARTIAL_OVERLAP' | 'ZERO_DENOMINATOR'
 export type ConversionCoverage = 'observed' | 'complete'
 
-// Complete coverage means every distinct, completed UTC day in the requested window
-// possesses both records. Missing day aggregates are not measured zeroes.
-// Observed coverage preserves the existing aligned-records API contract.
+// Owner-approved 2026-12-28 (B3): home summary and conversion-summary share this
+// one algorithm and default. The rate is computed over the paired days (days with
+// both VISITORS and INQUIRIES records) in the window; coverage is reported
+// honestly via pairedDaysCount/windowDays and seriesStatus: COMPLETE only when
+// every window day is paired, PARTIAL_COVERAGE when fewer days are paired.
+// Missing day aggregates are not measured zeroes, and unpaired days
+// (PARTIAL_OVERLAP) still refuse a rate. Explicit coverage='complete' keeps the
+// strict whole-window contract: fewer paired days than the window yields
+// PARTIAL_OVERLAP with a null rate.
 export async function readConversionSummary(db: Db, session: AdminSession, days: 7 | 14 | 30, coverage: ConversionCoverage) {
   const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ day: string | null; metric: string | null; val: string | null }>(
@@ -75,7 +81,7 @@ export async function readConversionSummary(db: Db, session: AdminSession, days:
   } else if (recordedVisitorsSum === 0) {
     seriesStatus = 'ZERO_DENOMINATOR'
   } else {
-    seriesStatus = 'COMPLETE'
+    seriesStatus = pairedDays.length === days ? 'COMPLETE' : 'PARTIAL_COVERAGE'
     conversionRateBps = Math.round((recordedInquiriesSum * 10000) / recordedVisitorsSum)
     rate = conversionRateBps / 100
   }

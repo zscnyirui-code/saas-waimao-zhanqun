@@ -80,18 +80,24 @@ describe('Track 2 #024 actual dashboard conversion coverage', () => {
     const res = await conversion(new Request(base + descriptor.fallbackEndpoint))
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body).toMatchObject({ coverage: 'complete', windowDays: 7, pairedDaysCount: paired, seriesStatus: status, value: expected, rate: expected })
+    // Owner-approved 2026-12-28 (B3): home and conversion-summary share one
+    // algorithm/default; coverage is disclosed, not hidden behind a null.
+    expect(body).toMatchObject({ coverage: 'observed', windowDays: 7, pairedDaysCount: paired, seriesStatus: status, value: expected, rate: expected })
     expect(resolveFallbackStatFromHttp(descriptor, res.status, body).value).toBe(expected)
     const primary = await home(new Request(base + '/api/merchant/home/summary'))
     expect(primary.status).toBe(200)
     const payload = await primary.json()
     expect(payload.stats.conversionRate).toBe(expected)
-    expect(payload.conversionCoverage).toMatchObject({ pairedDaysCount: paired, windowDays: 7, seriesStatus: status })
+    expect(payload.conversionCoverage).toMatchObject({ coverage: 'observed', pairedDaysCount: paired, windowDays: 7, seriesStatus: status })
     expect(resolveSummaryFromHttp(primary.status, payload).stats.conversionRate.value).toBe(expected)
   }
-  it('one of seven recorded days must not be shown as a 20% whole-window conversion', async () => {
+  it('one of seven recorded days shows the paired-day rate labeled PARTIAL_COVERAGE, identically on home and conversion-summary', async () => {
     await day(A, 1, 10, 2)
-    await check(null, 1, 'PARTIAL_OVERLAP')
+    await check(20, 1, 'PARTIAL_COVERAGE')
+    // Explicit strict whole-window coverage still refuses a partial window.
+    const strict = await conversion(new Request(base + '/api/analytics/conversion-summary?window=7d&coverage=complete'))
+    expect(strict.status).toBe(200)
+    expect(await strict.json()).toMatchObject({ coverage: 'complete', pairedDaysCount: 1, seriesStatus: 'PARTIAL_OVERLAP', rate: null, value: null })
   })
   it('all seven completed days with explicit zeros are genuinely zero, and foreign/incomplete days cannot count', async () => {
     for (let d = 1; d <= 7; d++) await day(A, d, 10, 0)
@@ -99,11 +105,11 @@ describe('Track 2 #024 actual dashboard conversion coverage', () => {
     await day(A, 8, 100, 100)
     await day(B, 1, 17, 4)
     await check(0, 7, 'COMPLETE')
-    await check(null, 1, 'PARTIAL_OVERLAP', B)
+    await check(23.53, 1, 'PARTIAL_COVERAGE', B)
     currentSession.mockResolvedValue(A)
     const spoof = await conversion(new Request(base + descriptor.fallbackEndpoint + '&tenantId=' + B.tenantId))
     expect(await spoof.json()).toMatchObject({ rate: 0, pairedDaysCount: 7 })
-    const invalid = await conversion(new Request(base + descriptor.fallbackEndpoint + '&coverage=observed'))
+    const invalid = await conversion(new Request(base + descriptor.fallbackEndpoint + '&coverage=complete&coverage=observed'))
     expect(invalid.status).toBe(400)
     const persisted = await tdb.db.asPlatform({ staffId: STAFF, reason: 'verify read-only aggregate rows' }, (tx) =>
       tx.query<{ count: number }>('SELECT count(*)::int AS count FROM analytics_daily WHERE tenant_id=$1', [B.tenantId]),

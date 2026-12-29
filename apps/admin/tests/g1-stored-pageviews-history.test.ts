@@ -51,7 +51,7 @@ beforeAll(async () => {
       ('${tenant(2)}',${today}-1,'PAGEVIEWS','TOTAL','',678);
     RESET ROLE;
   `)
-  const rows = (await db.admin.query<{ d: string }>(`SELECT (${today} - n)::text AS d FROM unnest(ARRAY[1,10,30]) WITH ORDINALITY AS u(n,idx) ORDER BY idx`))
+  const rows = (await db.admin.query<{ d: string }>(`SELECT (${today} - n)::text AS d FROM unnest(ARRAY[0,1,10,30]) WITH ORDINALITY AS u(n,idx) ORDER BY idx`))
     .rows
   days = rows.map((r) => r.d)
 }, 120_000)
@@ -63,7 +63,7 @@ beforeEach(() => {
   getDb.mockReset().mockResolvedValue(db.db)
 })
 
-describe('GET /api/analytics/pageviews · stored UTC totals for the preceding 30 closed dates', () => {
+describe('GET /api/analytics/pageviews · stored UTC totals for the preceding 30 closed dates plus partial today (owner-approved 2026-12-28, B2)', () => {
   it('uses the database UTC day, preserves bigint and zero, skips gaps and ignores dimensions/other tenants', async () => {
     const asTenant = vi.fn(db.db.asTenant.bind(db.db))
     getDb.mockResolvedValue({ asTenant })
@@ -87,9 +87,12 @@ describe('GET /api/analytics/pageviews · stored UTC totals for the preceding 30
         status(res, 200)
         expect(await res.json()).toEqual({
           items: [
-            { day: days[0], pageviews: max },
-            { day: days[1], pageviews: '0' },
-            { day: days[2], pageviews: '27' },
+            // Today's stored summary (474) is shown as the partial today row,
+            // ahead of the 30 closed dates; tomorrow's row stays excluded.
+            { day: days[0], pageviews: '474', partial: true },
+            { day: days[1], pageviews: max },
+            { day: days[2], pageviews: '0' },
+            { day: days[3], pageviews: '27' },
           ],
         })
       }
@@ -102,7 +105,7 @@ describe('GET /api/analytics/pageviews · stored UTC totals for the preceding 30
     currentSession.mockResolvedValue({ tenantId: tenant(2), userId: user(2) })
     const res = await request()
     status(res, 200)
-    expect(await res.json()).toEqual({ items: [{ day: days[0], pageviews: '678' }] })
+    expect(await res.json()).toEqual({ items: [{ day: days[1], pageviews: '678' }] })
   })
   it('returns an empty list for a tenant with no aggregates, not thirty invented zeros', async () => {
     currentSession.mockResolvedValue({ tenantId: tenant(4), userId: user(1) })
@@ -137,5 +140,34 @@ describe('GET /api/analytics/pageviews · stored UTC totals for the preceding 30
     const res = await request()
     status(res, 503)
     expect(await res.text()).not.toContain('private-database-detail')
+  })
+  it('shows today realtime PAGE_VIEW count as partial and never double-counts a landed daily summary', async () => {
+    await db.admin.exec(`
+      SET ROLE app_platform;
+      INSERT INTO analytics_event(tenant_id,event_type,visitor_hash,page_path) VALUES
+        ('${tenant(1)}','PAGE_VIEW',repeat('a',64),'/'),
+        ('${tenant(1)}','PAGE_VIEW',repeat('b',64),'/products'),
+        ('${tenant(1)}','PAGE_VIEW',repeat('a',64),'/about'),
+        ('${tenant(2)}','PAGE_VIEW',repeat('c',64),'/'),
+        ('${tenant(2)}','PAGE_VIEW',repeat('c',64),'/products'),
+        ('${tenant(2)}','FORM_START',repeat('c',64),'/contact');
+      RESET ROLE;
+    `)
+    // Tenant 1 already has a stored today summary of 474: realtime events must
+    // not be added on top (no 477), the greater stored value stands.
+    const res1 = await request()
+    status(res1, 200)
+    expect((await res1.json()).items[0]).toEqual({ day: days[0], pageviews: '474', partial: true })
+    // Tenant 2 has no stored today row: realtime count (2 PAGE_VIEW, the
+    // FORM_START excluded) appears as today's partial row above history.
+    currentSession.mockResolvedValue({ tenantId: tenant(2), userId: user(2) })
+    const res2 = await request()
+    status(res2, 200)
+    expect(await res2.json()).toEqual({
+      items: [
+        { day: days[0], pageviews: '2', partial: true },
+        { day: days[1], pageviews: '678' },
+      ],
+    })
   })
 })

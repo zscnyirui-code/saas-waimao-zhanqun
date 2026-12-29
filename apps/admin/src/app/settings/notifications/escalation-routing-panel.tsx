@@ -252,7 +252,9 @@ export function EscalationRoutingPanel({ copy, effectiveRefreshToken, onDirtyCha
         return
       }
       if (!postRes.ok) {
-        setFormError({ message: copy.errorUnavailable })
+        // Server rejects escalation earlier than the reminder (owner-approved 2026-12-28).
+        const reason = postRes.status === 400 ? ((await postRes.json().catch(() => null)) as { reason?: unknown } | null)?.reason : undefined
+        setFormError({ message: reason === 'escalate_before_remind' ? t.errorEscalateBeforeRemind : copy.errorUnavailable })
         return
       }
 
