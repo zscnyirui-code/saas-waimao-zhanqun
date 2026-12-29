@@ -847,7 +847,7 @@ export async function POST(request: Request): Promise<Response> {
       // a form without the subject field keeps what is stored
       const effectiveDraft = form.has('subject')
         ? joinSubject(String(form.get('subject') ?? ''), draftBody || stored.body)
-        : draftBody || (seq.first_message_draft ?? '').trim()
+        : draftBody || (seq.first_message_draft ?? '')
       const approvedBody = splitSubject(effectiveDraft).body
       if (approvedBody.length < 10 || approvedBody.length > 5000) {
         errorResp = { status: 400, body: { code: 'first_message_draft_required' } }
@@ -982,7 +982,8 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
         const draftText = (seq.first_message_draft ?? '').trim()
-        if (!seq.first_message_approved_at || !draftText) {
+        // an approval from before the subject had its own field may cover a draft without a real body
+        if (!seq.first_message_approved_at || splitSubject(seq.first_message_draft).body.length < 10) {
           await tx.query(
             `UPDATE outreach_sequence
                 SET eligible_contacts_count = $3, enrolled_count = 0, queued_dispatch_count = 0

@@ -229,6 +229,15 @@ const QUEUE_ALERTS_SQL = `
    WHERE n.event_type = 'security.alert' AND n.created_at > greatest(now() - interval '2 days', a6_activated_at())
      AND NOT EXISTS (SELECT 1 FROM notification_delivery d WHERE d.tenant_id = n.tenant_id AND d.notification_id = n.id AND d.channel = 'EMAIL')`
 
+// A new-device notice carries the switch as it stood at the sign-in, so whoever signed in cannot turn the mail off first.
+const QUEUE_NEW_DEVICE_SQL = `
+  INSERT INTO notification_delivery (tenant_id, notification_id, channel, idempotency_key, digest, not_before)
+  SELECT n.tenant_id, n.id, 'EMAIL', n.id || ':EMAIL', false, now()
+    FROM notification n JOIN user_account u ON u.id = n.user_id AND u.email IS NOT NULL
+   WHERE n.event_type = 'security.alert' AND n.payload ->> 'kind' = 'new_device' AND n.payload ->> 'mail' = 'true'
+     AND n.created_at > greatest(now() - interval '2 days', a6_activated_at())
+  ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`
+
 // A temporary failure releases the row for a later try; the same idempotency key keeps the provider from sending twice.
 const MAX_ATTEMPTS = 4
 const RETRY_MINUTES = [2, 10, 60]
@@ -258,7 +267,10 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
   if (events?.includes('kyb.decided')) await db.asSystem(CTX, (tx) => tx.query('SELECT a6_announce_kyb()'))
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
-  if (!events || events.includes('security.alert')) await db.asSystem(CTX, (tx) => tx.query(QUEUE_ALERTS_SQL))
+  if (!events || events.includes('security.alert')) {
+    await db.asSystem(CTX, (tx) => tx.query(QUEUE_NEW_DEVICE_SQL))
+    await db.asSystem(CTX, (tx) => tx.query(QUEUE_ALERTS_SQL))
+  }
 
   const waiting = await db.asSystem(CTX, async (tx) => {
     const res = await tx.query<{ id: string; tenant_id: string; user_id: string; digest: boolean; attempts: number }>(

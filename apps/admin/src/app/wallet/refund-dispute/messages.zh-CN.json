@@ -34,14 +34,14 @@
     "pendingArrivalHint": "核对中，严禁计入可用与可退余额",
     "frozenHoldLabel": "任务与争议冻结额",
     "frozenHoldHint": "执行预占中，冻结期间不可原路退回",
-    "refundableCapLabel": "可原路退回上限",
+    "refundableCapLabel": "可申请退款上限",
     "refundableCapHint": "已剔除待到账、冻结额与不可退赠金"
   },
   "refundSection": {
     "title": "未用余额退款",
     "subtitle": "仅可申请退还已入账且未冻结的实付余额。每份申请由财务人员审核后人工转账。",
     "openRefundBtn": "申请原路退回未用余额",
-    "noRefundableHint": "当前可原路退回上限为 0，待到账与冻结额不可申请退回。",
+    "noRefundableHint": "当前可申请退款上限为 0，待到账与冻结额不可申请退回。",
     "pspUnconnectedInline": "这里没有自动退款：请提交退款申请，由财务人工转账",
     "submitErrorBanner": "原路退款提交未通过服务端核验，请核对二次验证码或稍后重试。",
     "stepUpActionTitle": "确认原路退回未用钱包余额",
@@ -82,7 +82,7 @@
       "AMOUNT_INVALID_FORMAT": "请输入合法的货币金额格式（注意小数位数）。",
       "AMOUNT_NON_POSITIVE": "退回金额必须大于 0。",
       "AMOUNT_OUT_OF_RANGE": "输入的退回金额超出安全上限。",
-      "AMOUNT_EXCEEDS_REFUNDABLE_CAP": "退回金额不得超过当前可原路退回上限（待到账与冻结额不可退回）。",
+      "AMOUNT_EXCEEDS_REFUNDABLE_CAP": "退回金额不得超过当前可申请退款上限（待到账与冻结额不可退回）。",
       "REASON_REQUIRED": "请选择退回原因分类。"
     }
   },

@@ -124,6 +124,22 @@ describe('batch 40 new device notice', () => {
     expect(await minuteJob()).toHaveLength(0)
   })
 
+  it('mails it although the new session switched the mail off before the job ran', async () => {
+    await preference('two@x.test', '{EMAIL}')
+    await signIn('Mozilla/5.0 (iPad; CPU OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Safari/604.1')
+    await preference('two@x.test', '{}')
+    expect(await minuteJob()).toHaveLength(1)
+    expect(await minuteJob()).toHaveLength(0)
+  })
+
+  it('counts a sign-in that names no browser as a new device', async () => {
+    const before = (await notices()).length
+    await signIn('')
+    expect(await notices()).toHaveLength(before + 1)
+    await signIn(' ')
+    expect(await notices()).toHaveLength(before + 1)
+  })
+
   it('still signs in when the notice cannot be written', async () => {
     await tdb.admin.query('REVOKE INSERT ON notification FROM app_user')
     try {
