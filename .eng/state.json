@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "cfdf40d23f507629f5e43840b8b97cc6b342e2d049f6df4a869011b3854b58a3",
+  "head": "0581bdbd9e5b613c35659122e42b2125e0000cdac2c3d92b284aeaae86d1bb89",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13368,
+  "seq": 13374,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25070,6 +25070,28 @@
       "status_reason": "主线已合入交付（commit 8f6fddc91）",
       "title": "A4-05 企业验证按十进制精确核对最终受益人持股总额",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A4-ONE-SCAN-SEVERAL-DOCUMENTS": {
+      "accept": "Stored once, the staff note names every item; sent files are listed at once",
+      "attempts": 0,
+      "created_at": "2026-12-29T05:26:29.070Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-ONE-SCAN-SEVERAL-DOCUMENTS",
+      "kind": "feature",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T05:26:29.462Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One scan can answer several requested documents",
+      "updated_at": "2026-12-29T05:26:29.462Z"
     },
     "A4-T1-DOMAIN-HANDOFF-DOT5": {
       "accept": "A4-02/03、C8-02/04/12：两店本地合法 owner 会话，T0 给企业验证提示且不调用沙箱主机服务；A 合成补件经本地 REVIEWER 升 T1，原会话重试申请仅到 PENDING_TXT，按先 TXT 后 CNAME、保留 MX 指引，诊断仍未激活，B 仍 T0。不改真实 DNS 或资料。",
@@ -55432,6 +55454,28 @@
       "title": "读取发布版本的已存质检报告（PR #165 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C6-REPUBLISH-ON-PG16": {
+      "accept": "Publish, rollback and scheduled publish work on 16 and 18; a release still pointed to is refused on both",
+      "attempts": 0,
+      "created_at": "2026-12-29T05:26:33.926Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-REPUBLISH-ON-PG16",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T05:26:34.441Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A second publish works on PostgreSQL 16 and 17",
+      "updated_at": "2026-12-29T05:26:34.441Z"
+    },
     "C6-ROLLBACK-REASON-COPY": {
       "accept": "澄清质检回滚对话框的原因提示：/site/releases/qa 的简体中文与英文标签、提示不再声称或暗示输入的原因会写入发布审计记录或可由团队追溯；准确保留现有必填和 4–280 字符的确认提示。仅改这两种语言的呈现文案并增加独立事前锁定的展示验收，保留版本来源与回滚操作本身确会留下审计记录的准确说明。用两种语言在隔离组件环境打开确认对话框验证可访问标签和提示，不触发回滚。保持字段校验、提交载荷、已有锁测、现有确认及旧入口契约不变；不改服务端、数据库、审计或权限，不新增文本留存，不部署。",
       "attempts": 0,
@@ -67489,6 +67533,28 @@
       "status": "ready",
       "title": "A late buyer can still see and pay a bank transfer",
       "updated_at": "2026-12-29T04:12:49.226Z"
+    },
+    "E3-PAYMENT-PAGE-WORDS": {
+      "accept": "Buyer page translates our own stage labels; refund notices name fee and transferred amount",
+      "attempts": 0,
+      "created_at": "2026-12-29T05:26:38.855Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-PAYMENT-PAGE-WORDS",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T05:26:39.176Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Payment pages and mails name stages, amounts and fees correctly",
+      "updated_at": "2026-12-29T05:26:39.176Z"
     },
     "E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS": {
       "accept": "Recording money notifies owner, finance and the quote author, the buyer gets a receipt, the same bank reference counts once, and a missing or foreign request says not found",
