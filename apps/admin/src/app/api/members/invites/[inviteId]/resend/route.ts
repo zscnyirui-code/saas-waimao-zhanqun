@@ -1,7 +1,7 @@
-import { publicUrl } from '@platform/access-gate'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { sendInviteMail } from '@/server/invite-mail'
+import { configuredAdminOrigin } from '@/server/public-admin-origin'
 import { inviteMailContent } from '@/server/team-invite-mail'
 import { resendTeamInvitationInDb, verifySameOriginMutationRequest } from '@/server/team-members-pg'
 import { isVerificationMailConfigured } from '@/server/verification-mail'
@@ -23,8 +23,9 @@ export async function POST(request: Request, context: { readonly params: Promise
     }
 
     let mailSent = false
-    if (isVerificationMailConfigured()) {
-      const absoluteInviteUrl = `${publicUrl(request).origin}${outcome.inviteUrl}`
+    const origin = configuredAdminOrigin()
+    if (origin && isVerificationMailConfigured()) {
+      const absoluteInviteUrl = `${origin}${outcome.inviteUrl}`
       mailSent = await sendInviteMail(db, session, {
         kind: 'MEMBER_INVITE_RESEND',
         invitationId: outcome.invitation.id,

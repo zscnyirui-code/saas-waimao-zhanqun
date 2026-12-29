@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { publishReason } from '@/app/marketing/publish-blocked'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
 import { platformName } from '@/lib/platform-names'
@@ -103,6 +104,8 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
   const errorCode = typeof rawError === 'string' ? rawError.trim() : Array.isArray(rawError) ? (rawError[0] ?? '').trim() : ''
   const rawClaims = resolvedSearch?.claim
   const errorClaims = (typeof rawClaims === 'string' ? [rawClaims] : Array.isArray(rawClaims) ? rawClaims : []).map((c) => c.trim()).filter((c) => c.length > 0)
+  // not a set-up problem: the publish was stopped because something was withdrawn while it ran
+  const withdrawn = resolvedSearch?.withdrawn ? publishReason(resolvedSearch) : ''
   const errorBanner = errorCode
     ? (CAMPAIGN_ERROR_MESSAGES[errorCode] ?? {
         zh: `操作未完成（代码：${errorCode}），请检查输入或站点设置后重试。`,
@@ -143,7 +146,14 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
           </Link>
         </header>
 
-        {errorBanner ? (
+        {withdrawn ? (
+          <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
+            <p className="wrap-anywhere">
+              {isEn ? 'Your draft is saved. ' : '草稿已保存。'}
+              {withdrawn}
+            </p>
+          </div>
+        ) : errorBanner ? (
           <div role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
             <p>{isEn ? errorBanner.en : errorBanner.zh}</p>
             {errorClaims.length > 0 ? (
@@ -155,7 +165,7 @@ export default async function MarketingCampaignsPage(props?: { readonly searchPa
           </div>
         ) : null}
 
-        {noticeCode === 'draft_saved_publish_pending' ? (
+        {noticeCode === 'draft_saved_publish_pending' && !withdrawn ? (
           <div role="status" className="rounded-[var(--radius-card)] border border-warning bg-warning-soft px-4 py-3 text-sm text-warning">
             {isEn
               ? 'Draft — campaign and landing page template saved. Complete storefront pre-publish setup, then click Publish Landing Page & Activate.'

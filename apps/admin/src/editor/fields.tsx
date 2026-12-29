@@ -5,7 +5,7 @@
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
 import type { CustomField } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, useState } from 'react'
-import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin } from './factual-photo-guard.ts'
+import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -34,9 +34,6 @@ const TEXT = {
     libraryEmpty: '素材库里还没有照片。',
     libraryUpload: '去上传 →',
     notInLibrary: '素材库里没有这张图片（可能已删除），网站会略去它。请换一张。',
-    notPublic: '买家暂时看不到',
-    notPublicDetail: '这张照片还没有公开，或还在等病毒扫描。发布后网站会先略去它。',
-    notPublicFix: '打开照片页处理 →',
     linkKind: '链接目标',
     kindInquiry: '跳转询盘表单',
     kindUrl: '外部链接 (https/mailto/tel)',
@@ -90,9 +87,6 @@ const TEXT = {
     libraryEmpty: 'There are no photos in your library yet.',
     libraryUpload: 'Upload photos →',
     notInLibrary: 'This picture is not in your library (it may have been deleted), so the site leaves it out. Choose another one.',
-    notPublic: 'Not visible to buyers yet',
-    notPublicDetail: 'This photo is not public yet, or is still waiting for the virus scan. The published site leaves it out until then.',
-    notPublicFix: 'Open the photo page →',
     linkKind: 'Link target',
     kindInquiry: 'Jump to inquiry form',
     kindUrl: 'External URL (https/mailto/tel)',
@@ -401,9 +395,13 @@ function ImageEditorBody({
       {mediaAssets.map((asset) => {
         const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'desktop' })
         const blocked = !decision.allowed
-        const badgeText = blocked ? guardCopy.blockedBadge : guardCopy.allowedBadge
         const notPublic = !blocked && asset.publicReady === false
-        const sourceLabel = notPublic ? t.notPublic : isAiOrigin(asset.origin) ? guardCopy.blockedLabel : guardCopy.allowedLabel
+        const badgeText = blocked ? guardCopy.blockedBadge : notPublic ? NOT_APPROVED_COPY[locale].badge : guardCopy.allowedBadge
+        const sourceLabel = notPublic
+          ? NOT_APPROVED_COPY[locale][asset.cannotUse ? 'cannotLabel' : 'label']
+          : isAiOrigin(asset.origin)
+            ? guardCopy.blockedLabel
+            : guardCopy.allowedLabel
         return (
           <button
             key={asset.assetId}
@@ -446,8 +444,8 @@ function ImageEditorBody({
                 borderRadius: 999,
                 fontSize: 11,
                 fontWeight: 600,
-                background: blocked ? 'var(--color-danger-soft)' : 'var(--color-ok-soft)',
-                color: blocked ? 'var(--color-danger)' : 'var(--color-ok)',
+                background: blocked ? 'var(--color-danger-soft)' : notPublic ? 'var(--color-warn-soft)' : 'var(--color-ok-soft)',
+                color: blocked ? 'var(--color-danger)' : notPublic ? 'var(--color-warn)' : 'var(--color-ok)',
               }}
             >
               {badgeText}
@@ -498,10 +496,20 @@ function ImageEditorBody({
   const notPublicNote =
     chosen?.publicReady === false ? (
       <p role="status" data-photo-not-public="true" style={{ margin: 0, color: 'var(--color-warn)', fontSize: 12 }}>
-        {t.notPublicDetail}{' '}
-        <a href={`/assets/photo/${assetId.replaceAll('-', '')}`} style={{ color: 'var(--color-brand)', textDecoration: 'underline' }}>
-          {t.notPublicFix}
-        </a>
+        {chosen.cannotUse ? (
+          NOT_APPROVED_COPY[locale][chosen.cannotUse]
+        ) : (
+          <>
+            {NOT_APPROVED_COPY[locale].detail}{' '}
+            {chosen.canApprove === false ? (
+              NOT_APPROVED_COPY[locale].ask
+            ) : (
+              <a href={`/assets/photo/${assetId.replaceAll('-', '')}`} style={{ color: 'var(--color-brand)', textDecoration: 'underline' }}>
+                {NOT_APPROVED_COPY[locale].approve}
+              </a>
+            )}
+          </>
+        )}
       </p>
     ) : null
 

@@ -190,7 +190,7 @@ export function createSiteAndInquiryRepositories(
             storagePrefix: liveRow.storage_prefix,
           }
           if (input.beforeCommitLive) {
-            await input.beforeCommitLive(baselineSummary)
+            await input.beforeCommitLive(baselineSummary, tx)
           }
 
           return {
@@ -302,7 +302,7 @@ export function createSiteAndInquiryRepositories(
           storagePrefix,
         }
         if (input.beforeCommitLive) {
-          await input.beforeCommitLive(liveSummary)
+          await input.beforeCommitLive(liveSummary, tx)
         }
 
         return {

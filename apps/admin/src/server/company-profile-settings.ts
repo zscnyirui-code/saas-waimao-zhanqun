@@ -324,7 +324,7 @@ export async function uploadSelfHostedBrandWoff2(db: Db, session: AdminSession, 
     )
     let assetId = existingAsset.rows[0]?.id ?? ''
     if (!assetId) {
-      await assertStorageRoom(tx, { storageKey, bytes: bytes.byteLength })
+      await assertStorageRoom(tx, { storageKey, bytes: bytes.byteLength, sha256 })
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO asset (
            tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, provenance, is_factual_depiction, tags

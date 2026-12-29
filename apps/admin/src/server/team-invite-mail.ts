@@ -1,12 +1,12 @@
-import { publicUrl } from '@platform/access-gate'
 import type { Db } from '@platform/db'
 import type { AssignableInviteRole } from '@platform/db-repositories/member-invite'
 import en from '../app/invite/[token]/messages.en.json'
 import zhCN from '../app/invite/[token]/messages.zh-CN.json'
 import { sendInviteMail } from './invite-mail'
 import { mailLocale } from './mail-locale'
+import { configuredAdminOrigin } from './public-admin-origin'
 import type { AdminSession } from './session'
-import { isVerificationMailConfigured } from './verification-mail'
+import { isVerificationMailConfigured, sendMail } from './verification-mail'
 
 const WEB_ADDRESS = /:\/\/|www\.|[a-z0-9-]\.(?!(?:ltd|limited|inc|llc|corp|co)\b)[a-z]{2,}/i
 
@@ -15,6 +15,13 @@ const oneLine = (value: string): string =>
     .replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ')
     .trim()
     .slice(0, 120)
+
+/** The company as the mail names it, or '' when its name reads as a web address: it is the merchant's own text in a platform mail. */
+function companyName(row: { legal_name: string | null; display_name_zh: string | null } | undefined, locale: 'en' | 'zh-CN'): string {
+  const names = locale === 'en' ? [row?.legal_name, row?.display_name_zh] : [row?.display_name_zh, row?.legal_name]
+  const named = oneLine(names.find((name) => name?.trim()) ?? '')
+  return WEB_ADDRESS.test(named) ? '' : named
+}
 
 /** Subject and body in the inviter's language, naming the company and the role. The mail is plain text. */
 export async function inviteMailContent(
@@ -26,10 +33,7 @@ export async function inviteMailContent(
   const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
     tx.query<{ legal_name: string | null; display_name_zh: string | null }>('SELECT legal_name, display_name_zh FROM tenant WHERE id = app_tenant_id()'),
   )
-  const names = locale === 'en' ? [rows[0]?.legal_name, rows[0]?.display_name_zh] : [rows[0]?.display_name_zh, rows[0]?.legal_name]
-  const named = oneLine(names.find((name) => name?.trim()) ?? '')
-  // The name is the merchant's own text in a mail from the platform: one that reads as a web address is left out
-  const company = WEB_ADDRESS.test(named) ? '' : named
+  const company = companyName(rows[0], locale)
   const role = (locale === 'en' ? en : zhCN).roles[invite.dbRole]
   if (locale === 'zh-CN') {
     const who = company || '一家商户'
@@ -45,13 +49,15 @@ export async function inviteMailContent(
 
 /** Emails the invitation. When no email went out, the answer carries the link so the inviter can pass it on. */
 export async function deliverTeamInvitation<T extends { readonly id: string; readonly email: string }>(
-  request: Request,
   db: Db,
   session: AdminSession,
   kind: 'MEMBER_INVITE' | 'MEMBER_INVITE_RESEND',
   issued: { readonly inviteUrl: string; readonly dbRole: AssignableInviteRole; readonly invitation: T },
 ): Promise<{ readonly emailConfigured: boolean; readonly invitation: T & { readonly manualInviteUrl: string | null } }> {
+  // an invitation mail is its link: without the admin's address the inviter passes the link on instead
+  const origin = configuredAdminOrigin()
   const mailSent =
+    origin !== '' &&
     isVerificationMailConfigured() &&
     (await sendInviteMail(db, session, {
       kind,
@@ -59,9 +65,47 @@ export async function deliverTeamInvitation<T extends { readonly id: string; rea
       email: issued.invitation.email,
       ...(await inviteMailContent(db, session, {
         dbRole: issued.dbRole,
-        url: `${publicUrl(request).origin}${issued.inviteUrl}`,
+        url: `${origin}${issued.inviteUrl}`,
         again: kind === 'MEMBER_INVITE_RESEND',
       })),
     }))
   return { emailConfigured: mailSent, invitation: { ...issued.invitation, manualInviteUrl: mailSent ? null : issued.inviteUrl } }
+}
+
+export type RestoreMailOutcome = 'sent' | 'failed' | 'not_configured'
+
+/** Tells a restored member, in the language on their account. Never fails the restore that has already happened. */
+export async function deliverRestoreMail(db: Db, session: AdminSession, memberId: string): Promise<RestoreMailOutcome> {
+  if (!isVerificationMailConfigured()) return 'not_configured'
+  try {
+    const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ email: string | null; locale: string; role: AssignableInviteRole; legal_name: string | null; display_name_zh: string | null }>(
+        `SELECT u.email, u.preferred_locale AS locale, m.role, t.legal_name, t.display_name_zh
+           FROM membership m JOIN user_account u ON u.id = m.user_id JOIN tenant t ON t.id = m.tenant_id
+          WHERE m.tenant_id = app_tenant_id() AND m.id = $1::uuid AND m.status = 'ACTIVE'`,
+        [memberId],
+      ),
+    )
+    const member = rows[0]
+    if (!member?.email) return 'failed'
+    const locale = member.locale === 'zh-CN' ? 'zh-CN' : 'en'
+    const company = companyName(member, locale)
+    const role = (locale === 'en' ? en : zhCN).roles[member.role]
+    const origin = configuredAdminOrigin()
+    const link = origin ? `\n\n${origin}/login` : ''
+    const mail =
+      locale === 'zh-CN'
+        ? {
+            subject: `您在 ${company || '一家商户'} 的访问权限已恢复`,
+            text: `${company || '一家商户'} 已恢复您的访问权限，您的角色是“${role}”。请用这个邮箱登录商户后台。${link}`,
+          }
+        : {
+            subject: `Your access to ${company || 'a merchant workspace'} is restored`,
+            text: `${company || 'A merchant workspace'} has restored your access as ${role}. Sign in to the admin with this email address.${link}`,
+          }
+    return (await sendMail({ email: member.email, ...mail })) ? 'sent' : 'failed'
+  } catch (error) {
+    console.error('restore mail failed', memberId, error instanceof Error ? error.name : 'unknown')
+    return 'failed'
+  }
 }

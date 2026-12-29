@@ -27,6 +27,7 @@ describe('mails in the language the person used', () => {
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
     vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
     vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
       sent.push(JSON.parse(init.body))

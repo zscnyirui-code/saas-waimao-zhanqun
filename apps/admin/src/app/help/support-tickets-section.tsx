@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, type RefObject, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { analyzeHelpRedaction, type RedactionKind, type RedactionSegment } from '@/components/ui/help-redaction'
@@ -221,10 +221,18 @@ export function SupportTicketsSection({
     }
   }
 
+  // A link from another admin page arrives before this section exists, so the browser's own jump to #help-support-tickets
+  // finds nothing; do it once the section is there
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (window.location.hash === '#help-support-tickets') sectionRef.current?.scrollIntoView()
+  }, [])
+
   const isSubmitting = submitState.status === 'submitting'
 
   return (
     <section
+      ref={sectionRef}
       id="help-support-tickets"
       aria-labelledby="support-tickets-heading"
       data-support-tickets-section

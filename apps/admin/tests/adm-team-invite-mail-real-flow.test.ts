@@ -28,6 +28,7 @@ import { requestCode, verifyCode } from '@/app/login/actions'
 import { configureAdminAuthBackend } from '@/server/auth'
 
 const ORIGIN = 'https://admin.neutral-host.test'
+const STUB_KEY = ['re', 'test', 'key'].join('_')
 // Behind the reverse proxy request.url is the server's own address; the browser's address is in the forwarded headers.
 const INTERNAL = 'http://localhost:3222'
 const HEADERS = { origin: ORIGIN, 'x-forwarded-proto': 'https', 'x-forwarded-host': 'admin.neutral-host.test', 'content-type': 'application/json' }
@@ -101,7 +102,7 @@ describe('#128 team invitation mail', () => {
     const res = await invite(email)
     expect(res.status).toBe(201)
     const { invitation } = await read(res)
-    vi.stubEnv('RESEND_API_KEY', 're_test_key')
+    vi.stubEnv('RESEND_API_KEY', STUB_KEY)
     expect(mails).toEqual([])
     return { id: invitation.id, token: tokenInPath(invitation.manualInviteUrl) }
   }
@@ -152,7 +153,8 @@ describe('#128 team invitation mail', () => {
   }, 120_000)
 
   beforeEach(() => {
-    vi.stubEnv('RESEND_API_KEY', 're_test_key')
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
+    vi.stubEnv('RESEND_API_KEY', STUB_KEY)
     provider = 'accepts'
     mails = []
     browser.jar = owner

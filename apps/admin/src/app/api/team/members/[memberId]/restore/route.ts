@@ -2,6 +2,7 @@ import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_
 import { getDb } from '@/server/db'
 import { hasTwoFactor } from '@/server/members-audit-pg'
 import { refusedStepUp } from '@/server/step-up-if-enrolled'
+import { deliverRestoreMail } from '@/server/team-invite-mail'
 import { readOptionalJsonObject, restoreTeamMemberInDb, verifySameOriginMutationRequest } from '@/server/team-members-pg'
 
 export const dynamic = 'force-dynamic'
@@ -28,7 +29,8 @@ export async function POST(request: Request, context: { readonly params: Promise
     if (!outcome.ok) {
       return Response.json({ code: outcome.code, error: outcome.code }, { status: outcome.status, headers: NO_STORE_HEADERS })
     }
-    return jsonOk({ restored: true, id: outcome.restoredId })
+    // only a restore that changed something gets here, so each one sends at most one mail
+    return jsonOk({ restored: true, id: outcome.restoredId, mail: await deliverRestoreMail(db, session, outcome.restoredId) })
   } catch (error) {
     return mapRouteError(error)
   }

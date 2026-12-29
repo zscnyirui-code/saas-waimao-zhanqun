@@ -9,6 +9,7 @@ import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with {
 import { certificateCheckText, certificateExpiredText } from '../lib/certificate-form.ts'
 import { lowBalanceText, refundDecisionText, topupCreditedText } from '../lib/format-micros.ts'
 import { announceExpiredCertificates } from './certificate-expiry-notice.ts'
+import { configuredAdminOrigin } from './public-admin-origin.ts'
 import { SECURITY_EVENTS } from './security-event-words.ts'
 import { resendConfig } from './verification-mail.ts'
 
@@ -51,13 +52,6 @@ interface Due {
   }
 }
 
-// the admin's public address, from the same settings the other outbound links read; without one the mail has no link
-function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
-  const domain = env.ADMIN_CONTROL_PLANE_DOMAIN?.trim().replace(/^https?:\/\//i, '')
-  const configured = env.ADMIN_PUBLIC_ORIGIN?.trim() || env.APP_BASE_URL?.trim() || (domain ? `https://${domain}` : '')
-  return /^https?:\/\/[^\s/]+/i.exec(configured)?.[0] ?? ''
-}
-
 // Security notices say what happened, when (workspace time) and what to do. No address or device is named: the app does
 // not show the member one for these events.
 function securityNotice(mail: Due): { subject: string; line: string } | null {
@@ -74,7 +68,7 @@ function securityNotice(mail: Due): { subject: string; line: string } | null {
     : zhCN
       ? '如果不是你本人操作：请立即打开下面的页面，退出其他设备、删除不认识的通行密钥，检查两步验证，并告知工作区所有者。'
       : 'If this was not you: open the page below now, sign out your other devices, remove passkeys you do not know, check two-step verification and tell the workspace owner.'
-  const origin = adminOrigin()
+  const origin = configuredAdminOrigin()
   const link = origin ? `${origin}${ownership ? '/settings/ownership' : '/settings/devices'}` : undefined
   return {
     subject: zhCN ? `安全提醒：${what}` : `Security notice: ${what}`,
@@ -364,7 +358,7 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
     if (!rows.length) continue
     const first = rows[0] as Due
     const zhCN = first.locale.startsWith('zh')
-    const origin = adminOrigin()
+    const origin = configuredAdminOrigin()
     const items = await Promise.all(
       rows.map(async (row) => {
         const security = securityNotice(row)

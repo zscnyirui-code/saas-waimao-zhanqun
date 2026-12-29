@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const { inviteUrl, dbRole, invitation, emailConfigured } = outcome
     return jsonOk(
-      inviteUrl ? await deliverTeamInvitation(request, db, session, 'MEMBER_INVITE', { inviteUrl, dbRole, invitation }) : { emailConfigured, invitation },
+      inviteUrl ? await deliverTeamInvitation(db, session, 'MEMBER_INVITE', { inviteUrl, dbRole, invitation }) : { emailConfigured, invitation },
       outcome.status,
     )
   } catch (error) {

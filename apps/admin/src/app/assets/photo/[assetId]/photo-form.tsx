@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { type FormEvent, type MouseEvent, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import type en from '../messages.en.json'
 import { CROPS, type Crop, cropBox, makeRenditions } from '../renditions'
 
@@ -17,6 +19,7 @@ interface Props {
   readonly focalX: number
   readonly focalY: number
   readonly rightsIssues: readonly string[]
+  readonly locale: string
   readonly published: boolean
 }
 
@@ -31,6 +34,8 @@ export function PhotoForm(props: Props) {
   const [faceNote, setFaceNote] = useState('')
   const [attest, setAttest] = useState(false)
   const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'note'>('idle')
+  const [full, setFull] = useState<StorageFull | null>(null)
+  const fullText = full ? storageFullText(props.locale, full) : null
   const url = `/api/merchant/assets/${assetId}/content`
   const endpoint = `/api/merchant/assets/${assetId}/publication`
   const box = cropBox(props.width, props.height, CROPS[crop], focal.x, focal.y)
@@ -46,6 +51,7 @@ export function PhotoForm(props: Props) {
     event.preventDefault()
     if ((logo && !logoNote.trim()) || (face && !faceNote.trim())) return setState('note')
     setState('busy')
+    setFull(null)
     try {
       const renditions = await makeRenditions(url, crop, focal.x, focal.y)
       const res = await fetch(endpoint, {
@@ -61,7 +67,11 @@ export function PhotoForm(props: Props) {
           renditions,
         }),
       })
-      if (!res.ok) return setState('failed')
+      if (!res.ok) {
+        const refused = storageFullFrom(await res.json().catch(() => null))
+        setFull(refused)
+        return setState(refused ? 'idle' : 'failed')
+      }
     } catch {
       return setState('failed')
     }
@@ -159,7 +169,8 @@ export function PhotoForm(props: Props) {
         </label>
       </fieldset>
       <p role="alert" className="text-sm text-danger">
-        {state === 'failed' ? copy.failed : state === 'note' ? copy.needNote : ''}
+        {state === 'failed' ? copy.failed : state === 'note' ? copy.needNote : fullText}
+        <StorageSupportLink message={fullText} locale={props.locale} />
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" className="min-h-11" disabled={state === 'busy'}>

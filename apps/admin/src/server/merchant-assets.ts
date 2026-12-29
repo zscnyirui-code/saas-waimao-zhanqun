@@ -69,12 +69,17 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
       origin: AssetOriginKind
       alt: string | null
       public_ready: boolean
+      can_approve: boolean
+      approvable: boolean
     }>(
       `SELECT p.id, ${shownNameSql('p')} AS file_name, p.storage_key, p.origin, p.alt_text->>$2 AS alt,
-              EXISTS (SELECT 1 FROM asset a
+              p.source_file_id IS NOT NULL AND NOT ('THIRD_PARTY_WATERMARK' = ANY(p.rights_issues)) AS approvable,
+              -- the website's own logo is published as it is, without a photo approval
+              EXISTS (SELECT 1 FROM brand b WHERE b.tenant_id = p.tenant_id AND b.logo_asset_id = p.id) OR EXISTS (SELECT 1 FROM asset a
                         JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
                         JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
-                       WHERE a.tenant_id = p.tenant_id AND a.id = p.id AND ${PUBLIC_PHOTO_SQL}) AS public_ready
+                       WHERE a.tenant_id = p.tenant_id AND a.id = p.id AND ${PUBLIC_PHOTO_SQL}) AS public_ready,
+              app_member_can(p.tenant_id, 'product.manage', 'write') AS can_approve
          FROM asset p LEFT JOIN source_file s ON s.tenant_id = p.tenant_id AND s.id = p.source_file_id
         WHERE p.tenant_id = $1::uuid AND p.kind = 'IMAGE'
         ORDER BY p.created_at DESC, p.id
@@ -90,6 +95,10 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
     ...(row.alt?.trim() ? { alt: row.alt.trim() } : {}),
     thumbnailUrl: `/api/merchant/assets/${row.id.replaceAll('-', '')}/content`,
     publicReady: row.public_ready,
+    canApprove: row.can_approve && row.origin === 'UPLOADED' && row.approvable,
+    ...(!row.public_ready && (row.origin !== 'UPLOADED' || !row.approvable)
+      ? { cannotUse: row.origin.startsWith('AI_') ? ('ai' as const) : ('other' as const) }
+      : {}),
   }))
 }
 

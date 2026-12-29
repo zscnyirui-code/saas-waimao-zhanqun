@@ -40,12 +40,15 @@ import {
   getConfiguredStorefrontPublishTarget,
   getDefaultStorefrontPublishBundle,
   heldArticle,
+  isWithdrawnWhilePublishing,
   type LiveSiteContent,
   loadConfirmedFactsForSiteSpec,
   normalizePageDataForCompile,
+  omittedPicturesOf,
   resetDefaultStorefrontPublishBundle,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
+  withdrawnText,
 } from '@/server/merchant-site-compile'
 import { bindingsOf, loadHomeDraft, missingFactIssues } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
@@ -115,7 +118,7 @@ export type PublishReleaseResult =
     }
   | { ok: false; code: 'no_site'; message: string }
   | { ok: false; code: 'live_site_required'; message: string }
-  | { ok: false; code: 'conflict'; message: string }
+  | { ok: false; code: 'conflict'; message: string; reason?: 'withdrawn_while_publishing' }
   | { ok: false; code: 'forbidden'; message: string }
   | { ok: false; code: 'failed'; message: string }
 
@@ -1282,8 +1285,9 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale },
       storagePrefix,
-      beforeCommitLive: async (liveCandidate) => {
+      beforeCommitLive: async (liveCandidate, tx) => {
         await compileAndCutoverStorefrontRelease({
+          approvalTx: tx,
           target: onLive?.target ?? storefrontTarget,
           repos,
           session,
@@ -1307,10 +1311,13 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
 
     // a page published on top of the live site leaves its languages as they are
     const languages = live ? [] : (await checkSiteTranslations(db, session, siteId, defaultLocale)).leftOut.filter((l) => !publishLocales.includes(l.locale))
-    const notices = publishNotices(claims, assembled.omittedArticles ?? [], ui, [
-      ...leftOutLanguageNotices(languages, ui),
-      ...exampleBlockNotices(assembled.authoredSpecPages, ui),
-    ])
+    const notices = publishNotices(
+      claims,
+      assembled.omittedArticles ?? [],
+      ui,
+      [...leftOutLanguageNotices(languages, ui), ...exampleBlockNotices(assembled.authoredSpecPages, ui)],
+      omittedPicturesOf(assembled, onLive ? { route: activeRoute ?? '/' } : undefined),
+    )
 
     return {
       ok: true,
@@ -1357,7 +1364,9 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       }
     }
     if (appErr.code === 'conflict') {
-      return { ok: false, code: 'conflict', message: appErr.message }
+      return isWithdrawnWhilePublishing(appErr)
+        ? { ok: false, code: 'conflict', message: withdrawnText(ui), reason: 'withdrawn_while_publishing' }
+        : { ok: false, code: 'conflict', message: appErr.message }
     }
     if (appErr.code === 'forbidden') {
       return { ok: false, code: 'forbidden', message: appErr.message }

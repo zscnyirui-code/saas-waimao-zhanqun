@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
+import { PREVIEW_SANDBOX } from './src/lib/preview-sandbox.ts'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -73,7 +74,7 @@ const config: NextConfig = {
       {
         source: '/api/preview/:path*',
         headers: [
-          { key: 'Content-Security-Policy', value: `sandbox allow-scripts; ${CSP}` },
+          { key: 'Content-Security-Policy', value: `${PREVIEW_SANDBOX}; ${CSP}` },
           { key: 'Referrer-Policy', value: 'no-referrer' },
         ],
       },

@@ -171,6 +171,28 @@ describe('the phone and a waiting approval request', () => {
     expect($('[data-quotes-action="reject"]')?.textContent).toBe('Buyer notes')
   })
 
+  it('on the phone home the text is required and the tag is not', async () => {
+    const id = await open()
+    await phoneHome()
+    await press(onCard(id, 'reject'))
+    const send = () => $<HTMLButtonElement>('[data-quote-reject-submit]')
+    const hint = () => $('[data-quote-reject-hint]')
+    expect($('[data-reject-sheet="quote"]')?.textContent).toContain('What should change (required)')
+    expect(send()?.disabled).toBe(true)
+    await type('[data-quote-reject-note]', 'Price is too low')
+    expect(send()?.disabled, 'no tag needed').toBe(false)
+    await type('[data-quote-reject-note]', '')
+    // a tag alone is not a reason, and the sheet says what is missing
+    await press('[data-quote-reject-reason="price_margin"]')
+    expect(send()?.disabled).toBe(true)
+    expect(hint()?.textContent).toBe('Write what should change, then send it back.')
+    expect(send()?.getAttribute('aria-describedby')).toBe(hint()?.id)
+    await type('[data-quote-reject-note]', 'Price is too low')
+    expect(hint()).toBeNull()
+    await press('[data-quote-reject-submit]')
+    expect((await stored(id)).requests).toEqual([{ status: 'REJECTED', decision_note: expect.stringContaining('Price is too low') }])
+  })
+
   it('without a waiting request the note is saved on the draft, as before', async () => {
     const id = await open(false)
     expect($('[data-quotes-action="reject"]')?.textContent).toBe('Buyer notes')
@@ -293,6 +315,7 @@ describe('what the phone writes into the notes the buyer reads', () => {
     who.session = owner
     await press(onCard(id, 'reject'))
     await press('[data-quote-reject-reason="price_margin"]')
+    await type('[data-quote-reject-note]', 'Check the amount')
     await press('[data-quote-reject-submit]')
     expect((await stored(id)).requests.map((r) => r.status)).not.toContain('REJECTED')
     expect($(`[data-quote-error="${id}"]`)).not.toBeNull()

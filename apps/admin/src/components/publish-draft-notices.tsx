@@ -22,10 +22,12 @@ export function useDraftNotices(locale: string, { enabled = true, version = 0 } 
         const body = res.ok ? ((await res.json()) as { draftLeftOut?: unknown; draftFindings?: unknown }) : null
         if (gone) return
         if (!body) return setState({ failed: true })
-        const findings = (Array.isArray(body.draftFindings) ? body.draftFindings : []) as { message?: unknown; fixUrl?: unknown }[]
+        const findings = (Array.isArray(body.draftFindings) ? body.draftFindings : []) as { message?: unknown; fixUrl?: unknown; severity?: unknown }[]
+        // what would stop the publish comes first
+        const said = (blocking: boolean) => findings.filter((f) => (f.severity === 'BLOCKER') === blocking).map((f) => ({ text: f.message, href: f.fixUrl }))
         setState({
           failed: false,
-          notices: publishNoticesOf([...publishNoticesOf(body.draftLeftOut), ...findings.map((f) => ({ text: f.message, href: f.fixUrl }))]),
+          notices: publishNoticesOf([...said(true), ...publishNoticesOf(body.draftLeftOut), ...said(false)]),
         })
       } catch {
         if (!gone) setState({ failed: true })
@@ -50,7 +52,7 @@ export function DraftNoticeList({ locale, state }: { readonly locale: string; re
       ) : null}
       {items.map((notice) => (
         <p
-          key={notice.text}
+          key={`${notice.href} ${notice.text}`}
           data-draft-notice=""
           className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-ink [overflow-wrap:anywhere]"
         >

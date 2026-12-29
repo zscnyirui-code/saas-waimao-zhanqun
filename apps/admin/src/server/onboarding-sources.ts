@@ -161,7 +161,7 @@ async function storeFile(
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new AppError('external_unavailable', 'file storage is not configured')
   const key = `intake/${session.tenantId}/${sha256}.${ext}`
-  await assertStorageRoom(tx, { storageKey: key, bytes: bytes.byteLength })
+  await assertStorageRoom(tx, { storageKey: key, bytes: bytes.byteLength, sha256 })
   await bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: bytes, contentType: input.mimeType })
   const res = await tx.query<{ id: string }>(
     `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by)

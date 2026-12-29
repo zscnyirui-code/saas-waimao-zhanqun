@@ -100,6 +100,8 @@ export interface ObjectStorageAdapter extends TenantSystemLifecycle, Partial<Ten
   readonly replaceGuide?: string
   putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string; contentDisposition?: string }): Promise<StoredObjectMeta>
   getObject(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
+  /** Whether a non-empty object is there, without reading its content; a store that cannot tell leaves it out. */
+  hasObject?(input: { tenantId: string; path: string }): Promise<boolean>
   createSignedReadUrl(input: { tenantId: string; path: string; expiresInSec: number; nowMs?: number }): string
   verifySignedReadUrl(url: string, nowMs?: number): { valid: boolean; tenantId?: string; path?: string }
 }

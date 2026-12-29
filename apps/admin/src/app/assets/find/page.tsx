@@ -1,10 +1,11 @@
 import { isAppError } from '@platform/core'
-import { getMerchantAssetStorageUsage } from '@platform/db-repositories/merchant-asset-storage-usage'
+import { readStorageUse } from '@platform/db-repositories/storage-quota'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
+import { storageUsedLine } from '@/lib/storage-full'
 import { findAssets } from '@/server/asset-finder'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
@@ -36,7 +37,11 @@ export default async function FindAssetsPage({ searchParams }: { searchParams: P
   // 财务角色没有素材权限：给一句话，不报错页
   const data = await (async () => {
     const all = await findAssets(db, session, {})
-    return { all, found: filtered ? await findAssets(db, session, search) : all, usage: await getMerchantAssetStorageUsage(db, session) }
+    return {
+      all,
+      found: filtered ? await findAssets(db, session, search) : all,
+      usage: await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, readStorageUse),
+    }
   })().catch((error: unknown) => {
     if (isAppError(error) && error.code === 'forbidden') return null
     throw error
@@ -56,10 +61,7 @@ export default async function FindAssetsPage({ searchParams }: { searchParams: P
         ) : (
           <>
             <p data-storage-used="" className="text-sm tabular-nums text-ink">
-              {copy.storage
-                .replace('{total}', formatDecimalBytes(data.usage.totalBytes))
-                .replace('{originals}', formatDecimalBytes(data.usage.assetBytes))
-                .replace('{derived}', formatDecimalBytes(data.usage.renditionBytes))}
+              {storageUsedLine(locale, data.usage)}
             </p>
             <search>
               <form method="get" aria-label={copy.searchLegend} className="grid gap-3 sm:grid-cols-2">

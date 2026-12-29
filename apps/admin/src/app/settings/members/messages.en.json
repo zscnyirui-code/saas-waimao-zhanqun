@@ -100,12 +100,15 @@
   },
   "restore": {
     "title": "Restore access for {name}?",
-    "description": "They get access again on the same account with the role you choose. Individual permissions they had are not restored. No email is sent, so let them know. If they have been signed out, they need to sign in again.",
+    "description": "They get access again on the same account with the role you choose. Individual permissions they had are not restored. We email them that access is restored, when email is set up. If they have been signed out, they need to sign in again.",
     "roleLabel": "Role",
     "confirm": "Restore access",
     "cancel": "Cancel",
     "closeLabel": "Close",
     "done": "Access restored for {name}.",
+    "mailSent": "We emailed them.",
+    "mailNotConfigured": "Email is not set up here, so no message was sent. Let them know yourself.",
+    "mailFailed": "The email could not be sent. Let them know yourself.",
     "seatError": "All seats are taken by members and open invitations. Revoke an invitation you no longer need, or ask support for a higher limit.",
     "staleError": "This member changed in the meantime. Close this and reload the page.",
     "failedError": "Access was not restored. Try again shortly."

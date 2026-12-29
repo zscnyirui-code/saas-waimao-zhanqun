@@ -76,6 +76,7 @@ export type BrandError =
   | 'legal_required'
   | 'publish_failed'
   | 'unchecked_claim'
+  | 'withdrawn'
 
 export class BrandFailure extends Error {
   readonly code: BrandError
@@ -228,7 +229,7 @@ export async function storeLogo(
   )
   if (refused.rows.length) throw new BrandFailure('virus_found')
   const key = `brand-logos/${session.tenantId}/${sha256}.${image.ext}`
-  await assertStorageRoom(tx, { storageKey: key, bytes: file.byteLength }).catch((error: unknown) => {
+  await assertStorageRoom(tx, { storageKey: key, bytes: file.byteLength, sha256 }).catch((error: unknown) => {
     const full = storageFullOf(error)
     // the figures travel in `detail`; the pages word them
     throw full ? new BrandFailure('storage_full', `${full.usedBytes}-${full.limitBytes}`) : error
