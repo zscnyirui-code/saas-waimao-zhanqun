@@ -5,6 +5,7 @@ import { money, toMajorString } from '@platform/core'
 import { toMerchantRef } from '@/app/merchant-ref'
 import { toShortKybRef } from '../app/kyb/kyb-review-model'
 import type { getOpsDb } from './db'
+import { kybAwaitingSecondSql } from './ops-kyb-waiting'
 
 export interface OpsDrillFigure {
   readonly atIso: string
@@ -156,7 +157,8 @@ export async function readOpsSectionFigures(
                   kc.registry_check,
                   kc.risk_level,
                   ss.status AS sanction_status,
-                  coalesce(kc.submitted_at, kc.created_at) AS opened_at
+                  coalesce(kc.submitted_at, kc.created_at) AS opened_at,
+                  ${kybAwaitingSecondSql('kc')} AS waiting
              FROM kyb_case kc
              JOIN tenant t ON t.id = kc.tenant_id
              LEFT JOIN LATERAL (
@@ -200,6 +202,7 @@ export async function readOpsSectionFigures(
         ),
       ])
 
+      const waiting = new Set(kybRes.rows.filter((r) => (r as { waiting?: boolean }).waiting === true).map((r) => r.id))
       const kybRows: OpsKybQueueFigureRow[] = kybRes.rows.map((r) => {
         const hasSanctionFlag = r.sanction_status === 'POTENTIAL_MATCH' || r.sanction_status === 'TRUE_MATCH' || r.sanction_status === 'PENDING'
         const isHeld = r.status === 'NEEDS_INFO'
@@ -214,10 +217,8 @@ export async function readOpsSectionFigures(
           entityName: r.entity_name,
           queueKind: isHeld ? 'supplement-held' : 'kyb-exception',
           screeningKind: hasSanctionFlag ? 'sanctions' : 'registry',
-          triggerLabelEn: isHeld
-            ? `Supplement requested${r.risk_level ? ` · ${r.risk_level}` : ''}`
-            : `Entity verification${r.risk_level ? ` · ${r.risk_level}` : ''}`,
-          triggerLabelZh: isHeld ? `待补件挂起${r.risk_level ? ` · ${r.risk_level}` : ''}` : `主体核验例外${r.risk_level ? ` · ${r.risk_level}` : ''}`,
+          triggerLabelEn: `${isHeld ? 'Supplement requested' : 'Entity verification'}${r.risk_level ? ` · ${r.risk_level}` : ''}${waiting.has(r.id) ? ' · Decision waiting for a second staff member' : ''}`,
+          triggerLabelZh: `${isHeld ? '待补件挂起' : '主体核验例外'}${r.risk_level ? ` · ${r.risk_level}` : ''}${waiting.has(r.id) ? ' · 判定等待第二人复核' : ''}`,
           screeningLabel: `${regLabel} / ${sancLabel}`,
           openedAtIso: new Date(r.opened_at).toISOString(),
           statusCode: r.status,

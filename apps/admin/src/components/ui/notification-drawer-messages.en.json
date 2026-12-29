@@ -27,6 +27,11 @@
     "title": "Refund transfer failed",
     "body": "The refund transfer did not go through. The amount is back in your wallet and you can send a new refund request."
   },
+  "refundApproved": {
+    "title": "Refund request approved",
+    "body": "Approved: {amount}. Our finance staff will transfer it to you by hand."
+  },
+  "refundRefused": { "title": "Refund request refused", "body": "Nothing was taken from your wallet." },
   "fallbackEventTitle": "System notification",
   "approvalsDestinationLabel": "Open approvals",
   "topupCreditedTitle": "Top-up received: {amount}. New balance: {balance}",
@@ -91,6 +96,7 @@
     "NEEDS_INFO": "Business verification needs more information: {reason}",
     "REJECTED": "Business verification refused: {reason}"
   },
+  "kybNext": {"APPROVED": "A site that is already live has to be published again to appear in search engines.", "NEEDS_INFO": "Send what was asked for under Settings > Business verification.", "REJECTED": "You can appeal once per review round under Settings > Business verification; after that, open a support ticket."},
   "ticketOutcome": { "RESOLVED": "Your support ticket was marked resolved", "CLOSED": "Your support ticket was closed" },
   "events": {
     "security.alert": "Security alert",

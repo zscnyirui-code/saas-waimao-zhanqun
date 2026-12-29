@@ -4,7 +4,8 @@ import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { AppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
+import type { KybDocType } from './kyb-filed'
 import type { AdminSession } from './session'
 import { writeStorefrontObjectToDisk } from './storefront-object-disk'
 
@@ -101,20 +102,7 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
       session.tenantId,
       kybCase.id,
     ])
-    // 补充说明交给审核人员：与申诉一样记成一张企业验证工单
-    if (input.supplementRemark) {
-      const ticket = await tx.query<{ id: string }>(
-        `INSERT INTO ticket (tenant_id, category, priority, subject, source, opened_by, context)
-         VALUES ($1, 'KYB', 'NORMAL', 'KYB submission note', 'ADMIN', $2, $3::jsonb) RETURNING id`,
-        [session.tenantId, session.userId, JSON.stringify({ kybCaseId: kybCase.id })],
-      )
-      await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1, $2, 'USER', $3, $4)`, [
-        session.tenantId,
-        ticket.rows[0]?.id,
-        session.userId,
-        input.supplementRemark,
-      ])
-    }
+    await noteForReviewers(tx, session, kybCase.id, input.supplementRemark)
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
        VALUES ($1, 'USER', $2, 'kyb.submit', 'kyb_case', $3, '{}'::jsonb)`,
@@ -136,4 +124,78 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
   // 同一份文件以前已入库（补件时原样再传）：沿用原对象
   if (reused) await discard()
   return receipt
+}
+
+/**
+ * The documents the reviewers asked for, without touching what was filed: all of them are stored and the case goes back
+ * to review once, or nothing is stored. Only while they are waiting.
+ */
+export async function submitKybDocuments(
+  db: Db,
+  session: AdminSession,
+  input: { readonly documents: readonly (KybSubmission['file'] & { readonly docType: KybDocType })[]; readonly supplementRemark: string },
+) {
+  const root = process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront'
+  const documents = input.documents.map((file) => {
+    const sha256 = createHash('sha256').update(file.bytes).digest('hex')
+    return { ...file, sha256, objectPath: `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc` }
+  })
+
+  return db
+    .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const allowed = await tx.query<{ ok: boolean }>(`SELECT app_member_can($1, 'kyb.manage') AS ok`, [session.tenantId])
+      if (!allowed.rows[0]?.ok) throw new AppError('forbidden', '只有所有者能提交企业验证')
+      const found = await tx.query<{ id: string; status: string }>('SELECT id, status FROM kyb_case WHERE tenant_id = $1 FOR UPDATE', [session.tenantId])
+      const kybCase = found.rows[0]
+      if (kybCase?.status !== 'NEEDS_INFO') throw new AppError('conflict', 'not_submittable')
+
+      for (const file of documents) {
+        await writeStorefrontObjectToDisk(root, {
+          tenantId: session.tenantId,
+          path: file.objectPath,
+          body: encryptFile(file.bytes, session.tenantId),
+          contentType: 'application/octet-stream',
+        })
+        const inserted = await tx.query(
+          `INSERT INTO kyb_document (tenant_id, case_id, doc_type, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING RETURNING id`,
+          [session.tenantId, kybCase.id, file.docType, file.objectPath, file.name, file.type, file.bytes.byteLength, file.sha256, session.userId],
+        )
+        // the same file again answers nothing
+        if (inserted.rows.length === 0) throw new AppError('conflict', 'same_file')
+      }
+      const done = await tx.query<{ submitted_at: Date }>(`UPDATE kyb_case SET status = 'IN_REVIEW' WHERE tenant_id = $1 AND id = $2 RETURNING submitted_at`, [
+        session.tenantId,
+        kybCase.id,
+      ])
+      await noteForReviewers(tx, session, kybCase.id, input.supplementRemark)
+      await tx.query(
+        `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+         VALUES ($1, 'USER', $2, 'kyb.submit', 'kyb_case', $3, '{}'::jsonb)`,
+        [session.tenantId, session.userId, kybCase.id],
+      )
+      return { submissionId: kybCase.id, submittedAt: done.rows[0]?.submitted_at?.toISOString(), reviewMode: 'MANUAL_QUEUE', status: 'IN_REVIEW' }
+    })
+    .catch(async (error) => {
+      const files = documents.map((file) => path.resolve(root, 'objects', ...file.objectPath.split('/')))
+      await Promise.all(files.flatMap((file) => [file, `${file}.__meta__.json`]).map((f) => rm(f, { force: true })))
+      throw error
+    })
+}
+
+// 补充说明交给审核人员：与申诉一样记成一张企业验证工单
+async function noteForReviewers(tx: Tx, session: AdminSession, caseId: string, remark: string): Promise<void> {
+  if (!remark) return
+  const ticket = await tx.query<{ id: string }>(
+    `INSERT INTO ticket (tenant_id, category, priority, subject, source, opened_by, context)
+     VALUES ($1, 'KYB', 'NORMAL', 'KYB submission note', 'ADMIN', $2, $3::jsonb) RETURNING id`,
+    [session.tenantId, session.userId, JSON.stringify({ kybCaseId: caseId })],
+  )
+  await tx.query(`INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body) VALUES ($1, $2, 'USER', $3, $4)`, [
+    session.tenantId,
+    ticket.rows[0]?.id,
+    session.userId,
+    remark,
+  ])
 }

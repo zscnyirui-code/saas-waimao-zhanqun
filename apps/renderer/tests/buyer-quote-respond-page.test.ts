@@ -280,3 +280,51 @@ describe('buyer quote page: when a payment is due', () => {
     expect(card).not.toContain('2099-03-04')
   })
 })
+
+describe('buyer quote page: an overdue bank transfer', () => {
+  const account = { holderName: 'Link Co', bankName: 'Synthetic Bank', bankCountry: 'CN', swiftBic: null, currency: 'USD', accountNumber: '0000000000' }
+  const request = { milestoneSeq: 1, milestoneKind: 'DEPOSIT', label: 'Deposit', method: 'BANK_TRANSFER', currency: 'USD', amountMinor: '228000' }
+  const late = { ...request, status: 'PENDING', overdue: true, expiresAtIso: '2001-02-03T10:00:00.000Z' }
+  const cardsOf = async (file: string, paymentRequests: unknown[]) => {
+    const page = await openPage({ file, read: { status: 200, body: { ...quote('SENT'), paymentRequests } } })
+    return page.one('#bt-live-milestones').textContent ?? ''
+  }
+
+  it.each([
+    ['quote/index.html', 'You can still pay by bank transfer'],
+    ['zh-TW/quote/index.html', '您仍可透過銀行轉帳付款'],
+    ['ar/quote/index.html', 'لا يزال بإمكانك الدفع'],
+  ])('%s says so on the overdue request only', async (file, words) => {
+    const cards = await cardsOf(file, [
+      { ...late, bankAccount: account },
+      { ...request, milestoneSeq: 2, status: 'PENDING', overdue: false, expiresAtIso: '2099-03-04T10:00:00.000Z', bankAccount: account },
+    ])
+    expect(cards.split(words)).toHaveLength(2)
+  })
+
+  it.each([
+    ['quote/index.html', 'Contact the seller for the account', 'You can still pay'],
+    ['zh-TW/quote/index.html', '請聯絡賣家取得收款帳戶', '您仍可透過銀行轉帳付款'],
+    ['ar/quote/index.html', 'تواصل مع البائع للحصول على بيانات الحساب', 'لا يزال بإمكانك الدفع'],
+  ])('%s asks the buyer to contact the seller when no account can be shown', async (file, words, never) => {
+    const cards = await cardsOf(file, [{ ...late, bankAccount: null }])
+    expect(cards).toContain(words)
+    expect(cards).not.toContain(never)
+  })
+})
+
+describe('buyer quote page: a shipped order', () => {
+  it.each([
+    ['quote/index.html', 'Tracking number'],
+    ['zh-TW/quote/index.html', '運單號'],
+  ])('%s shows the carrier and the tracking number', async (file, label) => {
+    const body = {
+      ...quote('ACCEPTED'),
+      paymentRequests: [],
+      shipment: { shippedAtIso: '2026-03-01T10:00:00.000Z', carrier: 'DHL', trackingNumber: 'JD0140001' },
+    }
+    const page = await openPage({ file, read: { status: 200, body } })
+    const meta = page.one('#bt-live-meta-grid').textContent ?? ''
+    for (const part of [label, 'DHL JD0140001', '2026-03-01']) expect(meta).toContain(part)
+  })
+})

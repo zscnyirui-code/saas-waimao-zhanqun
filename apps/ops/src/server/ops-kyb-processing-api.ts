@@ -561,3 +561,23 @@ export async function appendOpsProcessingActivityFromApi(
     idempotencyKey: b.idempotencyKey as string,
   })
 }
+
+/** What the merchant wrote when sending documents or answers arrives as a support ticket too: the case page links each */
+export async function readOpsKybNoteTickets(
+  db: Db,
+  input: { readonly staffId: string; readonly caseId: string },
+): Promise<readonly { readonly ticketId: string; readonly tenantId: string; readonly status: string; readonly createdAtIso: string }[]> {
+  const caseId = await resolveOpsKybCaseUuidInDb(db, { staffId: input.staffId, caseIdentifier: input.caseId, reason: '运营台解析企业验证案件短码' })
+  const reason = '运营台读取企业验证补充说明工单'
+  const verified = await verifyOpsPlatformStaffInDb(db, { staffId: input.staffId, reason, allowedRoles: KYB_CASE_DECISION_READ_ROLES })
+  return db.asPlatform({ staffId: verified.staffId, reason }, async (tx) => {
+    const { rows } = await tx.query<{ id: string; tenant_id: string; status: string; created_at: Date | string }>(
+      `SELECT t.id, t.tenant_id, t.status, t.created_at FROM ticket t
+         JOIN kyb_case k ON k.id = $1::uuid AND k.tenant_id = t.tenant_id
+        WHERE t.category = 'KYB' AND t.subject = 'KYB submission note' AND t.context->>'kybCaseId' = k.id::text
+        ORDER BY t.created_at DESC LIMIT 10`,
+      [caseId],
+    )
+    return rows.map((row) => ({ ticketId: row.id, tenantId: row.tenant_id, status: row.status, createdAtIso: toIso(row.created_at) }))
+  })
+}

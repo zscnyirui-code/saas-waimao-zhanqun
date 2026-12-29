@@ -488,7 +488,6 @@ export function KybWorkbench({
   })
 
   const liveTableRows = filteredKybRows?.map((row) => {
-    const safeEntity = isEn && CJK_RE.test(row.entityName) ? row.tenantSlug : row.entityName
     const statusTone = row.statusCode === 'NEEDS_INFO' ? 'warn' : row.queueKind === 'high-risk-payout' ? 'danger' : 'info'
     return {
       id: row.ticketCode,
@@ -500,7 +499,8 @@ export function KybWorkbench({
         >
           {row.ticketCode}
         </Link>,
-        safeEntity,
+        // a company is named as registered, in either interface language
+        row.entityName,
         isEn ? row.triggerLabelEn : row.triggerLabelZh,
         row.screeningLabel,
         formatOpsMalaysiaDateTime(row.openedAtIso),

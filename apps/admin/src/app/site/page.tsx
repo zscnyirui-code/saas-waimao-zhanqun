@@ -56,6 +56,15 @@ export default async function SiteOverviewPage() {
           </p>
         ) : null}
 
+        {overview?.noindexSinceVerification ? (
+          <p data-noindex-since-verification="" role="status" className="rounded-[var(--radius-card)] border border-line bg-warn-soft p-4 text-sm text-warn">
+            {copy.status.noindexSinceVerification}{' '}
+            <Link href="/site/releases" className="font-medium underline">
+              {copy.status.republish}
+            </Link>
+          </p>
+        ) : null}
+
         {overview ? (
           <section
             data-site-state={overview.offline ? 'offline' : overview.live ? 'live' : 'draft'}

@@ -388,7 +388,9 @@ export async function readMeteredTextStatus(db: Db, session: PageSession, task: 
     if ('refused' in check) {
       if (check.refused === 'read_only') return off('read_only')
       if (!price || check.refused === 'price_unavailable') return off('no_price')
-      return { state: check.short === 'budget' ? 'over_budget' : 'no_credits', upTo: null, price, canTopUp }
+      const short = check.shortfall
+      const needed = short && short.neededMicros !== null ? { needed: { amountMicros: String(short.neededMicros), currency: short.currency } } : {}
+      return { state: check.short === 'budget' ? 'over_budget' : 'no_credits', upTo: null, price, canTopUp, ...needed }
     }
     let backup: MeteredTextStatus['backup']
     for (const key of endpointKeys.slice(1)) {

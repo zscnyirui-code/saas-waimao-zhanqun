@@ -327,6 +327,7 @@ const LEDGER_KIND_LABEL: Record<string, readonly [en: string, zh: string]> = {
   REFUND: ['Refund', '退款'],
   COMPENSATION: ['Credit', '补偿'],
   ADJUSTMENT: ['Adjustment', '调整'],
+  REFUND_RETURNED: ['Refund returned', '退款退回'],
 }
 
 /** Single charges can be below one cent, so up to four decimals are shown */

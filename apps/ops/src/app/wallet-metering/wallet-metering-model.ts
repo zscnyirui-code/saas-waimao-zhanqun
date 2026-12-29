@@ -18,7 +18,7 @@ export const WALLET_ADJUSTMENT_ACTIONS = ['MANUAL_CREDIT', 'REVERSAL', 'COMPENSA
 export type WalletAdjustmentActionType = (typeof WALLET_ADJUSTMENT_ACTIONS)[number]
 
 export type WalletCurrency = 'USD' | 'MYR' | 'SGD' | 'VND' | 'CNY'
-export type LedgerEntryType = 'MANUAL_CREDIT' | 'USAGE_DEBIT' | 'COMPENSATION_GRANT' | 'REVERSAL'
+export type LedgerEntryType = 'MANUAL_CREDIT' | 'USAGE_DEBIT' | 'COMPENSATION_GRANT' | 'REVERSAL' | 'REFUND_DEBIT'
 export type OpsViewModeState = 'loading' | 'empty' | 'error' | 'not_connected' | 'forbidden'
 export type RateLimitCalibrationStatus = 'CALIBRATED' | 'THROTTLED' | 'RECALIBRATION_NEEDED'
 export type ReconciliationStatus = 'MATCHED' | 'VARIANCE_ALERT' | 'VARIANCE_ACKNOWLEDGED_NO_ADJUST' | 'ADJUSTMENT_INITIATED' | 'PROVIDER_UNCONNECTED'
@@ -900,7 +900,8 @@ export function parseWalletMeteringSnapshotPayload(
       continue
     }
     const rawType = rec.entryType
-    const entryType: LedgerEntryType = rawType === 'USAGE_DEBIT' || rawType === 'COMPENSATION_GRANT' || rawType === 'REVERSAL' ? rawType : 'MANUAL_CREDIT'
+    const entryType: LedgerEntryType =
+      rawType === 'USAGE_DEBIT' || rawType === 'COMPENSATION_GRANT' || rawType === 'REVERSAL' || rawType === 'REFUND_DEBIT' ? rawType : 'MANUAL_CREDIT'
     const externalReferenceId =
       typeof rec.externalReferenceId === 'string' && rec.externalReferenceId.trim() !== '' ? scrubRawUuids(rec.externalReferenceId.trim(), 'LDG') : null
     const linkedOriginalShortRef =

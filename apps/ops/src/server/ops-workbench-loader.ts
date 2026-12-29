@@ -20,6 +20,7 @@ import type {
 } from '@/components/workbench/ops-live-client'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
+import { kybAwaitingSecondSql } from '@/server/ops-kyb-waiting'
 import { readOpsSectionFigures } from '@/server/ops-section-figures'
 import { loadOpsTenantRemittanceCodes, loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import {
@@ -154,15 +155,16 @@ export async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: str
     const kybQueue = await runTrackedPlatformQuery<UncappedQueueResult>(
       tx,
       `WITH matched AS (
-         SELECT id, coalesce(legal_name, registration_no, 'KYB Case') AS subj, status, coalesce(submitted_at, created_at) AS ts
+         SELECT id, coalesce(legal_name, registration_no, 'KYB Case') AS subj, status, coalesce(submitted_at, created_at) AS ts,
+                ${kybAwaitingSecondSql('kyb_case')} AS waiting
            FROM kyb_case
           WHERE status IN ('IN_REVIEW', 'NEEDS_INFO') AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))
        )
        SELECT (SELECT count(*)::int FROM matched) AS total_count,
-              p.id, p.subj, p.status, p.ts
+              p.id, p.subj, p.status, p.ts, p.waiting
          FROM (SELECT 1) AS anchor
          LEFT JOIN LATERAL (
-           SELECT id, subj, status, ts FROM matched ORDER BY ts ASC LIMIT 20
+           SELECT id, subj, status, ts, waiting FROM matched ORDER BY ts ASC LIMIT 20
          ) p ON true`,
       scope,
       EMPTY_UNCAPPED_QUEUE,
@@ -175,6 +177,7 @@ export async function queryOpsOverviewMetricsFromDb(db: OpsDb, actorStaffId: str
           oldestIso: toIso(r.ts),
           ownerLabel: null,
           statusCode: String(r.status ?? ''),
+          awaitingSecond: r.waiting === true,
         })),
     )
 

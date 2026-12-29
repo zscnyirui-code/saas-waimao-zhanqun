@@ -64,7 +64,7 @@
     "kybpending": {
       "badge": "合规审核中",
       "title": "企业验证档案正在合规审核队列中",
-      "desc": "审核期间主体资料与受益人记录已锁定，无需重复提交。审核结果将通过站内通知实时告知。",
+      "desc": "审核期间主体资料与受益人记录已锁定，无需重复提交。审核结果出来后几分钟内会通过站内通知和邮件告知。",
       "reviewRoundLabel": "当前审核轮次",
       "reviewRoundUnit": "第 {round} 轮",
       "reviewRoundFallback": "第 1 轮",
@@ -327,6 +327,28 @@
       "submitBtn": "提交企业验证审核",
       "submitSupplementBtn": "提交补件材料复核",
       "submittingBtn": "正在提交至审核队列…"
+    },
+    "documentOnly": {
+      "title": "只补交材料",
+      "subtitle": "已填写的企业主体与受益人资料保持不变，上传审核人员要求的文件即可。需要修改企业资料时，请改用下面已填好的完整表单。",
+      "typeLabel": "这份文件是",
+      "types": {
+        "REGISTRATION_CERT": "企业注册登记证明",
+        "ADDRESS_PROOF": "经营场所水电或物业账单",
+        "OWNERSHIP_PROOF": "受益所有人声明",
+        "OTHER": "授权委托书或其他文件"
+      },
+      "fileLabel": "要补交的文件",
+      "fileHint": "每一项至少选一个文件，正反面可一次多选。PDF、JPG 或 PNG，单个不超过 10MB，合计不超过 15MB，最多 8 个。",
+      "remarkLabel": "给审核人员的说明（选填）",
+      "submit": "补交这些材料",
+      "submitting": "正在提交…",
+      "fileRequired": "请为每一项选择文件：PDF、JPG 或 PNG，单个不超过 10MB，合计不超过 15MB，最多 8 个。",
+      "sameFile": "其中有以前已经上传过的文件，本次一个都没有提交。请换成审核人员要求的新文件。",
+      "failed": "没有提交成功，请稍后重试。",
+      "editCompany": "需要修改企业资料？打开完整表单",
+      "uploadedTitle": "已上传的文件",
+      "uploadedOn": "上传于"
     },
     "receipts": {
       "manualQueueTitle": "企业验证档案已进入人工审核队列",

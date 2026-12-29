@@ -75,6 +75,7 @@
       "MANUAL_CREDIT": "Manual credit",
       "USAGE_DEBIT": "Usage debit",
       "COMPENSATION_GRANT": "Compensation grant",
+      "REFUND_DEBIT": "Refund",
       "REVERSAL": "Reversal"
     },
     "pendingHeading": "Pending Second-Person Passcode Review Queue",

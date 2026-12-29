@@ -256,10 +256,16 @@
         "cta": "Publish changes"
       },
       "subdomain_noindex": {
-        "title": "Preview subdomain blocks search indexing (noindex)",
-        "body": "Sites serving on a T0 platform preview subdomain automatically emit noindex headers and robots.txt disallow rules. Complete business verification (T1) and activate a custom domain to allow search indexing.",
-        "pageTag": "Blocked on preview subdomain (noindex)",
-        "cta": "Connect custom domain"
+        "title": "Search indexing is blocked until the business is verified (noindex)",
+        "body": "A website published before business verification (T0) carries a noindex mark. After verification, publish it again to allow indexing. No custom domain is needed.",
+        "pageTag": "Blocked until verification (noindex)",
+        "cta": "Verify the business"
+      },
+      "republish_needed": {
+        "title": "Business verified, but the live version still blocks indexing",
+        "body": "The live version was published before verification and still carries noindex. Search engines can list it after you publish again.",
+        "pageTag": "Indexable after publishing again",
+        "cta": "Go to publishing"
       },
       "frozen": {
         "title": "Site serving is frozen — search indexing blocked",

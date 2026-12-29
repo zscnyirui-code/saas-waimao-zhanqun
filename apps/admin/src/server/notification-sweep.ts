@@ -9,6 +9,7 @@ import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with {
 import { certificateCheckText, certificateExpiredText } from '../lib/certificate-form.ts'
 import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
 import { announceExpiredCertificates } from './certificate-expiry-notice.ts'
+import { SECURITY_EVENTS } from './security-event-words.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -57,22 +58,6 @@ function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
 
 // Security notices say what happened, when (workspace time) and what to do. No address or device is named: the app does
 // not show the member one for these events.
-const SECURITY_EVENTS: Record<string, { zh: string; en: string }> = {
-  new_device: { zh: '你的账号在一台新设备或新浏览器上登录', en: 'Your account was signed in on a new device or browser' },
-  'sign_in_method.added': {
-    zh: '你的账号新增了一种登录验证方式（验证器或通行密钥）',
-    en: 'A sign-in method (authenticator or passkey) was added to your account',
-  },
-  'sign_in_method.removed': {
-    zh: '你的账号移除了一种登录验证方式（验证器或通行密钥）',
-    en: 'A sign-in method (authenticator or passkey) was removed from your account',
-  },
-  'ownership_transfer.PENDING': { zh: '有人发起了工作区所有权转让', en: 'A transfer of workspace ownership was started' },
-  'ownership_transfer.COOLING_OFF': { zh: '工作区所有权转让已被接受，进入冷静期', en: 'A transfer of workspace ownership was accepted and is cooling off' },
-  'ownership_transfer.COMPLETED': { zh: '工作区所有权转让已完成', en: 'The transfer of workspace ownership is complete' },
-  'ownership_transfer.CANCELLED': { zh: '工作区所有权转让已取消', en: 'The transfer of workspace ownership was cancelled' },
-}
-
 function securityNotice(mail: Due): { subject: string; line: string } | null {
   const event = mail.event_type === 'security.alert' ? SECURITY_EVENTS[[mail.payload.kind, mail.payload.event].filter(Boolean).join('.')] : undefined
   if (!event) return null
@@ -105,6 +90,7 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
   if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
+  if (row.event_type === 'kyb.decided') return { number: null, path: '/settings/verification' }
   if (row.event_type === 'refund_request.decided') return { number: null, path: '/wallet/refund-invoice-sample' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
@@ -134,6 +120,13 @@ async function withReason(db: Db, row: Due): Promise<Due> {
     ]),
   )
   return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
+}
+
+/** What a verification decision means for the merchant now: where to appeal, or that the site must be published again. */
+function nextStep(mail: Due): string | undefined {
+  if (mail.event_type !== 'kyb.decided') return undefined
+  const copy = mail.locale.startsWith('zh') ? zh : en
+  return (copy.kybNext as Record<string, string>)[mail.payload.result ?? '']
 }
 
 /** A subject names no page addresses. */
@@ -212,7 +205,7 @@ export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_
  * Everything the per-minute job sends. A security alert is in it and waits for neither quiet hours nor the daily digest:
  * news of a foreign sign-in is worthless hours later. The person's e-mail switch still decides whether it is sent.
  */
-export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert']
+export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert', 'kyb.decided']
 
 // Some security alerts are written in-app only (new device, account recovery, payout account); give them their mail now
 // rather than at the next hourly a6_scan. a6_queue_mail honours the e-mail switch and never queues one twice.
@@ -247,7 +240,9 @@ const DUE_WHERE = `
    AND n.created_at > a6_activated_at()
    AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND (NOT d.digest OR n.event_type = 'security.alert')))
    AND NOT EXISTS (SELECT 1 FROM notification_delivery f WHERE f.tenant_id = d.tenant_id AND f.fallback_of_id = d.id)
-   AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
+   AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email)
+                     -- anyone who answers inquiries can add an address by hand: that must not silence a security alert
+                     AND (s.reason <> 'MANUAL' OR n.event_type <> 'security.alert'))
    AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
 
 /**
@@ -255,6 +250,8 @@ const DUE_WHERE = `
  * every type). Each mail is claimed just before it is sent, so overlapping jobs never mail it twice.
  */
 export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
+  // the page promises the verification result: raise it within the minute, mail service or not (the hourly sweep's a6_scan does too)
+  if (events?.includes('kyb.decided')) await db.asSystem(CTX, (tx) => tx.query('SELECT a6_announce_kyb()'))
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
   if (!events || events.includes('security.alert')) {
@@ -305,7 +302,7 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
         const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
         const link = record && origin ? `${origin}${record.path}` : undefined
-        return { name, subject: shortTitle(row) ?? name, line: [name, note, link].filter(Boolean).join('\n') }
+        return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(row), link].filter(Boolean).join('\n') }
       }),
     )
     const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)

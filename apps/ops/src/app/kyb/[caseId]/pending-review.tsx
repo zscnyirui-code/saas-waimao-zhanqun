@@ -5,6 +5,7 @@
 import { type FormEvent, useId, useState } from 'react'
 import type { OpsPendingKybReview } from '@/server/ops-kyb-processing-api'
 import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
+import { withItemLabels } from '../item-labels'
 import en from '../messages.en.json'
 import zh from '../messages.zh-CN.json'
 
@@ -126,7 +127,7 @@ export function KybPendingReview({ locale, ...pending }: OpsPendingKybReview & {
         </p>
       ) : null}
       <p className="whitespace-pre-wrap">
-        {c.reason}: {pending.reason}
+        {c.reason}: {withItemLabels(pending.reason, locale)}
       </p>
       {pending.decision === 'APPROVED' ? null : (
         <div data-kyb-pending-merchant-message="">

@@ -12,6 +12,8 @@ export type VerificationMessages = typeof zhMessages
 export const TOTAL_UBO_BASIS_POINTS = 10_000
 export const RECHECK_REMINDER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
 export const KYB_MAX_LICENSE_FILE_BYTES = 10 * 1024 * 1024
+/** All files of one supplement together: base64 of this stays under the admin's 21 MB request limit */
+export const KYB_MAX_DOCUMENTS_BYTES = 15 * 1024 * 1024
 
 export const KYB_ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const
 export const KYB_ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'] as const

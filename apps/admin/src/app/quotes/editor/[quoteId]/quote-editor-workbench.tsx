@@ -140,7 +140,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
 
   // 操作反馈状态
   const [savingDraft, setSavingDraft] = useState(false)
-  const [saveFeedback, setSaveFeedback] = useState<'none' | 'saved' | 'failed'>('none')
+  const [saveFeedback, setSaveFeedback] = useState<'none' | 'saved' | 'failed' | 'too_large'>('none')
   const [approvalRequested, setApprovalRequested] = useState(false)
   const [approval, setApproval] = useState(() => initialNormalized?.approval ?? null)
   const [submitPhase, setSubmitPhase] = useState<'idle' | 'sending' | 'failed'>('idle')
@@ -469,7 +469,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           setExpiredValidityError(true)
           return
         }
-        setSaveFeedback('failed')
+        setSaveFeedback(errPayload?.reason === 'amount_too_large' ? 'too_large' : 'failed')
         return
       }
 
@@ -581,7 +581,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           setSendDialogOpen(false)
           return
         }
-        setSendFailed(true)
+        if (errPayload?.reason === 'amount_too_large') setSaveFeedback('too_large')
+        else setSendFailed(true)
         setSendDialogOpen(false)
         return
       }
@@ -1605,9 +1606,9 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
             <p role="status" className="type-caption text-ok [overflow-wrap:anywhere]">
               {copy.summary.draftSavedNotice}
             </p>
-          ) : saveFeedback === 'failed' ? (
+          ) : saveFeedback === 'failed' || saveFeedback === 'too_large' ? (
             <p role="alert" className="type-caption text-danger [overflow-wrap:anywhere]">
-              {copy.summary.saveFailedNotice}
+              {saveFeedback === 'too_large' ? copy.summary.amountTooLargeNotice : copy.summary.saveFailedNotice}
             </p>
           ) : null}
 

@@ -111,13 +111,13 @@ const FIVE_QUEUE_TO_OVERVIEW_ID = {
   privacy_compliance: 'compliance-dsar',
 } as const
 
-function mapOverviewRowsToTickets(qKey: OpsFiveQueueKey, rows: readonly OpsOverviewQueueRow[]): readonly OpsTicketRecord[] {
+function mapOverviewRowsToTickets(qKey: OpsFiveQueueKey, rows: readonly OpsOverviewQueueRow[], isEn: boolean): readonly OpsTicketRecord[] {
   return rows.map((row) =>
     createOpsTicketRecord({
       ticketId: row.ticketLabel,
       tenantId: 'tenant-lookup',
       queue: qKey,
-      subject: row.subjectLabel,
+      subject: row.awaitingSecond ? `${row.subjectLabel} · ${isEn ? 'Waiting for a second staff member' : '等待第二人复核'}` : row.subjectLabel,
       createdAt: row.oldestIso,
       status: row.ownerLabel ? 'in_progress' : 'unassigned',
       assigneeStaffId: row.ownerLabel,
@@ -169,7 +169,7 @@ export function FiveQueuesPanel({
             if (readState !== 'verified') return []
             const paged = livePages[qKey]
             const sourceRows = paged ? paged.items : liveOverviewMetrics.queueRows[ovId]
-            return mapOverviewRowsToTickets(qKey, sourceRows)
+            return mapOverviewRowsToTickets(qKey, sourceRows, isEn)
           })
         : openReports.map((report) =>
             createOpsTicketRecord({
@@ -302,7 +302,8 @@ export function FiveQueuesPanel({
               {item.ticketId}
             </a>,
             <span key={`subj-${item.ticketId}`} className="block [overflow-wrap:anywhere]">
-              {sanitizeTextForLocale(item.subject, isEn, item.ticketId)}
+              {/* a company under verification is named as registered, in either interface language */}
+              {item.queue === 'kyb_verification' ? item.subject : sanitizeTextForLocale(item.subject, isEn, item.ticketId)}
             </span>,
             <span key={`created-${item.ticketId}`} className="whitespace-nowrap text-xs text-ink-muted">
               {formatMalaysiaDateTime(item.createdAt)}

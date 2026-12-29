@@ -23,6 +23,7 @@ import {
   UnansweredFilter,
 } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
+import { regionName } from '@/components/inquiry-insight/region-name'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -184,7 +185,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     ...(item.reference ? { reference: item.reference } : {}),
     buyerName: item.buyerName ?? (en ? 'Website Buyer' : '网站询盘买家'),
     company: item.buyerCompany ?? '—',
-    country: item.buyerCountry ?? '—',
+    country: item.buyerCountry ? regionName(locale, item.buyerCountry) : '—',
     ...(item.buyerErased ? { buyerErased: true } : {}),
     ...(item.sellerNameMissing ? { sellerNameMissing: true } : {}),
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),

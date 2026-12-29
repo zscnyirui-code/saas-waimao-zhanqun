@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { KybFiled } from '@/server/kyb-filed'
 import { clearKybDraft, loadKybDraft, nextRowSeq, saveKybDraft } from './kyb-draft'
 import {
   formatFileSize,
@@ -33,6 +34,8 @@ export interface VerificationSubmissionPanelProps {
   readonly needsTopup?: boolean
   /** Where this member's typed entries are kept in this browser */
   readonly draftKey?: string
+  /** What this workspace filed before; the form starts from it */
+  readonly filed?: KybFiled | null
 }
 
 type SubmissionFeedbackState =
@@ -62,25 +65,25 @@ async function readBase64(file: File): Promise<string> {
   return btoa(binary)
 }
 
-export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = false, draftKey }: VerificationSubmissionPanelProps) {
+export function VerificationSubmissionPanel({ copy, mode, onFiled, needsTopup = false, draftKey, filed = null }: VerificationSubmissionPanelProps) {
   const rawId = useId()
   const idPrefix = `kyb-sub-${rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'f'}`
   const headingId = `${idPrefix}-heading`
 
-  const nextUboSeqRef = useRef(2)
+  const nextUboSeqRef = useRef((filed?.ubos.length ?? 1) + 1)
   const submitLockRef = useRef(false)
   const errorSummaryRef = useRef<HTMLDivElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const licenseContentRef = useRef<Promise<string> | null>(null)
 
   const [values, setValues] = useState<SubmissionFormValues>(() => ({
-    legalName: '',
-    countryRegion: '',
-    registrationNumber: '',
-    legalRepresentative: '',
-    registeredAddress: '',
+    legalName: filed?.legalName ?? '',
+    countryRegion: filed?.countryRegion ?? '',
+    registrationNumber: filed?.registrationNumber ?? '',
+    legalRepresentative: filed?.legalRepresentative ?? '',
+    registeredAddress: filed?.registeredAddress ?? '',
     licenseFile: null,
-    uboRows: [createEmptyUboRow(1)],
+    uboRows: filed?.ubos.length ? filed.ubos.map((owner, i) => ({ id: `ubo-row-${i + 1}`, ...owner })) : [createEmptyUboRow(1)],
     uboDeclaration: false,
     supplementRemark: '',
   }))

@@ -36,6 +36,8 @@ export async function POST(request: Request): Promise<Response> {
     if (isAppError(error) && (error.details as { reason?: string } | undefined)?.reason === 'expired_validity') {
       return jsonFailure('validation_failed', 422, { reason: 'expired_validity' })
     }
+    // a line amount or the total past what the database can hold (numeric_value_out_of_range)
+    if ((error as { code?: unknown } | null)?.code === '22003') return jsonFailure('validation_failed', 422, { reason: 'amount_too_large' })
     return archivedProductResponse(error) ?? mapRouteError(error)
   }
 }

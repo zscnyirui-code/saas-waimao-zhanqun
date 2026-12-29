@@ -19,6 +19,7 @@
       "changed": "Pages edited since the last publish: {count}",
       "visit": "Open live site",
       "outdatedTemplates": "Your live site was published with older page templates. Publish it again: until then buyers keep the old pages, and some older versions do not send the files a buyer attaches in the inquiry basket.",
+      "noindexSinceVerification": "Your business is verified, but the live version still tells search engines not to list it. Publish it again to change that.",
       "republish": "Go to publishing"
     },
     "primaryHeading": "Core Site Tools",
