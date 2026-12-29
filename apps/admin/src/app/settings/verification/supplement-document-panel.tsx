@@ -44,6 +44,8 @@ export function SupplementDocumentPanel({
   const [remark, setRemark] = useState('')
   const [error, setError] = useState<'fileRequired' | 'sameFile' | 'failed' | null>(null)
   const [busy, setBusy] = useState(false)
+  // the files the server already has, by the name the person chose
+  const [known, setKnown] = useState<readonly string[]>([])
   const lock = useRef(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -88,7 +90,9 @@ export function SupplementDocumentPanel({
         onFiled(receipt?.documents ?? [])
         return
       }
-      const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+      const answer = (await res.json().catch(() => null)) as { reason?: unknown; files?: readonly string[] } | null
+      const reason = answer?.reason
+      setKnown(answer?.files ?? [])
       setError(reason === 'same_file' ? 'sameFile' : 'failed')
     } catch {
       setError('failed')
@@ -164,7 +168,7 @@ export function SupplementDocumentPanel({
       />
       {error ? (
         <p role="alert" className="type-body text-danger">
-          {copy[error]}
+          {error === 'sameFile' ? copy.sameFile.replace('{files}', known.join(', ')) : copy[error]}
         </p>
       ) : null}
       <Button type="submit" disabled={busy} className="ui-press-primary min-h-11">

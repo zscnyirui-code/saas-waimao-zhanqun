@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { certificateStatement } from '@/lib/certificate-service'
 import type { KybFiled } from '@/server/kyb-filed'
+import { type KybItemSlot, type KybItemState, kybItemRows } from './kyb-items'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { SupplementDocumentPanel } from './supplement-document-panel'
@@ -106,6 +107,14 @@ export function tiersWithCertificate(tiers: VerificationMessages['tiers'], conne
   return { ...tiers, rows: { ...tiers.rows, customDomain: { ...row, T1 } } }
 }
 
+const ITEM_BADGE: Readonly<Record<KybItemState, string>> = {
+  NOT_SENT: 'bg-surface-muted text-ink-muted',
+  SENT: 'bg-info-soft text-info',
+  ASKED: 'bg-danger-soft text-danger',
+  ASKED_AGAIN: 'bg-danger-soft text-danger',
+  ACCEPTED: 'bg-ok-soft text-ok',
+}
+
 export function VerificationWorkbench({
   locale,
   initialContext,
@@ -115,7 +124,7 @@ export function VerificationWorkbench({
   needsTopup = false,
   draftKey,
   certificateService = false,
-  filed = null,
+  filed,
 }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
@@ -349,6 +358,17 @@ export function VerificationWorkbench({
   const panelMode = caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'
 
   const uploaded = [...sentNow, ...(filed?.documents ?? [])]
+
+  // what the stored case says per item; without a readable case nothing is claimed
+  const itemRows =
+    filed === undefined
+      ? null
+      : kybItemRows({
+          filed,
+          documents: uploaded,
+          asked: filedAs === null ? (effectiveMerchantRequest?.items ?? []) : [],
+          justSentForm: filedAs === 'initial' || filedAs === 'recheck',
+        })
 
   const markFiled = () => {
     setFiledAs(panelMode)
@@ -852,11 +872,27 @@ export function VerificationWorkbench({
       >
         <div className="min-w-0 space-y-1">
           <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.materials.sectionTitle}</h2>
-          <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.materials.sectionSubtitle}</p>
+          <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{itemRows ? copy.materials.record.subtitle : copy.materials.sectionSubtitle}</p>
         </div>
 
         <div data-slot="verification-materials-grid" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {VERIFICATION_MATERIAL_SLOTS.map((slot) => {
+          {itemRows?.map(({ slot, state }) => (
+            <div
+              key={slot}
+              data-slot="material-item"
+              data-material-slot={slot}
+              data-material-status={state}
+              className="flex min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-line p-3.5"
+            >
+              <h3 className="type-body-strong text-ink [overflow-wrap:anywhere]">{(copy.materials.record.rows as Record<KybItemSlot, string>)[slot]}</h3>
+              <div>
+                <span className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 type-caption font-medium ${ITEM_BADGE[state]}`}>
+                  {copy.materials.record.states[state]}
+                </span>
+              </div>
+            </div>
+          ))}
+          {(itemRows ? [] : VERIFICATION_MATERIAL_SLOTS).map((slot) => {
             const matStatus = caseData.materials[slot]
             const slotCopy = copy.materials.slots[slot]
             const badgeClass =
@@ -916,7 +952,7 @@ export function VerificationWorkbench({
           copy={copy.submission}
           mode={filedAs ?? panelMode}
           needsTopup={needsTopup}
-          filed={filed}
+          filed={filed ?? null}
           {...(draftKey ? { draftKey } : {})}
           onFiled={markFiled}
         />

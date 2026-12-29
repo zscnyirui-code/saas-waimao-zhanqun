@@ -81,7 +81,7 @@
         "BUSINESS_REGISTRATION_PROOF": "最新企业注册登记证明核验件",
         "BENEFICIAL_OWNER_DECLARATION": "最终受益所有人签章穿透声明",
         "ADDRESS_UTILITY_STATEMENT": "近三个月实际经营场所水电或物业账单",
-        "AUTHORIZED_SIGNATORY_LETTER": "法定代表人或授权签署人授权委托书"
+        "AUTHORIZED_SIGNATORY_LETTER": "授权签署人授权委托书或其他文件"
       },
       "defaultItem": "请核对最新营业执照原件扫描件、注册地址及最终受益人持股证明是否清晰完整。",
       "reviewerNoteLabel": "审核补件说明"
@@ -159,7 +159,7 @@
   },
   "materials": {
     "sectionTitle": "核验材料存证状态清单",
-    "sectionSubtitle": "严格展示服务端明确上报的单项状态；状态接口未返回单项结论时统一标注为未提供单项进度，绝不在前端凭案件阶段猜测证照齐备情况。",
+    "sectionSubtitle": "这里暂时无法显示各项材料的状态。工作区所有者可以看到；也可以刷新页面再试。",
     "statusLabels": {
       "UNKNOWN": "未提供单项进度",
       "PENDING": "待人工核验",
@@ -182,6 +182,23 @@
       "CONTROL_PROOF": {
         "title": "企业域名或企业邮箱控制权凭证",
         "note": "访问全程写入合规审计日志"
+      }
+    },
+    "record": {
+      "subtitle": "本次认证已提交的内容，逐项列出。只有审核人员逐项确认过的才显示“已确认”。",
+      "states": {
+        "NOT_SENT": "未提交",
+        "SENT": "已提交",
+        "ASKED": "审核人员要求提供",
+        "ASKED_AGAIN": "审核人员要求重新提供",
+        "ACCEPTED": "已确认"
+      },
+      "rows": {
+        "REGISTRATION_CERT": "最新企业注册登记证明核验件",
+        "LEGAL_REP_ID": "法定代表人姓名",
+        "UBO_DECLARATION": "受益所有人与实际控制人",
+        "ADDRESS_PROOF": "近三个月实际经营场所水电或物业账单",
+        "OTHER_DOCUMENT": "授权签署人授权委托书或其他文件"
       }
     }
   },
@@ -333,10 +350,10 @@
       "subtitle": "已填写的企业主体与受益人资料保持不变，上传审核人员要求的文件即可。需要修改企业资料时，请改用下面已填好的完整表单。",
       "typeLabel": "这份文件是",
       "types": {
-        "REGISTRATION_CERT": "企业注册登记证明",
-        "ADDRESS_PROOF": "经营场所水电或物业账单",
-        "OWNERSHIP_PROOF": "受益所有人声明",
-        "OTHER": "授权委托书或其他文件"
+        "REGISTRATION_CERT": "最新企业注册登记证明核验件",
+        "ADDRESS_PROOF": "近三个月实际经营场所水电或物业账单",
+        "OWNERSHIP_PROOF": "最终受益所有人签章穿透声明",
+        "OTHER": "授权签署人授权委托书或其他文件"
       },
       "fileLabel": "要补交的文件",
       "fileHint": "每一项至少选一个文件，正反面可一次多选。PDF、JPG 或 PNG，单个不超过 10MB，合计不超过 15MB，最多 8 个。",
@@ -344,7 +361,7 @@
       "submit": "补交这些材料",
       "submitting": "正在提交…",
       "fileRequired": "请为每一项选择文件：PDF、JPG 或 PNG，单个不超过 10MB，合计不超过 15MB，最多 8 个。",
-      "sameFile": "其中有以前已经上传过的文件，本次一个都没有提交。请换成审核人员要求的新文件。",
+      "sameFile": "{files}：这个文件以前已经上传过，本次一个都没有提交。请换成审核人员要求的新文件。",
       "failed": "没有提交成功，请稍后重试。",
       "editCompany": "需要修改企业资料？打开完整表单",
       "uploadedTitle": "已上传的文件",

@@ -92,7 +92,7 @@
       "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
       "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
       "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
-      "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
+      "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter or other document"
     },
     "merchantGuidanceLabel": "Merchant supplement guidance note (optional, readable by merchant)",
     "merchantRejectionLabel": "Reason the merchant will read (optional)",
