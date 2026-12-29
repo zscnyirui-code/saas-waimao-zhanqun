@@ -125,6 +125,7 @@
 |---|---|---|---|
 | A1-INDUSTRY-ASKED-AND-CHANGEABLE | P0 | Owner can change the industry while nothing is built on it | As owner of a new workspace with no product, confirmed fact or published site, change the industry on /onboarding step 1 and see tenant.industry_pack updated with an audit row; after adding a product the choice is fixed. |
 | A1-JOIN-INDUSTRY-CARRIED | P0 | The industry chosen on the website sets up the new workspace | WWW /join and /signup: choosing small appliances creates a workspace with that catalogue, no choice creates lighting and says so, an old choice does not carry over; plan and budget are stated as not applied |
+| A1-NEW-DEVICE-ALERT | P0 | People are told about a sign-in from a new device | One mail per person, none for a known browser or the first sign-in; the sign-in is never blocked |
 | A1-RECOVERY-AND-SIGNIN-CLARITY | P0 | Recovery codes replace a lost authenticator, and sign-in tells the real reason | A recovery code confirms disabling or regenerating two-factor, daily users stay signed in within the 14/60 day limits, and a correct email code never reads as wrong. |
 | A1-SIGNUP-AGREEMENT-NEW-TAB | P0 | Opening an agreement keeps the sign-up form | Opening any agreement from the sign-up form leaves what was typed, and the code already sent, in place |
 | A2-ASSIGNED-ONLY-EVERYWHERE | P0 | Assigned-only sales members see nothing of colleagues' inquiries | With the setting on, a SALES member gets no quote, payment request, booth lead, social lead, deal or note of a colleague's inquiry by list or id, cannot take over a customer, and outreach counts stay those of the whole workspace |
@@ -132,7 +133,6 @@
 | A2-REMOVE-MEMBER-WITH-CODE | P0 | An owner with two-factor sign-in can remove a member from every team page | Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
 | A3-FIRST-SITE-WITHOUT-DEAD-ENDS | P0 | A new merchant publishes a first site without dead ends | A new merchant publishes without opening the form designer; an unreadable catalogue shows its result; an outdated live site asks to be republished |
-| A3-SETUP-TO-PUBLISHED-SITE | P0 | Setup leads to a published website | Markets and languages shown in step 1 are stored and published; Home and the overview offer the next step; publishing shows the address; new buyer messages have their own line |
 
 ### 恢复指令
 
