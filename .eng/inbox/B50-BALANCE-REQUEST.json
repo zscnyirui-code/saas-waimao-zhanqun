@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B50-BALANCE-REQUEST",
+      "title": "A payment request takes the lowest unpaid instalment",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E3",
+      "deps": [],
+      "accept": "An unnamed request never skips an unpaid instalment; the quote screen names the instalment and amount before the buyer is mailed"
+    },
+    {
+      "op": "task_note",
+      "id": "B50-BALANCE-REQUEST",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B50-BALANCE-REQUEST",
+      "title": "A payment request takes the lowest unpaid instalment",
+      "summary": "Lowest unpaid instalment, clear button, smaller payments list"
+    }
+  ]
+}

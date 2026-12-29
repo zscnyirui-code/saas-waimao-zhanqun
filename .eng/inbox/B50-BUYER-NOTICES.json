@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B50-BUYER-NOTICES",
+      "title": "Buyer message mail and approval receipt tell the truth",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A6",
+      "deps": [],
+      "accept": "The mail quotes the newest message with a count and the right buyer; the receipt shows the moment of the decision in the reader's zone"
+    },
+    {
+      "op": "task_note",
+      "id": "B50-BUYER-NOTICES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B50-BUYER-NOTICES",
+      "title": "Buyer message mail and approval receipt tell the truth",
+      "summary": "Newest message with count, one buyer, decision time"
+    }
+  ]
+}
