@@ -1,6 +1,6 @@
 {
   "heading": "提交支持工单",
-  "hint": "提交一般咨询或网站相关问题，默认按普通优先级受理（目标 1 个工作日内首次响应）。带 * 号为必填项。",
+  "hint": "提交一般咨询或网站相关问题，默认按普通优先级受理（我们争取 1 个工作日内首次响应；这是目标，不是固定期限）。带 * 号为必填项。",
   "categoryLegend": "问题分类",
   "categories": {
     "GENERAL": "一般咨询",
@@ -39,7 +39,7 @@
   "progressRetry": "重试刷新进展",
   "progressUpdated": "已更新当前工单处理进展。",
   "progressDueLabel": "首次响应期限",
-  "progressDueEmpty": "暂未分配期限",
+  "progressDueEmpty": "暂未分配期限（目标 1 个工作日内首次响应）",
   "progressRespondedLabel": "实际首次响应",
   "progressRespondedEmpty": "暂未收到首次响应",
   "progressLogin": "登录状态已失效，请重新登录后再刷新处理进展。原工单回执已保留。",

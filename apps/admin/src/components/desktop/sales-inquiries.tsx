@@ -27,6 +27,7 @@ import { regionName } from '@/components/inquiry-insight/region-name'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
 import { LocalTime } from '@/components/local-time'
 import { SellerNameNotice } from '@/components/seller-name-notice'
+import { type OpenQuote, SentQuoteStillOpen } from '@/components/sent-quote-still-open'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -268,6 +269,8 @@ const LIVE_INQ_COPY = {
     markQuoted: '标记已报价',
     markWon: '标记已成交',
     markLost: '标记流失',
+    reopen: '重新打开',
+    reopened: '已重新打开并保存。',
     lostReason: '流失原因（选填，存为内部备注）',
     lostSaved: '已标记流失并保存。',
     lostLabel: '已流失',
@@ -334,6 +337,8 @@ const LIVE_INQ_COPY = {
     markQuoted: 'Mark quoted',
     markWon: 'Mark won',
     markLost: 'Mark lost',
+    reopen: 'Reopen',
+    reopened: 'Reopened and saved.',
     lostReason: 'Why it was lost (optional, kept as an internal note)',
     lostSaved: 'Marked lost and saved.',
     lostLabel: 'Lost',
@@ -514,7 +519,11 @@ export function SalesInquiriesDesktop({
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
-  const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
+  const [followupReceipt, setFollowupReceipt] = useState<{
+    readonly kind: 'persisted' | 'local'
+    readonly text: string
+    readonly openQuotes?: readonly OpenQuote[]
+  } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
   const [taken, setTaken] = useState<{ readonly id: string; readonly text: string } | null>(null)
   const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
@@ -922,12 +931,45 @@ export function SalesInquiriesDesktop({
         setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
         return
       }
+      const body = (await res.json().catch(() => null)) as { openQuotes?: readonly OpenQuote[] } | null
       const change = { status: 'processing', lost: true, quarantined: false } as const
       setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...change } }))
       setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, ...change } : r)) : prev))
-      setFollowupReceipt({ kind: 'persisted', text: lt.lostSaved })
+      setFollowupReceipt({ kind: 'persisted', text: lt.lostSaved, openQuotes: body?.openQuotes ?? [] })
       setLostReason(null)
       onInquiryStatusChange?.({ inquiryId: id, status: 'processing', source: 'api_patch' })
+    } catch {
+      setFollowupError(lt.statusFailed)
+    } finally {
+      setFollowupBusy(false)
+    }
+  }
+
+  /** A lost inquiry goes back to the status it had. */
+  async function handleReopen() {
+    if (!selected || followupBusy) return
+    const id = selected.id
+    setFollowupError(null)
+    setFollowupReceipt(null)
+    setFollowupBusy(true)
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${id}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reopen: true }),
+      })
+      if (!res.ok) {
+        setFollowupError(res.status === 409 ? lt.statusConflict : lt.statusFailed)
+        return
+      }
+      const stored = ((await res.json().catch(() => null)) as { inquiry?: { status?: string } } | null)?.inquiry?.status
+      const change = { status: mapDbStatusToFilter(stored ?? 'IN_PROGRESS'), lost: false, quarantined: false }
+      setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...change } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, ...change } : r)) : prev))
+      setFollowupReceipt({ kind: 'persisted', text: lt.reopened })
+      onInquiryStatusChange?.({ inquiryId: id, status: change.status, source: 'api_patch' })
     } catch {
       setFollowupError(lt.statusFailed)
     } finally {
@@ -1940,6 +1982,20 @@ export function SalesInquiriesDesktop({
                   </div>
                 ) : null}
 
+                {canReply && liveEnabled && UUID_RE.test(selected.id) && selected.lost ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11"
+                    data-inquiry-followup-action="reopen"
+                    disabled={followupBusy}
+                    onClick={() => void handleReopen()}
+                  >
+                    {lt.reopen}
+                  </Button>
+                ) : null}
+
                 {canReply && canCreateQuote && !selected.buyerErased ? (
                   <Button
                     type="button"
@@ -1974,6 +2030,7 @@ export function SalesInquiriesDesktop({
                   {followupReceipt.text}
                 </p>
               ) : null}
+              <SentQuoteStillOpen quotes={followupReceipt?.openQuotes ?? []} locale={locale} />
 
               {quoteHandoff ? (
                 <p

@@ -9,6 +9,7 @@ import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { regionName } from '@/components/inquiry-insight/region-name'
 import { LocalTime } from '@/components/local-time'
 import { SellerNameNotice } from '@/components/seller-name-notice'
+import { type OpenQuote, SentQuoteStillOpen } from '@/components/sent-quote-still-open'
 import type { MeteredTextStatus } from '@/lib/ai-types'
 import { CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
@@ -185,6 +186,7 @@ export function MobileInquiryDetail({
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [spamError, setSpamError] = useState<string | null>(null)
   const [lostReason, setLostReason] = useState('')
+  const [openQuotes, setOpenQuotes] = useState<readonly OpenQuote[]>([])
   const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
   // read when an AI draft arrives: the member may have typed while the model wrote
@@ -488,10 +490,42 @@ export function MobileInquiryDetail({
         setSpamError(failed)
         return
       }
+      const body = (await res.json().catch(() => null)) as { openQuotes?: readonly OpenQuote[] } | null
+      setOpenQuotes(body?.openQuotes ?? [])
       // only the status changes here: a reply being written stays as it is
       setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: 'LOST' } } : prev))
       setStatusMessage(locale === 'en' ? 'Marked lost and saved.' : '已标记流失并保存。')
       setLostReason('')
+    } catch {
+      setSpamError(failed)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  /** A lost inquiry goes back to the status it had. */
+  async function handleReopen() {
+    if (!detail || busyAction) return
+    setBusyAction('reopen')
+    setStatusMessage(null)
+    setSpamError(null)
+    const failed = locale === 'en' ? 'Not saved. Reload and try again.' : '未保存，请刷新后重试。'
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}`, {
+        method: 'PATCH',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reopen: true }),
+      })
+      const status = res.ok ? ((await res.json()) as { inquiry: { status: string } }).inquiry.status : null
+      if (!status) {
+        setSpamError(failed)
+        return
+      }
+      setDetail((prev) => (prev ? { ...prev, inquiry: { ...prev.inquiry, status: status as typeof prev.inquiry.status } } : prev))
+      setOpenQuotes([])
+      setStatusMessage(locale === 'en' ? 'Reopened and saved.' : '已重新打开并保存。')
     } catch {
       setSpamError(failed)
     } finally {
@@ -978,6 +1012,18 @@ export function MobileInquiryDetail({
             </div>
           ) : null}
 
+          {canMutate && detail.inquiry.status === 'LOST' ? (
+            <button
+              type="button"
+              className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+              data-action="reopen"
+              disabled={Boolean(busyAction)}
+              onClick={() => void handleReopen()}
+            >
+              {locale === 'en' ? 'Reopen' : '重新打开'}
+            </button>
+          ) : null}
+
           {replyForbidden ? (
             <p role="alert" data-rights-changed="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-3 text-sm text-ink">
               {rightsChangedWords(locale)}
@@ -989,6 +1035,7 @@ export function MobileInquiryDetail({
               {statusMessage}
             </p>
           ) : null}
+          <SentQuoteStillOpen quotes={openQuotes} locale={locale} />
 
           {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
             <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">

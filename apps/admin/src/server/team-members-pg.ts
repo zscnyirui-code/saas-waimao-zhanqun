@@ -12,6 +12,7 @@ import {
 import { normalizeTeamRole, type TeamInvitationInput, type TeamRole, type TeamWorkspaceSnapshotInput } from '@/app/team/roles-invite/team-roles-invite-model'
 import { isValidUuid, jsonFailure } from '@/server/api-http'
 import type { AdminSession } from '@/server/session'
+import { merchantMoney } from '../lib/money'
 
 const STRICT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const SIX_DIGIT_CODE_RE = /^\d{6}$/
@@ -528,6 +529,21 @@ export async function queryMemberOpenWorkFromDb(db: Db, session: AdminSession, m
   })
 }
 
+/** A quote by its number once sent; a draft has none, so the buyer and the total tell it apart. */
+export interface LeftQuote {
+  readonly id: string
+  readonly number: string | null
+  readonly buyer: string | null
+  readonly total: string
+}
+
+/** Columns and joins of a quote `q` read into LeftQuote */
+const LEFT_QUOTE = `q.id::text AS id, q.number, coalesce(c.name, i.buyer_company, i.buyer_name) AS buyer, q.total_minor::text AS total, q.currency`
+const LEFT_QUOTE_BUYER = `LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+         LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id`
+const leftQuotes = (rows: (LeftQuote & { currency: string })[]): LeftQuote[] =>
+  rows.map(({ currency, total, ...q }) => ({ ...q, total: merchantMoney(total, currency) }))
+
 export interface OffboardMemberMutationResult {
   readonly receiptId: string
   readonly offboardedAtIso: string
@@ -535,6 +551,9 @@ export interface OffboardMemberMutationResult {
   readonly sessionsRevoked: true
   readonly revokedSessionCount: number
   readonly transferredItems: readonly { readonly id: string; readonly kind: string; readonly firstResponseDeadlineIso: string }[]
+  /** What the removed member started and nobody else was given: the owner can carry on with both. */
+  readonly openQuotes: readonly LeftQuote[]
+  readonly waitingApprovals: readonly LeftQuote[]
 }
 
 export type OffboardMemberOutcome =
@@ -701,6 +720,26 @@ export async function offboardMemberInDb(
       firstResponseDeadlineIso: item.firstResponseDeadlineIso,
     }))
 
+    const openQuotes = await tx.query<LeftQuote & { currency: string }>(
+      `SELECT ${LEFT_QUOTE} FROM quote q
+         ${LEFT_QUOTE_BUYER}
+        WHERE q.tenant_id = $1::uuid AND q.created_by = $2::uuid AND q.status IN ('DRAFT', 'SENT', 'VIEWED')
+          AND (q.status = 'DRAFT' OR q.valid_until IS NULL OR q.valid_until > now())
+        ORDER BY q.created_at, q.id`,
+      [session.tenantId, departing.user_id],
+    )
+    const waitingApprovals = await tx.query<LeftQuote & { currency: string }>(
+      `SELECT ${LEFT_QUOTE}
+         FROM approval_request a
+         JOIN quote q ON q.tenant_id = a.tenant_id AND q.id = a.subject_id AND q.status = 'DRAFT'
+         JOIN workflow_run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+         ${LEFT_QUOTE_BUYER}
+        WHERE a.tenant_id = $1::uuid AND a.subject_type = 'QUOTE' AND a.status = 'PENDING' AND a.expires_at > now()
+          AND r.trigger_info->>'requestedBy' = $2
+        ORDER BY a.created_at, a.id`,
+      [session.tenantId, departing.user_id],
+    )
+
     const receiptId = `${departing.member_id}:${nextVersion}`
     await writeTeamAuditLog(tx, {
       tenantId: session.tenantId,
@@ -725,6 +764,8 @@ export async function offboardMemberInDb(
         sessionsRevoked: true,
         revokedSessionCount,
         transferredItems,
+        openQuotes: leftQuotes(openQuotes.rows),
+        waitingApprovals: leftQuotes(waitingApprovals.rows),
       },
     }
   })

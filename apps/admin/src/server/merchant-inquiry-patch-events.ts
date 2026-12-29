@@ -52,6 +52,8 @@ const rawPatchSchema = z.strictObject({
   note: z.string().max(20_000).optional(),
   notes: z.string().max(20_000).optional(),
   internalNote: z.string().max(20_000).optional(),
+  /** A lost inquiry goes back to where it was */
+  reopen: z.literal(true).optional(),
 })
 
 export interface NormalizedPatchInquiryInput {
@@ -59,13 +61,15 @@ export interface NormalizedPatchInquiryInput {
   readonly noteBody: string | null
   /** Hold for review: stored as SPAM so that nothing goes out, but shown as quarantined and never deleted as spam */
   readonly quarantine?: true
+  readonly reopen?: true
 }
 
 export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchInquiryInput | null {
   const parsed = rawPatchSchema.safeParse(body)
   if (!parsed.success) return null
 
-  const { status, note, notes, internalNote } = parsed.data
+  const { status, note, notes, internalNote, reopen } = parsed.data
+  if (reopen && status !== undefined) return null
   const providedNotes = [note, notes, internalNote].filter((v): v is string => v !== undefined)
   if (providedNotes.length > 1) {
     // 若客户端同时传入多个别名字段，要求它们内容一致，避免歧义覆盖
@@ -88,7 +92,7 @@ export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchIn
     noteBody = candidate.trim()
   }
 
-  if (normalizedStatus === null && noteBody === null) {
+  if (normalizedStatus === null && noteBody === null && !reopen) {
     return null
   }
 
@@ -96,6 +100,7 @@ export function parsePatchMerchantInquiryInput(body: unknown): NormalizedPatchIn
     status: normalizedStatus,
     noteBody,
     ...(status?.trim().toLowerCase() === 'quarantine' ? { quarantine: true as const } : {}),
+    ...(reopen ? { reopen } : {}),
   }
 }
 
@@ -157,6 +162,23 @@ export interface PatchMerchantInquiryResult {
   }
   readonly noteEvent: MerchantInquiryNoteSummary | null
   readonly statusEventId: string | null
+  /** Sent quotes the buyer can still open, named when the inquiry is marked lost; nothing is done to them. */
+  readonly openQuotes: readonly { readonly id: string; readonly number: string }[]
+}
+
+/**
+ * The status a lost inquiry had, as far as the state machine leads back to it: LOST only returns to IN_PROGRESS, and from
+ * there to QUOTED or NEGOTIATING. Nothing leads back to NEW.
+ */
+async function statusBeforeLost(tx: TenantTx, inquiryId: string): Promise<CanonicalInquiryStatus> {
+  const { rows } = await tx.query<{ from: string | null }>(
+    `SELECT payload->>'from' AS "from" FROM inquiry_event
+      WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND type = 'STATUS_CHANGE' AND payload->>'to' = 'LOST'
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [inquiryId],
+  )
+  const before = rows[0]?.from
+  return before === 'QUOTED' || before === 'NEGOTIATING' ? before : 'IN_PROGRESS'
 }
 
 export function redactEmailsInText(text: string): string {
@@ -247,14 +269,22 @@ export async function patchMerchantInquiry(
     let updatedAtIso = new Date(cur.updated_at).toISOString()
     let statusEventId: string | null = null
 
+    if (input.reopen && prevStatus !== 'LOST') throw new AppError('conflict', 'only a lost inquiry can be reopened')
+    const target = input.reopen ? await statusBeforeLost(tx, inquiryId) : input.status
     const held = cur.held_for_review
     // "Mark as spam" on an inquiry held for review confirms it; holding one that is already spam takes it back for review
     const reviewed = input.status === 'SPAM' && prevStatus === 'SPAM' && held !== (input.quarantine === true)
 
-    if (input.status !== null && (input.status !== prevStatus || reviewed)) {
-      if (!reviewed && !canTransition(inquiryMachine, prevStatus, input.status, 'human')) {
-        throw new AppError('conflict', `inquiry status cannot transition from ${prevStatus} to ${input.status}`)
+    if (target !== null && (target !== prevStatus || reviewed)) {
+      // reopening to QUOTED or NEGOTIATING is two moves of the state machine, written as one change
+      const via = input.reopen && target !== 'IN_PROGRESS' ? 'IN_PROGRESS' : prevStatus
+      if (
+        !reviewed &&
+        !(canTransition(inquiryMachine, via, target, 'human') && (via === prevStatus || canTransition(inquiryMachine, prevStatus, via, 'human')))
+      ) {
+        throw new AppError('conflict', `inquiry status cannot transition from ${prevStatus} to ${target}`)
       }
+      const marks = { ...(input.quarantine ? { quarantine: true } : {}), ...(input.reopen ? { reopened: true } : {}) }
 
       const updRes = await tx.query<{ status: CanonicalInquiryStatus; updated_at: Date | string }>(
         `UPDATE inquiry
@@ -262,7 +292,7 @@ export async function patchMerchantInquiry(
           WHERE tenant_id = app_tenant_id()
             AND id = $1::uuid
           RETURNING status, updated_at`,
-        [inquiryId, input.status, input.quarantine === true],
+        [inquiryId, target, input.quarantine === true],
       )
       const updatedRow = updRes.rows[0]
       if (updatedRow) {
@@ -278,10 +308,10 @@ export async function patchMerchantInquiry(
            'USER',
            app_user_id(),
            'STATUS_CHANGE',
-           jsonb_build_object('from', $2::text, 'to', $3::text) || CASE WHEN $4::boolean THEN '{"quarantine": true}'::jsonb ELSE '{}'::jsonb END
+           jsonb_build_object('from', $2::text, 'to', $3::text) || $4::jsonb
          )
          RETURNING id`,
-        [inquiryId, held ? 'QUARANTINED' : prevStatus, nextStatus, input.quarantine === true],
+        [inquiryId, held ? 'QUARANTINED' : prevStatus, nextStatus, JSON.stringify(marks)],
       )
       statusEventId = evRes.rows[0]?.id ?? null
 
@@ -352,8 +382,21 @@ export async function patchMerchantInquiry(
     }
 
     const notes = await readInquiryNotesInTx(tx, inquiryId, ctx.piiRedacted)
+    const openQuotes =
+      statusEventId !== null && nextStatus === 'LOST'
+        ? (
+            await tx.query<{ id: string; number: string }>(
+              `SELECT id, number FROM quote
+                WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status IN ('SENT', 'VIEWED')
+                  AND (valid_until IS NULL OR valid_until > now())
+                ORDER BY sent_at DESC, id`,
+              [inquiryId],
+            )
+          ).rows
+        : []
 
     return {
+      openQuotes,
       inquiry: {
         id: inquiryId,
         status: nextStatus,

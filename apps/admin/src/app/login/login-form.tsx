@@ -503,19 +503,23 @@ function LoginFormBody({
             required
             readOnly={isLimitedLocked}
             aria-describedby={isLimited ? 'code-hint code-limited-notice' : nonLimitedError ? 'code-hint code-error' : 'code-hint'}
-            aria-invalid={nonLimitedError && nonLimitedError !== 'noAccount' && nonLimitedError !== 'suspended' ? true : undefined}
+            aria-invalid={
+              nonLimitedError && nonLimitedError !== 'noAccount' && nonLimitedError !== 'accessEnded' && nonLimitedError !== 'suspended' ? true : undefined
+            }
             className="mt-2"
           />
           {nonLimitedError ? (
             <p id="code-error" role="alert" className="mt-2 text-sm text-danger">
               {nonLimitedError === 'suspended'
                 ? suspendedMessage(loginCopy, codeState.suspendedCategory)
-                : nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed'
-                  ? loginCopy[nonLimitedError]
-                  : t(nonLimitedError)}
+                : nonLimitedError === 'accessEnded'
+                  ? loginCopy.accessEnded
+                  : nonLimitedError === 'noAccount' || nonLimitedError === 'mailFailed'
+                    ? loginCopy[nonLimitedError]
+                    : t(nonLimitedError)}
             </p>
           ) : null}
-          {nonLimitedError === 'noAccount' ? (
+          {nonLimitedError === 'noAccount' || nonLimitedError === 'accessEnded' ? (
             <a
               href={signupHref}
               className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] text-sm font-medium text-brand hover:text-brand-strong"

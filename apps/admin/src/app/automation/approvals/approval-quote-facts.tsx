@@ -13,7 +13,7 @@ export function ApprovalQuoteFacts({
   readonly brief?: boolean
 }) {
   const t = copy.queue.quote
-  const count = [t.items, t.itemCount.replace('{count}', String(quote.lineCount))] as const
+  const count = [t.items, (quote.lineCount === 1 ? t.itemCountOne : t.itemCount).replace('{count}', String(quote.lineCount))] as const
   const total = [t.total, quote.total] as const
   const validity = [t.validity, quote.validUntil ? `${quote.validUntil}${quote.expired ? ` (${t.expired})` : ''}` : t.validityDefault] as const
   const buyer = [t.buyer, quote.buyer ?? t.notSet] as const

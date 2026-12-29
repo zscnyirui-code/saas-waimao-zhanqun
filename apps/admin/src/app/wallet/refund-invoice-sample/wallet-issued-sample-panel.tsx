@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import type { NormalizedIssuedSampleDetail, NormalizedIssuedSampleRecord, RefundInvoiceMessages } from './wallet-refund-invoice-model'
@@ -65,7 +66,7 @@ export function WalletIssuedSamplePanel({ copy, samples, activeDetail, inspectin
                       </span>
                     </div>
                     <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                      {sample.invoiceTitle} · {sample.issuedAt}
+                      {sample.invoiceTitle} · <ReaderTime value={sample.issuedAt} />
                     </p>
                     <p className="type-body-strong tabular-nums text-ink">{sample.faceAmountDisplay}</p>
                   </div>
@@ -98,7 +99,7 @@ export function WalletIssuedSamplePanel({ copy, samples, activeDetail, inspectin
           <h3 className="type-h3 text-ink">{copy.sample.previewHeading}</h3>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <DataRow label={copy.sample.sampleNoLabel} value={activeDetail.sampleNo} />
-            <DataRow label={copy.sample.issuedAtLabel} value={activeDetail.issuedAt} />
+            <DataRow label={copy.sample.issuedAtLabel} value={<ReaderTime value={activeDetail.issuedAt} />} />
             <DataRow label={copy.sample.titleLabel} value={activeDetail.invoiceTitle} />
             <DataRow label={copy.sample.faceAmountLabel} value={activeDetail.faceAmountDisplay} />
             <DataRow label={copy.sample.fileNameLabel} value={<span data-pdf-meta="file-name">{activeDetail.pdfMeta.fileName}</span>} />
@@ -145,7 +146,7 @@ export function WalletIssuedSamplePanel({ copy, samples, activeDetail, inspectin
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <DataRow label={copy.sample.sampleNoLabel} value={activeDetail.sampleNo} />
-            <DataRow label={copy.sample.issuedAtLabel} value={activeDetail.issuedAt} />
+            <DataRow label={copy.sample.issuedAtLabel} value={<ReaderTime value={activeDetail.issuedAt} />} />
             <DataRow label={copy.sample.titleLabel} value={activeDetail.invoiceTitle} />
             <DataRow label={copy.sample.faceAmountLabel} value={activeDetail.faceAmountDisplay} />
             <DataRow

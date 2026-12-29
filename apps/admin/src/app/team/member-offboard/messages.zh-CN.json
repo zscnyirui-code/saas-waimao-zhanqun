@@ -109,6 +109,10 @@
     "backToStartButton": "返回成员选择列表"
   },
   "receipt": {
+    "openQuotesHeading": "对方未结束的报价（{count}）：你可以接着处理",
+    "waitingApprovalsHeading": "对方提交、仍在等审批的报价（{count}）：你仍可审批",
+    "draftQuote": "报价草稿",
+    "approvalsLink": "去审批",
     "badge": "离任交接已完成",
     "title": "已完成工作移交并立即吊销全部活跃登录会话",
     "subtitle": "交接回执号 {receiptRef} · 完成时间 {completedAt}",
