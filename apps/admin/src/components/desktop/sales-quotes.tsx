@@ -849,8 +849,10 @@ export function SalesQuotesDesktop({
       // a waiting draft is shown, filtered and counted as waiting, not as a draft
       if (statusFilter === 'waiting' && !row.awaitingApproval) return false
       if (statusFilter && statusFilter !== 'waiting' && (row.status !== statusFilter || row.awaitingApproval)) return false
-      const needle = search.trim().toLowerCase()
-      return !needle || `${row.code} ${row.buyer} ${row.amountDisplay}`.toLowerCase().includes(needle)
+      // 9250, 9,250.00 and the shown USD 9,250.00 all find it: grouping commas are ignored on both sides
+      const plain = (text: string) => text.toLowerCase().replace(/(\d),(?=\d{3})/g, '$1')
+      const needle = plain(search.trim())
+      return !needle || plain(`${row.code} ${row.buyer} ${row.amountDisplay}`).includes(needle)
     })
   }, [mergedRows, activeTab, validFilterDate, statusFilter, search])
   const hiddenByFilters = filtered.length === 0 && (mergedRows.some((row) => row.tab === activeTab) || (statusFilter === 'waiting' && activeTab === 'quotes'))

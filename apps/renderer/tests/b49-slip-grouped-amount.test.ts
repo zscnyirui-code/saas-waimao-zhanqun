@@ -29,6 +29,9 @@ describe('grouped slip amounts', () => {
     ['USD', '12500', '1250000'],
     ['USD', '1,234,567.5', '123456750'],
     ['JPY', '12,500', '12500'],
+    ['KWD', '12,500.000', '12500000'],
+    ['KWD', '12500', '12500000'],
+    ['KWD', '12.500', '12500'],
   ])('%s %s is sent as %s', (currency, typed, minor) => {
     expect(open(currency, '100').submit(typed)).toBe(minor)
   })
@@ -41,6 +44,8 @@ describe('grouped slip amounts', () => {
     ['USD', '12,500.000'],
     ['JPY', '12,500.00'],
     ['USD', '0,500'],
+    ['KWD', '12,500'],
+    ['KWD', '1,234,500'],
   ])('%s %s is refused and nothing is sent', (currency, typed) => {
     expect(open(currency, '100').submit(typed)).toBeUndefined()
   })

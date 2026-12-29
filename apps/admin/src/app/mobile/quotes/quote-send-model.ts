@@ -184,7 +184,7 @@ export function parseMobileQuoteDetailPayload(payload: unknown): {
 }
 
 export function formatMinorCurrency(currency: string, minorText: string | null): string {
-  return merchantMoney(minorText ?? '', currency.trim().toUpperCase() || 'USD')
+  return merchantMoney(minorText ?? '', currency.trim().toUpperCase())
 }
 
 export function formatIsoDateShort(iso: string | null): string | null {

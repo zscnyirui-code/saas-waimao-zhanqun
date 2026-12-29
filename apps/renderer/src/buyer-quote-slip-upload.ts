@@ -151,7 +151,9 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
     const whole = '([1-9]\\\\d{0,2}(?:,\\\\d{3}){1,3}|\\\\d{1,12})';
     const match = amount.value.trim().match(new RegExp(digits ? '^' + whole + '(?:\\\\.(\\\\d{1,' + digits + '}))?$' : '^' + whole + '$'));
     const minor = match ? (match[1].replace(/,/g, '') + (digits ? (match[2] || '').padEnd(digits, '0') : '')).replace(/^0+(?=\\d)/, '') : '';
-    if (!minor || minor === '0') {
+    // with three decimals "12,500" may mean 12.5: commas are read only next to a decimal point
+    const ambiguous = digits === 3 && amount.value.indexOf(',') >= 0 && amount.value.indexOf('.') < 0;
+    if (!minor || minor === '0' || ambiguous) {
       say(t.amountError.replace('{example}', digits ? '12,500.' + '0'.repeat(digits) : '12,500'));
       amount.focus();
       return;

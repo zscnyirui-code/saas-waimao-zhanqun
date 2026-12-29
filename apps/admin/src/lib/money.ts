@@ -6,5 +6,7 @@ import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-mod
  */
 export function merchantMoney(minor: bigint | number | string, currency: string): string {
   if (!/^-?\d+$/.test(String(minor).trim())) return `${currency} —`
-  return formatMinorMoney(BigInt(minor), currency, 'en')
+  if (currency.trim()) return formatMinorMoney(BigInt(minor), currency, 'en')
+  // no currency chosen: the two usual decimals and no code, never somebody else's
+  return formatMinorMoney(BigInt(minor), 'USD', 'en').replace('USD ', '')
 }
