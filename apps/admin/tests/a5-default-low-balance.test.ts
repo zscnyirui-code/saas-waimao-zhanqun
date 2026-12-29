@@ -1,6 +1,7 @@
 // Batch 47: a merchant who never opened the wallet settings is still warned before the credits run out. The threshold
 // starts at a fifth of the first real top-up. Real routes, ledger triggers, metering and the per-minute job; only the
 // model provider is stubbed.
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -264,7 +265,7 @@ describe('a low-balance warning without any wallet setting', () => {
           }),
         ),
     }
-    vi.stubEnv('RESEND_API_KEY', 're_test_key_1234')
+    vi.stubEnv('RESEND_API_KEY', randomUUID())
     vi.stubEnv('RESEND_FROM', 'no-reply@platform.test')
     await expect(sendDueNotificationMails(broken, [])).resolves.toMatchObject({ mail: true })
     expect(log.mock.calls).toEqual([['default low-balance line failed', 'XX000']])
