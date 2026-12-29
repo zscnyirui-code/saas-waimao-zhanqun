@@ -2,7 +2,7 @@
 import { AppError, scanFactRefs } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { removeUnnamedObjects } from '@/server/asset-bytes'
-import { AssetInUse, findAssetUses, holdUses } from '@/server/asset-uses'
+import { AssetInUse, findAssetUses } from '@/server/asset-uses'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 import { CONTENT_LOCK_SQL, refusedByScan } from '@/server/virus-scan'
@@ -138,7 +138,6 @@ export async function readDeleteImpact(db: Db, session: AdminSession, fileId: st
 export async function deleteOriginal(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
   const { digest, keys, affected } = await asMember(db, session, false, async (tx) => {
     await assertCan(tx, 'write')
-    await holdUses(tx)
     // the content lock comes first, in the same order as an upload takes them
     await tx.query(CONTENT_LOCK_SQL, [(await findFile(tx, fileId, false)).sha256])
     const file = await findFile(tx, fileId, true)
@@ -168,9 +167,9 @@ export async function deleteOriginal(db: Db, session: AdminSession, fileId: stri
     )
     const affected = await withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows, locale)
     // 素材库里的同一份文件一起删；收款二维码等仍在用时外键会拒绝
-    let assets: { rows: { storage_key: string }[] }
+    let assets: { rows: { id: string; storage_key: string }[] }
     try {
-      assets = await tx.query<{ storage_key: string }>(`DELETE FROM asset a WHERE ${COPIES} RETURNING storage_key`, copies)
+      assets = await tx.query<{ id: string; storage_key: string }>(`DELETE FROM asset a WHERE ${COPIES} RETURNING id, storage_key`, copies)
     } catch (error) {
       if ((error as { code?: string }).code === '23503') throw new AppError('conflict', 'the file is still in use')
       throw error
@@ -180,7 +179,7 @@ export async function deleteOriginal(db: Db, session: AdminSession, fileId: stri
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
        VALUES (app_tenant_id(), 'USER', app_user_id(), 'source_file.deleted', 'source_file', $1, $2::jsonb)`,
-      [fileId, JSON.stringify({ fileName: file.file_name, factsMissingEvidence: affected.map((f) => f.id) })],
+      [fileId, JSON.stringify({ fileName: file.file_name, factsMissingEvidence: affected.map((f) => f.id), assetIds: assets.rows.map((a) => a.id) })],
     )
     const keys = [file.storage_key, ...assets.rows.map((a) => a.storage_key), ...renditions.rows.map((r) => r.storage_key)]
     return { digest: file.sha256, keys: new Set(keys), affected }

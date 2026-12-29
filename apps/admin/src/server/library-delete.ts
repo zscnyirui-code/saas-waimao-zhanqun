@@ -2,7 +2,7 @@
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { removeUnnamedObjects } from '@/server/asset-bytes'
-import { AssetInUse, findAssetUses, holdUses } from '@/server/asset-uses'
+import { AssetInUse, findAssetUses } from '@/server/asset-uses'
 import type { AdminSession } from '@/server/session'
 import { CONTENT_LOCK_SQL } from '@/server/virus-scan'
 
@@ -10,7 +10,6 @@ export async function deleteLibraryAsset(db: Db, session: AdminSession, assetId:
   const gone = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const allowed = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS ok`)
     if (!allowed.rows[0]?.ok) throw new AppError('forbidden', 'this role cannot delete library files')
-    await holdUses(tx)
     const read = () =>
       tx.query<{ sha256: string; storage_key: string; source_file_id: string | null }>(
         `SELECT trim(sha256) AS sha256, storage_key, source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,

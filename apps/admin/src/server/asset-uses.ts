@@ -42,19 +42,45 @@ export interface UseTarget {
   readonly facts: boolean
 }
 
-// Tables that can gain a reference no foreign key guards. SHARE mode waits for a save that is under way, so the check
-// below sees it. The others are held by the row lock on the asset. app_user may not lock append-only tables.
-const HELD = 'page, site_spec_version, social_post_media, content_hub_article, marketing_campaign, reply_draft, outreach_sequence, company_profile, video_job'
+const UUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
-/** Call first in the deleting transaction. */
-export async function holdUses(tx: Queryable): Promise<void> {
-  await tx.query(`SET LOCAL lock_timeout = '3s'`)
-  try {
-    await tx.query(`LOCK TABLE ${HELD} IN SHARE MODE`)
-  } catch (error) {
-    if ((error as { code?: unknown }).code === '55P03') throw new AppError('conflict', 'something is being saved right now; try again')
-    throw error
+/**
+ * The save paths call this for the pictures they are about to name. The lock makes a delete of one of them wait for the
+ * save; a save that comes second finds the row gone and, from this workspace's own record of the delete, says so. An id
+ * that was never deleted here (another workspace's, a mistake) is left to the checks that already exist.
+ * Posts, articles, campaigns and mail do not do this: a delete and such a save of the same file in the same instant, in
+ * one workspace, can leave a name behind (known limit).
+ */
+export async function namesDeletedPicture(tx: Queryable, tenantId: string, assetIds: readonly string[]): Promise<boolean> {
+  if (assetIds.length === 0) return false
+  const held = await tx.query<{ id: string }>(`SELECT id FROM asset WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[]) FOR KEY SHARE`, [tenantId, assetIds])
+  const there = new Set(held.rows.map((row) => row.id))
+  const missing = assetIds.map((id) => id.toLowerCase()).filter((id) => !there.has(id))
+  if (missing.length === 0) return false
+  const deleted = await tx.query(
+    `SELECT 1 FROM audit_log
+      WHERE tenant_id = $1::uuid
+        AND ((action = 'asset.deleted' AND lower(target_id::text) = ANY($2::text[]))
+          OR (action = 'source_file.deleted' AND metadata->'assetIds' ?| $2::text[]))
+      LIMIT 1`,
+    [tenantId, [...missing, ...missing.map((id) => id.replaceAll('-', ''))]],
+  )
+  return deleted.rows.length > 0
+}
+
+/** Every `assetId` a page document names. */
+export function namedPictures(doc: unknown): string[] {
+  const found = new Set<string>()
+  const queue: unknown[] = [doc]
+  while (queue.length > 0) {
+    const node = queue.pop()
+    if (!node || typeof node !== 'object') continue
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'assetId' && typeof value === 'string' && UUID_RE.test(value)) found.add(value.toLowerCase())
+      else queue.push(value)
+    }
   }
+  return [...found]
 }
 
 const RELEASES = `r.tenant_id = app_tenant_id() AND r.status IN ('BUILDING', 'READY', 'LIVE', 'SUPERSEDED')`

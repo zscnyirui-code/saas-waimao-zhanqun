@@ -6,6 +6,7 @@ import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, normalizeStoredPage, type PageData, TEMPLATE_PAGE_TYPES } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '../editor/puck-data.ts'
+import { namedPictures, namesDeletedPicture } from './asset-uses.ts'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
 export type PageSession = { tenantId: string; userId: string }
@@ -314,6 +315,10 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
       const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
       if (factIssues.length > 0) return { ok: false, issues: factIssues }
+      // Only pictures this save adds: a draft that already names a missing one still saves
+      const kept = new Set(namedPictures(row.draft_data))
+      const added = namedPictures(parsed.page).filter((id) => !kept.has(id))
+      if (await namesDeletedPicture(tx, session.tenantId, added)) return { ok: false, issues: [editorMsgs(input.uiLocale).pictureDeleted] }
       if (old) {
         const issues: string[] = []
         try {

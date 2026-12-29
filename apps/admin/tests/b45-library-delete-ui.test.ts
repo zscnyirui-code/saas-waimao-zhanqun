@@ -2,8 +2,10 @@
 // B5-09: the delete button on "Search and clean up" asks first, and a refusal links to each use.
 import { act, createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import { DeleteFile } from '@/app/assets/find/delete-file'
+import { makeImageField } from '@/editor/fields'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }) }))
@@ -29,4 +31,12 @@ it('confirms, then names the use with a link', async () => {
   expect(document.querySelector('[data-asset-uses]')?.textContent).toBe('Page draft: /about')
   await act(async () => root.unmount())
   vi.unstubAllGlobals()
+})
+
+it('says in the editor when a placed picture is not in the library', () => {
+  const Field = makeImageField('en', { mediaAssets: [] }).render as never
+  const html = (assetId: string) => renderToStaticMarkup(h(Field, { value: { assetId, alt: 'x' }, onChange() {}, name: 'image', id: 'image' } as never))
+  expect(html('b4500000-0000-4000-8000-000000000009')).toContain('data-photo-missing')
+  // the sample picture of a new image field is not a deleted one
+  expect(html('00000000-0000-4000-8000-00000000a101')).not.toContain('data-photo-missing')
 })
