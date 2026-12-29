@@ -70,6 +70,8 @@ type Props = {
   baseThemeId?: string
   /** 站点媒体素材清单（用于桌面 editGuard 与手机 mobGuard 实拍位守卫） */
   mediaAssets?: readonly EditorMediaAsset[]
+  /** pictures the stored page names that are no longer in the library; said for as long as the page still names one */
+  missingPictures?: readonly string[]
   /** Reads that list once the editor is open; null when it could not be read */
   loadPhotos?: (locale: EditorLocale) => Promise<EditorMediaAsset[] | null>
   /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
@@ -138,25 +140,6 @@ type Comparison = {
   result?: Awaited<ReturnType<typeof versionDiffAction>>
 }
 
-const RESTORE_HINT = 'editor.restore-hint:'
-
-/** A restore reloads the editor; its warning is kept for that one load. Storage can be unavailable: then it is not shown. */
-function keepRestoreHint(pageId: string, hint: string): void {
-  try {
-    window.sessionStorage.setItem(RESTORE_HINT + pageId, hint)
-  } catch {}
-}
-
-function takeRestoreHint(pageId: string): string | null {
-  try {
-    const hint = window.sessionStorage.getItem(RESTORE_HINT + pageId)
-    window.sessionStorage.removeItem(RESTORE_HINT + pageId)
-    return hint
-  } catch {
-    return null
-  }
-}
-
 function navigateToEditorPage(pageId: string): void {
   try {
     const asked = new URLSearchParams(window.location.search).get('locale')
@@ -185,6 +168,7 @@ export function EditorClient({
   canEdit = true,
   canPublish = true,
   aiStatus,
+  missingPictures,
 }: Props) {
   const t = useTranslations('editor')
   const uiLocale = uiLocaleProp ?? locale
@@ -238,11 +222,6 @@ export function EditorClient({
   const [history, setHistory] = useState<HistoryView>({ pageId: persisted?.pageId, locale, read: { status: 'idle' } })
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [lifecycleNotice, setLifecycleNotice] = useState<LifecycleNotice>(null)
-  const openedPageId = persisted?.pageId
-  useEffect(() => {
-    const hint = openedPageId ? takeRestoreHint(openedPageId) : null
-    if (hint) setLifecycleNotice({ kind: 'error', text: hint })
-  }, [openedPageId])
 
   const dialogRef = useRef<HTMLDialogElement>(null)
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
@@ -856,7 +835,6 @@ export function EditorClient({
       if (onVersionRestored) {
         onVersionRestored({ pageId: persistedPageId, draftVersion: res.draftVersion, restoredFrom: res.restoredFrom })
       } else {
-        if (res.hint) keepRestoreHint(persistedPageId, res.hint)
         navigateToEditorPage(persistedPageId)
       }
     } else if ('conflict' in res) {
@@ -1139,6 +1117,14 @@ export function EditorClient({
               {zh ? '检查锁状态' : 'Check lock'}
             </Button>
           </div>
+        ) : null}
+
+        {missingPictures?.some((id) => JSON.stringify(data).toLowerCase().includes(id)) ? (
+          <p role="alert" data-editor-missing-picture="" className="rounded-[var(--radius-control)] border border-danger/25 px-3 py-2 text-xs text-danger">
+            {zh
+              ? '页面里有一张图片已经不在素材库。请换一张图片后再保存。'
+              : 'A picture on this page is no longer in your library. Choose another picture, then save.'}
+          </p>
         ) : null}
 
         {busy ? (

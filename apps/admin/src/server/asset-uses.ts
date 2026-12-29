@@ -83,6 +83,18 @@ export function namedPictures(doc: unknown): string[] {
   return [...found]
 }
 
+/** The sample picture a new image field starts with: it is not a library file. */
+const SAMPLE_PICTURE = '00000000-0000-4000-8000-00000000a101'
+
+/** Pictures a stored page names that this workspace's library does not have. */
+export async function missingPictures(tx: Queryable, tenantId: string, doc: unknown): Promise<string[]> {
+  const named = namedPictures(doc).filter((id) => id !== SAMPLE_PICTURE)
+  if (named.length === 0) return []
+  const held = await tx.query<{ id: string }>(`SELECT id FROM asset WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [tenantId, named])
+  const there = new Set(held.rows.map((row) => row.id))
+  return named.filter((id) => !there.has(id))
+}
+
 const RELEASES = `r.tenant_id = app_tenant_id() AND r.status IN ('BUILDING', 'READY', 'LIVE', 'SUPERSEDED')`
 
 export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<AssetUse[]> {
