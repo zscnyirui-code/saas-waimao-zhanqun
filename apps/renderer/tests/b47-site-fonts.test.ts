@@ -1,6 +1,7 @@
 // C1-04 / C1-05: a font the merchant chose is served by the site itself, only for the scripts its languages use.
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { ALL_BUILTIN_THEMES } from '../src/builtin-themes.ts'
 import { compileStaticSiteRelease } from '../src/compiler.ts'
 import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from '../src/extended-blocks.ts'
@@ -105,5 +106,17 @@ describe('a compiled site', () => {
     const next = compileIncrementalSiteRelease(full, input, input, FULL_BLOCK_REGISTRY).artifact
     expect(next.files).toEqual(full.files)
     expect(Object.keys(next.binaryFiles ?? {})).toEqual(Object.keys(full.binaryFiles ?? {}))
+  })
+
+  it.each(ALL_BUILTIN_THEMES.map((t) => [t.id, t] as const))('%s: once a font is chosen, every family the site uses is served', (_, theme) => {
+    const input = buildDemoCompileInput()
+    ;(input.site.settings as { theme: { overrides?: unknown } }).theme.overrides = { font: { heading: theme.tokens.font.heading } }
+    const out = compileStaticSiteRelease({ ...input, theme }, FULL_BLOCK_REGISTRY)
+    const css = out.files[out.hashedCssPath]?.content ?? ''
+    for (const family of [theme.tokens.font.heading, theme.tokens.font.body]) {
+      const prefix = family === 'source-sans' ? 'source-sans-3' : family
+      if (family !== 'system') expect(Object.keys(out.binaryFiles ?? {}).some((n) => n.startsWith(`assets/fonts/${prefix}-latin-`))).toBe(true)
+    }
+    if ([theme.tokens.font.heading, theme.tokens.font.body].some((f) => f !== 'system')) expect(css).toContain('@font-face')
   })
 })

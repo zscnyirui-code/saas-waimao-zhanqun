@@ -467,12 +467,12 @@ export async function saveBrandArchive(db: Db, session: AdminSession, input: z.i
   if (!(contrastRatio(colors.onPrimaryColor, colors.primaryColor) >= 4.5 && contrastRatio(colors.textColor, colors.backgroundColor) >= 4.5))
     throw new AppError('validation_failed', 'contrast below 4.5:1')
   const color = { primary: colors.primaryColor, onPrimary: colors.onPrimaryColor, background: colors.backgroundColor, text: colors.textColor }
-  await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const colorsNotSaved = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await authorize(tx, session.tenantId, 'write')
-    if (was) {
-      const look = (c: typeof colors, f: typeof fonts) => ({ ...c, headingFont: f.heading, bodyFont: f.body })
-      await chooseSiteLook(tx, session.tenantId, look(was.colors, was.fonts), look(colors, fonts))
-    }
+    const look = (c: typeof colors, f: typeof fonts) => ({ ...c, headingFont: f.heading, bodyFont: f.body })
+    const unreadable = was ? await chooseSiteLook(tx, session.tenantId, look(was.colors, was.fonts), look(colors, fonts)) : []
+    // colours the site refuses are not kept in the brand archive either
+    const kept = unreadable.length ? {} : color
     if (uploadedFonts.length > 0) {
       const existing = await tx.query<{ tokens: { uploadedFonts?: unknown } }>('SELECT design_tokens AS tokens FROM brand WHERE tenant_id = $1::uuid', [
         session.tenantId,
@@ -486,15 +486,16 @@ export async function saveBrandArchive(db: Db, session: AdminSession, input: z.i
         if (!found) throw new AppError('invalid_input', 'uploaded font not found in workspace')
         retained.push(found)
       }
-      await saveTokens(tx, session.tenantId, color, fonts)
+      await saveTokens(tx, session.tenantId, kept, fonts)
       await tx.query(`UPDATE brand SET design_tokens = brand.design_tokens || jsonb_build_object('uploadedFonts', $2::jsonb) WHERE tenant_id = $1::uuid`, [
         session.tenantId,
         JSON.stringify(retained),
       ])
     } else {
-      await saveTokens(tx, session.tenantId, color, fonts)
+      await saveTokens(tx, session.tenantId, kept, fonts)
     }
     await audit(tx, session)
+    return unreadable
   })
   const voices = createPgBrandVoiceRepository(db)
   const voice = await voices.get(session)
@@ -506,5 +507,5 @@ export async function saveBrandArchive(db: Db, session: AdminSession, input: z.i
     terms[locale] = [...(terms[locale] ?? []), term]
   }
   await voices.save({ ...session, preset: voice?.preset ?? 'PROFESSIONAL', requiredTerms: voice?.requiredTerms ?? {}, bannedTerms: terms })
-  return { saved: true }
+  return colorsNotSaved.length ? { saved: true, colorsNotSaved } : { saved: true }
 }

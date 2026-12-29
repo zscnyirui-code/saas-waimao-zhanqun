@@ -1,9 +1,13 @@
 // B3-05 / C1-04: one place for the site's colours and fonts. What the merchant changes on the brand page is the site's
 // choice, the same one /site/theme shows; the published site serves the chosen font files itself. Real publish.
+
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { applyOverrides, checkContrast } from '@platform/sitespec'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { saveSiteStyle, siteStyleSchema } from '@/server/site-style'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
@@ -154,5 +158,82 @@ describe('one choice of colours and fonts for the site', () => {
     await expect(saveBrandArchive(await mocks.getDb(), a, input)).rejects.toMatchObject({ code: 'forbidden' })
     await sql("UPDATE membership SET role = 'OWNER' WHERE tenant_id = $1 AND user_id = $2", [a.tenantId, a.userId])
     expect(await settingsTheme()).toEqual(before)
+  })
+
+  const look = (backgroundColor: string, textColor: string) => ({ backgroundColor, textColor })
+  const overridesOf = async () =>
+    ((await settingsTheme()) as { overrides?: { color?: Record<string, string>; font?: Record<string, string> } } | null)?.overrides ?? {}
+  const setTheme = (id: string, overrides?: object) =>
+    sql(
+      "UPDATE site SET settings = jsonb_set(coalesce(settings, jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales))), '{theme}', $2::jsonb) WHERE tenant_id = $1",
+      [a.tenantId, JSON.stringify({ id, ...(overrides ? { overrides } : {}) })],
+    )
+  const submit = async (change: Parameters<typeof saveBrandPage>[0], bannedTerms: string[] = []) => {
+    as(a)
+    const was = await brandPage()
+    const input = brandArchiveSchema.parse({ ...was, ...change(was), was, bannedTerms, uploadedFonts: [] })
+    return saveBrandArchive(await mocks.getDb(), a, input)
+  }
+
+  // the reviewer's cases: a light theme turned dark, a dark theme turned light; there and back again
+  it.each(ALL_BUILTIN_THEMES.map((t) => [t.id, t] as const))('%s: the background can be switched between light and dark', async (id, theme) => {
+    await setTheme(id)
+    const light = theme.tokens.color.background.toLowerCase() >= '#888888'
+    const flipped = light ? look('#0b1220', '#ffffff') : look('#ffffff', '#111111')
+    const term = `never-say-${id}`
+    await submit((shown) => ({ colors: { ...shown.colors, ...flipped } }), [term])
+    const stored = await overridesOf()
+    expect(stored.color).toMatchObject({ background: flipped.backgroundColor, text: flipped.textColor })
+    expect(checkContrast(applyOverrides(theme.tokens, stored))).toEqual([])
+    as(a)
+    expect(JSON.stringify((await loadCompanyProfileForms(await mocks.getDb(), a))?.archive.bannedTerms)).toContain(term)
+    // back to the theme's own two colours: nothing derived is left behind
+    const own = look(theme.tokens.color.background.toLowerCase(), theme.tokens.color.text.toLowerCase())
+    await submit((shown) => ({ colors: { ...shown.colors, ...own } }))
+    expect((await overridesOf()).color).toBeUndefined()
+  })
+
+  it('a colour pair the page does not show keeps only the colours from being saved, and is named', async () => {
+    await setTheme('lighting-studio', { color: { accent: '#ffffff', onAccent: '#ffffff' } })
+    const result = await submit(
+      (shown) => ({ colors: { ...shown.colors, ...look('#0b1220', '#ffffff') }, fonts: { heading: 'manrope', body: shown.fonts.body } }),
+      ['cheapest'],
+    )
+    expect(result).toMatchObject({ saved: true, colorsNotSaved: ['onAccent/accent'] })
+    const stored = await overridesOf()
+    expect(stored.color).toEqual({ accent: '#ffffff', onAccent: '#ffffff' })
+    expect(stored.font).toEqual({ heading: 'manrope' })
+    as(a)
+    expect(JSON.stringify((await loadCompanyProfileForms(await mocks.getDb(), a))?.archive.bannedTerms)).toContain('cheapest')
+  })
+
+  it.each(ALL_BUILTIN_THEMES.map((t) => [t.id, t] as const))('%s: choosing back the theme default font is still a choice', async (id, theme) => {
+    await setTheme(id, { font: { heading: theme.tokens.font.heading === 'manrope' ? 'inter' : 'manrope' } })
+    await submit((shown) => ({ fonts: { heading: theme.tokens.font.heading, body: shown.fonts.body } }))
+    expect((await overridesOf()).font).toEqual({ heading: theme.tokens.font.heading })
+  })
+
+  it('/site/theme stores a font picked back to the default, and nothing for a font left alone', async () => {
+    const theme = ALL_BUILTIN_THEMES.find((t) => t.id === 'lighting-studio')
+    if (!theme) throw new Error('no theme')
+    const save = async (headingFont: typeof theme.tokens.font.heading) => {
+      as(a)
+      const shown = await style(a)
+      if (!shown) throw new Error('no style')
+      await saveSiteStyle(
+        await mocks.getDb(),
+        a,
+        siteStyleSchema.parse({ primary: shown.primary, accent: shown.accent, headingFont, bodyFont: shown.bodyFont, baseUpdatedAt: shown.updatedAt }),
+        { file: null, remove: false },
+      )
+    }
+    await setTheme('lighting-studio')
+    await save(theme.tokens.font.heading)
+    expect((await overridesOf()).font).toBeUndefined()
+    await save('manrope')
+    await save(theme.tokens.font.heading)
+    expect((await overridesOf()).font).toEqual({ heading: theme.tokens.font.heading })
+    await save(theme.tokens.font.heading)
+    expect((await overridesOf()).font).toEqual({ heading: theme.tokens.font.heading })
   })
 })

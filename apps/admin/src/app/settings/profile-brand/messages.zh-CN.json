@@ -155,7 +155,7 @@
     },
     "fonts": {
       "subheading": "自托管品牌字体（仅限 woff2，零第三方外部字体 CDN）",
-      "securityNotice": "内置字体由网站自己的域名提供，不向任何第三方字体服务发请求。上传的字体文件只作为品牌资料保存，不会用在网站上。",
+      "securityNotice": "在这里选择的字体由网站自己的域名提供，不向任何第三方字体服务发请求。上传的字体文件只作为品牌资料保存，不会用在网站上。",
       "headingFontLabel": "标题自托管字体族",
       "bodyFontLabel": "正文自托管字体族",
       "families": {
@@ -190,6 +190,16 @@
     },
     "feedback": {
       "savedStatus": "品牌档案已保存生效，且已通过配色对比度复核。",
+      "colorsNotSaved": "其他内容已保存，颜色没有保存：在这个网站上，{pairs}会看不清。请调整颜色后再保存。",
+      "pairSeparator": "、",
+      "pairs": {
+        "text/background": "背景上的正文",
+        "text/surface": "卡片和面板上的正文",
+        "textMuted/background": "背景上的次要文字",
+        "textMuted/surface": "卡片和面板上的次要文字",
+        "onPrimary/primary": "主色按钮上的文字",
+        "onAccent/accent": "强调色按钮上的文字"
+      },
       "errorAlert": "品牌档案保存失败，已完整保留当前配色、禁用词清单与字体选择，可直接重试。",
       "unconnectedAlert": "当前环境品牌档案持久化接口未完全开通，已保留你编辑的全部配色与禁用词草稿。"
     }

@@ -88,6 +88,7 @@ export function BrandArchiveCard({
 
   const [saveState, setSaveState] = useState<SaveLifecycleState>('idle')
   const [unconnected, setUnconnected] = useState(false)
+  const [colorsNotSaved, setColorsNotSaved] = useState<string | null>(null)
   const [verifyingContrast, setVerifyingContrast] = useState(false)
 
   const [newBannedTerm, setNewBannedTerm] = useState('')
@@ -107,6 +108,7 @@ export function BrandArchiveCard({
 
   const markBrandDirty = (next: BrandArchiveDraft) => {
     onDraftChange(next)
+    setColorsNotSaved(null)
     if (saveState === 'saved' || saveState === 'error') {
       setSaveState('idle')
     }
@@ -310,6 +312,7 @@ export function BrandArchiveCard({
 
     saveLockRef.current = true
     setUnconnected(false)
+    setColorsNotSaved(null)
     setSaveState('saving')
 
     try {
@@ -380,12 +383,18 @@ export function BrandArchiveCard({
       }
 
       setExpectedFonts({ heading: draft.headingFont, body: draft.bodyFont })
-      shown.current = draft
+      const answer = (await res.json().catch(() => null)) as { colorsNotSaved?: unknown } | null
+      const pairs = Array.isArray(answer?.colorsNotSaved) ? answer.colorsNotSaved.map(String) : []
+      const names = t.feedback.pairs as Record<string, string>
+      const notice = pairs.length ? t.feedback.colorsNotSaved.replace('{pairs}', pairs.map((pair) => names[pair] ?? pair).join(t.feedback.pairSeparator)) : null
+      setColorsNotSaved(notice)
+      // colours the site refused stay a change still to be made
+      shown.current = notice ? { ...shown.current, headingFont: draft.headingFont, bodyFont: draft.bodyFont } : draft
       const contrastOutcome = await refreshServerContrast()
       if (contrastOutcome === 'forbidden') return
 
       setSaveState('saved')
-      onAnnounce(t.feedback.savedStatus)
+      onAnnounce(notice ?? t.feedback.savedStatus)
     } catch {
       setSaveState('error')
       onAnnounce(t.feedback.errorAlert)
@@ -739,7 +748,11 @@ export function BrandArchiveCard({
           </div>
         </div>
 
-        {saveState === 'saved' ? (
+        {colorsNotSaved ? (
+          <p role="alert" data-colors-not-saved className="rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft px-4 py-3 type-body text-warn">
+            {colorsNotSaved}
+          </p>
+        ) : saveState === 'saved' ? (
           <p role="status" data-brand-receipt="saved" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 type-body text-ok">
             {t.feedback.savedStatus}
           </p>

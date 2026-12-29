@@ -3243,9 +3243,10 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   const publicProductsByLocale = buildPublicProductsByLocale(input, validation.settings, resolvableFacts, pagesById)
 
-  // without a choice of the merchant's own the stylesheet is exactly the theme's
-  const chosenFonts = validation.settings.theme.overrides?.font
-  const fonts = chosenFonts ? siteFonts(chosenFonts, validation.settings.locales) : null
+  // Without a choice of the merchant's own the stylesheet is exactly the theme's. Once any font was chosen, every family
+  // the site is set in is served, the theme's own included.
+  const chose = Object.values(validation.settings.theme.overrides?.font ?? {}).some(Boolean)
+  const fonts = chose ? siteFonts(applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font, validation.settings.locales) : null
   const cssContent = buildThemeCss(input.theme, validation.settings) + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
