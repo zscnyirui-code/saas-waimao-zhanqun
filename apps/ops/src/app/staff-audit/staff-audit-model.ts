@@ -5,6 +5,7 @@
 // - 36 位原始 UUID 确定性脱敏短码、隐私最小化自由文本擦除与防 CSV 公式注入（= / + / - / @ 前缀安全转义）。
 
 import { isRefUuid, toMerchantRef } from '@/app/merchant-ref'
+import type { LimitChangeView } from '../../components/workbench/limit-change.ts'
 import type zhMessages from './messages.zh-CN.json'
 
 export type StaffAuditMessages = typeof zhMessages
@@ -88,6 +89,8 @@ export interface SanitizedStaffAuditItem {
   readonly actionType: string
   readonly riskLevel: StaffActionRiskLevel
   readonly reason: string
+  /** A member or storage limit change: old value, new value and the staff reason */
+  readonly limitChange?: LimitChangeView
   readonly requestId: string
 }
 

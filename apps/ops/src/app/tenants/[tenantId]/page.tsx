@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { formatMalaysiaAuditDateTime } from '@/app/staff-audit/staff-audit-model'
 import { containsRawUuid, toShortEntityRef } from '@/app/tenant-directory/tenant-directory-model'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
@@ -95,6 +96,9 @@ export default async function OpsTenantDetailPage({
               locale={locale}
               limits={limits}
               {...(storageUsed === null ? {} : { storageUsedBytes: storageUsed })}
+              changes={(liveDetail.detail?.pendingActions ?? []).flatMap((action) =>
+                action.limitChange ? [{ ...action.limitChange, id: action.id, at: formatMalaysiaAuditDateTime(Date.parse(action.requestedAt)) }] : [],
+              )}
               canChange={(MEMBER_LIMIT_ROLES as readonly string[]).includes(liveDetail.staff?.staffRole ?? '')}
             />
           ) : null}

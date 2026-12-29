@@ -3,6 +3,7 @@
 // A5-15: the free limits in force for this tenant; the member and storage limits can be changed with a reason.
 import { type FormEvent, useId, useState } from 'react'
 import type { OpsTenantLimits } from '@/server/ops-tenant-limits'
+import { type LimitChangeView, limitChangeText, sizeText } from './limit-change'
 
 const COPY = {
   en: {
@@ -17,6 +18,8 @@ const COPY = {
     saveStorage: 'Change storage limit',
     savedStorage: 'Storage limit changed.',
     belowUse: 'Below what is used ({n}): the merchant cannot upload until files are deleted. Nothing is removed.',
+    belowMembers: 'Below the active members ({n}): nobody new can join until there is room. Nobody is removed.',
+    changes: 'Member and storage limit changes',
     monthlyPageviews: 'Page views per month',
     own: 'set for this tenant',
     standard: 'platform default',
@@ -40,6 +43,8 @@ const COPY = {
     saveStorage: '修改存储上限',
     savedStorage: '存储上限已修改。',
     belowUse: '低于已用量（{n}）：商户删除部分文件前无法再上传。不会删除任何文件。',
+    belowMembers: '低于在任成员数（{n}）：名额空出前不能再加入新成员。不会移除任何人。',
+    changes: '成员与存储上限的修改记录',
     monthlyPageviews: '每月页面浏览量',
     own: '本租户单独设置',
     standard: '平台默认',
@@ -54,13 +59,9 @@ const COPY = {
 } as const
 
 const GB = 1024 ** 3
-/** Binary units, two decimals at most, never rounded up. */
-function sizeText(bytes: string): string {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let step = 0
-  while (step < units.length - 1 && Number(bytes) >= 1024 ** (step + 1)) step++
-  return `${Math.floor((Number(bytes) * 100) / 1024 ** step) / 100} ${units[step]}`
-}
+// what an empty field stands for, as the server applies it
+const DEFAULT_MEMBERS = 10
+const DEFAULT_STORAGE_BYTES = 10 * GB
 
 export function TenantLimits({
   tenantId,
@@ -68,12 +69,14 @@ export function TenantLimits({
   limits,
   canChange,
   storageUsedBytes,
+  changes,
 }: {
   readonly tenantId: string
   readonly locale: string
   readonly limits: OpsTenantLimits
   readonly canChange: boolean
   readonly storageUsedBytes?: string
+  readonly changes?: readonly (LimitChangeView & { readonly id: string; readonly at: string })[]
 }) {
   const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
   const id = useId()
@@ -82,8 +85,10 @@ export function TenantLimits({
 
   const [storageOutcome, setStorageOutcome] = useState<'saved' | 'failed' | null>(null)
   const [newStorage, setNewStorage] = useState('')
-  const inForceAfter = Number(newStorage) * GB
-  const belowUse = newStorage !== '' && storageUsedBytes !== undefined && inForceAfter < Number(storageUsedBytes)
+  const [newMembers, setNewMembers] = useState('')
+  // an empty field saves the default, so it is compared as the default
+  const belowUse = storageUsedBytes !== undefined && (newStorage === '' ? DEFAULT_STORAGE_BYTES : Number(newStorage) * GB) < Number(storageUsedBytes)
+  const belowMembers = (newMembers === '' ? DEFAULT_MEMBERS : Number(newMembers)) < limits.members.used
 
   async function send(event: FormEvent<HTMLFormElement>, path: string, field: string, done: (result: 'saved' | 'failed' | null) => void) {
     event.preventDefault()
@@ -131,6 +136,18 @@ export function TenantLimits({
           </div>
         ))}
       </dl>
+      {changes?.length ? (
+        <div data-limit-changes="">
+          <h3 className="text-sm font-semibold text-ink">{t.changes}</h3>
+          <ul className="mt-1 space-y-1 text-sm text-ink [overflow-wrap:anywhere]">
+            {changes.map((change) => (
+              <li key={change.id}>
+                {change.at} · {limitChangeText(locale, change)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {canChange ? (
         <>
           <form onSubmit={(event) => send(event, 'member-limit', 'memberLimit', setOutcome)} className="grid max-w-xl grid-cols-1 gap-3">
@@ -142,9 +159,17 @@ export function TenantLimits({
                 min={1}
                 max={1000}
                 step={1}
+                value={newMembers}
+                onChange={(event) => setNewMembers(event.target.value)}
+                aria-describedby={belowMembers ? `${id}-members-below` : undefined}
                 className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3"
               />
             </label>
+            {belowMembers ? (
+              <p id={`${id}-members-below`} data-member-warning="" className="text-sm font-medium text-danger">
+                {t.belowMembers.replace('{n}', String(limits.members.used))}
+              </p>
+            ) : null}
             <label className="grid gap-1 text-sm text-ink">
               {t.reason}
               <input
@@ -187,7 +212,7 @@ export function TenantLimits({
             </label>
             {belowUse ? (
               <p id={`${id}-below`} data-storage-warning="" className="text-sm font-medium text-danger">
-                {t.belowUse.replace('{n}', sizeText(storageUsedBytes))}
+                {t.belowUse.replace('{n}', sizeText(storageUsedBytes ?? '0'))}
               </p>
             ) : null}
             <label className="grid gap-1 text-sm text-ink">

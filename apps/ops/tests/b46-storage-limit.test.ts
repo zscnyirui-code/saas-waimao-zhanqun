@@ -4,9 +4,11 @@ import { OPS_SESSION_COOKIE, type OpsStaffSession, resolveOpsSessionSecret, sign
 import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { getOpsTenantDetailFromDb } from '../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import { assertStorageRoom } from '../../../packages/db-repositories/src/storage-quota.ts'
 import { POST } from '../src/app/api/ops/tenants/[tenantId]/storage-limit/route'
-import { readOpsTenantLimits, readOpsTenantStorageUsed } from '../src/server/ops-tenant-limits'
+import { readOpsTenantLimits, readOpsTenantStorageUsed, setOpsTenantMemberLimit } from '../src/server/ops-tenant-limits'
+import { queryStaffAuditLogs } from '../src/server/staff-actions'
 
 const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }))
 vi.mock('next/headers', () => ({
@@ -118,6 +120,27 @@ describe('b46 storage limit', () => {
     })
     expect(seen.length).toBeGreaterThan(0)
     expect(seen.map((r) => r.row).join()).not.toContain('TK-9')
+  })
+
+  it('shows staff the old value, new value and reason on the tenant page and the audit page', async () => {
+    await setOpsTenantMemberLimit(ops, ADMIN, TENANT, { memberLimit: 25, reason: 'asked in ticket TK-7' })
+    const memberChange = { limit: 'members', from: null, to: 25, reason: 'asked in ticket TK-7' }
+    const storageChange = { limit: 'storageBytes', from: null, to: GB, reason: 'asked in ticket TK-9' }
+    const detail = await getOpsTenantDetailFromDb(ops, { staffId: SUPPORT, tenantId: TENANT })
+    const changes = detail.pendingActions.map((action) => action.limitChange)
+    expect(changes).toContainEqual(memberChange)
+    expect(changes).toContainEqual(storageChange)
+    const page = await queryStaffAuditLogs({ db: ops }, { staffId: SUPPORT, tenantId: TENANT, limit: 100 })
+    const shown = page.items.flatMap((item) => (item.limitChange ? [item.limitChange] : []))
+    expect(shown).toHaveLength(4)
+    expect(shown).toContainEqual(memberChange)
+    expect(shown).toContainEqual(storageChange)
+    // named fields only
+    expect(JSON.stringify([page.items, detail.pendingActions])).not.toContain('"params"')
+    const merchant = await createEntryDb(tdb.appDriver, 'admin').asTenant({ tenantId: TENANT, userId: OWNER, actor: 'MEMBER', readOnly: true }, async (tx) =>
+      tx.query<{ row: string }>('SELECT row_to_json(a)::text AS row FROM audit_log a'),
+    )
+    expect(merchant.rows.map((r) => r.row).join()).not.toContain('TK-7')
   })
 
   it('is out of reach for the merchant', async () => {
