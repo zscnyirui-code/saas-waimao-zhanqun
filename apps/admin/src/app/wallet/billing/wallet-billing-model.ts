@@ -194,7 +194,8 @@ export function formatBillingCents(cents: number, locale: EnabledAdminLocale = '
     .padStart(6, '0')
     .replace(/0+$/, '')
     .padEnd(2, '0')
-  const currencyPrefix = currency === 'CNY' && locale !== 'en' ? '¥ ' : `${currency} `
+  // '' is a wallet that has not been opened: the figure alone
+  const currencyPrefix = !currency ? '' : currency === 'CNY' && locale !== 'en' ? '¥ ' : `${currency} `
   return `${currencyPrefix}${micros < 0 ? '-' : ''}${grouped}.${fraction}`
 }
 

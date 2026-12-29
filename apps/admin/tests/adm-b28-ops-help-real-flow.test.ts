@@ -167,6 +167,11 @@ describe('ops and help walk faults', () => {
   }, 60_000)
 
   it('says the budget is not configured instead of 0.00 and 80 percent', async () => {
+    // the budget card exists once a wallet currency is chosen (b49-no-wallet covers the time before)
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`INSERT INTO wallet (tenant_id, currency) VALUES ($1, 'USD') ON CONFLICT DO NOTHING`, [TENANT_A])
+    })
     const html = renderToStaticMarkup((await BudgetInvoicePage()) as never)
     const card = new DOMParser().parseFromString(html, 'text/html')
     const metric = card.querySelector('[data-wallet-metric="monthly-budget"]')
