@@ -60,10 +60,13 @@ export function OnboardingIndustryConfirm({
   locale,
   onContinue,
   unsaved,
+  stored = false,
 }: {
   readonly locale: 'en' | 'zh-CN'
   readonly onContinue: () => void
   readonly unsaved?: UnsavedSave
+  /** the server already holds the industry and business type; neither can be confirmed a second time */
+  readonly stored?: boolean
 }) {
   const copy = (locale === 'en' ? en : zhCN).l09
   const t = copy.confirm
@@ -179,6 +182,7 @@ export function OnboardingIndustryConfirm({
     const hasValidModel = selectedBusinessType !== '' && BUSINESS_TYPE_KEYS.includes(selectedBusinessType)
 
     if (!hasValidPack || !hasValidModel) {
+      if (!packsLoaded) await loadPublishedPacks(null)
       setConfirmState({ phase: 'error', reason: 'missing-selection' })
       return false
     }
@@ -339,6 +343,14 @@ export function OnboardingIndustryConfirm({
     }
   })
 
+  const proceed = canContinue ? (
+    <Button type="button" variant="outline" data-onboarding-confirm-action="continue" className="min-h-11 max-w-full whitespace-normal" onClick={onContinue}>
+      {t.proceed}
+    </Button>
+  ) : null
+
+  if (stored) return proceed ? <div data-onboarding-industry-confirm="">{proceed}</div> : null
+
   return (
     <div data-onboarding-industry-confirm="" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink">
       <div className="space-y-1">
@@ -438,17 +450,7 @@ export function OnboardingIndustryConfirm({
         >
           {t.submit}
         </Button>
-        {canContinue ? (
-          <Button
-            type="button"
-            variant="outline"
-            data-onboarding-confirm-action="continue"
-            className="min-h-11 max-w-full whitespace-normal"
-            onClick={onContinue}
-          >
-            {t.proceed}
-          </Button>
-        ) : null}
+        {proceed}
       </div>
 
       {loadingPacks || confirmState.phase === 'saving' ? (

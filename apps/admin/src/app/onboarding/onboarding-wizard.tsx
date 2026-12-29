@@ -438,7 +438,12 @@ export function OnboardingWizard({
             )}
 
             {saved?.industryCode && !saved.industrySaved ? null : (
-              <OnboardingIndustryConfirm locale={uiLanguage} unsaved={unsavedIndustry} onContinue={() => void handleNext()} />
+              <OnboardingIndustryConfirm
+                locale={uiLanguage}
+                unsaved={unsavedIndustry}
+                stored={saved?.industrySaved}
+                onContinue={() => void handleNext()}
+              />
             )}
             <OnboardingMarketsConfirm
               locale={uiLanguage}

@@ -124,7 +124,7 @@
       "proceed": "Proceed to next step",
       "errors": {
         "missing-session": "Select “Start or resume setup” above before saving your industry and business type.",
-        "missing-selection": "Load and choose a published industry pack and a business type before saving.",
+        "missing-selection": "Choose an industry pack and a business type before saving.",
         "login": "Your session expired. Sign in again to save your selection.",
         "forbidden": "You do not have permission to confirm the onboarding industry.",
         "not-found": "The current onboarding session was not found. Check setup progress above.",

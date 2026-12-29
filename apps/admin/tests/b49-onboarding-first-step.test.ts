@@ -1,0 +1,64 @@
+// @vitest-environment happy-dom
+// Batch 49: one business-type control on step 1, options that load without being asked for, language names.
+import { act, createElement as h } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { OnboardingIndustryConfirm } from '@/app/onboarding/onboarding-industry-confirm'
+import { OnboardingMarketsConfirm } from '@/app/onboarding/onboarding-markets-confirm'
+import { OnboardingStep1Provider, type OnboardingSessionSnapshot } from '@/app/onboarding/onboarding-step1-context'
+
+let root: Root | null = null
+let host: HTMLDivElement
+const session = (currentStep: string, completedSteps: string[]) =>
+  ({ id: '34000000-0000-4000-8000-000000000001', status: 'IN_PROGRESS', currentStep, completedSteps }) as OnboardingSessionSnapshot
+const render = async (initial: OnboardingSessionSnapshot, child: ReturnType<typeof h>) => {
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+  await act(async () => root?.render(h(OnboardingStep1Provider, { initial, children: child })))
+}
+
+beforeAll(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
+afterEach(async () => {
+  await act(async () => root?.unmount())
+  host?.remove()
+})
+
+describe('step 1 once the industry and business type are stored', () => {
+  const panel = () => h(OnboardingIndustryConfirm, { locale: 'zh-CN', onContinue: () => {}, stored: true })
+
+  it('offers no second business-type control, only the way on', async () => {
+    await render(session('MARKETS', ['INDUSTRY']), panel())
+    expect(host.querySelector('input[name="onboarding-business-type"]')).toBeNull()
+    expect(host.querySelector('[data-onboarding-confirm-action="submit"]')).toBeNull()
+    expect(host.querySelector('[data-onboarding-confirm-action="load-packs"]')).toBeNull()
+    expect(host.querySelector('[data-onboarding-confirm-action="continue"]')).toBeTruthy()
+  })
+
+  it('shows nothing when the progress is already further on', async () => {
+    await render(session('UPLOAD', ['INDUSTRY', 'MARKETS']), panel())
+    expect(host.textContent).toBe('')
+  })
+})
+
+it('saving before the options are loaded loads them', async () => {
+  const fetch = vi.fn(async () => Response.json({ packs: [{ code: 'lighting', names: { en: 'Lighting', 'zh-CN': '灯饰' } }], nextCursor: null }))
+  vi.stubGlobal('fetch', fetch)
+  await render(session('INDUSTRY', []), h(OnboardingIndustryConfirm, { locale: 'zh-CN', onContinue: () => {} }))
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-onboarding-confirm-action="submit"]')?.click())
+  expect(host.querySelector('input[name="onboarding-published-industry"]')).toBeTruthy()
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('the default language is chosen by name', async () => {
+  await render(
+    session('MARKETS', ['INDUSTRY']),
+    h(OnboardingMarketsConfirm, {
+      locale: 'zh-CN',
+      onContinue: () => {},
+      stored: { targetMarkets: ['US'], siteLocales: ['en', 'zh-CN'] },
+      onStored: () => {},
+      onRefused: () => {},
+    }),
+  )
+  expect([...host.querySelectorAll('[data-onboarding-default-locale] option')].map((o) => o.textContent)).toEqual(['英语 (en)', '简体中文 (zh-CN)'])
+})
