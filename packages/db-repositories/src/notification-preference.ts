@@ -1,4 +1,4 @@
-import { type EventType, NOTIFIABLE_EVENTS } from '@platform/core'
+import { PREFERENCE_EVENTS, type PreferenceEventType } from '@platform/core'
 import type { Db } from '@platform/db'
 
 export type StoredNotificationChannel = 'WEB_PUSH' | 'EMAIL' | 'WHATSAPP' | 'TELEGRAM' | 'WECHAT' | 'ZALO'
@@ -13,13 +13,13 @@ export interface EffectiveNotificationPreference {
 }
 
 export interface NotificationPreferenceRepository {
-  readEffective(member: { readonly tenantId: string; readonly userId: string }, eventType: EventType): Promise<EffectiveNotificationPreference>
+  readEffective(member: { readonly tenantId: string; readonly userId: string }, eventType: PreferenceEventType): Promise<EffectiveNotificationPreference>
 }
 
 export function createNotificationPreferenceRepository(db: Db): NotificationPreferenceRepository {
   return {
     async readEffective({ tenantId, userId }, eventType) {
-      if (!NOTIFIABLE_EVENTS.includes(eventType)) throw new Error('不是可通知的事件类型')
+      if (!PREFERENCE_EVENTS.includes(eventType)) throw new Error('不是可通知的事件类型')
       return db.asTenant({ tenantId, userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
         const { rows } = await tx.query<EffectiveNotificationPreference>(
           `SELECT

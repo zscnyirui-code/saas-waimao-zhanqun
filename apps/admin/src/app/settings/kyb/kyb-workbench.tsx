@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
+import { certificateStatement } from '@/lib/certificate-service'
 import {
   classifyKybHttpError,
   formatFileSize,
@@ -41,6 +42,8 @@ export interface KybWorkbenchProps {
   readonly onSubmitMaterials?: (payload: KybSubmissionPayload) => Promise<KybSubmissionReceipt>
   readonly draftStorageKey?: string
   readonly serverContext?: KybServerContextInput | null
+  /** certificateServiceConnected() of the server */
+  readonly certificateService?: boolean
 }
 
 type LoadState =
@@ -123,7 +126,13 @@ function computeTierStepState(currentTier: KybTrustTier, targetTier: KybTrustTie
   return 'upcoming'
 }
 
-export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_DRAFT_STORAGE_KEY, serverContext = null }: KybWorkbenchProps) {
+export function KybWorkbench({
+  locale,
+  onSubmitMaterials,
+  draftStorageKey = KYB_DRAFT_STORAGE_KEY,
+  serverContext = null,
+  certificateService = false,
+}: KybWorkbenchProps) {
   const copy: KybCopy = locale === 'en' ? enMessages : zhMessages
   const rawId = useId()
   const idPrefix = `kyb-${rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'form'}`
@@ -637,7 +646,9 @@ export function KybWorkbench({ locale, onSubmitMaterials, draftStorageKey = KYB_
           <div data-kyb-approved-callout="true" className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-ok/40 bg-ok-soft p-4">
             <div className="min-w-0 space-y-1">
               <h3 className="text-base font-semibold text-ok [overflow-wrap:anywhere]">{copy.callouts.approvedTitle}</h3>
-              <p className="text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">{copy.callouts.approvedDesc}</p>
+              <p className="text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">
+                {`${copy.callouts.approvedDesc}${locale === 'en' ? ' ' : ''}${certificateStatement(certificateService, locale)}`}
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <Button asChild className="min-h-11">

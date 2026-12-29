@@ -38,10 +38,10 @@
       "registeredAddressHint": "填写总部办公或工商登记地址，用于合规展示与询盘核验。",
       "registeredAddressPlaceholder": "例如：广东省深圳市南山区科技园高新南一道 88 号",
       "employeeCountLabel": "已确认员工人数",
-      "employeeCountHint": "请输入大于等于 1 的整数人数，默认同步事实账本已确认数值。",
+      "employeeCountHint": "请输入大于等于 1 的整数人数，默认同步事实账本已确认数值。选填。留空则不记录；已确认的数值不会因为留空而删除。",
       "employeeCountPlaceholder": "120",
       "foundedYearLabel": "成立年份",
-      "foundedYearHint": "请输入 4 位公历年份（例如 2015）。",
+      "foundedYearHint": "请输入 4 位公历年份（例如 2015）。选填。留空则不记录；已确认的数值不会因为留空而删除。",
       "foundedYearPlaceholder": "2015"
     },
     "actions": {
@@ -80,7 +80,8 @@
       "events": {
         "inquiry.received": "收到新买家询盘",
         "inquiry.unattended": "高优询盘超时未跟进",
-        "quote.accepted": "买家确认接受报价单",
+        "quote.accepted": "买家确认接受报价单（此开关也管买家在报价页的留言邮件）",
+        "payment.slip_uploaded": "买家上传了转账凭证",
         "site.published": "独立站版本发布成功",
         "site.publish_failed": "独立站发布质检未通过",
         "wallet.low_balance": "账户额度低于预警线",

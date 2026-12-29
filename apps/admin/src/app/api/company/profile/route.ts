@@ -10,12 +10,14 @@ export const dynamic = 'force-dynamic'
 const putCompanyProfileSchema = z.strictObject({
   companyName: z.string().trim().min(1).max(160),
   registeredAddress: z.string().trim().min(1).max(300),
-  employeeCount: z.number().int().min(1).max(2_000_000),
+  // a number left empty records nothing; it never removes a fact confirmed before
+  employeeCount: z.number().int().min(1).max(2_000_000).nullish(),
   foundedYear: z
     .number()
     .int()
     .min(1800)
-    .refine((year) => year <= new Date().getUTCFullYear() + 1),
+    .refine((year) => year <= new Date().getUTCFullYear() + 1)
+    .nullish(),
 })
 
 function pickLocalizedCompanyName(legalNames: unknown, shortNames: unknown, tenantDisplayZh: string | null, tenantLegal: string | null): string {
@@ -175,22 +177,42 @@ export async function PUT(request: Request): Promise<Response> {
         return factId
       }
 
-      await upsertConfirmedNumericFact('employee_count', employeeCount)
-      await upsertConfirmedNumericFact('founded_year', foundedYear)
+      if (employeeCount != null) await upsertConfirmedNumericFact('employee_count', employeeCount)
+      if (foundedYear != null) await upsertConfirmedNumericFact('founded_year', foundedYear)
+      // what is on record after this save, so an emptied field shows the value that stayed
+      const onRecord = await tx.query<{ attribute_key: string; n: string }>(
+        `SELECT attribute_key, value->>'n' AS n
+           FROM fact
+          WHERE tenant_id = $1::uuid AND subject_type = 'COMPANY' AND subject_id IS NULL
+            AND attribute_key IN ('founded_year', 'employee_count') AND status = 'CONFIRMED'
+            AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
+            AND value->>'t' = 'number'`,
+        [session.tenantId],
+      )
+      const recorded = (key: string) => {
+        const row = onRecord.rows.find((r) => r.attribute_key === key)
+        return row ? Math.trunc(Number(row.n)) : null
+      }
 
       const auditRes = await tx.query<{ id: string }>(
         `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
          VALUES ($1::uuid, 'USER', $2::uuid, 'brand.company_identity.set', 'company_profile', $1::uuid, $3::jsonb)
          RETURNING id::text AS id`,
-        [session.tenantId, session.userId, JSON.stringify({ fields: ['companyName', 'registeredAddress', 'employeeCount', 'foundedYear'] })],
+        [
+          session.tenantId,
+          session.userId,
+          JSON.stringify({
+            fields: ['companyName', 'registeredAddress', ...(employeeCount != null ? ['employeeCount'] : []), ...(foundedYear != null ? ['foundedYear'] : [])],
+          }),
+        ],
       )
 
       return {
         profile: {
           companyName,
           registeredAddress,
-          employeeCount,
-          foundedYear,
+          employeeCount: recorded('employee_count'),
+          foundedYear: recorded('founded_year'),
         },
         receiptId: auditRes.rows[0]?.id ?? session.tenantId,
         updatedAt: new Date(upserted.rows[0]?.updated_at ?? Date.now()).toISOString(),

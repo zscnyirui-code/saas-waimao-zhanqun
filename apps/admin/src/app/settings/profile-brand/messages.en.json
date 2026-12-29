@@ -38,10 +38,10 @@
       "registeredAddressHint": "Provide your headquarters or registered business address for buyer verification.",
       "registeredAddressPlaceholder": "e.g. Suite 800, Innovation Park, Shenzhen",
       "employeeCountLabel": "Confirmed Employee Count",
-      "employeeCountHint": "Enter a positive whole number synchronized with confirmed company facts.",
+      "employeeCountHint": "Enter a positive whole number synchronized with confirmed company facts. Optional. Left empty, nothing is recorded; a confirmed value is not removed by emptying the field.",
       "employeeCountPlaceholder": "120",
       "foundedYearLabel": "Founded Year",
-      "foundedYearHint": "Enter a 4-digit calendar year (for example, 2015).",
+      "foundedYearHint": "Enter a 4-digit calendar year (for example, 2015). Optional. Left empty, nothing is recorded; a confirmed value is not removed by emptying the field.",
       "foundedYearPlaceholder": "2015"
     },
     "actions": {
@@ -80,7 +80,8 @@
       "events": {
         "inquiry.received": "New buyer inquiry received",
         "inquiry.unattended": "High-priority inquiry unattended",
-        "quote.accepted": "Buyer accepted quotation",
+        "quote.accepted": "Buyer accepted quotation (also covers e-mail for buyer messages on a quote)",
+        "payment.slip_uploaded": "Buyer sent a bank slip",
         "site.published": "Storefront release published",
         "site.publish_failed": "Storefront publish quality check failed",
         "wallet.low_balance": "Wallet balance below threshold",

@@ -166,3 +166,10 @@ export function parseEvent(input: unknown): DomainEvent {
   if (!payload.success) throw new AppError('validation_failed', `invalid payload for ${env.data.type}`, { issues: payload.error.issues })
   return { ...env.data, type: env.data.type, payload: payload.data } as DomainEvent
 }
+
+/**
+ * What a member can switch in the notification matrix: the notification-centre events and the buyer's bank slip,
+ * which the database notifies and mails on its own (migration 1430) without being a domain event.
+ */
+export const PREFERENCE_EVENTS = [...NOTIFIABLE_EVENTS, 'payment.slip_uploaded' as const]
+export type PreferenceEventType = (typeof PREFERENCE_EVENTS)[number]

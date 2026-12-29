@@ -83,6 +83,8 @@ export interface MerchantInquiryListItem {
   readonly insight: InquiryInsight
   /** D3-11: the buyer wrote by mail and nobody has replied since. */
   readonly newBuyerMessage?: boolean
+  /** The reply would reach a buyer who does not write Chinese under a company name in Chinese only. */
+  readonly sellerNameMissing?: boolean
   readonly firstRepliedAtIso?: string | null
   readonly unreplied?: boolean
 }
@@ -123,6 +125,8 @@ export interface MerchantInquiryDetailView {
     readonly buyerErased?: boolean
     readonly formQuantity?: OwnInquiryFormQuantity
     readonly insight: InquiryInsight
+    /** The reply would reach a buyer who does not write Chinese under a company name in Chinese only. */
+    readonly sellerNameMissing?: boolean
   }
   readonly draft: MerchantReplyDraftView | null
   readonly thread: readonly InquiryThreadEntry[]
@@ -175,6 +179,11 @@ async function resolveInquiryViewerContext(tx: Parameters<Parameters<Db['asTenan
     targetMarkets: row.target_markets ?? [],
   }
 }
+
+/** No company name without Chinese characters is saved: a reply to a foreign buyer goes out under the Chinese one. */
+const chineseOnlyName = async (tx: Tx) => /\p{Script=Han}/u.test((await sellerNameInTx(tx, 'en')).name)
+/** As the send does: what the buyer wrote in, else the language stored with the inquiry. */
+const writesForeign = (message: string, stored: string | null) => !(detectMessageLanguage(message) ?? stored)?.startsWith('zh')
 
 // The columns the insight is worked out from (D1-09, D1-10).
 const INSIGHT_COLUMNS = `language, buyer_time_zone,
@@ -372,6 +381,7 @@ export async function listMerchantInboxInquiries(
       [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, unanswered, newOnly],
     )
     const { total = 0, matched = 0, recent = 0, ...statusCounts } = countRes.rows[0] ?? {}
+    const chineseName = await chineseOnlyName(tx)
 
     return {
       ...(counted.rows[0] ? { counts: counted.rows[0] } : {}),
@@ -401,6 +411,7 @@ export async function listMerchantInboxInquiries(
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
         newBuyerMessage: r.new_buyer_message,
+        ...(chineseName && writesForeign(r.message, r.language) ? { sellerNameMissing: true } : {}),
       })),
     }
   })
@@ -522,6 +533,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       [inquiryId],
     )
 
+    const sellerNameMissing = writesForeign(inq.message, inq.language) && (await chineseOnlyName(tx))
+
     const thread = await readInquiryThreadInTx(tx, { id: inq.id, message: inq.message, receivedAt: inq.received_at }, ctx.piiRedacted)
 
     return {
@@ -547,6 +560,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         ...(isErasedBuyer(inq) ? { buyerErased: true } : {}),
         ...(formQuantity ? { formQuantity } : {}),
         insight: insightOf(inq, ctx),
+        ...(sellerNameMissing ? { sellerNameMissing: true } : {}),
       },
       // Reply text can carry the buyer's contact details, so roles that see those redacted get no draft.
       draft:

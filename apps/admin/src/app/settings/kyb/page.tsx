@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { certificateServiceConnected } from '@/app/api/site/domains/public-domain'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
@@ -45,7 +46,11 @@ export default async function SettingsKybPage() {
           </div>
         </header>
 
-        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <KybWorkbench key={randomUUID()} locale={locale} serverContext={serverContext} />}
+        {unprovisionedDemo ? (
+          <LocalDemoNotice locale={locale} />
+        ) : (
+          <KybWorkbench key={randomUUID()} locale={locale} serverContext={serverContext} certificateService={certificateServiceConnected()} />
+        )}
       </div>
     </AppShell>
   )
