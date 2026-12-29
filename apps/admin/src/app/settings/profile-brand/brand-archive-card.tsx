@@ -33,6 +33,8 @@ function bytesToBase64(bytes: Uint8Array): string {
 export interface BrandArchiveCardProps {
   readonly copy: ProfileBrandMessages
   readonly draft: BrandArchiveDraft
+  /** kept by the parent so that it survives this card being taken off the screen */
+  readonly shownRef?: { current: BrandArchiveDraft }
   readonly storedContrastPairs: readonly StoredBrandContrastPair[]
   readonly onDraftChange: (next: BrandArchiveDraft) => void
   readonly onStoredContrastPairsChange: (pairs: readonly StoredBrandContrastPair[]) => void
@@ -47,6 +49,7 @@ const INPUT_CLASS =
 export function BrandArchiveCard({
   copy,
   draft,
+  shownRef,
   storedContrastPairs,
   onDraftChange,
   onStoredContrastPairsChange,
@@ -75,6 +78,9 @@ export function BrandArchiveCard({
   const fontUploadErrId = `${uid}-font-upload-error`
 
   const saveLockRef = useRef(false)
+  // what this page showed last: only what differs from it is a choice for the website
+  const ownShownRef = useRef(draft)
+  const shown = shownRef ?? ownShownRef
   const uploadLockRef = useRef(false)
   const cachedFontBase64Ref = useRef<{ file: File; base64: string } | null>(null)
   const [expectedFonts, setExpectedFonts] = useState<{ heading: ProfileBrandFontFamily; body: ProfileBrandFontFamily } | null>(null)
@@ -326,6 +332,15 @@ export function BrandArchiveCard({
             body: draft.bodyFont,
           },
           uploadedFonts: draft.uploadedFonts.map((asset) => asset.fileName),
+          was: {
+            colors: {
+              primaryColor: shown.current.primaryColor.trim(),
+              onPrimaryColor: shown.current.onPrimaryColor.trim(),
+              backgroundColor: shown.current.backgroundColor.trim(),
+              textColor: shown.current.textColor.trim(),
+            },
+            fonts: { heading: shown.current.headingFont, body: shown.current.bodyFont },
+          },
         }),
       })
 
@@ -364,6 +379,7 @@ export function BrandArchiveCard({
       }
 
       setExpectedFonts({ heading: draft.headingFont, body: draft.bodyFont })
+      shown.current = draft
       const contrastOutcome = await refreshServerContrast()
       if (contrastOutcome === 'forbidden') return
 

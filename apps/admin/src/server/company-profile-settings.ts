@@ -10,6 +10,7 @@ import { contrastRatio, FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
 import { loadCompanyNames, refreshCompanyNameInDrafts } from './company-names'
 import type { AdminSession } from './session.ts'
+import { chooseSiteLook, siteLook } from './site-style.ts'
 
 const text = (max: number) => z.string().trim().max(max)
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i)
@@ -51,10 +52,15 @@ export const brandProfileSchema = z.strictObject({
   expectedStoryRevision: z.uuid().nullable(),
 })
 
+const archiveColors = z.strictObject({ primaryColor: hex, onPrimaryColor: hex, backgroundColor: hex, textColor: hex })
+const archiveFonts = z.strictObject({ heading: z.enum(FONT_FAMILIES), body: z.enum(FONT_FAMILIES) })
+
 export const brandArchiveSchema = z.strictObject({
-  colors: z.strictObject({ primaryColor: hex, onPrimaryColor: hex, backgroundColor: hex, textColor: hex }),
+  colors: archiveColors,
   bannedTerms: z.array(text(64).min(1)).max(50),
-  fonts: z.strictObject({ heading: z.enum(FONT_FAMILIES), body: z.enum(FONT_FAMILIES) }),
+  fonts: archiveFonts,
+  /** what the page showed: only what differs from it is the merchant's choice for the site */
+  was: z.strictObject({ colors: archiveColors, fonts: archiveFonts }).optional(),
   uploadedFonts: z.array(text(160).min(1)).max(20),
 })
 
@@ -208,6 +214,8 @@ export async function loadCompanyProfileForms(db: Db, session: AdminSession) {
       format: 'woff2' as const,
       byteLength: item.byteLength,
     }))
+    // once there is a site, this card and /site/theme show the same thing: what the site uses
+    const site = await siteLook(tx, session.tenantId)
     return {
       brand: {
         legalName: name(profile?.legalNames),
@@ -221,12 +229,12 @@ export async function loadCompanyProfileForms(db: Db, session: AdminSession) {
         bodyFont: font(tokens?.font?.body),
       },
       archive: {
-        primaryColor: tokens?.color?.primary,
-        onPrimaryColor: tokens?.color?.onPrimary,
-        backgroundColor: tokens?.color?.background,
-        textColor: tokens?.color?.text,
-        headingFont: font(tokens?.font?.heading),
-        bodyFont: font(tokens?.font?.body),
+        primaryColor: site?.primaryColor ?? tokens?.color?.primary,
+        onPrimaryColor: site?.onPrimaryColor ?? tokens?.color?.onPrimary,
+        backgroundColor: site?.backgroundColor ?? tokens?.color?.background,
+        textColor: site?.textColor ?? tokens?.color?.text,
+        headingFont: site?.headingFont ?? font(tokens?.font?.heading),
+        bodyFont: site?.bodyFont ?? font(tokens?.font?.body),
         bannedTerms: [...new Set(Object.values(voice.rows[0]?.terms ?? {}).flat())],
         uploadedFonts,
       },
@@ -455,12 +463,16 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
 
 /** /settings/profile-brand brand archive: colors and fonts in brand.design_tokens, banned terms in brand_voice. */
 export async function saveBrandArchive(db: Db, session: AdminSession, input: z.infer<typeof brandArchiveSchema>) {
-  const { colors, bannedTerms, fonts, uploadedFonts } = input
+  const { colors, bannedTerms, fonts, uploadedFonts, was } = input
   if (!(contrastRatio(colors.onPrimaryColor, colors.primaryColor) >= 4.5 && contrastRatio(colors.textColor, colors.backgroundColor) >= 4.5))
     throw new AppError('validation_failed', 'contrast below 4.5:1')
   const color = { primary: colors.primaryColor, onPrimary: colors.onPrimaryColor, background: colors.backgroundColor, text: colors.textColor }
   await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await authorize(tx, session.tenantId, 'write')
+    if (was) {
+      const look = (c: typeof colors, f: typeof fonts) => ({ ...c, headingFont: f.heading, bodyFont: f.body })
+      await chooseSiteLook(tx, session.tenantId, look(was.colors, was.fonts), look(colors, fonts))
+    }
     if (uploadedFonts.length > 0) {
       const existing = await tx.query<{ tokens: { uploadedFonts?: unknown } }>('SELECT design_tokens AS tokens FROM brand WHERE tenant_id = $1::uuid', [
         session.tenantId,

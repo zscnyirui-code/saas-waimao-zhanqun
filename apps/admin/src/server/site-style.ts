@@ -1,9 +1,9 @@
 // /site/theme: the site's own colours, fonts and logo. Colours and fonts are site.settings.theme.overrides and the logo is
 // brand.logo_asset_id; publishing reads both, so the live site changes on the next publish.
 import { AppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Queryable } from '@platform/db'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
-import { applyOverrides, checkContrast, contrastRatio, FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
+import { applyOverrides, checkContrast, contrastRatio, FONT_FAMILIES, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import { z } from 'zod'
 import { NOT_REFUSED, storeLogo } from './brand-store.ts'
 import type { AdminSession } from './session.ts'
@@ -123,4 +123,74 @@ export async function saveSiteStyle(
       [session.tenantId, session.userId],
     )
   })
+}
+
+/** The colours and fonts the brand page shows and changes: the same values /site/theme works on. */
+export interface SiteLook {
+  readonly primaryColor: string
+  readonly onPrimaryColor: string
+  readonly backgroundColor: string
+  readonly textColor: string
+  readonly headingFont: z.infer<typeof font>
+  readonly bodyFont: z.infer<typeof font>
+}
+
+function lookOf(tokens: ReturnType<typeof applyOverrides>): SiteLook {
+  return {
+    primaryColor: tokens.color.primary,
+    onPrimaryColor: tokens.color.onPrimary,
+    backgroundColor: tokens.color.background,
+    textColor: tokens.color.text,
+    headingFont: tokens.font.heading,
+    bodyFont: tokens.font.body,
+  }
+}
+
+async function siteTheme(tx: Queryable, tenantId: string, lock = false) {
+  const row = (await tx.query<SiteRow>(`${SELECT_SITE}${lock ? ' FOR UPDATE OF s' : ''}`, [tenantId])).rows[0]
+  if (!row) return null
+  const current = storedTheme(row.settings, row.pack)
+  const theme = getBuiltinThemeById(current.themeId)
+  return theme ? { row, theme, overrides: current.overrides } : null
+}
+
+/** Null before the site exists. */
+export async function siteLook(tx: Queryable, tenantId: string): Promise<SiteLook | null> {
+  const site = await siteTheme(tx, tenantId)
+  return site ? lookOf(applyOverrides(site.theme.tokens, site.overrides)) : null
+}
+
+/**
+ * Makes what the merchant changed on the brand page the site's own choice. `was` is what the page showed: a value left
+ * as shown, a theme default included, is not a choice and writes nothing.
+ */
+export async function chooseSiteLook(tx: Queryable, tenantId: string, was: SiteLook, next: SiteLook): Promise<void> {
+  const changed = (key: keyof SiteLook) => was[key].toLowerCase() !== next[key].toLowerCase()
+  // a colour is chosen together with the one it is read against
+  const keys: (keyof SiteLook)[] = [
+    ...(changed('primaryColor') || changed('onPrimaryColor') ? (['primaryColor', 'onPrimaryColor'] as const) : []),
+    ...(changed('textColor') || changed('backgroundColor') ? (['textColor', 'backgroundColor'] as const) : []),
+    ...(['headingFont', 'bodyFont'] as const).filter(changed),
+  ]
+  if (keys.length === 0) return
+  const site = await siteTheme(tx, tenantId, true)
+  if (!site) return
+  if (!site.row.writable) throw new AppError('forbidden', 'page edit access required')
+
+  const color: Record<string, string> = { ...site.overrides.color }
+  const fonts: Record<string, string> = { ...site.overrides.font }
+  const base = lookOf(site.theme.tokens)
+  for (const key of keys) {
+    const [target, name] = key.endsWith('Font') ? [fonts, key.slice(0, -'Font'.length)] : [color, key.slice(0, -'Color'.length)]
+    if (next[key].toLowerCase() === base[key].toLowerCase()) delete target[name]
+    else target[name] = next[key].toLowerCase()
+  }
+  const overrides = themeOverridesSchema.parse({ ...(Object.keys(color).length ? { color } : {}), ...(Object.keys(fonts).length ? { font: fonts } : {}) })
+  if (checkContrast(applyOverrides(site.theme.tokens, overrides)).length) throw new AppError('validation_failed', 'contrast below 4.5:1')
+  await tx.query(
+    `UPDATE site SET settings = coalesce(settings, jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales)))
+       || jsonb_build_object('theme', $3::jsonb)
+     WHERE id = $1 AND tenant_id = $2`,
+    [site.row.id, tenantId, JSON.stringify({ id: site.theme.id, ...(Object.keys(overrides).length ? { overrides } : {}) })],
+  )
 }
