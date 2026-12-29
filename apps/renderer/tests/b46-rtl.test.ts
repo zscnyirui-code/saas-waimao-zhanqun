@@ -81,6 +81,16 @@ describe('right-to-left pages', () => {
     expect(quote.files['quote/index.html']?.content).not.toContain('[dir="rtl"] [data-quote-messages]')
   })
 
+  it('give each chat bubble the direction of its own text, on a site with a right-to-left language only', () => {
+    const css = (files: typeof release.files) =>
+      Object.entries(files)
+        .filter(([path]) => path.endsWith('.css'))
+        .map(([, file]) => file.content)
+        .join('\n')
+    expect(css(release.files)).toContain('[dir="rtl"] .buyer-chat-msg { unicode-bidi: plaintext; }')
+    expect(css(compileStaticSiteRelease(site(['en']), registry).files)).not.toContain('.buyer-chat-msg { unicode-bidi')
+  })
+
   it('leave left-to-right pages as they were', () => {
     const english = compileStaticSiteRelease(site(['en']), registry)
     for (const [path, file] of Object.entries(english.files)) {
