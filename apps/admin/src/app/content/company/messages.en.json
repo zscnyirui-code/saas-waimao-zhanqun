@@ -178,18 +178,19 @@
       "current": "the company page draft holds the confirmed story.",
       "update": "the company page holds an earlier story.",
       "edited": "the story on the company page was edited there. Replacing it loses those edits; leave it to keep them.",
-      "older": "the company page shows an older text: this story is withdrawn or waits for confirmation. The page stays as it is until you edit it.",
+      "older": "the company page shows an older text: this story is withdrawn or waits for confirmation. The page stays as it is until you update or remove it here.",
       "no_page": "the site has no company page.",
-      "no_language": "the company page has no version in this language."
+      "no_language": "the company page has no version in this language.",
+      "translated": "the story section here is a translation of the story on the page in another language."
     },
     "action": {
       "add": "Add to company page",
       "update": "Update on company page",
-      "edited": "Replace with the confirmed story"
+      "edited": "Replace with the confirmed story",
+      "translated": "Replace with the confirmed story"
     },
-    "addPage": "Add a company page under Site > Pages",
     "added": "Added to the draft of your company page. Publish to show it.",
-    "openPage": "Open the page",
+    "openPage": "Preview the draft",
     "publish": "Publishing",
     "refused": {
       "not_confirmed": "Confirm the story first, and keep it public.",
@@ -200,7 +201,17 @@
       "tags": "The story contains HTML tags such as <b>. Remove them; nothing was changed.",
       "control_characters": "The story contains hidden control characters. Retype that part; nothing was changed.",
       "too_long": "A paragraph is over 4,000 characters, or there are more than 400. Shorten it; nothing was changed.",
-      "failed": "The story could not be added. Nothing was changed."
-    }
+      "failed": "That did not work. Nothing was changed.",
+      "locked": "{name} is editing the company page. Nothing was changed; try again once they are done.",
+      "someone": "A colleague",
+      "address_taken": "Another page already uses the address /company, so the company page cannot be created. Change that page's address first.",
+      "no_site": "There is no website yet."
+    },
+    "remove": "Remove from company page",
+    "confirmRemove": "The text of this section was changed on the page. Removing it loses that text.",
+    "confirmRemoveAction": "Remove anyway",
+    "removed": "Removed from the draft of your company page. Publish to take it off the site.",
+    "createPage": "Create the company page",
+    "created": "The company page was created as a draft."
   }
 }

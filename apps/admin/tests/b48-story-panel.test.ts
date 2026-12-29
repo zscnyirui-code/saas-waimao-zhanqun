@@ -29,20 +29,49 @@ it.each([
   await act(async () => button.click())
   expect(sent).toEqual([{ locale: 'en', expectedDraftVersion: 3, ...(replaceEdited ? { replaceEdited } : {}) }])
   expect(host.querySelector('[role="status"]')?.textContent).toContain(copy.storyPage.added)
-  expect(host.querySelector('a[href="/editor?pageId=p1&locale=en"]')).not.toBeNull()
+  // the company page is closed in the editor: the way to see the draft is a preview
+  expect(host.querySelector('a[href="/site/share-preview"]')).not.toBeNull()
+  expect(host.querySelector('a[href^="/editor"]')).toBeNull()
   expect(host.querySelector('a[href="/site/releases"]')).not.toBeNull()
   await act(async () => root.unmount())
   host.remove()
   vi.unstubAllGlobals()
 })
 
-it('says an older text is shown, with no button', async () => {
+it('says an older text is shown, offering only to remove it', async () => {
   vi.stubGlobal('fetch', async () => Response.json({ pageId: 'p1', canEdit: true, locales: [{ locale: 'en', placement: 'older', draftVersion: 3 }] }))
   const host = document.body.appendChild(document.createElement('div'))
   const root = createRoot(host)
   await act(async () => root.render(h(StoryPagePanel, { copy: en as typeof zh, revision: 'r1' })))
   expect(host.textContent).toContain(en.storyPage.placement.older)
-  expect(host.querySelector('button')).toBeNull()
+  expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toEqual([en.storyPage.remove])
+  await act(async () => root.unmount())
+  host.remove()
+  vi.unstubAllGlobals()
+})
+
+it.each([
+  ['current', false, [{ action: 'remove', locale: 'en', expectedDraftVersion: 3 }]],
+  ['edited', true, [{ action: 'remove', locale: 'en', expectedDraftVersion: 3, replaceEdited: true }]],
+] as const)('removes the section (%s), asking first when it was edited', async (placement, edited, expected) => {
+  const sent: unknown[] = []
+  vi.stubGlobal('fetch', async (_: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      sent.push(JSON.parse(String(init.body)))
+      return Response.json({ ok: false, code: 'locked', holder: 'Kim' }, { status: 409 })
+    }
+    return Response.json({ pageId: 'p1', canEdit: true, locales: [{ locale: 'en', placement, draftVersion: 3, edited }] })
+  })
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  await act(async () => root.render(h(StoryPagePanel, { copy: en as typeof zh, revision: 'r1' })))
+  await act(async () => (host.querySelector('[data-action="story-page-remove"]') as HTMLButtonElement).click())
+  if (edited) {
+    expect(sent).toEqual([])
+    await act(async () => (host.querySelector('[data-action="story-page-remove-confirm"]') as HTMLButtonElement).click())
+  }
+  expect(sent).toEqual(expected)
+  expect(host.textContent).toContain('Kim is editing the company page.')
   await act(async () => root.unmount())
   host.remove()
   vi.unstubAllGlobals()
