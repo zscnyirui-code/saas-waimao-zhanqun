@@ -12,9 +12,7 @@ const page = (alt: string) =>
   }) as unknown as PageData
 const image = (data: PageData) => (data.content[0]?.props as unknown as { media: { image: { assetId: string; alt: string } } }).media.image
 const photo = (alt?: string) =>
-  ({ assetId: 'new', label: fileName, origin: 'UPLOADED', ...(alt === undefined ? {} : { alt }) }) as unknown as Parameters<
-    typeof applyBlockImageEdit
-  >[3]
+  ({ assetId: 'new', label: fileName, origin: 'UPLOADED', ...(alt === undefined ? {} : { alt }) }) as unknown as Parameters<typeof applyBlockImageEdit>[3]
 
 describe('a picture changed in the phone editor', () => {
   it('never takes its file name as the public description', () => {
