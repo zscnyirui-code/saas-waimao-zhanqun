@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Batch 49: one business-type control on step 1, options that load without being asked for, language names.
-import { act, createElement as h } from 'react'
+import { act, createElement as h, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { OnboardingFirstFundWorkbench } from '@/app/onboarding/first-fund/first-fund-workbench'
@@ -14,7 +14,7 @@ let root: Root | null = null
 let host: HTMLDivElement
 const session = (currentStep: string, completedSteps: string[]) =>
   ({ id: '34000000-0000-4000-8000-000000000001', status: 'IN_PROGRESS', currentStep, completedSteps }) as OnboardingSessionSnapshot
-const render = async (initial: OnboardingSessionSnapshot, child: ReturnType<typeof h>) => {
+const render = async (initial: OnboardingSessionSnapshot, child: ReactNode) => {
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
   await act(async () => root?.render(h(OnboardingStep1Provider, { initial, children: child })))
