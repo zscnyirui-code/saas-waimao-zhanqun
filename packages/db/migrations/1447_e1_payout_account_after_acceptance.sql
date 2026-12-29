@@ -16,19 +16,24 @@ DECLARE
        IS DISTINCT FROM (to_jsonb(OLD) - ARRAY[''payout_account_id'', ''updated_at'', ''number'']) THEN
       RAISE EXCEPTION ''补挂收款账户时不能同时改报价的其他内容（E1-08）'';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM payout_account p WHERE p.tenant_id = NEW.tenant_id AND p.id = NEW.payout_account_id
-                     AND p.status = ''ACTIVE'' AND p.currency = NEW.currency) THEN
+    -- locked until commit, so it cannot be retired between this check and the write; schema-qualified against temp tables
+    PERFORM 1 FROM public.payout_account p WHERE p.tenant_id = NEW.tenant_id AND p.id = NEW.payout_account_id
+       AND p.status = ''ACTIVE'' AND p.currency = NEW.currency FOR SHARE;
+    IF NOT FOUND THEN
       RAISE EXCEPTION ''只能补挂本工作区、同币种、已启用的收款账户（E1-08）'';
     END IF;
     frozen_skip := frozen_skip || ''payout_account_id''::text;
-    INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-    VALUES (NEW.tenant_id, ''USER'', app_user_id(), ''quote.payout_account_added'', ''quote'', NEW.id,
+    INSERT INTO public.audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+    VALUES (NEW.tenant_id, ''USER'', app_user_id(), ''quote.payout_account_added'', ''QUOTE'', NEW.id,
             jsonb_build_object(''payoutAccountId'', NEW.payout_account_id));
   END IF;
 
 ';
   def text := pg_get_functiondef('trg_quote_guard()'::regprocedure);
 BEGIN
+  IF position('quote.payout_account_added' IN def) > 0 THEN
+    RETURN;
+  END IF;
   IF (length(def) - length(replace(def, old, ''))) <> length(old) THEN
     RAISE EXCEPTION 'trg_quote_guard is not the version this migration expects';
   END IF;
