@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Dialog } from '@/components/ui/dialog'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import { type FinanceDisputesMessages, formatMinorAmount, type NormalizedRefundablePayment, type RefundValidationErrorCode } from './dispute-bankslip-model'
 
 export interface RefundConfirmDialogTarget {
@@ -86,7 +87,11 @@ export function RefundConfirmDialog({
       {target ? (
         <div className="min-w-0 space-y-4">
           <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 sm:grid-cols-2">
-            <DataRow label={copy.refunds.dialog.orderLabel} value={`${target.payment.shortRef} · ${target.payment.orderTitle}`} className="sm:col-span-2" />
+            <DataRow
+              label={copy.refunds.dialog.orderLabel}
+              value={`${target.payment.shortRef} · ${shownPaymentLabel(target.payment.orderTitle, locale)}`}
+              className="sm:col-span-2"
+            />
             <DataRow
               label={copy.refunds.dialog.maxRefundableLabel}
               value={formatMinorAmount(target.payment.refundableBalanceMinor, target.payment.currency, locale)}

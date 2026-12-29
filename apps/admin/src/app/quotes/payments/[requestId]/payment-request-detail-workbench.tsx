@@ -470,7 +470,7 @@ export function PaymentRequestDetailWorkbench({
     if (action === 'edit') {
       setEditAmountMajor(formatMinorToPlainMajor(pr.amountMinor, pr.currency))
       setEditExpiresAt(pr.expiresAtIso)
-      setEditLabel(pr.labelDisplay)
+      setEditLabel(shownPaymentLabel(pr.labelDisplay, locale))
     } else if (action === 'offline') {
       setOfflineBankRef('')
       const defaultRemaining = pr.remainingMinor > 0n ? pr.remainingMinor : pr.amountMinor
@@ -551,7 +551,8 @@ export function PaymentRequestDetailWorkbench({
         payload = {
           amountMinor: targetMinor.toString(),
           expiresAt: editExpiresAt.trim(),
-          label: editLabel.trim() || undefined,
+          // the field opens on the worded label: left as it was, nothing is written over the stored one
+          label: editLabel.trim() === shownPaymentLabel(pr.labelDisplay, locale) ? undefined : editLabel.trim() || undefined,
         }
       } else if (action === 'offline') {
         endpoint = `/api/payment-requests/${encodedId}/mark-offline`
@@ -675,7 +676,7 @@ export function PaymentRequestDetailWorkbench({
               : cur.expiresAtIso
 
         const nextLabel =
-          action === 'edit' && editLabel.trim().length > 0
+          action === 'edit' && editLabel.trim().length > 0 && editLabel.trim() !== shownPaymentLabel(cur.labelDisplay, locale)
             ? redactRawUuids(editLabel.trim(), 'MLS')
             : typeof serverPr?.label === 'string'
               ? redactRawUuids(serverPr.label.trim(), 'MLS')

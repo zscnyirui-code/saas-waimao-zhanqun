@@ -25,6 +25,7 @@ import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import { payoutReadyText } from '@/lib/payout-ready'
 import type { QuoteBuyer } from '@/server/quote-buyer'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
@@ -840,7 +841,7 @@ export function SalesQuotesDesktop({
       id: pr.id,
       tab: 'payments',
       code: pr.quoteNumber ?? `PR-${pr.id.slice(0, 6)}`,
-      buyer: pr.label,
+      buyer: shownPaymentLabel(pr.label, locale),
       amountValue: Number(pr.amountMinor) || 0,
       amountDisplay: formatMinorMoney(pr.currency, pr.amountMinor),
       validUntil: pr.expiresAtIso.slice(0, 10),
