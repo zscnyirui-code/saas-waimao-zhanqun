@@ -56,4 +56,12 @@ describe('b41: a different sender address', () => {
     )
     expect(html).toContain(words)
   })
+
+  it.each([
+    ['en', 'Look in the copy in your mailbox'],
+    ['zh-CN', '请查看转到你邮箱的副本'],
+  ])('points to the copy in the mailbox when one was sent (%s)', (locale, words) => {
+    const entry = { id: 'm', kind: 'buyer', atIso: '2026-12-15T09:00:00.000Z', body: 'hi', attachmentNames: ['spec.pdf'], copySent: true }
+    expect(renderToStaticMarkup(h(InquiryThread, { entries: [entry] as never, locale }))).toContain(words)
+  })
 })

@@ -15,6 +15,8 @@ const COPY = {
     unverified: 'The sender could not be verified.',
     otherAddress: 'Sent from a different address than the inquiry. Check that it really is the buyer before acting on it.',
     attachments: 'Attachments (not stored):',
+    attachmentsInCopy:
+      'These files cannot be downloaded here. Look in the copy in your mailbox: files up to 28 MB in total are attached to it. If they are missing there, ask the buyer to send them another way.',
     attachmentsAsk: 'These files cannot be downloaded here. Ask the buyer for another way to send them.',
     files: 'Files from the buyer (virus-scanned on download):',
     copyNotSent: 'No copy has reached your mailbox.',
@@ -44,6 +46,7 @@ const COPY = {
     unverified: '无法核实发件人。',
     otherAddress: '发件地址与询盘填写的邮箱不同，按信中要求操作前请先核实是否为买家本人。',
     attachments: '附件（未保存）：',
+    attachmentsInCopy: '这里无法下载这些附件。请查看转到你邮箱的副本：总计不超过 28 MB 的附件会随副本送达。如果副本里没有，请向买家索取其他发送方式。',
     attachmentsAsk: '这里无法下载这些附件，请向买家索取其他发送方式。',
     files: '买家上传的文件（下载时做病毒扫描）：',
     copyNotSent: '转给你邮箱的副本还没有送达。',
@@ -128,7 +131,7 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
               <p>
                 {t.attachments} {entry.attachmentNames.join(', ')}
               </p>
-              <p>{t.attachmentsAsk}</p>
+              <p>{entry.copySent ? t.attachmentsInCopy : t.attachmentsAsk}</p>
             </div>
           ) : null}
           {entry.attachments?.length ? (
