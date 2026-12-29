@@ -17,7 +17,7 @@
     "groupLabel": "入库素材归属分组",
     "originLabel": "素材真实来源声明",
     "fileInputLabel": "选择待直传素材文件（支持多选）",
-    "fileInputHint": "允许格式：JPEG / PNG / WebP / PDF · 单文件上限 {maxSize} · 文件按原样保存，拍摄位置等元数据请在上传前自行去除",
+    "fileInputHint": "允许格式：JPEG / PNG / WebP / PDF · 单文件上限 {maxSize} · 上传时清除照片里的相机 GPS 定位；PDF 按原样保存",
     "selectFilesAction": "选择文件并开始直传",
     "dropzoneActive": "松开鼠标即可执行客户端预检并加入直传队列",
     "dropzoneRejected": "其中有不是 JPG、PNG、WebP 或 PDF 的文件，放下后会被拒收",

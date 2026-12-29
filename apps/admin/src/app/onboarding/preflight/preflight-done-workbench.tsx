@@ -39,6 +39,7 @@ export interface OnboardingPreflightDoneWorkbenchProps {
   readonly pendingAgreements?: string | null
   readonly siteHostname?: string | null
   readonly mailConfigured?: boolean
+  readonly buyerFormNote?: string | null
 }
 
 interface QaLoadState {
@@ -68,6 +69,7 @@ export function OnboardingPreflightDoneWorkbench({
   pendingAgreements,
   siteHostname,
   mailConfigured,
+  buyerFormNote,
 }: OnboardingPreflightDoneWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
@@ -420,6 +422,7 @@ export function OnboardingPreflightDoneWorkbench({
         inquirySettingsPhase: inquirySettingsState.phase,
         inquirySettings: inquirySettingsState.settings,
         externalChannelsDisabled,
+        buyerFormNote,
         fallbackMessages: {
           missingReleaseCandidate: copy.checklist.pillars.qa_report.noReleaseDetail,
           missingQaReport: copy.checklist.pillars.qa_report.blockedDetail,
@@ -444,6 +447,7 @@ export function OnboardingPreflightDoneWorkbench({
       qaState.releasesSnapshot,
       serverPublishBlockers,
       mentions,
+      buyerFormNote,
     ],
   )
 

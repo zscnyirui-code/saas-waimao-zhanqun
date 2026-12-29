@@ -10,6 +10,8 @@ import { showsChineseNameAbroad } from '@/server/company-names'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { evaluateTenantLegalPublishGate } from '@/server/legal-resign-gate'
+import { type PublicSiteGap, readPublicSiteGaps } from '@/server/public-site-gaps'
+import { probeBuyerForm } from '@/server/self-check'
 import { type AdminSession, requireSession } from '@/server/session'
 import { loadSiteOverview } from '@/server/site-overview'
 import { type UnapprovedPhoto, unapprovedProductPhotos } from '@/server/unapproved-photos'
@@ -87,6 +89,15 @@ async function hiddenPhotos(session: AdminSession): Promise<readonly UnapprovedP
   }
 }
 
+// A warning only, like the two above
+async function missingOnSite(session: AdminSession): Promise<readonly PublicSiteGap[]> {
+  try {
+    return await readPublicSiteGaps(await getDb(), session)
+  } catch {
+    return []
+  }
+}
+
 export default async function OnboardingPreflightPage() {
   const session = await enforcePreflightSession()
   const [rawLocale, unprovisionedDemo, cookieStore] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session), cookies()])
@@ -96,6 +107,14 @@ export default async function OnboardingPreflightPage() {
   const legal = unprovisionedDemo ? { accepted: hasValidLegalConsentStamp(legalConsentStamp), pending: null } : await legalState(session, legalConsentStamp)
   const photos = unprovisionedDemo ? [] : await hiddenPhotos(session)
   const chineseName = unprovisionedDemo ? false : await chineseNameAbroad(session)
+
+  const [gaps, buyerForm] = unprovisionedDemo ? [[], true] : await Promise.all([missingOnSite(session), probeBuyerForm()])
+  const buyerFormNote = buyerForm === true ? null : buyerForm === false ? copy.checklist.formUnavailable : copy.checklist.formUnknown
+  const gapItems = {
+    contact: { text: copy.checklist.gapContact, href: '/content/brand', link: copy.checklist.gapBrandLink },
+    address: { text: copy.checklist.gapAddress, href: '/content/brand', link: copy.checklist.gapBrandLink },
+    companyFacts: { text: copy.checklist.gapCompanyFacts, href: '/settings/profile-brand', link: copy.checklist.gapCompanyLink },
+  }
 
   return (
     <AppShell current="/onboarding" title={copy.pageTitle}>
@@ -121,6 +140,22 @@ export default async function OnboardingPreflightPage() {
           <Link href="/content/brand" className="inline-flex min-h-11 items-center text-brand underline">
             {copy.checklist.addEnglishName}
           </Link>
+        </div>
+      ) : null}
+
+      {gaps.length > 0 ? (
+        <div data-public-site-gaps="" className="mt-5 max-w-6xl rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 text-sm text-ink">
+          <h2 className="font-semibold text-warn">{copy.checklist.gapsTitle}</h2>
+          <ul>
+            {gaps.map((gap) => (
+              <li key={gap} data-public-site-gap={gap} className="flex flex-wrap items-center gap-x-3">
+                <span>{gapItems[gap].text}</span>
+                <Link href={gapItems[gap].href} className="inline-flex min-h-11 items-center text-brand underline">
+                  {gapItems[gap].link}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
@@ -156,6 +191,7 @@ export default async function OnboardingPreflightPage() {
           pendingAgreements={legal.pending}
           siteHostname={await publicHostname(session)}
           mailConfigured={resendConfig() !== null}
+          buyerFormNote={buyerFormNote}
         />
       )}
     </AppShell>

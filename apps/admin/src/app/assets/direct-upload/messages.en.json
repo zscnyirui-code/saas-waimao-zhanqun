@@ -17,7 +17,7 @@
     "groupLabel": "Target asset group",
     "originLabel": "Declared asset provenance",
     "fileInputLabel": "Choose asset files for direct upload (multiple allowed)",
-    "fileInputHint": "Allowed formats: JPEG / PNG / WebP / PDF · Max per file {maxSize} · Files are stored as they are: remove camera location metadata before uploading",
+    "fileInputHint": "Allowed formats: JPEG / PNG / WebP / PDF · Max per file {maxSize} · Camera GPS location is removed from photos on upload; PDF files are stored as they are",
     "selectFilesAction": "Choose files & upload",
     "dropzoneActive": "Release to run client preflight and start presigned upload",
     "dropzoneRejected": "Some of these files are not JPG, PNG, WebP or PDF and will be refused",

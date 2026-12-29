@@ -14,7 +14,7 @@ export async function handleFormSelfTest(request: Request, hostname: string, con
   const answer = (status: number, body: Record<string, unknown>) => jsonResponse(status, body, { noindex: true })
   const secret = process.env.SESSION_SECRET?.trim()
   const given = request.headers.get('x-selftest-signature') ?? ''
-  const body = (await request.json().catch(() => null)) as { idempotencyKey?: unknown; expiresAt?: unknown } | null
+  const body = (await request.json().catch(() => null)) as { idempotencyKey?: unknown; expiresAt?: unknown; probe?: unknown } | null
   const key = body?.idempotencyKey
   const expiresAt = body?.expiresAt
   if (request.method !== 'POST' || !secret || typeof key !== 'string' || typeof expiresAt !== 'number') return answer(403, { code: 'forbidden' })
@@ -22,6 +22,12 @@ export async function handleFormSelfTest(request: Request, hostname: string, con
   const actual = Buffer.from(given)
   if (expiresAt < nowMs || expiresAt > nowMs + 120_000 || actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return answer(403, { code: 'forbidden' })
+  }
+  // The publish check asks whether a buyer could pass the bot check: the widget needs the site key, checking needs the
+  // secret. Nothing is written and no key leaves this process.
+  if (body?.probe === true) {
+    const siteKey = process.env.TURNSTILE_SITE_KEY?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
+    return answer(200, { probe: true, botCheck: Boolean(siteKey && process.env.TURNSTILE_SECRET_KEY?.trim()) })
   }
   if (!config.pgEdge) return answer(503, { code: 'service_unavailable' })
   const pointer = await config.runtime.adapters.edgeKv.resolveHost(hostname)
