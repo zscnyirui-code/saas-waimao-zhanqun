@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-PDF-EMBEDDED-FONTS",
+      "title": "Quote PDFs show Chinese text on every computer",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "The fonts are embedded as a subset; hostile text cannot block the server"
+    },
+    {
+      "op": "task_note",
+      "id": "E1-PDF-EMBEDDED-FONTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "E1-PDF-EMBEDDED-FONTS",
+      "title": "Quote PDFs show Chinese text on every computer",
+      "summary": "Quote and refund PDFs embed their fonts."
+    }
+  ]
+}
