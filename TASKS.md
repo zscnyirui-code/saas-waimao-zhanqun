@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2337 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2341 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 534 |
+| 就绪（ready） | 538 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 534
+## 就绪（ready）· 538
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -272,6 +272,7 @@
 | B4-VARIANTS-OWN-PRODUCTS-ONLY | Variants page shows only the workspace's own products | feature | P0 |  | B4 |  |  |  |
 | B5-ASSET-LIMITS-AND-FOLDER-FILTER | Asset library shows its limits and filters by folder | feature | P0 |  | B5 |  |  |  |
 | B5-LIBRARY-DELETE-UNUSED | Delete unused library files, refuse files in use | feature | P0 |  | B5 |  |  |  |
+| B5-LIBRARY-HONEST-NAMES | File library says why a file is kept and shows real names | feature | P0 |  | B5 |  |  |  |
 | B5-PAGE-PHOTO-PICK-AND-PUBLISH | Uploaded photos can be chosen in the page editor and are served on the site | feature | P0 |  | B5 |  |  |  |
 | C1-BUYER-PAGES-ONLY-REAL-CONTENT | Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send | feature | P0 |  | C1 |  |  |  |
 | C1-CATALOG-PHOTO-CHINESE-NAMES | Normal photo size in the product list and chosen Chinese product names | feature | P0 |  | C1 |  |  |  |
@@ -288,6 +289,7 @@
 | C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-AI-PRODUCT-TRANSLATION | AI translation of product text | feature | P0 |  | C5 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
+| C5-RTL-MIXED-TEXT | English text, numbers and punctuation in order on Arabic pages | feature | P0 |  | C5 |  |  |  |
 | C5-TRADITIONAL-CHINESE-BUILT-INS | Traditional Chinese sites show Traditional built-in texts | feature | P0 |  | C5 |  |  |  |
 | C6-HONEST-PUBLISH-CHECK | The publish check tells the truth about contacts and the inquiry form | feature | P0 |  | C6 |  |  |  |
 | C6-PUBLISH-NOTICES | Publish warnings appear where people publish | feature | P0 |  | C6 |  |  |  |
@@ -330,6 +332,7 @@
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
 | E1-APPROVE-WHAT-WAS-SHOWN | An approver issues only the quote version they saw | feature | P0 |  | E1 |  |  |  |
 | E1-BUYER-NOTE-AND-LONG-LINES | No internal remark in the buyer's quote, and no lost text in its PDF | feature | P0 |  | E1 |  |  |  |
+| E1-BUYER-NOTE-VERSION | An older buyer note no longer replaces a newer one | feature | P0 |  | E1 |  |  |  |
 | E1-PDF-EMBEDDED-FONTS | Quote PDFs show Chinese text on every computer | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-AND-PAYMENT-STATES-TRUE | Quote and payment lists show the real state | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-BUYER-LANGUAGE-AND-LINK | Quotes in the buyer's language, a bank account warning and a new buyer link | feature | P0 |  | E1 |  |  |  |
@@ -387,6 +390,7 @@
 | J4-DEPLOY-NAMES-FAILED-STEP | A failed deployment names the step it stopped at | feature | P0 |  | J4 |  |  |  |
 | J4-OPS-ADDS-SECOND-STAFF | Ops: a platform administrator adds and deactivates staff | feature | P0 |  | J4 |  |  |  |
 | J4-OPS-DAY-ONE | Staff can do the first-day setup and daily work in Ops | feature | P0 |  | J4 |  |  |  |
+| J4-OPS-STORAGE-LIMIT | Staff can set a merchant's storage limit and see limit history | feature | P0 |  | J4 |  |  |  |
 | J4-STAFF-AUDIT-STAFF-ONLY | Staff audit lists staff actions with names, and buttons follow roles | feature | P0 |  | J4 |  |  |  |
 | J4-UPLOAD-LIMITS-MATCH | Uploads and long texts are accepted up to the stated limit | feature | P0 |  | B5 |  |  |  |
 | LAUNCH-CHAIN-TWO-TENANTS | End-to-end launch chain test for two tenants | feature | P0 |  | A1 |  |  |  |
