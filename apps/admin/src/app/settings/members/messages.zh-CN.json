@@ -56,6 +56,7 @@
     "seatUsageLabel": "在任席位",
     "inviteButton": "邀请新成员",
     "removeLink": "移除成员",
+    "restoreLink": "恢复访问",
     "tableCaption": "当前工作区成员名录",
     "colName": "姓名",
     "colEmail": "邮箱",
@@ -96,6 +97,18 @@
     "revokeConfirmSubmit": "确认撤回",
     "revokeConfirmCancel": "保留邀请"
   },
+  "restore": {
+    "title": "恢复 {name} 的访问权限？",
+    "description": "对方将在原账号上以你选择的角色重新获得访问权限。此前单独授予的权限不会恢复。系统不会发送邮件，请告知对方重新登录。",
+    "roleLabel": "角色",
+    "confirm": "恢复访问",
+    "cancel": "取消",
+    "closeLabel": "关闭",
+    "done": "已恢复 {name} 的访问权限。",
+    "seatError": "席位已被成员和待接受邀请占满。请撤回不再需要的邀请，或联系客服提高上限。",
+    "staleError": "该成员信息刚刚发生变化。请关闭后刷新页面。",
+    "failedError": "未能恢复访问权限，请稍后重试。"
+  },
   "dialog": {
     "title": "邀请新成员加入工作区",
     "description": "为同事分配明确的最小必要业务角色；所有者身份仅支持通过所有权转让流程变更。",
@@ -105,6 +118,7 @@
     "emailPlaceholder": "colleague@company.com",
     "emailInvalidError": "请输入格式正确的受邀人邮箱地址（不含首尾空格，最长 254 个字符）。",
     "emailDuplicateMemberError": "该邮箱已属于当前工作区现有成员，无需重复邀请。",
+    "emailRemovedMemberError": "该成员此前已被移除。请在成员列表的对应行使用“恢复访问”，无需重新邀请。",
     "roleLegend": "授予岗位角色（仅显示您当前权限可授予的角色）",
     "ownerNotAssignableHint": "注：所有者权限不可通过普通成员邀请授予。",
     "expiryNotice": "有效期说明：邀请发出后 7 天内有效，逾期未接受将自动失效，可随时在待接受分组撤回或重发。",

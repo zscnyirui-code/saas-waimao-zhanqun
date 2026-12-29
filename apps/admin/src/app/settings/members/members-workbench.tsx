@@ -26,15 +26,18 @@ import {
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { PendingInvitesPanel } from './pending-invites-panel'
+import { RestoreMemberDialog } from './restore-member-dialog'
 
 export interface MembersWorkbenchProps {
   readonly locale: EnabledAdminLocale
   readonly initialSnapshot?: MembersDirectorySnapshot
   readonly autoFetch?: boolean
   readonly copyText?: (text: string) => Promise<void>
+  /** The account has two-factor on: restoring access asks for its code */
+  readonly stepUpRequired?: boolean
 }
 
-export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, copyText }: MembersWorkbenchProps) {
+export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, copyText, stepUpRequired = false }: MembersWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
   const { pushToast } = useToast()
   const manualUrlInputId = useId()
@@ -48,6 +51,8 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
   const [issuedReceipt, setIssuedReceipt] = useState<IssuedInviteReceipt | null>(null)
 
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false)
+  const [restoring, setRestoring] = useState<WorkspaceMemberRecord | null>(null)
+  const restoreTriggerRef = useRef<HTMLButtonElement>(null)
   const [resendingCode, setResendingCode] = useState<string | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [copyFeedback, setCopyFeedback] = useState('')
@@ -203,7 +208,8 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
           return { ok: false, errorMessage: copy.dialog.forbiddenError }
         }
         if (res.status === 409) {
-          return { ok: false, errorMessage: copy.dialog.conflictError }
+          const refused = (await res.json().catch(() => null)) as { readonly code?: unknown } | null
+          return { ok: false, errorMessage: refused?.code === 'MEMBER_REMOVED' ? copy.dialog.emailRemovedMemberError : copy.dialog.conflictError }
         }
         if (res.status === 412) {
           void loadDirectory()
@@ -236,6 +242,7 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
       copy.banners.mailNotSentTitle,
       copy.banners.mailSentTitle,
       copy.dialog.conflictError,
+      copy.dialog.emailRemovedMemberError,
       copy.dialog.forbiddenError,
       copy.dialog.seatCapError,
       copy.dialog.submitError,
@@ -589,6 +596,12 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
           inviteTriggerRef.current = trigger
           setInviteDialogOpen(true)
         }}
+        onRestore={(member, trigger) => {
+          restoreTriggerRef.current = trigger
+          setActionError(null)
+          setReceiptMessage(null)
+          setRestoring(member)
+        }}
       />
 
       <PendingInvitesPanel
@@ -600,6 +613,24 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
         onResend={handleResendInvite}
         onRevoke={handleRevokeInvite}
       />
+
+      {canManage && restoring ? (
+        <RestoreMemberDialog
+          key={restoring.targetId}
+          locale={locale}
+          copy={copy}
+          member={restoring}
+          assignableRoles={assignableRoles}
+          stepUpRequired={stepUpRequired}
+          returnFocusRef={restoreTriggerRef}
+          onClose={() => setRestoring(null)}
+          onRestored={(name) => {
+            setRestoring(null)
+            setReceiptMessage(copy.restore.done.replace('{name}', name))
+            void loadDirectory()
+          }}
+        />
+      ) : null}
 
       {canManage ? (
         <InviteMemberDialog

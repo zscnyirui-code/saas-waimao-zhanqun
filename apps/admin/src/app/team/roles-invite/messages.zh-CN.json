@@ -44,6 +44,7 @@
     "linkCopied": "已复制一次性邀请链接至剪贴板。",
     "conflict409Role": "检测到并发版本冲突（服务端最新版本为 v{version}），当前未覆盖他人修改，请先刷新最新成员名录后再核对提交。",
     "conflict409SeatLimit": "在任成员与待接受邀请已占满全部席位。请撤销不再需要的邀请，或联系客服提高上限。",
+    "conflict409Removed": "该成员此前已被移除。请在成员页对其使用“恢复访问”，无需重新邀请。",
     "conflict409DuplicateInvite": "该邮箱已存在活跃成员或待接受邀请，无需重复提交。",
     "unconnectedAction": "目标团队写接口当前尚未接入，系统未执行任何虚构写入。",
     "ownershipTransferRequired": "不能通过修改角色来指定所有者，本次未做任何改动。请使用所有权转移页面。",

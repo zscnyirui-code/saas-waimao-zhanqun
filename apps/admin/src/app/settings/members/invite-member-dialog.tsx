@@ -56,9 +56,9 @@ export function InviteMemberDialog({ open, onOpenChange, copy, assignableRoles, 
       return dlg.emailInvalidError
     }
     const normalizedLower = candidate.toLowerCase()
-    const duplicateMember = existingMembers.some((m) => m.email.toLowerCase() === normalizedLower)
-    if (duplicateMember) {
-      return dlg.emailDuplicateMemberError
+    const existing = existingMembers.find((m) => m.email.toLowerCase() === normalizedLower)
+    if (existing) {
+      return existing.status === 'SUSPENDED' ? dlg.emailRemovedMemberError : dlg.emailDuplicateMemberError
     }
     return null
   }

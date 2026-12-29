@@ -56,6 +56,7 @@
     "seatUsageLabel": "Active seats",
     "inviteButton": "Invite Member",
     "removeLink": "Remove member",
+    "restoreLink": "Restore access",
     "tableCaption": "Current workspace member directory",
     "colName": "Name",
     "colEmail": "Email",
@@ -96,6 +97,18 @@
     "revokeConfirmSubmit": "Revoke Invitation",
     "revokeConfirmCancel": "Keep Invitation"
   },
+  "restore": {
+    "title": "Restore access for {name}?",
+    "description": "They get access again on the same account with the role you choose. Individual permissions they had are not restored. No email is sent, so let them know to sign in again.",
+    "roleLabel": "Role",
+    "confirm": "Restore access",
+    "cancel": "Cancel",
+    "closeLabel": "Close",
+    "done": "Access restored for {name}.",
+    "seatError": "All seats are taken by members and open invitations. Revoke an invitation you no longer need, or ask support for a higher limit.",
+    "staleError": "This member changed in the meantime. Close this and reload the page.",
+    "failedError": "Access was not restored. Try again shortly."
+  },
   "dialog": {
     "title": "Invite a Team Member",
     "description": "Grant the minimum required operational role; workspace ownership transfers use a separate verification workflow.",
@@ -105,6 +118,7 @@
     "emailPlaceholder": "colleague@company.com",
     "emailInvalidError": "Enter a valid email address without leading or trailing spaces (up to 254 characters).",
     "emailDuplicateMemberError": "This email already belongs to an existing member in this workspace.",
+    "emailRemovedMemberError": "This person was removed from the workspace. Use Restore access on their row instead of inviting them.",
     "roleLegend": "Assign role (only roles your account is authorized to grant are shown)",
     "ownerNotAssignableHint": "Note: Workspace Owner access cannot be granted through standard member invitations.",
     "expiryNotice": "Validity: Invitations remain valid for 7 days and expire automatically if unaccepted. You can resend or revoke them anytime.",
