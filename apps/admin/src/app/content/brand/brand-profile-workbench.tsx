@@ -37,7 +37,7 @@ import zhCN from './messages/brand.zh-CN.json'
 
 export type BrandWorkbenchLocale = 'zh-CN' | 'en'
 
-// Choices are all stored; the company story also needs confirming and publishing before the site prints it.
+// Choices are all stored; the company story also needs confirming, adding to the company page and publishing.
 const NOT_ON_SITE_YET: readonly BrandProfileFieldKey[] = ['companyStory']
 
 export interface BrandProfileWorkbenchProps {

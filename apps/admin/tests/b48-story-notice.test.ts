@@ -82,6 +82,9 @@ describe('batch 48: the company story notice', () => {
     const page = (payload: object) =>
       renderToStaticMarkup(h(BrandProfileWorkbench, { locale, initialReviewState: resolveBrandReviewFromPatch(200, { status: 'brand_saved', ...payload }) }))
     expect(page({ storyWaiting: true })).toContain(words)
+    // confirming alone does not publish it: the merchant also adds it to the company page
+    expect(page({ storyWaiting: true })).toContain(locale === 'en' ? 'add it to your company page' : '添加到公司页面')
+    expect(page({})).not.toContain(locale === 'en' ? 'publish puts it on the website' : '下次发布时会显示')
     expect(page({ storyWaiting: true })).toContain('href="/content/company#company-story"')
     expect(page({})).not.toContain(words)
     expect(page({})).not.toContain('#company-story')
