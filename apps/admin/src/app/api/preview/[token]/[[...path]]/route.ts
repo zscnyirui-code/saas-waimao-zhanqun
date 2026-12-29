@@ -1,4 +1,5 @@
 // #124 公开的限时预览：无需登录。令牌决定看哪个租户的哪一版，请求里没有租户编号。
+import { PREVIEW_SANDBOX } from '@/lib/preview-sandbox'
 import { getDb } from '@/server/db'
 import { openPreviewWithBrandAssets } from '@/server/preview-site-bundle'
 import { type PreviewFile, previewHtml } from '@/server/site-preview-links'
@@ -9,7 +10,8 @@ const HEADERS = {
   'Cache-Control': 'private, no-store',
   'X-Robots-Tag': 'noindex, nofollow',
   // Merchant content on the admin origin: an opaque sandbox keeps its scripts away from the console and its forms inert.
-  'Content-Security-Policy': "sandbox allow-scripts; frame-ancestors 'none'",
+  // What Next sends is the policy in next.config.ts, which starts with the same sandbox.
+  'Content-Security-Policy': `${PREVIEW_SANDBOX}; frame-ancestors 'none'`,
   'Access-Control-Allow-Origin': '*',
 }
 
@@ -35,7 +37,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     const body = file.contentType.startsWith('text/html')
       ? previewHtml(typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content), `/api/preview/${token}`)
       : file.content
-    return new Response(body as BodyInit, { headers: { ...HEADERS, 'Content-Type': file.contentType } })
+    // The sandbox gives the page an origin of its own, so the download attribute of a link no longer counts: the file
+    // itself has to say that it is one.
+    const headers = new Headers({ ...HEADERS, 'Content-Type': file.contentType })
+    if (wanted.startsWith('assets/downloads/')) headers.set('Content-Disposition', 'attachment')
+    return new Response(body as BodyInit, { headers })
   } catch (error) {
     console.error('[preview] render failed:', error instanceof Error ? error.message : error)
     return new Response('Preview could not be rendered.', { status: 503, headers: HEADERS })

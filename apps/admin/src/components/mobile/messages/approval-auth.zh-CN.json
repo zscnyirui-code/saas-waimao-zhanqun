@@ -64,13 +64,14 @@
     "rejectSheet": {
       "title": "退回报价草稿调整",
       "description": "原因会发给报价提交人，买家看不到。",
-      "reasonGroupLabel": "退回原因",
+      "reasonGroupLabel": "退回原因（选填）",
       "reasons": {
         "price_margin": "阶梯单价或毛利率需重新核算",
         "payment_terms": "贸易术语、运费或付款比例需调整",
         "missing_spec": "产品规格型号或交期说明不完整"
       },
-      "noteLabel": "需要修改什么（选填）",
+      "noteLabel": "需要修改什么（必填）",
+      "noteRequiredHint": "请写明需要修改什么，再退回。",
       "notePlaceholder": "例如：请补齐目的港海运费单价后再提交审批",
       "submitAction": "退回",
       "submittingAction": "正在写入…",

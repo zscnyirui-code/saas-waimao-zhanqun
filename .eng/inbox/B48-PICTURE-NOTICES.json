@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B48-PICTURE-NOTICES",
+      "title": "Pictures left out of a site are named",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C6",
+      "deps": [],
+      "accept": "Publishing names pictures left out because they are not approved, and publishes nothing when a picture or file is withdrawn during the publish."
+    },
+    {
+      "op": "task_note",
+      "id": "B48-PICTURE-NOTICES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B48-PICTURE-NOTICES",
+      "title": "Pictures left out of a site are named",
+      "summary": "Pickers and publish results name unapproved pictures. The draft preview shows photos and saves downloads. Storage counts each photo once and is the same on both library pages."
+    }
+  ]
+}

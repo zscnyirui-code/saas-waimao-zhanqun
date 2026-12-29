@@ -34,6 +34,14 @@ export const errorText = (code: string, isEn: boolean): string => {
       'Some invitation emails were not accepted by the mail service (see the list). Try them again.',
       '部分邀请邮件未被邮件服务接收（见列表），请重发。',
     ],
+    mail_not_set_up: [
+      'Email is not set up on this platform, so no invitation was emailed. The invitations are saved, but clients cannot sign up until email is set up.',
+      '本平台尚未设置邮件发送，邀请邮件没有发出。邀请已保存，但在平台设置好邮件之前，客户无法注册。',
+    ],
+    admin_address_missing: [
+      'No invitation was emailed because no admin address is configured on this platform. The invitations are saved: pass these on to each client.',
+      '本平台尚未配置后台地址，邀请邮件没有发出。邀请已保存，请把下面的地址转给客户。',
+    ],
   }
   const t = texts[code]
   return t ? t[isEn ? 0 : 1] : isEn ? 'The action failed.' : '操作失败。'

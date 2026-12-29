@@ -17,7 +17,7 @@ import refundZhMessages from '../refund-invoice-sample/messages.zh-CN.json'
 import { WalletOwnRequestsPanel } from '../refund-invoice-sample/wallet-own-requests-panel'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
-import { buildScopeHashKey, type WalletBudgetInvoiceSummaryInput } from './wallet-budget-invoice-model'
+import { buildScopeHashKey, normalizeWalletBudgetInvoiceSnapshot, type WalletBudgetInvoiceSummaryInput } from './wallet-budget-invoice-model'
 import { WalletBudgetInvoiceWorkbench } from './wallet-budget-invoice-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -56,8 +56,9 @@ async function readInitialBudgetInvoiceSnapshot(session: AdminSession): Promise<
   }
 }
 
-export default async function WalletBudgetInvoicePage() {
+export default async function WalletBudgetInvoicePage(props?: { searchParams?: Promise<{ open?: string }> }) {
   const session = await requireSession()
+  const query = await props?.searchParams
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -65,6 +66,8 @@ export default async function WalletBudgetInvoicePage() {
   const [invoiceRequests, initialSnapshot] = unprovisionedDemo
     ? [null, undefined]
     : await Promise.all([readInvoiceRequests(session), readInitialBudgetInvoiceSnapshot(session)])
+  // ?open=budget comes from the wallet page; a member who may not change it gets the page without the dialog
+  const openBudget = query?.open === 'budget' && initialSnapshot !== undefined && normalizeWalletBudgetInvoiceSnapshot(initialSnapshot).canManage
   const scopeKey = session ? buildScopeHashKey(session.tenantId, session.userId, locale) : locale
 
   return (
@@ -107,7 +110,12 @@ export default async function WalletBudgetInvoicePage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <WalletBudgetInvoiceWorkbench key={scopeKey} locale={locale} {...(initialSnapshot ? { initialSnapshot } : {})} />
+          <WalletBudgetInvoiceWorkbench
+            key={scopeKey}
+            locale={locale}
+            {...(initialSnapshot ? { initialSnapshot } : {})}
+            defaultDialogMode={openBudget ? 'budget' : null}
+          />
         )}
         {invoiceRequests ? (
           <WalletOwnRequestsPanel

@@ -51,7 +51,7 @@
       "factoryAddress": "工厂与办公地址",
       "brandIdentity": "品牌标志与主色"
     },
-    "previewOnly": "选择会保存；已发布的网站目前还不展示这一项。"
+    "previewOnly": "公司故事不会自动出现在网站上：请在「内容 > 企业档案」确认，在那里添加到公司页面，再发布网站。"
   },
   "contrast": {
     "heading": "品牌主色无障碍对比度校验",
@@ -167,7 +167,9 @@
     "submissionIdPrefix": "复核单号：",
     "savedTitle": "品牌档案已保存",
     "draftNamesUpdated": "网站草稿里有 {n} 处标题已换成新的公司名，下次发布后对外生效。",
-    "savedBody": "已写入企业档案。改动过的公司故事是未确认草稿，需在「内容 > 企业档案」里确认。保存不会改动已发布的网站。",
+    "savedBody": "已写入企业档案。保存不会改动已发布的网站。",
+    "storyWaiting": "公司故事正在等待确认。请在「内容 > 企业档案」确认，之后可在那里添加到公司页面。",
+    "storyWaitingLink": "去确认公司故事",
     "receiptIdPrefix": "保存回执号：",
     "deniedTitle": "品牌变更复核未通过",
     "deniedReasonPrefix": "驳回原因：",

@@ -93,6 +93,14 @@ describe('b46 storage limit', () => {
     expect(await readOpsTenantStorageUsed(ops, ADMIN, OTHER)).toBe('0')
   })
 
+  it('counts one content once, also when it is stored under a second address (an onboarding photo)', async () => {
+    await platform(
+      `INSERT INTO asset (tenant_id, kind, origin, storage_key, sha256, mime_type, size_bytes)
+       VALUES ('${TENANT}', 'DOCUMENT', 'UPLOADED', 'intake/${TENANT}/one-again', repeat('b', 64), 'application/pdf', ${2 * GB})`,
+    )
+    expect(await readOpsTenantStorageUsed(ops, ADMIN, TENANT)).toBe(String(2 * GB))
+  })
+
   it('refuses another staff role, a missing reason and a bad number', async () => {
     await as(SUPPORT, 'SUPPORT')
     expect(await change({ storageLimitGb: 20, reason: 'asked in ticket TK-9' })).toBe(403)
@@ -138,6 +146,9 @@ describe('b46 storage limit', () => {
     expect(shown).toHaveLength(4)
     expect(shown).toContainEqual(memberChange)
     expect(shown).toContainEqual(storageChange)
+    // the action filter the page offers for them finds them
+    const filtered = await queryStaffAuditLogs({ db: ops }, { staffId: SUPPORT, tenantId: TENANT, actionType: 'FREE_LIMIT_ADJUST', limit: 100 })
+    expect(filtered.items.flatMap((item) => (item.limitChange ? [item.limitChange] : []))).toHaveLength(4)
     // named fields only
     expect(JSON.stringify([page.items, detail.pendingActions])).not.toContain('"params"')
     const merchant = await createEntryDb(tdb.appDriver, 'admin').asTenant({ tenantId: TENANT, userId: OWNER, actor: 'MEMBER', readOnly: true }, async (tx) =>

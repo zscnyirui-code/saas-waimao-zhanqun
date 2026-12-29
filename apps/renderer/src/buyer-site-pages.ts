@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto'
 import { AppError, type SiteLocale } from '@platform/core'
-import { applyOverrides, type SiteSettings, type Theme } from '@platform/sitespec'
+import { applyOverrides, contrastRatio, type SiteSettings, type Theme } from '@platform/sitespec'
 import type { BasketCatalogEntry } from './buyer-basket-add.ts'
 import {
   type AntiFraudBankVerifyPageInput,
@@ -210,6 +210,19 @@ export const FONT_STACK: Record<string, string> = {
 }
 
 /** The site's colours, and the logo its own home page shows in place of the written name. */
+/** The brand colour as small text: itself where it reads on every backdrop, else shaded toward the text colour until it does. */
+function readableOn(colour: string, text: string, backdrops: readonly string[]): string {
+  const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16)
+  for (let step = 0; step <= 10; step += 1) {
+    const shade = `#${[1, 3, 5]
+      .map((at) => Math.round(channel(colour, at) + ((channel(text, at) - channel(colour, at)) * step) / 10))
+      .map((value) => value.toString(16).padStart(2, '0'))
+      .join('')}`
+    if (backdrops.every((backdrop) => contrastRatio(shade, backdrop) >= 4.5)) return step === 0 ? colour : shade
+  }
+  return text
+}
+
 function wearSiteLook(html: string, style: string, homeHtml: string | undefined, brandName: string): string {
   const styled = html.replace('</head>', () => `${style}\n</head>`)
   const logo = /<a class="brand-link"[^>]*>(<picture\b[\s\S]*?<\/picture>|<img\b[^>]*>)<\/a>/.exec(homeHtml ?? '')?.[1]
@@ -678,7 +691,10 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
   const dark = isDark(colour.background)
   const inferred = inferThemePreset(theme, buyerPages?.themePreset)
   const themePreset = dark ? 'midnight-technical' : inferred === 'midnight-technical' ? 'industrial-catalog' : inferred
-  const siteLook = `<style>:root { --bt-font-heading: ${fontStack(tokens.font.heading)}; --bt-font-body: ${fontStack(tokens.font.body)}; --bt-bg: ${colour.background}; --bt-surface: ${colour.surface}; --bt-surface-alt: ${colour.surface}; --bt-text: ${colour.text}; --bt-text-muted: ${colour.textMuted}; --bt-primary: ${colour.primary}; --bt-on-primary: ${colour.onPrimary}; --bt-primary-hover: ${colour.primary}; --bt-accent: ${colour.accent}; --bt-on-accent: ${colour.onAccent}; --bt-border: ${colour.border}; --bt-badge-bg: ${colour.surface}; --bt-badge-text: ${colour.text}; } .bt-brand img { display: block; inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }</style>`
+  // eyebrow labels and links are set in the brand colour; a light brand on a light page needs a readable shade of it
+  const label = readableOn(colour.primary, colour.text, [colour.background, colour.surface])
+  const labelRule = label === colour.primary ? '' : ` a, .bt-eyebrow, .bcp-footer-link, .bcp-footer-cookie-btn { color: ${label}; }`
+  const siteLook = `<style>:root { --bt-font-heading: ${fontStack(tokens.font.heading)}; --bt-font-body: ${fontStack(tokens.font.body)}; --bt-bg: ${colour.background}; --bt-surface: ${colour.surface}; --bt-surface-alt: ${colour.surface}; --bt-text: ${colour.text}; --bt-text-muted: ${colour.textMuted}; --bt-primary: ${colour.primary}; --bt-on-primary: ${colour.onPrimary}; --bt-primary-hover: ${colour.primary}; --bt-accent: ${colour.accent}; --bt-on-accent: ${colour.onAccent}; --bt-border: ${colour.border}; --bt-badge-bg: ${colour.surface}; --bt-badge-text: ${colour.text}; } .bt-brand img { display: block; inline-size: auto; block-size: auto; max-block-size: 3rem; max-inline-size: min(14rem, 100%); }${labelRule}</style>`
 
   for (const locale of settings.locales) {
     const brandName = inferBrandName(settings, locale, buyerPages?.brandName)

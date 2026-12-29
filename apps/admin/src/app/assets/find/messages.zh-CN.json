@@ -1,7 +1,6 @@
 {
   "title": "查找与清理",
   "back": "返回素材库",
-  "storage": "已用存储：{total}（原件 {originals}，派生文件 {derived}）",
   "searchLegend": "查找素材",
   "name": "文件名",
   "type": "类型",

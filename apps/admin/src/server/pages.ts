@@ -52,6 +52,21 @@ export type SaveDraftResult = { ok: true; draftVersion: number } | { ok: false; 
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 
+/**
+ * C5-09: only invalidate existing, current translations directly based on this source.
+ * The version they were translated from remains their provenance; the target content stays intact.
+ */
+export async function markTranslationsStale(tx: Tx, tenantId: string, pageId: string, locale: SiteLocale, before: unknown, after: unknown): Promise<void> {
+  if (!OPEN_SITE_LOCALES.some((open) => open === locale)) return
+  await tx.query(
+    `UPDATE translation_status SET status = 'STALE'
+     WHERE tenant_id = $1 AND page_id = $2 AND source_locale = $3
+       AND locale = ANY($4::text[]) AND status = 'UP_TO_DATE'
+       AND $5::jsonb IS DISTINCT FROM $6::jsonb`,
+    [tenantId, pageId, locale, TRACKED_TRANSLATION_LOCALES, before === null ? null : JSON.stringify(before), JSON.stringify(after)],
+  )
+}
+
 export const isEditablePageType = (type: string) => type !== 'ABOUT' && !(TEMPLATE_PAGE_TYPES as readonly string[]).includes(type)
 
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
@@ -359,17 +374,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         session.tenantId,
       ])
       await insertVersion(tx, session, input.pageId, next, doc)
-      // C5-09: only invalidate existing, current translations directly based on this source.
-      // The version they were translated from remains their provenance; the target content stays intact.
-      if (OPEN_SITE_LOCALES.some((locale) => locale === input.locale)) {
-        await tx.query(
-          `UPDATE translation_status SET status = 'STALE'
-           WHERE tenant_id = $1 AND page_id = $2 AND source_locale = $3
-             AND locale = ANY($4::text[]) AND status = 'UP_TO_DATE'
-             AND $5::jsonb IS DISTINCT FROM $6::jsonb`,
-          [session.tenantId, input.pageId, input.locale, TRACKED_TRANSLATION_LOCALES, old === null ? null : JSON.stringify(old), JSON.stringify(parsed.page)],
-        )
-      }
+      await markTranslationsStale(tx, session.tenantId, input.pageId, input.locale, old, parsed.page)
       return { ok: true, draftVersion: next }
     })
   } catch (e) {

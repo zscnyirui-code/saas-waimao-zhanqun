@@ -43,3 +43,9 @@ export function storageFullFrom(body: unknown): StorageFull | null {
   const { reason, usedBytes, limitBytes } = (body ?? {}) as Record<string, unknown>
   return reason === 'storage_full' && isBytes(usedBytes) && isBytes(limitBytes) ? { usedBytes, limitBytes } : null
 }
+
+/** The one "used" line of the library pages: the figure an upload is held against (`readStorageUse`). */
+export const storageUsedLine = (locale: string, use: { readonly usedBytes: bigint; readonly limitBytes: bigint }): string =>
+  locale === 'en'
+    ? `Storage: ${formatStorage(use.usedBytes)} of ${formatStorage(use.limitBytes)} used (includes original files).`
+    : `存储额度：已用 ${formatStorage(use.usedBytes)}，上限 ${formatStorage(use.limitBytes)}（含原件）。`

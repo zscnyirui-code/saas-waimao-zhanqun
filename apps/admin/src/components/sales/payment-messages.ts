@@ -176,6 +176,7 @@ export interface PaymentCopy {
     readonly notePlaceholder: string
     readonly validationMissingQuote: string
     readonly validationInvalidTransferRef: string
+    readonly validationChooseAccount: string
     readonly validationMissingLink: string
     readonly submitFailedGeneric: string
     readonly submitFailedConflict: string
@@ -190,6 +191,8 @@ export interface PaymentCopy {
     readonly submitFailedQuoteWithdrawn: string
     readonly submitFailedPspNotConnected: string
     readonly submitFailedPayoutMissing: string
+    readonly noAccountToAdd: string
+    readonly accountAddedNotice: string
     readonly submitFailedPayoutInactive: string
     readonly submitFailedPayoutMismatch: string
     readonly submitFailedDuplicateRequest: string
@@ -371,6 +374,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       noteLabel: '收款说明备注（选填）',
       notePlaceholder: '向财务或买家的补充收款说明（最多 500 字）',
       validationMissingQuote: '请选择或填写有效的已签发报价单 UUID。',
+      validationChooseAccount: '请选择收款账户',
       validationInvalidTransferRef: '电汇附言码须为 6-35 位大写英文字母、数字或连字符。',
       validationMissingLink: '请选择已有收款链接或输入合法的 HTTPS 白名单收款链接。',
       submitFailedGeneric: '创建收款请求失败，请检查所选报价单状态与收款渠道配置。',
@@ -385,8 +389,10 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedQuoteExpired: '该报价单已过有效期，无法继续发起收款请求；请复制并签发新的有效报价版本。',
       submitFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
       submitFailedPspNotConnected: '当前工作区未连接具备收款能力的有效支付机构账户，请先连接支付机构或改选线下银行电汇。',
+      noAccountToAdd: '这份报价买家已接受，但还没有挂收款账户。请先在“设置 > 收款”启用一个 {currency} 账户（新账户添加 24 小时后才能启用），再来这里发起收款。',
+      accountAddedNotice: '这份报价发出时没有收款账户。创建收款请求后，买家会看到上面这个账户的收款信息；之后不能更换。',
       submitFailedPayoutMissing:
-        '这份报价发出时没有挂上收款账户（当时同币种账户尚未启用，或启用了多个），之后无法补挂。请保留一个启用的同币种账户；买家还没接受时，出一个新版本（链接不变），已接受的请复制报价并发出新的一份。',
+        '这份报价发出时没有收款账户。买家已接受的，在发起收款时选择账户即可（没有可选账户时先到“设置 > 收款”启用一个同币种账户）；买家还没接受的：启用一个同币种账户后出一个新版本（链接不变），或复制报价并发出新的一份。',
       submitFailedPayoutInactive: '报价单上的收款账户已停用。买家还没接受时，出一个新版本（链接不变）；已接受的请复制报价并发出新的一份。',
       submitFailedPayoutMismatch: '所选收款银行账户与报价单签发时锁定的银行账户不一致，禁止中途更换收款账号。',
       submitFailedDuplicateRequest: '该报价单的当前里程碑已存在待收款单据，请勿重复创建。',
@@ -570,6 +576,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       noteLabel: 'Payment note (optional)',
       notePlaceholder: 'Optional remittance or milestone note (up to 500 characters)',
       validationMissingQuote: 'Please select or enter a valid issued quote UUID.',
+      validationChooseAccount: 'Choose the receiving account',
       validationInvalidTransferRef: 'Transfer reference must be 6-35 uppercase letters, digits, or hyphens.',
       validationMissingLink: 'Select an existing payment link or enter a valid HTTPS allowlisted URL.',
       submitFailedGeneric: 'Unable to create payment request. Check quote status and channel settings.',
@@ -585,8 +592,12 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedQuoteExpired: 'This quote has passed its validity date. Duplicate and issue an updated quote before requesting payment.',
       submitFailedQuoteWithdrawn: 'This quote has been withdrawn and can no longer accept payment requests.',
       submitFailedPspNotConnected: 'No active PSP connection with payment capability is configured. Connect a PSP account or switch to Offline Bank Wire.',
+      noAccountToAdd:
+        'The buyer has accepted this quote and it has no bank account yet. Turn on a {currency} account under Settings > Payments (a new one can be turned on 24 hours after you add it), then request payment here.',
+      accountAddedNotice:
+        'This quote was sent without a bank account. When you create the request, the buyer will see these bank details. They cannot be changed afterwards.',
       submitFailedPayoutMissing:
-        'This quote was sent without a bank account (none was active for its currency then, or more than one was), and none can be added now. Keep one account in that currency active; then issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote and send the new one.',
+        'This quote was sent without a bank account. If the buyer has accepted it, choose the account when you request payment (turn one on in that currency under Settings > Payments if none is listed). If not accepted yet, keep one account in that currency active, then issue a new version under the same link, or duplicate the quote and send the new one.',
       submitFailedPayoutInactive:
         'The bank account on this quote is no longer active. Issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote and send the new one.',
       submitFailedPayoutMismatch: 'The selected bank account does not match the payout account locked when this quote was issued.',

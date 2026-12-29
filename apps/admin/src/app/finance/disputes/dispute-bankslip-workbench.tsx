@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import {
   applyBankSlipWriteOff,
   applyDisputeEvidenceSubmission,
@@ -1196,7 +1197,7 @@ export function DisputeBankslipWorkbench({
                         </span>
                         <span className="font-mono text-xs text-ink-muted">{payment.shortRef}</span>
                       </div>
-                      <h3 className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{payment.orderTitle}</h3>
+                      <h3 className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{shownPaymentLabel(payment.orderTitle, locale)}</h3>
                       {payment.buyerLabel ? <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">{payment.buyerLabel}</p> : null}
                     </div>
                   </div>

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B48-RESTORE-MAIL-LINKS",
+      "title": "Mail for restored members and links with the configured address",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A2",
+      "deps": [],
+      "accept": "A restored member gets a mail, and links in mails use only the configured admin address."
+    },
+    {
+      "op": "task_note",
+      "id": "B48-RESTORE-MAIL-LINKS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B48-RESTORE-MAIL-LINKS",
+      "title": "Mail for restored members and links with the configured address",
+      "summary": "Invitation and restore mails no longer take their address from the request. The agency page says when mail is not set up."
+    }
+  ]
+}

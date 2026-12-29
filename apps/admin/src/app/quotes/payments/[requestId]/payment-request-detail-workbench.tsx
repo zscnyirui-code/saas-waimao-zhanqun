@@ -9,6 +9,7 @@ import { getPaymentCopy } from '@/components/sales/payment-messages'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
+import { FULL_PAYMENT_LABEL, shownPaymentLabel } from '@/lib/payment-label'
 import { cn } from '@/lib/utils'
 import { BANK_RETURN_RECORDED } from './bank-return-panel'
 import { BANK_SLIPS_CHANGED } from './bank-slip-panel'
@@ -469,7 +470,7 @@ export function PaymentRequestDetailWorkbench({
     if (action === 'edit') {
       setEditAmountMajor(formatMinorToPlainMajor(pr.amountMinor, pr.currency))
       setEditExpiresAt(pr.expiresAtIso)
-      setEditLabel(pr.labelDisplay)
+      setEditLabel(shownPaymentLabel(pr.labelDisplay, locale))
     } else if (action === 'offline') {
       setOfflineBankRef('')
       const defaultRemaining = pr.remainingMinor > 0n ? pr.remainingMinor : pr.amountMinor
@@ -550,7 +551,8 @@ export function PaymentRequestDetailWorkbench({
         payload = {
           amountMinor: targetMinor.toString(),
           expiresAt: editExpiresAt.trim(),
-          label: editLabel.trim() || undefined,
+          // the field opens on the worded label: left as it was, nothing is written over the stored one
+          label: editLabel.trim() === shownPaymentLabel(pr.labelDisplay, locale) ? undefined : editLabel.trim() || undefined,
         }
       } else if (action === 'offline') {
         endpoint = `/api/payment-requests/${encodedId}/mark-offline`
@@ -674,7 +676,7 @@ export function PaymentRequestDetailWorkbench({
               : cur.expiresAtIso
 
         const nextLabel =
-          action === 'edit' && editLabel.trim().length > 0
+          action === 'edit' && editLabel.trim().length > 0 && editLabel.trim() !== shownPaymentLabel(cur.labelDisplay, locale)
             ? redactRawUuids(editLabel.trim(), 'MLS')
             : typeof serverPr?.label === 'string'
               ? redactRawUuids(serverPr.label.trim(), 'MLS')
@@ -974,9 +976,12 @@ export function PaymentRequestDetailWorkbench({
   }
 
   const seqText = copy.milestones.seqTemplate.replace('{seq}', String(pr.milestoneSeq))
-  const milestoneText = pr.labelDisplay
-    ? `${seqText} · ${copy.milestones[pr.milestoneKind]} · ${pr.labelDisplay}`
-    : `${seqText} · ${copy.milestones[pr.milestoneKind]}`
+  const milestoneText =
+    pr.labelDisplay === FULL_PAYMENT_LABEL
+      ? `${seqText} · ${shownPaymentLabel(pr.labelDisplay, locale)}`
+      : pr.labelDisplay
+        ? `${seqText} · ${copy.milestones[pr.milestoneKind]} · ${pr.labelDisplay}`
+        : `${seqText} · ${copy.milestones[pr.milestoneKind]}`
 
   const activeActionCopy = activeAction ? copy.actions.items[activeAction] : null
   const ox01InputId = `${baseId}-ox01-input`

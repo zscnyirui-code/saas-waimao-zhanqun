@@ -10,6 +10,7 @@ import type { Db, Tx } from '@platform/db'
 import { verifyMerchantTotpFactorInDb } from '@platform/db-repositories/merchant-auth-pg'
 import { z } from 'zod'
 import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import { isValidUuid } from '@/server/api-http'
 import { totpEnv } from '@/server/auth'
 import { paymentCancelledMail, paymentReminderMail } from '@/server/payment-request-mail'
@@ -1109,7 +1110,7 @@ async function mailBuyerReceipt(db: Db, session: AdminSession, requestId: string
     replyTo: due.replyTo,
     subject: `Payment received: ${reference} from ${due.seller}`,
     text: [
-      `${due.seller} has received your payment for ${reference} (${due.pr.label}).`,
+      `${due.seller} has received your payment for ${reference} (${shownPaymentLabel(due.pr.label, 'en')}).`,
       `Amount received: ${formatLocalizedMinorAmount(due.receivedMinor, due.pr.currency, 'en')}`,
       due.remainingMinor > 0n
         ? `Still due: ${formatLocalizedMinorAmount(due.remainingMinor, due.pr.currency, 'en')}`
@@ -1136,7 +1137,7 @@ async function mailBuyerSlipRejected(db: Db, session: AdminSession, requestId: s
     replyTo: due.replyTo,
     subject: `Payment slip not accepted: ${reference} from ${due.seller}`,
     text: [
-      `${due.seller} did not accept the payment slip you uploaded for ${reference} (${due.pr.label}).`,
+      `${due.seller} did not accept the payment slip you uploaded for ${reference} (${shownPaymentLabel(due.pr.label, 'en')}).`,
       due.pr.status === 'PENDING' ? 'You can upload the slip again on your quote page, or contact the seller.' : 'Contact the seller if you have questions.',
     ].join('\n'),
   })

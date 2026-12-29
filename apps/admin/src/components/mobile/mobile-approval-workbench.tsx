@@ -280,6 +280,7 @@ export function MobileApprovalWorkbench({
 }: MobileApprovalWorkbenchProps) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const rejectNoteInputId = useId()
+  const rejectHintId = useId()
 
   const [activeTab, setActiveTab] = useState<ApprovalTabKey>(initialTab)
   const [quotesState, setQuotesState] = useState<SectionLoadState<readonly PendingQuoteItem[]>>({ status: 'idle' })
@@ -594,7 +595,8 @@ export function MobileApprovalWorkbench({
   }
 
   async function handleSubmitQuoteReject() {
-    if (!quoteRejectTargetId || (buyerNote === null && !quoteRejectReason)) return
+    // a send-back needs the words; the tag only helps to sort them
+    if (!quoteRejectTargetId || (buyerNote === null && !quoteRejectNote.trim())) return
     const targetId = quoteRejectTargetId
     const lockKey = `quote-reject:${targetId}`
     if (!acquireLock(lockKey)) return
@@ -1635,6 +1637,7 @@ export function MobileApprovalWorkbench({
               id={rejectNoteInputId}
               data-quote-reject-note=""
               rows={2}
+              required={buyerNote === null}
               value={quoteRejectNote}
               placeholder={rejectSheet.notePlaceholder}
               onChange={(event) => setQuoteRejectNote(event.target.value)}
@@ -1642,11 +1645,17 @@ export function MobileApprovalWorkbench({
             />
           </div>
 
+          {buyerNote === null && !quoteRejectNote.trim() ? (
+            <p id={rejectHintId} data-quote-reject-hint="" className="text-xs text-ink-muted">
+              {copy.quotes.rejectSheet.noteRequiredHint}
+            </p>
+          ) : null}
           <Button
             type="button"
             data-quote-reject-submit=""
+            aria-describedby={buyerNote === null && !quoteRejectNote.trim() ? rejectHintId : undefined}
             disabled={
-              (buyerNote === null ? !quoteRejectReason : quoteRejectNote.trim() === buyerNote.trim()) ||
+              (buyerNote === null ? !quoteRejectNote.trim() : quoteRejectNote.trim() === buyerNote.trim()) ||
               Boolean(quoteRejectTargetId && activeLocks[`quote-reject:${quoteRejectTargetId}`])
             }
             onClick={() => void handleSubmitQuoteReject()}

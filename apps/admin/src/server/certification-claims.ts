@@ -11,6 +11,7 @@ import { certificateName } from '../lib/fact-attributes.ts'
 import { CERTIFICATION_SCHEMES, classifyHighRiskCategory } from '../lib/fact-evidence-rule.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
 import { factLabel, factText, loadUsableFacts, uncheckedCertifications, unsupportedClaims } from './marketing-evidence.ts'
+import type { OmittedPhoto } from './merchant-site-compile.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import type { AdminSession } from './session'
 import { PACK_ENUM_LABELS } from './spec-names.ts'
@@ -197,6 +198,25 @@ export function certificationClaimsIn(
 export function namesCertificate(text: string, backing: CertificationBacking, schemeCode: string): boolean {
   const scheme = [schemeCode.replace(/^(?:(?:OWN|CERT|X)_)+/, '').replaceAll('_', ' ')]
   return certificationClaimsIn(text, backing).some((claim) => claim.level === 'block' && isClaimConfirmedByFacts(claim.name, scheme))
+}
+
+/**
+ * A page's text. On the company page the story section is apart: it is taken off under Content > Company. A copy of that
+ * page is an ordinary page, edited as a whole in the editor.
+ */
+function pageTexts(
+  pageType: string | undefined,
+  where: PageText['where'] & { readonly href: string },
+  locale: PageText['locale'],
+  content: unknown,
+): PageText[] {
+  const blocks = (content as { content?: { type?: unknown; props?: { id?: unknown } }[] } | null)?.content
+  const isStory = (b: { type?: unknown; props?: { id?: unknown } }) => b.type === 'RichText' && String(b.props?.id).startsWith('company-story')
+  if (pageType !== 'ABOUT' || !Array.isArray(blocks) || !blocks.some(isStory)) return [{ where, locale, content }]
+  return [
+    { where, locale, content: { ...(content as object), content: blocks.filter((b) => !isStory(b)) } },
+    { where: { ...where, href: '/content/company' }, locale, content: { content: blocks.filter(isStory) } },
+  ]
 }
 
 const NOT_TEXT = new Set(['id', 'type', 'kind', 'href', 'url', 'src', 'route', 'slug', 'assetId', 'productId', '$fact', 'link'])
@@ -387,11 +407,9 @@ async function draftTexts(tx: Tx, tenantId: string): Promise<{ settings: Merchan
   return {
     settings: settingsText(site.rows[0]?.settings),
     pages: pages.rows.flatMap((page) =>
-      Object.entries(page.locales ?? {}).map(([locale, content]) => ({
-        where: { kind: 'page' as const, name: page.route, href: pageFixHref(page.page_type, page.id, locale) },
-        locale,
-        content,
-      })),
+      Object.entries(page.locales ?? {}).flatMap(([locale, content]) =>
+        pageTexts(page.page_type, { kind: 'page', name: page.route, href: pageFixHref(page.page_type, page.id, locale) }, locale, content),
+      ),
     ),
     products: products.rows.map((p) => ({
       // the title and description are edited with the other texts of the product, not with its facts
@@ -517,11 +535,14 @@ export async function releaseCertificationFindings(
   const published = <T>(document: T): T => withoutClaimCitations(document, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const pages = assembled.authoredSpecPages
     .filter((p) => !(p.id && articles.has(p.id)) && (!active || p.route === active.route))
-    .map((p) => ({
-      where: { kind: 'page' as const, name: p.route, href: p.id ? pageFixHref(typeOf[p.id], p.id, p.locale) : '/editor' },
-      locale: p.locale,
-      content: published(p.document),
-    }))
+    .flatMap((p) =>
+      pageTexts(
+        typeOf[p.id ?? ''],
+        { kind: 'page', name: p.route, href: p.id ? pageFixHref(typeOf[p.id], p.id, p.locale) : '/editor' },
+        p.locale,
+        published(p.document),
+      ),
+    )
   const products = assembled.generatedCatalogPages.flatMap((page) =>
     Object.entries((page.document as { locales?: Record<string, unknown> }).locales ?? {}).map(([locale, content]) => ({
       where: { kind: 'page' as const, name: page.route, href: '/products/catalog' },
@@ -608,12 +629,46 @@ export function publishNotices(
   omitted: readonly ArticleNeedingCertificate[],
   ui: 'en' | 'zh-CN',
   also: readonly PublishNotice[] = [],
+  photos: readonly OmittedPhoto[] = [],
 ): PublishNotice[] {
   return [
     ...also,
     ...claims.map((claim) => ({ text: claim.message, href: claim.fixUrl })),
+    ...leftOutPictureNotices(photos, ui),
     ...omitted.map((article) => ({ text: leftOutArticleNotice(article, ui), href: '/marketing/content-hub' })),
   ]
+}
+
+const PICTURES_NAMED = 5
+
+const LEFT_OUT_PICTURE: Readonly<Record<OmittedPhoto['why'], readonly [en: string, zh: string]>> = {
+  approve: [
+    'it is not approved for the website, or has not passed the virus scan. Approve it on its picture page, then publish again.',
+    '它还没有批准用于网站，或还没通过病毒扫描。请到图片页批准，再发布一次。',
+  ],
+  ai: ['AI pictures cannot be used there. Choose a real photo instead, then publish again.', '这里不能用 AI 生成的图片。请换一张实拍照片，再发布一次。'],
+  unusable: [
+    'this file cannot be approved for the website. Choose a real photo instead, then publish again.',
+    '这个文件不能批准用于网站。请换一张实拍照片，再发布一次。',
+  ],
+  file_missing: ['its file is missing, upload it again, then publish again.', '它的文件缺失了，请重新上传，再发布一次。'],
+}
+
+/** The first few pictures by name, the rest as a number: a large catalogue must not bury everything else. */
+export function leftOutPictureNotices(photos: readonly OmittedPhoto[], ui: 'en' | 'zh-CN'): PublishNotice[] {
+  const en = ui === 'en'
+  const named = photos.slice(0, PICTURES_NAMED).map((photo) => ({
+    text: en
+      ? `The picture "${photo.name}" will not appear on the website: ${LEFT_OUT_PICTURE[photo.why][0]}`
+      : `图片「${photo.name}」不会出现在网站上：${LEFT_OUT_PICTURE[photo.why][1]}`,
+    href: `/assets/photo/${photo.id.replaceAll('-', '')}`,
+  }))
+  const rest = photos.length - named.length
+  if (rest <= 0) return named
+  const more = en
+    ? `${rest} more pictures will not appear on the website either. Check them in the picture library.`
+    : `另有 ${rest} 张图片也不会出现在网站上，请到图片库查看。`
+  return [...named, { text: more, href: '/assets' }]
 }
 
 export function leftOutArticleNotice(article: ArticleNeedingCertificate, ui: 'en' | 'zh-CN'): string {

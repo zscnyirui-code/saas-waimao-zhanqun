@@ -92,7 +92,11 @@ describe('I8 agency access', () => {
     token = (await createMerchantSessionInDb(db, { userId: agency.userId, email: agency.email })).token
     mocks.token.value = token
   }, 90_000)
-  beforeEach(() => mocks.getDb.mockResolvedValue(db))
+  beforeEach(() => {
+    mocks.getDb.mockResolvedValue(db)
+    // invitation mails are links to this address
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
+  })
   afterAll(() => tdb.close())
 
   it('nothing is accessible before acceptance, and only the invited email can accept', async () => {

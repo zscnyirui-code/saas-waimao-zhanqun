@@ -6,7 +6,7 @@ import { CATALOG_COPY, parseCatalogViewState } from '@/components/desktop/catalo
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
-import { formatStorage } from '@/lib/storage-full'
+import { storageUsedLine } from '@/lib/storage-full'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
@@ -70,9 +70,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
       </Link>
       {quota ? (
         <p data-storage-quota="" className="mb-3 text-sm tabular-nums text-ink-muted [overflow-wrap:anywhere]">
-          {locale === 'en'
-            ? `Storage: ${formatStorage(quota.usedBytes)} of ${formatStorage(quota.limitBytes)} used (includes original files).`
-            : `存储额度：已用 ${formatStorage(quota.usedBytes)}，上限 ${formatStorage(quota.limitBytes)}（含原件）。`}
+          {storageUsedLine(locale, quota)}
         </p>
       ) : null}
       <div className="md:hidden">

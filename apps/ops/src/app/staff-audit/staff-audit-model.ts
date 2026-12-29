@@ -27,6 +27,7 @@ export const STAFF_AUDIT_ACTION_TYPES = [
   'TICKET_NOTE',
   'TENANT_UNFREEZE',
   'SITE_RESTORE',
+  'FREE_LIMIT_ADJUST',
 ] as const
 
 export type KnownStaffAuditActionType = (typeof STAFF_AUDIT_ACTION_TYPES)[number]

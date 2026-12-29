@@ -28,6 +28,32 @@ export function knownSpecName(attributeKey: string, locale: SiteLocale): string 
   )
 }
 
+/**
+ * The one name of a specification for what others read (pages, documents, messages): the merchant's own words for a
+ * field of their own, else the known name, else the words of the key. The stored prefix x_ is never part of it.
+ */
+export function buyerSpecName(attributeKey: string, names: Readonly<Partial<Record<string, string>>> | null | undefined, locale: SiteLocale): string {
+  const own = [names?.[locale], names?.en, names?.['zh-CN'], knownSpecName(attributeKey, locale)].find((n) => n?.trim())
+  if (own) return own.trim()
+  const words = attributeKey.replace(/^x_/, '').replaceAll('_', ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** The key with a capital, as article tables were written before rows carried names */
+export function capitalisedKeyLabel(attributeKey: string): string {
+  const words = attributeKey.replaceAll('_', ' ')
+  return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 80)
+}
+
+/**
+ * What earlier versions wrote into page tables in place of a name, so it is nobody's wording. A capitalised platform
+ * key ("Weight", "Material") is a word a merchant may well have typed; only an own field's x_ marks it as ours.
+ */
+export function isStoredKeyLabel(label: string, attributeKey: string): boolean {
+  if (label === attributeKey.replaceAll('_', ' ').slice(0, 60)) return true
+  return attributeKey.startsWith('x_') && label === capitalisedKeyLabel(attributeKey)
+}
+
 export const PACK_ENUM_LABELS: FactEnumLabels = Object.fromEntries(
   ATTRIBUTES.flatMap((a) =>
     a.enumOptions?.length

@@ -15,7 +15,8 @@ export interface RestoreMemberDialogProps {
   readonly stepUpRequired: boolean
   readonly returnFocusRef: RefObject<HTMLButtonElement | null>
   readonly onClose: () => void
-  readonly onRestored: (name: string) => void
+  /** `mail` is the server's word on the message to the member; anything else counts as not said */
+  readonly onRestored: (name: string, mail: unknown) => void
 }
 
 /** Asks for the role (and the two-factor code) before a removed member gets access again. */
@@ -52,7 +53,7 @@ export function RestoreMemberDialog({ locale, copy, member, assignableRoles, ste
           ...(askCode ? { stepUpCode: code.trim() } : {}),
         }),
       })
-      if (response.ok) return onRestored(name)
+      if (response.ok) return onRestored(name, ((await response.json().catch(() => null)) as { readonly mail?: unknown } | null)?.mail)
       // the two-factor code was refused, or one is needed that the page did not know about
       if (response.status === 401 || response.status === 429) {
         setAskCode(true)

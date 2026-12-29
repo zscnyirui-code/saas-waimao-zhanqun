@@ -7,6 +7,7 @@ import { factLabel, factText } from './marketing-evidence'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
 import { findReplyProblems } from './public-claim-scan'
 import type { AdminSession } from './session'
+import { buyerSpecName } from './spec-names'
 
 export const AGGREGATOR_SUPPORTED_PLATFORMS = ['LINKEDIN', 'FACEBOOK', 'INSTAGRAM', 'YOUTUBE', 'TIKTOK', 'X'] as const
 export type AggregatorPlatform = (typeof AGGREGATOR_SUPPORTED_PLATFORMS)[number]
@@ -141,6 +142,7 @@ interface ScopedConfirmedFact {
   readonly attributeKey: string
   readonly value: unknown
   readonly unit: string | null
+  readonly names?: Readonly<Partial<Record<string, string>>> | null
 }
 
 interface ActiveTenantProduct {
@@ -451,6 +453,7 @@ async function loadActiveProductsAndConfirmedFacts(
         attributeKey: f.attribute_key,
         value: f.value,
         unit: f.unit,
+        names: f.names,
       })),
   }
 }
@@ -540,15 +543,17 @@ export async function draftContextAwareReply(tx: Tx, tenantId: string, senderDis
   }
 
   const citations = matched.map((f) => {
+    // a field of the merchant's own is told by the name they typed
+    const label = f.names ? buyerSpecName(f.attributeKey, f.names, lang) : isZh ? factLabelZh(f.attributeKey) : factLabel(f.attributeKey)
     const val = factText(f)
     if (f.subjectType === 'PRODUCT' && f.subjectId) {
       const prod = activeProductsById.get(f.subjectId)
       if (prod) {
         const prodTitle = formatProductDisplay(prod, lang)
-        return isZh ? `${prodTitle}（${factLabelZh(f.attributeKey)}：${val}）` : `${prodTitle} (${factLabel(f.attributeKey)}: ${val})`
+        return isZh ? `${prodTitle}（${label}：${val}）` : `${prodTitle} (${label}: ${val})`
       }
     }
-    return isZh ? `${factLabelZh(f.attributeKey)}：${val}` : `${factLabel(f.attributeKey)}: ${val}`
+    return isZh ? `${label}：${val}` : `${label}: ${val}`
   })
 
   if (isZh) {

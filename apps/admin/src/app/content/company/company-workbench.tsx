@@ -34,6 +34,7 @@ import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { type NumericFactsLoadState, NumericFactsSyncSection, type PendingSyncLoadState } from './numeric-facts-sync-section'
 import { type StoryBaselineLoadState, StoryBaselineSection, type StorySaveFeedbackState } from './story-baseline-section'
+import { StoryPagePanel } from './story-page-panel'
 import { type CustomPaymentErrorCode, type TradeTermsLoadState, type TradeTermsSaveFeedbackState, TradeTermsSection } from './trade-terms-section'
 
 export interface CompanyStoryTradeTermsWorkbenchProps {
@@ -613,6 +614,8 @@ export function CompanyStoryTradeTermsWorkbench({ locale }: CompanyStoryTradeTer
             onConflictReload={() => void loadStoryBaseline('reload')}
             onRetryLoad={() => void loadStoryBaseline('reload')}
           />
+
+          <StoryPagePanel copy={copy} revision={expectedRevision} />
 
           <TradeTermsSection
             copy={copy}

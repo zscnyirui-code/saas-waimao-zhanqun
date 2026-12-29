@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B48-COMPANY-PAGE-STORY",
+      "title": "Company page: typed names and the confirmed story",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "C1",
+      "deps": [],
+      "accept": "Specifications appear on the company page as typed in each language; a confirmed company story is added, updated and removed by a button and passes every publish check."
+    },
+    {
+      "op": "task_note",
+      "id": "B48-COMPANY-PAGE-STORY",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B48-COMPANY-PAGE-STORY",
+      "title": "Company page: typed names and the confirmed story",
+      "summary": "One rule for the company name, readable small labels on light pages, and a confirmed company story that becomes ordinary page text. A deleted company page can be created again."
+    }
+  ]
+}

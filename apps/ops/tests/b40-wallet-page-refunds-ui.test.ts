@@ -1,13 +1,21 @@
 // @vitest-environment happy-dom
 // The wallet page shows refund requests with the forms only for those who may decide, and says who may do the rest.
 import { act, createElement } from 'react'
-import { createRoot } from 'react-dom/client'
-import { describe, expect, it, vi } from 'vitest'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PriceListPanel } from '@/app/wallet-metering/price-list-panel'
 import { ReceivingAccountPanel } from '@/app/wallet-metering/receiving-account-panel'
 import { RefundRequestPanel } from '@/app/wallet-metering/refund-request-panel'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+
+// the code input starts short timers on mount; a page left mounted lets them fire after this file's browser is gone
+const roots: Root[] = []
+afterEach(async () => {
+  await act(async () => {
+    for (const root of roots.splice(0)) root.unmount()
+  })
+})
 
 const calls: { url: string; body: unknown }[] = []
 async function render(element: ReturnType<typeof createElement>, body: unknown): Promise<HTMLElement> {
@@ -17,7 +25,9 @@ async function render(element: ReturnType<typeof createElement>, body: unknown):
     return Response.json(body)
   })
   const host = document.body.appendChild(document.createElement('div'))
-  await act(async () => createRoot(host).render(element))
+  const root = createRoot(host)
+  roots.push(root)
+  await act(async () => root.render(element))
   await act(async () => {})
   return host
 }

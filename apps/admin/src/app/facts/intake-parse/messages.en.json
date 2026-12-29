@@ -66,9 +66,11 @@
       "NO_TEXT": "This PDF has no selectable text (a scan or pictures only), so nothing was read. Upload a copy with selectable text.",
       "MACRO": "This file contains macros and was refused. Upload a copy without macros.",
       "WRONG_FORMAT": "The content does not match the file extension. Upload the original file.",
-      "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product. Upload a corrected copy.",
-      "NOTHING_RECOGNISED": "No column name or \"label: value\" line could be matched with certainty. Add these facts by hand. Upload a corrected copy.",
+      "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product. Add a column named Model, Model No. or SKU and upload the corrected copy. Short item numbers such as 1, 2, 11 are not used as models.",
+      "NOTHING_RECOGNISED": "No column names or \"label: value\" line could be matched with certainty. Tables inside a PDF are not read: upload the table as Excel or CSV, with the column names in its first row, for example: Model | Material | Weight, then AB-101 | Aluminium | 1.2 kg. Excel or CSV works best. You can also add products by hand.",
       "TOO_MANY_FACTS": "{stored} values were stored; {missing} values were not stored, because one file can store at most 500. Split the table and upload the rest.",
+      "ROWS_LEFT_OUT": "{count} rows were left out because their item number is only a row count or too short to name a product. Add a Model column to include them.",
+      "ROWS_LEFT_OUT_ONE": "1 row was left out because its item number is only a row count or too short to name a product. Add a Model column to include it.",
       "NOT_UTF8": "This CSV file is not saved as UTF-8. In your spreadsheet program choose \"Save as\" and \"CSV UTF-8\", then upload it again."
     },
     "notScannedLabel": "Not virus-scanned",

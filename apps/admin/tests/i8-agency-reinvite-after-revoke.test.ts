@@ -128,6 +128,7 @@ describe('inviting a client again after it revoked access', () => {
     await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'EDITOR', 'ACTIVE')", [client.tenantId, editor.userId])
   }, 90_000)
   beforeEach(() => {
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
     vi.stubEnv('RESEND_API_KEY', 'x'.repeat(8))
     vi.stubGlobal('fetch', mail)
   })

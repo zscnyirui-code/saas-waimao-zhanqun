@@ -45,7 +45,10 @@ const COPY = {
       interrupted: '执行中断，请查看发布历史',
       unknown: '执行失败，请查看发布历史',
     } as Record<string, string>,
-    findings: { unconfirmed_fact: '页面引用了未确认或已过期的事实，详见下方发布历史里的质检报告' } as Record<string, string>,
+    findings: {
+      unconfirmed_fact: '页面引用了未确认或已过期的事实，详见下方发布历史里的质检报告',
+      withdrawn_while_publishing: '发布过程中有图片或文件被撤回，本次未发布',
+    } as Record<string, string>,
     saved: '排期已保存。',
     cancelled: '排期已取消。',
     errors: {
@@ -108,6 +111,7 @@ const COPY = {
     } as Record<string, string>,
     findings: {
       unconfirmed_fact: 'A page cites a fact that is not confirmed or has expired; see the quality report in the release history below',
+      withdrawn_while_publishing: 'A picture or file was withdrawn while publishing, so nothing was published',
     } as Record<string, string>,
     saved: 'Schedule saved.',
     cancelled: 'Schedule cancelled.',

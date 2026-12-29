@@ -121,6 +121,7 @@ describe('#128 invitation mail record', () => {
   }, 120_000)
 
   beforeEach(() => {
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
     vi.stubEnv('RESEND_API_KEY', STUB_KEY)
     provider = 'accepts'
     mails = []

@@ -624,9 +624,11 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
           stepUpRequired={stepUpRequired}
           returnFocusRef={restoreTriggerRef}
           onClose={() => setRestoring(null)}
-          onRestored={(name) => {
+          onRestored={(name, mail) => {
             setRestoring(null)
-            setReceiptMessage(copy.restore.done.replace('{name}', name))
+            const t = copy.restore
+            const told = mail === 'sent' ? t.mailSent : mail === 'not_configured' ? t.mailNotConfigured : mail === 'failed' ? t.mailFailed : ''
+            setReceiptMessage([t.done.replace('{name}', name), told].filter(Boolean).join(' '))
             void loadDirectory()
           }}
         />

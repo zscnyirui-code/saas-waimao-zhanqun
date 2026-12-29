@@ -6,13 +6,14 @@
 // 未确认（DRAFT / PENDING / REJECTED / SUPERSEDED）或已到期（valid_until <= UTC today）事实与证书严禁外发。
 
 import { createHash } from 'node:crypto'
-import { readFile, rm } from 'node:fs/promises'
+import { readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
 import {
   AppError,
   type FactRecord,
   formatFactValue,
+  isAppError,
   isFactUsable,
   isSiteLocale,
   SITE_LOCALES,
@@ -20,7 +21,7 @@ import {
   scanFactRefs,
   type TrustLevel,
 } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Queryable } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
@@ -51,8 +52,9 @@ import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-com
 import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
 import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
-import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
+import { buyerSpecName, isStoredKeyLabel, knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
+import { shownNameSql } from './asset-name.ts'
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
@@ -75,7 +77,7 @@ export interface StorefrontPublishTarget {
     }): Promise<{ storagePrefix: string }>
     readObject?(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   }
-  readonly storage?: Pick<ObjectStorageAdapter, 'getObject'>
+  readonly storage?: Pick<ObjectStorageAdapter, 'getObject' | 'hasObject'>
   readonly edgeKv?: Pick<EdgeKvAdapter, 'putRoute'> & Partial<Pick<EdgeKvAdapter, 'resolveHost'>>
   readonly now?: () => Date
 }
@@ -120,6 +122,17 @@ function createDiskMirroredStorage(base: ObjectStorageAdapter, staticRootDir: st
       await writeAtomicDiskFile(root, objFile, bytes)
       await writeAtomicDiskFile(root, metaFileOf(input.path), JSON.stringify(meta))
       return meta
+    },
+    async hasObject(input) {
+      const objFile = objectFileOf(input.path)
+      await assertSafeDiskTarget(root, objFile)
+      try {
+        const [body, rawMeta] = await Promise.all([stat(objFile), readFile(metaFileOf(input.path), 'utf8')])
+        return body.size > 0 && (JSON.parse(rawMeta) as StoredObjectMeta).tenantId === input.tenantId
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+        return ((await base.getObject(input))?.body.byteLength ?? 0) > 0
+      }
     },
     async getObject(input) {
       const mem = await base.getObject(input)
@@ -634,6 +647,9 @@ export interface AssembledMerchantSitePayload {
   readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
+  readonly filesOnRequest?: Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
+  /** The photos and files whose bytes go into the release because the merchant made them public. */
+  readonly approvedFiles?: ApprovedFiles
   readonly buyerPages: BuyerPagesCompileInput
   /** /seo/redirects rules, compiled into the release for the edge to answer with 301 */
   readonly redirectMap?: Readonly<Record<string, string>>
@@ -655,6 +671,10 @@ export interface AssembledMerchantSitePayload {
   readonly articles?: readonly PublishedArticle[]
   /** Articles kept off this release because a certification they name has no checked certificate */
   readonly omittedArticles?: readonly ArticleNeedingCertificate[]
+  /** pictures the pages place or active products show; `omittedPicturesOf` tells which of them visitors will not see */
+  readonly pictureCandidates?: readonly PictureCandidate[]
+  /** false when no stored file could be read at all: a picture left out then says nothing about its file */
+  readonly picturesReadable?: boolean
   /** The merchant's own specification names, translated where they were translated. */
   readonly ownSpecNames?: OwnSpecNames
   /** Sign-up labels and names no longer in use: never a heading on the published site. */
@@ -1289,6 +1309,55 @@ const PRICE_FACT_SHOWN_SQL = `NOT (f.attribute_key = 'public_price' AND (
 
 const ASSET_ID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
+export interface PictureCandidate {
+  readonly id: string
+  readonly name: string
+  readonly ofProduct: boolean
+  /** approved for the website and cleared by the scan */
+  readonly publicReady: boolean
+  readonly origin: string
+  /** false: no approval can make it public (a logo, a picture with no original, a watermarked one) */
+  readonly approvable: boolean
+}
+
+export interface OmittedPhoto {
+  readonly id: string
+  readonly name: string
+  readonly why: 'approve' | 'ai' | 'unusable' | 'file_missing'
+}
+
+/**
+ * The pictures visitors will not see, read from what the compile really puts out: the pages as they are after any live
+ * page was put back in place of a draft, and the files that went into the release. `route`: only that page is new, the
+ * rest of the live site stays as it is.
+ */
+export function omittedPicturesOf(assembled: AssembledMerchantSitePayload, only?: { readonly route: string }): OmittedPhoto[] {
+  const published = new Set<string>(assembled.locales)
+  const pages = withoutHiddenFields(
+    assembled.siteSpec.pages.filter((page) => !only || page.route === only.route),
+    assembled.releaseSite?.settings,
+  )
+  const placed = new Set(
+    imageAssetIds(
+      pages.map((page) =>
+        Object.entries((page.document as { locales?: Record<string, unknown> }).locales ?? {}).flatMap(([locale, doc]) => (published.has(locale) ? [doc] : [])),
+      ),
+    ),
+  )
+  return (assembled.pictureCandidates ?? []).flatMap((photo): OmittedPhoto[] => {
+    if (!placed.has(photo.id) && !(photo.ofProduct && !only)) return []
+    if (assembled.assets.has(photo.id)) return []
+    const why = photo.publicReady
+      ? 'file_missing'
+      : photo.origin.startsWith('AI_')
+        ? 'ai'
+        : photo.origin !== 'UPLOADED' || !photo.approvable
+          ? 'unusable'
+          : 'approve'
+    return why === 'file_missing' && !assembled.picturesReadable ? [] : [{ id: photo.id, name: photo.name, why }]
+  })
+}
+
 /** The library photos a page document places: every `assetId` in it. */
 function imageAssetIds(docs: readonly unknown[]): string[] {
   const found = new Set<string>()
@@ -1416,8 +1485,29 @@ function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
   return `item-${fallbackId.slice(0, 8)}`
 }
 
+function withSpecNames(
+  doc: PageData,
+  locale: SiteLocale,
+  facts: ReadonlyMap<string, { readonly attribute_key: string; readonly custom_names: Readonly<Record<string, string>> | null }>,
+  settings: unknown,
+): PageData {
+  const content = doc.content.map((block) => {
+    const source = (block.props as { source?: { kind?: string; rows?: { label: string; value?: { $fact?: string } }[] } }).source
+    if (block.type !== 'SpecTable' || source?.kind !== 'rows' || !source.rows) return block
+    const rows = source.rows.map((row) => {
+      const fact = facts.get(row.value?.$fact ?? '')
+      if (!fact || !isStoredKeyLabel(row.label, fact.attribute_key)) return row
+      const names = withOwnNameTranslation(fact.custom_names, locale, settings)
+      return { ...row, label: sanitizePlainText(buyerSpecName(fact.attribute_key, names, locale), 60) }
+    })
+    return { ...block, props: { ...block.props, source: { ...source, rows } } }
+  })
+  return { ...doc, content } as PageData
+}
+
 function humanizeAttributeKey(key: string): string {
   const text = key
+    .replace(/^x_/, '')
     .replace(/[_-]+/g, ' ')
     .trim()
     .replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
@@ -1953,6 +2043,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     readonly route: string
     readonly document: PageData
   }
+  /** A check that builds no release: photo files are only looked for, downloads are not read. */
+  readonly filesUnread?: boolean
+  /**
+   * For a preview: photos and downloads are only looked for and listed in `filesOnRequest`, so the caller reads each
+   * one when it is asked for. A photo's address is then made from its storage key, not from its bytes.
+   */
+  readonly filesOnRequest?: boolean
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
@@ -2416,8 +2513,27 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId],
     )
 
+    // names of the pictures that pages place or active products show, to tell the publisher which of them stay behind
+    const wantedPhotos = await tx.query<{ id: string; name: string; of_product: boolean; public_ready: boolean; origin: string; approvable: boolean }>(
+      `SELECT * FROM (
+         SELECT a.id::text AS id, ${shownNameSql('a')} AS name, a.created_at, a.id = ANY($3::uuid[]) AS on_pages, a.origin,
+                a.source_file_id IS NOT NULL AND NOT ('THIRD_PARTY_WATERMARK' = ANY(a.rights_issues)) AS approvable,
+                EXISTS (SELECT 1 FROM product_asset pa
+                        WHERE pa.tenant_id = a.tenant_id AND pa.asset_id = a.id AND pa.product_id = ANY($2::uuid[])
+                          AND pa.variant_id IS NULL AND pa.role IN ('MAIN', 'GALLERY') AND pa.confirmed_by IS NOT NULL) AS of_product,
+                EXISTS (SELECT 1 FROM asset_rendition r, source_file sf
+                         WHERE sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id AND r.tenant_id = a.tenant_id AND r.asset_id = a.id
+                           AND ${PUBLIC_PHOTO_SQL}) AS public_ready
+           FROM asset a LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
+          WHERE a.tenant_id = $1::uuid AND a.kind = 'IMAGE') wanted
+        WHERE on_pages OR of_product
+        ORDER BY created_at, id`,
+      [session.tenantId, productIds, pagePhotoIds],
+    )
+
     const siteRow = siteRes.rows[0] ?? null
     return {
+      wantedPhotos: wantedPhotos.rows,
       articles: shownArticles,
       omittedArticles: omittedArticles.filter((article) => articleRows.rows.some((row) => row.pageId === article.pageId)),
       ownSpecNames: ownNameRows.rows,
@@ -2651,6 +2767,16 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
   }
 
+  // A table setup or the article writer filled with stored keys reads with the names; wording the merchant typed stays
+  const specFacts = new Map([...snapshot.confirmedFacts, ...snapshot.productFacts].map((f) => [f.id, f]))
+  for (const [i, page] of pages.entries()) {
+    const { locales: docs } = page.document as { locales: Partial<Record<SiteLocale, PageData>> }
+    const named = Object.entries(docs).flatMap(([loc, doc]) =>
+      isSiteLocale(loc) && doc ? [[loc, withSpecNames(doc, loc, specFacts, snapshot.site?.settings)]] : [],
+    )
+    pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(named) } }
+  }
+
   // what no page may cite: certifications not to be said in the merchant's name, and what stays with the merchant
   const claimOnlyFactIds = new Set([
     ...snapshot.internalFactIds,
@@ -2718,6 +2844,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return null
   }
 
+  /** For a check that writes no release: a file that is there stands in with no content. */
+  const lookOnly = async (storageKey: string): Promise<{ body: Uint8Array } | null> => {
+    const has = effectiveStorageTarget?.storage?.hasObject
+    if (!has) return readRenditionObject(storageKey)
+    return (await has.call(effectiveStorageTarget.storage, { tenantId: session.tenantId, path: storageKey })) ? { body: new Uint8Array(1) } : null
+  }
+
   interface StagedQualifiedMainPhoto {
     readonly assetId: string
     readonly releaseRelPath: string
@@ -2742,22 +2875,58 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const stagedPhotoByAssetId = new Map<string, StagedQualifiedMainPhoto>()
   const binaryFiles: Record<string, { readonly content: Uint8Array; readonly contentType: string }> = {}
 
-  const stagePhoto = async (row: PublicPhotoRow): Promise<StagedQualifiedMainPhoto | null> => {
-    const known = stagedPhotoByAssetId.get(row.asset_id)
+  const filesOnRequest: Record<string, { readonly storageKey: string; readonly contentType: string }> = {}
+
+  /** The photo's website file as it is now: a photo approved again while this publish runs has another one. */
+  const currentRendition = (assetId: string) =>
+    params.db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<PublicPhotoRow>(
+        `SELECT a.id AS asset_id, a.storage_key AS asset_storage_key, sf.storage_key AS source_storage_key, a.alt_text,
+                r.format AS rendition_format, r.width AS rendition_width, r.height AS rendition_height,
+                r.storage_key AS rendition_storage_key, r.mime_type AS rendition_mime_type
+           FROM asset a
+           JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+           JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+          WHERE a.tenant_id = $1::uuid AND a.id = $2::uuid AND ${PUBLIC_PHOTO_SQL}
+          ORDER BY ${RENDITION_ORDER_SQL}
+          LIMIT 1`,
+        [session.tenantId, assetId],
+      )
+      return res.rows[0]
+    })
+  /** Null when the file is not there, and for a row that names an original: an original is never read for a page. */
+  const readPhoto = async (row: PublicPhotoRow) => {
+    const key = row.rendition_storage_key
+    if (!key || key === row.asset_storage_key || key === row.source_storage_key) return null
+    return (params.filesUnread || params.filesOnRequest ? lookOnly : readRenditionObject)(key).catch(() => null)
+  }
+
+  const stagePhoto = async (wanted: PublicPhotoRow): Promise<StagedQualifiedMainPhoto | null> => {
+    const known = stagedPhotoByAssetId.get(wanted.asset_id)
     if (known) return known
-    if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) return null
+    let row = wanted
+    let storedObj = await readPhoto(row)
+    if (!storedObj) {
+      const now = await currentRendition(row.asset_id)
+      if (now && now.rendition_storage_key !== row.rendition_storage_key) {
+        row = now
+        storedObj = await readPhoto(row)
+      }
+    }
     const fmt = FORMAT_EXT_AND_MIME[row.rendition_format]
     if (!fmt) return null
-    const storedObj = await readRenditionObject(row.rendition_storage_key).catch(() => null)
     if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) return null
     const bytes = new Uint8Array(storedObj.body)
-    const actualSha256 = createHash('sha256').update(bytes).digest('hex')
+    const actualSha256 = createHash('sha256')
+      .update(params.filesOnRequest ? row.rendition_storage_key : bytes)
+      .digest('hex')
     const releaseRelPath = `assets/products/photo.${actualSha256}.${fmt.ext}`
     const contentType = fmt.mime
     const width = typeof row.rendition_width === 'number' && row.rendition_width > 0 ? Math.trunc(row.rendition_width) : 1200
     const height = typeof row.rendition_height === 'number' && row.rendition_height > 0 ? Math.trunc(row.rendition_height) : 900
 
-    binaryFiles[releaseRelPath] = { content: bytes, contentType }
+    if (params.filesOnRequest) filesOnRequest[releaseRelPath] = { storageKey: row.rendition_storage_key, contentType }
+    else binaryFiles[releaseRelPath] = { content: bytes, contentType }
     const staged: StagedQualifiedMainPhoto = {
       assetId: row.asset_id,
       releaseRelPath,
@@ -3407,7 +3576,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const releaseFileHref = new Map<string, string>()
   const stageDownload = async (id: string, storageKey: string, fileName: string, mimeType: string): Promise<void> => {
     if (releaseFileHref.has(storageKey)) return
-    const stored = await readRenditionObject(storageKey).catch(() => null)
+    const stored = await (params.filesOnRequest ? lookOnly : readRenditionObject)(storageKey).catch(() => null)
     if (!stored?.body?.byteLength) return
     const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
     const stem = fileName
@@ -3416,16 +3585,18 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       .replace(/^-+|-+$/g, '')
       .slice(0, 80)
     const relPath = `assets/downloads/${id}/${stem || 'file'}${ext}`
-    binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
+    const contentType = mimeType || 'application/octet-stream'
+    if (params.filesOnRequest) filesOnRequest[relPath] = { storageKey, contentType }
+    else binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType }
     releaseFileHref.set(storageKey, `/${relPath}`)
   }
-  for (const row of snapshot.productAssetDownloads) {
+  for (const row of params.filesUnread ? [] : snapshot.productAssetDownloads) {
     if (!row.public_approved) continue
     await stageDownload(row.asset_id, row.storage_key, row.source_file_name ?? path.posix.basename(row.storage_key), row.mime_type)
   }
-  for (const sf of snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
+  for (const sf of params.filesUnread ? [] : snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
   for (const c of snapshot.activeCertificates) {
-    if (c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
+    if (!params.filesUnread && c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
       const key = c.display_asset_storage_key
       await stageDownload(c.display_asset_id, key, path.posix.basename(key), c.display_asset_mime_type ?? '')
     }
@@ -3583,6 +3754,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         tone: null,
       }
 
+  const publishedPages = withoutHiddenFields(pages, snapshot.site?.settings)
   return {
     defaultLocale,
     locales,
@@ -3597,11 +3769,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       },
       brand: effectiveVisualSnapshot?.brand ?? currentBrandSnapshot,
     },
-    siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
+    siteSpec: { settings, pages: publishedPages },
     authoredSpecPages,
     generatedCatalogPages,
     assets,
     binaryFiles,
+    filesOnRequest,
+    approvedFiles: { photoAssetIds: [...stagedPhotoByAssetId.keys()], fileKeys: [...releaseFileHref.keys()] },
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     enableStorefrontChat: snapshot.webChatEnabled,
@@ -3617,6 +3791,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     internalFactIds: snapshot.internalFactIds,
     articles: snapshot.articles,
     omittedArticles: snapshot.omittedArticles,
+    pictureCandidates: snapshot.wantedPhotos.map((photo) => ({
+      id: photo.id,
+      name: photo.name ?? '',
+      ofProduct: photo.of_product,
+      publicReady: photo.public_ready,
+      origin: photo.origin,
+      approvable: photo.approvable,
+    })),
+    picturesReadable: Boolean(effectiveStorageTarget?.storage?.getObject ?? effectiveStorageTarget?.siteEngine.readObject),
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [
         row.key,
@@ -3719,6 +3902,46 @@ function excludedInEveryLanguage(site: AssembledMerchantSitePayload['siteSpec'])
   }
 }
 
+export interface ApprovedFiles {
+  readonly photoAssetIds: readonly string[]
+  readonly fileKeys: readonly string[]
+}
+
+const WITHDRAWN = 'withdrawn_while_publishing'
+
+export const withdrawnText = (locale: string): string =>
+  locale === 'en'
+    ? 'A picture or file was withdrawn while publishing, so nothing was published. Publish again.'
+    : '发布过程中有图片或文件被撤回，本次未发布。请重新发布。'
+
+export const isWithdrawnWhilePublishing = (error: unknown): boolean =>
+  isAppError(error) && (error.details as { reason?: unknown } | undefined)?.reason === WITHDRAWN
+
+/** Stops the publish when something read for it is no longer public: a release goes out whole or not at all. */
+async function assertStillApproved(tx: Queryable, approved: ApprovedFiles): Promise<void> {
+  if (approved.photoAssetIds.length === 0 && approved.fileKeys.length === 0) return
+  const { rows } = await tx.query<{ gone: boolean }>(
+    `SELECT EXISTS (
+              SELECT 1 FROM unnest($1::uuid[]) AS w(id)
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM asset a
+                   JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+                   JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+                  WHERE a.tenant_id = app_tenant_id() AND a.id = w.id AND ${PUBLIC_PHOTO_SQL}))
+         OR EXISTS (
+              SELECT 1 FROM unnest($2::text[]) AS k(key)
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM source_file sf
+                  WHERE sf.tenant_id = app_tenant_id()
+                    AND (sf.storage_key = k.key
+                         OR sf.id IN (SELECT source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND storage_key = k.key))
+                    AND sf.data_level = 'PUBLIC' AND sf.data_level_confirmed_by IS NOT NULL
+                    AND sf.data_level_confirmed_at IS NOT NULL AND sf.scan_status = 'CLEAN')) AS gone`,
+    [[...approved.photoAssetIds], [...approved.fileKeys]],
+  )
+  if (rows[0]?.gone) throw new AppError('conflict', withdrawnText('en'), { reason: WITHDRAWN })
+}
+
 export async function compileAndCutoverStorefrontRelease(params: {
   readonly target: StorefrontPublishTarget
   readonly repos: PgDatabaseRepositories
@@ -3726,6 +3949,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
   readonly releaseId: string
   readonly assembled: AssembledMerchantSitePayload
   readonly confirmedFacts?: ReadonlyMap<string, FactRecord>
+  /** Given when the release goes online: what was approved is checked once more on it, just before the files are written. */
+  readonly approvalTx?: Queryable
 }): Promise<{ readonly hostname: string; readonly storagePrefix: string; readonly filePaths: readonly string[] }> {
   const { target, repos, session, releaseId, assembled } = params
   const nowFn = target.now ?? (() => new Date())
@@ -3774,6 +3999,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
     ...artifact.binaryFiles,
     ...(assembled.binaryFiles ?? {}),
   }
+
+  if (params.approvalTx && assembled.approvedFiles) await assertStillApproved(params.approvalTx, assembled.approvedFiles)
 
   const published = await target.siteEngine.publishStaticRelease({
     tenantId: session.tenantId,

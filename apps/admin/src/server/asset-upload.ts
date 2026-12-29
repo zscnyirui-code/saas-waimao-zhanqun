@@ -129,7 +129,7 @@ export async function storeUpload(
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!(await canWrite(tx))) throw new AppError('forbidden', 'insufficient permission to upload assets')
     await tx.query(CONTENT_LOCK_SQL, [sha256])
-    await assertStorageRoom(tx, { storageKey: key, bytes: bytes.byteLength })
+    await assertStorageRoom(tx, { storageKey: key, bytes: bytes.byteLength, sha256 })
     // 直接落盘：适配器的 putObject 会把每个对象永久留在进程内存里
     await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key, body: bytes, contentType: meta.mimeType })
     const fileKind = meta.mimeType === 'application/pdf' ? 'PDF' : 'IMAGE'

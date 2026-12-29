@@ -67,6 +67,10 @@ const CONTENT_ERROR_MESSAGES: Readonly<Record<string, { readonly zh: string; rea
     zh: '站点前置发布检查尚未就绪，草稿已保存；请完成站点基础设置后再一键发布。',
     en: 'Storefront pre-publish checks are not ready yet. Your draft is saved; complete site setup before publishing live.',
   },
+  withdrawn_while_publishing: {
+    zh: '发布过程中有图片或文件被撤回，本次未发布。请重新发布。',
+    en: 'A picture or file was withdrawn while publishing, so nothing was published. Publish again.',
+  },
   translation_missing: {
     zh: '有页面还没有网站第二语言的译文。请到“网站 → 网站语言”补齐后再发布。',
     en: 'Some pages have no translation in your second language yet. Translate them under Site → Languages, then publish.',

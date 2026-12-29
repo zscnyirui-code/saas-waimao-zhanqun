@@ -25,6 +25,8 @@ import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { shownPaymentLabel } from '@/lib/payment-label'
+import { payoutReadyText } from '@/lib/payout-ready'
 import type { QuoteBuyer } from '@/server/quote-buyer'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
@@ -95,6 +97,8 @@ export interface MerchantQuoteSummaryView {
   readonly lines?: readonly MerchantQuoteLineSummaryView[]
   /** Bank account frozen on the quote when it was sent; null means it has none */
   readonly payoutAccountId?: string | null
+  /** Accepted without a bank account: one may be added with the request, once */
+  readonly payoutAddable?: boolean
   /** Money that has arrived for this quote; absent when nothing has */
   readonly paidMinor?: string
   /** 只有列表读取才带：关联询盘或联系人的买家 */
@@ -156,6 +160,7 @@ export interface MerchantQuotesSnapshotView {
       readonly currency: string
       readonly accountLast4: string
     }>
+    readonly pendingPayoutAccounts?: ReadonlyArray<{ readonly currency: string; readonly readyAtIso: string }>
     readonly paymentLinks: ReadonlyArray<{
       readonly id: string
       readonly label: string
@@ -258,6 +263,8 @@ const LIVE_QUOTES_COPY = {
     noMatchBody: '换一个关键词、状态或日期再试。',
     clearFilters: '清除筛选',
     duplicate: '复制',
+    duplicated: '已复制为新草稿。',
+    openCopy: '打开新草稿',
     revise: '出新版本',
     paymentOpen: '这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。',
     versionCurrent: '当前是第 {version} 版。',
@@ -306,9 +313,10 @@ const LIVE_QUOTES_COPY = {
     sendBlockedDenied: '当前账号无报价写入或发送权限（403），禁止发送，原草稿已完整保留。',
     documentLanguage: '单据语言',
     documentLanguageAuto: '跟随买家（询盘、客户、站点默认）',
-    noBankAccount: '还没有可用的 {currency} 收款账户：现在发出的报价，买家无法通过银行转账付款。账户启用后，买家接受前可以用同一链接出新版本补上。',
+    noBankAccount:
+      '还没有可用的 {currency} 收款账户：现在发出的报价，买家无法通过银行转账付款。账户启用后，买家接受前可以出新版本补上；买家接受后，可在发起收款时补上。',
     severalBankAccounts:
-      '有多个启用中的 {currency} 收款账户，报价不会带上任何一个，买家无法通过银行转账付款。只保留一个后，买家接受前可以用同一链接出新版本补上。',
+      '有多个启用中的 {currency} 收款账户，报价不会带上任何一个，买家无法通过银行转账付款。只保留一个后，买家接受前可以用同一链接出新版本补上；买家接受后，可在发起收款时补上。',
     setUpBankAccount: '设置收款账户',
     submitApproval: '提交审批',
     whoApproves: '你的账号不能发送报价。提交后由工作区所有者或有发送权限的成员批准；买家链接显示给批准人，请向对方索取。',
@@ -367,7 +375,8 @@ const LIVE_QUOTES_COPY = {
     paymentFailedQuoteExpired: '该报价单已过有效期，无法继续发起收款请求。',
     paymentFailedQuoteWithdrawn: '该报价单已被撤回失效，无法继续发起收款请求。',
     paymentFailedPspNotConnected: '未检测到具备收款能力的有效支付机构连接。',
-    paymentFailedPayoutMissing: '这份报价没有挂上可用的收款账户。买家还没接受时，账户启用后出一个新版本（链接不变）；已接受的请复制报价发出新的一份。',
+    paymentFailedPayoutMissing: '这份报价没有挂上可用的收款账户。买家还没接受时，账户启用后出一个新版本（链接不变）；已接受的到“收款请求”里新建时补上账户。',
+    addAccountUnderPayments: '这份报价还没有收款账户。请到“收款请求”里新建：确认前会看到买家将收到哪个账户。',
     paymentFailedDuplicate: '该报价单当前里程碑已存在待收款单据。',
     paymentFailedForbidden: '当前账号没有创建收款请求的权限。',
     handoffBannerPrefix: '来自询盘交接：',
@@ -435,6 +444,8 @@ const LIVE_QUOTES_COPY = {
     noMatchBody: 'Try another keyword, status or date.',
     clearFilters: 'Clear filters',
     duplicate: 'Duplicate',
+    duplicated: 'Copied to a new draft.',
+    openCopy: 'Open the new draft',
     revise: 'Revise',
     paymentOpen:
       'This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead.',
@@ -485,9 +496,9 @@ const LIVE_QUOTES_COPY = {
     documentLanguage: 'Document language',
     documentLanguageAuto: 'Follow the buyer (inquiry, customer, site default)',
     noBankAccount:
-      'No {currency} receiving account is active yet: the buyer will not be able to pay this quote by bank transfer. Once the account is active, a new version under the same link can add it until the buyer accepts.',
+      'No {currency} receiving account is active yet: the buyer will not be able to pay this quote by bank transfer. Once the account is active, a new version under the same link can add it until the buyer accepts; after that, add it when you request payment.',
     severalBankAccounts:
-      'Several {currency} receiving accounts are active, so the quote takes none of them and the buyer cannot pay it by bank transfer. Keep one; a new version under the same link can then add it until the buyer accepts.',
+      'Several {currency} receiving accounts are active, so the quote takes none of them and the buyer cannot pay it by bank transfer. Keep one; a new version under the same link can then add it until the buyer accepts; after that, add it when you request payment.',
     setUpBankAccount: 'Set up a receiving account',
     submitApproval: 'Submit for approval',
     whoApproves:
@@ -550,7 +561,9 @@ const LIVE_QUOTES_COPY = {
     paymentFailedQuoteWithdrawn: 'This quote has been withdrawn and cannot accept payment requests.',
     paymentFailedPspNotConnected: 'No active PSP connection with payment capability is connected.',
     paymentFailedPayoutMissing:
-      'No active bank account is attached to this quote. Once one is active, issue a new version under the same link if the buyer has not accepted yet, or duplicate the quote.',
+      'No active bank account is attached to this quote. Once one is active, issue a new version under the same link if the buyer has not accepted yet; for an accepted quote, add the account when you create the request under Payments.',
+    addAccountUnderPayments:
+      'This quote has no bank account yet. Create the request under Payments: you will see which account the buyer gets before you confirm.',
     paymentFailedDuplicate: 'An active payment request already exists for this quote milestone.',
     paymentFailedForbidden: 'Your member role does not have permission to create payment requests.',
     handoffBannerPrefix: 'Inquiry handoff context:',
@@ -683,6 +696,7 @@ export function SalesQuotesDesktop({
   const [statusFilter, setStatusFilter] = useState(initialStatus)
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   // Arriving from a customer opens the new quote straight away
   const [editorOpen, setEditorOpen] = useState(buyer !== null)
   const buyerParts = [buyer?.company, buyer?.name, buyer?.email, buyer?.country].filter((x): x is string => Boolean(x))
@@ -833,7 +847,7 @@ export function SalesQuotesDesktop({
       id: pr.id,
       tab: 'payments',
       code: pr.quoteNumber ?? `PR-${pr.id.slice(0, 6)}`,
-      buyer: pr.label,
+      buyer: shownPaymentLabel(pr.label, locale),
       amountValue: Number(pr.amountMinor) || 0,
       amountDisplay: formatMinorMoney(pr.currency, pr.amountMinor),
       validUntil: pr.expiresAtIso.slice(0, 10),
@@ -920,7 +934,9 @@ export function SalesQuotesDesktop({
   const bankWarning =
     liveEnabled && lineFormShown && channels && !channels.pspConnections?.length && !channels.paymentLinks?.length
       ? bankAccounts === 0
-        ? lt.noBankAccount
+        ? quoteCurrency
+          ? `${lt.noBankAccount.replace('{currency}', quoteCurrency)} ${payoutReadyText(locale, quoteCurrency, channels.pendingPayoutAccounts?.find((a) => a.currency === quoteCurrency)?.readyAtIso ?? null)}`
+          : lt.noBankAccount
         : quoteCurrency && bankAccounts > 1
           ? lt.severalBankAccounts
           : null
@@ -1027,6 +1043,7 @@ export function SalesQuotesDesktop({
     if (liveBusy) return
     setLiveBusy(true)
     setListError(null)
+    setCopiedId(null)
     try {
       const res = await fetch(`/api/merchant/quotes/${quoteId}/${action}`, {
         method: 'POST',
@@ -1047,6 +1064,8 @@ export function SalesQuotesDesktop({
       } else if (action === 'revise') {
         window.location.assign(`/quotes/editor/${((await res.json()) as { id: string }).id}`)
         return
+      } else if (action === 'duplicate') {
+        setCopiedId(((await res.json().catch(() => null)) as { id?: string } | null)?.id ?? null)
       }
       const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
@@ -1280,6 +1299,11 @@ export function SalesQuotesDesktop({
     const channel = storedPaymentChannel(snapshot?.channels, activeQuote.currency)
     if (!channel) {
       setLiveError(missingChannelNotice(lang, snapshot?.channels).text)
+      return
+    }
+    // an account is added to an accepted quote only where it is named: the payment request dialog
+    if (channel.method === 'BANK_TRANSFER' && activeQuote.payoutAddable) {
+      setLiveError(lt.addAccountUnderPayments)
       return
     }
     setLiveBusy(true)
@@ -1655,6 +1679,15 @@ export function SalesQuotesDesktop({
                 </select>
               </label>
             </div>
+          ) : null}
+
+          {copiedId ? (
+            <p role="status" data-quote-duplicated="" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-ink">
+              {lt.duplicated}{' '}
+              <Link href={`/quotes/editor/${copiedId}`} className="inline-flex min-h-11 items-center font-medium text-brand underline">
+                {lt.openCopy}
+              </Link>
+            </p>
           ) : null}
 
           {listError ? (

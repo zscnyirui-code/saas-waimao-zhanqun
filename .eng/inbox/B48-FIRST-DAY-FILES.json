@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B48-FIRST-DAY-FILES",
+      "title": "A merchant's first files",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A3",
+      "deps": [],
+      "accept": "A product list names products by its model column, never by row numbers; a file that cannot be read says why and what to do."
+    },
+    {
+      "op": "task_note",
+      "id": "B48-FIRST-DAY-FILES",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "B48-FIRST-DAY-FILES",
+      "title": "A merchant's first files",
+      "summary": "Total lines and repeated headers make no product, rows left out are counted on screen, the industry catalogue is named truthfully, and the registered address starts from the factory address."
+    }
+  ]
+}

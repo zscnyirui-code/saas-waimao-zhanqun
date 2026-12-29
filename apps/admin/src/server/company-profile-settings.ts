@@ -324,7 +324,7 @@ export async function uploadSelfHostedBrandWoff2(db: Db, session: AdminSession, 
     )
     let assetId = existingAsset.rows[0]?.id ?? ''
     if (!assetId) {
-      await assertStorageRoom(tx, { storageKey, bytes: bytes.byteLength })
+      await assertStorageRoom(tx, { storageKey, bytes: bytes.byteLength, sha256 })
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO asset (
            tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, provenance, is_factual_depiction, tags
@@ -456,8 +456,15 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
     await audit(tx, session)
     const namesAfter = await loadCompanyNames(tx)
     const updatedDraftTexts = namesBefore && namesAfter ? await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter) : 0
-    const revision = await tx.query<{ revision: string }>('SELECT story_revision AS revision FROM company_profile WHERE tenant_id = $1', [session.tenantId])
-    return { status: 'brand_saved' as const, storyRevision: revision.rows[0]?.revision, updatedDraftTexts }
+    // waiting: a story meant for buyers that nobody has confirmed, whether or not this save changed it
+    const after = await tx.query<{ revision: string; waiting: boolean }>(
+      `SELECT story_revision AS revision, coalesce(story, '{}'::jsonb) <> '{}'::jsonb AND story_confirmed_at IS NULL
+              AND field_visibility->>'companyStory' IS DISTINCT FROM 'private' AS waiting
+         FROM company_profile WHERE tenant_id = $1`,
+      [session.tenantId],
+    )
+    const storyWaiting = after.rows[0]?.waiting === true
+    return { status: 'brand_saved' as const, storyRevision: after.rows[0]?.revision, updatedDraftTexts, ...(storyWaiting ? { storyWaiting } : {}) }
   })
 }
 

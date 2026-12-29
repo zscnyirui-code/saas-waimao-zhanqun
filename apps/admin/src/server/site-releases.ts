@@ -16,7 +16,13 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
+import {
+  type CertificationFinding,
+  leftOutPictureNotices,
+  type PublishNotice,
+  publishNotices,
+  releaseCertificationFindings,
+} from '@/server/certification-claims'
 import { checkSiteTranslations, englishInsteadNotice, leftOutLanguageNotices } from '@/server/editor-publish'
 import { exampleBlockNotices } from '@/server/example-notices'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
@@ -24,10 +30,13 @@ import {
   type AssembledMerchantSitePayload,
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
+  isWithdrawnWhilePublishing,
   loadConfirmedFactsForSiteSpec,
+  omittedPicturesOf,
   parseReleaseVisualSnapshot,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
+  withdrawnText,
 } from '@/server/merchant-site-compile'
 import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
@@ -169,6 +178,15 @@ export type ExplicitPublishOutcome =
       }>
     }
 
+/** Nothing was published: what the release holds was withdrawn while it was being made. */
+const withdrawnOutcome = (ui: EditorLocale): ExplicitPublishOutcome => ({
+  ok: false,
+  code: 'validation_failed',
+  releaseId: '',
+  qaReportId: null,
+  findings: [{ id: 'withdrawn_while_publishing', severity: 'BLOCKER', code: 'withdrawn_while_publishing', message: withdrawnText(ui), fixUrl: '/assets' }],
+})
+
 /**
  * Compiles the release, writes its files and switches the public route. Returns the way back, for when the database
  * transaction this runs in does not commit: the route then points where it did before.
@@ -225,7 +243,7 @@ async function assembleForPublish(
   session: AdminSession,
   siteMeta: { readonly id: string; readonly default_locale: string },
   uiLocale: EditorLocale,
-  storefrontTarget?: null,
+  filesUnread = false,
 ) {
   const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
   const homeLoaded = await loadHomeDraft(db, session, activeLocale)
@@ -250,7 +268,7 @@ async function assembleForPublish(
     activeHomePage: homePage,
     activeHomePageId: homePageId,
     activeHomeRoute: homeRoute,
-    ...(storefrontTarget === null ? { storefrontTarget } : {}),
+    filesUnread,
   })
   return { activeLocale, homePage, homePageId, homeRoute, untranslated, leftOutLanguages: leftOut, assembled }
 }
@@ -288,19 +306,34 @@ async function readDraftPages(db: Db, session: AdminSession, siteId: string) {
   )
 }
 
-/** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
-export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
+/**
+ * The certification check on what is saved now, for the checklist before publishing, and the pictures that publish would
+ * leave out (a warning only). Writes no files.
+ */
+export async function listDraftChecks(
+  db: Db,
+  session: AdminSession,
+  ui: 'en' | 'zh-CN',
+): Promise<{ readonly findings: CertificationFinding[]; readonly pictures: PublishNotice[] }> {
   const siteMeta = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ id: string; default_locale: string }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
     return res.rows[0] ?? null
   })
-  if (!siteMeta) return []
-  const prepared = await assembleForPublish(db, session, siteMeta, ui, null).catch((error: unknown) => {
+  if (!siteMeta) return { findings: [], pictures: [] }
+  const prepared = await assembleForPublish(db, session, siteMeta, ui, true).catch((error: unknown) => {
     // nothing to publish yet: the checklist's other rows say so
     if (error instanceof AppError && error.code === 'precondition_failed') return null
     throw error
   })
-  return prepared ? releaseCertificationFindings(db, session, prepared.assembled, ui) : []
+  if (!prepared) return { findings: [], pictures: [] }
+  return {
+    findings: await releaseCertificationFindings(db, session, prepared.assembled, ui),
+    pictures: leftOutPictureNotices(omittedPicturesOf(prepared.assembled), ui),
+  }
+}
+
+export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
+  return (await listDraftChecks(db, session, ui)).findings
 }
 
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {
@@ -367,8 +400,9 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       storagePrefix,
       releaseId,
       // writes the public files before the release is marked live; a failure leaves the previous release in place
-      beforeCommitLive: async (candidate: { releaseId: string }) => {
+      beforeCommitLive: async (candidate: { releaseId: string }, tx) => {
         undoRoute = await writePublicFiles({
+          approvalTx: tx,
           target: storefrontTarget,
           repos,
           session,
@@ -391,14 +425,17 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       leftOutLanguages.filter((l) => l.locale !== replaced),
       uiLocale,
     )
-    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, [
-      ...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []),
-      ...languages,
-      ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale),
-    ])
+    const notices = publishNotices(
+      claims,
+      assembled.omittedArticles ?? [],
+      uiLocale,
+      [...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []), ...languages, ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale)],
+      omittedPicturesOf(assembled),
+    )
     return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)
+    if (isWithdrawnWhilePublishing(err)) return withdrawnOutcome(uiLocale)
     if (isAppError(err) && err.code === 'validation_failed') {
       const details = (err.details ?? {}) as { releaseId?: unknown; qaReportId?: unknown }
       const releaseId = typeof details.releaseId === 'string' ? details.releaseId : ''
@@ -693,13 +730,15 @@ export async function rollbackSiteRelease(
     if (!row) throw new AppError('not_found', 'rolled back release not found')
     // last step of the transaction: if the files or the route cannot be written, the rollback is not recorded
     if (!files) throw new AppError('not_found', 'target release specification not found')
-    undoRoute = await writePublicFiles({ ...files, session, releaseId: newReleaseId })
+    undoRoute = await writePublicFiles({ ...files, session, releaseId: newReleaseId, approvalTx: tx })
     return { ok: true as const, release: toReleaseRowView(row) }
   })
   const txOutcome = await transaction.catch(async (err: unknown) => {
     await restoreRoute(undoRoute)
+    if (isWithdrawnWhilePublishing(err)) return null
     throw err
   })
+  if (!txOutcome) return withdrawnOutcome(uiLocale)
 
   if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
   if (!txOutcome.ok) {

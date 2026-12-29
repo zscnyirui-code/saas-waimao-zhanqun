@@ -62,6 +62,7 @@ export default async function OnboardingPage(props?: { searchParams?: Promise<{ 
         step={query?.step}
         contentPolicy={contentPolicy}
         canSaveContentPolicy={canSaveContentPolicy}
+        industryChangeable={choice?.isOwner && choice.blockers.length === 0}
         progress={<OnboardingProgress key={randomUUID()} locale={language} />}
         directory={choice ? <IndustryPackChoice locale={language} choice={choice} /> : <IndustryDirectory key={randomUUID()} locale={language} />}
       />

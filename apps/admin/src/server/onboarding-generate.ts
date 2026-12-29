@@ -17,6 +17,7 @@ import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-li
 import { saveInquiryDesigner } from '@/server/inquiry-form-designer'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { buyerSpecName } from '@/server/spec-names'
 import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 export const generateDraftSchema = z.strictObject({
@@ -44,7 +45,7 @@ const PAGES: readonly { type: PageType; route: string }[] = [
 ]
 
 type Company = CompanyNameSource
-type CompanyFact = { readonly id: string; readonly attribute_key: string }
+type CompanyFact = { readonly id: string; readonly attribute_key: string; readonly names?: Readonly<Record<string, string>> | null }
 
 const word = (locale: SiteLocale, en: string, cn: string, tw: string) => (locale === 'zh-TW' ? tw : locale.startsWith('zh') ? cn : en)
 const nameFor = (company: Company, locale: SiteLocale) => companyNameFor(company, locale)
@@ -82,7 +83,10 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
               _v: 1,
               title: word(locale, 'Company information', '公司信息', '公司資訊'),
               striped: true,
-              source: { kind: 'rows', rows: facts.map((f) => ({ label: f.attribute_key.replace(/_/g, ' ').slice(0, 60), value: { $fact: f.id } })) },
+              source: {
+                kind: 'rows',
+                rows: facts.map((f) => ({ label: buyerSpecName(f.attribute_key, f.names, locale).slice(0, 60), value: { $fact: f.id } })),
+              },
             },
           },
         ]
@@ -186,6 +190,72 @@ async function saveStartingInquiryForm(db: Db, session: AdminSession): Promise<v
   })
 }
 
+/** The confirmed company facts a generated page may list */
+async function companyFacts(tx: Tx, tenantId: string): Promise<CompanyFact[]> {
+  return (
+    await tx.query<CompanyFact & { names?: Record<string, string> | null; buyer_visible?: boolean | null }>(
+      `SELECT id, attribute_key, (SELECT d.names FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS names,
+              (SELECT d.buyer_visible FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS buyer_visible
+         FROM fact
+        WHERE tenant_id = $1 AND subject_type = 'COMPANY' AND subject_id IS NULL AND status = 'CONFIRMED'
+          AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
+        ORDER BY attribute_key LIMIT 20`,
+      [tenantId],
+    )
+  ).rows.filter((f) => !isInternalFact(f.attribute_key, f.names, f.buyer_visible))
+}
+
+/** The company page as setup writes it, for a site that no longer has one; menu entries of the deleted one follow. */
+export async function createCompanyPageInTx(tx: Tx, session: AdminSession): Promise<{ pageId: string } | 'no_site' | 'address_taken'> {
+  const site = (
+    await tx.query<{ id: string; default_locale: SiteLocale; locales: SiteLocale[] }>(
+      'SELECT id, default_locale, locales FROM site WHERE tenant_id = $1 ORDER BY created_at, id LIMIT 1 FOR UPDATE',
+      [session.tenantId],
+    )
+  ).rows[0]
+  const company = (
+    await tx.query<Company>(`SELECT ${COMPANY_NAME_COLUMNS} FROM tenant t LEFT JOIN company_profile p ON p.tenant_id = t.id WHERE t.id = $1`, [
+      session.tenantId,
+    ])
+  ).rows[0]
+  if (!site || !company) return 'no_site'
+  const route = PAGES.find((p) => p.type === 'ABOUT')?.route ?? '/company'
+  const taken = await tx.query('SELECT 1 FROM page WHERE tenant_id = $1 AND site_id = $2 AND route = $3', [session.tenantId, site.id, route])
+  if (taken.rows.length) return 'address_taken'
+  const facts = await companyFacts(tx, session.tenantId)
+  const [first = site.default_locale, ...rest] = [site.default_locale, ...site.locales.filter((l) => l !== site.default_locale)]
+  const page = (locale: SiteLocale) => skeletonPage('ABOUT', locale, company, facts)
+  const { pageId } = await createSitePageInTx(tx, session, { route, pageType: 'ABOUT', locale: first, title: '', templatePage: page(first) })
+  for (const locale of rest) await replaceSitePageDraftInTx(tx, session, { pageId, locale, page: page(locale) })
+  // redirects are answered before pages: one left from this address (a rename, or added by hand) would hide the new page
+  const addresses = [route, ...site.locales.map((locale) => `/${locale}${route}`)]
+  const freed = await tx.query<{ from_path: string; to_path: string }>(
+    'DELETE FROM redirect WHERE tenant_id = $1 AND site_id = $2 AND from_path = ANY($3::text[]) RETURNING from_path, to_path',
+    [session.tenantId, site.id, addresses.flatMap((address) => [address, `${address}/`])],
+  )
+  for (const rule of freed.rows) {
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES ($1, 'USER', $2, 'redirect.removed_for_page', 'page', $3, $4::jsonb)`,
+      [session.tenantId, session.userId, pageId, JSON.stringify({ from: rule.from_path, to: rule.to_path })],
+    )
+  }
+  const gone = await tx.query<{ id: string }>(
+    `SELECT target_id::text AS id FROM audit_log WHERE tenant_id = $1 AND action = 'page.deleted' AND metadata ->> 'pageType' = 'ABOUT'`,
+    [session.tenantId],
+  )
+  for (const { id } of gone.rows) {
+    await tx.query('UPDATE site SET settings = replace(settings::text, $3, $4)::jsonb WHERE tenant_id = $1 AND id = $2 AND settings::text LIKE $5', [
+      session.tenantId,
+      site.id,
+      id,
+      pageId,
+      `%${id}%`,
+    ])
+  }
+  return { pageId }
+}
+
 export async function generateOnboardingDraft(db: Db, session: AdminSession, input: z.infer<typeof generateDraftSchema>): Promise<GeneratedDraft> {
   if (!getBuiltinThemeById(input.builtinThemeId)) throw new AppError('validation_failed', 'unknown style')
   const { tenantId, userId } = session
@@ -201,17 +271,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     assertCan({ role: company.role }, 'page.edit', 'write')
 
     const site = await ensureSite(tx, tenantId)
-    const facts = (
-      await tx.query<CompanyFact & { names?: Record<string, string> | null; buyer_visible?: boolean | null }>(
-        `SELECT id, attribute_key, (SELECT d.names FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS names,
-                (SELECT d.buyer_visible FROM custom_attribute_def d WHERE d.tenant_id = fact.tenant_id AND d.key = fact.attribute_key) AS buyer_visible
-           FROM fact
-          WHERE tenant_id = $1 AND subject_type = 'COMPANY' AND subject_id IS NULL AND status = 'CONFIRMED'
-            AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
-          ORDER BY attribute_key LIMIT 20`,
-        [tenantId],
-      )
-    ).rows.filter((f) => !isInternalFact(f.attribute_key, f.names, f.buyer_visible))
+    const facts = await companyFacts(tx, tenantId)
     const existing = await tx.query<{ id: string; page_type: PageType; route: string; draft_version: number; en: unknown }>(
       `SELECT id, page_type, route, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND site_id = $2`,
       [tenantId, site.id],
