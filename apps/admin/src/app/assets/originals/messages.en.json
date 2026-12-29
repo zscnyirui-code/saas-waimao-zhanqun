@@ -12,7 +12,7 @@
   "cancel": "Cancel",
   "confirm": "Delete file",
   "failed": "The file was not deleted. Try again.",
-  "inUse": "This file is shown on a product, brand or certificate. Replace it there first.",
+  "inUse": "This file is still in use, so it was not deleted. Remove it from where it is used first.",
   "refusedLogoInUse": "The virus scan refused this file, and it is still used as a logo. Choose another logo there first, then delete the file.",
   "missingTitle": "Facts missing evidence",
   "missingEmpty": "No fact is missing evidence.",

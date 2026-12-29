@@ -1,9 +1,8 @@
 // B1-13：删除原件。以它为唯一出处的事实由外键记下 source_deleted_at（0340），这里列出这些“证据缺失”的事实和受影响的页面。
-import { rm } from 'node:fs/promises'
-import path from 'node:path'
 import { AppError, scanFactRefs } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
-import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
+import { removeUnnamedObjects } from '@/server/asset-bytes'
+import { AssetInUse, findAssetUses, holdUses } from '@/server/asset-uses'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 import { CONTENT_LOCK_SQL, refusedByScan } from '@/server/virus-scan'
@@ -137,8 +136,9 @@ export async function readDeleteImpact(db: Db, session: AdminSession, fileId: st
 }
 
 export async function deleteOriginal(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
-  const { keys, affected } = await asMember(db, session, false, async (tx) => {
+  const { digest, keys, affected } = await asMember(db, session, false, async (tx) => {
     await assertCan(tx, 'write')
+    await holdUses(tx)
     // the content lock comes first, in the same order as an upload takes them
     await tx.query(CONTENT_LOCK_SQL, [(await findFile(tx, fileId, false)).sha256])
     const file = await findFile(tx, fileId, true)
@@ -154,15 +154,18 @@ export async function deleteOriginal(db: Db, session: AdminSession, fileId: stri
       )
       if (logo.rows.length > 0) throw new RefusedLogoInUse()
     }
-    const used = await tx.query(
-      `SELECT 1 FROM asset a WHERE ${COPIES}
-          AND (EXISTS (SELECT 1 FROM product_asset x WHERE x.tenant_id = a.tenant_id AND x.asset_id = a.id)
-            OR EXISTS (SELECT 1 FROM brand x WHERE x.tenant_id = a.tenant_id AND x.logo_asset_id = a.id)
-            OR EXISTS (SELECT 1 FROM tenant_brand_profile x WHERE x.tenant_id = a.tenant_id AND x.logo_asset_id = a.id)
-            OR EXISTS (SELECT 1 FROM certificate x WHERE x.tenant_id = a.tenant_id AND x.display_asset_id = a.id))`,
+    const held = await tx.query<{ id: string; storage_key: string }>(`SELECT a.id, a.storage_key FROM asset a WHERE ${COPIES}`, copies)
+    // facts that cite the file stay allowed: B1-13 marks them as missing evidence
+    const uses = await findAssetUses(tx, {
+      assets: held.rows.map((a) => ({ id: a.id, storageKey: a.storage_key })),
+      sourceFileIds: [fileId],
+      facts: false,
+    })
+    if (uses.length > 0) throw new AssetInUse(uses)
+    const renditions = await tx.query<{ storage_key: string }>(
+      `SELECT r.storage_key FROM asset_rendition r JOIN asset a ON a.tenant_id = r.tenant_id AND a.id = r.asset_id WHERE ${COPIES}`,
       copies,
     )
-    if (used.rows.length > 0) throw new AppError('conflict', 'the file is shown on a product, brand or certificate')
     const affected = await withPages(tx, (await tx.query<FactRow>(ONLY_FROM_FILE, [fileId])).rows, locale)
     // 素材库里的同一份文件一起删；收款二维码等仍在用时外键会拒绝
     let assets: { rows: { storage_key: string }[] }
@@ -179,18 +182,11 @@ export async function deleteOriginal(db: Db, session: AdminSession, fileId: stri
        VALUES (app_tenant_id(), 'USER', app_user_id(), 'source_file.deleted', 'source_file', $1, $2::jsonb)`,
       [fileId, JSON.stringify({ fileName: file.file_name, factsMissingEvidence: affected.map((f) => f.id) })],
     )
-    return { keys: new Set([file.storage_key, ...assets.rows.map((a) => a.storage_key)]), affected }
+    const keys = [file.storage_key, ...assets.rows.map((a) => a.storage_key), ...renditions.rows.map((r) => r.storage_key)]
+    return { digest: file.sha256, keys: new Set(keys), affected }
   })
 
   // 库里删掉之后再删字节
-  const root = getDefaultStorefrontPublishBundle()?.staticRootDir
-  if (root) {
-    const objects = path.resolve(root, 'objects')
-    for (const key of keys) {
-      const file = path.resolve(objects, ...key.split('/').filter(Boolean))
-      if (!file.startsWith(objects + path.sep)) continue
-      await Promise.all([rm(file, { force: true }), rm(`${file}.__meta__.json`, { force: true })])
-    }
-  }
+  await removeUnnamedObjects(db, session, [digest], keys)
   return affected
 }

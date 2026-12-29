@@ -1,5 +1,6 @@
 // B1-13：GET 删除前的影响清单；DELETE 删除原件。租户与成员以会话为准。
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { AssetInUse } from '@/server/asset-uses'
 import { getDb } from '@/server/db'
 import { requestFactLocale } from '@/server/fact-locale'
 import { deleteOriginal, RefusedLogoInUse, readDeleteImpact } from '@/server/source-originals'
@@ -31,6 +32,7 @@ export async function DELETE(request: Request, { params }: Context): Promise<Res
     return jsonOk({ affected: await deleteOriginal(await getDb(), auth.session, fileId, requestFactLocale(request)) })
   } catch (error) {
     if (error instanceof RefusedLogoInUse) return jsonFailure('conflict', 409, { reason: 'refused_logo_in_use' })
+    if (error instanceof AssetInUse) return jsonFailure('conflict', 409, { reason: 'asset_in_use', uses: error.uses })
     return mapRouteError(error)
   }
 }

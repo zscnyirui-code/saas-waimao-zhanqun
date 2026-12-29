@@ -3,7 +3,9 @@
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { AssetUse } from '@/server/asset-uses'
 import type { MissingEvidenceFact, OriginalFile } from '@/server/source-originals'
+import { AssetUsesList } from '../asset-uses-list'
 import type en from './messages.en.json'
 
 interface Pending {
@@ -14,15 +16,27 @@ interface Pending {
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 const endpoint = (file: OriginalFile) => `/api/merchant/source-files/${file.id.replaceAll('-', '')}`
 
-export function OriginalsList({ copy, files, canDelete }: { copy: typeof en; files: readonly OriginalFile[]; canDelete: boolean }) {
+export function OriginalsList({
+  copy,
+  files,
+  canDelete,
+  locale = 'zh-CN',
+}: {
+  copy: typeof en
+  files: readonly OriginalFile[]
+  canDelete: boolean
+  locale?: string
+}) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [uses, setUses] = useState<readonly AssetUse[]>([])
 
   async function ask(file: OriginalFile) {
     setError(null)
+    setUses([])
     setBusy(true)
     const res = await fetch(endpoint(file), { mode: 'same-origin', cache: 'no-store' }).catch(() => null)
     setBusy(false)
@@ -43,7 +57,9 @@ export function OriginalsList({ copy, files, canDelete }: { copy: typeof en; fil
     setBusy(false)
     dialog.current?.close()
     if (res?.status === 409) {
-      const refused = ((await res.json().catch(() => null)) as { reason?: string } | null)?.reason === 'refused_logo_in_use'
+      const body = (await res.json().catch(() => null)) as { reason?: string; uses?: AssetUse[] } | null
+      setUses(body?.uses ?? [])
+      const refused = body?.reason === 'refused_logo_in_use'
       return setError(refused ? copy.refusedLogoInUse : copy.inUse)
     }
     if (!res?.ok) return setError(copy.failed)
@@ -58,6 +74,7 @@ export function OriginalsList({ copy, files, canDelete }: { copy: typeof en; fil
           {error}
         </p>
       ) : null}
+      <AssetUsesList uses={uses} locale={locale} />
       {files.length === 0 ? (
         <p className="text-sm text-ink-muted">{copy.empty}</p>
       ) : (
