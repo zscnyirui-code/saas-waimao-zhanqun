@@ -10,6 +10,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { type AdminSession, requireSession } from '@/server/session'
 import { canDecideWallet } from '@/server/wallet-access'
+import { NoWalletNotice } from '../no-wallet-notice'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import { buildScopeHashKey, createBudgetsSnapshotFromCents, type WalletBudgetsSnapshot } from './wallet-budget-overrun-model'
@@ -114,6 +115,8 @@ export default async function WalletBudgetOverrunPage() {
 
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
+        ) : initialLoaded && !initialLoaded.currency ? (
+          <NoWalletNotice locale={locale} />
         ) : (
           // The estimate card holds example tasks only: it must not tell a merchant a task was started
           <WalletBudgetOverrunWorkbench

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { NoWalletNotice } from '../no-wallet-notice'
 import { deserializeCostCapJobInput, readCostCapBalance, readCostCapWorkspace } from './cost-cap-balance-read'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -55,6 +56,8 @@ export default async function WalletCostCapPage() {
 
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
+        ) : workspace === 'not_opened' ? (
+          <NoWalletNotice locale={locale} />
         ) : (
           <WalletCostCapWorkbench
             key={scopeKey}

@@ -19,12 +19,12 @@ export async function readCostCapBalance(session: AdminSession) {
   })
 }
 
-/** Full PostgreSQL cost-cap workspace (balance, saved single-task & daily thresholds, and hold queue); null while unopened or unavailable */
-export async function readCostCapWorkspace(session: AdminSession): Promise<CostCapPolicySnapshot | null> {
+/** Full PostgreSQL cost-cap workspace (balance, saved single-task & daily thresholds, and hold queue); null while unavailable */
+export async function readCostCapWorkspace(session: AdminSession): Promise<CostCapPolicySnapshot | 'not_opened' | null> {
   try {
     const db = await getDb()
     const snapshot = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => readCostCapWorkspaceInTx(tx, session))
-    return snapshot.walletOpened ? snapshot : null
+    return snapshot.walletOpened ? snapshot : 'not_opened'
   } catch {
     return null
   }
