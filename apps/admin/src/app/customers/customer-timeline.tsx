@@ -11,6 +11,7 @@ const COPY = {
   en: {
     kinds: {
       inquiry: 'Inquiry received',
+      inquiryLost: 'Inquiry marked lost',
       replySent: 'Reply sent',
       replyQueued: 'Reply waiting to be sent',
       replyFailed: 'Reply not delivered',
@@ -18,6 +19,9 @@ const COPY = {
       quoteSent: 'Quote sent',
       quoteViewed: 'Quote first viewed',
       quoteAccepted: 'Quote accepted',
+      quoteMessage: 'Buyer message on a quote',
+      quoteWithdrawn: 'Quote withdrawn',
+      quoteExpired: 'Quote expired',
       paymentReceived: 'Payment received',
       paymentReturned: 'Money returned',
     },
@@ -28,6 +32,7 @@ const COPY = {
   'zh-CN': {
     kinds: {
       inquiry: '收到询盘',
+      inquiryLost: '询盘标记为流失',
       replySent: '已发送回复',
       replyQueued: '回复待发送',
       replyFailed: '回复未送达',
@@ -35,6 +40,9 @@ const COPY = {
       quoteSent: '已发送报价',
       quoteViewed: '报价首次被查看',
       quoteAccepted: '报价已接受',
+      quoteMessage: '买家在报价上的留言',
+      quoteWithdrawn: '报价已撤回',
+      quoteExpired: '报价已过期',
       paymentReceived: '收到付款',
       paymentReturned: '已退回款项',
     },
@@ -91,6 +99,7 @@ export function CustomerTimeline({ contactId, locale, empty }: { readonly contac
               {event.amountMinor && event.currency ? (
                 <span className="ml-2 tabular-nums text-ink">{formatMinorAmount(event.amountMinor, event.currency, lang)}</span>
               ) : null}
+              {event.text ? <span className="block whitespace-pre-line text-ink">{event.text}</span> : null}
             </span>
             <time dateTime={event.at} className="text-xs tabular-nums text-ink-muted">
               <ReaderTime value={`${event.at.slice(0, 16).replace('T', ' ')} UTC`} />

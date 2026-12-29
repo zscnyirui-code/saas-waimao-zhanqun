@@ -101,6 +101,7 @@ const zhCN = {
       active: '活跃',
       newLead: '新线索',
       won: '已成交',
+      lost: '已流失',
       dormant: '沉睡 >90 天',
       blocked: '黑名单',
     },
@@ -129,7 +130,7 @@ const zhCN = {
       },
       kpi: {
         revenue: '累计成交',
-        revenueSub: '已确认订单汇总',
+        revenueSub: '已确认到账，按币种分别列出',
         inquiries: '询盘',
         inquiriesSub: '历史询盘总次数',
         acceptRate: '报价接受率',
@@ -346,6 +347,7 @@ const en = {
       active: 'Active',
       newLead: 'New leads',
       won: 'Won',
+      lost: 'Lost',
       dormant: 'Dormant >90d',
       blocked: 'Blocked',
     },
@@ -374,7 +376,7 @@ const en = {
       },
       kpi: {
         revenue: 'Total revenue',
-        revenueSub: 'Confirmed orders',
+        revenueSub: 'Confirmed payments, per currency',
         inquiries: 'Inquiries',
         inquiriesSub: 'Historical inquiries',
         acceptRate: 'Quote acceptance',

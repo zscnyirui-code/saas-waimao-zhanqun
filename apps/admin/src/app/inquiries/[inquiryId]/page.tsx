@@ -10,6 +10,7 @@ import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 import { readAiReplyStatus } from '@/server/ai-reply-draft'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
+import { readFollowUpDateHref } from '@/server/follow-up-date-link'
 import { isPrefetch, markInquiryNoticeRead } from '@/server/inquiry-notice-read'
 import { memberMay, memberRole } from '@/server/member-may'
 import { readQuoteFromInquiryHref } from '@/server/quote-from-inquiry'
@@ -53,20 +54,33 @@ export default async function InquiryDetailPage({
   const mayReply = await memberMay(session, 'inquiry.reply')
   const prefill = mayReply && typeof quoteId === 'string' ? await readQuoteReplyPrefill(await getDb(), session, inquiryId, quoteId).catch(() => null) : null
 
+  const followUpHref = mayReply && isValidUuid(inquiryId) ? await readFollowUpDateHref(await getDb(), session, inquiryId).catch(() => null) : null
+
   const ai =
     mayReply && isValidUuid(inquiryId) ? await readAiReplyStatus(await getDb(), session, inquiryId, locale === 'en' ? 'en' : 'zh-CN').catch(() => null) : null
 
   return (
     <AppShell current="/inquiries" title={title}>
-      {quoteHref ? (
-        <div className="mx-auto mb-3 flex max-w-2xl justify-end">
-          <Link
-            href={quoteHref}
-            data-inquiry-create-quote=""
-            className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
-          >
-            {locale === 'en' ? 'Create quote' : '创建报价'}
-          </Link>
+      {quoteHref || followUpHref ? (
+        <div className="mx-auto mb-3 flex max-w-2xl flex-wrap justify-end gap-2">
+          {followUpHref ? (
+            <Link
+              href={followUpHref}
+              data-inquiry-follow-up-date=""
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink"
+            >
+              {locale === 'en' ? 'Set follow-up date' : '设置跟进日期'}
+            </Link>
+          ) : null}
+          {quoteHref ? (
+            <Link
+              href={quoteHref}
+              data-inquiry-create-quote=""
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand"
+            >
+              {locale === 'en' ? 'Create quote' : '创建报价'}
+            </Link>
+          ) : null}
         </div>
       ) : null}
       <MobileInquiryDetail
