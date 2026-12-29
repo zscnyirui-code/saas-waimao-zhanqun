@@ -65,6 +65,7 @@
     "colStatus": "状态",
     "currentUserBadge": "本人",
     "neverLoggedIn": "尚未登录",
+    "lastLoginHidden": "你的角色看不到",
     "roleSelectLabel": "设置角色：",
     "roleSave": "保存",
     "roleCancel": "取消",

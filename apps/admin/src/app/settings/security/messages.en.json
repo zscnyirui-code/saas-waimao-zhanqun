@@ -101,6 +101,7 @@
     "currentUserBadge": "You",
     "unnamedMember": "Unnamed member",
     "neverLoggedIn": "Never signed in",
+    "lastLoginHidden": "Not visible to your role",
     "protectedOwnerButton": "Owner cannot be removed",
     "protectedSelfButton": "Cannot remove yourself",
     "removeMemberButton": "Remove member",

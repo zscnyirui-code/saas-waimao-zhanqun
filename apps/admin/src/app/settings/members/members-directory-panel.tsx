@@ -132,7 +132,7 @@ export function MembersDirectoryPanel({
             <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-line">
               {members.map((member) => {
                 const displayName = member.name || d.unnamedMember
-                const lastLoginText = formatMemberTimestamp(member.lastLoginAt, locale, d.neverLoggedIn)
+                const lastLoginText = formatMemberTimestamp(member.lastLoginAt, locale, member.lastLoginHidden ? d.lastLoginHidden : d.neverLoggedIn)
                 const isSuspended = member.status === 'SUSPENDED'
                 // assignableRoles 永不含 OWNER；当前角色不在其中的行（含所有者）和本人的行只显示文字。
                 const canSetRole =

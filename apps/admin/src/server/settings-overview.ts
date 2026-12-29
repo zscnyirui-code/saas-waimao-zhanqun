@@ -55,7 +55,13 @@ async function loadMembers(db: Db, session: AdminSession) {
     seatLimit: directory.seatLimit,
     rows: directory.members
       .filter((m) => m.status === 'ACTIVE')
-      .map((m) => ({ name: String(m.name), email: String(m.email), role: String(m.role), lastLoginAt: m.lastLoginAt ? String(m.lastLoginAt) : null })),
+      .map((m) => ({
+        name: String(m.name),
+        email: String(m.email),
+        role: String(m.role),
+        lastLoginAt: m.lastLoginAt ? String(m.lastLoginAt) : null,
+        lastLoginHidden: m.lastLoginHidden === true,
+      })),
   }
 }
 
