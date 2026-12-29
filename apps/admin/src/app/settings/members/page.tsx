@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { hasTwoFactor } from '@/server/members-audit-pg'
 import { requireSession } from '@/server/session'
 import { loadMembersDirectoryApiPayloadFromDb } from '@/server/team-members-pg'
 import { buildDefaultMembersSnapshot, type MembersDirectorySnapshot, normalizeMembersDirectoryPayload } from './members-invite-model'
@@ -29,10 +30,13 @@ export default async function SettingsMembersPage() {
     rawUserId: session.userId,
   })
   let initialSnapshot: MembersDirectorySnapshot = defaultSnapshot
+  let stepUpRequired = false
 
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       const db = await getDb()
+      // unreadable: the server still asks for the code, and the dialog then shows the field
+      stepUpRequired = await hasTwoFactor(db, session).catch(() => false)
       const payload = await loadMembersDirectoryApiPayloadFromDb(db, session)
       if (payload) {
         const normalized = normalizeMembersDirectoryPayload(payload)
@@ -75,7 +79,7 @@ export default async function SettingsMembersPage() {
           <LocalDemoNotice locale={locale} />
         ) : (
           <>
-            <MembersWorkbench locale={locale} initialSnapshot={initialSnapshot} autoFetch />
+            <MembersWorkbench locale={locale} initialSnapshot={initialSnapshot} stepUpRequired={stepUpRequired} autoFetch />
             <SalesVisibilityPanel copy={copy.salesVisibility} />
           </>
         )}

@@ -58,7 +58,7 @@
     "inviteErrors": {
       "EMAIL_REQUIRED": "请输入受邀成员邮箱地址。",
       "INVALID_EMAIL": "请输入格式有效的企业邮箱地址。",
-      "ALREADY_MEMBER": "该邮箱已存在于当前工作区成员名录中。",
+      "ALREADY_MEMBER": "该邮箱已存在于当前工作区成员名录中。已移除的成员请在成员页使用“恢复访问”。",
       "INVALID_ROLE": "请选择有效的工作区角色。",
       "READONLY_ACTOR": "当前只读账号无权发送成员邀请。",
       "REQUEST_FAILED": "邀请请求发送失败，已保留您填写的邮箱与角色，请稍后重试。"

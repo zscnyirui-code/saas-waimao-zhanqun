@@ -110,7 +110,7 @@
     "confirmSummaryEmail": "Member email",
     "confirmSummaryRole": "Previous role",
     "confirmConsequenceRevokeSessions": "Removing this member immediately revokes all of their active sessions across devices within 1 minute.",
-    "confirmConsequenceImmediateInvalidation": "Restoring access later will require a Workspace Owner or Admin to issue a new invitation.",
+    "confirmConsequenceImmediateInvalidation": "Their access can be restored later by a Workspace Owner or Admin on the Members page (Restore access).",
     "confirmSubmit": "Remove & revoke sessions",
     "confirmCancel": "Cancel",
     "removeFailedAlert": "Member removal did not complete. Their membership and active sessions remain unchanged; please try again.",

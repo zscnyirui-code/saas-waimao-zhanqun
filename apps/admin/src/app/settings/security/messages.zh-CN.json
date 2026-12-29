@@ -110,7 +110,7 @@
     "confirmSummaryEmail": "成员邮箱",
     "confirmSummaryRole": "原任角色",
     "confirmConsequenceRevokeSessions": "移除后将立即吊销该成员全部活动会话，其已登录设备将在 1 分钟内失效。",
-    "confirmConsequenceImmediateInvalidation": "如需恢复访问，必须由工作区所有者或管理员重新发送成员邀请。",
+    "confirmConsequenceImmediateInvalidation": "之后如需恢复访问，工作区所有者或管理员可在成员页对该成员使用“恢复访问”。",
     "confirmSubmit": "确认移除并吊销会话",
     "confirmCancel": "取消",
     "removeFailedAlert": "移除成员请求未成功，成员权限与会话未发生变更，请稍后重试。",
