@@ -52,8 +52,7 @@ export function SupplementDocumentPanel({
     const chosen = fields.flatMap((code) => (files[code] ?? []).map((file) => ({ file, docType: code ? DOC_TYPE_OF[code] : otherType })))
     const complete = fields.every((code) => (files[code]?.length ?? 0) > 0)
     const bad = chosen.some(({ file }) => validateLicenseFile({ name: file.name, size: file.size, type: file.type }))
-    const total = chosen.reduce((sum, { file }) => sum + file.size, 0)
-    if (!complete || bad || chosen.length > 8 || total > KYB_MAX_DOCUMENTS_BYTES) {
+    if (!complete || bad) {
       setError('fileRequired')
       return
     }
@@ -61,8 +60,23 @@ export function SupplementDocumentPanel({
     setBusy(true)
     setError(null)
     try {
-      const documents = []
-      for (const { file, docType } of chosen) documents.push({ docType, name: file.name, type: file.type, contentBase64: await readBase64(file) })
+      // the same scan chosen for several items is sent once, naming what else it answers
+      const byContent = new Map<
+        string,
+        { docType: string | undefined; alsoDocTypes: (string | undefined)[]; name: string; type: string; contentBase64: string; size: number }
+      >()
+      for (const { file, docType } of chosen) {
+        const contentBase64 = await readBase64(file)
+        const known = byContent.get(contentBase64)
+        if (known) known.alsoDocTypes.push(docType)
+        else byContent.set(contentBase64, { docType, alsoDocTypes: [], name: file.name, type: file.type, contentBase64, size: file.size })
+      }
+      const unique = [...byContent.values()]
+      if (unique.length > 8 || unique.reduce((sum, file) => sum + file.size, 0) > KYB_MAX_DOCUMENTS_BYTES) {
+        setError('fileRequired')
+        return
+      }
+      const documents = unique.map(({ size: _, ...sent }) => sent)
       const res = await fetch('/api/merchant/kyb/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

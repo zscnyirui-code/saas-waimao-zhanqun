@@ -20,7 +20,8 @@ const uploaded = z.object({
 const documentSchema = z.object({
   documentOnly: z.literal(true),
   documents: z
-    .array(uploaded.extend({ docType: z.enum(KYB_DOC_TYPES) }))
+    // alsoDocTypes: the same file answers these requested items too
+    .array(uploaded.extend({ docType: z.enum(KYB_DOC_TYPES), alsoDocTypes: z.array(z.enum(KYB_DOC_TYPES)).max(8).optional() }))
     .min(1)
     .max(8),
   supplementRemark: z.string().trim().max(1000),
@@ -72,9 +73,9 @@ export async function POST(request: Request): Promise<Response> {
     if (body?.documentOnly === true) {
       const only = documentSchema.safeParse(body)
       if (!only.success) return failure('invalid_input')
-      const documents = only.data.documents.flatMap(({ docType, ...sent }) => {
+      const documents = only.data.documents.flatMap(({ docType, alsoDocTypes, ...sent }) => {
         const file = fileOf(sent)
-        return file ? [{ ...file, docType }] : []
+        return file ? [{ ...file, docType, alsoDocTypes }] : []
       })
       // every one of them, and together no larger than the request may be
       const total = documents.reduce((sum, file) => sum + file.bytes.length, 0)

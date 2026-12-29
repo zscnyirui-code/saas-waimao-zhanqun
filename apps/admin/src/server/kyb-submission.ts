@@ -130,16 +130,38 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
  * The documents the reviewers asked for, without touching what was filed: all of them are stored and the case goes back
  * to review once, or nothing is stored. Only while they are waiting.
  */
+/** What each kind of document answers, as written into the note to the reviewers */
+const REQUESTED_ITEM: Readonly<Record<KybDocType, string>> = {
+  REGISTRATION_CERT: '营业登记证明 Business registration proof',
+  OWNERSHIP_PROOF: '受益所有人声明 Beneficial owner declaration',
+  ADDRESS_PROOF: '经营场所证明 Proof of business address',
+  OTHER: '授权委托书或其他 Authorisation letter or other',
+}
+
 export async function submitKybDocuments(
   db: Db,
   session: AdminSession,
-  input: { readonly documents: readonly (KybSubmission['file'] & { readonly docType: KybDocType })[]; readonly supplementRemark: string },
+  input: {
+    readonly documents: readonly (KybSubmission['file'] & { readonly docType: KybDocType; readonly alsoDocTypes?: readonly KybDocType[] })[]
+    readonly supplementRemark: string
+  },
 ) {
   const root = process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront'
-  const documents = input.documents.map((file) => {
+  // one combined scan can answer several requested items: stored once, the note says which
+  const byHash = new Map<string, KybSubmission['file'] & { docType: KybDocType; kinds: Set<KybDocType>; sha256: string; objectPath: string }>()
+  for (const file of input.documents) {
     const sha256 = createHash('sha256').update(file.bytes).digest('hex')
-    return { ...file, sha256, objectPath: `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc` }
-  })
+    const entry = byHash.get(sha256) ?? { ...file, kinds: new Set(), sha256, objectPath: `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc` }
+    for (const kind of [file.docType, ...(file.alsoDocTypes ?? [])]) entry.kinds.add(kind)
+    byHash.set(sha256, entry)
+  }
+  const documents = [...byHash.values()]
+  const shared = documents
+    .filter((file) => file.kinds.size > 1)
+    .map((file) => `${file.name}: ${[...file.kinds].map((kind) => REQUESTED_ITEM[kind]).join('; ')}`)
+  const note = [input.supplementRemark, ...(shared.length ? ['一份文件对应多项要求 / One file answers several requested items', ...shared] : [])]
+    .filter(Boolean)
+    .join('\n')
 
   return db
     .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -173,7 +195,7 @@ export async function submitKybDocuments(
         session.tenantId,
         kybCase.id,
       ])
-      await noteForReviewers(tx, session, kybCase.id, input.supplementRemark)
+      await noteForReviewers(tx, session, kybCase.id, note)
       await tx.query(
         `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
          VALUES ($1, 'USER', $2, 'kyb.submit', 'kyb_case', $3, '{}'::jsonb)`,
