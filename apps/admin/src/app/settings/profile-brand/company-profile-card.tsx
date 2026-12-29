@@ -149,6 +149,12 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
           : null
       const safeRef = rawReceipt ? toShortProfileRef(rawReceipt, 'PRF') : null
       setReceiptRef(safeRef ? redactRawUuids(safeRef, 'PRF') : null)
+      const stored = (bodyJson as { profile?: { employeeCount?: unknown; foundedYear?: unknown } } | null)?.profile
+      const asText = (value: unknown, typed: string) => (typeof value === 'number' ? String(value) : value === null ? '' : typed)
+      if (stored) {
+        const next = { ...draft, employeeCount: asText(stored.employeeCount, draft.employeeCount), foundedYear: asText(stored.foundedYear, draft.foundedYear) }
+        if (next.employeeCount !== draft.employeeCount || next.foundedYear !== draft.foundedYear) onDraftChange(next)
+      }
       setSaveState('saved')
       onAnnounce(t.feedback.savedTitle)
     } catch {
@@ -269,7 +275,7 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
 
           <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor={empId} className="type-body-strong text-ink">
-              {t.fields.employeeCountLabel} <span aria-hidden="true">*</span>
+              {t.fields.employeeCountLabel}
             </label>
             <input
               ref={empRef}
@@ -277,7 +283,6 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
               name="employeeCount"
               type="text"
               inputMode="numeric"
-              required
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
@@ -301,7 +306,7 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
 
           <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor={yearId} className="type-body-strong text-ink">
-              {t.fields.foundedYearLabel} <span aria-hidden="true">*</span>
+              {t.fields.foundedYearLabel}
             </label>
             <input
               ref={yearRef}
@@ -309,7 +314,6 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
               name="foundedYear"
               type="text"
               inputMode="numeric"
-              required
               maxLength={4}
               autoCorrect="off"
               autoCapitalize="none"

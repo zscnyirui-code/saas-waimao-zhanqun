@@ -79,8 +79,8 @@ export type CompanyProfileValidation =
       readonly payload: {
         readonly companyName: string
         readonly registeredAddress: string
-        readonly employeeCount: number
-        readonly foundedYear: number
+        readonly employeeCount: number | null
+        readonly foundedYear: number | null
       }
     }
   | {
@@ -236,12 +236,12 @@ export function validateCompanyProfileDraft(draft: CompanyProfileDraft, maxYear 
   }
 
   const parsedEmployees = /^\d+$/.test(empRaw) ? Number.parseInt(empRaw, 10) : Number.NaN
-  if (!Number.isInteger(parsedEmployees) || parsedEmployees < 1 || parsedEmployees > 2_000_000) {
+  if (empRaw && (!Number.isInteger(parsedEmployees) || parsedEmployees < 1 || parsedEmployees > 2_000_000)) {
     fieldErrors.employeeCount = 'invalid_employee_count'
   }
 
   const parsedYear = /^\d{4}$/.test(yearRaw) ? Number.parseInt(yearRaw, 10) : Number.NaN
-  if (!Number.isInteger(parsedYear) || parsedYear < 1800 || parsedYear > maxYear) {
+  if (yearRaw && (!Number.isInteger(parsedYear) || parsedYear < 1800 || parsedYear > maxYear)) {
     fieldErrors.foundedYear = 'invalid_founded_year'
   }
 
@@ -254,8 +254,8 @@ export function validateCompanyProfileDraft(draft: CompanyProfileDraft, maxYear 
     payload: {
       companyName,
       registeredAddress,
-      employeeCount: parsedEmployees,
-      foundedYear: parsedYear,
+      employeeCount: empRaw ? parsedEmployees : null,
+      foundedYear: yearRaw ? parsedYear : null,
     },
   }
 }
