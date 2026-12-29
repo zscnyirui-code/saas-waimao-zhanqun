@@ -37,12 +37,9 @@ const companyValue = (text: string) => {
 // "Item No." is often only the row counter, so it names a product only when there is no model column
 const isItemHeader = (header: string) => /^\s*item[\s_-]*no\.?\s*([（(].*)?$/i.test(header)
 const SHORT_NUMBER = /^\d{1,3}[.)]?$/
-/** Positions in a list, not product codes: nothing but short numbers, or numbers running 1, 2, 3 … among headings */
-const countsRows = (values: readonly string[]) => {
-  const filled = values.map((v) => v.trim()).filter(Boolean)
-  const numbers = filled.filter((v) => /^\d+[.)]?$/.test(v))
-  return filled.every((v) => SHORT_NUMBER.test(v)) || (numbers.length > 0 && numbers.every((v, i) => Number.parseInt(v, 10) === i + 1))
-}
+const TOTAL_ROW = /^(total|sub-?total|sum|合计|总计|小计)\s*[:：]?$/i
+/** Whether the text under a naming column or label names a product; a short item number is only a position in a list */
+const namesProduct = (column: string, name: string) => name !== '' && !TOTAL_ROW.test(name) && !(isItemHeader(column) && SHORT_NUMBER.test(name))
 
 interface Candidate {
   readonly model: string | null
@@ -85,18 +82,20 @@ function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMa
   for (const { sheet, headers, rows } of sheets) {
     const { category, mapping } = map(headers)
     const modelColumns = Object.keys(mapping).filter((h) => mapping[h] === 'model_number')
-    // a heading row holds only its title in the item column: it says nothing about how the items are numbered
-    const itemValues = (h: string) => rows.filter(({ row }) => Object.entries(row).some(([k, v]) => k !== h && v.trim())).map(({ row }) => row[h] ?? '')
-    const modelColumn = modelColumns.find((h) => !isItemHeader(h)) ?? modelColumns.find((h) => !countsRows(itemValues(h)))
+    const modelColumn = modelColumns.find((h) => !isItemHeader(h)) ?? modelColumns[0]
     // the other numbering columns are neither the product nor one of its specifications
     for (const header of modelColumns) if (header !== modelColumn && isItemHeader(header)) delete mapping[header]
     const nameColumn = headers.find((h) => NAME_HEADERS.includes(h.trim().toLowerCase()))
     result.skipped.push(...headers.filter((h) => !mapping[h] && h !== nameColumn))
+    const repeatsHeader = (row: Readonly<Record<string, string>>) => headers.every((h) => (row[h] ?? '').trim() === h.trim())
+    const named = modelColumn ? rows.filter(({ row }) => !repeatsHeader(row) && namesProduct(modelColumn, (row[modelColumn] ?? '').trim())) : []
+    // an item column is not a model column when no row it names holds anything else (a heading holds nothing)
+    const hasValues = named.some(({ row }) => Object.entries(row).some(([k, v]) => k !== modelColumn && v.trim()))
+    if (modelColumn && isItemHeader(modelColumn) && !hasValues) delete mapping[modelColumn]
     Object.assign(result.mapping, mapping)
     if (!modelColumn) continue
-    for (const { line, row } of rows) {
+    for (const { line, row } of named) {
       const model = (row[modelColumn] ?? '').trim()
-      if (!model) continue
       if (nameColumn && row[nameColumn]) result.names.set(model, row[nameColumn] as string)
       const imported = importProductTableRows({ ...category, tenantId, fileId, confirmedMapping: mapping, modelColumn, rows: [row] })
       for (const fact of imported.modelGroups.flatMap((g) => g.facts)) {
@@ -178,9 +177,8 @@ function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof
       const { category, mapping } = map([label])
       const key = mapping[label]
       if (key === 'model_number') {
-        // a short item number names nothing, and what follows it is not the earlier product's either
-        if (!isItemHeader(label)) model = value.trim()
-        else if (!namesModel) model = SHORT_NUMBER.test(value.trim()) ? null : value.trim()
+        // a total or a short item number names nothing, and what follows it is not the earlier product's either
+        if (!isItemHeader(label) || !namesModel) model = namesProduct(label, value.trim()) ? value.trim() : null
       } else if (!key || !model) {
         result.skipped.push(label)
       } else {

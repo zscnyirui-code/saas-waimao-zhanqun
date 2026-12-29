@@ -187,6 +187,22 @@ describe('batch 48: reading an uploaded file', () => {
     expect(resumeZh.sources.queue.readCodes.NO_MODEL_COLUMN).toContain('请添加名为“型号”')
   })
 
+  it.each([
+    ['totals.csv', 'Item No.,Name,Wattage\n1,Lamp,36W\n2,Spot,18W\nTotal,,54W\n1,Tube,9W\n2,Bulb,7W\nTotal,,16W\n', []],
+    ['repeated-header.csv', 'Item No.,Name,Wattage\n1,Lamp,36W\n2,Spot,18W\nItem No.,Name,Wattage\n1,Tube,9W\n2,Bulb,7W\n', []],
+    ['eleven-total.csv', 'Item No.,Wattage\n11,9W\n12,40W\nTotal,49W\n', []],
+    ['model-total.csv', 'Model,Wattage\nAB-31,36W\nTotal,36W\nSubtotal:,36W\n合计,36W\nModel,Wattage\n', ['lamps: AB-31 wattage']],
+    ['long-and-short.csv', 'Item No.,Wattage\n1001,36W\n12,9W\n', ['lamps: 1001 wattage']],
+  ])('%s: totals, repeated headers and short item numbers name no product', async (name, csv, facts) => {
+    await upload('lamps', name, csv)
+    expect(await stored(name)).toEqual(facts)
+  })
+
+  it('takes a total in a "label: value" line as no product', async () => {
+    await upload('lamps', 'total-line.pdf', lines('Model: AB-32', 'Wattage: 36W', 'Model: Total', 'Wattage: 54W'))
+    expect(await stored('total-line.pdf')).toEqual(['lamps: AB-32 wattage'])
+  })
+
   it('reads real codes under headings, long and short ones mixed', async () => {
     await upload('lamps', 'heading-codes.csv', 'Item No.,Name,Wattage\nIndoor,,\n1001,Lamp,36W\nX-9,Spot,18W\n')
     expect(await stored('heading-codes.csv')).toEqual(['lamps: 1001 wattage', 'lamps: X-9 wattage'])
