@@ -66,12 +66,9 @@ async function claimRequest(
   return audit(tx, approve ? 'approval.approved' : 'approval.rejected', approvalId, row.subject_id)
 }
 
-/**
- * A quote is being issued directly while somebody else's request waits for it: that is an approval of the request, so
- * the sender must say which version they saw (the caller has compared it with the locked draft).
- */
-export async function approveRequestOnSend(tx: Tx, quoteId: string, senderId: string, sawCurrentVersion: boolean): Promise<void> {
-  const row = (
+/** The live request waiting on this quote, if any. */
+async function waitingRequest(tx: Tx, quoteId: string) {
+  return (
     await tx.query<{ id: string; subject_id: string; run_id: string | null; step_id: string | null; requested_by: string | null }>(
       `SELECT a.id::text AS id, a.subject_id::text AS subject_id, a.run_id::text AS run_id, a.step_id::text AS step_id,
               r.trigger_info->>'requestedBy' AS requested_by
@@ -81,9 +78,25 @@ export async function approveRequestOnSend(tx: Tx, quoteId: string, senderId: st
       [quoteId],
     )
   ).rows[0]
+}
+
+/**
+ * A quote is being issued directly while somebody else's request waits for it: that is an approval of the request, so
+ * the sender must say which version they saw (the caller has compared it with the locked draft).
+ */
+export async function approveRequestOnSend(tx: Tx, quoteId: string, senderId: string, sawCurrentVersion: boolean): Promise<void> {
+  const row = await waitingRequest(tx, quoteId)
   if (!row || row.requested_by === senderId) return
   if (!sawCurrentVersion) throw new AppError('conflict', 'this quote is waiting for approval: open it again before sending')
   await claimRequest(tx, row.id, row, 'APPROVE', null)
+}
+
+/** A note alone would only withdraw somebody else's waiting request, without telling its author: send it back instead. */
+export async function refuseNoteOverRequest(tx: Tx, quoteId: string, memberId: string): Promise<void> {
+  const row = await waitingRequest(tx, quoteId)
+  if (row && row.requested_by !== memberId) {
+    throw new AppError('conflict', 'this quote is waiting for approval', { reason: 'approval_waiting' })
+  }
 }
 
 export interface QuoteApprovalView {

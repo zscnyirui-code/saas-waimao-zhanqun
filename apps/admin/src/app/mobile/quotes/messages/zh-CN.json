@@ -86,6 +86,7 @@
     },
     "notesLabel": "退回 / 修订草稿说明",
     "notesPlaceholder": "请填写需要调整的单价、运费、付款比例或规格说明…",
+    "waitingError": "未保存：这份报价正在等待审批。内容已重新读取。",
     "notesRequiredError": "请填写退回或修订草稿说明后再保存。",
     "cancelAction": "取消",
     "saveAction": "保存修订草稿说明",

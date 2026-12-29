@@ -299,12 +299,15 @@ export function QuoteRevisionDraftDialog({
 
   const initialQuoteNotes = sendBack ? '' : (quote?.notes ?? '')
 
+  // filled when the dialog opens only: a quote read again meanwhile must not replace what was typed
+  const wasOpenRef = useRef(false)
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setNotesText(initialQuoteNotes)
       setSelectedReason(null)
       setNotesError(null)
     }
+    wasOpenRef.current = open
   }, [initialQuoteNotes, open])
 
   function requestClose() {
