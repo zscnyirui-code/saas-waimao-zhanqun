@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2310 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2315 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 507 |
+| 就绪（ready） | 512 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,12 +24,13 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 507
+## 就绪（ready）· 512
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A1-INDUSTRY-ASKED-AND-CHANGEABLE | Owner can change the industry while nothing is built on it | feature | P0 |  | A1 |  |  |  |
 | A1-JOIN-INDUSTRY-CARRIED | The industry chosen on the website sets up the new workspace | feature | P0 |  | A1 |  |  |  |
+| A1-NEW-DEVICE-ALERT | People are told about a sign-in from a new device | feature | P0 |  | A1 |  |  |  |
 | A1-RECOVERY-AND-SIGNIN-CLARITY | Recovery codes replace a lost authenticator, and sign-in tells the real reason | fix | P0 |  | A1-08 |  |  |  |
 | A1-SIGNUP-AGREEMENT-NEW-TAB | Opening an agreement keeps the sign-up form | feature | P0 |  | A1 |  |  |  |
 | A2-ASSIGNED-ONLY-EVERYWHERE | Assigned-only sales members see nothing of colleagues' inquiries | feature | P0 |  | A2 |  |  |  |
@@ -48,9 +49,11 @@
 | A5-MONEY-PAGES-TRUE | Wallet and deposit pages state real prices, tasks and balances | feature | P0 |  | A5 |  |  |  |
 | A5-PRICE-LIST-REAL-CODES | Ops price list: copy the version in force, offer the charged code, confirm publishing | feature | P0 |  | A5 |  |  |  |
 | A5-PUBLISHED-PRICE-LIST | Published prices are the ones charged and shown on the public site | feature | P0 |  | A5 |  |  |  |
+| A5-REFUND-DECISIONS | Finance decides refund requests in Ops | feature | P0 |  | A5 |  |  |  |
 | A5-REFUSE-BANK-TOPUP | Staff can refuse a waiting bank top-up | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SAYS-WHERE-TO-PAY | 充值页写明打款去向，到账发通知 | feature | P0 |  | A5 |  |  |  |
 | A5-TOPUP-SLIP-KEPT | The bank slip a merchant sends is stored on every top-up page | feature | P0 |  | A5 |  |  |  |
+| A5-TRUE-WALLET-TEXTS | Wallet, certificate and schedule texts say what is true | feature | P0 |  | A5 |  |  |  |
 | A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE | 用量扣费只按本项价格，核验免费不扣费 | feature | P0 |  | A5 |  |  |  |
 | A5-WALLET-AND-SLIP-FACTS-SHOWN | The wallet shows the real receiving account and warning line, and Ops can open the transfer slip | feature | P0 |  | A5 |  |  |  |
 | A5-WALLET-CURRENCY-CHOICE | The wallet currency is chosen knowingly and the minimum top-up is enforced | feature | P0 |  | A5 |  |  |  |
@@ -309,6 +312,7 @@
 | D5-WEB-CHAT-REAL | Website chat stored and handled by the merchant | feature | P0 |  | D5 |  |  |  |
 | D6-F7-FOLLOWUP-AND-LIST-FILE | Mark followed-up leads and read own-list files as spreadsheets write them | feature | P0 |  | D6 |  |  |  |
 | DEPLOY-STACK-NO-APPS | A deploy to the test server cannot take the merchant console's port | feature | P0 |  | J4 |  |  |  |
+| E1-PDF-EMBEDDED-FONTS | Quote PDFs show Chinese text on every computer | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-AND-PAYMENT-STATES-TRUE | Quote and payment lists show the real state | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-BUYER-LANGUAGE-AND-LINK | Quotes in the buyer's language, a bank account warning and a new buyer link | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-LEGAL-SELLER-NAME | Quotes show the saved company legal name as seller | feature | P0 |  | E1 |  |  |  |
@@ -332,6 +336,7 @@
 | F6-CONTENT-HUB-SOURCES | Content hub keeps the sources the merchant ticked and publishes them | feature | P0 |  | F6 |  |  |  |
 | F7-IMPORT-NO-ASSUMED-CONSENT | An imported outreach list is stored as not opted in unless the merchant says otherwise | feature | P0 |  | F7 |  |  |  |
 | F7-OUTREACH-NEEDS-POSTAL-ADDRESS | Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02) | feature | P0 |  | F7 |  |  |  |
+| F7-OUTREACH-SUBJECT-SENDER | Outreach mails have a subject the merchant sees and a real sender | feature | P0 |  | F7 |  |  |  |
 | F8-CAMPAIGN-KEEPS-LIVE-CATALOG | A campaign publish works on multilingual sites and leaves live products and company details as they are | feature | P0 |  | F8 |  |  |  |
 | F8-CAMPAIGN-PUBLISHES-LANDING-ONLY | Creating a campaign publishes its landing page only | feature | P0 |  | F8 |  |  |  |
 | FACT-EXPIRY-USAGE-TRACKING | Show where facts are used and remind before they expire | feature | P0 |  | B2 |  |  |  |

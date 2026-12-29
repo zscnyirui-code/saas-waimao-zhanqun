@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "85d7e562290288190b6d7069b3bac4c3e2dc3cbb4d4db115de7409e61d37ad7e",
+  "head": "c6d59d2ab3d49d0336c7350fc4c775c33664494146e9623f856d765fa2f17518",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13348,
+  "seq": 13358,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -22835,6 +22835,28 @@
       "status": "ready",
       "title": "The industry chosen on the website sets up the new workspace",
       "updated_at": "2026-12-25T07:18:56.753Z"
+    },
+    "A1-NEW-DEVICE-ALERT": {
+      "accept": "One mail per person, none for a known browser or the first sign-in; the sign-in is never blocked",
+      "attempts": 0,
+      "created_at": "2026-12-29T03:15:04.404Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A1-NEW-DEVICE-ALERT",
+      "kind": "feature",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T03:15:04.694Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "People are told about a sign-in from a new device",
+      "updated_at": "2026-12-29T03:15:04.694Z"
     },
     "A1-PROVISION-OWNER-RETRY-DOT5": {
       "accept": "全迁移本地库，暂时取消事务末尾审计结果时不留开户残片；恢复后显式重试只生成一名店主和一份有效回执，正常后台读回未完成状态。不涉及真实开户、外联或认证。",
@@ -25541,6 +25563,28 @@
       "title": "Published prices are the ones charged and shown on the public site",
       "updated_at": "2026-12-26T10:12:51.096Z"
     },
+    "A5-REFUND-DECISIONS": {
+      "accept": "A request is seen, decided, paid out and recorded; a failed transfer puts the money back once with a second person",
+      "attempts": 0,
+      "created_at": "2026-12-29T03:15:08.811Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-REFUND-DECISIONS",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T03:15:09.075Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Finance decides refund requests in Ops",
+      "updated_at": "2026-12-29T03:15:09.075Z"
+    },
     "A5-REFUSE-BANK-TOPUP": {
       "accept": "Refusing changes no wallet, cannot be confirmed later, and the merchant reads only the note",
       "attempts": 0,
@@ -25606,6 +25650,28 @@
       "status": "ready",
       "title": "The bank slip a merchant sends is stored on every top-up page",
       "updated_at": "2026-12-28T08:14:58.887Z"
+    },
+    "A5-TRUE-WALLET-TEXTS": {
+      "accept": "No currency sign before a currency is chosen; certificates are promised only when the server issues them",
+      "attempts": 0,
+      "created_at": "2026-12-29T03:15:12.907Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-TRUE-WALLET-TEXTS",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T03:15:13.170Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Wallet, certificate and schedule texts say what is true",
+      "updated_at": "2026-12-29T03:15:13.170Z"
     },
     "A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE": {
       "accept": "模型与第三方任务都只按自己的已发布价格扣费，kyb.entity_check 一律拒绝；角色规则保持现状",
@@ -66050,6 +66116,28 @@
       "title": "商户按询盘和报价编号读取本人未发送草稿",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "E1-PDF-EMBEDDED-FONTS": {
+      "accept": "The fonts are embedded as a subset; hostile text cannot block the server",
+      "attempts": 0,
+      "created_at": "2026-12-29T03:15:16.957Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-PDF-EMBEDDED-FONTS",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T03:15:17.223Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote PDFs show Chinese text on every computer",
+      "updated_at": "2026-12-29T03:15:17.223Z"
+    },
     "E1-PREFILL-CURRENCY": {
       "accept": "Dot2 仅处理 catalog-facts，供 Dot3 后续对接。E1-01/03、B4-05。先锁同型号、同量、同最小单位整数的 VND、USD、KWD 三版；从兼容入口逐行核对当次源币种与整数，后续改价不改旧结果。不得靠解析展示文案、默认币种或自行换汇。保持已过期或无价留空、旧接口与锁不变，保留人工批准，不接真实制单、发送或支付。",
       "attempts": 0,
@@ -69804,6 +69892,28 @@
       "status": "ready",
       "title": "Outreach is refused without a company postal address and landing templates claim nothing unconfirmed (F7-02, F8-02)",
       "updated_at": "2026-12-26T10:13:53.563Z"
+    },
+    "F7-OUTREACH-SUBJECT-SENDER": {
+      "accept": "The internal sequence name never reaches a buyer; subject, sender and reply address are shown before sending",
+      "attempts": 0,
+      "created_at": "2026-12-29T03:15:21.036Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F7-OUTREACH-SUBJECT-SENDER",
+      "kind": "feature",
+      "module": "F7",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T03:15:21.305Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Outreach mails have a subject the merchant sees and a real sender",
+      "updated_at": "2026-12-29T03:15:21.305Z"
     },
     "F8-CAMPAIGN-KEEPS-LIVE-CATALOG": {
       "accept": "After a live product is renamed and a campaign is created, the live product pages, catalog, sitemap and stored release keep the old name until the site is published.",
