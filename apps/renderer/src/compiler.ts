@@ -46,6 +46,7 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { isolateLtrText } from './rtl-isolate.ts'
 import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
 import { localizeSystemLabels } from './system-labels.ts'
 import type {
@@ -3862,6 +3863,13 @@ export function appendBuyerPagesToRelease(
   })
 }
 
+/** Every right-to-left page of a release, whichever renderer wrote it; the others are not touched. */
+export function isolateRightToLeftPages(files: Record<string, { readonly content: string; readonly contentType: string }>): void {
+  for (const [path, file] of Object.entries(files)) {
+    if (path.endsWith('.html')) files[path] = { ...file, content: isolateLtrText(file.content) }
+  }
+}
+
 export function compileStaticSiteRelease(source: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
   const input = withSearchPage(withoutEmptyProductPage(source))
   const plan = prepareCompilePlan(input, registry)
@@ -3901,6 +3909,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
 
   appendBuyerPagesToRelease(input, plan, files, sitemapRoutes)
+  isolateRightToLeftPages(files)
 
   files['robots.txt'] = {
     content: plan.siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${plan.baseUrl}/sitemap.xml`,

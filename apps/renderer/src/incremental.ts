@@ -11,6 +11,7 @@ import {
   compileSinglePageForLocale,
   compileStaticSiteRelease,
   formatSitemapXml,
+  isolateRightToLeftPages,
   prepareCompilePlan,
   resolveLocalizedPageRoute,
   resolvePageFilePath,
@@ -529,6 +530,7 @@ export function compileIncrementalSiteRelease(
   }
 
   appendBuyerPagesToRelease(nextInput, nextPlan, files, sitemapRoutes)
+  isolateRightToLeftPages(files)
 
   files['robots.txt'] = {
     content: nextPlan.siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${nextPlan.baseUrl}/sitemap.xml`,
