@@ -25,7 +25,7 @@
     "proforma": "Proforma Invoice",
     "sample": "Sample Quote"
   },
-  "draftUnassignedCode": "Draft (number assigned on issue)",
+  "draftUnassignedCode": "Draft, not yet numbered",
   "detailLoadingLabel": "Loading quote line items",
   "detailErrorMessage": "Could not load quote line details. Retry before approving.",
   "detailRetryAction": "Retry line details",
@@ -92,9 +92,20 @@
     "actionError": "Could not save revision note. Your note and original quote remain intact — please retry."
   },
   "receipts": {
+    "sentBack": "Sent back to the author.",
     "sentPrefix": "Quote approved and issued: ",
     "sentSuffix": " (immutable version snapshot recorded).",
     "revisionSaved": "Revision draft note saved. Original quote line items and trade terms remain intact for review."
+  },
+  "sendBackAction": "Send back",
+  "sendBackDialog": {
+    "title": "Send back to the author",
+    "description": "The author is told by e-mail and on their home page. The quote is not changed and nothing is sent to the buyer.",
+    "notesLabel": "What should change (required)",
+    "notesRequiredError": "Write what should change, then send it back.",
+    "saveAction": "Send back",
+    "savingAction": "Sending back…",
+    "actionError": "Not done. Reload the page and check that the quote is still waiting."
   },
   "rejectAction": "Return for Edit",
   "approveAction": "Approve & create link",

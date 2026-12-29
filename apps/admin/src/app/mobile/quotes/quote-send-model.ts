@@ -146,6 +146,8 @@ export function parseMobileQuotesSnapshot(payload: unknown): MobileQuotesSnapsho
 export function parseMobileQuoteDetailPayload(payload: unknown): {
   readonly quote: MobileQuoteSummaryItem | null
   readonly lines: readonly MobileQuoteLineItem[]
+  /** Set while an approval request waits for this member: they decide it instead of sending or editing */
+  readonly approvalId: string | null
 } | null {
   if (!isRecord(payload) || !Array.isArray(payload.lines)) {
     return null
@@ -165,7 +167,10 @@ export function parseMobileQuoteDetailPayload(payload: unknown): {
     variantStale: Boolean(line.variantStale) || Boolean(line.priceExpired),
   }))
 
-  return { quote, lines }
+  const approval = isRecord(payload.approval) ? payload.approval : null
+  const approvalId = approval?.state === 'PENDING' && approval.canDecide === true ? nonEmptyStringOrNull(approval.approvalId) : null
+
+  return { quote, lines, approvalId }
 }
 
 export function formatMinorCurrency(currency: string, minorText: string | null): string {

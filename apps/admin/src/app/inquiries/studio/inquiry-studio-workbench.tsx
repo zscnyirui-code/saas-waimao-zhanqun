@@ -4,7 +4,7 @@ import { detectMessageLanguage } from '@platform/crm-inquiries/inquiry-insight'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
+import { draftQuoteName, toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { forgetAiAnswer } from '@/components/ai/metered-text-box'
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
@@ -805,7 +805,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       setActiveOverlayState(null)
       setFeedback({
         kind: 'success',
-        message: formatTemplate(copy.feedback.quoteCreated, { quoteRef: quoteShortRef }),
+        message: formatTemplate(copy.feedback.quoteCreated, { quoteRef: draftQuoteName(locale, createdQuoteId) }),
       })
       navigateToQuote(createdQuoteId)
     } catch {

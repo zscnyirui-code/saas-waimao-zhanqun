@@ -5,7 +5,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
+import { draftQuoteName } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { Icon } from '@/components/icons'
 import { listQuery } from '@/components/list-cap'
 import { BuyerLinkReceipt } from '@/components/sales/buyer-link-receipt'
@@ -807,7 +807,7 @@ export function SalesQuotesDesktop({
       return {
         id: q.id,
         tab,
-        code: q.number ? `${q.number}${q.versionLabel ? ` · v${q.versionLabel}` : ''}` : toShortQuoteRef(q.id),
+        code: q.number ? `${q.number}${q.versionLabel ? ` · v${q.versionLabel}` : ''}` : draftQuoteName(locale, q.id),
         buyer: q.customerName ?? lt.noCustomer,
         amountValue: Number(q.totalMinor) || 0,
         amountDisplay: formatMinorMoney(q.currency, q.totalMinor),
@@ -832,7 +832,7 @@ export function SalesQuotesDesktop({
       paymentRequestId: pr.id,
     }))
     return [...quoteRows, ...paymentRows]
-  }, [snapshot, items, lt])
+  }, [snapshot, items, lt, locale])
 
   const filtered = useMemo(() => {
     return mergedRows.filter((row) => {

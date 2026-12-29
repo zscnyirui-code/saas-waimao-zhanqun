@@ -93,7 +93,7 @@ export const CURRENCY_DIGITS: Readonly<Record<string, number>> = Object.fromEntr
 /** Declares `btSlipUpload(card, request, token, action)` for the live quote page script */
 export function buildSlipUploadScript(locale: SiteLocale): string {
   const labels = LABELS[locale === 'zh-CN' || locale === 'zh-TW' || locale === 'ar' ? locale : 'en']
-  return `function btSlipUpload(card, pr, token, action) {
+  return `function btSlipUpload(card, pr, token, action, reread) {
   const t = ${JSON.stringify(labels)};
   const exponents = ${JSON.stringify(CURRENCY_DIGITS)};
   const digits = Object.prototype.hasOwnProperty.call(exponents, pr.currency) ? exponents[pr.currency] : 2;
@@ -121,7 +121,8 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
   file.accept = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png';
   const amount = field('amount', 'text', t.amount + ' (' + pr.currency + ')');
   amount.inputMode = 'decimal';
-  amount.value = (Number(pr.stillDueMinor || pr.amountMinor) / Math.pow(10, digits)).toFixed(digits);
+  // with a slip waiting, what is left to cover would give its amount away, so nothing is filled in
+  amount.value = pr.slipSentAtIso ? '' : (Number(pr.stillDueMinor || pr.amountMinor) / Math.pow(10, digits)).toFixed(digits);
   const reference = field('payerReference', 'text', t.reference);
   reference.maxLength = 140;
   const message = document.createElement('p');
@@ -163,14 +164,22 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
         if (res.status === 202) {
           form.textContent = '';
           form.appendChild(heading);
-          // with a slip already waiting only the server knows the sum
-          const covers = pr.slipSentAtIso ? pr.slipCoversDue === true : BigInt(minor) >= BigInt(pr.stillDueMinor || pr.amountMinor);
-          say(covers ? t.done : t.done + ' ' + t.restDue);
+          say(t.done);
           form.appendChild(message);
           message.focus();
           const refused = card.querySelector('[data-slip-rejected]');
           if (refused) refused.remove();
-          if (covers) markWaiting();
+          // what was said about an earlier slip no longer holds
+          const earlier = card.querySelector('[data-slip-waiting]');
+          if (earlier) earlier.remove();
+          const more = card.querySelector('[data-slip-another]');
+          if (more) more.remove();
+          // only the server knows what the slips add up to: ask it, and say no more if it cannot be asked
+          reread().then(function (now) {
+            if (!now || !now.slipSentAtIso) return;
+            if (now.slipCoversDue === true) markWaiting();
+            else say(t.done + ' ' + t.restDue);
+          }).catch(function () {});
           return;
         }
         send.disabled = false;

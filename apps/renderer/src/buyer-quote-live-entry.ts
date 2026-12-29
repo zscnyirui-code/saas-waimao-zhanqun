@@ -1015,7 +1015,13 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
               card.appendChild(refP);
             }
             if (pr.method === 'BANK_TRANSFER' && pr.status === 'PENDING') {
-              btSlipUpload(card, pr, quoteCode, (root.getAttribute('data-wire-slip-action') || '/_api/payments/wire-slip') + '/file');
+              btSlipUpload(card, pr, quoteCode, (root.getAttribute('data-wire-slip-action') || '/_api/payments/wire-slip') + '/file', function () {
+                return fetch(quoteApi, { method: 'GET', mode: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+                  .then(function (res) { return res.ok ? res.json() : null; })
+                  .then(function (now) {
+                    return ((now && now.paymentRequests) || []).filter(function (other) { return other.id === pr.id; })[0] || null;
+                  });
+              });
             }
             if (mode === 'checkout' && typeof pr.checkoutUrl === 'string' && pr.checkoutUrl.indexOf('https://') === 0) {
               const btn = document.createElement('button');

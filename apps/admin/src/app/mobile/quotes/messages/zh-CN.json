@@ -25,7 +25,7 @@
     "proforma": "形式发票",
     "sample": "样品报价单"
   },
-  "draftUnassignedCode": "草稿（签发后分配单号）",
+  "draftUnassignedCode": "草稿，尚未编号",
   "detailLoadingLabel": "正在读取报价行项目明细",
   "detailErrorMessage": "未能读取该报价单明细，请重试后再执行审批。",
   "detailRetryAction": "重新读取明细",
@@ -92,9 +92,20 @@
     "actionError": "修订草稿说明保存失败，您的输入与原报价均已保留，请重试。"
   },
   "receipts": {
+    "sentBack": "已退回给提交人。",
     "sentPrefix": "已批准并正式签发报价单：",
     "sentSuffix": "（已冻结正式版本记录）。",
     "revisionSaved": "已保存退回修订草稿说明，原报价明细与贸易条款已完整保留供核对。"
+  },
+  "sendBackAction": "退回",
+  "sendBackDialog": {
+    "title": "退回给提交人",
+    "description": "提交人会收到邮件，首页也会显示。报价内容不变，不会给买家发送任何内容。",
+    "notesLabel": "需要修改什么（必填）",
+    "notesRequiredError": "请写明需要修改什么，再退回。",
+    "saveAction": "退回",
+    "savingAction": "正在退回…",
+    "actionError": "操作没有完成。请刷新页面，确认这份报价仍在等待审批。"
   },
   "rejectAction": "退回调整",
   "approveAction": "批准并生成链接",
