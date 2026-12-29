@@ -2843,13 +2843,44 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   const filesOnRequest: Record<string, { readonly storageKey: string; readonly contentType: string }> = {}
 
-  const stagePhoto = async (row: PublicPhotoRow): Promise<StagedQualifiedMainPhoto | null> => {
-    const known = stagedPhotoByAssetId.get(row.asset_id)
+  /** The photo's website file as it is now: a photo approved again while this publish runs has another one. */
+  const currentRendition = (assetId: string) =>
+    params.db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<PublicPhotoRow>(
+        `SELECT a.id AS asset_id, a.storage_key AS asset_storage_key, sf.storage_key AS source_storage_key, a.alt_text,
+                r.format AS rendition_format, r.width AS rendition_width, r.height AS rendition_height,
+                r.storage_key AS rendition_storage_key, r.mime_type AS rendition_mime_type
+           FROM asset a
+           JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
+           JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
+          WHERE a.tenant_id = $1::uuid AND a.id = $2::uuid AND ${PUBLIC_PHOTO_SQL}
+          ORDER BY ${RENDITION_ORDER_SQL}
+          LIMIT 1`,
+        [session.tenantId, assetId],
+      )
+      return res.rows[0]
+    })
+  /** Null when the file is not there, and for a row that names an original: an original is never read for a page. */
+  const readPhoto = async (row: PublicPhotoRow) => {
+    const key = row.rendition_storage_key
+    if (!key || key === row.asset_storage_key || key === row.source_storage_key) return null
+    return (params.filesUnread || params.filesOnRequest ? lookOnly : readRenditionObject)(key).catch(() => null)
+  }
+
+  const stagePhoto = async (wanted: PublicPhotoRow): Promise<StagedQualifiedMainPhoto | null> => {
+    const known = stagedPhotoByAssetId.get(wanted.asset_id)
     if (known) return known
-    if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) return null
+    let row = wanted
+    let storedObj = await readPhoto(row)
+    if (!storedObj) {
+      const now = await currentRendition(row.asset_id)
+      if (now && now.rendition_storage_key !== row.rendition_storage_key) {
+        row = now
+        storedObj = await readPhoto(row)
+      }
+    }
     const fmt = FORMAT_EXT_AND_MIME[row.rendition_format]
     if (!fmt) return null
-    const storedObj = await (params.filesUnread || params.filesOnRequest ? lookOnly : readRenditionObject)(row.rendition_storage_key).catch(() => null)
     if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) return null
     const bytes = new Uint8Array(storedObj.body)
     const actualSha256 = createHash('sha256')

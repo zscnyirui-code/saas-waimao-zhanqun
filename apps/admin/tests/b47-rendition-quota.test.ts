@@ -55,6 +55,8 @@ let fixture: TestDb
 let released: (file: string) => Promise<boolean>
 /** every file whose content was asked for */
 const contentReads: string[] = []
+/** what happens while a publish is about to read a file */
+let beforeRead: ((file: string) => Promise<void>) | undefined
 let root = ''
 let db: ReturnType<typeof createEntryDb>
 let stepMs = Date.parse('2026-12-20T10:00:00.000Z')
@@ -86,8 +88,9 @@ beforeAll(async () => {
     now,
     storage: {
       ...disk,
-      getObject: (input) => {
+      getObject: async (input) => {
         contentReads.push(input.path)
+        await beforeRead?.(input.path)
         return disk.getObject(input)
       },
     },
@@ -280,4 +283,25 @@ it('keeps every published release whole, and can roll back after sizes were repl
   const [live] = await platform<{ storage_prefix: string }>("SELECT storage_prefix FROM site_release WHERE tenant_id = $1 AND status = 'LIVE'", [tenantId])
   expect(await released(`${live?.storage_prefix}assets/products/photo.${createHash('sha256').update(second).digest('hex')}.webp`)).toBe(true)
   expect(await released(copy)).toBe(true)
+}, 180_000)
+
+it('keeps a photo that is approved again while the publish is reading it', async () => {
+  const lamp = await upload('moved.png')
+  const first = Buffer.concat([small, Buffer.from('early')])
+  const second = Buffer.concat([small, Buffer.from('newer')])
+  expect((await sizes(lamp.id, [first])).status).toBe(201)
+  await platform("UPDATE source_file SET scan_status = 'CLEAN' WHERE id = $1", [lamp.source_file_id])
+  await onHome('en', [lamp.id])
+  beforeRead = async (file) => {
+    if (file !== fileOf(first)) return
+    beforeRead = undefined
+    await platform("UPDATE source_file SET scan_status = 'PENDING' WHERE id = $1", [lamp.source_file_id])
+    expect((await sizes(lamp.id, [second])).status).toBe(201)
+    await platform("UPDATE source_file SET scan_status = 'CLEAN' WHERE id = $1", [lamp.source_file_id])
+  }
+  stepMs += 60_000
+  expect(await publish('en')).toEqual([])
+  expect(onDisk(fileOf(first))).toBe(false)
+  const [live] = await platform<{ storage_prefix: string }>("SELECT storage_prefix FROM site_release WHERE tenant_id = $1 AND status = 'LIVE'", [tenantId])
+  expect(await released(`${live?.storage_prefix}assets/products/photo.${createHash('sha256').update(second).digest('hex')}.webp`)).toBe(true)
 }, 180_000)
