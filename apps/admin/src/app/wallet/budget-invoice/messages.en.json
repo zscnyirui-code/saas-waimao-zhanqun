@@ -178,7 +178,7 @@
     "confirmedVersionLabel": "Confirmed Server Version",
     "budgetForm": {
       "monthlyCapLabel": "Monthly Spend Budget Cap",
-      "monthlyCapHint": "Enter an amount greater than 0 within your currency minor-unit decimal precision.",
+      "monthlyCapHint": "With no cap saved you may leave this empty (no limit). An amount must be greater than 0 within your currency minor-unit decimal precision.",
       "monthlyCapPlaceholder": "e.g. 3500.50",
       "warningRatioLabel": "Warning Ratio Threshold (10%–100%)",
       "warningRatioHint": "Trigger an early warning alert when monthly spend reaches this whole percentage (e.g. 80 for 80%).",
