@@ -33,6 +33,13 @@ interface Source {
   readonly perWeight?: boolean
 }
 
+/** one file per step of a static companion, and the CSS weights it answers for */
+const WEIGHT_STEPS = [
+  [400, '100 500'],
+  [600, '501 600'],
+  [700, '601 900'],
+] as const
+
 const WIDE = ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'vietnamese'] as const
 
 /** family (as themes name it) -> the name the font stacks use, and where its files come from */
@@ -101,11 +108,7 @@ function faces(dir: string, stylesheet: string, subsets: ReadonlySet<string>): F
 }
 
 /** Null when the merchant chose no font that needs a file: the site then stays exactly as it was. */
-export function siteFonts(
-  chosen: { readonly heading?: string | undefined; readonly body?: string | undefined },
-  headingWeight: number,
-  locales: readonly string[],
-): SiteFonts | null {
+export function siteFonts(chosen: { readonly heading?: string | undefined; readonly body?: string | undefined }, locales: readonly string[]): SiteFonts | null {
   // body first: it is what most of the page is set in
   const families = [...new Set([chosen.body, chosen.heading])].flatMap((name) => {
     const family = name ? FAMILIES[name] : undefined
@@ -125,18 +128,23 @@ export function siteFonts(
   const rules: string[] = []
   const primary: { family: string; subset: string; href: string }[] = []
   for (const family of families) {
+    // A browser chooses a face by weight before it looks at characters. Where a family's Arabic comes as one file per
+    // weight, its variable files are declared under the same weight steps, or the Arabic would never be picked.
+    const steps = family.sources.some((s) => s.perWeight && s.subsets.some((x) => subsets.has(x))) ? WEIGHT_STEPS : null
     for (const source of family.sources) {
       const wanted = new Set(source.subsets.filter((s) => subsets.has(s)))
       if (wanted.size === 0) continue
       const dir = packageDir(source.pkg)
-      const sheets = source.perWeight ? [...new Set([400, 600, Math.min(headingWeight, 700), 700])].sort().map((w) => `${w}.css`) : ['wght.css']
+      const sheets = source.perWeight ? WEIGHT_STEPS.map(([file]) => `${file}.css`) : ['wght.css']
       for (const face of sheets.flatMap((sheet) => faces(dir, sheet, wanted))) {
         const bytes = readFileSync(path.join(/* turbopackIgnore: true */ dir, 'files', face.file))
         const name = `${face.file.replace(/\.woff2$/, '')}.${hashed(bytes)}.woff2`
         binaryFiles[`assets/fonts/${name}`] = { content: new Uint8Array(bytes), contentType: 'font/woff2' }
-        rules.push(
-          `@font-face{font-family:'${family.css}';font-style:normal;font-display:swap;font-weight:${face.weight};src:url(fonts/${name}) format('woff2');unicode-range:${face.range}}`,
-        )
+        const own = source.perWeight ? steps?.filter(([file]) => String(file) === face.weight) : steps
+        for (const weight of own ? own.map(([, range]) => range) : [face.weight])
+          rules.push(
+            `@font-face{font-family:'${family.css}';font-style:normal;font-display:swap;font-weight:${weight};src:url(fonts/${name}) format('woff2');unicode-range:${face.range}}`,
+          )
         // a static family has several files per script; the regular one is the one to fetch early
         if (!source.perWeight || face.weight === '400') primary.push({ family: family.name, subset: face.subset, href: `assets/fonts/${name}` })
       }
@@ -147,7 +155,9 @@ export function siteFonts(
     files[`assets/fonts/LICENSE-${family.name}.txt`] = { content: texts.join('\n\n'), contentType: 'text/plain; charset=utf-8' }
   }
 
-  const css = `${rules.join('\n')}\n`
+  // naming the licence texts here says where they are, and whatever copies this stylesheet's files takes them too
+  const licences = Object.keys(files).map((file) => `/${file}`)
+  const css = `/* SIL Open Font License 1.1: ${licences.join(' ')} */\n${rules.join('\n')}\n`
   const cssPath = `assets/fonts.${hashed(css)}.css`
   files[cssPath] = { content: css, contentType: 'text/css; charset=utf-8' }
   const preload = (locale: string) => {

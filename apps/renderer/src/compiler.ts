@@ -3869,12 +3869,11 @@ export function appendBuyerPagesToRelease(
  */
 function addChosenFonts(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
-  theme: Theme,
   settings: SiteSettings,
 ): SiteFonts['binaryFiles'] | null {
   const chosen = settings.theme.overrides?.font
   if (!chosen) return null
-  const fonts = siteFonts(chosen, applyOverrides(theme.tokens, settings.theme.overrides).font.headingWeight, settings.locales)
+  const fonts = siteFonts(chosen, settings.locales)
   if (!fonts) return null
   for (const [name, page] of Object.entries(files)) {
     if (!name.endsWith('.html')) continue
@@ -3940,7 +3939,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
-  const binaryFiles = addChosenFonts(files, input.theme, plan.validatedSettings)
+  const binaryFiles = addChosenFonts(files, plan.validatedSettings)
 
   return {
     ...(binaryFiles ? { binaryFiles } : {}),

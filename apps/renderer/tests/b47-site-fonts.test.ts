@@ -14,14 +14,14 @@ const binary = (files: Readonly<Record<string, unknown>>) =>
 
 describe('the files a chosen font needs', () => {
   it('is nothing without a choice or for the system font', () => {
-    expect(siteFonts({}, 700, ['en'])).toBeNull()
-    expect(siteFonts({ heading: 'system', body: 'system' }, 700, ['en', 'ar'])).toBeNull()
+    expect(siteFonts({}, ['en'])).toBeNull()
+    expect(siteFonts({ heading: 'system', body: 'system' }, ['en', 'ar'])).toBeNull()
   })
 
   it('follows the languages of the site', () => {
-    const latin = siteFonts({ heading: 'manrope', body: 'manrope' }, 700, ['en', 'zh-CN'])
+    const latin = siteFonts({ heading: 'manrope', body: 'manrope' }, ['en', 'zh-CN'])
     expect(binary(latin?.binaryFiles ?? {})).toEqual(['manrope-latin-ext-wght-normal', 'manrope-latin-wght-normal'])
-    const all = siteFonts({ heading: 'noto-sans', body: 'noto-sans' }, 700, ['en', 'ru', 'ar'])
+    const all = siteFonts({ heading: 'noto-sans', body: 'noto-sans' }, ['en', 'ru', 'ar'])
     expect(binary(all?.binaryFiles ?? {})).toEqual([
       'noto-sans-arabic-arabic-wght-normal',
       'noto-sans-cyrillic-ext-wght-normal',
@@ -30,13 +30,24 @@ describe('the files a chosen font needs', () => {
       'noto-sans-latin-wght-normal',
     ])
     // Inter has no Arabic: those pages fall back to the system font
-    expect(binary(siteFonts({ body: 'inter' }, 700, ['ar'])?.binaryFiles ?? {})).toEqual(['inter-latin-ext-wght-normal', 'inter-latin-wght-normal'])
-    const plex = binary(siteFonts({ heading: 'ibm-plex-sans', body: 'ibm-plex-sans' }, 800, ['ar'])?.binaryFiles ?? {})
+    expect(binary(siteFonts({ body: 'inter' }, ['ar'])?.binaryFiles ?? {})).toEqual(['inter-latin-ext-wght-normal', 'inter-latin-wght-normal'])
+    const plex = binary(siteFonts({ heading: 'ibm-plex-sans', body: 'ibm-plex-sans' }, ['ar'])?.binaryFiles ?? {})
     expect(plex.filter((n) => n.includes('arabic-arabic'))).toEqual([400, 600, 700].map((w) => `ibm-plex-sans-arabic-arabic-${w}-normal`))
   })
 
+  // a browser picks by weight first and only then by character: two scripts share a family only under the same weights
+  it('declares every script of a family under the same weights', () => {
+    const css = String(Object.entries(siteFonts({ heading: 'ibm-plex-sans' }, ['en', 'ar'])?.files ?? {}).find(([n]) => n.endsWith('.css'))?.[1].content)
+    const weights = (subset: string) =>
+      [
+        ...new Set([...css.matchAll(new RegExp(`font-weight:([0-9 ]+);src:url\\(fonts/[a-z-]+-${subset}-(?:wght|[0-9]{3})-normal`, 'g'))].map((m) => m[1])),
+      ].sort()
+    expect(weights('latin')).toEqual(['100 500', '501 600', '601 900'])
+    expect(weights('arabic')).toEqual(weights('latin'))
+  })
+
   it('names files after their content, keeps them on the site and ships the licence', () => {
-    const fonts = siteFonts({ heading: 'manrope', body: 'noto-serif' }, 700, ['en', 'ru'])
+    const fonts = siteFonts({ heading: 'manrope', body: 'noto-serif' }, ['en', 'ru'])
     if (!fonts) throw new Error('no fonts')
     for (const [name, file] of Object.entries(fonts.binaryFiles)) {
       expect(name).toContain(createHash('sha256').update(file.content).digest('hex').slice(0, 12))

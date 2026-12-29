@@ -15,9 +15,8 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 import { publishReleaseAction } from '@/app/editor/publish-action'
 import { brandArchiveSchema, loadCompanyProfileForms, saveBrandArchive } from '@/server/company-profile-settings'
 import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
+import { createPreviewLink, openPreview } from '@/server/site-preview-links'
 import { loadSiteStyle } from '@/server/site-style'
-
-const _ORIGIN = 'https://admin.neutral-host.test'
 
 describe('one choice of colours and fonts for the site', () => {
   let tdb: TestDb
@@ -132,6 +131,18 @@ describe('one choice of colours and fonts for the site', () => {
     expect(site).toMatch(/@font-face\{font-family:'Manrope'/)
     expect(site).toMatch(/@@\S+\/assets\/fonts\/manrope-latin-wght-normal\.[a-f0-9]{12}\.woff2/)
     expect(site).toMatch(/@@\S+\/assets\/fonts\/noto-serif-latin-wght-normal\.[a-f0-9]{12}\.woff2/)
+  })
+
+  it('a preview of the draft serves the chosen font files too', async () => {
+    vi.stubEnv('ADMIN_SESSION_SECRET', 'test-only-not-a-secret')
+    as(a)
+    const link = await createPreviewLink(await mocks.getDb(), a, a.siteId, { scope: 'draft', hours: 24, note: null }, 'https://admin.neutral-host.test')
+    const preview = await openPreview(await mocks.getDb(), link.url.split('/').filter(Boolean).at(-1) ?? '')
+    const home = await preview?.file('index.html')
+    const sheet = /href="\/(assets\/fonts\.[a-f0-9]{12}\.css)"/.exec(String(home?.content))?.[1] ?? ''
+    const css = await preview?.file(sheet)
+    const font = /url\((fonts\/manrope-latin-wght-normal\.[a-f0-9]{12}\.woff2)\)/.exec(String(css?.content))?.[1] ?? ''
+    expect((await preview?.file(`assets/${font}`))?.contentType).toBe('font/woff2')
   })
 
   it('a role without page editing cannot change the site through the brand page', async () => {
