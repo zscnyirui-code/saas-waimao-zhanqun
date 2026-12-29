@@ -255,7 +255,9 @@ const DUE_WHERE = `
    AND n.created_at > a6_activated_at()
    AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND (NOT d.digest OR n.event_type = 'security.alert')))
    AND NOT EXISTS (SELECT 1 FROM notification_delivery f WHERE f.tenant_id = d.tenant_id AND f.fallback_of_id = d.id)
-   AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
+   AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email)
+                     -- anyone who answers inquiries can add an address by hand: that must not silence a security alert
+                     AND (s.reason <> 'MANUAL' OR n.event_type <> 'security.alert'))
    AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
 
 /**

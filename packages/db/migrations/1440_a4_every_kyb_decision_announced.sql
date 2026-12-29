@@ -68,5 +68,22 @@ BEGIN
   PERFORM a6_queue_mail(n.id) FROM notification n
     WHERE n.event_type IN ('payment.succeeded', 'payment.balance_due', 'security.alert') AND n.created_at > greatest(now() - interval '2 days', a6_activated_at());
 END $$;
+
+-- A payout account notice is a security alert: an address blocked by hand (anyone who answers inquiries can do that)
+-- still gets it. A bounce, a complaint or an unsubscribe stops it as before. As in 1218 otherwise.
+CREATE OR REPLACE FUNCTION e2_claim_payout_mails(p_account uuid, p_event text, p_provider text)
+RETURNS TABLE (delivery_id uuid, to_email text, locale text)
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  WITH claimed AS (
+    UPDATE notification_delivery d SET provider = p_provider, attempts = 1
+      FROM notification n
+      JOIN user_account u ON u.id = n.user_id
+     WHERE n.tenant_id = app_tenant_id() AND n.dedupe_key = 'payout_account.' || p_event || ':' || p_account
+       AND d.tenant_id = n.tenant_id AND d.notification_id = n.id AND d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider IS NULL
+       AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email) AND s.reason <> 'MANUAL')
+    RETURNING d.id, n.user_id
+  )
+  SELECT c.id, u.email::text, u.preferred_locale FROM claimed c JOIN user_account u ON u.id = c.user_id
+$$;
 RESET ROLE;
 REVOKE CREATE ON SCHEMA public FROM app_platform;
