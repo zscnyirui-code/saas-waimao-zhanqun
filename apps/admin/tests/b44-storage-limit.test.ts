@@ -207,7 +207,7 @@ describe('the refusal on the logo pages', () => {
   it('words the figures', async () => {
     const html = renderToStaticMarkup(await BrandsPage({ searchParams: Promise.resolve({ error: 'storage_full', detail: `${9 * GB}-${10 * GB}` }) }))
     expect(html).toContain('9 GB of 10 GB used')
-    expect(html).toContain('logos and fonts cannot be deleted there')
+    expect(html).toContain('Search and clean up')
   })
 })
 

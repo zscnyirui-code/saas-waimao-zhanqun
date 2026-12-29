@@ -74,6 +74,7 @@ export interface MerchantInquiryListItem {
   readonly channel: string
   readonly status: string
   readonly assigneeId: string | null
+  readonly assigneeName?: string
   readonly isMine: boolean
   readonly messagePreview: string
   readonly receivedAtIso: string
@@ -303,6 +304,7 @@ export async function listMerchantInboxInquiries(
         raw_status: string
         status: string
         assignee_id: string | null
+        assignee_name: string | null
         contact_id: string | null
         message: string
         received_at: Date
@@ -323,6 +325,7 @@ export async function listMerchantInboxInquiries(
               inquiry.status AS raw_status,
               ${SHOWN_STATUS} AS status,
               assignee_id,
+              (SELECT coalesce(nullif(btrim(u.display_name), ''), split_part(u.email, '@', 1)) FROM user_account u WHERE u.id = inquiry.assignee_id) AS assignee_name,
               contact_id,
               message,
               received_at,
@@ -404,6 +407,7 @@ export async function listMerchantInboxInquiries(
         channel: r.channel,
         status: r.status,
         assigneeId: r.assignee_id,
+        ...(r.assignee_name ? { assigneeName: r.assignee_name } : {}),
         isMine: r.assignee_id === session.userId,
         messagePreview: r.message.slice(0, 200),
         receivedAtIso: r.received_at.toISOString(),

@@ -25,7 +25,7 @@
     "proforma": "形式发票",
     "sample": "样品报价单"
   },
-  "draftUnassignedCode": "草稿（签发后分配单号）",
+  "draftUnassignedCode": "草稿，尚未编号",
   "detailLoadingLabel": "正在读取报价行项目明细",
   "detailErrorMessage": "未能读取该报价单明细，请重试后再执行审批。",
   "detailRetryAction": "重新读取明细",
@@ -59,6 +59,7 @@
     "priceExpiryVariant": "变体与价格风险提示：明细中含待复核或已过期的规格变体价格，请核实最新目录价后再外发。",
     "priceExpiryCombined": "变体与有效期双重风险提示：该报价有效期已过期且含过期规格变体价格，请仔细核实后再决定是否外发。",
     "sendExpiredValidityError": "发送已阻断：当前报价单有效期已过期，请先将有效截止日更新为未来日期后再批准签发。",
+    "sendChangedError": "未签发：这份报价在你打开之后有改动。内容已重新读取，请核对金额后再批准。",
     "sendActionError": "报价批准签发未完成，原草稿已完整保留，请核对网络或明细后重试。",
     "sendPaymentOpenError": "未发送：上一版有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。"
   },
@@ -85,6 +86,7 @@
     },
     "notesLabel": "退回 / 修订草稿说明",
     "notesPlaceholder": "请填写需要调整的单价、运费、付款比例或规格说明…",
+    "waitingError": "未保存：这份报价正在等待审批。内容已重新读取。",
     "notesRequiredError": "请填写退回或修订草稿说明后再保存。",
     "cancelAction": "取消",
     "saveAction": "保存修订草稿说明",
@@ -92,9 +94,20 @@
     "actionError": "修订草稿说明保存失败，您的输入与原报价均已保留，请重试。"
   },
   "receipts": {
+    "sentBack": "已退回给提交人。",
     "sentPrefix": "已批准并正式签发报价单：",
     "sentSuffix": "（已冻结正式版本记录）。",
     "revisionSaved": "已保存退回修订草稿说明，原报价明细与贸易条款已完整保留供核对。"
+  },
+  "sendBackAction": "退回",
+  "sendBackDialog": {
+    "title": "退回给提交人",
+    "description": "提交人会收到邮件，首页也会显示。报价内容不变，不会给买家发送任何内容。",
+    "notesLabel": "需要修改什么（必填）",
+    "notesRequiredError": "请写明需要修改什么，再退回。",
+    "saveAction": "退回",
+    "savingAction": "正在退回…",
+    "actionError": "操作没有完成。请刷新页面，确认这份报价仍在等待审批。"
   },
   "rejectAction": "退回调整",
   "approveAction": "批准并生成链接",

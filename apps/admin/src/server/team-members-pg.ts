@@ -783,8 +783,8 @@ export async function createTeamInvitationInDb(db: Db, session: AdminSession, bo
       return { ok: false, status: 403, code: 'forbidden' }
     }
 
-    const existingMember = await tx.query(
-      `SELECT 1
+    const existingMember = await tx.query<{ status: 'ACTIVE' | 'SUSPENDED' }>(
+      `SELECT m.status
          FROM membership m
          JOIN user_account ua ON ua.id = m.user_id
         WHERE m.tenant_id = app_tenant_id()
@@ -792,8 +792,9 @@ export async function createTeamInvitationInDb(db: Db, session: AdminSession, bo
         LIMIT 1`,
       [rawEmail],
     )
-    if (existingMember.rows.length > 0) {
-      return { ok: false, status: 409, code: 'ALREADY_MEMBER' }
+    if (existingMember.rows[0]) {
+      // a removed member is not invited: their row is restored on the members page
+      return { ok: false, status: 409, code: existingMember.rows[0].status === 'SUSPENDED' ? 'MEMBER_REMOVED' : 'ALREADY_MEMBER' }
     }
 
     const existingInvite = await tx.query<{ id: string; is_expired: boolean }>(
@@ -1239,5 +1240,76 @@ export async function removeTeamMemberInDb(
     }
 
     return { ok: true, removedId: target.member_id }
+  })
+}
+
+/**
+ * A removed member gets access back on their own row, with a role the caller may assign. Seats are counted as for an
+ * invitation and individual grants of the old membership stay gone. Sessions ended at removal stay ended; a session
+ * kept because the person has another active workspace can open this one again.
+ */
+export async function restoreTeamMemberInDb(
+  db: Db,
+  session: AdminSession,
+  memberId: string,
+  body: Record<string, unknown> | null,
+): Promise<{ readonly ok: true; readonly restoredId: string } | { readonly ok: false; readonly status: 400 | 403 | 404 | 409; readonly code: string }> {
+  if (!isValidUuid(memberId)) return { ok: false, status: 404, code: 'not_found' }
+  const role = mapUiRoleToDbInviteRole(body?.role)
+  if (role === 'OWNER_FORBIDDEN') return { ok: false, status: 403, code: 'FORBIDDEN_ROLE' }
+  if (!role) return { ok: false, status: 400, code: 'invalid_input' }
+
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+    const caller = (
+      await tx.query<{ role: Role; allowed: boolean }>(
+        `SELECT m.role, app_member_can(app_tenant_id(), 'member.manage', 'write') AS allowed
+           FROM membership m
+          WHERE m.tenant_id = app_tenant_id() AND m.user_id = app_user_id() AND m.status = 'ACTIVE'
+          FOR SHARE`,
+      )
+    ).rows[0]
+    if (!caller?.allowed) return { ok: false, status: 403, code: 'forbidden' }
+
+    // removal locks the member and then the tenant: answer about somebody still active before taking the tenant lock
+    const seen = (await tx.query<{ status: string }>('SELECT status FROM membership WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [memberId])).rows[0]
+    if (!seen) return { ok: false, status: 404, code: 'not_found' }
+    if (seen.status !== 'SUSPENDED') return { ok: false, status: 409, code: 'NOT_REMOVED' }
+
+    // locks the tenant row first, as an invitation does, so two of them cannot take the last seat
+    const full = await seatsAreTaken(tx)
+    const target = (
+      await tx.query<{ role: Role; status: 'ACTIVE' | 'SUSPENDED'; version: number }>(
+        `SELECT role, status, COALESCE(version, 1)::int AS version
+           FROM membership WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`,
+        [memberId],
+      )
+    ).rows[0]
+    if (!target) return { ok: false, status: 404, code: 'not_found' }
+    if (!canAssignRole({ role: caller.role }, target.role, role)) return { ok: false, status: 403, code: 'forbidden' }
+    if (target.status !== 'SUSPENDED') return { ok: false, status: 409, code: 'NOT_REMOVED' }
+    if (typeof body?.expectedVersion === 'number' && body.expectedVersion !== target.version) {
+      return { ok: false, status: 409, code: 'STALE_VERSION' }
+    }
+    if (full) return { ok: false, status: 409, code: 'SEAT_LIMIT_REACHED' }
+
+    await tx.query(
+      `UPDATE role_grant SET revoked_at = now(), revoked_by = app_user_id()
+        WHERE tenant_id = app_tenant_id() AND membership_id = $1::uuid AND revoked_at IS NULL`,
+      [memberId],
+    )
+    await tx.query(
+      `UPDATE membership SET role = $2, status = 'ACTIVE', suspended_at = NULL, version = COALESCE(version, 1) + 1
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+      [memberId, role],
+    )
+    await writeTeamAuditLog(tx, {
+      tenantId: session.tenantId,
+      actorUserId: session.userId,
+      action: 'member.restored',
+      targetType: 'membership',
+      targetId: memberId,
+      metadata: { previousRole: target.role, role },
+    })
+    return { ok: true, restoredId: memberId }
   })
 }

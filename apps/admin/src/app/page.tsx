@@ -17,7 +17,7 @@ import { readLowCredits } from '@/server/low-credits'
 import { loadMaterialGaps } from '@/server/material-gaps'
 import { memberMay, memberReads } from '@/server/member-may'
 import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
-import { listQuotesToApprove } from '@/server/quote-approval'
+import { listQuotesSentBack, listQuotesToApprove } from '@/server/quote-approval'
 import { requireSession } from '@/server/session'
 import { liveNoindexSinceVerification } from '@/server/site-noindex'
 
@@ -214,6 +214,8 @@ export default async function HomePage() {
       ? await listQuotesToApprove(db, session).catch(() => ({ items: [], total: 0 }))
       : { items: [], total: 0 }
 
+  const sentBack = db && canQueryAdminTenantBusinessData(session, status.roles) ? await listQuotesSentBack(db, session).catch(() => []) : []
+
   // Until the site has been published once: the one thing to do next. An empty workspace has the starter card instead.
   const unpublishedStep =
     liveSnapshot &&
@@ -310,6 +312,33 @@ export default async function HomePage() {
               </Link>
             </p>
           ) : null}
+        </section>
+      ) : null}
+
+      {sentBack.length > 0 ? (
+        <section
+          data-quotes-sent-back=""
+          aria-labelledby="quotes-sent-back-heading"
+          className="mt-4 rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4 md:mt-6"
+        >
+          <h2 id="quotes-sent-back-heading" className="text-base font-semibold text-ink">
+            {isEn ? 'Quotes sent back to you' : '退回给你的报价'}
+          </h2>
+          <ul className="mt-2 divide-y divide-line">
+            {sentBack.map((q) => (
+              <li key={q.quoteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere]">
+                  <span className="tabular-nums">{formatMoney(money(q.totalMinor, q.currency), locale)}</span> · {q.reason}
+                </span>
+                <Link
+                  href={`/quotes/editor/${q.quoteId}`}
+                  className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                >
+                  {isEn ? 'Open the quote' : '打开报价'}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

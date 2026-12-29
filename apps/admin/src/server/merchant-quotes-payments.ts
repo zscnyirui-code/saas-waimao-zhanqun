@@ -17,7 +17,7 @@ import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/
 import type { AdminSession } from '@/server/session'
 import { SELLER_NAME_MISSING_SQL, sellerNameInTx } from './buyer-seller-name'
 import { KEPT, PAID } from './order-tracking'
-import { withdrawQuoteApproval } from './quote-approval'
+import { approveRequestOnSend, refuseNoteOverRequest, withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { defaultQuoteLocale } from './quote-locale'
 import { expireLapsedRequests, quoteHasOpenPayment } from './quote-money'
@@ -140,6 +140,7 @@ interface QuoteSummaryLineSqlRow {
 interface QuoteSqlRow {
   seller_name_missing?: boolean
   awaiting_approval?: boolean
+  sent_back?: boolean
   inquiry_id: string | null
   id: string
   kind: string
@@ -153,6 +154,7 @@ interface QuoteSqlRow {
   payment_terms: string | null
   lead_time: string | null
   valid_until: Date | null
+  updated_at: Date
   line_count: number
   has_issued_version: boolean
   milestone_count: number
@@ -180,6 +182,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     paymentTerms: row.payment_terms,
     leadTime: row.lead_time,
     validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
+    updatedAtIso: row.updated_at.toISOString(),
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
     milestoneCount: Number(row.milestone_count ?? 1),
@@ -187,6 +190,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
     ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
     ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
+    ...(row.sent_back ? { sentBack: true } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
@@ -248,6 +252,10 @@ function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPayment
 }
 
 /** A draft somebody submitted and nobody has decided yet; the list, its filter and its count all read this */
+const SENT_BACK = `(q.status = 'DRAFT' AND (SELECT a.status FROM approval_request a
+  WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE' AND a.subject_id = q.id
+  ORDER BY a.created_at DESC, a.id DESC LIMIT 1) IS NOT DISTINCT FROM 'REJECTED')`
+
 const WAITING_FOR_APPROVAL = `(q.status = 'DRAFT' AND EXISTS (SELECT 1 FROM approval_request a
   WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE' AND a.subject_id = q.id AND a.status = 'PENDING' AND a.expires_at > now()))`
 
@@ -255,6 +263,7 @@ const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
          q.status,
+         q.updated_at,
          q.locale,
          q.number,
          q.currency,
@@ -268,6 +277,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.inquiry_id,
          ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,
          ${WAITING_FOR_APPROVAL} AS awaiting_approval,
+         ${SENT_BACK} AS sent_back,
          ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
@@ -638,6 +648,9 @@ export async function updateMerchantQuoteDraft(
     if (input.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
       throw new AppError('conflict', 'quote was changed by someone else')
     }
+    if (Object.entries(input).every(([key, value]) => value === undefined || key === 'notes' || key === 'expectedUpdatedAt')) {
+      await refuseNoteOverRequest(tx, quoteId, session.userId)
+    }
 
     const nextIncoterm = input.incoterm !== undefined ? input.incoterm : cur.incoterm
     const nextIncotermPlace = input.incotermPlace !== undefined ? input.incotermPlace : cur.incoterm_place
@@ -750,7 +763,8 @@ export async function approveAndSendMerchantQuote(
       if (input?.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
         throw new AppError('conflict', 'quote was changed by someone else')
       }
-      await beforeIssue?.(tx)
+      if (beforeIssue) await beforeIssue(tx)
+      else await approveRequestOnSend(tx, quoteId, session.userId, input?.expectedUpdatedAt !== undefined)
       await withdrawQuoteApproval(tx, quoteId)
 
       const linesRes = await tx.query<{

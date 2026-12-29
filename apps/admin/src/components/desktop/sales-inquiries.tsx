@@ -37,6 +37,7 @@ import { assignedWord, CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { rightsRefusal } from '@/lib/rights-changed'
 import { forgetAiAnswer } from '../ai/metered-text-box'
 import { AiReplyBox, type AiReplyText, aiReplyKey } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
@@ -147,6 +148,7 @@ export interface LiveInquiryListItem {
   readonly status: string
   readonly assigneeId: string | null
   readonly isMine: boolean
+  readonly assigneeName?: string
   readonly messagePreview: string
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
@@ -203,6 +205,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     ...(item.hasCustomer ? { hasCustomer: true } : {}),
     mine: item.isMine,
     assigned: Boolean(item.assigneeId),
+    ...(item.assigneeName ? { assigneeName: item.assigneeName } : {}),
     insight: item.insight,
     newBuyerMessage: item.newBuyerMessage,
   }
@@ -230,6 +233,9 @@ const LIVE_INQ_COPY = {
     // 注意：主区按钮文案严禁包含 发送/套用/起草/使用模板/编辑 等锁测敏感词
     loadInbox: '读取收件箱',
     claimInquiry: '认领接单',
+    assignedToYou: '负责人：您',
+    assignedTo: '负责人：{name}',
+    aColleague: '同事',
     claimFirstNotice: '请先认领：认领后才能回复这条询盘。',
     otherAssignee: '这条询盘已分配给同事，只有负责人可以回复。',
     erasedNotice: '买家的数据已删除，无法再回复这条询盘。',
@@ -293,6 +299,9 @@ const LIVE_INQ_COPY = {
   en: {
     loadInbox: 'Load inbox',
     claimInquiry: 'Claim inquiry',
+    assignedToYou: 'Assigned to you',
+    assignedTo: 'Assigned to {name}',
+    aColleague: 'a colleague',
     claimFirstNotice: 'Claim it first: only its assignee replies to this inquiry.',
     otherAssignee: 'Only the assignee replies to this inquiry, and it is assigned to a colleague.',
     erasedNotice: "The buyer's data has been erased, so this inquiry cannot be replied to.",
@@ -622,7 +631,7 @@ export function SalesInquiriesDesktop({
       })
       setTaken(null)
       if (!res.ok) {
-        const refused = await refusedClaim(res, selected)
+        const refused = (await rightsRefusal(res, locale)) ?? (await refusedClaim(res, selected))
         // said next to the list button too, which works with the dialog closed
         if (refused) setTaken({ id: selected.id, text: refused })
         setStudioError(refused ?? lt.assignFailed)
@@ -778,7 +787,7 @@ export function SalesInquiriesDesktop({
       })
       if (!res.ok) {
         const words = replySaveWords(locale)
-        setStudioError((await changedMeanwhile(res)) ? words.changed : words.notSaved)
+        setStudioError((await rightsRefusal(res, locale)) ?? ((await changedMeanwhile(res)) ? words.changed : words.notSaved))
         return
       }
       const saved = (await res.json()) as { draft: { id: string; pendingFields: LivePendingField[] } }
@@ -828,7 +837,7 @@ export function SalesInquiriesDesktop({
       }
       if (!res.ok) {
         // 412: there is no buyer email address to send to
-        setStudioError(res.status === 412 ? lt.noBuyerEmail : ((await refusedSendText(res, locale)) ?? lt.errorGeneric))
+        setStudioError((await rightsRefusal(res, locale)) ?? (res.status === 412 ? lt.noBuyerEmail : ((await refusedSendText(res, locale)) ?? lt.errorGeneric)))
         return
       }
       const sent = (await res.json()) as { outboundMessage: { id?: string; deliveryEnvironment: string; status?: string } }
@@ -956,7 +965,9 @@ export function SalesInquiriesDesktop({
           body: JSON.stringify(CLAIM_ONLY_IF_FREE),
         })
         if (!res.ok) {
-          setFollowupError((await refusedClaim(res, selected)) ?? lt.assignFailed)
+          const rights = await rightsRefusal(res, locale)
+          if (rights) setTaken({ id: selected.id, text: rights })
+          setFollowupError(rights ?? (await refusedClaim(res, selected)) ?? lt.assignFailed)
           return
         }
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
@@ -1029,7 +1040,12 @@ export function SalesInquiriesDesktop({
   async function refusedClaim(res: Response, row: DesktopInquiryRow): Promise<string | null> {
     const refusal = await claimRefusal(res, row.id, locale)
     if (refusal?.reason === 'assigned_elsewhere') {
-      const change = { assigned: true, mine: false, owner: refusal.assigneeName ?? assignedWord(locale) } as const
+      const change = {
+        assigned: true,
+        mine: false,
+        owner: refusal.assigneeName ?? assignedWord(locale),
+        ...(refusal.assigneeName ? { assigneeName: refusal.assigneeName } : {}),
+      } as const
       setStatusOverrides((prev) => ({ ...prev, [row.id]: { ...prev[row.id], status: row.status, ...change } }))
       setLiveItems((prev) => (prev ? prev.map((r) => (r.id === row.id ? { ...r, ...change } : r)) : prev))
     }
@@ -1239,7 +1255,12 @@ export function SalesInquiriesDesktop({
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          {canReply && liveEnabled && selected && !readOnlyRole ? (
+          {selected && (selected.mine || selected.assigned) ? (
+            // somebody has it: say who, and offer no claim
+            <span data-claim-holder="" className="type-body text-ink-muted [overflow-wrap:anywhere]">
+              {selected.mine ? lt.assignedToYou : lt.assignedTo.replace('{name}', () => selected.assigneeName ?? lt.aColleague)}
+            </span>
+          ) : canReply && liveEnabled && selected && !readOnlyRole ? (
             <Button
               type="button"
               variant="outline"

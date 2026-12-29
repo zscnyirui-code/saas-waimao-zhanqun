@@ -58,7 +58,7 @@
     "inviteErrors": {
       "EMAIL_REQUIRED": "Enter an email address for the invitee.",
       "INVALID_EMAIL": "Enter a valid work email address.",
-      "ALREADY_MEMBER": "This email address already belongs to a current workspace member.",
+      "ALREADY_MEMBER": "This email address already belongs to a member of this workspace. A removed member gets access back on the Members page (Restore access).",
       "INVALID_ROLE": "Select a valid workspace role.",
       "READONLY_ACTOR": "Read-only accounts cannot invite new members.",
       "REQUEST_FAILED": "Failed to send invitation. Your draft email and role have been preserved for retry."

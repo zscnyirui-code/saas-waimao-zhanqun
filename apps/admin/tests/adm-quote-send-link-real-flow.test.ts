@@ -21,7 +21,7 @@ import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/rout
 import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quotes/route'
 import { POST as createPaymentRequest } from '@/app/api/payment-requests/route'
 import { MobileQuotesView } from '@/app/mobile/quotes/mobile-quotes-view'
-import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
+import { draftQuoteName } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 
 const ORIGIN = 'https://admin.neutral-host.test'
@@ -267,7 +267,7 @@ describe('ADM-QUOTE-SEND-LINK-REAL', () => {
     expect(index, 'Buyer column').toBeGreaterThan(-1)
     return row.children[index]?.textContent?.trim() ?? ''
   }
-  const draftCode = (id: string) => toShortQuoteRef(id)
+  const draftCode = (id: string) => draftQuoteName('en', id)
 
   describe('1. the buyer link is handed over after sending', () => {
     it.each([

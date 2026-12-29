@@ -40,7 +40,7 @@ export default async function OriginalsPage() {
           <p className="text-sm text-ink-muted">{copy.noAccess}</p>
         ) : (
           <>
-            <OriginalsList copy={copy} files={data.files} canDelete={data.canDelete} />
+            <OriginalsList locale={locale} copy={copy} files={data.files} canDelete={data.canDelete} />
             <section data-missing-evidence="" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="type-h2 text-ink">{copy.missingTitle}</h2>

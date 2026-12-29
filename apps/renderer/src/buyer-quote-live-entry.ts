@@ -146,7 +146,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     stillDueLabel: 'Still due',
     returnedLabel: 'Returned to you',
     keptLabel: 'Kept by the seller',
-    slipRejectedNotice: 'Your bank slip was not accepted. You can upload it again or contact the seller.',
+    slipRejectedNotice: 'We could not match your bank slip to the payment. Send a clearer file or contact the seller.',
     overdueNotice: 'Overdue: the due date has passed. You can still pay by bank transfer and upload your slip.',
     overdueNoAccountNotice: 'Overdue: the due date has passed. Contact the seller for the account to pay into.',
     shippedLabel: 'Shipped',
@@ -243,7 +243,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     stillDueLabel: '还需支付',
     returnedLabel: '已退还给您',
     keptLabel: '卖家实收',
-    slipRejectedNotice: '您上传的转账凭证未被接受。您可以重新上传，或联系卖家。',
+    slipRejectedNotice: '我们无法将您的转账凭证与款项对上。请发送更清晰的文件，或联系卖家。',
     overdueNotice: '已逾期：付款期限已过。您仍可通过银行转账付款并上传转账凭证。',
     overdueNoAccountNotice: '已逾期：付款期限已过。请联系卖家获取收款账户。',
     shippedLabel: '已发货',
@@ -328,7 +328,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     stillDueLabel: '尚需支付',
     returnedLabel: '已退還給您',
     keptLabel: '賣家實收',
-    slipRejectedNotice: '您上傳的匯款憑證未被接受。您可以重新上傳，或聯絡賣家。',
+    slipRejectedNotice: '我們無法將您的匯款憑證與款項對上。請傳送更清晰的檔案，或聯絡賣家。',
     defaultStages: { DEPOSIT: '訂金', BALANCE: '尾款', full: '訂單全款' },
     overdueNotice: '已逾期：付款期限已過。您仍可透過銀行匯款付款並上傳匯款憑證。',
     overdueNoAccountNotice: '已逾期：付款期限已過。請聯絡賣家取得收款帳戶。',
@@ -413,7 +413,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     stillDueLabel: 'المبلغ المتبقي',
     returnedLabel: 'المبلغ المعاد إليك',
     keptLabel: 'المبلغ الذي احتفظ به البائع',
-    slipRejectedNotice: 'لم يُقبل إيصال التحويل. يمكنك رفعه من جديد أو التواصل مع البائع.',
+    slipRejectedNotice: 'تعذّرت مطابقة إيصال التحويل مع الدفعة. أرسل ملفًا أوضح أو تواصل مع البائع.',
     defaultStages: { DEPOSIT: 'دفعة مقدمة', BALANCE: 'الرصيد', full: 'كامل قيمة الطلب' },
     overdueNotice: 'متأخرة: انقضى تاريخ الاستحقاق. لا يزال بإمكانك الدفع بتحويل مصرفي ورفع الإيصال.',
     overdueNoAccountNotice: 'متأخرة: انقضى تاريخ الاستحقاق. تواصل مع البائع للحصول على بيانات الحساب.',
@@ -965,7 +965,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
             card.appendChild(title);
             const meta = document.createElement('p');
             const names = JSON.parse(root.getAttribute('data-payment-names') || '{}');
-            meta.textContent = (names[pr.method] || String(pr.method)) + ' · ' + (names[pr.status] || String(pr.status));
+            meta.textContent = (names[pr.method] || String(pr.method)) + ' · ';
+            const state = document.createElement('span');
+            state.setAttribute('data-payment-status', '');
+            state.textContent = names[pr.status] || String(pr.status);
+            meta.appendChild(state);
             card.appendChild(meta);
             if (pr.status === 'PENDING' && typeof pr.expiresAtIso === 'string') {
               const due = document.createElement('p');
@@ -1011,7 +1015,13 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
               card.appendChild(refP);
             }
             if (pr.method === 'BANK_TRANSFER' && pr.status === 'PENDING') {
-              btSlipUpload(card, pr, quoteCode, (root.getAttribute('data-wire-slip-action') || '/_api/payments/wire-slip') + '/file');
+              btSlipUpload(card, pr, quoteCode, (root.getAttribute('data-wire-slip-action') || '/_api/payments/wire-slip') + '/file', function () {
+                return fetch(quoteApi, { method: 'GET', mode: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+                  .then(function (res) { return res.ok ? res.json() : null; })
+                  .then(function (now) {
+                    return ((now && now.paymentRequests) || []).filter(function (other) { return other.id === pr.id; })[0] || null;
+                  });
+              });
             }
             if (mode === 'checkout' && typeof pr.checkoutUrl === 'string' && pr.checkoutUrl.indexOf('https://') === 0) {
               const btn = document.createElement('button');

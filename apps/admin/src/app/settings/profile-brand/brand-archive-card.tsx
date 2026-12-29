@@ -260,6 +260,12 @@ export function BrandArchiveCard({
         onAnnounce(t.fonts.errors.uploadUnconnected)
         return
       }
+      if (res.status === 413) {
+        // another try cannot work: say the file is too large, with the limit
+        setFontUploadError(t.fonts.errors.tooLarge)
+        onAnnounce(t.fonts.errors.tooLarge)
+        return
+      }
       if (!res.ok) {
         const refusedFile = bodyJson && typeof bodyJson === 'object' && 'reason' in bodyJson && bodyJson.reason === 'invalid_woff2_file'
         const full = storageFullFrom(bodyJson)

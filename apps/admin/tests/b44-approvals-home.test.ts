@@ -25,6 +25,7 @@ import { POST as submit } from '@/app/api/merchant/quotes/[quoteId]/submit-appro
 import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quotes/route'
 import HomePage from '@/app/page'
 import { MINUTE_EVENTS, sendDueNotificationMails } from '@/server/notification-sweep'
+import { decideQuoteApproval } from '@/server/quote-approval'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 type Member = { tenantId: string; userId: string }
@@ -193,4 +194,26 @@ describe('more waiting quotes than the home box holds', () => {
     expect(waiting.quotes.length).toBe(Math.min(21, all.quotes.length))
     expect(waiting.quotes.every((q) => q.awaitingApproval)).toBe(true)
   }, 60_000)
+})
+
+// Batch 45: what was sent back is on its author's home, with the reason.
+describe('a quote sent back', () => {
+  it('is on the author’s home only', async () => {
+    as(members.sales)
+    const made = await createQuote(
+      post('/api/merchant/quotes', { currency: 'USD', locale: 'en', lines: [{ description: 'Desk', quantity: '1', unitPriceMinor: '900' }] }),
+    )
+    const id = ((await made.json()) as { quote: { id: string } }).quote.id
+    expect((await submit(post(`/api/merchant/quotes/${id}/submit-approval`, {}), params({ quoteId: id }))).status).toBe(200)
+    const db = await who.getDb()
+    as(members.owner)
+    const read = await readQuote(new Request(`${ORIGIN}/api/merchant/quotes/${id}`), params({ quoteId: id }))
+    const { approval } = (await read.json()) as { approval: { approvalId: string } }
+    await decideQuoteApproval(db, members.owner as never, approval.approvalId, 'REJECT', 'Too cheap for a desk')
+    const sales = await home(members.sales)
+    expect(sales).toContain('data-quotes-sent-back')
+    expect(sales).toContain('Too cheap for a desk')
+    expect(sales).toContain(`/quotes/editor/${id}`)
+    for (const other of [members.owner, members.finance, members.viewer]) expect(await home(other)).not.toContain('data-quotes-sent-back')
+  })
 })

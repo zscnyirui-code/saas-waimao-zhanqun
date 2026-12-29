@@ -561,7 +561,12 @@ export function TeamRolesInviteWorkbench({
 
         if (res.status === 409) {
           const errCode = String(payload?.code ?? '')
-          const conflictMessage = errCode === 'SEAT_LIMIT_REACHED' ? copy.feedback.conflict409SeatLimit : copy.feedback.conflict409DuplicateInvite
+          const conflictMessage =
+            errCode === 'SEAT_LIMIT_REACHED'
+              ? copy.feedback.conflict409SeatLimit
+              : errCode === 'MEMBER_REMOVED'
+                ? copy.feedback.conflict409Removed
+                : copy.feedback.conflict409DuplicateInvite
           setFeedback({
             kind: 'conflict-409',
             message: conflictMessage,

@@ -1,6 +1,7 @@
 // Slice 2（B4 商品管理 + B2 事实账本）：
 // 在 DB_ENTRY=admin（仅 app_user 角色）成员事务下，提供商品列表/新建/基础字段与上架状态更新，
 // 以及候选事实新建、人工确认（高风险无通过核验证据或已到期均映射为 409 conflict）与 UTC 日界到期状态计算。
+
 import { AppError, factValueSchema } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
@@ -13,6 +14,7 @@ import { type CertificateInput, certificateSchema, saveFactCertificate } from '@
 import { editableText } from '@/server/merchant-fact-review'
 import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
+import { namesDeletedPicture } from './asset-uses.ts'
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const ATTRIBUTE_KEY_RE = /^[a-z][a-z0-9_]{1,63}$/
@@ -524,6 +526,8 @@ export async function updateMerchantProductBasic(
         [productId, photos, input.photoAssetIds !== undefined],
       )
       for (const [index, assetId] of photos.entries()) {
+        if (await namesDeletedPicture(tx, session.tenantId, [assetId]))
+          throw new AppError('invalid_input', 'this picture was deleted', { reason: 'picture_deleted' })
         const assetCheck = await tx.query(
           `SELECT 1 FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND origin = 'UPLOADED' AND kind = 'IMAGE'`,
           [assetId],

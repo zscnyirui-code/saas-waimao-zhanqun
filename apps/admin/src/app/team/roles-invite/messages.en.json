@@ -44,6 +44,7 @@
     "linkCopied": "Copied the one-time invitation link to your clipboard.",
     "conflict409Role": "Concurrency conflict detected (latest server version is v{version}). Reload the latest roster before re-applying your role change.",
     "conflict409SeatLimit": "Members and open invitations fill all seats. Revoke an invitation you no longer need, or ask support for a higher limit.",
+    "conflict409Removed": "This person was removed from the workspace. Restore access on the Members page instead of inviting them.",
     "conflict409DuplicateInvite": "An active member or pending invitation already exists for this email address.",
     "unconnectedAction": "This team write endpoint is not connected yet; no changes were written.",
     "ownershipTransferRequired": "Owner cannot be set by changing a role. Nothing was changed. Use the ownership transfer page instead.",

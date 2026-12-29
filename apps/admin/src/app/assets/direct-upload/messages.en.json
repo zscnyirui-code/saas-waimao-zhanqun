@@ -85,10 +85,12 @@
     "productPlaceholder": "Choose a product",
     "saveMainAction": "Save as main photo",
     "savedMain": "Saved: {fileName} is the main photo of {product}.",
+    "pictureDeleted": "This picture was deleted. Reload the page and choose another.",
     "saveFailed": "Could not save. The product main photo was not changed.",
     "noProducts": "No products yet. Create one on the Products page first.",
     "notStored": "The platform does not store a factory workshop position, so nothing was changed.",
     "photos": {
+      "deleted": "This picture was deleted. Reload the page and choose another.",
       "title": "Photos on the product page",
       "hint": "Shown in this order, up to 6. The first one is the main photo. A photo appears only after it is approved for public use and has passed the file scan.",
       "photoAlt": "Product photo {n}",

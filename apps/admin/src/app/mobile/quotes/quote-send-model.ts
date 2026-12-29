@@ -19,6 +19,7 @@ export interface MobileQuoteSummaryItem {
   readonly paymentTerms: string | null
   readonly leadTime: string | null
   readonly validUntilIso: string | null
+  readonly updatedAtIso?: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
   readonly locale: string | null
@@ -102,6 +103,7 @@ export function parseQuoteSummaryItem(raw: unknown): MobileQuoteSummaryItem | nu
     paymentTerms: nonEmptyStringOrNull(raw.paymentTerms),
     leadTime: nonEmptyStringOrNull(raw.leadTime),
     validUntilIso: nonEmptyStringOrNull(raw.validUntilIso),
+    updatedAtIso: nonEmptyStringOrNull(raw.updatedAtIso),
     lineCount: typeof raw.lineCount === 'number' && Number.isFinite(raw.lineCount) ? Math.max(0, Math.floor(raw.lineCount)) : 0,
     hasIssuedVersion: Boolean(raw.hasIssuedVersion),
     locale: nonEmptyStringOrNull(raw.locale),
@@ -146,6 +148,10 @@ export function parseMobileQuotesSnapshot(payload: unknown): MobileQuotesSnapsho
 export function parseMobileQuoteDetailPayload(payload: unknown): {
   readonly quote: MobileQuoteSummaryItem | null
   readonly lines: readonly MobileQuoteLineItem[]
+  /** Set while an approval request waits for this member: they decide it instead of sending or editing */
+  readonly approvalId: string | null
+  /** A request is waiting, whoever may decide it */
+  readonly waiting: boolean
 } | null {
   if (!isRecord(payload) || !Array.isArray(payload.lines)) {
     return null
@@ -165,7 +171,10 @@ export function parseMobileQuoteDetailPayload(payload: unknown): {
     variantStale: Boolean(line.variantStale) || Boolean(line.priceExpired),
   }))
 
-  return { quote, lines }
+  const approval = isRecord(payload.approval) ? payload.approval : null
+  const approvalId = approval?.state === 'PENDING' && approval.canDecide === true ? nonEmptyStringOrNull(approval.approvalId) : null
+
+  return { quote, lines, approvalId, waiting: approval?.state === 'PENDING' }
 }
 
 export function formatMinorCurrency(currency: string, minorText: string | null): string {

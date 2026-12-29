@@ -31,6 +31,7 @@ export interface MembersDirectoryPanelProps {
   readonly onSaveRole: (member: WorkspaceMemberRecord) => void
   readonly onCancelRole: (member: WorkspaceMemberRecord) => void
   readonly onOpenInviteDialog: (trigger: HTMLButtonElement) => void
+  readonly onRestore: (member: WorkspaceMemberRecord, trigger: HTMLButtonElement) => void
 }
 
 export function MembersDirectoryPanel({
@@ -51,6 +52,7 @@ export function MembersDirectoryPanel({
   onSaveRole,
   onCancelRole,
   onOpenInviteDialog,
+  onRestore,
 }: MembersDirectoryPanelProps) {
   const d = copy.directory
 
@@ -160,6 +162,17 @@ export function MembersDirectoryPanel({
                           >
                             {d.removeLink}
                           </Link>
+                        ) : null}
+                        {canManage && isSuspended && !member.isCurrentUser && member.role !== 'OWNER' && assignableRoles.length > 0 ? (
+                          <button
+                            type="button"
+                            data-action="restore-member"
+                            aria-label={`${d.restoreLink} ${displayName} (${member.email})`}
+                            onClick={(event) => onRestore(member, event.currentTarget)}
+                            className="inline-flex min-h-11 items-center text-sm font-normal text-brand underline underline-offset-2"
+                          >
+                            {d.restoreLink}
+                          </button>
                         ) : null}
                         {member.isCurrentUser ? (
                           <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-brand/25 bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">

@@ -8,6 +8,7 @@ import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compil
 import type { AdminSession } from '@/server/session'
 import { stripLocation } from '@/server/strip-location'
 import { CONTENT_LOCK_SQL, InfectedUpload, screenUpload, VIRUS_REASON } from '@/server/virus-scan'
+import { namesDeletedPicture } from './asset-uses.ts'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
 export type BrandTone = (typeof BRAND_TONES)[number]
@@ -63,6 +64,7 @@ export type BrandError =
   | 'invalid_tagline'
   | 'invalid_colour'
   | 'invalid_logo'
+  | 'logo_deleted'
   | 'virus_found'
   | 'storage_unavailable'
   | 'storage_full'
@@ -278,6 +280,9 @@ export async function saveBrand(db: Db, session: AdminSession, input: BrandInput
           writeLogo = write
         })
       } else if (input.logoAssetId) {
+        if (UUID_RE.test(input.logoAssetId) && (await namesDeletedPicture(tx, session.tenantId, [input.logoAssetId]))) {
+          throw new BrandFailure('logo_deleted')
+        }
         const own = UUID_RE.test(input.logoAssetId)
           ? await tx.query(`SELECT 1 FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`, [
               session.tenantId,

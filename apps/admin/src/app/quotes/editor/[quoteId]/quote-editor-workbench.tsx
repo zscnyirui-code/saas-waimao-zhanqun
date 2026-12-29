@@ -16,6 +16,7 @@ import zhMessages from './messages.zh-CN.json'
 import { QuoteDecision } from './quote-decision'
 import {
   calculateQuoteTotals,
+  draftQuoteName,
   evaluateQuotePermissions,
   formatMinorMoney,
   freightLineLabel,
@@ -945,6 +946,16 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         </section>
       ) : null}
 
+      {approval?.state === 'REJECTED' && status === 'DRAFT' ? (
+        <p
+          data-quote-sent-back=""
+          className="rounded-[var(--radius-card)] border border-warn/40 bg-warn-soft p-4 type-body-strong text-ink [overflow-wrap:anywhere]"
+        >
+          {copy.summary.approvalRejected}
+          {approval.reason ?? ''}
+        </p>
+      ) : null}
+
       {approval?.state === 'PENDING' && approval.canDecide && approval.approvalId ? (
         <QuoteDecision
           key={approval.approvalId}
@@ -1028,10 +1039,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="min-w-0 space-y-1">
             <p className="type-caption text-ink-subtle">{copy.header.quoteNumberLabel}</p>
-            <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{snapshotMeta.quoteNumberDisplay}</p>
+            <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">
+              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? draftQuoteName(locale) : snapshotMeta.quoteNumberDisplay}
+            </p>
             <p className="type-caption font-mono text-ink-muted">
               {/* the short code only stands in until the quote has a number */}
-              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? `${copy.header.referenceLabel}: ${snapshotMeta.quoteShortRef} · ` : ''}
+              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? `${copy.header.referenceLabel}: ${snapshotMeta.quoteShortRef.slice(4)} · ` : ''}
               {copy.header.versionPrefix} v{version}
             </p>
           </div>
@@ -1588,7 +1601,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                 >
                   {copy.summary.submitApproval}
                 </Button>
-              ) : (
+              ) : approval?.state === 'PENDING' && approval.canDecide && approval.approvalId ? null : (
+                // while a request waits for this member, the decision panel above is the one way to approve
                 <Button
                   type="button"
                   variant="default"

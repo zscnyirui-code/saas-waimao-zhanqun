@@ -35,6 +35,8 @@ interface QuoteDetailState {
   readonly loading: boolean
   readonly error: boolean
   readonly lines: readonly MobileQuoteLineItem[] | null
+  readonly approvalId?: string | null
+  readonly waiting?: boolean
 }
 
 export interface MobileQuotesViewProps {
@@ -84,6 +86,7 @@ export function MobileQuotesView({
   const [savingRevision, setSavingRevision] = useState(false)
   const [revisionError, setRevisionError] = useState<string | null>(null)
   const [revisionSavedQuoteId, setRevisionSavedQuoteId] = useState<string | null>(null)
+  const [sentBackQuoteId, setSentBackQuoteId] = useState<string | null>(null)
 
   // 同步互斥锁：防快速连点幂等保护 + 请求世代号防竞态
   const inFlightRef = useRef<Set<string>>(new Set())
@@ -114,7 +117,7 @@ export function MobileQuotesView({
 
       setDetailsById((prev) => ({
         ...prev,
-        [quoteId]: { loading: true, error: false, lines: prev[quoteId]?.lines ?? null },
+        [quoteId]: { ...prev[quoteId], loading: true, error: false, lines: prev[quoteId]?.lines ?? null },
       }))
 
       try {
@@ -148,11 +151,12 @@ export function MobileQuotesView({
         }
         if (parsed.quote) {
           const detailedQuote = parsed.quote
-          setPendingQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...detailedQuote } : q)))
+          // a note just saved stays on screen when a reading comes back without one
+          setPendingQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...detailedQuote, notes: detailedQuote.notes ?? q.notes } : q)))
         }
         setDetailsById((prev) => ({
           ...prev,
-          [quoteId]: { loading: false, error: false, lines: parsed.lines },
+          [quoteId]: { loading: false, error: false, lines: parsed.lines, approvalId: parsed.approvalId, waiting: parsed.waiting },
         }))
       } catch {
         setDetailsById((prev) => ({
@@ -247,6 +251,7 @@ export function MobileQuotesView({
     hasLoadedQueueRef.current = false
     setSentQuoteNumber(null)
     setRevisionSavedQuoteId(null)
+    setSentBackQuoteId(null)
     setSendDialogOpen(false)
     setRevisionDialogOpen(false)
     setSendError(null)
@@ -261,6 +266,8 @@ export function MobileQuotesView({
 
   const activeDetail = activeQuote ? detailsById[activeQuote.id] : undefined
   const activeLines = activeDetail?.lines ?? null
+  // a request waits for this member: both buttons answer it, through the same endpoint as the desktop
+  const approvalId = activeDetail?.approvalId ?? null
   const apiForbidden = apiForbiddenForContext === authContextKey
   const permissionDenied = !canSendQuote || apiForbidden
 
@@ -312,8 +319,17 @@ export function MobileQuotesView({
     setSendDialogOpen(true)
   }
 
+  const decide = (id: string, body: { readonly decision: 'APPROVE' } | { readonly decision: 'REJECT'; readonly reason: string }) =>
+    fetch(`/api/merchant/workflows/approvals/${encodeURIComponent(id)}`, {
+      method: 'POST',
+      mode: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
   async function handleConfirmSendQuote() {
-    if (!activeQuote || !guards.canSend) return
+    if (!activeQuote || !guards.canSend || activeDetail?.loading) return
     const quoteId = activeQuote.id
     const lockKey = `send:${quoteId}`
     if (inFlightRef.current.has(lockKey)) return
@@ -322,13 +338,15 @@ export function MobileQuotesView({
     setSendError(null)
 
     try {
-      const res = await fetch(`/api/merchant/quotes/${quoteId}/send`, {
-        method: 'POST',
-        mode: 'same-origin',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
+      const res = approvalId
+        ? await decide(approvalId, { decision: 'APPROVE' })
+        : await fetch(`/api/merchant/quotes/${quoteId}/send`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ expectedUpdatedAt: activeQuote.updatedAtIso ?? undefined }),
+          })
       if (res.status === 403) {
         setApiForbiddenForContext(authContextKey)
         setSendDialogOpen(false)
@@ -341,9 +359,18 @@ export function MobileQuotesView({
             ? copy.guards.sendExpiredValidityError
             : payload?.reason === 'payment_open'
               ? copy.guards.sendPaymentOpenError
-              : copy.guards.sendActionError,
+              : res.status === 409
+                ? copy.guards.sendChangedError
+                : copy.guards.sendActionError,
         )
+        // changed, decided or withdrawn in the meantime: read again what is there now
+        if (approvalId || res.status === 409) void loadQuoteDetail(quoteId)
         return
+      }
+      // the approval answer carries the link only: the issued number is read from the quote
+      if (approvalId && payload) {
+        const read = await fetch(`/api/merchant/quotes/${quoteId}`, { mode: 'same-origin', cache: 'no-store' }).catch(() => null)
+        payload.quote = read?.ok ? ((await read.json().catch(() => null)) as { quote?: unknown } | null)?.quote : undefined
       }
       const issued = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null
       const assignedNumber = issued?.number ?? activeQuote.number ?? quoteId
@@ -375,8 +402,38 @@ export function MobileQuotesView({
     setRevisionDialogOpen(true)
   }
 
+  async function handleSendBack(quoteId: string, id: string, reason: string) {
+    const lockKey = `revision:${quoteId}`
+    if (inFlightRef.current.has(lockKey)) return
+    inFlightRef.current.add(lockKey)
+    setSavingRevision(true)
+    setRevisionError(null)
+    try {
+      const res = await decide(id, { decision: 'REJECT', reason })
+      if (res.status === 403) {
+        setApiForbiddenForContext(authContextKey)
+        setRevisionDialogOpen(false)
+        return
+      }
+      if (!res.ok) {
+        setRevisionError(copy.sendBackDialog.actionError)
+        if (res.status === 409) void loadQuoteDetail(quoteId)
+        return
+      }
+      setRevisionDialogOpen(false)
+      setSentBackQuoteId(quoteId)
+      void loadQuoteDetail(quoteId)
+    } catch {
+      setRevisionError(copy.sendBackDialog.actionError)
+    } finally {
+      inFlightRef.current.delete(lockKey)
+      setSavingRevision(false)
+    }
+  }
+
   async function handleSaveRevisionDraft(combinedNotes: string) {
     if (!activeQuote || !guards.canSaveRevision) return
+    if (approvalId) return handleSendBack(activeQuote.id, approvalId, combinedNotes)
     const quoteId = activeQuote.id
     const lockKey = `revision:${quoteId}`
     if (inFlightRef.current.has(lockKey)) return
@@ -399,7 +456,10 @@ export function MobileQuotesView({
       }
       const payload = (await res.json().catch(() => null)) as { quote?: unknown } | null
       if (!res.ok) {
-        setRevisionError(copy.revisionDialog.actionError)
+        const waiting = res.status === 409 && (payload as { reason?: string } | null)?.reason === 'approval_waiting'
+        setRevisionError(waiting ? copy.revisionDialog.waitingError : copy.revisionDialog.actionError)
+        // the dialog stays open with what was typed; the next press answers the request if this member may
+        if (res.status === 409) void loadQuoteDetail(quoteId)
         return
       }
       const updated = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null
@@ -416,6 +476,8 @@ export function MobileQuotesView({
       )
       setRevisionDialogOpen(false)
       setRevisionSavedQuoteId(quoteId)
+      // the total came back with the answer; the lines beside it have to be as new
+      void loadQuoteDetail(quoteId)
     } catch {
       setRevisionError(copy.revisionDialog.actionError)
     } finally {
@@ -545,6 +607,16 @@ export function MobileQuotesView({
             {buyerLinks.map((link) => (
               <BuyerLinkReceipt key={link.url} locale={locale} url={link.url} number={link.number} />
             ))}
+
+            {sentBackQuoteId ? (
+              <p
+                data-quotes-status="sent-back"
+                role="status"
+                className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-xs font-medium text-ok [overflow-wrap:anywhere]"
+              >
+                {copy.receipts.sentBack}
+              </p>
+            ) : null}
 
             {revisionSavedQuoteId ? (
               <p
@@ -722,7 +794,7 @@ export function MobileQuotesView({
             )}
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {canCreate ? (
+              {(approvalId ? canApprove : canCreate && (canApprove || !activeDetail?.waiting)) ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -731,7 +803,7 @@ export function MobileQuotesView({
                   className="min-h-11 w-full"
                   onClick={handleOpenRevisionDialog}
                 >
-                  {copy.rejectAction}
+                  {approvalId ? copy.sendBackAction : copy.rejectAction}
                 </Button>
               ) : null}
               {canApprove ? (
@@ -889,6 +961,7 @@ export function MobileQuotesView({
         lines={activeLines ?? []}
         priceExpiryMessage={priceExpiryMessage}
         sending={sending}
+        reloading={activeDetail?.loading === true}
         sendError={sendError}
         onConfirmSend={() => void handleConfirmSendQuote()}
       />
@@ -901,6 +974,7 @@ export function MobileQuotesView({
         lines={activeLines ?? []}
         saving={savingRevision}
         actionError={revisionError}
+        sendBack={approvalId !== null}
         onSaveRevision={(notes) => void handleSaveRevisionDraft(notes)}
       />
     </div>

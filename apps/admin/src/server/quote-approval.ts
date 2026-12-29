@@ -47,6 +47,58 @@ export async function withdrawQuoteApproval(tx: Tx, quoteId: string): Promise<vo
   for (const row of res.rows) await finishRun(tx, row.run_id, row.step_id, false)
 }
 
+/** Only one decision ever wins: the status test and the change are one statement. */
+async function claimRequest(
+  tx: Tx,
+  approvalId: string,
+  row: Pick<RequestRow, 'subject_id' | 'run_id' | 'step_id'>,
+  decision: 'APPROVE' | 'REJECT',
+  reason: string | null,
+): Promise<string> {
+  const approve = decision === 'APPROVE'
+  const claimed = await tx.query(
+    `UPDATE approval_request SET status = $2, decided_at = now(), decided_by = app_user_id(), decision_note = $3
+      WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'PENDING' AND expires_at > now() RETURNING id`,
+    [approvalId, approve ? 'APPROVED' : 'REJECTED', reason],
+  )
+  if (!claimed.rows.length) throw new AppError('conflict', 'this request was already decided or withdrawn')
+  await finishRun(tx, row.run_id, row.step_id, approve)
+  return audit(tx, approve ? 'approval.approved' : 'approval.rejected', approvalId, row.subject_id)
+}
+
+/** The live request waiting on this quote, if any. */
+async function waitingRequest(tx: Tx, quoteId: string) {
+  return (
+    await tx.query<{ id: string; subject_id: string; run_id: string | null; step_id: string | null; requested_by: string | null }>(
+      `SELECT a.id::text AS id, a.subject_id::text AS subject_id, a.run_id::text AS run_id, a.step_id::text AS step_id,
+              r.trigger_info->>'requestedBy' AS requested_by
+         FROM approval_request a LEFT JOIN workflow_run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+        WHERE a.tenant_id = app_tenant_id() AND a.subject_type = 'QUOTE' AND a.subject_id = $1::uuid
+          AND a.status = 'PENDING' AND a.expires_at > now()`,
+      [quoteId],
+    )
+  ).rows[0]
+}
+
+/**
+ * A quote is being issued directly while somebody else's request waits for it: that is an approval of the request, so
+ * the sender must say which version they saw (the caller has compared it with the locked draft).
+ */
+export async function approveRequestOnSend(tx: Tx, quoteId: string, senderId: string, sawCurrentVersion: boolean): Promise<void> {
+  const row = await waitingRequest(tx, quoteId)
+  if (!row || row.requested_by === senderId) return
+  if (!sawCurrentVersion) throw new AppError('conflict', 'this quote is waiting for approval: open it again before sending')
+  await claimRequest(tx, row.id, row, 'APPROVE', null)
+}
+
+/** A note alone would only withdraw somebody else's waiting request, without telling its author: send it back instead. */
+export async function refuseNoteOverRequest(tx: Tx, quoteId: string, memberId: string): Promise<void> {
+  const row = await waitingRequest(tx, quoteId)
+  if (row && row.requested_by !== memberId) {
+    throw new AppError('conflict', 'this quote is waiting for approval', { reason: 'approval_waiting' })
+  }
+}
+
 export interface QuoteApprovalView {
   /** The member may ask for approval: they can draft quotes and cannot send them. */
   readonly canSubmit: boolean
@@ -102,6 +154,31 @@ async function toDecide(tx: Tx, quoteId: string | null): Promise<{ items: QuoteT
 /** The oldest twenty this member can decide, and how many there are in all */
 export async function listQuotesToApprove(db: Db, session: AdminSession): Promise<{ items: QuoteToApprove[]; total: number }> {
   return db.asTenant({ ...memberCtx(session), readOnly: true }, (tx) => toDecide(tx, null))
+}
+
+export interface QuoteSentBack {
+  readonly quoteId: string
+  readonly currency: string
+  readonly totalMinor: string
+  readonly reason: string
+}
+
+/** Drafts this member submitted and got back, until they submit them again. At most twenty, the latest first. */
+export async function listQuotesSentBack(db: Db, session: AdminSession): Promise<QuoteSentBack[]> {
+  return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
+    const res = await tx.query<{ quote_id: string; currency: string; total_minor: string | null; reason: string | null }>(
+      `SELECT q.id::text AS quote_id, q.currency, q.total_minor::text AS total_minor, a.decision_note AS reason
+         FROM quote q
+         JOIN LATERAL (SELECT status, decision_note, decided_at, run_id FROM approval_request
+                        WHERE tenant_id = q.tenant_id AND subject_type = 'QUOTE' AND subject_id = q.id
+                        ORDER BY created_at DESC, id DESC LIMIT 1) a ON a.status = 'REJECTED'
+         JOIN workflow_run r ON r.tenant_id = q.tenant_id AND r.id = a.run_id
+        WHERE q.tenant_id = app_tenant_id() AND q.status = 'DRAFT' AND r.trigger_info->>'requestedBy' = app_user_id()::text
+          AND app_member_can(app_tenant_id(), 'quote.create', 'write')
+        ORDER BY a.decided_at DESC LIMIT 20`,
+    )
+    return res.rows.map((r) => ({ quoteId: r.quote_id, currency: r.currency, totalMinor: r.total_minor ?? '0', reason: r.reason ?? '' }))
+  })
 }
 
 export async function readQuoteApproval(tx: Tx, quoteId: string): Promise<QuoteApprovalView> {
@@ -222,19 +299,6 @@ export async function decideQuoteApproval(
     if (row.status !== 'PENDING' || !row.live) return { outcome: 'conflict' as const }
     return { outcome: 'ok' as const, row }
   }
-  /** Only one decision ever wins: the status test and the change are one statement. */
-  const claim = async (tx: Tx, row: RequestRow): Promise<string> => {
-    const approve = decision === 'APPROVE'
-    const claimed = await tx.query(
-      `UPDATE approval_request SET status = $2, decided_at = now(), decided_by = app_user_id(), decision_note = $3
-        WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'PENDING' AND expires_at > now() RETURNING id`,
-      [approvalId, approve ? 'APPROVED' : 'REJECTED', reason],
-    )
-    if (!claimed.rows.length) throw new AppError('conflict', 'this request was already decided or withdrawn')
-    await finishRun(tx, row.run_id, row.step_id, approve)
-    return audit(tx, approve ? 'approval.approved' : 'approval.rejected', approvalId, row.subject_id)
-  }
-
   const found = await db.asTenant({ ...memberCtx(session), readOnly: true }, read)
   if (found.outcome !== 'ok') return found
   const { row } = found
@@ -242,14 +306,14 @@ export async function decideQuoteApproval(
   if (decision === 'REJECT') {
     const receiptId = await db.asTenant(memberCtx(session), async (tx) => {
       await tx.query('SELECT 1 FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE', [row.subject_id])
-      return claim(tx, row)
+      return claimRequest(tx, approvalId, row, decision, reason)
     })
     return { outcome: 'ok', receiptId }
   }
 
   let receiptId = ''
   const issued = await approveAndSendMerchantQuote(db, session, row.subject_id, { expectedUpdatedAt: row.quote_updated_at ?? undefined }, async (tx) => {
-    receiptId = await claim(tx, row)
+    receiptId = await claimRequest(tx, approvalId, row, decision, reason)
   })
   return { outcome: 'ok', receiptId, buyerViewUrl: issued.buyerViewUrl || undefined }
 }

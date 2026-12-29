@@ -84,6 +84,8 @@ export interface QuoteSendConfirmDialogProps {
   readonly lines: readonly MobileQuoteLineItem[]
   readonly priceExpiryMessage: string | null
   readonly sending: boolean
+  /** The quote is being read again: nothing may be sent until what is on screen is current */
+  readonly reloading?: boolean
   readonly sendError: string | null
   readonly onConfirmSend: () => void
 }
@@ -97,6 +99,7 @@ export function QuoteSendConfirmDialog({
   lines,
   priceExpiryMessage,
   sending,
+  reloading = false,
   sendError,
   onConfirmSend,
 }: QuoteSendConfirmDialogProps) {
@@ -247,7 +250,7 @@ export function QuoteSendConfirmDialog({
         >
           {copy.sendDialog.cancelAction}
         </Button>
-        <Button type="button" data-quotes-send-action="confirm" disabled={sending} className="min-h-11 w-full" onClick={onConfirmSend}>
+        <Button type="button" data-quotes-send-action="confirm" disabled={sending || reloading} className="min-h-11 w-full" onClick={onConfirmSend}>
           {sending ? copy.sendDialog.confirmingAction : copy.sendDialog.confirmAction}
         </Button>
       </div>
@@ -263,10 +266,23 @@ export interface QuoteRevisionDraftDialogProps {
   readonly lines: readonly MobileQuoteLineItem[]
   readonly saving: boolean
   readonly actionError: string | null
+  /** A request waits: the text is the reason it goes back with, not a note on the draft */
+  readonly sendBack?: boolean
   readonly onSaveRevision: (combinedNotes: string) => void
 }
 
-export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, lines, saving, actionError, onSaveRevision }: QuoteRevisionDraftDialogProps) {
+export function QuoteRevisionDraftDialog({
+  open,
+  onOpenChange,
+  copy,
+  quote,
+  lines,
+  saving,
+  actionError,
+  sendBack = false,
+  onSaveRevision,
+}: QuoteRevisionDraftDialogProps) {
+  const words = sendBack ? { ...copy.revisionDialog, ...copy.sendBackDialog } : copy.revisionDialog
   const titleId = useId()
   const descId = useId()
   const notesInputId = useId()
@@ -281,14 +297,17 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
 
   useModalDialogLifecycle(dialogRef, open, textareaRef)
 
-  const initialQuoteNotes = quote?.notes ?? ''
+  const initialQuoteNotes = sendBack ? '' : (quote?.notes ?? '')
 
+  // filled when the dialog opens only: a quote read again meanwhile must not replace what was typed
+  const wasOpenRef = useRef(false)
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setNotesText(initialQuoteNotes)
       setSelectedReason(null)
       setNotesError(null)
     }
+    wasOpenRef.current = open
   }, [initialQuoteNotes, open])
 
   function requestClose() {
@@ -318,12 +337,12 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
     event.preventDefault()
     const trimmed = notesText.trim()
     if (!trimmed) {
-      setNotesError(copy.revisionDialog.notesRequiredError)
+      setNotesError(words.notesRequiredError)
       textareaRef.current?.focus()
       return
     }
     setNotesError(null)
-    const reasonPrefix = selectedReason ? `[${copy.revisionDialog.reasons[selectedReason]}] ` : ''
+    const reasonPrefix = selectedReason ? `[${words.reasons[selectedReason]}] ` : ''
     onSaveRevision(`${reasonPrefix}${trimmed}`)
   }
 
@@ -349,15 +368,15 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h2 id={titleId} className="text-base font-semibold text-ink [overflow-wrap:anywhere]">
-            {copy.revisionDialog.title}
+            {words.title}
           </h2>
           <p id={descId} className="text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
-            {copy.revisionDialog.description}
+            {words.description}
           </p>
         </div>
         <button
           type="button"
-          aria-label={copy.revisionDialog.closeLabel}
+          aria-label={words.closeLabel}
           disabled={saving}
           onClick={requestClose}
           className="ui-interactive inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-transparent text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-45"
@@ -367,7 +386,7 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
       </div>
 
       <div data-revision-original="" className="mt-3 space-y-1.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs">
-        <p className="font-semibold text-ink">{copy.revisionDialog.originalHeading}</p>
+        <p className="font-semibold text-ink">{words.originalHeading}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="min-w-0 text-ink-muted [overflow-wrap:anywhere]">{quote?.number ?? copy.draftUnassignedCode}</span>
           <span className="font-semibold tabular-nums text-ink">{totalText}</span>
@@ -390,7 +409,7 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
 
       <form noValidate onSubmit={handleSubmit} className="mt-3 space-y-3">
         <fieldset className="space-y-1.5">
-          <legend className="text-xs font-medium text-ink-muted">{copy.revisionDialog.reasonLegend}</legend>
+          <legend className="text-xs font-medium text-ink-muted">{words.reasonLegend}</legend>
           <div className="flex flex-wrap gap-2">
             {REVISION_REASON_KEYS.map((reasonKey) => {
               const active = selectedReason === reasonKey
@@ -405,7 +424,7 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
                     active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
                   }`}
                 >
-                  {copy.revisionDialog.reasons[reasonKey]}
+                  {words.reasons[reasonKey]}
                 </button>
               )
             })}
@@ -414,7 +433,7 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
 
         <div className="space-y-1.5">
           <label htmlFor={notesInputId} className="block text-xs font-medium text-ink">
-            {copy.revisionDialog.notesLabel}
+            {words.notesLabel}
           </label>
           <textarea
             ref={textareaRef}
@@ -423,7 +442,8 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
             data-quotes-field="revision-notes"
             rows={3}
             required
-            placeholder={copy.revisionDialog.notesPlaceholder}
+            maxLength={sendBack ? 500 : undefined}
+            placeholder={words.notesPlaceholder}
             value={notesText}
             onChange={(event) => {
               setNotesText(event.target.value)
@@ -448,10 +468,10 @@ export function QuoteRevisionDraftDialog({ open, onOpenChange, copy, quote, line
 
         <div className="grid grid-cols-1 gap-2 border-t border-line pt-3 sm:grid-cols-2">
           <Button type="button" variant="outline" data-quotes-revision-action="cancel" disabled={saving} className="min-h-11 w-full" onClick={requestClose}>
-            {copy.revisionDialog.cancelAction}
+            {words.cancelAction}
           </Button>
           <Button type="submit" data-quotes-revision-action="save" disabled={saving} className="min-h-11 w-full">
-            {saving ? copy.revisionDialog.savingAction : copy.revisionDialog.saveAction}
+            {saving ? words.savingAction : words.saveAction}
           </Button>
         </div>
       </form>

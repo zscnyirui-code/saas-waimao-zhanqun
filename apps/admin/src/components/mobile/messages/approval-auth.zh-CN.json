@@ -59,6 +59,7 @@
     "rejectAction": "退回调整",
     "approvedReceiptPrefix": "已完成报价批准签发，正式单号：",
     "rejectedReceipt": "退回调整意见已写入报价草稿备注，该单保持草稿状态，不会对外发送。",
+    "sentBackReceipt": "报价已连同原因退回给提交人，不会发送给买家。",
     "actionError": "报价审批操作未完成，请核对行项目单价或账号权限后重试。",
     "rejectSheet": {
       "title": "退回报价草稿调整",
@@ -78,7 +79,9 @@
     },
     "unpricedError": "未签发：报价至少要有一行明细，且每行都要有单价。请到桌面端报价页补充。",
     "forbiddenError": "未签发：当前角色无权审批报价，请联系所有者或管理员。",
-    "changedError": "未签发：这份报价已不是草稿或已被他人修改，请刷新列表。"
+    "changedError": "未签发：这份报价在你打开之后有改动，或已不是草稿。列表已重新读取，请核对后再处理。",
+    "waitingError": "未保存：这份报价正在等待审批，需由有发送权限的人批准或退回。",
+    "expiredValidityError": "未签发：报价有效期已过，请先在草稿中改为以后的日期。"
   },
   "facts": {
     "sectionTitle": "待确认发布事实",

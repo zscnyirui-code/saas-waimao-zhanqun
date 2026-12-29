@@ -4,7 +4,7 @@ import { detectMessageLanguage } from '@platform/crm-inquiries/inquiry-insight'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
+import { draftQuoteName, toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { forgetAiAnswer } from '@/components/ai/metered-text-box'
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
@@ -29,6 +29,7 @@ import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { assignedWord, CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
 import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { rightsRefusal } from '@/lib/rights-changed'
 import { cn } from '@/lib/utils'
 import { InquiryStudioDialog } from './inquiry-studio-dialog'
 import {
@@ -539,10 +540,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         headers: { 'content-type': 'application/json', accept: 'application/json', ...seenHeader(seenOf(selectedInquiry)) },
         body: saveBody(selectedInquiry, validation.payload),
       })
+      const rights = await rightsRefusal(res, locale)
       const changed = await changedMeanwhile(res)
       const payload = await safeReadJsonObject(res)
       if (!res.ok) {
-        setFeedback({ kind: 'error', message: changed ? replySaveWords(locale).changed : copy.feedback.actionError })
+        setFeedback({ kind: 'error', message: rights ?? (changed ? replySaveWords(locale).changed : copy.feedback.actionError) })
         return
       }
       const returnedDraft = (payload?.draft as InquiryReplyDraftInput | undefined) ?? {
@@ -651,6 +653,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           headers: { 'content-type': 'application/json', accept: 'application/json', ...seenHeader(seen) },
           body: saveBody(selectedInquiry, screen.payload),
         })
+        const rights = await rightsRefusal(saveRes, locale)
+        if (rights) return setFeedback({ kind: 'error', message: rights })
         const changed = await changedMeanwhile(saveRes)
         const saveJson = await safeReadJsonObject(saveRes)
         if (changed) {
@@ -686,6 +690,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
           idempotencyKey: buildIdempotencyKey('send', selectedInquiry.id, effectiveDraftId.replace(/-/g, '').slice(-24)),
         }),
       })
+      const rights = await rightsRefusal(res, locale)
+      if (rights) return setFeedback({ kind: 'error', message: rights })
       const other = await newerReply(res, locale)
       if (other) {
         // they have read it now: the next press is on purpose
@@ -799,7 +805,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
       setActiveOverlayState(null)
       setFeedback({
         kind: 'success',
-        message: formatTemplate(copy.feedback.quoteCreated, { quoteRef: quoteShortRef }),
+        message: formatTemplate(copy.feedback.quoteCreated, { quoteRef: draftQuoteName(locale, createdQuoteId) }),
       })
       navigateToQuote(createdQuoteId)
     } catch {
@@ -818,12 +824,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         body: JSON.stringify({ ...CLAIM_ONLY_IF_FREE, ...(forQuote ? { forQuote } : {}) }),
       })
       if (!res.ok) {
+        const rights = await rightsRefusal(res, locale)
         const refused = await claimRefusal(res, selectedInquiry.id, locale)
         if (refused?.reason === 'assigned_elsewhere') {
           const assigneeDisplay = refused.assigneeName ?? assignedWord(locale)
           updateInquiryById(selectedInquiry.id, (prev) => ({ ...prev, isMine: false, assigneeDisplay }))
         }
-        setFeedback({ kind: 'error', message: refused?.message ?? copy.feedback.actionError })
+        setFeedback({ kind: 'error', message: rights ?? refused?.message ?? copy.feedback.actionError })
         return false
       }
     } catch {

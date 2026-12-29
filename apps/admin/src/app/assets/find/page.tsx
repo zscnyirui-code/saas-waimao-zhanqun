@@ -12,6 +12,7 @@ import { formatDecimalBytes } from '../assets-live-model'
 import originalsEn from '../originals/messages.en.json'
 import originalsZhCN from '../originals/messages.zh-CN.json'
 import { contentUrl } from './content-url'
+import { DeleteFile } from './delete-file'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { SimilarImages } from './similar-images'
@@ -137,6 +138,7 @@ export default async function FindAssetsPage({ searchParams }: { searchParams: P
                       ) : (
                         <p className="text-xs text-ink-muted">{asset.tags.join(', ') || copy.noTags}</p>
                       )}
+                      {data.found.canTag ? <DeleteFile assetId={asset.id} fileName={asset.fileName} locale={locale} /> : null}
                     </div>
                   </li>
                 ))}
