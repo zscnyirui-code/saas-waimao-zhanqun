@@ -25,10 +25,12 @@ describe('labels publishing may rename', () => {
 })
 
 describe('an article that was live stays reported as live', () => {
-  const liveWith = async (label: string, key: string, names: Record<string, string> | null) => {
+  const liveWith = async (label: string, key: string, names: Record<string, string> | null, title?: string) => {
     const document = buildArticlePage(article, [{ id: FACT, attributeKey: key, names }]) as unknown as {
+      root: { props: { title: string } }
       content: { props: { id: string; source?: { rows: { label: string }[] } } }[]
     }
+    if (title) document.root.props.title = title
     const row = document.content.find((b) => b.props.id === 'article-facts')?.props.source?.rows[0]
     if (row) row.label = label
     const settings = { textTranslations: { 'zh-CN': { 'Drop test': '跌落测试' } } }
@@ -54,6 +56,10 @@ describe('an article that was live stays reported as live', () => {
   it('when the release holds what an older version stored', async () => {
     expect(await liveWith('X drop test', 'x_drop_test', { en: 'Drop test' })).toBe('live')
     expect(await liveWith('Power', 'power', null)).toBe('live')
+  })
+
+  it('but not when the live page is titled otherwise', async () => {
+    expect(await liveWith('Power', 'power', null, '另一个标题')).toBeNull()
   })
 
   it('but not when the label says something else', async () => {

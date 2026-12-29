@@ -542,6 +542,7 @@ function showsReviewedArticle(document: PageData, accepted: ReadonlyMap<string, 
     })
     return { ...(props as object), source: { ...source, rows } }
   }
+  if (document.root?.props?.title !== reviewed.root?.props?.title) return false
   const requiredIds = new Set(['article-content', 'article-facts', 'article-kb-references'])
   return reviewed.content
     .filter((b) => typeof b.props.id === 'string' && requiredIds.has(b.props.id))
