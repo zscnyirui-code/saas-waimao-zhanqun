@@ -155,7 +155,7 @@
     },
     "fonts": {
       "subheading": "Self-Hosted Brand Fonts (woff2 only · zero third-party font CDNs)",
-      "securityNotice": "Privacy & performance guarantee: all built-in and uploaded fonts are served strictly from first-party self-hosted storage with zero external font CDN requests.",
+      "securityNotice": "Fonts you choose here are served from your own website, with no request to any third-party font service. Uploaded font files are kept in your brand archive only; the website does not use them.",
       "headingFontLabel": "Self-Hosted Heading Font Family",
       "bodyFontLabel": "Self-Hosted Body Font Family",
       "families": {
@@ -168,7 +168,7 @@
         "manrope": "Manrope (self-hosted geometric sans)"
       },
       "uploadLabel": "Upload Self-Hosted Brand Font (.woff2 only)",
-      "uploadHint": "Maximum 5 MB per .woff2 font file. External font URLs and non-woff2 formats are rejected.",
+      "uploadHint": "One .woff2 file up to 5 MB. It is stored in your brand archive; the website does not use it.",
       "uploadAction": "Upload Self-Hosted woff2 Font",
       "uploadingAction": "Uploading self-hosted font…",
       "uploadedListHeading": "Registered Self-Hosted woff2 Font Assets",
@@ -190,6 +190,16 @@
     },
     "feedback": {
       "savedStatus": "Brand archive saved and verified against contrast requirements.",
+      "colorsNotSaved": "Everything else was saved, but not the colours: on this site {pairs} would be too hard to read. Change the colours and save again.",
+      "pairSeparator": "; ",
+      "pairs": {
+        "text/background": "text on the background",
+        "text/surface": "text on cards and panels",
+        "textMuted/background": "secondary text on the background",
+        "textMuted/surface": "secondary text on cards and panels",
+        "onPrimary/primary": "button text on the primary colour",
+        "onAccent/accent": "button text on the accent colour"
+      },
       "errorAlert": "Unable to save brand archive. Your palette, banned terms, and font choices remain preserved for retry.",
       "unconnectedAlert": "Brand archive persistence is not fully connected in this environment. All of your palette and banned-term edits remain preserved."
     }

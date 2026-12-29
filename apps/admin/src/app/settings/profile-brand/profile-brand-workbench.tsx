@@ -72,6 +72,7 @@ export function ProfileBrandWorkbench({
 
   const userEditedCompanyRef = useRef(Boolean(initialCompanyDraft))
   const userEditedNotifyRef = useRef(Boolean(initialNotifyRows || initialQuietHours))
+  const shownBrandRef = useRef(brandDraft)
   const userEditedBrandRef = useRef(Boolean(initialBrandDraft))
 
   const announce = useCallback((text: string) => {
@@ -107,7 +108,9 @@ export function ProfileBrandWorkbench({
 
   useEffect(() => {
     if (autoFetch || !initialBrandDraft) return
-    setBrandDraft(createInitialBrandArchiveDraft(initialBrandDraft))
+    const next = createInitialBrandArchiveDraft(initialBrandDraft)
+    shownBrandRef.current = next
+    setBrandDraft(next)
   }, [autoFetch, initialBrandDraft])
 
   useEffect(() => {
@@ -324,6 +327,7 @@ export function ProfileBrandWorkbench({
               locale={locale}
               copy={copy}
               draft={brandDraft}
+              shownRef={shownBrandRef}
               storedContrastPairs={storedContrastPairs}
               onDraftChange={(next) => {
                 userEditedBrandRef.current = true

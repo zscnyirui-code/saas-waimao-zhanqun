@@ -34,6 +34,8 @@ function bytesToBase64(bytes: Uint8Array): string {
 export interface BrandArchiveCardProps {
   readonly copy: ProfileBrandMessages
   readonly draft: BrandArchiveDraft
+  /** kept by the parent so that it survives this card being taken off the screen */
+  readonly shownRef?: { current: BrandArchiveDraft }
   readonly storedContrastPairs: readonly StoredBrandContrastPair[]
   readonly onDraftChange: (next: BrandArchiveDraft) => void
   readonly onStoredContrastPairsChange: (pairs: readonly StoredBrandContrastPair[]) => void
@@ -48,6 +50,7 @@ const INPUT_CLASS =
 export function BrandArchiveCard({
   copy,
   draft,
+  shownRef,
   storedContrastPairs,
   onDraftChange,
   onStoredContrastPairsChange,
@@ -76,12 +79,16 @@ export function BrandArchiveCard({
   const fontUploadErrId = `${uid}-font-upload-error`
 
   const saveLockRef = useRef(false)
+  // what this page showed last: only what differs from it is a choice for the website
+  const ownShownRef = useRef(draft)
+  const shown = shownRef ?? ownShownRef
   const uploadLockRef = useRef(false)
   const cachedFontBase64Ref = useRef<{ file: File; base64: string } | null>(null)
   const [expectedFonts, setExpectedFonts] = useState<{ heading: ProfileBrandFontFamily; body: ProfileBrandFontFamily } | null>(null)
 
   const [saveState, setSaveState] = useState<SaveLifecycleState>('idle')
   const [unconnected, setUnconnected] = useState(false)
+  const [colorsNotSaved, setColorsNotSaved] = useState<string | null>(null)
   const [verifyingContrast, setVerifyingContrast] = useState(false)
 
   const [newBannedTerm, setNewBannedTerm] = useState('')
@@ -101,6 +108,7 @@ export function BrandArchiveCard({
 
   const markBrandDirty = (next: BrandArchiveDraft) => {
     onDraftChange(next)
+    setColorsNotSaved(null)
     if (saveState === 'saved' || saveState === 'error') {
       setSaveState('idle')
     }
@@ -304,6 +312,7 @@ export function BrandArchiveCard({
 
     saveLockRef.current = true
     setUnconnected(false)
+    setColorsNotSaved(null)
     setSaveState('saving')
 
     try {
@@ -327,6 +336,15 @@ export function BrandArchiveCard({
             body: draft.bodyFont,
           },
           uploadedFonts: draft.uploadedFonts.map((asset) => asset.fileName),
+          was: {
+            colors: {
+              primaryColor: shown.current.primaryColor.trim(),
+              onPrimaryColor: shown.current.onPrimaryColor.trim(),
+              backgroundColor: shown.current.backgroundColor.trim(),
+              textColor: shown.current.textColor.trim(),
+            },
+            fonts: { heading: shown.current.headingFont, body: shown.current.bodyFont },
+          },
         }),
       })
 
@@ -365,11 +383,18 @@ export function BrandArchiveCard({
       }
 
       setExpectedFonts({ heading: draft.headingFont, body: draft.bodyFont })
+      const answer = (await res.json().catch(() => null)) as { colorsNotSaved?: unknown } | null
+      const pairs = Array.isArray(answer?.colorsNotSaved) ? answer.colorsNotSaved.map(String) : []
+      const names = t.feedback.pairs as Record<string, string>
+      const notice = pairs.length ? t.feedback.colorsNotSaved.replace('{pairs}', pairs.map((pair) => names[pair] ?? pair).join(t.feedback.pairSeparator)) : null
+      setColorsNotSaved(notice)
+      // colours the site refused stay a change still to be made
+      shown.current = notice ? { ...shown.current, headingFont: draft.headingFont, bodyFont: draft.bodyFont } : draft
       const contrastOutcome = await refreshServerContrast()
       if (contrastOutcome === 'forbidden') return
 
       setSaveState('saved')
-      onAnnounce(t.feedback.savedStatus)
+      onAnnounce(notice ?? t.feedback.savedStatus)
     } catch {
       setSaveState('error')
       onAnnounce(t.feedback.errorAlert)
@@ -723,7 +748,11 @@ export function BrandArchiveCard({
           </div>
         </div>
 
-        {saveState === 'saved' ? (
+        {colorsNotSaved ? (
+          <p role="alert" data-colors-not-saved className="rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft px-4 py-3 type-body text-warn">
+            {colorsNotSaved}
+          </p>
+        ) : saveState === 'saved' ? (
           <p role="status" data-brand-receipt="saved" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 type-body text-ok">
             {t.feedback.savedStatus}
           </p>

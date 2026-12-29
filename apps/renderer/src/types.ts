@@ -31,6 +31,8 @@ export interface SearchIndexDocument {
 export interface CompiledReleaseArtifact {
   /** 可直接传入 siteEngine.publishStaticRelease 的静态文件映射（HTML、带内容哈希的 CSS/JS、robots.txt、sitemap.xml、search-index.<locale>.json） */
   readonly files: Readonly<Record<string, { readonly content: string; readonly contentType: string }>>
+  /** the font files of a site whose merchant chose its fonts; publishers write them next to `files` */
+  readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly hashedCssPath: string
   readonly hashedInteractiveJsPath: string | null
   readonly interactiveScriptGzipBytes: number

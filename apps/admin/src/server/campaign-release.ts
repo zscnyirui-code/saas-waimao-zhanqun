@@ -18,7 +18,7 @@ const text = (file: ReleaseFile | undefined): string =>
 const isText = (file: ReleaseFile): boolean => /html|css|javascript|json|xml/.test(file.contentType)
 
 /** Files of the release that a page, stylesheet, script, sitemap or search index points to. */
-function referencedPaths(source: string): string[] {
+function referencedPaths(source: string, from = ''): string[] {
   const local = source.replaceAll(/https?:\/\/[^/"'<>\s]+(?=\/)/g, '')
   const paths = new Set<string>()
   for (const [, raw = ''] of local.matchAll(/["'(=,>\s]\/(?!\/)([\w.~%@+/-]*)/g)) {
@@ -26,6 +26,9 @@ function referencedPaths(source: string): string[] {
     if (path.startsWith('_api/') || path.split('/').includes('..')) continue
     paths.add(path === '' ? 'index.html' : /\.\w+$/.test(path) ? path : `${path}/index.html`)
   }
+  // a stylesheet names its font files relative to itself
+  const dir = from.slice(0, from.lastIndexOf('/') + 1)
+  for (const [, raw = ''] of source.matchAll(/url\((fonts\/[\w.-]+)\)/g)) paths.add(`${dir}${raw}`)
   return [...paths]
 }
 
@@ -42,7 +45,7 @@ async function readReleaseFiles(read: (path: string) => Promise<ReleaseFile | nu
       if (!file) continue
       files[path] = file
       if (!isText(file)) continue
-      for (const next of referencedPaths(text(file))) {
+      for (const next of referencedPaths(text(file), path)) {
         if (seen.has(next)) continue
         seen.add(next)
         queue.push(next)
@@ -62,14 +65,14 @@ export function addLandingPage(live: ReleaseFiles, compiled: Readonly<ReleaseFil
     const page = compiled[path]
     if (!page) continue
     files[path] = page
-    queue.push(...referencedPaths(text(page)))
+    queue.push(...referencedPaths(text(page), path))
   }
   if (queue.length === 0) throw new AppError('internal', 'the landing page was not compiled')
   for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
     const asset = compiled[path]
     if (!asset || files[path] || path.endsWith('.html')) continue
     files[path] = asset
-    if (isText(asset)) queue.push(...referencedPaths(text(asset)))
+    if (isText(asset)) queue.push(...referencedPaths(text(asset), path))
   }
 
   const isLanding = (url: string) => routes.includes(url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/+|\/+$/g, ''))

@@ -643,7 +643,7 @@ export async function compileAndPublishTenantSite(params: {
     trustLevel: ctx.trustLevel,
     servingState,
     redirectMap,
-    files: enrichedFiles,
+    files: { ...enrichedFiles, ...compiled.binaryFiles },
   })
 
   await runtime.adapters.edgeKv.putRoute({

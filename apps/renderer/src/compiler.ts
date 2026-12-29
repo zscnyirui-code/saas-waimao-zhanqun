@@ -47,6 +47,7 @@ import {
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
 import { isolateLtrText } from './rtl-isolate.ts'
+import { type SiteFonts, siteFonts } from './site-fonts.ts'
 import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
 import { localizeSystemLabels } from './system-labels.ts'
 import type {
@@ -3200,6 +3201,7 @@ export interface PreparedCompilePlan {
   readonly pagesById: ReadonlyMap<string, SitePageInput>
   readonly publicProductsByLocale: ReadonlyMap<SiteLocale, ReadonlyMap<string, ResolvedPublicProductCard>>
   readonly cssContent: string
+  readonly fonts: SiteFonts | null
   readonly hashedCssPath: string
   readonly jsContent: string | null
   readonly hashedInteractiveJsPath: string | null
@@ -3241,7 +3243,11 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   const publicProductsByLocale = buildPublicProductsByLocale(input, validation.settings, resolvableFacts, pagesById)
 
-  const cssContent = buildThemeCss(input.theme, validation.settings)
+  // Without a choice of the merchant's own the stylesheet is exactly the theme's. Once any font was chosen, every family
+  // the site is set in is served, the theme's own included.
+  const chose = Object.values(validation.settings.theme.overrides?.font ?? {}).some(Boolean)
+  const fonts = chose ? siteFonts(applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font, validation.settings.locales) : null
+  const cssContent = buildThemeCss(input.theme, validation.settings) + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
   const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))
@@ -3272,6 +3278,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     pagesById,
     publicProductsByLocale,
     cssContent,
+    fonts,
     hashedCssPath,
     jsContent,
     hashedInteractiveJsPath,
@@ -3865,6 +3872,36 @@ export function appendBuyerPagesToRelease(
   })
 }
 
+/**
+ * The files the stylesheet's font rules need, and an early fetch of at most two of them on every page. Pages with styles
+ * of their own (catalog, quote and legal centre) link no site stylesheet, so they get the font rules as one of their own.
+ * Pages kept from the last release already have all this: a different choice changes the site stylesheet's name, which
+ * rebuilds every page.
+ */
+export function addFontFiles(
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+  plan: PreparedCompilePlan,
+): SiteFonts['binaryFiles'] | null {
+  const { fonts, validatedSettings } = plan
+  if (!fonts) return null
+  const fontCssPath = `assets/fonts.${sha256Short(fonts.css)}.css`
+  for (const [name, page] of Object.entries(files)) {
+    if (!name.endsWith('.html')) continue
+    const ownStyles = !page.content.includes(`href="/${plan.hashedCssPath}"`)
+    if (ownStyles) files[fontCssPath] = { content: fonts.css, contentType: 'text/css; charset=utf-8' }
+    if (page.content.includes('<link rel="preload" as="font"')) continue
+    const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? validatedSettings.defaultLocale
+    const links = fonts
+      .preload(locale)
+      .map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`)
+      .concat(ownStyles ? [`<link rel="stylesheet" href="/${fontCssPath}">`] : [])
+      .join('\n')
+    files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
+  }
+  Object.assign(files, fonts.files)
+  return fonts.binaryFiles
+}
+
 /** Every right-to-left page of a release, whichever renderer wrote it; the others are not touched. */
 export function isolateRightToLeftPages(files: Record<string, { readonly content: string; readonly contentType: string }>): void {
   for (const [path, file] of Object.entries(files)) {
@@ -3924,7 +3961,10 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
+  const binaryFiles = addFontFiles(files, plan)
+
   return {
+    ...(binaryFiles ? { binaryFiles } : {}),
     files,
     hashedCssPath: plan.hashedCssPath,
     hashedInteractiveJsPath: plan.hashedInteractiveJsPath,
