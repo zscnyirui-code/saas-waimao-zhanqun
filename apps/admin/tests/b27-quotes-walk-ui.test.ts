@@ -135,8 +135,8 @@ describe('batch 27 quotes and payments screens', () => {
   it('4: the quote list says in words what has arrived', async () => {
     const paid = { ...request, status: 'SUCCEEDED' }
     for (const [locale, part, full] of [
-      ['en', 'Part paid: USD 2775.00 of USD 9250.00 received', 'Paid in full: USD 9250.00 of USD 9250.00 received'],
-      ['zh-CN', '部分收款：已收 USD 2775.00，总额 USD 9250.00', '已收齐：已收 USD 9250.00，总额 USD 9250.00'],
+      ['en', 'Part paid: USD 2,775.00 of USD 9,250.00 received', 'Paid in full: USD 9,250.00 of USD 9,250.00 received'],
+      ['zh-CN', '部分收款：已收 USD 2,775.00，总额 USD 9,250.00', '已收齐：已收 USD 9,250.00，总额 USD 9,250.00'],
     ] as const) {
       await act(async () => root.render(null))
       await quotesList({ quotes: [{ ...quote, paidMinor: '277500' }], paymentRequests: [paid] }, locale)

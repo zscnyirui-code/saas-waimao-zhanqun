@@ -43,7 +43,7 @@ describe('AI copy on the product page', () => {
       ),
     )
     await act(async () => {})
-    expect(host.textContent).toContain('Up to USD 0.0050 per request')
+    expect(host.textContent).toContain('Up to USD 0.005 per request')
 
     await press('request-ai-copy')
     expect(title()?.value).toBe('AI title')

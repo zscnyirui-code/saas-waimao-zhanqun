@@ -61,7 +61,7 @@ describe('AI draft in the reply box', () => {
     root = createRoot(host)
     const ai = { state: 'ready' as const, upTo: { amountMicros: '5000', currency: 'USD' }, price: null }
     await act(async () => root.render(createElement(MobileInquiryDetail, { inquiryId: ID, locale: 'en', ai })))
-    expect(host.textContent).toContain('Up to USD 0.0050 per request')
+    expect(host.textContent).toContain('Up to USD 0.005 per request')
 
     await press('ai-run')
     expect(body()?.value).toBe('AI body')

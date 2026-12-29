@@ -1,13 +1,13 @@
 'use client'
 
-// 新建里程碑收款请求模态弹窗（复用原生 <dialog> 原语 Dialog，满足 mwg: dialog / forms 无障碍表单规范）。
 import { type FormEvent, type RefObject, useEffect, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+// 新建里程碑收款请求模态弹窗（复用原生 <dialog> 原语 Dialog，满足 mwg: dialog / forms 无障碍表单规范）。
+import { merchantMoney } from '@/lib/money'
 import { getDepositCopy, splitDeposit } from './payment-deposit'
 import type { PaymentCopy } from './payment-messages'
 import {
-  formatExactMinorAmount,
   generatePaymentIdempotencyKey,
   isUuidText,
   type PaymentChannelsSnapshot,
@@ -331,7 +331,7 @@ export function PaymentCreateDialog({
             >
               {issuedQuotes.map((q) => (
                 <option key={q.id} value={q.id}>
-                  {(q.number ?? q.id.slice(0, 8)) + ' · ' + formatExactMinorAmount(q.currency, q.totalMinor)}
+                  {(q.number ?? q.id.slice(0, 8)) + ' · ' + merchantMoney(q.totalMinor, q.currency)}
                 </option>
               ))}
             </select>
@@ -386,8 +386,8 @@ export function PaymentCreateDialog({
             {split ? (
               <output htmlFor={depositId} className="type-caption text-ink">
                 {depositCopy.preview
-                  .replace('{deposit}', formatExactMinorAmount(selectedQuote.currency, split[0].amountMinor))
-                  .replace('{balance}', formatExactMinorAmount(selectedQuote.currency, split[1].amountMinor))}
+                  .replace('{deposit}', merchantMoney(split[0].amountMinor, selectedQuote.currency))
+                  .replace('{balance}', merchantMoney(split[1].amountMinor, selectedQuote.currency))}
               </output>
             ) : null}
           </div>

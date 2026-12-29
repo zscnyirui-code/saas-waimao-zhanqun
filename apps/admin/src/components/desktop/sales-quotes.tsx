@@ -25,6 +25,7 @@ import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { merchantMoney } from '@/lib/money'
 import { shownPaymentLabel } from '@/lib/payment-label'
 import { payoutReadyText } from '@/lib/payout-ready'
 import type { QuoteBuyer } from '@/server/quote-buyer'
@@ -196,33 +197,16 @@ function getCurrencyMinorScale(currency: string): { readonly digits: number; rea
   return { digits, divisor: 10 ** digits }
 }
 
-function formatMinorMoney(currency: string, minorText: string): string {
-  const cleanCurrency = currency.trim().toUpperCase()
-  const trimmedMinor = minorText.trim()
-  if (/^-?\d+$/.test(trimmedMinor)) {
-    const { digits } = getCurrencyMinorScale(cleanCurrency)
-    const raw = BigInt(trimmedMinor)
-    const negative = raw < 0n
-    const abs = negative ? -raw : raw
-    const prefix = cleanCurrency ? `${cleanCurrency} ` : ''
-    if (digits === 0) {
-      return `${prefix}${negative ? '-' : ''}${abs.toString()}`
-    }
-    const scale = 10n ** BigInt(digits)
-    const major = abs / scale
-    const frac = (abs % scale).toString().padStart(digits, '0')
-    return `${prefix}${negative ? '-' : ''}${major.toString()}.${frac}`
-  }
-  const num = Number(trimmedMinor)
-  if (!Number.isFinite(num)) return `${cleanCurrency} ${trimmedMinor}`.trim()
-  return `${cleanCurrency} ${(num / 100).toFixed(2)}`.trim()
-}
-
 /** 归档产品被拒时返回产品名 */
 async function archivedNames(res: Response): Promise<string | null> {
   const body = (await res.json?.().catch(() => null)) as { code?: string; products?: string[] } | null | undefined
   return body?.code === 'product_archived' ? (body.products ?? []).join(', ') : null
 }
+
+const formatMinorMoney = (currency: string, minorText: string) => merchantMoney(minorText, currency.trim().toUpperCase())
+
+/** The printable sheet keeps its ungrouped figures: the locked preview test reads them that way. */
+const formatPreviewMoney = (currency: string, minorText: string) => formatMinorMoney(currency, minorText).replace(/,/g, '')
 
 function computeLineSubtotalMinor(quantityText: string, unitPriceMinorText: string): string | null {
   const qtyMatch = /^(\d+)(?:\.(\d{1,3}))?$/.exec(quantityText.trim())
@@ -2813,14 +2797,14 @@ export function SalesQuotesDesktop({
                                         {line.unitPriceMinor}
                                         {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
                                         {lt.pdfMinorUnitFormulaEq}
-                                        {formatMinorMoney(previewCurrency, line.unitPriceMinor)}
+                                        {formatPreviewMoney(previewCurrency, line.unitPriceMinor)}
                                       </>
                                     ) : (
                                       lt.pdfPricePendingCell
                                     )}
                                   </td>
                                   <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
-                                    {lineSubtotal !== null ? formatMinorMoney(previewCurrency, lineSubtotal) : lt.totalPending}
+                                    {lineSubtotal !== null ? formatPreviewMoney(previewCurrency, lineSubtotal) : lt.totalPending}
                                   </td>
                                 </tr>
                               )
@@ -2838,10 +2822,10 @@ export function SalesQuotesDesktop({
                                 {activeQuote.totalMinor}
                                 {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
                                 {lt.pdfMinorUnitFormulaEq}
-                                {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                                {formatPreviewMoney(previewCurrency, activeQuote.totalMinor)}
                               </td>
                               <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
-                                {formatMinorMoney(previewCurrency, activeQuote.totalMinor)}
+                                {formatPreviewMoney(previewCurrency, activeQuote.totalMinor)}
                               </td>
                             </tr>
                           )
@@ -2868,13 +2852,13 @@ export function SalesQuotesDesktop({
                                 </span>
                               ) : (
                                 <div data-quote-pdf-field="minor-breakdown" className="space-y-0.5">
-                                  <span className="block font-medium text-ink">{formatMinorMoney(previewCurrency, previewUnitMinorValue)}</span>
+                                  <span className="block font-medium text-ink">{formatPreviewMoney(previewCurrency, previewUnitMinorValue)}</span>
                                   <span className="block text-xs text-ink-muted">
                                     {lt.pdfMinorUnitFormulaPrefix}
                                     {previewUnitMinorValue}
                                     {previewCurrencyScale.divisor > 1 ? `${lt.pdfMinorUnitFormulaMid}${previewCurrencyScale.divisor}` : ''}
                                     {lt.pdfMinorUnitFormulaEq}
-                                    {formatMinorMoney(previewCurrency, previewUnitMinorValue)}
+                                    {formatPreviewMoney(previewCurrency, previewUnitMinorValue)}
                                   </span>
                                 </div>
                               )}
@@ -2882,7 +2866,7 @@ export function SalesQuotesDesktop({
                             <td className="px-3 py-3 text-right text-sm font-medium tabular-nums text-ink">
                               {previewPricePending || previewComputedSubtotalMinor === null
                                 ? lt.totalPending
-                                : formatMinorMoney(previewCurrency, previewComputedSubtotalMinor)}
+                                : formatPreviewMoney(previewCurrency, previewComputedSubtotalMinor)}
                             </td>
                           </tr>
                         )}
@@ -2899,7 +2883,7 @@ export function SalesQuotesDesktop({
                         {previewPricePending
                           ? lt.totalPending
                           : previewTotalMinor !== null
-                            ? formatMinorMoney(previewCurrency, previewTotalMinor)
+                            ? formatPreviewMoney(previewCurrency, previewTotalMinor)
                             : selectedTableRow
                               ? selectedTableRow.amountDisplay
                               : copy.common.dash}

@@ -1,4 +1,4 @@
-import { formatMoney, money, type Permission } from '@platform/core'
+import type { Permission } from '@platform/core'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Fragment, type ReactNode } from 'react'
@@ -11,6 +11,7 @@ import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
 import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { inquiryChannelText } from '@/lib/inquiry-channel-label'
+import { merchantMoney } from '@/lib/money'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { readLowCredits } from '@/server/low-credits'
@@ -291,7 +292,7 @@ export default async function HomePage() {
             {toApprove.items.map((q) => (
               <li key={q.approvalId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere]">
-                  {q.requestedBy} · <span className="tabular-nums">{formatMoney(money(q.totalMinor, q.currency), locale)}</span>
+                  {q.requestedBy} · <span className="tabular-nums">{merchantMoney(q.totalMinor, q.currency)}</span>
                 </span>
                 <Link
                   href={`/quotes/editor/${q.quoteId}`}
@@ -328,7 +329,7 @@ export default async function HomePage() {
             {sentBack.map((q) => (
               <li key={q.quoteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere]">
-                  <span className="tabular-nums">{formatMoney(money(q.totalMinor, q.currency), locale)}</span> · {q.reason}
+                  <span className="tabular-nums">{merchantMoney(q.totalMinor, q.currency)}</span> · {q.reason}
                 </span>
                 <Link
                   href={`/quotes/editor/${q.quoteId}`}

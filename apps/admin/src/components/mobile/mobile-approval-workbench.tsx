@@ -1,6 +1,5 @@
 'use client'
 
-import { currencyExponent, money, toMajorString } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import approvalsEn from '@/app/automation/approvals/messages.en.json'
@@ -12,6 +11,7 @@ import { SellerNameNotice } from '@/components/seller-name-notice'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { Button } from '@/components/ui/button'
 import { evidenceHref } from '@/lib/fact-evidence-rule'
+import { merchantMoney } from '@/lib/money'
 import enCopy from './messages/approval-auth.en.json'
 import zhCopy from './messages/approval-auth.zh-CN.json'
 import { MobileSessionExpiredBanner, MobileSessionExpiredSheet } from './mobile-auth-loop'
@@ -122,13 +122,7 @@ function isRecord(val: unknown): val is Record<string, unknown> {
 }
 
 export function formatMinorMoney(currency: string, minorText: string): string {
-  if (!/^-?\d+$/.test(minorText)) return `${currency} —`
-  const digits = currencyExponent(currency)
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(Number(toMajorString(money(minorText, currency))))
-  return `${currency} ${formatted}`
+  return merchantMoney(minorText, currency)
 }
 
 function formatUtcTimestamp(iso: string | null, locale: string): string | null {

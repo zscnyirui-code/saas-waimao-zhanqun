@@ -207,7 +207,7 @@ describe('batch 33 quotes and payments', () => {
     expect(await received(SALES)).toEqual([{ currency: 'USD', amountMinor: '100000' }])
 
     await desk(snapshotWith({ receivedThisMonth: [{ currency: 'USD', amountMinor: '277500' }] }))
-    expect(host.querySelector('[data-kpi-card="received-month"]')?.textContent).toContain('USD 2775.00')
+    expect(host.querySelector('[data-kpi-card="received-month"]')?.textContent).toContain('USD 2,775.00')
   })
 
   it('the request timeline does not borrow the quote being sent and viewed before the request existed', async () => {

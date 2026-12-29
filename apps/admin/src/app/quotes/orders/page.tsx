@@ -1,9 +1,11 @@
 // E3-10 订单跟踪。
-import { AppError, formatMoney, money } from '@platform/core'
+
+import { AppError } from '@platform/core'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { ListCap, pageNumber } from '@/components/list-cap'
+import { merchantMoney } from '@/lib/money'
 import { getDb } from '@/server/db'
 import { listOrders } from '@/server/order-tracking'
 import { requireSession } from '@/server/session'
@@ -25,7 +27,7 @@ export default async function OrdersPage({ searchParams }: { searchParams?: Prom
     if (error instanceof AppError && error.code === 'forbidden') return null
     throw error
   })
-  const format = (minor: string, currency: string) => formatMoney(money(minor, currency), locale)
+  const format = (minor: string, currency: string) => merchantMoney(minor, currency)
 
   return (
     <AppShell current="/quotes" title={copy.title}>

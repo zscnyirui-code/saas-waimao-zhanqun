@@ -13,7 +13,7 @@ const LABELS = {
     done: 'We received your slip. The seller will check it against their bank account.',
     type: 'Only PDF, JPG or PNG files can be sent.',
     size: 'The file is larger than 5 MB.',
-    amountError: 'Enter the amount you transferred.',
+    amountError: 'Enter the amount you transferred, for example {example}.',
     limit: 'Three slips are already waiting for the seller to check. Please contact the seller.',
     failed: 'The slip was not sent. Please try again.',
     waitingState: 'Slip received, being checked',
@@ -33,7 +33,7 @@ const LABELS = {
     done: '我们已收到您的凭证。卖家会与银行账户核对。',
     type: '只能提交 PDF、JPG 或 PNG 文件。',
     size: '文件超过 5 MB。',
-    amountError: '请填写您转账的金额。',
+    amountError: '请填写您转账的金额，例如 {example}。',
     limit: '已有三份凭证等待卖家核对。请直接联系卖家。',
     failed: '凭证没有提交成功，请重试。',
     waitingState: '凭证已收到，核对中',
@@ -52,7 +52,7 @@ const LABELS = {
     done: '我們已收到您的憑證。賣家會與銀行帳戶核對。',
     type: '只能送出 PDF、JPG 或 PNG 檔案。',
     size: '檔案超過 5 MB。',
-    amountError: '請填寫您匯款的金額。',
+    amountError: '請填寫您匯款的金額，例如 {example}。',
     limit: '已有三份憑證等待賣家核對。請直接聯絡賣家。',
     failed: '憑證沒有送出成功，請重試。',
     waitingState: '憑證已收到，核對中',
@@ -71,7 +71,7 @@ const LABELS = {
     done: 'استلمنا إيصالك. سيتحقق البائع منه في حسابه المصرفي.',
     type: 'يمكن إرسال ملفات PDF أو JPG أو PNG فقط.',
     size: 'الملف أكبر من 5 ميغابايت.',
-    amountError: 'أدخل المبلغ الذي حوّلته.',
+    amountError: 'أدخل المبلغ الذي حوّلته، مثلًا {example}.',
     limit: 'هناك ثلاثة إيصالات بانتظار تحقق البائع. يرجى التواصل معه.',
     failed: 'لم يُرسل الإيصال. حاول مرة أخرى.',
     waitingState: 'استُلم الإيصال وهو قيد التحقق',
@@ -147,9 +147,15 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
     const picked = file.files && file.files[0];
     if (!picked) { say(t.type); file.focus(); return; }
     if (picked.size > 5 * 1024 * 1024) { say(t.size); file.focus(); return; }
-    const match = amount.value.trim().match(new RegExp(digits ? '^(\\\\d{1,12})(?:\\\\.(\\\\d{1,' + digits + '}))?$' : '^(\\\\d{1,12})$'));
-    const minor = match ? (match[1] + (digits ? (match[2] || '').padEnd(digits, '0') : '')).replace(/^0+(?=\\d)/, '') : '';
-    if (!minor || minor === '0') { say(t.amountError); amount.focus(); return; }
+    // 12500, 12500.00 or 12,500.00; commas only where they group thousands, so "12,5" and "12.500,00" are not guessed at
+    const whole = '([1-9]\\\\d{0,2}(?:,\\\\d{3}){1,3}|\\\\d{1,12})';
+    const match = amount.value.trim().match(new RegExp(digits ? '^' + whole + '(?:\\\\.(\\\\d{1,' + digits + '}))?$' : '^' + whole + '$'));
+    const minor = match ? (match[1].replace(/,/g, '') + (digits ? (match[2] || '').padEnd(digits, '0') : '')).replace(/^0+(?=\\d)/, '') : '';
+    if (!minor || minor === '0') {
+      say(t.amountError.replace('{example}', digits ? '12,500.' + '0'.repeat(digits) : '12,500'));
+      amount.focus();
+      return;
+    }
     const body = new FormData();
     body.set('buyerToken', token);
     body.set('paymentRequestId', pr.id);

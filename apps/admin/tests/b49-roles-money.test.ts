@@ -116,3 +116,20 @@ describe('b49 pages a role may not read', () => {
     expect(await render('OWNER')).toContain('编辑资料')
   })
 })
+
+describe('b49 one form for money on merchant screens', () => {
+  it('groups, keeps the currency decimals and puts the minus before the symbol', async () => {
+    const { merchantMoney } = await import('@/lib/money')
+    expect(merchantMoney('1250000', 'USD')).toBe('USD 12,500.00')
+    expect(merchantMoney('1250000', 'JPY')).toBe('JPY 1,250,000')
+    expect(merchantMoney('-187', 'CNY')).toBe('-CNY 1.87')
+  })
+
+  it('shows every stored digit of wallet money, so the lines add up to the balance', async () => {
+    const { formatExactMicros } = await import('@/app/wallet/exact-amount')
+    expect(formatExactMicros('500000000', 'zh-CN', 'CNY')).toBe('¥ 500.00')
+    expect(formatExactMicros('-1872000', 'zh-CN', 'CNY')).toBe('-¥ 1.872')
+    expect(formatExactMicros('498128000', 'zh-CN', 'CNY')).toBe('¥ 498.128')
+    expect(formatExactMicros('-1872000', 'en', 'CNY')).toBe('-CNY 1.872')
+  })
+})

@@ -1,0 +1,10 @@
+import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
+
+/**
+ * A price on a merchant screen, from minor units: the currency code, grouped, the currency's own decimals,
+ * the minus first (-USD 12,500.00). Both languages: the locked payment and approval screen tests read codes.
+ */
+export function merchantMoney(minor: bigint | number | string, currency: string): string {
+  if (!/^-?\d+$/.test(String(minor).trim())) return `${currency} —`
+  return formatMinorMoney(BigInt(minor), currency, 'en')
+}
