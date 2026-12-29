@@ -86,4 +86,13 @@ describe('b49 payment request dialog', () => {
     })
     expect(besideButton()).toContain('already paid in full')
   })
+
+  it('says every issued quote is paid, not that none is issued', async () => {
+    await open([quote(1, { paidInFull: true })], { pspConnections: [psp] })
+    const form = document.querySelector('form')?.textContent ?? ''
+    expect(form).toContain('Every issued quote is already paid in full')
+    expect(form).not.toContain('No issued quotes')
+    expect(getPaymentCopy('en').createDialog.submitFailedPaidInFull).not.toContain('refunded')
+    expect(getPaymentCopy('zh-CN').createDialog.submitFailedPaidInFull).not.toContain('退款')
+  })
 })
