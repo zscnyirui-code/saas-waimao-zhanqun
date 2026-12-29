@@ -118,4 +118,26 @@ describe('the refund decision mail', () => {
     expect(mail?.subject).toMatch(heading)
     expect(mail?.text).toMatch(detail)
   })
+
+  it('with a fee kept, names what is transferred and the fee', async () => {
+    const id = randomUUID()
+    await asPlatform(
+      `INSERT INTO refund_request (id, tenant_id, currency, requested_micros, status, requested_by) VALUES ($1, $2, 'USD', 200000000, 'REQUESTED', $3)`,
+      [id, owner.tenantId, owner.userId],
+    )
+    await asPlatform(
+      `UPDATE refund_request SET status = 'APPROVED', route = 'SAME_NAME_BANK_ACCOUNT', approved_micros = 150000000, fee_minor = 500, payout_minor = 14500, decided_by = $2, decided_at = now() WHERE id = $1`,
+      [id, staff],
+    )
+    await asPlatform(`SELECT a6_emit($1::uuid, 'refund_request.decided', 'b42:fee', $2::jsonb, '{}'::text[], $3::uuid)`, [
+      owner.tenantId,
+      JSON.stringify({ request_id: id, result: 'APPROVED' }),
+      owner.userId,
+    ])
+    mails.length = 0
+    await sendDueNotificationMails(createEntryDb(tdb.appDriver, 'worker'))
+    const text = mails.find((m) => /Refund request approved/.test(m.subject))?.text
+    expect(text).toContain('Fee kept: USD 5.00')
+    expect(text).toContain('transfer USD 145.00 to you by hand')
+  })
 })

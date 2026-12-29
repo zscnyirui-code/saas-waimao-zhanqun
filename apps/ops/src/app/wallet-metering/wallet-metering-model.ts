@@ -31,6 +31,7 @@ export type WalletValidationErrorCode =
   | 'DUPLICATE_EXTERNAL_REFERENCE'
   | 'ORIGINAL_ENTRY_REQUIRED'
   | 'REVERSAL_EXCEEDS_REMAINING'
+  | 'REFUND_REVERSED_IN_PANEL'
   | 'AMOUNT_REQUIRED'
   | 'AMOUNT_INVALID_FORMAT'
   | 'AMOUNT_MUST_BE_POSITIVE'
@@ -430,6 +431,11 @@ export type ValidateWalletDraftResult =
       readonly maxReversibleDisplay?: string
     }
 
+/** Entries the general reversal offers: a refund is reversed in the refund panel. */
+export function reversalCandidates(snapshot: Pick<WalletMeteringSnapshot, 'ledgerEntries'>, tenantSafeKey: string): PostedLedgerEntry[] {
+  return snapshot.ledgerEntries.filter((entry) => entry.tenantSafeKey === tenantSafeKey && entry.entryType !== 'REVERSAL' && entry.entryType !== 'REFUND_DEBIT')
+}
+
 export function validateWalletAdjustmentDraft(
   input: WalletAdjustmentDraftInput,
   snapshot: Pick<WalletMeteringSnapshot, 'tenants' | 'ledgerEntries' | 'pendingReviews'>,
@@ -493,6 +499,10 @@ export function validateWalletAdjustmentDraft(
     )
     if (!foundOrig) {
       return { ok: false, errorCode: 'ORIGINAL_ENTRY_REQUIRED', field: 'originalEntry' }
+    }
+    // the server only lets the refund panel reverse a refund
+    if (foundOrig.entryType === 'REFUND_DEBIT') {
+      return { ok: false, errorCode: 'REFUND_REVERSED_IN_PANEL', field: 'originalEntry' }
     }
     originalEntry = foundOrig
   }

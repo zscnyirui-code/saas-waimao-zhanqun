@@ -127,15 +127,22 @@ async function withReason(db: Db, row: Due): Promise<Due> {
 async function refundNotice(db: Db, row: Due): Promise<{ title: string; body: string } | null> {
   if (row.event_type !== 'refund_request.decided' || !row.payload.request_id) return null
   const found = await db.asSystem(CTX, (tx) =>
-    tx.query<{ currency: string; approved: string | null; note: string | null }>(
-      'SELECT currency, approved_micros::text AS approved, decision_note AS note FROM refund_request WHERE tenant_id = $1 AND id = $2',
+    tx.query<{ currency: string; approved: string | null; fee: string | null; payout: string | null; note: string | null }>(
+      'SELECT currency, approved_micros::text AS approved, fee_minor::text AS fee, payout_minor::text AS payout, decision_note AS note FROM refund_request WHERE tenant_id = $1 AND id = $2',
       [row.tenant_id, row.payload.request_id],
     ),
   )
   const request = found.rows[0]
   if (!request) return null
   const copy = row.locale.startsWith('zh') ? zh : en
-  return refundDecisionText(copy, { result: row.payload.result ?? '', currency: request.currency, approvedMicros: request.approved, note: request.note })
+  return refundDecisionText(copy, {
+    result: row.payload.result ?? '',
+    currency: request.currency,
+    approvedMicros: request.approved,
+    feeMinor: request.fee,
+    payoutMinor: request.payout,
+    note: request.note,
+  })
 }
 
 /** What a verification decision means for the merchant now: where to appeal, or that the site must be published again. */
