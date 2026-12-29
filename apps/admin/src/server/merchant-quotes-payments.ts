@@ -15,7 +15,7 @@ import { isValidUuid } from '@/server/api-http'
 import { contactPrivacyAccess } from '@/server/contact-privacy'
 import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { SELLER_NAME_MISSING_SQL, sellerNameInTx } from './buyer-seller-name'
+import { chineseNameAbroad, sellerNameInTx } from './buyer-seller-name'
 import { KEPT, PAID } from './order-tracking'
 import { approveRequestOnSend, refuseNoteOverRequest, withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
@@ -138,7 +138,7 @@ interface QuoteSummaryLineSqlRow {
 }
 
 interface QuoteSqlRow {
-  seller_name_missing?: boolean
+  seller_name_seen?: string
   awaiting_approval?: boolean
   sent_back?: boolean
   sent_back_reason?: string | null
@@ -192,7 +192,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     // an accepted quote that went out without an account may still get one, with its first transfer request
     ...(row.status === 'ACCEPTED' && row.payout_account_id === null ? { payoutAddable: true } : {}),
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
-    ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
+    ...(row.seller_name_seen ? { sellerNameMissing: true, sellerNameSeen: row.seller_name_seen } : {}),
     ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
     ...(row.sent_back ? { sentBack: true } : {}),
     ...(row.sent_back && row.sent_back_reason ? { sentBackReason: row.sent_back_reason } : {}),
@@ -282,7 +282,6 @@ const QUOTE_SUMMARY_QUERY = `
          q.notes,
          q.payout_account_id,
          q.inquiry_id,
-         ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,
          ${WAITING_FOR_APPROVAL} AS awaiting_approval,
          ${SENT_BACK} AS sent_back,
          (SELECT a.decision_note FROM approval_request a
@@ -312,6 +311,14 @@ const QUOTE_SUMMARY_QUERY = `
          ), '[]'::jsonb) AS lines
     FROM quote q
 `
+
+/** Quote rows, with the company name on a draft its foreign buyer would read in Chinese only */
+async function queryQuotes(tx: Tx, sql: string, params: unknown[]) {
+  const res = await tx.query<QuoteSqlRow>(sql, params)
+  const seen = res.rows.some((q) => q.status === 'DRAFT') ? await chineseNameAbroad(tx) : undefined
+  if (seen) for (const q of res.rows) if (q.status === 'DRAFT' && !q.locale.startsWith('zh')) q.seller_name_seen = seen
+  return res
+}
 
 /** `$1` is the search term of the quote list, null for all quotes */
 const QUOTE_MATCHES = `
@@ -364,7 +371,8 @@ export async function listMerchantQuotesAndPayments(
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quotes')
 
-    const quotesRes = await tx.query<QuoteSqlRow>(
+    const quotesRes = await queryQuotes(
+      tx,
       `${QUOTE_SUMMARY_QUERY}
        WHERE q.tenant_id = app_tenant_id()
          AND ${QUOTE_MATCHES}
@@ -489,7 +497,7 @@ export async function readMerchantQuoteDetail(db: Db, session: AdminSession, quo
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
     if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to view quote')
 
-    const qRes = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const qRes = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const q = qRes.rows[0]
     if (!q) throw new AppError('not_found', 'quote not found')
 
@@ -621,7 +629,7 @@ export async function createMerchantQuoteDraft(
       [quoteId, input.currency],
     )
 
-    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const readback = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
     if (!row) throw new AppError('not_found', 'created quote not found')
     return toQuoteSummaryView(row)
@@ -725,7 +733,7 @@ export async function updateMerchantQuoteDraft(
     )
     await withdrawQuoteApproval(tx, quoteId)
 
-    const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+    const readback = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
     const row = readback.rows[0]
     if (!row) throw new AppError('not_found', 'updated quote not found')
     return toQuoteSummaryView(row)
@@ -915,7 +923,7 @@ export async function approveAndSendMerchantQuote(
 
       const links = await quoteBuyerLinks(tx, session, cur.tenant_slug, cur.locale, rawBuyerToken)
 
-      const readback = await tx.query<QuoteSqlRow>(`${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
+      const readback = await queryQuotes(tx, `${QUOTE_SUMMARY_QUERY} WHERE q.tenant_id = app_tenant_id() AND q.id = $1::uuid`, [quoteId])
       const row = readback.rows[0]
       if (!row) throw new AppError('not_found', 'issued quote not found')
       // The database keeps the previous version's token on a new version, so the one made above opens nothing

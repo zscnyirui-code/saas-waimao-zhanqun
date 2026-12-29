@@ -22,6 +22,8 @@ import { parseApprovalsWorkspacePayload } from '@/app/automation/approvals/autom
 import { AutomationApprovalsWorkbench } from '@/app/automation/approvals/automation-approvals-workbench'
 import en from '@/app/automation/approvals/messages.en.json'
 import zhCN from '@/app/automation/approvals/messages.zh-CN.json'
+import { mergeContacts } from '@/server/contact-merge'
+import { listQuotesSentBack } from '@/server/quote-approval'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 type Member = { tenantId: string; userId: string }
@@ -155,8 +157,102 @@ describe('batch 49: what an approver sees', () => {
         onConfirm: () => {},
       }),
     )
-    for (const text of ['Kern Licht GmbH', locale === 'en' ? '$3,900.00' : 'US$3,900.00', 'FOB Ningbo', '30% deposit', copy.queue.quote.draftNumber])
+    for (const text of [
+      'Kern Licht GmbH',
+      copy.queue.quote.itemCount.replace('{count}', '4'),
+      locale === 'en' ? '$3,900.00' : 'US$3,900.00',
+      copy.queue.quote.validityDefault,
+    ])
       expect(dialog).toContain(text)
+    for (const text of ['FOB Ningbo', '30% deposit', copy.queue.quote.draftNumber]) expect(dialog).not.toContain(text)
+  })
+
+  it('gives lead time, notes and freight apart from the items, the version replaced, and a passed validity date', async () => {
+    const made = await createQuote(
+      request(sales, '/api/merchant/quotes', {
+        currency: 'USD',
+        locale: 'en',
+        leadTime: '25 days',
+        notes: 'Packed four to a carton',
+        lines: [
+          { description: 'Floodlight', quantity: '10', unitPriceMinor: '100' },
+          { kind: 'SHIPPING', description: 'Sea freight', quantity: '1', unitPriceMinor: '500' },
+        ],
+      }),
+    )
+    expect(made.status).toBeLessThan(300)
+    const id = ((await made.json()) as { quote: { id: string } }).quote.id
+    const sent = await submit(request(sales, `/api/merchant/quotes/${id}/submit-approval`, {}), params({ quoteId: id }))
+    const request2 = ((await sent.json()) as { approvalId: string }).approvalId
+    const shown = async () => (await queued(owner)).approvals.find((a) => a.id === request2)?.quote as Record<string, unknown>
+    expect(await shown()).toMatchObject({ leadTime: '25 days', notes: 'Packed four to a carton', lineCount: 1, freight: '$5.00', replaces: null })
+    expect((await shown()).lines).toHaveLength(1)
+    const html = renderToStaticMarkup(h(AutomationApprovalsWorkbench, { locale: 'en', initialSnapshot: await queued(owner) }))
+    for (const text of ['25 days', 'Packed four to a carton', '$5.00']) expect(html).toContain(text)
+
+    // issued, revised, and the revision's date passed while it waited
+    expect(
+      (await decide(request(owner, `/api/merchant/workflows/approvals/${request2}`, { decision: 'APPROVE' }), params({ approvalId: request2 }))).status,
+    ).toBe(200)
+    const [next] = await testDb.db.asPlatform({ staffId: randomUUID(), reason: 'test data' }, async (tx) => {
+      const res = await tx.query<{ id: string }>(
+        `INSERT INTO quote (tenant_id, kind, currency, locale, number_year, number_seq, revision, revises_quote_id, valid_until, created_by)
+         SELECT tenant_id, kind, currency, locale, number_year, number_seq, 2, id, now() - interval '1 day', $2::uuid FROM quote WHERE id = $1::uuid
+         RETURNING id::text AS id`,
+        [id, sales.userId],
+      )
+      await tx.query(
+        `INSERT INTO quote_line (tenant_id, quote_id, position, description, quantity, unit_price_minor, price_source)
+         VALUES ($1, $2::uuid, 0, 'Floodlight', 10, 100, 'MANUAL')`,
+        [owner.tenantId, res.rows[0]?.id],
+      )
+      return res.rows
+    })
+    const nextId = String(next?.id)
+    const again = await submit(request(sales, `/api/merchant/quotes/${nextId}/submit-approval`, {}), params({ quoteId: nextId }))
+    const request3 = ((await again.json()) as { approvalId: string }).approvalId
+    const item = (await queued(owner)).approvals.find((a) => a.id === request3)?.quote
+    expect(item).toMatchObject({ replaces: 1, expired: true })
+    const card = renderToStaticMarkup(h(AutomationApprovalsWorkbench, { locale: 'en', initialSnapshot: await queued(owner) }))
+    expect(card).toContain(en.queue.quote.replaces.replace('{version}', '1'))
+    expect(card).toContain(en.queue.quote.expired)
+    const refused = await decide(request(owner, `/api/merchant/workflows/approvals/${request3}`, { decision: 'APPROVE' }), params({ approvalId: request3 }))
+    expect(refused.status).toBe(422)
+    expect(await refused.json()).toMatchObject({ reason: 'expired_validity' })
+  })
+
+  it('withdraws a waiting request when the customer is merged, says why, and takes a new one', async () => {
+    const [survivor, merged] = [randomUUID(), randomUUID()]
+    await testDb.db.asPlatform({ staffId: randomUUID(), reason: 'test data' }, async (tx) => {
+      for (const [id, email] of [
+        [survivor, 'keep@b49.example'],
+        [merged, 'gone@b49.example'],
+      ])
+        await tx.query('INSERT INTO contact (id, tenant_id, name, email, created_by) VALUES ($1, $2, $3, $3, $4)', [id, owner.tenantId, email, owner.userId])
+    })
+    const made = await createQuote(
+      request(sales, '/api/merchant/quotes', {
+        currency: 'USD',
+        locale: 'en',
+        contactId: merged,
+        lines: [{ description: 'Floodlight', quantity: '1', unitPriceMinor: '100' }],
+      }),
+    )
+    const id = ((await made.json()) as { quote: { id: string } }).quote.id
+    const submitIt = async () =>
+      ((await (await submit(request(sales, `/api/merchant/quotes/${id}/submit-approval`, {}), params({ quoteId: id }))).json()) as { approvalId: string })
+        .approvalId
+    const first = await submitIt()
+    const db = await who.getDb()
+    expect(await mergeContacts(db, owner, survivor, merged)).toMatchObject({ outcome: 'merged', quotes: 1 })
+    expect((await queued(owner)).approvals.map((a) => a.id)).not.toContain(first)
+    const back = await listQuotesSentBack(db, sales)
+    expect(back.find((q) => q.quoteId === id)?.reason).toContain('customer record was merged')
+    const second = await submitIt()
+    expect(second).not.toBe(first)
+    expect((await decide(request(owner, `/api/merchant/workflows/approvals/${second}`, { decision: 'APPROVE' }), params({ approvalId: second }))).status).toBe(
+      200,
+    )
   })
 
   it('refuses an approval of the version that was shown once the draft has changed', async () => {

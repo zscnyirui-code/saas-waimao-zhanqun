@@ -68,6 +68,7 @@ export interface MerchantQuoteLineSummaryView {
 
 export interface MerchantQuoteSummaryView {
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   /** A draft somebody submitted and nobody has decided yet */
   readonly awaitingApproval?: boolean
   /** A draft whose approval request was refused and not asked again */
@@ -1878,7 +1879,7 @@ export function SalesQuotesDesktop({
                   </p>
                 )}
               </div>
-              {canSend && activeQuote?.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+              {canSend && activeQuote?.sellerNameMissing ? <SellerNameNotice locale={locale} name={activeQuote?.sellerNameSeen} /> : null}
               <div className="flex flex-wrap gap-2">
                 <Button
                   ref={previewTriggerRef}

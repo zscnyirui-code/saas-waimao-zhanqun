@@ -2025,7 +2025,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
               ) : null
             })}
           </ul>
-          {snapshotMeta.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+          {snapshotMeta.sellerNameMissing ? <SellerNameNotice locale={locale} name={snapshotMeta.sellerNameSeen} /> : null}
 
           {snapshotMeta.emailConfigured ? (
             <p data-email-channel-notice="configured" className="type-caption text-ink-muted [overflow-wrap:anywhere]">

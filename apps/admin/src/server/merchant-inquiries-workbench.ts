@@ -14,7 +14,7 @@ import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
-import { chineseOnly, sellerNameInTx } from '@/server/buyer-seller-name'
+import { chineseNameAbroad, sellerNameInTx } from '@/server/buyer-seller-name'
 import { BUYER_ERASED, isErasedBuyer } from '@/server/erased-inquiry'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
@@ -90,6 +90,7 @@ export interface MerchantInquiryListItem {
   readonly newBuyerMessage?: boolean
   /** The reply would reach a buyer who does not write Chinese under a company name in Chinese only. */
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   readonly firstRepliedAtIso?: string | null
   readonly unreplied?: boolean
 }
@@ -133,6 +134,7 @@ export interface MerchantInquiryDetailView {
     readonly insight: InquiryInsight
     /** The reply would reach a buyer who does not write Chinese under a company name in Chinese only. */
     readonly sellerNameMissing?: boolean
+    readonly sellerNameSeen?: string
   }
   readonly draft: MerchantReplyDraftView | null
   readonly thread: readonly InquiryThreadEntry[]
@@ -186,8 +188,6 @@ async function resolveInquiryViewerContext(tx: Parameters<Parameters<Db['asTenan
   }
 }
 
-/** No company name without Chinese characters is saved: a reply to a foreign buyer goes out under the Chinese one. */
-const chineseOnlyName = async (tx: Tx) => chineseOnly((await sellerNameInTx(tx, 'en')).name)
 /** As the send does: what the buyer wrote in, else the language stored with the inquiry. */
 const writesForeign = (message: string, stored: string | null) => !(detectMessageLanguage(message) ?? stored)?.startsWith('zh')
 
@@ -389,7 +389,7 @@ export async function listMerchantInboxInquiries(
       [ctx.ownOnly, ...matching, groupStatuses, unrepliedOnly, unanswered, newOnly],
     )
     const { total = 0, matched = 0, recent = 0, ...statusCounts } = countRes.rows[0] ?? {}
-    const chineseName = await chineseOnlyName(tx)
+    const chineseName = await chineseNameAbroad(tx)
 
     return {
       ...(counted.rows[0] ? { counts: counted.rows[0] } : {}),
@@ -420,7 +420,7 @@ export async function listMerchantInboxInquiries(
         senderBlock: r.sender_block,
         insight: insightOf(r, ctx),
         newBuyerMessage: r.new_buyer_message,
-        ...(chineseName && writesForeign(r.message, r.language) ? { sellerNameMissing: true } : {}),
+        ...(chineseName && writesForeign(r.message, r.language) ? { sellerNameMissing: true, sellerNameSeen: chineseName } : {}),
       })),
     }
   })
@@ -544,7 +544,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
       [inquiryId],
     )
 
-    const sellerNameMissing = writesForeign(inq.message, inq.language) && (await chineseOnlyName(tx))
+    const sellerNameSeen = writesForeign(inq.message, inq.language) ? await chineseNameAbroad(tx) : undefined
 
     const thread = await readInquiryThreadInTx(tx, { id: inq.id, message: inq.message, receivedAt: inq.received_at }, ctx.piiRedacted)
 
@@ -573,7 +573,7 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         ...(isErasedBuyer(inq) ? { buyerErased: true } : {}),
         ...(formQuantity ? { formQuantity } : {}),
         insight: insightOf(inq, ctx),
-        ...(sellerNameMissing ? { sellerNameMissing: true } : {}),
+        ...(sellerNameSeen ? { sellerNameMissing: true, sellerNameSeen } : {}),
       },
       // Reply text can carry the buyer's contact details, so roles that see those redacted get no draft.
       draft:

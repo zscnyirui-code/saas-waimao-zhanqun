@@ -157,6 +157,7 @@ export interface LiveInquiryListItem {
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
 }
 
 export interface InitialSalesInboxPayload {
@@ -191,6 +192,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     country: item.buyerCountry ? regionName(locale, item.buyerCountry) : '—',
     ...(item.buyerErased ? { buyerErased: true } : {}),
     ...(item.sellerNameMissing ? { sellerNameMissing: true } : {}),
+    ...(item.sellerNameSeen ? { sellerNameSeen: item.sellerNameSeen } : {}),
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
     phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
     channel: item.channel,
@@ -1653,7 +1655,7 @@ export function SalesInquiriesDesktop({
                   ) : null}
                   {mayWrite ? (
                     <>
-                      {selected.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+                      {selected.sellerNameMissing ? <SellerNameNotice locale={locale} name={selected.sellerNameSeen} /> : null}
                       <AiReplyBox
                         key={selected.id}
                         locale={locale}

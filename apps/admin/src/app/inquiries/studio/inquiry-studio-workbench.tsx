@@ -1826,7 +1826,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               </div>
 
-              {canMutateSelected && !isReadonlyNonAssignee && !buyerErased && selectedInquiry.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+              {canMutateSelected && !isReadonlyNonAssignee && !buyerErased && selectedInquiry.sellerNameMissing ? (
+                <SellerNameNotice locale={locale} name={selectedInquiry.sellerNameSeen} />
+              ) : null}
 
               {canMutateSelected && !isReadonlyNonAssignee && !buyerErased ? (
                 <AiReplyBox

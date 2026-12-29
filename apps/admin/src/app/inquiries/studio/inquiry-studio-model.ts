@@ -232,6 +232,7 @@ export interface InquiryStudioItemInput {
   readonly piiRedacted?: boolean
   readonly buyerErased?: boolean
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   readonly subState?: InquiryStudioState | null
   readonly linkedQuoteId?: string | null
   readonly internalNote?: string | null
@@ -259,6 +260,7 @@ export interface NormalizedInquiryStudioItem {
   readonly piiRedacted: boolean
   readonly buyerErased?: boolean
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   readonly subState: InquiryStudioState | null
   readonly linkedQuoteId: string | null
   readonly linkedQuoteShortRef: string | null
@@ -466,6 +468,7 @@ export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index 
     piiRedacted: Boolean(input.piiRedacted),
     ...(input.buyerErased ? { buyerErased: true } : {}),
     ...(input.sellerNameMissing ? { sellerNameMissing: true } : {}),
+    ...(input.sellerNameSeen ? { sellerNameSeen: input.sellerNameSeen } : {}),
     subState: rawSubState,
     linkedQuoteId,
     linkedQuoteShortRef: linkedQuoteId ? toShortQuoteRef(linkedQuoteId) : null,

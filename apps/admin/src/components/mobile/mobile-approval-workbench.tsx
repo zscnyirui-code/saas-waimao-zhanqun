@@ -48,6 +48,7 @@ interface PendingQuoteItem {
   readonly notes: string
   readonly lineCount: number
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
 }
 
 interface QuoteLineDetailItem {
@@ -1179,7 +1180,7 @@ export function MobileApprovalWorkbench({
                           {quote.awaitingApproval ? copy.quotes.rejectAction : copy.quotes.buyerNoteAction}
                         </Button>
                       )}
-                      {may.sendQuote && quote.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+                      {may.sendQuote && quote.sellerNameMissing ? <SellerNameNotice locale={locale} name={quote.sellerNameSeen} /> : null}
                       {may.sendQuote && !quote.sentBack ? (
                         <Button
                           type="button"

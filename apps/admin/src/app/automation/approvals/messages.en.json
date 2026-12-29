@@ -92,6 +92,11 @@
   },
   "queue": {
     "quote": {
+      "expired": "date passed: the quote must be updated first",
+      "leadTime": "Lead time",
+      "notes": "Notes",
+      "freight": "Freight",
+      "replaces": "New version: it replaces version {version}",
       "submittedBy": "Submitted by",
       "buyer": "Buyer",
       "number": "Quote number",
@@ -169,6 +174,8 @@
     "buyerLink": "Quote issued. Copy the buyer link now; it is shown only once:"
   },
   "dialog": {
+    "changed": "This quote was changed or already decided",
+    "expiredValidity": "The quote's validity date has passed; it must be updated first",
     "approveTitle": "Confirm Automation Approval",
     "approveDesc": "Verify the proposed action preview and impact scope below before releasing this workflow step.",
     "rejectTitle": "Reject Automation Action",

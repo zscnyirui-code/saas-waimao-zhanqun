@@ -106,6 +106,10 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       buyer: string | null
       lines: { description: string; quantity: string; unit: string | null; price: string | null; amount: string | null }[] | null
       line_count: number
+      freight_minor: string | null
+      lead_time: string | null
+      notes: string | null
+      revision: number | null
       summary_zh: string
       expires_at: Date | string
       created_at: Date | string
@@ -114,12 +118,13 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       // A quote request is listed only for someone who may send quotes, with what they are being asked to issue.
       `SELECT a.id::text AS id, a.run_id::text AS run_id, a.subject_type, a.summary_zh, a.expires_at, a.created_at, a.requested_from::text AS requested_from,
               q.currency, q.total_minor::text AS total_minor, u.email AS requester, r.trigger_info->>'requestedBy' AS requester_id,
-              q.id::text AS quote_id, q.number, q.incoterm, q.incoterm_place, q.payment_terms, q.valid_until,
+              q.id::text AS quote_id, q.number, q.incoterm, q.incoterm_place, q.payment_terms, q.valid_until, q.lead_time, q.notes, q.revision,
               coalesce(nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), ''), c.email, i.buyer_email) AS buyer,
-              (SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id) AS line_count,
+              (SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.kind = 'ITEM') AS line_count,
+              (SELECT sum(l.amount_minor)::text FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.kind = 'SHIPPING') AS freight_minor,
               (SELECT jsonb_agg(jsonb_build_object('description', l.description, 'quantity', l.quantity::text, 'unit', l.unit,
                                                    'price', l.unit_price_minor::text, 'amount', l.amount_minor::text) ORDER BY l.position, l.id)
-                 FROM (SELECT * FROM quote_line WHERE tenant_id = q.tenant_id AND quote_id = q.id ORDER BY position, id LIMIT 3) l) AS lines
+                 FROM (SELECT * FROM quote_line WHERE tenant_id = q.tenant_id AND quote_id = q.id AND kind = 'ITEM' ORDER BY position, id LIMIT 3) l) AS lines
          FROM approval_request a
          LEFT JOIN quote q ON a.subject_type = 'QUOTE' AND q.tenant_id = a.tenant_id AND q.id = a.subject_id
          LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
@@ -188,7 +193,12 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       total: price(r.total_minor, String(r.currency)),
       term: [r.incoterm, r.incoterm_place].filter(Boolean).join(' ') || null,
       validUntil: iso(r.valid_until)?.slice(0, 10) ?? null,
+      expired: r.valid_until !== null && new Date(r.valid_until).getTime() <= Date.now(),
       paymentTerms: r.payment_terms,
+      leadTime: r.lead_time,
+      notes: r.notes,
+      freight: r.freight_minor === null ? null : price(r.freight_minor, String(r.currency)),
+      replaces: r.revision && r.revision > 1 ? r.revision - 1 : null,
     })
 
     const approvals = [

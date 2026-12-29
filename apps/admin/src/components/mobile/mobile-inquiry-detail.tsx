@@ -74,6 +74,7 @@ interface InquiryDetailPayload {
     readonly piiRedacted: boolean
     readonly buyerErased?: boolean
     readonly sellerNameMissing?: boolean
+    readonly sellerNameSeen?: string
   }
   readonly draft: {
     readonly id: string
@@ -1217,7 +1218,7 @@ export function MobileInquiryDetail({
                 }}
               />
 
-              {detail.inquiry.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+              {detail.inquiry.sellerNameMissing ? <SellerNameNotice locale={locale} name={detail.inquiry.sellerNameSeen} /> : null}
 
               {/* the server read no AI status before the claim: the box reads it itself, and what was typed stays */}
               {(ai || claimFirst) && canMutate && detail ? (

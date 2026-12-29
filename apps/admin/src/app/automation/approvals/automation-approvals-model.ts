@@ -37,7 +37,14 @@ export interface ApprovalQuoteDetail {
   readonly total: string
   readonly term: string | null
   readonly validUntil: string | null
+  /** the validity date has passed, so it cannot be issued as it is */
+  readonly expired: boolean
   readonly paymentTerms: string | null
+  readonly leadTime: string | null
+  readonly notes: string | null
+  readonly freight: string | null
+  /** the version number this one replaces */
+  readonly replaces: number | null
 }
 
 export interface ApprovalQueueItem {

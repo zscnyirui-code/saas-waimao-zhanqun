@@ -92,6 +92,11 @@
   },
   "queue": {
     "quote": {
+      "expired": "日期已过，须先更新报价",
+      "leadTime": "交货周期",
+      "notes": "备注",
+      "freight": "运费",
+      "replaces": "新版本：将替换第 {version} 版",
       "submittedBy": "提交人",
       "buyer": "买家",
       "number": "报价编号",
@@ -169,6 +174,8 @@
     "buyerLink": "报价已签发。买家链接只显示这一次，请现在复制："
   },
   "dialog": {
+    "changed": "这份报价已被修改，或已经处理过",
+    "expiredValidity": "报价的有效期已过，须先更新报价",
     "approveTitle": "确认批准该自动化动作",
     "approveDesc": "请核对下方拟执行动作预览与影响范围，确认无误后放行工作流继续执行。",
     "rejectTitle": "确认驳回该自动化动作",
