@@ -26,7 +26,13 @@ runner user's `~/.cache/ms-playwright` (`PLAYWRIGHT_BROWSERS_PATH`), so the
 install step is a no-op until the Playwright version changes; system
 libraries were installed once by root (libnss3, libatk, libgbm, ...).
 Verified 2026-12-29: headless shell 160.0.8195.19 launches as the runner
-user, waimao services untouched.
+user, waimao services untouched; `fonts-noto-cjk` also installed so zh-CN
+UI screenshots are not tofu. The same day's real-browser runs proved drag
+reorder, drawer add, delete, text edit, theme, preview and publish, and
+found a product bug: **duplicate renders in the canvas but never autosaves
+to the draft** (3 reproductions). The spec documents this at the duplicate
+step; do not read a green run as duplicate working until that assertion
+covers autosave+reload.
 
 Triggers: `push` to main on editor-related paths, plus manual dispatch.
 Never on pull requests — the repository is public and fork PR code must

@@ -111,6 +111,13 @@ test('drawer drag adds a block, outline duplicate and delete work, preview rende
   expect(afterAdd.some((id) => id.startsWith('Spacer-'))).toBe(true)
 
   // Duplicate then delete via the outline controls.
+  // KNOWN PRODUCT BUG (reproduced 3x in a real browser 2026-12-29, VM and
+  // test server): duplicate appears in the Puck canvas but never reaches
+  // the draft — autosave payload excludes it, draft_version unchanged even
+  // after manual save. The canvas count below passes; persistence does
+  // not. When the fix lands, extend this to autosave+reload like the
+  // reorder test and drop this comment. Until then this leg must not be
+  // read as "duplicate works".
   await page.getByRole('button', { name: /Duplicate|复制/ }).first().click()
   await page.waitForTimeout(400)
   expect((await blockOrder(page)).length).toBe(afterAdd.length + 1)
