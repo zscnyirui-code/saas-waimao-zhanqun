@@ -1,6 +1,7 @@
 // D4-03 / Track 2 #017: real PostgreSQL customer contact detail with associated inquiries, quotes, and deals timeline.
-import { money, toMajorString } from '@platform/core'
+
 import { z } from 'zod'
+import { merchantMoney } from '@/lib/money'
 import { hasConfiguredDatabaseUrl, isValidUuid, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { CONTACT_LEVELS, saveContactGroups, splitContactTags } from '@/server/contact-groups'
 import { getDb } from '@/server/db'
@@ -40,7 +41,7 @@ export async function PATCH(request: Request, context: { readonly params: Promis
 
 function formatMinorAmount(currency: string | null, minor: string | null): string {
   if (!currency || minor === null) return ''
-  return `${currency} ${toMajorString(money(minor, currency))}`
+  return merchantMoney(minor, currency)
 }
 
 export async function GET(request: Request, context: { readonly params: Promise<{ readonly contactId: string }> }): Promise<Response> {

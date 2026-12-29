@@ -61,8 +61,8 @@ describe('zero-decimal amounts outside the wallet', () => {
 
   it('customer timeline keeps each currency own scale, and another workspace gets nothing', async () => {
     const text = await (await read(A)).text()
-    expect(text).toContain('"VND 2500000"')
-    expect(text).toContain('"USD 25000.00"')
+    expect(text).toContain('"VND 2,500,000"')
+    expect(text).toContain('"USD 25,000.00"')
     expect((await read(B)).status).toBe(404)
   })
 
