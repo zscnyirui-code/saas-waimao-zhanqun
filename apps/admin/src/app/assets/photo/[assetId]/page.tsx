@@ -71,6 +71,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ assetId:
             ) : photo.canWrite ? (
               <PhotoForm
                 copy={copy}
+                locale={locale}
                 assetId={id}
                 width={photo.width ?? 1}
                 height={photo.height ?? 1}

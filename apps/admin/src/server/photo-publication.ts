@@ -3,11 +3,13 @@
 import { createHash } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { keepWithinStorageLimit } from '@platform/db-repositories/storage-quota'
 import { z } from 'zod'
+import { removeUnnamedObjects } from '@/server/asset-bytes'
 import { readLogoImage } from '@/server/brand-store'
 import { getDefaultStorefrontPublishBundle, writeStorefrontObjectToDisk } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { refusedByScan, screenUpload } from '@/server/virus-scan'
+import { CONTENT_LOCK_SQL, refusedByScan, screenUpload } from '@/server/virus-scan'
 
 const UUID_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i
 export const MAX_RENDITION_WIDTH = 1600
@@ -165,12 +167,11 @@ export async function publishPhoto(db: Db, session: AdminSession, assetId: strin
     if (verdict !== 'CLEAN' && original.scan_status === 'CLEAN') throw new AppError('external_unavailable', 'the virus scanner is not answering')
   }
   const key = (file: (typeof files)[number]) => `assets/${session.tenantId}/renditions/${file.sha256}.${file.ext}`
-  for (const file of files) {
-    await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key(file), body: file.bytes, contentType: file.mime })
-  }
 
-  await asMember(db, session, false, async (tx) => {
+  const replaced = await asMember(db, session, false, async (tx) => {
     if (!(await can(tx, 'write'))) throw new AppError('forbidden', 'this role cannot publish photos')
+    // the removal of a replaced file takes this lock too, so it cannot take one that is being recorded again
+    for (const digest of files.map((file) => file.sha256).sort()) await tx.query(CONTENT_LOCK_SQL, [digest])
     const row = await findPhoto(tx, assetId, true)
     assertPublishable(row)
     const declared = [
@@ -197,21 +198,50 @@ export async function publishPhoto(db: Db, session: AdminSession, assetId: strin
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
       [row.source_file_id],
     )
-    await tx.query(`DELETE FROM asset_rendition WHERE tenant_id = app_tenant_id() AND asset_id = $1::uuid AND purpose = 'RESPONSIVE'`, [assetId])
-    for (const file of files) {
-      await tx.query(
-        `INSERT INTO asset_rendition (tenant_id, asset_id, purpose, format, width, height, storage_key, mime_type, size_bytes)
-         VALUES (app_tenant_id(), $1::uuid, 'RESPONSIVE', $2, $3, $4, $5, $6, $7)
-         ON CONFLICT ON CONSTRAINT asset_rendition_uq DO NOTHING`,
-        [assetId, file.format, file.width, file.height, key(file), file.mime, file.bytes.byteLength],
-      )
-    }
+    let dropped: string[] = []
+    await keepWithinStorageLimit(tx, async () => {
+      dropped = await dropSizes(tx, assetId)
+      for (const file of files) {
+        await tx.query(
+          `INSERT INTO asset_rendition (tenant_id, asset_id, purpose, format, width, height, storage_key, mime_type, size_bytes)
+           VALUES (app_tenant_id(), $1::uuid, 'RESPONSIVE', $2, $3, $4, $5, $6, $7)
+           ON CONFLICT ON CONSTRAINT asset_rendition_uq DO NOTHING`,
+          [assetId, file.format, file.width, file.height, key(file), file.mime, file.bytes.byteLength],
+        )
+      }
+    })
     await audit(tx, assetId, 'asset.publication_confirmed', { issues })
+    // only now that there is room for them
+    for (const file of files) {
+      await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key(file), body: file.bytes, contentType: file.mime })
+    }
+    return dropped
+  })
+  await removeSizeFiles(db, session, replaced)
+}
+
+async function dropSizes(tx: Queryable, assetId: string): Promise<string[]> {
+  const res = await tx.query<{ storage_key: string }>(
+    `DELETE FROM asset_rendition WHERE tenant_id = app_tenant_id() AND asset_id = $1::uuid AND purpose = 'RESPONSIVE' RETURNING storage_key`,
+    [assetId],
+  )
+  return res.rows.map((row) => row.storage_key)
+}
+
+/**
+ * Removes the files of dropped sizes that no record names any more. A published release holds its own copies, and a
+ * publish or rollback reads the sizes recorded now. A removal that fails leaves a file behind, not a failed request.
+ */
+async function removeSizeFiles(db: Db, session: AdminSession, keys: readonly string[]): Promise<void> {
+  // the file name is the digest of its content
+  const digests = keys.map((key) => key.slice(key.lastIndexOf('/') + 1).split('.')[0] ?? '')
+  await removeUnnamedObjects(db, session, digests, new Set(keys)).catch((error: unknown) => {
+    console.error('photo size removal failed', error instanceof Error ? error.name : 'unknown')
   })
 }
 
 export async function withdrawPhoto(db: Db, session: AdminSession, assetId: string): Promise<void> {
-  await asMember(db, session, false, async (tx) => {
+  const dropped = await asMember(db, session, false, async (tx) => {
     if (!(await can(tx, 'write'))) throw new AppError('forbidden', 'this role cannot publish photos')
     const row = await findPhoto(tx, assetId, true)
     if (row.source_file_id) {
@@ -221,9 +251,11 @@ export async function withdrawPhoto(db: Db, session: AdminSession, assetId: stri
         [row.source_file_id],
       )
     }
-    await tx.query(`DELETE FROM asset_rendition WHERE tenant_id = app_tenant_id() AND asset_id = $1::uuid AND purpose = 'RESPONSIVE'`, [assetId])
+    const keys = await dropSizes(tx, assetId)
     await audit(tx, assetId, 'asset.publication_withdrawn', {})
+    return keys
   })
+  await removeSizeFiles(db, session, dropped)
 }
 
 async function audit(tx: Queryable, assetId: string, action: string, metadata: object): Promise<void> {

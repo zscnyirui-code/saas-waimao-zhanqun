@@ -33,13 +33,30 @@ export async function readStorageUse(tx: Queryable): Promise<StorageUse> {
  * or by its content (`sha256` of the bytes to be stored).
  */
 export async function assertStorageRoom(tx: Queryable, file: { readonly storageKey: string; readonly bytes: number; readonly sha256?: string }): Promise<void> {
-  await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended('storage:' || app_tenant_id()::text, 0))`)
+  await tx.query(LOCK)
   const stored = await tx.query(`SELECT 1 FROM (${FILES}) f WHERE storage_key = $1 OR sha256 = $2 LIMIT 1`, [file.storageKey, file.sha256 ?? null])
   if (stored.rows.length) return
   const { usedBytes, limitBytes } = await readStorageUse(tx)
   if (usedBytes + BigInt(file.bytes) <= limitBytes) return
-  throw new AppError('validation_failed', 'storage is full', { reason: 'storage_full', usedBytes: String(usedBytes), limitBytes: String(limitBytes) })
+  throw storageFull({ usedBytes, limitBytes })
 }
+
+/**
+ * For a write that adds files and drops others (new website sizes of a photo): refused only when the workspace ends up
+ * over the limit and with more than before, so replacing files works in a full workspace. `tx` is rolled back by the
+ * refusal. Takes the same lock as `assertStorageRoom`.
+ */
+export async function keepWithinStorageLimit(tx: Queryable, change: () => Promise<void>): Promise<void> {
+  await tx.query(LOCK)
+  const before = await readStorageUse(tx)
+  await change()
+  const after = await readStorageUse(tx)
+  if (after.usedBytes > after.limitBytes && after.usedBytes > before.usedBytes) throw storageFull(before)
+}
+
+const LOCK = `SELECT pg_advisory_xact_lock(hashtextextended('storage:' || app_tenant_id()::text, 0))`
+const storageFull = ({ usedBytes, limitBytes }: StorageUse) =>
+  new AppError('validation_failed', 'storage is full', { reason: 'storage_full', usedBytes: String(usedBytes), limitBytes: String(limitBytes) })
 
 /** The figures of a refusal by `assertStorageRoom`, or null for any other error. */
 export function storageFullOf(error: unknown): { readonly usedBytes: string; readonly limitBytes: string } | null {
