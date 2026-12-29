@@ -7,6 +7,7 @@ import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 const COPY = {
   en: {
     buyer: 'Buyer',
+    teamMember: 'Team member',
     reply: 'Reply',
     receipt: 'Automatic confirmation',
     hidden: 'Message text is hidden for your role.',
@@ -39,6 +40,7 @@ const COPY = {
   },
   'zh-CN': {
     buyer: '买家',
+    teamMember: '团队成员',
     reply: '回复',
     receipt: '自动确认信',
     hidden: '当前角色看不到正文。',
@@ -108,7 +110,7 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span className="font-medium text-ink">
-              {t[entry.kind]}
+              {entry.teamMember ? t.teamMember : t[entry.kind]}
               {entry.author ? ` · ${entry.author}` : ''}
               {entry.automatic ? ` · ${t.automatic}` : ''}
               {entry.status ? ` · ${t.status[entry.status as keyof typeof t.status] ?? entry.status}` : ''}

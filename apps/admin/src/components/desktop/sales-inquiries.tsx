@@ -619,21 +619,25 @@ export function SalesInquiriesDesktop({
       if (!res.ok) setStudioError(lt.assignFailed)
       if (res.ok) {
         setStudioError(null)
-        const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
-        const nextStatus: ConcreteInquiryStatus = selected.status === 'new' ? 'processing' : selected.status
-        setStatusOverrides((prev) => ({
-          ...prev,
-          [selected.id]: { status: nextStatus, mine: true, owner: assignedOwner },
-        }))
-        setLiveItems((prev) =>
-          prev
-            ? prev.map((r) => (r.id === selected.id ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: assignedOwner } : r))
-            : prev,
-        )
+        markClaimed(selected)
       }
     } finally {
       setStudioBusy(false)
     }
+  }
+
+  function markClaimed(claimed: DesktopInquiryRow) {
+    const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
+    const nextStatus: ConcreteInquiryStatus = claimed.status === 'new' ? 'processing' : claimed.status
+    setStatusOverrides((prev) => ({
+      ...prev,
+      [claimed.id]: { status: nextStatus, mine: true, owner: assignedOwner },
+    }))
+    setLiveItems((prev) =>
+      prev
+        ? prev.map((r) => (r.id === claimed.id ? { ...r, mine: true, status: r.status === 'new' ? 'processing' : r.status, owner: assignedOwner } : r))
+        : prev,
+    )
   }
 
   function clearReplyBox() {
@@ -1022,6 +1026,21 @@ export function SalesInquiriesDesktop({
         const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' }
         if (typeof window !== 'undefined' && window.location?.origin) {
           reqHeaders.Origin = window.location.origin
+        }
+        // the draft needs the inquiry to be the member's own: claim one that nobody holds, never a colleague's
+        if (selected.mine === false && selected.assigned === false && selected.status !== 'spam' && !selected.quarantined) {
+          const claimed = await fetch(`/api/merchant/inquiries/${selected.id}/assign`, {
+            method: 'POST',
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+          })
+          if (!claimed.ok) {
+            setFollowupError(lt.assignFailed)
+            return
+          }
+          markClaimed(selected)
         }
         const res = await fetch(`/api/merchant/inquiries/${selected.id}/quote-drafts`, {
           method: 'POST',

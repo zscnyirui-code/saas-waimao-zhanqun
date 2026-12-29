@@ -4,6 +4,7 @@ import { detectMessageLanguage } from '@platform/crm-inquiries/inquiry-insight'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
 import { forgetAiAnswer } from '@/components/ai/metered-text-box'
 import type { InquiryNotificationState } from '@/components/desktop/inquiries-notification-messages'
@@ -57,7 +58,6 @@ import {
   type ReplyDraftValidationErrorCode,
   redactRawUuids,
   resolveInquiryStudioState,
-  toShortInquiryRef,
   validateInternalNoteInput,
   validateReplyDraftInput,
 } from './inquiry-studio-model'
@@ -788,7 +788,7 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
         setFeedback({ kind: 'error', message: copy.feedback.actionError })
         return
       }
-      const quoteShortRef = toShortInquiryRef(createdQuoteId, 'QTE')
+      const quoteShortRef = toShortQuoteRef(createdQuoteId)
       updateInquiryById(selectedInquiry.id, (prev) => ({
         ...prev,
         subState: 'converted_quote',

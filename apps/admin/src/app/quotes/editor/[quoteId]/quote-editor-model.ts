@@ -307,6 +307,15 @@ export function toShortQuoteRef(rawId: string, prefix: QuoteEntityPrefix = 'QTE'
   return `${prefix}-${fnv1aShortCode(trimmed.toLowerCase())}`
 }
 
+// the freight labels the editor has written itself; any other label is the merchant's own
+const FREIGHT_LABELS: Record<string, string> = { en: 'Freight Charges', 'zh-CN': '运费金额', 'zh-TW': '運費金額' }
+
+/** What the freight line is called in the document, which the buyer reads. */
+export function freightLineLabel(stored: string | null | undefined, documentLanguage: string): string {
+  if (stored && !Object.values(FREIGHT_LABELS).includes(stored)) return stored
+  return FREIGHT_LABELS[documentLanguage] ?? 'Freight Charges'
+}
+
 export function buildScopeHashKey(tenantId: string, userId: string, quoteId: string, locale: string): string {
   return `SCP-${fnv1aShortCode(`${tenantId}|${userId}|${quoteId}|${locale}`)}`
 }
