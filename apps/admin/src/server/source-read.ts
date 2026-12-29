@@ -6,7 +6,7 @@ import type { Db, Queryable } from '@platform/db'
 import { registryPackCode } from '@/server/industry-pack-choice'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
-import { type PdfCell, type PdfLine, readPdf, readXlsx, type SheetRows, UnreadableSource, withinTime, zipNames } from '@/server/source-text'
+import { readPdf, readXlsx, type SheetRows, UnreadableSource, withinTime, zipNames } from '@/server/source-text'
 import { createDefaultIndustryRegistry } from '../../../../packages/industry-packs/src/index.ts'
 // ponytail: apps/parser is not a dependency of admin (adding one needs the lockfile), so it is imported by path
 import { readProductCsv } from '../../../parser/src/product-csv.ts'
@@ -32,6 +32,15 @@ const COMPANY_LABELS: Readonly<Record<string, string>> = {
 const companyValue = (text: string) => {
   const n = /^(\d[\d,]*)\s*(?:m2|m²|㎡|sqm|平方米|people|人|年)?$/i.exec(text.trim())?.[1]
   return n ? { t: 'number', n: Number(n.replaceAll(',', '')) } : { t: 'text', text }
+}
+
+// "Item No." is often only the row counter, so it names a product only when there is no model column
+const isItemHeader = (header: string) => /^\s*item[\s_-]*no\.?\s*([（(].*)?$/i.test(header)
+const BARE_NUMBER = /^\d+[.)]?$/
+/** The numbers in the column run 1, 2, 3 … */
+const countsRows = (values: readonly string[]) => {
+  const numbers = values.map((v) => v.trim()).filter((v) => BARE_NUMBER.test(v))
+  return numbers.length > 0 && numbers.every((v, i) => Number.parseInt(v, 10) === i + 1)
 }
 
 interface Candidate {
@@ -70,16 +79,14 @@ function labelMapper(pack: string | null) {
   }
 }
 
-function readSheets(
-  sheets: readonly (SheetRows & { readonly page?: number })[],
-  map: ReturnType<typeof labelMapper>,
-  fileId: string,
-  tenantId: string,
-): ReadResult {
+function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
   const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: sheets.length }
-  for (const { sheet, headers, rows, page } of sheets) {
+  for (const { sheet, headers, rows } of sheets) {
     const { category, mapping } = map(headers)
-    const modelColumn = Object.keys(mapping).find((h) => mapping[h] === 'model_number')
+    const modelColumns = Object.keys(mapping).filter((h) => mapping[h] === 'model_number')
+    const modelColumn = modelColumns.find((h) => !isItemHeader(h)) ?? modelColumns.find((h) => !countsRows(rows.map(({ row }) => row[h] ?? '')))
+    // the other numbering columns are neither the product nor one of its specifications
+    for (const header of modelColumns) if (header !== modelColumn && isItemHeader(header)) delete mapping[header]
     const nameColumn = headers.find((h) => NAME_HEADERS.includes(h.trim().toLowerCase()))
     result.skipped.push(...headers.filter((h) => !mapping[h] && h !== nameColumn))
     Object.assign(result.mapping, mapping)
@@ -95,9 +102,9 @@ function readSheets(
           model,
           attributeKey: fact.attributeKey,
           value: fact.value,
-          page: page ?? null,
-          quote: `${sheet ? `${sheet} · ` : ''}${page ? `page ${page}, line` : 'row'} ${line} · ${column}: ${row[column] ?? ''}`,
-          region: { ...(sheet ? { sheet } : {}), ...(page ? { page, line } : { row: line }), col: column },
+          page: null,
+          quote: `${sheet ? `${sheet} · ` : ''}row ${line} · ${column}: ${row[column] ?? ''}`,
+          region: { ...(sheet ? { sheet } : {}), row: line, col: column },
           confidence: fact.confidence,
         })
       }
@@ -106,87 +113,17 @@ function readSheets(
   return result
 }
 
-/** Which header columns each cell of a line stands under. */
-const under = (cells: readonly PdfCell[], columns: readonly { x: number; end: number }[]) =>
-  cells.map((c) => columns.flatMap((h, i) => (c.x < h.end && c.end > h.x ? [i] : [])))
-
-/**
- * Tables in a PDF: a line naming the model column and at least one other is a header, and the lines under it
- * are rows. A value is taken only when its column is certain; any other row is left out, not guessed.
- */
-function pdfTables(pages: readonly (readonly PdfLine[])[], map: ReturnType<typeof labelMapper>) {
-  const headerOf = (line: PdfLine) => {
-    const headers = line.cells.map((c) => c.text)
-    if (headers.length < 2 || new Set(headers).size !== headers.length) return null
-    const { mapping } = map(headers)
-    const model = headers.findIndex((h) => mapping[h] === 'model_number')
-    return model < 0 || Object.keys(mapping).length < 2 ? null : { headers, model }
-  }
-  const sheets: (SheetRows & { page: number })[] = []
-  const used = new Set<PdfLine>()
-  const unsure: string[] = []
-  pages.forEach((lines, pageIndex) => {
-    for (let at = 0; at < lines.length; at += 1) {
-      const head = lines[at] as PdfLine
-      const header = headerOf(head)
-      if (!header) continue
-      const { headers, model } = header
-      used.add(head)
-
-      // the table ends at the first jump far wider than the rows before it (a footer, the next block)
-      const body: { line: number; row: PdfLine }[] = []
-      let pitch = 0
-      let y = head.y
-      for (let next = at + 1; next < lines.length; next += 1) {
-        const row = lines[next] as PdfLine
-        const step = Math.abs(y - row.y)
-        if (pitch > 0 && step > Math.max(pitch * 2.5, head.em * 4)) break
-        if (headerOf(row)) break
-        pitch = Math.max(pitch, step)
-        y = row.y
-        body.push({ line: next + 1, row })
-        at = next
-      }
-
-      // a full row has one cell per column, and no cell standing under another column
-      const columns = head.cells.map((c) => ({ x: c.x, end: c.end }))
-      const full = body.filter(
-        ({ row }) => row.cells.length === headers.length && under(row.cells, columns).every((u, i) => u.length === 0 || (u.length === 1 && u[0] === i)),
-      )
-      // full rows show how wide each column really is (a header may be centred over left-aligned values)
-      for (const { row } of full)
-        row.cells.forEach((c, i) => {
-          const column = columns[i] as { x: number; end: number }
-          column.x = Math.min(column.x, c.x)
-          column.end = Math.max(column.end, c.end)
-        })
-      const rows = body.flatMap(({ line, row }) => {
-        let places = row.cells.map((_, i) => i)
-        if (!full.some((f) => f.row === row)) {
-          const found = under(row.cells, columns)
-          const certain = row.cells.length < headers.length && found.every((u) => u.length === 1) && new Set(found.map((u) => u[0])).size === found.length
-          places = certain ? found.map((u) => u[0] as number) : []
-        }
-        const values = Object.fromEntries(places.map((column, i) => [headers[column] as string, row.cells[i]?.text ?? '']))
-        // a model number has a digit: notes, footers and wrapped words under the table do not become products
-        if (!/\d/.test(values[headers[model] as string] ?? '') || places.length < 2) {
-          if (row.cells.length > 1) unsure.push(`page ${pageIndex + 1} line ${line}`)
-          return []
-        }
-        used.add(row)
-        return [{ line, row: values }]
-      })
-      sheets.push({ sheet: '', page: pageIndex + 1, headers, rows })
-    }
-  })
-  return { sheets, used, unsure }
-}
-
-function readLines(pages: readonly (readonly PdfLine[])[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
+function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
   const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: pages.length }
   let model: string | null = null
+  const namesModel = pages.some((lines) =>
+    lines.some((line) => {
+      const label = /^\s*([^:：]{1,60}?)\s*[:：]/.exec(line)?.[1]
+      return label !== undefined && !isItemHeader(label) && map([label]).mapping[label] === 'model_number'
+    }),
+  )
   pages.forEach((lines, pageIndex) => {
-    lines.forEach(({ text: line }, lineIndex) => {
+    lines.forEach((line, lineIndex) => {
       const match = /^\s*([^:：]{1,60}?)\s*[:：]\s*(.{1,300})$/.exec(line)
       if (!match) return
       const [, label = '', value = ''] = match
@@ -203,7 +140,7 @@ function readLines(pages: readonly (readonly PdfLine[])[], map: ReturnType<typeo
       const { category, mapping } = map([label])
       const key = mapping[label]
       if (key === 'model_number') {
-        model = value.trim()
+        if (!isItemHeader(label) || (!namesModel && !BARE_NUMBER.test(value.trim()))) model = value.trim()
       } else if (!key || !model) {
         result.skipped.push(label)
       } else {
@@ -222,28 +159,10 @@ function readLines(pages: readonly (readonly PdfLine[])[], map: ReturnType<typeo
   return result
 }
 
-function readPdfFacts(pages: readonly (readonly PdfLine[])[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
-  const { sheets, used, unsure } = pdfTables(pages, map)
-  const table = readSheets(sheets, map, fileId, tenantId)
-  const rest = readLines(
-    pages.map((lines) => lines.map((line) => (used.has(line) ? { ...line, text: '' } : line))),
-    map,
-    fileId,
-    tenantId,
-  )
-  return {
-    candidates: [...table.candidates, ...rest.candidates],
-    names: table.names,
-    mapping: { ...rest.mapping, ...table.mapping },
-    skipped: [...table.skipped, ...unsure, ...rest.skipped],
-    pages: pages.length,
-  }
-}
-
 function readBytes(bytes: Buffer, fileName: string, pack: string | null, fileId: string, tenantId: string): ReadResult {
   const map = labelMapper(pack)
   const ext = READABLE.exec(fileName)?.[1]?.toLowerCase()
-  if (ext === 'pdf') return readPdfFacts(readPdf(bytes), map, fileId, tenantId)
+  if (ext === 'pdf') return readLines(readPdf(bytes), map, fileId, tenantId)
   if (ext === 'xlsx') return readSheets(readXlsx(bytes), map, fileId, tenantId)
   const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
   if (text.includes('\uFFFD') || text.includes('\0')) throw new UnreadableSource('NOT_UTF8', 'save the CSV as UTF-8 and upload it again')

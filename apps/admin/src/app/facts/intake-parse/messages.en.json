@@ -67,7 +67,7 @@
       "MACRO": "This file contains macros and was refused. Upload a copy without macros.",
       "WRONG_FORMAT": "The content does not match the file extension. Upload the original file.",
       "NO_MODEL_COLUMN": "No model or SKU column was recognised, so no rows could be attributed to a product. Name that column Model, Model No., Item No. or SKU and upload the corrected copy.",
-      "NOTHING_RECOGNISED": "No table or \"label: value\" line could be matched with certainty. Use a table with the column names in its first row, for example: Model | Material | Weight, then AB-101 | Aluminium | 1.2 kg. Excel or CSV works best. You can also add products by hand.",
+      "NOTHING_RECOGNISED": "No column names or \"label: value\" line could be matched with certainty. Tables inside a PDF are not read: upload the table as Excel or CSV, with the column names in its first row, for example: Model | Material | Weight, then AB-101 | Aluminium | 1.2 kg. Excel or CSV works best. You can also add products by hand.",
       "TOO_MANY_FACTS": "{stored} values were stored; {missing} values were not stored, because one file can store at most 500. Split the table and upload the rest.",
       "NOT_UTF8": "This CSV file is not saved as UTF-8. In your spreadsheet program choose \"Save as\" and \"CSV UTF-8\", then upload it again."
     },
