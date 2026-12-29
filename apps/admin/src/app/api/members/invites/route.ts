@@ -1,8 +1,8 @@
-import { publicUrl } from '@platform/access-gate'
 import { NextResponse } from 'next/server'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, NO_STORE_HEADERS, requireApiSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { sendInviteMail } from '@/server/invite-mail'
+import { configuredAdminOrigin } from '@/server/public-admin-origin'
 import { currentSession } from '@/server/session'
 import { inviteMailContent } from '@/server/team-invite-mail'
 import {
@@ -52,8 +52,9 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     let mailSent = false
-    if (isVerificationMailConfigured()) {
-      const absoluteInviteUrl = `${publicUrl(request).origin}${outcome.inviteUrl}`
+    const origin = configuredAdminOrigin()
+    if (origin && isVerificationMailConfigured()) {
+      const absoluteInviteUrl = `${origin}${outcome.inviteUrl}`
       mailSent = await sendInviteMail(db, session, {
         kind: 'MEMBER_INVITE',
         invitationId: outcome.invitation.id,

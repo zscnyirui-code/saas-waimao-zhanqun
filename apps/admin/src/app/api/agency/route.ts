@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { openWorkspace } from '@/server/agency-pg'
 import { SESSION_COOKIE } from '@/server/auth'
 import { getDb } from '@/server/db'
+import { configuredAdminOrigin } from '@/server/public-admin-origin'
 import { currentSession } from '@/server/session'
 import { sendMail } from '@/server/verification-mail'
 
@@ -59,14 +60,17 @@ export async function POST(request: Request): Promise<Response> {
     if (agencyName.length < 2 || agencyName.length > 160) return back(page, 'invalid_agency_name')
     if (scope !== 'CONTENT_ONLY' && scope !== 'OPERATE_NO_PAYOUT') return back(page, 'invalid_scope')
     if (!Number.isInteger(bps) || bps < 0 || bps > 5000) return back(page, 'invalid_share')
-    const signup = new URL('/signup', url.origin).toString()
+    // the mail is its links: without the admin's address none is sent, and the page says so
+    const origin = configuredAdminOrigin()
     let failed = false
     for (const { company, email } of clients) {
-      const sent = await sendMail({
-        email,
-        subject: `${agencyName} invites ${company} to open a website workspace`,
-        text: `${agencyName} invites you to open a workspace for ${company}.\n\nSign up with this email address (${email}): ${signup}\n\nAfter signing up, open ${new URL('/partners', url.origin)} to approve or decline ${agencyName}'s access. It has no access unless you approve.`,
-      })
+      const sent =
+        origin !== '' &&
+        (await sendMail({
+          email,
+          subject: `${agencyName} invites ${company} to open a website workspace`,
+          text: `${agencyName} invites you to open a workspace for ${company}.\n\nSign up with this email address (${email}): ${origin}/signup\n\nAfter signing up, open ${origin}/partners to approve or decline ${agencyName}'s access. It has no access unless you approve.`,
+        }))
       failed ||= !sent
       await db.asAuth({ userId }, (tx) =>
         tx.query('SELECT a2_agency_invite_save($1, $2, $3, $4, $5, $6)', [email, company, agencyName, scope, bps, sent ? 'SENT' : 'FAILED']),

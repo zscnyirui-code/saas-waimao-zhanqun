@@ -30,7 +30,7 @@ export async function POST(request: Request, context: { readonly params: Promise
       return Response.json({ code: outcome.code, error: outcome.code }, { status: outcome.status, headers: NO_STORE_HEADERS })
     }
     // only a restore that changed something gets here, so each one sends at most one mail
-    return jsonOk({ restored: true, id: outcome.restoredId, mail: await deliverRestoreMail(request, db, session, outcome.restoredId) })
+    return jsonOk({ restored: true, id: outcome.restoredId, mail: await deliverRestoreMail(db, session, outcome.restoredId) })
   } catch (error) {
     return mapRouteError(error)
   }

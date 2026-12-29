@@ -66,6 +66,7 @@ let editor: Member = { tenantId: '', userId: '' }
 
 beforeAll(async () => {
   vi.stubEnv('DATABASE_URL', 'postgres://configured')
+  vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
   tdb = await createTestDb()
   who.getDb.mockResolvedValue(entry())
   const made = await tdb.db.asAuth({}, async (tx) => {
