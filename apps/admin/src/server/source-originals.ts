@@ -116,8 +116,8 @@ export async function readOriginals(db: Db, session: AdminSession, locale = 'en'
 }
 
 async function findFile(tx: Queryable, fileId: string, lock: boolean) {
-  const res = await tx.query<{ file_name: string; storage_key: string; sha256: string; scan_status: string; scan_reason: string | null }>(
-    `SELECT file_name, storage_key, sha256, scan_status, scan_reason FROM source_file WHERE tenant_id = app_tenant_id() AND id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
+  const res = await tx.query<{ id: string; file_name: string; storage_key: string; sha256: string; scan_status: string; scan_reason: string | null }>(
+    `SELECT id::text AS id, file_name, storage_key, sha256, scan_status, scan_reason FROM source_file WHERE tenant_id = app_tenant_id() AND id = $1::uuid ${lock ? 'FOR UPDATE' : ''}`,
     [fileId],
   )
   if (!res.rows[0]) throw new AppError('not_found', 'no such file')
@@ -135,12 +135,14 @@ export async function readDeleteImpact(db: Db, session: AdminSession, fileId: st
   })
 }
 
-export async function deleteOriginal(db: Db, session: AdminSession, fileId: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
+export async function deleteOriginal(db: Db, session: AdminSession, given: string, locale = 'en'): Promise<readonly MissingEvidenceFact[]> {
   const { digest, keys, affected } = await asMember(db, session, false, async (tx) => {
     await assertCan(tx, 'write')
     // the content lock comes first, in the same order as an upload takes them
-    await tx.query(CONTENT_LOCK_SQL, [(await findFile(tx, fileId, false)).sha256])
-    const file = await findFile(tx, fileId, true)
+    await tx.query(CONTENT_LOCK_SQL, [(await findFile(tx, given, false)).sha256])
+    const file = await findFile(tx, given, true)
+    // as in the library delete: the stored form of the id, which is what documents and records hold
+    const fileId = file.id
     // a refused file goes with every copy of its bytes: a logo sent as a file has no link to it
     const copies = [fileId, refusedByScan(file) ? file.sha256 : null]
     await tx.query(`SELECT 1 FROM asset a WHERE ${COPIES} FOR UPDATE`, copies)

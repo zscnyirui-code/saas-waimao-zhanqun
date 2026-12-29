@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { AssetUse } from '@/server/asset-uses'
 import { AssetUsesList } from '../asset-uses-list'
+import { assetDeleteUrl } from '../file-urls'
 
 export function DeleteFile({ assetId, fileName, locale }: { assetId: string; fileName: string; locale: string }) {
   const router = useRouter()
@@ -17,7 +18,7 @@ export function DeleteFile({ assetId, fileName, locale }: { assetId: string; fil
   async function remove() {
     setOpen(false)
     setRefusal(null)
-    const res = await fetch(`/api/merchant/assets/${assetId.replaceAll('-', '')}`, {
+    const res = await fetch(assetDeleteUrl(assetId), {
       method: 'DELETE',
       mode: 'same-origin',
       headers: { 'Content-Type': 'application/json' },

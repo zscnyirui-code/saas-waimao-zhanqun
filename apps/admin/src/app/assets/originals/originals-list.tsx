@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { AssetUse } from '@/server/asset-uses'
 import type { MissingEvidenceFact, OriginalFile } from '@/server/source-originals'
 import { AssetUsesList } from '../asset-uses-list'
+import { originalUrl } from '../file-urls'
 import type en from './messages.en.json'
 
 interface Pending {
@@ -14,7 +15,7 @@ interface Pending {
 }
 
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
-const endpoint = (file: OriginalFile) => `/api/merchant/source-files/${file.id.replaceAll('-', '')}`
+const endpoint = (file: OriginalFile) => originalUrl(file.id)
 
 export function OriginalsList({
   copy,

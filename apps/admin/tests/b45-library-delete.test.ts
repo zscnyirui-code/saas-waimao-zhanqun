@@ -14,6 +14,7 @@ import { POST as fonts } from '@/app/api/company/brand/fonts/route'
 import { DELETE as removeAsset } from '@/app/api/merchant/assets/[assetId]/route'
 import { PUT } from '@/app/api/merchant/assets/uploads/route'
 import { DELETE as removeOriginal } from '@/app/api/merchant/source-files/[fileId]/route'
+import { assetDeleteUrl, originalUrl } from '@/app/assets/file-urls'
 
 const ORIGIN = 'https://admin.neutral-host.test'
 const id = (n: number) => `b4500000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -43,6 +44,11 @@ const STAND_INS = [
   'payment_link',
   'fact',
   'content_hub_article',
+  'site',
+  'quote',
+  'reply_draft',
+  'marketing_campaign',
+  'company_profile',
 ]
 const as = (userId: string, tenantId = A) => {
   ctx.session = { tenantId, userId }
@@ -65,8 +71,21 @@ const upload = async (bytes: Buffer) => {
 }
 const request = (url: string) =>
   new Request(`${ORIGIN}${url}`, { method: 'DELETE', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: '{}' })
-const dropAsset = (assetId: string) => removeAsset(request(`/api/merchant/assets/${assetId}`), { params: Promise.resolve({ assetId }) })
-const dropOriginal = (fileId: string) => removeOriginal(request(`/api/merchant/source-files/${fileId}`), { params: Promise.resolve({ fileId }) })
+/** how the id can arrive: as the screen sends it, with dashes, in capitals */
+const FORMS = ['as the page sends it', 'with dashes', 'in capitals'] as const
+type Form = (typeof FORMS)[number]
+const send = (url: (id: string) => string, rowId: string, form: Form) => {
+  const sent = form === 'as the page sends it' ? (url(rowId).split('/').pop() ?? '') : form === 'in capitals' ? rowId.toUpperCase() : rowId
+  return [request(url(rowId).replace(/[^/]+$/, sent)), sent] as const
+}
+const dropAsset = (rowId: string, form: Form = 'as the page sends it') => {
+  const [req, assetId] = send(assetDeleteUrl, rowId, form)
+  return removeAsset(req, { params: Promise.resolve({ assetId }) })
+}
+const dropOriginal = (rowId: string, form: Form = 'as the page sends it') => {
+  const [req, fileId] = send(originalUrl, rowId, form)
+  return removeOriginal(req, { params: Promise.resolve({ fileId }) })
+}
 const usesOf = async (res: Response) => ((await res.json()) as { uses?: { kind: string; label: string; href: string }[] }).uses ?? []
 const exists = async (table: string, rowId: string) => (await platform(`SELECT 1 FROM ${table} WHERE id = $1`, [rowId])).length === 1
 const onDisk = (key: string) => existsSync(path.join(root, 'objects', ...key.split('/')))
@@ -178,8 +197,8 @@ const USES: readonly [kind: string, href: RegExp, add: (assetId: string, key: st
     (a) =>
       seedRow(
         `INSERT INTO certificate (tenant_id, scheme_code, cert_number, holder_name, holder_is_self, claim_scope, display_asset_id)
-         VALUES ($1, 'CE', 'C-1', 'acme', true, 'MADE_BY_HOLDER', $2)`,
-        [A, a],
+         VALUES ($1, 'CE', 'C-' || $3, 'acme', true, 'MADE_BY_HOLDER', $2)`,
+        [A, a, a.slice(0, 8)],
       ),
   ],
   [
@@ -211,23 +230,84 @@ const USES: readonly [kind: string, href: RegExp, add: (assetId: string, key: st
         [A, a.replaceAll('-', ''), a.slice(0, 8)],
       ),
   ],
+  [
+    'theme',
+    /^\/site\/theme$/,
+    (a) =>
+      seedRow(
+        `INSERT INTO site (tenant_id, settings) VALUES ($1, jsonb_build_object('logo', $2::text)) ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings`,
+        [A, a],
+      ),
+  ],
+  [
+    'quote',
+    /^\/quotes\/editor\//,
+    (a) => seedRow(`INSERT INTO quote (tenant_id, kind, currency, prefill_sources) VALUES ($1, 'PI', 'USD', jsonb_build_object('photo', $2::text))`, [A, a]),
+  ],
+  [
+    'mail',
+    /^\/inquiries\//,
+    (a) =>
+      seedRow(
+        `INSERT INTO reply_draft (tenant_id, inquiry_id, author_type, language, body) VALUES ($1, gen_random_uuid(), 'HUMAN', 'en', '/api/merchant/assets/' || $2::text)`,
+        [A, a],
+      ),
+  ],
+  [
+    'campaign',
+    /^\/marketing\/campaigns$/,
+    (a) =>
+      seedRow(
+        `INSERT INTO marketing_campaign (tenant_id, campaign_name, channel, landing_slug, headline, offer_cta, utm_source, utm_campaign)
+         VALUES ($1, 'Autumn', 'EMAIL', 'autumn-' || $3, $2::text, 'Ask', 'x', 'autumn')`,
+        [A, a, a.slice(0, 8)],
+      ),
+  ],
+  [
+    'company_profile',
+    /^\/settings\/profile-brand$/,
+    (a) =>
+      seedRow(
+        `INSERT INTO company_profile (tenant_id, intro_zh, story_revision) VALUES ($1, $2::text, gen_random_uuid())
+         ON CONFLICT (tenant_id) DO UPDATE SET intro_zh = $2::text`,
+        [A, a],
+      ),
+  ],
 ]
 
 describe('a use blocks the delete and is named with a link', () => {
-  it.each(USES)('%s', async (kind, href, add) => {
+  it.each(USES.flatMap(([kind, href, add]) => FORMS.map((form) => [`${kind}, id ${form}`, kind, href, add, form] as const)))(
+    '%s',
+    async (_, kind, href, add, form) => {
+      const asset = await upload(png())
+      await add(asset.id, asset.storage_key)
+      const res = await dropAsset(asset.id, form)
+      expect(res.status).toBe(409)
+      const uses = await usesOf(res)
+      expect(uses.map((u) => u.kind)).toContain(kind)
+      expect(uses.some((u) => u.kind === kind && href.test(u.href))).toBe(true)
+      // the original behind it is refused for the same use
+      const original = await dropOriginal(asset.source_file_id, form)
+      expect(original.status).toBe(409)
+      expect((await usesOf(original)).map((u) => u.kind)).toContain(kind)
+      expect(await exists('asset', asset.id)).toBe(true)
+      expect(onDisk(asset.storage_key)).toBe(true)
+    },
+  )
+
+  it('tells a role only the kind of a use it may not read', async () => {
     const asset = await upload(png())
-    await add(asset.id, asset.storage_key)
-    const res = await dropAsset(asset.id)
-    expect(res.status).toBe(409)
-    const uses = await usesOf(res)
-    expect(uses.map((u) => u.kind)).toContain(kind)
-    expect(uses.find((u) => u.kind === kind)?.href).toMatch(href)
-    // the original behind it is refused for the same use
-    const original = await dropOriginal(asset.source_file_id)
-    expect(original.status).toBe(409)
-    expect((await usesOf(original)).map((u) => u.kind)).toContain(kind)
-    expect(await exists('asset', asset.id)).toBe(true)
-    expect(onDisk(asset.storage_key)).toBe(true)
+    for (const kind of ['payment_code', 'quote', 'mail', 'page_draft']) {
+      for (const [, , add] of USES.filter(([name]) => name === kind)) await add(asset.id, asset.storage_key)
+    }
+    as(EDITOR)
+    for (const res of [await dropAsset(asset.id), await dropOriginal(asset.source_file_id)]) {
+      const uses = await usesOf(res)
+      for (const kind of ['payment_code', 'quote', 'mail']) expect(uses.filter((u) => u.kind === kind)).toEqual([{ kind, label: '', href: '' }])
+      expect(uses.find((u) => u.kind === 'page_draft')?.href).toMatch(/^\/editor\?pageId=/)
+    }
+    as(OWNER)
+    expect((await usesOf(await dropAsset(asset.id))).find((u) => u.kind === 'payment_code')).toMatchObject({ label: 'Pay', href: '/payments' })
   })
 
   it('a fact that cites the file keeps it in the library; deleting the original stays B1-13', async () => {
@@ -285,7 +365,7 @@ describe('an unused file', () => {
     expect(made.status).toBe(201)
     const [font] = await platform<{ id: string }>("SELECT id FROM asset WHERE tenant_id = $1 AND 'brand-font' = ANY(tags)", [A])
     await platform('UPDATE brand SET logo_asset_id = NULL WHERE tenant_id = $1', [A])
-    expect((await dropAsset(font?.id ?? '')).status).toBe(200)
+    expect((await dropAsset(font?.id ?? '', 'in capitals')).status).toBe(200)
     const [brand] = await platform<{ fonts: unknown[] }>("SELECT design_tokens->'uploadedFonts' AS fonts FROM brand WHERE tenant_id = $1", [A])
     expect(brand?.fonts).toEqual([])
   })

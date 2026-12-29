@@ -6,17 +6,20 @@ import { AssetInUse, findAssetUses } from '@/server/asset-uses'
 import type { AdminSession } from '@/server/session'
 import { CONTENT_LOCK_SQL } from '@/server/virus-scan'
 
-export async function deleteLibraryAsset(db: Db, session: AdminSession, assetId: string): Promise<void> {
+export async function deleteLibraryAsset(db: Db, session: AdminSession, given: string): Promise<void> {
   const gone = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const allowed = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS ok`)
     if (!allowed.rows[0]?.ok) throw new AppError('forbidden', 'this role cannot delete library files')
     const read = () =>
-      tx.query<{ sha256: string; storage_key: string; source_file_id: string | null }>(
-        `SELECT trim(sha256) AS sha256, storage_key, source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
-        [assetId],
+      tx.query<{ id: string; sha256: string; storage_key: string; source_file_id: string | null }>(
+        `SELECT id::text AS id, trim(sha256) AS sha256, storage_key, source_file_id FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+        [given],
       )
     const seen = (await read()).rows[0]
     if (!seen) throw new AppError('not_found', 'no such file')
+    // the address can carry the id without dashes or in capitals: everything below uses the stored form, which is what
+    // drafts, releases and font lists hold
+    const assetId = seen.id
     await tx.query(CONTENT_LOCK_SQL, [seen.sha256])
     // the row lock stops a product, brand, certificate or payment code from taking the file meanwhile
     await tx.query('SELECT 1 FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE', [assetId])

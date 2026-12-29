@@ -8,6 +8,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { isValidRoute, normalizeStoredDocument, type PageData, type PageType } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
 import { type AnyBlock, deepEqual, walkAll } from '@/editor/tree'
+import { namedPictures, namesDeletedPicture } from './asset-uses.ts'
 import type { PageSession } from './pages.ts'
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
@@ -250,7 +251,8 @@ export async function describeVersionDiff(
 }
 
 export type RestoreVersionResult =
-  | { ok: true; draftVersion: number; restoredFrom: number }
+  /** hint: the restored page names a picture that has since been deleted; the restore still happens */
+  | { ok: true; draftVersion: number; restoredFrom: number; hint?: string }
   | { ok: false; conflict: true; currentVersion: number }
   | { ok: false; issues: string[] }
 
@@ -280,6 +282,7 @@ export async function restorePageVersion(
       const snap = target.rows[0]?.data
       if (!snap) throw new AppError('not_found', 'target version not found')
 
+      const gone = await namesDeletedPicture(tx, session.tenantId, namedPictures(snap))
       const next = input.baseVersion + 1
       await tx.query(`UPDATE page SET draft_data = $1::jsonb, draft_version = $2, updated_at = now() WHERE id = $3 AND tenant_id = $4`, [
         JSON.stringify(snap),
@@ -297,7 +300,7 @@ export async function restorePageVersion(
          VALUES ($1, 'USER', $2, 'page.version_restored', 'page', $3, $4::jsonb)`,
         [session.tenantId, session.userId, input.pageId, JSON.stringify({ restoredFrom: input.targetVersion, draftVersion: next })],
       )
-      return { ok: true, draftVersion: next, restoredFrom: input.targetVersion }
+      return { ok: true, draftVersion: next, restoredFrom: input.targetVersion, ...(gone ? { hint: editorMsgs(input.uiLocale).pictureDeleted } : {}) }
     })
   } catch (e) {
     if ((e as { code?: string } | null)?.code === '55P03') return { ok: false, issues: [editorMsgs(input.uiLocale).pageLocked] }
