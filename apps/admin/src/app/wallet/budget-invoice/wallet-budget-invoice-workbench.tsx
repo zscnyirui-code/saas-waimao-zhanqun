@@ -565,8 +565,13 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
           monthlyCapMinor: String(check.monthlyCapMinor),
           monthlyCapMajor: formatMinorToPlainMajor(check.monthlyCapMinor, snapshot.currency),
           warningRatioPct: check.warningRatioPct,
-          lowBalanceThresholdMinor: String(check.lowBalanceThresholdMinor),
-          lowBalanceThresholdMajor: formatMinorToPlainMajor(check.lowBalanceThresholdMinor, snapshot.currency),
+          // Sent only when changed: sending the shown value back would record it as the merchant's choice
+          ...(check.lowBalanceThresholdMinor === snapshot.budget.lowBalanceThresholdMinor
+            ? {}
+            : {
+                lowBalanceThresholdMinor: String(check.lowBalanceThresholdMinor),
+                lowBalanceThresholdMajor: formatMinorToPlainMajor(check.lowBalanceThresholdMinor, snapshot.currency),
+              }),
           hardStopOnCap: check.hardStopOnCap,
           zeroBalanceToastEnabled: check.zeroBalanceToastEnabled,
           zeroBalanceInboxEnabled: check.zeroBalanceInboxEnabled,

@@ -199,12 +199,22 @@ export async function PUT(request: Request): Promise<Response> {
       )
 
       if (thresholdMicros !== null) {
+        const before = await tx.query<{ id: string; t: string }>(
+          'SELECT id, low_balance_threshold_micros::text AS t FROM wallet WHERE tenant_id = $1::uuid FOR UPDATE',
+          [session.tenantId],
+        )
         await tx.query(
           `UPDATE wallet
               SET low_balance_threshold_micros = $2::bigint,
                   updated_at = now()
             WHERE tenant_id = $1::uuid`,
           [session.tenantId, thresholdMicros],
+        )
+        // The record that the merchant chose this line (0 = off): the default is never set over it
+        await tx.query(
+          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+           VALUES ($1::uuid, 'USER', $2::uuid, 'wallet.low_balance_set', 'wallet', $3::uuid, $4::jsonb)`,
+          [session.tenantId, session.userId, before.rows[0]?.id, JSON.stringify({ currency, oldMicros: before.rows[0]?.t, newMicros: thresholdMicros })],
         )
       }
       const stored = await tx.query<{ t: string }>('SELECT low_balance_threshold_micros::text AS t FROM wallet WHERE tenant_id = $1::uuid', [session.tenantId])

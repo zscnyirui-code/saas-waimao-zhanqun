@@ -275,19 +275,44 @@ const DUE_WHERE = `
                      -- anyone who answers inquiries can add an address by hand: that must not silence a security alert
                      AND (s.reason <> 'MANUAL' OR n.event_type <> 'security.alert'))
    AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
-// A5-14: a wallet whose low-balance line nobody ever set starts at a fifth of its first real top-up (the merchant sees
-// it in the budget settings and may change it or set 0). "Nobody ever set it": the wallet row was never updated, and it was
-// not opened by saving the budget settings themselves, so a chosen value, 0 included, is never replaced. Sandbox test
-// money is not a top-up.
-const DEFAULT_LOW_BALANCE_SQL = `
-  UPDATE wallet w SET low_balance_threshold_micros = first.micros
-    FROM (SELECT DISTINCT ON (t.tenant_id) t.tenant_id,
-                 t.credited_micros / 5 / a5_micros_per_minor(t.currency) * a5_micros_per_minor(t.currency) AS micros
-            FROM topup t
-           WHERE t.status = 'CREDITED' AND coalesce(t.provider, '') NOT IN ('sandbox', 'airwallex_sandbox')
-           ORDER BY t.tenant_id, t.credited_at, t.id) first
-   WHERE first.tenant_id = w.tenant_id AND w.low_balance_threshold_micros = 0 AND w.updated_at = w.created_at
-     AND NOT EXISTS (SELECT 1 FROM budget b WHERE b.tenant_id = w.tenant_id AND b.scope = 'TOTAL' AND b.period = 'MONTHLY' AND b.created_at = w.created_at)`
+// A5-14: a wallet whose low-balance line the merchant never chose starts at a fifth of its first real top-up (shown in the
+// budget settings, where it can be changed or set to 0). Chosen = the settings save left a 'wallet.low_balance_set' audit
+// row; a 0 without one is the column default. Audit rows may be purged after 24 months (R-054), so an older wallet's 0 is
+// left alone. Sandbox test money is not a top-up.
+const LINE_UNCHOSEN = `w.low_balance_threshold_micros = 0 AND w.created_at > now() - interval '24 months'
+  AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.tenant_id = w.tenant_id AND a.action = 'wallet.low_balance_set')
+  AND EXISTS (SELECT 1 FROM topup t WHERE t.tenant_id = w.tenant_id AND t.status = 'CREDITED'
+                 AND coalesce(t.provider, '') NOT IN ('sandbox', 'airwallex_sandbox'))`
+
+// The ledger trigger only speaks when a charge crosses the line, so a balance already under the new line is told here,
+// with the same event and the same "really spendable" figure as that trigger
+const SET_DEFAULT_LINE_SQL = `
+  WITH changed AS (
+    UPDATE wallet w SET low_balance_threshold_micros = (
+             SELECT t.credited_micros / 5 / a5_micros_per_minor(t.currency) * a5_micros_per_minor(t.currency)
+               FROM topup t
+              WHERE t.tenant_id = w.tenant_id AND t.status = 'CREDITED' AND coalesce(t.provider, '') NOT IN ('sandbox', 'airwallex_sandbox')
+              ORDER BY t.credited_at, t.id LIMIT 1)
+     WHERE w.tenant_id = ANY($1::uuid[]) AND ${LINE_UNCHOSEN}
+    RETURNING w.tenant_id, w.currency, w.low_balance_threshold_micros AS line)
+  SELECT a6_emit(c.tenant_id, 'wallet.low_balance', 'wallet.low:default:' || c.tenant_id, jsonb_build_object('currency', c.currency,
+           'available_micros', greatest(g.balance_micros - g.held_micros - greatest(coalesce((SELECT sum(l.amount_micros) FROM wallet_ledger l
+              WHERE l.tenant_id = c.tenant_id
+                AND NOT EXISTS (SELECT 1 FROM wallet_ledger r WHERE r.tenant_id = l.tenant_id AND r.reverses_entry_id = l.id)
+                AND (EXISTS (SELECT 1 FROM topup t WHERE t.tenant_id = l.tenant_id AND t.id = l.topup_id AND t.provider IN ('sandbox', 'airwallex_sandbox'))
+                  OR EXISTS (SELECT 1 FROM usage_charge u WHERE u.tenant_id = l.tenant_id AND u.id = l.usage_charge_id AND u.task_key = 'sandbox.test_charge'))), 0), 0), 0)),
+           ARRAY['wallet.manage'])
+    FROM changed c JOIN balance_gate g ON g.tenant_id = c.tenant_id
+   WHERE g.balance_micros > 0 AND g.balance_micros <= c.line`
+
+async function setDefaultLowBalanceLines(db: Db): Promise<void> {
+  await db.asSystem(CTX, async (tx) => {
+    // Lock first, decide in a later statement: a settings save running right now commits before the lock is granted and
+    // its audit row is then visible, so the merchant's 0 wins
+    const open = await tx.query<{ tenant_id: string }>(`SELECT w.tenant_id FROM wallet w WHERE ${LINE_UNCHOSEN} ORDER BY w.tenant_id FOR UPDATE OF w`)
+    if (open.rows.length) await tx.query(SET_DEFAULT_LINE_SQL, [open.rows.map((r) => r.tenant_id)])
+  })
+}
 
 /**
  * Sends the e-mails that are due. With `events` only those event types and no digest mail (a digest is one mail over
@@ -297,7 +322,10 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
   // the page promises the verification result: raise it within the minute, mail service or not (the hourly sweep's a6_scan does too)
   if (events?.includes('kyb.decided')) await db.asSystem(CTX, (tx) => tx.query('SELECT a6_announce_kyb()'))
   // within the minute, whichever way the top-up was credited, and with or without a mail service
-  await db.asSystem(CTX, (tx) => tx.query(DEFAULT_LOW_BALANCE_SQL))
+  await setDefaultLowBalanceLines(db).catch((error) =>
+    // the code only: a database message can quote row values
+    console.error('default low-balance line failed', (error as { code?: string }).code ?? 'unknown'),
+  )
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
   if (!events || events.includes('security.alert')) {

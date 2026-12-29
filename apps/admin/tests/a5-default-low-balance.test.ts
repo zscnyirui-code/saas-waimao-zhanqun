@@ -73,6 +73,14 @@ describe('a low-balance warning without any wallet setting', () => {
     for (let i = 0; i < calls; i += 1) expect((await ask(name)).mode, `call ${i + 1}`).toBe('gateway')
   }
   // minor left out: the transfer page's save, which carries only the monthly cap
+  const chosen = async (name: string) =>
+    (
+      await sql<{ m: string }>(
+        `SELECT (metadata ->> 'oldMicros') || '>' || (metadata ->> 'newMicros') AS m FROM audit_log
+          WHERE tenant_id = $1::uuid AND action = 'wallet.low_balance_set' ORDER BY created_at`,
+        [people[name]?.tenantId],
+      )
+    ).map((r) => r.m)
   const choose = async (name: string, minor?: number) => {
     who.session = people[name] ?? null
     const headers: Record<string, string> = { origin: 'https://admin.test', 'content-type': 'application/json', host: 'admin.test' }
@@ -104,6 +112,9 @@ describe('a low-balance warning without any wallet setting', () => {
       ['own', 'own', 'OWNER'],
       ['box', 'box', 'OWNER'],
       ['cap', 'cap', 'OWNER'],
+      ['caps', 'caps', 'OWNER'],
+      ['low', 'low', 'OWNER'],
+      ['race', 'race', 'OWNER'],
     ] as const) {
       await sql(
         `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
@@ -160,28 +171,105 @@ describe('a low-balance warning without any wallet setting', () => {
     expect(await notices('boss')).toEqual(['wallet.low_balance +mail', 'wallet.low_balance +mail'])
   }, 120_000)
 
-  it('never overrides a choice: switched off stays off, an own value stays', async () => {
+  it('keeps a deliberate 0 and an own value through job runs and further top-ups', async () => {
     await choose('off', 0)
     await choose('own', 700)
     for (const name of ['off', 'own']) await topUp(name, 10)
     await minuteJob()
     expect(await threshold('off')).toBe(0)
     expect(await threshold('own')).toBe(7_000_000)
-    // switching the default off afterwards holds too
+    for (const name of ['off', 'own']) await topUp(name, 10)
+    await minuteJob()
+    await minuteJob()
+    expect(await threshold('off')).toBe(0)
+    expect(await threshold('own')).toBe(7_000_000)
+    expect(await chosen('off')).toEqual(['0>0'])
+    // switching the default off afterwards is a choice too
     await choose('boss', 0)
     await minuteJob()
     expect(await threshold('boss')).toBe(0)
+    expect(await chosen('boss')).toEqual(['2000000>0'])
   })
 
-  it('a save of the monthly cap alone chooses nothing and erases nothing', async () => {
-    await choose('own')
-    expect(await threshold('own')).toBe(7_000_000)
-    // a budget saved on a wallet that was already open, before the first top-up
-    await sql("INSERT INTO wallet (tenant_id, currency) VALUES ($1::uuid, 'USD')", [people.cap?.tenantId])
+  it('still sets the default after saves that carried no threshold', async () => {
+    // the transfer page's cap save that opens the wallet
     await choose('cap')
-    await topUp('cap', 10)
+    // a cost cap saved on the budgets page, and an auto top-up saved as off
+    await choose('caps')
+    await sql(
+      "INSERT INTO budget (tenant_id, currency, scope, period, limit_micros) VALUES ($1::uuid, 'USD', 'TOTAL', 'MONTHLY', 1) ON CONFLICT (tenant_id, scope, period) DO NOTHING",
+      [people.caps?.tenantId],
+    )
+    await sql('UPDATE wallet SET auto_topup_enabled = false, estimate_confirm_threshold_micros = 5 WHERE tenant_id = $1::uuid', [people.caps?.tenantId])
+    for (const name of ['cap', 'caps']) await topUp(name, 10)
     await minuteJob()
-    expect(await threshold('cap')).toBe(2_000_000)
+    expect([await threshold('cap'), await threshold('caps')]).toEqual([2_000_000, 2_000_000])
+    expect([await chosen('cap'), await notices('cap')]).toEqual([[], []])
+  })
+
+  it('tells at once, and only once, a wallet already under its new line', async () => {
+    // an older wallet whose stored 0 was never chosen, already at 1.94 of 10.00 before the job first sees it
+    await topUp('low', 10)
+    await spend('low', 62)
+    expect(await notices('low')).toEqual([])
+    await minuteJob()
+    await minuteJob()
+    expect(await threshold('low')).toBe(2_000_000)
+    expect(await notices('low')).toEqual(['wallet.low_balance +mail'])
+    await spend('low', 1)
+    expect(await notices('low')).toEqual(['wallet.low_balance +mail'])
+  })
+
+  it('lets a 0 saved while the job is running win', async () => {
+    await topUp('race', 10)
+    const { tenantId } = people.race ?? { tenantId: '' }
+    let saved = false
+    // the save commits while the job waits for the row lock: visible to the job from its next statement on
+    const racing = {
+      ...worker,
+      asSystem: <T>(ctx: Parameters<typeof worker.asSystem>[0], fn: Parameters<typeof worker.asSystem<T>>[1]) =>
+        worker.asSystem(ctx, (tx) =>
+          fn({
+            ...tx,
+            query: async <R>(text: string, values?: readonly unknown[]) => {
+              const result = await tx.query<R>(text, values)
+              if (!saved && text.includes('FOR UPDATE OF w')) {
+                saved = true
+                await tx.query(
+                  `INSERT INTO audit_log (tenant_id, actor_type, action, target_type, metadata)
+                   VALUES ($1::uuid, 'SYSTEM', 'wallet.low_balance_set', 'wallet', '{}'::jsonb)`,
+                  [tenantId],
+                )
+              }
+              return result
+            },
+          }),
+        ),
+    }
+    await sendDueNotificationMails(racing, [])
+    expect(saved).toBe(true)
+    expect(await threshold('race')).toBe(0)
+  })
+
+  it('does not let a failure of the default stop the mails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = {
+      ...worker,
+      asSystem: <T>(ctx: Parameters<typeof worker.asSystem>[0], fn: Parameters<typeof worker.asSystem<T>>[1]) =>
+        worker.asSystem(ctx, (tx) =>
+          fn({
+            ...tx,
+            query: <R>(text: string, values?: readonly unknown[]) =>
+              text.includes('FOR UPDATE OF w') ? Promise.reject(Object.assign(new Error('private@buyer.test'), { code: 'XX000' })) : tx.query<R>(text, values),
+          }),
+        ),
+    }
+    vi.stubEnv('RESEND_API_KEY', 're_test_key_1234')
+    vi.stubEnv('RESEND_FROM', 'no-reply@platform.test')
+    await expect(sendDueNotificationMails(broken, [])).resolves.toMatchObject({ mail: true })
+    expect(log.mock.calls).toEqual([['default low-balance line failed', 'XX000']])
+    log.mockRestore()
+    vi.stubEnv('RESEND_API_KEY', '')
   })
 
   it('does not derive a threshold from sandbox test money', async () => {
