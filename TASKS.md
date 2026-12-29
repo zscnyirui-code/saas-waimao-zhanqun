@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2320 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2323 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 517 |
+| 就绪（ready） | 520 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 517
+## 就绪（ready）· 520
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -43,6 +43,7 @@
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-ONE-FORM | One company verification form, with drafts kept and the top-up rule stated first | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-RESUBMIT-AND-REOPEN | Business verification can be sent again and reopened | feature | P0 |  | A4 |  |  |  |
+| A4-ONE-SCAN-SEVERAL-DOCUMENTS | One scan can answer several requested documents | feature | P0 |  | A4 |  |  |  |
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
 | A5-CREDITS-TRUE-BEFORE-AND-AFTER | AI price shown before the first click, equal amounts on every page | feature | P0 |  | A5 |  |  |  |
 | A5-MIGRATION-ORDER-DEPLOY | Renumber the budget warning migration so deployments run again | feature | P0 |  | A5 |  |  |  |
@@ -283,6 +284,7 @@
 | C5-TRADITIONAL-CHINESE-BUILT-INS | Traditional Chinese sites show Traditional built-in texts | feature | P0 |  | C5 |  |  |  |
 | C6-PUBLISH-NOTICES | Publish warnings appear where people publish | feature | P0 |  | C6 |  |  |  |
 | C6-PUBLISH-REASON-AND-DRAFTS | Publishing an article or trade show names the missing translations | feature | P0 |  | C6 |  |  |  |
+| C6-REPUBLISH-ON-PG16 | A second publish works on PostgreSQL 16 and 17 | feature | P0 |  | C6 |  |  |  |
 | C7-TAKEDOWN-TAKES-SITE-DOWN | Freeze, suspension and takedown take the public site down at once | feature | P0 |  | C7 |  |  |  |
 | C8-DOMAIN-PAGE-BY-ROLE | Domains page follows the role of the member | feature | P0 |  | C8-06 |  |  |  |
 | C8-DOMAIN-REDIRECT-AND-PROVIDER-STEPS | Custom domains: redirect to the preferred domain and clear DNS steps per provider | feature | P0 |  | C8 |  |  |  |
@@ -328,6 +330,7 @@
 | E3-BUYER-BANK-SLIP-UPLOAD | Buyers upload a bank transfer slip | feature | P0 |  | E3 |  |  |  |
 | E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
 | E3-OVERDUE-TRANSFER-PAYABLE | A late buyer can still see and pay a bank transfer | feature | P0 |  | E3 |  |  |  |
+| E3-PAYMENT-PAGE-WORDS | Payment pages and mails name stages, amounts and fees correctly | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS | Payment received: notice, buyer receipt and links to the payment record | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REMINDER-REALLY-SENT | Payment reminders are really e-mailed and an edited request opens | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REQUEST-MAIL | The buyer gets the payment request by mail | feature | P0 |  | E3 |  |  |  |
