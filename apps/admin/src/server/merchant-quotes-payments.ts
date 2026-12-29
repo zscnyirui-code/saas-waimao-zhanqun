@@ -267,7 +267,8 @@ const SENT_BACK = `(q.status = 'DRAFT' AND (SELECT a.status FROM approval_reques
 const WAITING_FOR_APPROVAL = `(q.status = 'DRAFT' AND EXISTS (SELECT 1 FROM approval_request a
   WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE' AND a.subject_id = q.id AND a.status = 'PENDING' AND a.expires_at > now()))`
 
-/** Every instalment of quote `q` has its money (a refunded or disputed one cannot be requested again either) */
+/** Every instalment of quote `q` has a succeeded or disputed request. One refunded or returned in full is REFUNDED
+ *  (1420 for transfers), so its instalment is free again */
 const NOTHING_LEFT_TO_REQUEST = `EXISTS (SELECT 1 FROM payment_plan p
    WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'
      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p.milestones) m

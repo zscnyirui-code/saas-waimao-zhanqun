@@ -374,7 +374,9 @@ export function PaymentCreateDialog({
           </div>
         ) : (
           <div className="flex flex-col gap-1.5">
-            <p className="type-caption text-ink-muted">{copy.createDialog.noIssuedQuotesHint}</p>
+            <p className="type-caption text-ink-muted">
+              {quotes.some((q) => q.paidInFull) ? copy.createDialog.allQuotesPaidHint : copy.createDialog.noIssuedQuotesHint}
+            </p>
             <label htmlFor={quoteInputId} className="type-body-strong text-ink">
               {copy.createDialog.quoteIdInputLabel}
             </label>

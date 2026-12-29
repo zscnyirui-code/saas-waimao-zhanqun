@@ -19,6 +19,7 @@ import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/rout
 import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quotes/route'
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
+import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
 import { POST as createRequest } from '@/app/api/payment-requests/route'
 
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
@@ -297,6 +298,36 @@ describe('b48 a bank account added after the buyer accepted', () => {
     await cancelRequest(request(`/api/payment-requests/${made.id}/cancel`, 'POST', { reason: 'wrong date' }, { 'x-step-up-code': '123456' }), {
       params: Promise.resolve({ requestId: made.id }),
     })
+    expect(await listed(owner, quote.id)).not.toHaveProperty('paidInFull')
+    expect(await ask(owner, quote.id)).toMatchObject({ status: 201 })
+  }, 120_000)
+
+  it('b49: a transfer returned in full can be requested again, one returned in part cannot', async () => {
+    const owner = await workspace()
+    const account = await bankAccount(owner)
+    const quote = await sentWithoutAccount(owner)
+    const made = await ask(owner, quote.id, { payoutAccountId: account })
+    const marked = await markOffline(
+      request(
+        `/api/payment-requests/${made.id}/mark-offline`,
+        'POST',
+        { receivedAmountMinor: '240000', currency: 'USD', bankReference: 'IN-1', note: 'on the statement', confirmDuplicate: true },
+        { 'x-step-up-code': '123456' },
+      ),
+      { params: Promise.resolve({ requestId: made.id }) },
+    )
+    expect(marked.status).toBe(200)
+    const sendBack = (amount: number, reference: string) =>
+      direct(
+        owner,
+        `INSERT INTO bank_return (tenant_id, payment_request_id, currency, amount_minor, returned_on, bank_reference, reason, recorded_by, recorded_mfa_at)
+         VALUES ($1, $2, 'USD', $3, current_date, $4, 'short shipped', $5, now())`,
+        [owner.tenantId, made.id, amount, reference, owner.userId],
+      )
+    await sendBack(100000, 'OUT-1')
+    expect(await listed(owner, quote.id)).toMatchObject({ paidInFull: true })
+    expect(await ask(owner, quote.id)).toMatchObject({ status: 409, reason: 'quote_paid_in_full' })
+    await sendBack(140000, 'OUT-2')
     expect(await listed(owner, quote.id)).not.toHaveProperty('paidInFull')
     expect(await ask(owner, quote.id)).toMatchObject({ status: 201 })
   }, 120_000)
