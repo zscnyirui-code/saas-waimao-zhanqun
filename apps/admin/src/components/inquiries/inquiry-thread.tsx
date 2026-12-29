@@ -8,7 +8,7 @@ const COPY = {
   en: {
     buyer: 'Buyer',
     incoming: 'Incoming email',
-    teamAddress: "Sent from an address of your team, not from the buyer's. Check with your colleague before acting on it.",
+    teamAddress: 'This mail names an address of your team as its sender. That can be forged. Check with your colleague before acting on it.',
     unknownSender: 'Unknown sender: the mail holds no single readable sender address. Do not act on it without checking.',
     reply: 'Reply',
     receipt: 'Automatic confirmation',
@@ -43,7 +43,7 @@ const COPY = {
   'zh-CN': {
     buyer: '买家',
     incoming: '收到的邮件',
-    teamAddress: '发件地址是你团队成员的邮箱，不是买家的邮箱。按信中内容操作前请先向该同事核实。',
+    teamAddress: '这封邮件把你团队成员的邮箱写成了发件人，这可能是伪造的。按信中内容操作前请先向该同事核实。',
     unknownSender: '发件人未知：这封邮件里无法读出唯一的发件地址。核实之前请勿按信中内容操作。',
     reply: '回复',
     receipt: '自动确认信',

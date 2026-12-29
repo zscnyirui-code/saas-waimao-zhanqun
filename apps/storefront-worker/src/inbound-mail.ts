@@ -44,7 +44,8 @@ export function bareAddress(value: string): string {
     address = last[1] ?? ''
   }
   address = address.trim().toLowerCase()
-  return address.length <= 320 && /^[^\s@<>,;:"]+@[^\s@<>,;:"]+$/.test(address) ? address : ''
+  // the database refuses a NUL, and '?' in a domain is an encoded word, not an address
+  return address.length <= 320 && /^[^\s\p{Cc}@<>,;:"]+@[^\s\p{Cc}@<>,;:"?]+$/u.test(address) ? address : ''
 }
 
 /** HTML beyond this is not converted: the stored text is at most 40 000 characters. */

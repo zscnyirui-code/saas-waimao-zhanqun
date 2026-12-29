@@ -30,8 +30,15 @@ const answer = (id: string, from_email: string, sender_unverified = false) => ({
 // address never earns a heading that vouches for the mail.
 describe('who wrote a mail in the thread', () => {
   it.each([
-    ['en', 'Buyer', 'Incoming email', 'Sent from an address of your team', 'no single readable sender address', 'could not be verified'],
-    ['zh-CN', '买家', '收到的邮件', '发件地址是你团队成员的邮箱', '无法读出唯一的发件地址', '无法核实发件人'],
+    [
+      'en',
+      'Buyer',
+      'Incoming email',
+      'This mail names an address of your team as its sender. That can be forged.',
+      'no single readable sender address',
+      'could not be verified',
+    ],
+    ['zh-CN', '买家', '收到的邮件', '这封邮件把你团队成员的邮箱写成了发件人，这可能是伪造的。', '无法读出唯一的发件地址', '无法核实发件人'],
   ])('%s: mail from a member or an unreadable sender is headed neutrally and warned about', async (locale, buyer, incoming, team, unknown, unverified) => {
     const tx = {
       query: async (sql: string) => {
