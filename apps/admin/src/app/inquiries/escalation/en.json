@@ -25,7 +25,8 @@
   "failed": "Settings are temporarily unavailable.",
   "precheck": "Unable to check the current settings. Nothing was submitted.",
   "conflict": "Settings changed. Reload before editing again.",
-  "rejected": "These settings were not accepted. Reload to check them.",
+  "rejected": "These settings were not accepted: escalation cannot be earlier than the reminder. Adjust them, then reload to check.",
+  "orderInvalid": "Escalation cannot be earlier than the reminder: set the unhandled-escalation minutes to at least the unread-reminder minutes.",
   "unknown": "Unable to confirm the save. Reload to check the current settings before editing again.",
   "verify": "The save request was acknowledged. Check the current settings once you regain access before editing again."
 }

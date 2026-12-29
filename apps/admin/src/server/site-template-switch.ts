@@ -2,7 +2,7 @@
 // or update its inquiry accent preset. Writes draft tables (site.settings + draft page/page_version) only; never auto-publishes live.
 import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { FULL_BUILTIN_SITE_TEMPLATES } from '@platform/renderer/builtin-site-templates'
+import { FULL_BUILTIN_SITE_TEMPLATES, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import {
@@ -86,19 +86,58 @@ function nextUniqueBlockId(baseId: string, usedIds: Set<string>): string {
   return candidate
 }
 
+// Figma style names that are not the registry variant slug itself. Hero/ProductGrid follow
+// FIGMA_LAYOUT_MAP in builtin-site-templates.ts; the rest are the same layout under the
+// registry's name. A style with no entry and no slug match keeps no _variant, so the
+// compiler falls back to theme.blockVariants / the first declared variant.
+const FIGMA_STYLE_VARIANT_ALIASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  Announcement: { Notice: 'bar', Promo: 'bar', 'Trade Show': 'bar' },
+  Hero: { Centered: 'full-bleed', Stats: 'split', Form: 'split' },
+  ProductGrid: { Grid: 'image-top', 'Spec Cards': 'image-top', Featured: 'side-by-side' },
+  PageHeader: { Facts: 'banded' },
+  CaseStudies: { Grid: 'cards', Split: 'alternating', Regions: 'cards' },
+  Pricing: { 'Service Tiers': 'cards', 'Sample Offer': 'cards', 'Price Ladder': 'table' },
+  SocialFollow: { 'Follow Bar': 'bar' },
+  SocialFeed: { Feed: 'grid' },
+}
+
+/** Template figmaStyle -> registry _variant, only where the block declares that variant. */
+export function resolveTemplateBlockVariant(blockType: string, figmaStyle: string | undefined): string | undefined {
+  if (!figmaStyle) return undefined
+  const declared = FULL_BLOCK_REGISTRY.get(blockType)?.variants ?? []
+  if (declared.length === 0) return undefined
+  const slug = figmaStyle
+    .toLowerCase()
+    .replace(/&/g, ' ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  if (declared.includes(slug)) return slug
+  const alias = FIGMA_STYLE_VARIANT_ALIASES[blockType]?.[figmaStyle]
+  return alias && declared.includes(alias) ? alias : undefined
+}
+
 function buildStarterTemplateBlock(params: {
   readonly blockType: string
+  readonly figmaStyle?: string
   readonly baseId: string
   readonly usedIds: Set<string>
   readonly pageMeta: TemplateSuitePageDescriptor
   readonly locale: SiteLocale
 }): PageData['content'][number] | null {
-  const { blockType, baseId, usedIds, pageMeta, locale } = params
+  const { blockType, figmaStyle, baseId, usedIds, pageMeta, locale } = params
   if (blockType === 'Header' || blockType === 'Footer') return null
   const def = FULL_BLOCK_REGISTRY.get(blockType)
   if (!def) return null
   const defaults = structuredClone(def.defaults) as Record<string, unknown>
   const isZh = locale.startsWith('zh')
+
+  // The one starter prop a template style carries besides its variant: Announcement
+  // styles name the tone. Empty list defaults stay empty on purpose - those items are
+  // fact/evidence/consent bound (stats, logos, testimonials, categories, downloads),
+  // and invented demo items would publish as merchant claims (see unfilled-examples).
+  if (blockType === 'Announcement' && (figmaStyle === 'Notice' || figmaStyle === 'Promo')) {
+    defaults.tone = figmaStyle.toLowerCase()
+  }
 
   if (blockType === 'PageHeader') {
     defaults.title = isZh ? pageMeta.titleZh : pageMeta.titleEn
@@ -116,28 +155,33 @@ function buildStarterTemplateBlock(params: {
   }
 
   const id = nextUniqueBlockId(baseId, usedIds)
+  const variant = resolveTemplateBlockVariant(blockType, figmaStyle)
   return {
     type: blockType,
     props: {
       ...defaults,
       id,
       _v: def.version ?? 1,
+      ...(variant ? { _variant: variant } : {}),
     } as PageData['content'][number]['props'],
   }
 }
 
-function buildTemplateLocalePageData(params: {
+export function buildTemplateLocalePageData(params: {
   readonly industry: string
   readonly pageMeta: TemplateSuitePageDescriptor
-  readonly templateBlockTypes: readonly string[]
+  readonly templateBlocks: readonly TemplateBlockRef[]
   readonly existingPage: PageData | undefined
   readonly locale: SiteLocale
   readonly rearrangeBlocks: boolean
 }): PageData {
-  const { industry, pageMeta, templateBlockTypes, existingPage, locale, rearrangeBlocks } = params
+  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks } = params
   const isZh = locale.startsWith('zh')
   const industrySlug = industry.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'suite'
-  const effectiveTypes = templateBlockTypes.filter((t) => t !== 'Header' && t !== 'Footer' && FULL_BLOCK_REGISTRY.has(t))
+  const effectiveBlocks = templateBlocks.filter(
+    (b): b is TemplateBlockRef & { blockType: string } =>
+      typeof b.blockType === 'string' && b.blockType !== 'Header' && b.blockType !== 'Footer' && FULL_BLOCK_REGISTRY.has(b.blockType),
+  )
 
   if (existingPage && !rearrangeBlocks) {
     return existingPage
@@ -161,18 +205,26 @@ function buildTemplateLocalePageData(params: {
   const consumedRefs = new Set<PageData['content'][number]>()
   const content: PageData['content'][number][] = []
 
-  effectiveTypes.forEach((bType, idx) => {
+  effectiveBlocks.forEach((ref, idx) => {
+    const bType = ref.blockType
     const bucket = existingByType.get(bType)
     const reused = bucket?.shift()
     if (reused) {
       consumedRefs.add(reused)
-      content.push(reused)
+      // Merchant content stays; the template's style is what a switch changes.
+      const variant = resolveTemplateBlockVariant(bType, ref.figmaStyle)
+      content.push(
+        variant && (reused.props as Record<string, unknown>)._variant !== variant
+          ? { ...reused, props: { ...reused.props, _variant: variant } as PageData['content'][number]['props'] }
+          : reused,
+      )
       return
     }
     // the contact page asks through one form; more of them stay only where the merchant already has them
     if (pageMeta.kind === 'contact' && (bType === 'ContactForm' || bType === 'Consult')) return
     const created = buildStarterTemplateBlock({
       blockType: bType,
+      figmaStyle: ref.figmaStyle,
       baseId: `tpl-${industrySlug}-${pageMeta.kind}-${idx + 1}`,
       usedIds,
       pageMeta,
@@ -263,7 +315,7 @@ async function materializeTemplateSuitePagesInTx(params: {
 
   for (const pageMeta of TEMPLATE_SUITE_PAGES) {
     const tplPage = matchedTemplate.pages.find((p) => p.kind === pageMeta.kind)
-    const templateBlockTypes = (tplPage?.blocks ?? []).map((b) => b.blockType).filter((t): t is string => typeof t === 'string')
+    const templateBlocks = tplPage?.blocks ?? []
 
     const existing =
       existingPages.find((r) => r.route === pageMeta.route) ??
@@ -282,7 +334,7 @@ async function materializeTemplateSuitePagesInTx(params: {
         const nextLocalePage = buildTemplateLocalePageData({
           industry: matchedTemplate.industry,
           pageMeta,
-          templateBlockTypes,
+          templateBlocks,
           existingPage: oldLocalePage,
           locale: loc,
           rearrangeBlocks,
@@ -309,7 +361,7 @@ async function materializeTemplateSuitePagesInTx(params: {
         localesMap[loc] = buildTemplateLocalePageData({
           industry: matchedTemplate.industry,
           pageMeta,
-          templateBlockTypes,
+          templateBlocks,
           existingPage: undefined,
           locale: loc,
           rearrangeBlocks: true,

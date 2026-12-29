@@ -65,7 +65,9 @@ export async function GET(_request: Request): Promise<Response> {
       safeRead(() => listMerchantFactsSnapshot(db, session), 'ERR-FCT', errors, ['factsToConfirm']),
       safeRead(() => listSiteReleasesForRollbackFromDb(db, { tenantId: session.tenantId, userId: session.userId }), 'ERR-QAF', errors, ['qaFailures']),
       // Analytics unavailability is reported as unknown, never a fabricated ratio.
-      readConversionSummary(db, session, 7, 'complete').catch(() => null),
+      // B3 (owner-approved 2026-12-28): identical algorithm/default as
+      // GET /api/analytics/conversion-summary; coverage disclosed below.
+      readConversionSummary(db, session, 7, 'observed').catch(() => null),
       safeRead(() => listOwnDueDealFollowUpsInDb(db, session.tenantId, session.userId, utcToday), 'ERR-EXP', errors, ['expiring']),
       // No access or a failed read is unknown, never 0.
       countPendingSocialPosts(db, session).catch(() => null),
@@ -110,6 +112,7 @@ export async function GET(_request: Request): Promise<Response> {
       ...(conversionResult
         ? {
             conversionCoverage: {
+              coverage: conversionResult.coverage,
               windowDays: conversionResult.windowDays,
               pairedDaysCount: conversionResult.pairedDaysCount,
               seriesStatus: conversionResult.seriesStatus,

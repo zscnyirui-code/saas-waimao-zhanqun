@@ -101,7 +101,7 @@ describe('Dot5 #1862 G1 analytics API & dashboard summary card contracts (real P
     expect(vm.stats.uniqueVisitors.status).toBe('ready')
   })
 
-  it('distinguishes 10 visitors + missing inquiry row (INCOMPLETE_SERIES, null) vs measured zero (COMPLETE, 0%) on API & card', async () => {
+  it('distinguishes 10 visitors + missing inquiry row (INCOMPLETE_SERIES, null) vs measured zero (PARTIAL_COVERAGE 1/7 days, 0%) on API & card', async () => {
     await seedDailyOffset(1, 'VISITORS', 10)
 
     const missingRes = await getConversionSummary(new Request('https://admin.example.test/api/analytics/conversion-summary?window=7d'))
@@ -126,7 +126,7 @@ describe('Dot5 #1862 G1 analytics API & dashboard summary card contracts (real P
     const zeroRes = await getConversionSummary(new Request('https://admin.example.test/api/analytics/conversion-summary?window=7d'))
     expect(zeroRes.status).toBe(200)
     const zeroBody = await zeroRes.json()
-    expect(zeroBody.seriesStatus).toBe('COMPLETE')
+    expect(zeroBody.seriesStatus).toBe('PARTIAL_COVERAGE')
     expect(zeroBody.visitors).toBe(10)
     expect(zeroBody.inquiries).toBe(0)
     expect(zeroBody.conversionRateBps).toBe(0)

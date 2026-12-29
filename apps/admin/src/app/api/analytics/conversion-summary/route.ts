@@ -3,7 +3,10 @@
 // - 缺序列（如仅记录访客无询盘日汇总行，或无任何日汇总行）→ seriesStatus='INCOMPLETE_SERIES'，rate/value=null（绝不伪装成实测 0%）；
 // - 部分重叠（某天有访客缺询盘行，或某天有询盘缺访客行）→ seriesStatus='PARTIAL_OVERLAP'，拒绝计算失真整窗比率，rate/value=null；
 // - 完整逐日对齐且显式 0 访客分母 → seriesStatus='ZERO_DENOMINATOR'，rate/value=null；
-// - 完整逐日对齐且访客 > 0（含显式记录 0 条询盘）→ seriesStatus='COMPLETE'，计算真实转化率（如 10 访客 + 0 询盘行 => 0%）。
+// - 完整逐日对齐且访客 > 0（含显式记录 0 条询盘）→ 计算真实转化率（如 10 访客 + 0 询盘行 => 0%）；
+//   配对天数 = 窗口天数时 seriesStatus='COMPLETE'，少于窗口时 'PARTIAL_COVERAGE'
+//   并以 pairedDaysCount/windowDays 诚实标注覆盖（owner 2026-12-28 批准 B3，
+//   与首页 home/summary 同一算法同一默认；显式 coverage=complete 仍为整窗严格口径）。
 import { ERROR_CODES } from '@platform/core'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'

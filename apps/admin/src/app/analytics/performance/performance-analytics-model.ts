@@ -15,6 +15,8 @@ const RAW_UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 export const pageviewItemSchema = z.object({
   day: z.string().regex(DAY_RE),
   pageviews: z.string().regex(UINT_DECIMAL_RE),
+  // Owner-approved 2026-12-28 (B2): today's realtime row is partial.
+  partial: z.boolean().optional(),
 })
 
 export type PageviewItem = z.infer<typeof pageviewItemSchema>
@@ -22,7 +24,7 @@ export type PageviewItem = z.infer<typeof pageviewItemSchema>
 export const pageviewsResponseSchema = z.object({
   items: z
     .array(pageviewItemSchema)
-    .max(30)
+    .max(31)
     .refine((rows) => new Set(rows.map((row) => row.day)).size === rows.length),
 })
 

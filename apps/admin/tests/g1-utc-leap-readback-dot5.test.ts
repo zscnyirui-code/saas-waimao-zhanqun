@@ -13,7 +13,7 @@ vi.mock('@/server/session', () => ({ currentSession }))
 vi.mock('@/server/db', () => ({ getDb }))
 
 type Owner = { tenantId: string; userId: string }
-type Total = { day: string; pageviews: string }
+type Total = { day: string; pageviews: string; partial?: boolean }
 type Source = { channel: string; views: string }
 
 async function reports(shop: Owner, items: Total[], sources: Source[]) {
@@ -94,19 +94,22 @@ it('separates unmeasured and zero days and expires leap-day visits from both mer
     await record(a, 'SOCIAL')
     at('2028-03-01T07:59:59+08:00')
     await record(a, 'SOCIAL')
-    await reports(a, [zero], [])
+    // Owner-approved 2026-12-28 (B2): today's realtime PAGE_VIEW count shows
+    // as a partial row ahead of closed-day history, like unique-visitors.
+    await reports(a, [{ ...leap, partial: true }, zero], [])
 
     at('2028-03-01T08:00:01+08:00')
     await record(a, 'DIRECT')
     // 来源按已闭日明细计算，日表仅在显式汇总后补入；没有汇总的 2 月 28 日不补零。
-    await reports(a, [zero], [social])
+    await reports(a, [{ ...march, partial: true }, zero], [social])
     await rollup(a, leap)
-    await reports(a, [leap, zero], [social])
+    // Leap summary landed while today (Mar 1) is still partial: no double count.
+    await reports(a, [{ ...march, partial: true }, leap, zero], [social])
     at('2028-03-02T12:00:00Z')
     await record(b, 'ORGANIC_SEARCH')
     await rollup(a, march)
     await reports(a, [march, leap, zero], [social, direct])
-    await reports(b, [], [])
+    await reports(b, [{ ...control, partial: true }], [])
     at('2028-03-03T12:00:00Z')
     await rollup(b, control)
     await reports(b, [control], [search])
