@@ -4,6 +4,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { contrastRatio } from '@platform/sitespec'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -142,6 +143,34 @@ describe('names of specifications the merchant added', () => {
       expect(text).toContain('Rated output (our test)')
       expect(text).not.toMatch(/x ip rating|x power/i)
     }
+  })
+
+  // buyer pages set eyebrow labels and links in the brand colour: on a light page an amber brand is unreadable there
+  it('brand-coloured labels on the buyer pages reach 4.5:1, and buttons keep the brand colour', async () => {
+    const buyerPages = async () =>
+      [...(await html())].filter(([file]) => /\/(quote|privacy-center)\/index\.html$/.test(file) && !file.includes('/zh-CN/')).map(([, text]) => text)
+    const wear = async (primary: string) => {
+      await sql("UPDATE site SET settings = jsonb_set(settings, '{theme,overrides}', $1::jsonb) WHERE tenant_id = $2", [
+        JSON.stringify({ color: { primary, onPrimary: '#000000', background: '#ffffff', surface: '#ffffff', text: '#111827' } }),
+        who.tenantId,
+      ])
+      await rm(root, { recursive: true, force: true })
+      resetDefaultStorefrontPublishBundle()
+      await publish()
+      return buyerPages()
+    }
+    const rule = /a, \.bt-eyebrow, \.bcp-footer-link, \.bcp-footer-cookie-btn \{ color: (#[0-9a-f]{6}); \}/
+
+    const amber = await wear('#f59e0b')
+    expect(amber.length).toBeGreaterThanOrEqual(2)
+    for (const page of amber) {
+      expect(page).toContain('--bt-primary: #f59e0b;')
+      const label = rule.exec(page)?.[1] ?? '#ffffff'
+      expect(contrastRatio(label, '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    }
+
+    // a colour that already reads adds nothing to the page
+    for (const page of await wear('#1d4ed8')) expect(page).not.toMatch(rule)
   })
 
   it('other places that only have the key never show its prefix', () => {
