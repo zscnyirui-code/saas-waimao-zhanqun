@@ -130,9 +130,9 @@
 | A1-SIGNUP-AGREEMENT-NEW-TAB | P0 | Opening an agreement keeps the sign-up form | Opening any agreement from the sign-up form leaves what was typed, and the code already sent, in place |
 | A2-ASSIGNED-ONLY-EVERYWHERE | P0 | Assigned-only sales members see nothing of colleagues' inquiries | With the setting on, a SALES member gets no quote, payment request, booth lead, social lead, deal or note of a colleague's inquiry by list or id, cannot take over a customer, and outreach counts stay those of the whole workspace |
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
+| A2-MEMBER-REMOVE-AND-LIMIT | P0 | Remove a member from the members page, staff raise the limit | Owner and admin reach removal; Ops changes the member limit with a reason and an audit entry |
 | A2-REMOVE-MEMBER-WITH-CODE | P0 | An owner with two-factor sign-in can remove a member from every team page | Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
-| A2-TEN-MEMBER-SEATS | P0 | Ten members can really join a workspace | The accept functions use the decided default of ten; an own limit wins; open invitations count on the members page |
 
 ### 恢复指令
 

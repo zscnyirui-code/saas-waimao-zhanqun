@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "2167c8bd9cb3f9fef80645ae12ed449254f583d29c11b927149f82f7d370bb51",
+  "head": "5f8f73b0d83b110622d0961b7e83bb0c73e70e62967f98a9811f7664ec8ea3ba",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13382,
+  "seq": 13390,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23352,6 +23352,28 @@
       "status_reason": "主线已合入交付（commit e2e283144）",
       "title": "由获授权的商户成员在 PostgreSQL 签发普通邮箱邀请（Dot2）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A2-MEMBER-REMOVE-AND-LIMIT": {
+      "accept": "Owner and admin reach removal; Ops changes the member limit with a reason and an audit entry",
+      "attempts": 0,
+      "created_at": "2026-12-29T08:25:44.992Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-MEMBER-REMOVE-AND-LIMIT",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T08:25:45.361Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Remove a member from the members page, staff raise the limit",
+      "updated_at": "2026-12-29T08:25:45.361Z"
     },
     "A2-MEMBER-ROLE-CHANGE": {
       "accept": "All assignable roles can be set on /settings/members, only after Save, and a save based on an outdated role is refused.",
@@ -25246,6 +25268,28 @@
       "title": "Credits are reserved, charged for actual use and released on failure",
       "updated_at": "2026-12-25T12:06:57.549Z"
     },
+    "A5-AI-STATED-MAXIMUM": {
+      "accept": "No model call and no charge above the figure shown; failures say nothing was charged",
+      "attempts": 0,
+      "created_at": "2026-12-29T08:25:50.811Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-AI-STATED-MAXIMUM",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T08:25:51.162Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The up-to price of an AI request is a maximum",
+      "updated_at": "2026-12-29T08:25:51.162Z"
+    },
     "A5-ASSET-UNLINK-USAGE-PG-DOT5": {
       "accept": "两合成商品在全迁移本地 PGlite 共用一图；夹具逐个解除关联，实际商品素材 GET 与用量工作台经真实 GET 核素材、派生和总字节。关联归零不减用量，只有夹具清理该图后扣除图和级联派生，另存图仍计入。不声称有删除接口、物理存储操作、实际文件上传或计费。",
       "attempts": 0,
@@ -25694,6 +25738,28 @@
       "status": "ready",
       "title": "Staff can refuse a waiting bank top-up",
       "updated_at": "2026-12-28T22:23:38.198Z"
+    },
+    "A5-STORAGE-LIMIT-ENFORCED": {
+      "accept": "Uploads past the limit are refused with used and limit; evidence files are exempt",
+      "attempts": 0,
+      "created_at": "2026-12-29T08:25:56.669Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-STORAGE-LIMIT-ENFORCED",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T08:25:57.036Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The 10 GB storage limit holds for real uploads",
+      "updated_at": "2026-12-29T08:25:57.036Z"
     },
     "A5-TOPUP-SAYS-WHERE-TO-PAY": {
       "accept": "运营台 /wallet-metering 由 PLATFORM_ADMIN 设置收款账户（留审计），商户转账表单完整显示账户与汇款识别码；每笔充值发一次带金额和新余额的通知；钱包页列出现行版本全部已发布价格",
@@ -63139,6 +63205,28 @@
       "status_reason": "主线已合入交付（commit 7d7a683fc）",
       "title": "D3 读取可见询盘上本人最近批准的平台回复投递状态",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D3-QUOTE-APPROVAL-REACHES-APPROVER": {
+      "accept": "Approver sees waiting quotes on home, list and editor and decides there; a decision never uses unsaved edits; one mail each",
+      "attempts": 0,
+      "created_at": "2026-12-29T08:26:02.415Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-QUOTE-APPROVAL-REACHES-APPROVER",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T08:26:02.784Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote approval reaches whoever may approve",
+      "updated_at": "2026-12-29T08:26:02.784Z"
     },
     "D3-REPLY-FAILED-HANDOFF-DOT5": {
       "accept": "在隔离全迁移 PGlite 中以真实仓储写入询盘和分派，销售回复未交接即失败不记首响，店主另一封 SENT 后 FAILED 保留原始交接和首响，分别回读各自回执。不假设送达或完整 HTTP 回复写入；受约束合成夹具，零真实发信。",
