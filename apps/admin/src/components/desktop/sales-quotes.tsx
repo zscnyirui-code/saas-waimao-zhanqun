@@ -126,6 +126,8 @@ export interface MerchantQuotesSnapshotView {
   /** All quotes matching the list's search (all of them without one); `quotes` holds the newest of them */
   readonly quoteTotal?: number
   readonly awaitingTotal?: number
+  /** Drafts waiting for someone to approve them, over all pages */
+  readonly awaitingApprovalTotal?: number
   readonly paymentRequestTotal?: number
   /** money confirmed as received this calendar month (UTC), per currency; test payments left out */
   readonly receivedThisMonth?: readonly { readonly currency: string; readonly amountMinor: string }[]
@@ -172,6 +174,8 @@ export interface SalesQuotesDesktopProps {
   workspaceIncoterms?: readonly string[]
   /** Set when the quote is started from a customer: the saved draft stays linked to this contact. */
   buyer?: QuoteBuyer | null
+  /** The status filter the address asks for; "waiting" means the snapshot holds only those */
+  initialStatus?: string
 }
 
 function getCurrencyMinorScale(currency: string): { readonly digits: number; readonly divisor: number } {
@@ -643,6 +647,7 @@ export function SalesQuotesDesktop({
   canCreate = true,
   canManagePayments = true,
   canSend = true,
+  initialStatus = '',
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -662,7 +667,7 @@ export function SalesQuotesDesktop({
   const [draftLocale, setDraftLocale] = useState<string>('')
   const [submittedQuoteId, setSubmittedQuoteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState(initialStatus)
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
   // Arriving from a customer opens the new quote straight away
@@ -828,14 +833,23 @@ export function SalesQuotesDesktop({
     return mergedRows.filter((row) => {
       if (row.tab !== activeTab) return false
       if (validFilterDate && row.validUntil < validFilterDate) return false
-      if (statusFilter && row.status !== statusFilter) return false
+      // a waiting draft is shown, filtered and counted as waiting, not as a draft
+      if (statusFilter === 'waiting' && !row.awaitingApproval) return false
+      if (statusFilter && statusFilter !== 'waiting' && (row.status !== statusFilter || row.awaitingApproval)) return false
       const needle = search.trim().toLowerCase()
       return !needle || `${row.code} ${row.buyer} ${row.amountDisplay}`.toLowerCase().includes(needle)
     })
   }, [mergedRows, activeTab, validFilterDate, statusFilter, search])
-  const hiddenByFilters = filtered.length === 0 && mergedRows.some((row) => row.tab === activeTab)
+  const hiddenByFilters = filtered.length === 0 && (mergedRows.some((row) => row.tab === activeTab) || (statusFilter === 'waiting' && activeTab === 'quotes'))
+
+  /** "Waiting" is read from the server, which holds more than one page; entering or leaving it loads the list again */
+  function chooseStatus(next: string) {
+    if (liveEnabled && (next === 'waiting' || initialStatus === 'waiting')) window.location.assign(next ? `/quotes?status=${next}` : '/quotes')
+    else setStatusFilter(next)
+  }
 
   function clearFilters() {
+    if (initialStatus === 'waiting') return chooseStatus('')
     setSearch('')
     setStatusFilter('')
     setValidFilterDate('')
@@ -1602,10 +1616,14 @@ export function SalesQuotesDesktop({
                 <select
                   data-quote-filter="status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => chooseStatus(e.target.value)}
                   className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{lt.statusAll}</option>
+                  <option value="waiting">
+                    {lt.waitingForApproval}
+                    {snapshot?.awaitingApprovalTotal ? ` (${snapshot.awaitingApprovalTotal})` : ''}
+                  </option>
                   {Object.entries(lt.statusNames).map(([key, name]) => (
                     <option key={key} value={key}>
                       {name}

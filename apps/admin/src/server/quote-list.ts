@@ -14,9 +14,12 @@ import { quoteHasOpenPayment } from './quote-money'
 export async function listMerchantQuotesAndPaymentsWithCustomers(
   db: Db,
   session: AdminSession,
-  ...paging: [search?: string, page?: number]
+  ...paging: [search?: string, page?: number, waitingOnly?: boolean]
 ): Promise<MerchantQuotesSnapshotView> {
-  const snapshot = await listMerchantQuotesAndPayments(db, session, ...paging)
+  const [search, page, waitingOnly] = paging
+  const snapshot = waitingOnly
+    ? await listMerchantQuotesAndPayments(db, session, search, page, undefined, true)
+    : await listMerchantQuotesAndPayments(db, session, ...(paging as [string?, number?]))
   const extra = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       id: string

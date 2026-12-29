@@ -155,3 +155,42 @@ describe('home shows a role what it can use', () => {
     expect(links(html).has('/site')).toBe(has('site'))
   })
 })
+
+// last: it fills the workspace with waiting quotes
+describe('more waiting quotes than the home box holds', () => {
+  const list = async (query: string) => {
+    as(members.owner)
+    return (await (await listQuotes(new Request(`${ORIGIN}/api/merchant/quotes${query}`))).json()) as {
+      quotes: { awaitingApproval?: boolean }[]
+      quoteTotal: number
+      awaitingApprovalTotal?: number
+    }
+  }
+  const draft = async () => {
+    const created = await createQuote(
+      post('/api/merchant/quotes', { currency: 'USD', locale: 'en', lines: [{ description: 'Lamp', quantity: '1', unit: 'pcs', unitPriceMinor: '1000' }] }),
+    )
+    return ((await created.json()) as { quote: { id: string } }).quote.id
+  }
+
+  it('says how many there are, links to the filter, and the filter holds all of them', async () => {
+    expect(await home(members.owner)).not.toContain('status=waiting')
+    as(members.sales)
+    for (let i = 0; i < 20; i++) {
+      const id = await draft()
+      expect((await submit(post(`/api/merchant/quotes/${id}/submit-approval`, {}), params({ quoteId: id }))).status).toBe(200)
+    }
+    await draft()
+
+    const owner = await home(members.owner)
+    expect(owner).toContain('The oldest 20 of 21 are shown.')
+    expect(owner).toContain('href="/quotes?status=waiting"')
+
+    const all = await list('')
+    expect(all).toMatchObject({ quoteTotal: 22, awaitingApprovalTotal: 21 })
+    const waiting = await list('?status=waiting')
+    expect(waiting.quoteTotal).toBe(21)
+    expect(waiting.quotes.length).toBe(Math.min(21, all.quotes.length))
+    expect(waiting.quotes.every((q) => q.awaitingApproval)).toBe(true)
+  }, 60_000)
+})

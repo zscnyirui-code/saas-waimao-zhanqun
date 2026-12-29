@@ -209,7 +209,10 @@ export default async function HomePage() {
   ])
   const starter = liveSnapshot?.isZeroDataTenant ? await memberMay(session, 'product.manage') : false
   // a list only: a read that fails leaves the page without it, and the quotes list still marks what waits
-  const toApprove = db && canQueryAdminTenantBusinessData(session, status.roles) ? await listQuotesToApprove(db, session).catch(() => []) : []
+  const toApprove =
+    db && canQueryAdminTenantBusinessData(session, status.roles)
+      ? await listQuotesToApprove(db, session).catch(() => ({ items: [], total: 0 }))
+      : { items: [], total: 0 }
 
   // Until the site has been published once: the one thing to do next. An empty workspace has the starter card instead.
   const unpublishedStep =
@@ -273,7 +276,7 @@ export default async function HomePage() {
         />
       ) : null}
 
-      {toApprove.length > 0 ? (
+      {toApprove.items.length > 0 ? (
         <section
           data-quotes-to-approve=""
           aria-labelledby="quotes-to-approve-heading"
@@ -283,7 +286,7 @@ export default async function HomePage() {
             {isEn ? 'Quotes waiting for your approval' : '等待你审批的报价'}
           </h2>
           <ul className="mt-2 divide-y divide-line">
-            {toApprove.map((q) => (
+            {toApprove.items.map((q) => (
               <li key={q.approvalId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere]">
                   {q.requestedBy} · <span className="tabular-nums">{formatMoney(money(q.totalMinor, q.currency), locale)}</span>
@@ -297,6 +300,16 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+          {toApprove.total > toApprove.items.length ? (
+            <p className="mt-2 text-sm text-ink-muted">
+              {isEn
+                ? `The oldest ${toApprove.items.length} of ${toApprove.total} are shown.`
+                : `这里只列出最早的 ${toApprove.items.length} 份，共 ${toApprove.total} 份等待审批。`}{' '}
+              <Link href="/quotes?status=waiting" className="inline-flex min-h-11 items-center font-medium text-brand underline">
+                {isEn ? 'See all waiting quotes' : '查看全部待审批报价'}
+              </Link>
+            </p>
+          ) : null}
         </section>
       ) : null}
 

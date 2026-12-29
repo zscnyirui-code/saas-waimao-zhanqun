@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { BuyerLinkActions } from '@/components/sales/buyer-link-receipt'
 
 const COPY = {
@@ -8,7 +8,7 @@ const COPY = {
     waiting: '{name} is waiting for your approval. Approving issues the quote.',
     approve: 'Approve and issue',
     sendBack: 'Send back',
-    reason: 'What should change',
+    reason: 'What should change (required)',
     reasonNeeded: 'Write what should change, then send it back.',
     approved: 'Approved and issued. The buyer link is below.',
     sentBack: 'Sent back to the author.',
@@ -18,7 +18,7 @@ const COPY = {
     waiting: '{name} 提交的这份报价正在等待你审批。批准后报价即签发。',
     approve: '批准并签发',
     sendBack: '退回',
-    reason: '需要修改什么',
+    reason: '需要修改什么（必填）',
     reasonNeeded: '请写明需要修改什么，再退回。',
     approved: '已批准并签发。买家链接见下方。',
     sentBack: '已退回给提交人。',
@@ -39,6 +39,12 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onAppr
   const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
+  const [missing, setMissing] = useState(false)
+  const reasonRef = useRef<HTMLTextAreaElement>(null)
+  const id = useId()
+  useEffect(() => {
+    if (asking) reasonRef.current?.focus()
+  }, [asking])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [done, setDone] = useState<{ approved: boolean; url?: string | undefined } | null>(null)
@@ -81,22 +87,38 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onAppr
     )
   }
 
+  const sendBack = () => {
+    if (!asking) return setAsking(true)
+    if (reason.trim()) return void decide({ decision: 'REJECT', reason: reason.trim() })
+    setMissing(true)
+    reasonRef.current?.focus()
+  }
+
   const button = 'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium disabled:opacity-50'
   return (
     <section data-quote-decision="" className="space-y-3 rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-4">
       <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{t.waiting.replace('{name}', requestedBy)}</p>
       {asking ? (
-        <label className="block text-sm text-ink">
-          {t.reason}
+        <div className="text-sm text-ink">
+          <label htmlFor={`${id}-reason`}>{t.reason}</label>
           <textarea
+            id={`${id}-reason`}
+            ref={reasonRef}
             required
             maxLength={500}
+            aria-invalid={missing || undefined}
+            aria-describedby={`${id}-hint`}
             value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            className="mt-1 block min-h-20 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2"
+            onChange={(event) => {
+              setReason(event.target.value)
+              setMissing(false)
+            }}
+            className="mt-1 block min-h-20 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 aria-invalid:border-danger"
           />
-          <span className="mt-1 block text-xs text-ink-muted">{t.reasonNeeded}</span>
-        </label>
+          <p id={`${id}-hint`} role={missing ? 'alert' : undefined} className={`mt-1 text-xs ${missing ? 'text-danger' : 'text-ink-muted'}`}>
+            {t.reasonNeeded}
+          </p>
+        </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <button
@@ -111,8 +133,8 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onAppr
         <button
           type="button"
           data-quote-decide="send-back"
-          disabled={busy || (asking && !reason.trim())}
-          onClick={() => (asking ? void decide({ decision: 'REJECT', reason: reason.trim() }) : setAsking(true))}
+          disabled={busy}
+          onClick={sendBack}
           className={`${button} border border-line-strong bg-surface text-ink hover:bg-surface-hover`}
         >
           {t.sendBack}

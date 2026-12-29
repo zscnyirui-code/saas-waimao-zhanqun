@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuoteEditorWorkbench } from '@/app/quotes/editor/[quoteId]/quote-editor-workbench'
 import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
+import { SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 import type { DesktopInquiryRow } from '@/components/desktop/sales-view-state'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
@@ -70,12 +71,73 @@ describe('the editor of a waiting quote', () => {
     expect(posts).toEqual([])
     const reason = host.querySelector<HTMLTextAreaElement>('[data-quote-decision] textarea')
     expect(reason).not.toBeNull()
+    // keyboard users are taken to the field, and told what is missing instead of meeting a dead button
+    expect(document.activeElement).toBe(reason)
+    expect(reason?.getAttribute('aria-invalid')).toBeNull()
+    await press('[data-quote-decide="send-back"]')
+    expect(posts).toEqual([])
+    expect(reason?.getAttribute('aria-invalid')).toBe('true')
+    const described = document.getElementById(reason?.getAttribute('aria-describedby') ?? '')
+    expect(described?.textContent).toContain('Write what should change')
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(reason, 'price too low')
       reason?.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await press('[data-quote-decide="send-back"]')
     expect(posts).toEqual([{ decision: 'REJECT', reason: 'price too low' }])
+  })
+})
+
+describe('the quote list filter', () => {
+  const row = (id: string, number: string, awaitingApproval: boolean) => ({
+    id,
+    number,
+    status: 'DRAFT',
+    currency: 'USD',
+    totalMinor: '1000',
+    ...(awaitingApproval ? { awaitingApproval } : {}),
+  })
+  const list = (initialStatus?: string, quotes = [row('a', 'Q-WAITS', true), row('b', 'Q-DRAFT', false)]) =>
+    mount(
+      h(SalesQuotesDesktop, {
+        locale: 'en',
+        liveEnabled: true,
+        ...(initialStatus ? { initialStatus } : {}),
+        initialSnapshot: {
+          quotes,
+          awaitingApprovalTotal: 21,
+          paymentRequests: [],
+          channels: { pspConnections: [], payoutAccounts: [], paymentLinks: [], enabledLinkDomains: [] },
+        },
+      } as never),
+    )
+  const pick = async (host: HTMLElement, value: string) => {
+    const select = host.querySelector<HTMLSelectElement>('[data-quote-filter="status"]')
+    await act(async () => {
+      if (select) select.value = value
+      select?.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  }
+  const shown = (host: HTMLElement) => ['Q-WAITS', 'Q-DRAFT'].filter((n) => host.querySelector('tbody')?.textContent?.includes(n))
+
+  it('keeps a waiting quote out of "Draft" and offers it under its own name with the count', async () => {
+    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
+    const host = await list()
+    expect(host.querySelector('option[value="waiting"]')?.textContent).toBe('Waiting for approval (21)')
+    await pick(host, 'draft')
+    expect(shown(host)).toEqual(['Q-DRAFT'])
+    await pick(host, 'waiting')
+    // the server holds more than this page, so the filter is asked of it
+    expect(assign).toHaveBeenCalledWith('/quotes?status=waiting')
+  })
+
+  it('opens filtered from the address, and says nothing matches when nothing waits', async () => {
+    const host = await list('waiting')
+    expect(host.querySelector<HTMLSelectElement>('[data-quote-filter="status"]')?.value).toBe('waiting')
+    expect(shown(host)).toEqual(['Q-WAITS'])
+    document.body.innerHTML = ''
+    const empty = await list('waiting', [])
+    expect(empty.querySelector('tbody')?.textContent).toContain('No matching quotes')
   })
 })
 

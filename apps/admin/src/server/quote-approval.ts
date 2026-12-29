@@ -67,10 +67,17 @@ export interface QuoteToApprove {
 }
 
 /** Pending requests this member can decide. With a quote id, only that one. */
-async function toDecide(tx: Tx, quoteId: string | null): Promise<QuoteToApprove[]> {
-  const res = await tx.query<{ quote_id: string; approval_id: string; requested_by: string | null; currency: string; total_minor: string | null }>(
+async function toDecide(tx: Tx, quoteId: string | null): Promise<{ items: QuoteToApprove[]; total: number }> {
+  const res = await tx.query<{
+    quote_id: string
+    approval_id: string
+    requested_by: string | null
+    currency: string
+    total_minor: string | null
+    total: number
+  }>(
     `SELECT q.id::text AS quote_id, a.id::text AS approval_id, COALESCE(NULLIF(u.display_name, ''), u.email) AS requested_by,
-            q.currency, q.total_minor::text AS total_minor
+            q.currency, q.total_minor::text AS total_minor, count(*) OVER ()::int AS total
        FROM approval_request a
        JOIN quote q ON q.tenant_id = a.tenant_id AND q.id = a.subject_id AND q.status = 'DRAFT'
        LEFT JOIN workflow_run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
@@ -82,16 +89,18 @@ async function toDecide(tx: Tx, quoteId: string | null): Promise<QuoteToApprove[
       ORDER BY a.created_at LIMIT 20`,
     [quoteId],
   )
-  return res.rows.map((r) => ({
+  const items = res.rows.map((r) => ({
     quoteId: r.quote_id,
     approvalId: r.approval_id,
     requestedBy: r.requested_by ?? '',
     currency: r.currency,
     totalMinor: r.total_minor ?? '0',
   }))
+  return { items, total: res.rows[0]?.total ?? 0 }
 }
 
-export async function listQuotesToApprove(db: Db, session: AdminSession): Promise<QuoteToApprove[]> {
+/** The oldest twenty this member can decide, and how many there are in all */
+export async function listQuotesToApprove(db: Db, session: AdminSession): Promise<{ items: QuoteToApprove[]; total: number }> {
   return db.asTenant({ ...memberCtx(session), readOnly: true }, (tx) => toDecide(tx, null))
 }
 
@@ -106,7 +115,7 @@ export async function readQuoteApproval(tx: Tx, quoteId: string): Promise<QuoteA
     )
   ).rows[0]
   if (latest?.status === 'PENDING' && latest.live) {
-    const mine = (await toDecide(tx, quoteId))[0]
+    const mine = (await toDecide(tx, quoteId)).items[0]
     return { canSubmit, state: 'PENDING', reason: null, ...(mine && { canDecide: true, approvalId: mine.approvalId, requestedBy: mine.requestedBy }) }
   }
   if (latest?.status === 'REJECTED') return { canSubmit, state: 'REJECTED', reason: latest.decision_note }

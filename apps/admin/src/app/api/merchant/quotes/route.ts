@@ -1,5 +1,5 @@
 import { isAppError } from '@platform/core'
-import { listArgs } from '@/components/list-cap'
+import { listArgs, pageNumber } from '@/components/list-cap'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { createMerchantQuoteDraft, createQuoteDraftSchema } from '@/server/merchant-quotes-payments'
@@ -13,7 +13,11 @@ export async function GET(request: Request): Promise<Response> {
     const session = await requireApiSession()
     if (session instanceof Response) return session
     const params = new URL(request.url).searchParams
-    const asked = listArgs(params.get('q'), params.get('page'))
+    // [search, page, waiting only]
+    const asked: [string?, number?, boolean?] =
+      params.get('status') === 'waiting'
+        ? [params.get('q')?.trim() ?? '', pageNumber(params.get('page') ?? undefined), true]
+        : listArgs(params.get('q'), params.get('page'))
     const snapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...asked)
     return jsonOk(snapshot)
   } catch (error) {
