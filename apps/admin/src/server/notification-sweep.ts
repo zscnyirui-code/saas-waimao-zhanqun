@@ -275,6 +275,19 @@ const DUE_WHERE = `
                      -- anyone who answers inquiries can add an address by hand: that must not silence a security alert
                      AND (s.reason <> 'MANUAL' OR n.event_type <> 'security.alert'))
    AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
+// A5-14: a wallet whose low-balance line nobody ever set starts at a fifth of its first real top-up (the merchant sees
+// it in the budget settings and may change it or set 0). "Nobody ever set it": the wallet row was never updated, and it was
+// not opened by saving the budget settings themselves, so a chosen value, 0 included, is never replaced. Sandbox test
+// money is not a top-up.
+const DEFAULT_LOW_BALANCE_SQL = `
+  UPDATE wallet w SET low_balance_threshold_micros = first.micros
+    FROM (SELECT DISTINCT ON (t.tenant_id) t.tenant_id,
+                 t.credited_micros / 5 / a5_micros_per_minor(t.currency) * a5_micros_per_minor(t.currency) AS micros
+            FROM topup t
+           WHERE t.status = 'CREDITED' AND coalesce(t.provider, '') NOT IN ('sandbox', 'airwallex_sandbox')
+           ORDER BY t.tenant_id, t.credited_at, t.id) first
+   WHERE first.tenant_id = w.tenant_id AND w.low_balance_threshold_micros = 0 AND w.updated_at = w.created_at
+     AND NOT EXISTS (SELECT 1 FROM budget b WHERE b.tenant_id = w.tenant_id AND b.scope = 'TOTAL' AND b.period = 'MONTHLY' AND b.created_at = w.created_at)`
 
 /**
  * Sends the e-mails that are due. With `events` only those event types and no digest mail (a digest is one mail over
@@ -283,6 +296,8 @@ const DUE_WHERE = `
 export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
   // the page promises the verification result: raise it within the minute, mail service or not (the hourly sweep's a6_scan does too)
   if (events?.includes('kyb.decided')) await db.asSystem(CTX, (tx) => tx.query('SELECT a6_announce_kyb()'))
+  // within the minute, whichever way the top-up was credited, and with or without a mail service
+  await db.asSystem(CTX, (tx) => tx.query(DEFAULT_LOW_BALANCE_SQL))
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
   if (!events || events.includes('security.alert')) {

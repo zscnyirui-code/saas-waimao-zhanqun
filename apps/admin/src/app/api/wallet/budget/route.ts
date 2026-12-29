@@ -19,7 +19,8 @@ const SingularBudgetSchema = z.object({
   monthlyCapMinor: NonNegIntOrString,
   monthlyCapMajor: z.string().max(64).optional(),
   warningRatioPct: z.number().int().min(1).max(100).optional(),
-  lowBalanceThresholdMinor: NonNegIntOrString.default(0),
+  // left out = not chosen here: the stored line stays (the transfer page saves only the cap)
+  lowBalanceThresholdMinor: NonNegIntOrString.optional(),
   lowBalanceThresholdMajor: z.string().max(64).optional(),
   hardStopOnCap: z.boolean().optional(),
   zeroBalanceToastEnabled: z.boolean().optional(),
@@ -146,7 +147,7 @@ export async function PUT(request: Request): Promise<Response> {
 
       const factor = microsPerMinorUnit(currency)
       const monthlyCapMicros = String(BigInt(body.monthlyCapMinor) * factor)
-      const thresholdMicros = String(BigInt(body.lowBalanceThresholdMinor) * factor)
+      const thresholdMicros = body.lowBalanceThresholdMinor === undefined ? null : String(BigInt(body.lowBalanceThresholdMinor) * factor)
       const explicitFreeze = body.hardStopOnCap ?? body.freeze100Enabled
       const insertWarn = body.warning80Enabled ?? true
       const insertFreeze = explicitFreeze ?? true
@@ -197,13 +198,16 @@ export async function PUT(request: Request): Promise<Response> {
         ],
       )
 
-      await tx.query(
-        `UPDATE wallet
-            SET low_balance_threshold_micros = $2::bigint,
-                updated_at = now()
-          WHERE tenant_id = $1::uuid`,
-        [session.tenantId, thresholdMicros],
-      )
+      if (thresholdMicros !== null) {
+        await tx.query(
+          `UPDATE wallet
+              SET low_balance_threshold_micros = $2::bigint,
+                  updated_at = now()
+            WHERE tenant_id = $1::uuid`,
+          [session.tenantId, thresholdMicros],
+        )
+      }
+      const stored = await tx.query<{ t: string }>('SELECT low_balance_threshold_micros::text AS t FROM wallet WHERE tenant_id = $1::uuid', [session.tenantId])
 
       const row = upserted.rows[0]
       const freeze100 = row?.freeze_100_enabled ?? insertFreeze
@@ -213,7 +217,7 @@ export async function PUT(request: Request): Promise<Response> {
         currency,
         monthlyCapMinor: String(body.monthlyCapMinor),
         warningRatioPct: row?.warning_ratio_pct ?? insertRatio,
-        lowBalanceThresholdMinor: String(body.lowBalanceThresholdMinor),
+        lowBalanceThresholdMinor: String(BigInt(stored.rows[0]?.t ?? '0') / factor),
         hardStopOnCap: freeze100,
         zeroBalanceToastEnabled: row?.zero_balance_toast_enabled ?? insertToast,
         zeroBalanceInboxEnabled: row?.zero_balance_inbox_enabled ?? insertInbox,
