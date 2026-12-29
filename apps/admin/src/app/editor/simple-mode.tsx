@@ -268,16 +268,22 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                       </div>
                       {unapproved ? (
                         <p role="status" data-photo-not-public="true" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-ink">
-                          {NOT_APPROVED_COPY[locale].detail}{' '}
-                          {unapproved.canApprove === false ? (
-                            NOT_APPROVED_COPY[locale].ask
+                          {unapproved.cannotUse ? (
+                            NOT_APPROVED_COPY[locale][unapproved.cannotUse]
                           ) : (
-                            <a
-                              href={`/assets/photo/${unapproved.assetId.replaceAll('-', '')}`}
-                              className="inline-flex min-h-11 items-center font-medium text-brand underline"
-                            >
-                              {NOT_APPROVED_COPY[locale].approve}
-                            </a>
+                            <>
+                              {NOT_APPROVED_COPY[locale].detail}{' '}
+                              {unapproved.canApprove === false ? (
+                                NOT_APPROVED_COPY[locale].ask
+                              ) : (
+                                <a
+                                  href={`/assets/photo/${unapproved.assetId.replaceAll('-', '')}`}
+                                  className="inline-flex min-h-11 items-center font-medium text-brand underline"
+                                >
+                                  {NOT_APPROVED_COPY[locale].approve}
+                                </a>
+                              )}
+                            </>
                           )}
                         </p>
                       ) : null}
@@ -288,7 +294,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                           const notPublic = !blocked && asset.publicReady === false
                           const badge = blocked ? mobGuardCopy.blockedBadge : notPublic ? NOT_APPROVED_COPY[locale].badge : mobGuardCopy.allowedBadge
                           const label = notPublic
-                            ? NOT_APPROVED_COPY[locale].label
+                            ? NOT_APPROVED_COPY[locale][asset.cannotUse ? 'cannotLabel' : 'label']
                             : isAiOrigin(asset.origin)
                               ? mobGuardCopy.blockedLabel
                               : mobGuardCopy.allowedLabel

@@ -31,6 +31,7 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   loadConfirmedFactsForSiteSpec,
+  omittedPicturesOf,
   parseReleaseVisualSnapshot,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
@@ -226,13 +227,7 @@ function translationFinding(untranslated: readonly { locale: SiteLocale; route: 
 }
 
 /** The site as a publish from the console puts it together, so the checklist reads the same texts as the publish. */
-async function assembleForPublish(
-  db: Db,
-  session: AdminSession,
-  siteMeta: { readonly id: string; readonly default_locale: string },
-  uiLocale: EditorLocale,
-  storefrontTarget?: null,
-) {
+async function assembleForPublish(db: Db, session: AdminSession, siteMeta: { readonly id: string; readonly default_locale: string }, uiLocale: EditorLocale) {
   const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
   const homeLoaded = await loadHomeDraft(db, session, activeLocale)
   if (homeLoaded.status === 'ok' && !homeLoaded.page) {
@@ -256,7 +251,6 @@ async function assembleForPublish(
     activeHomePage: homePage,
     activeHomePageId: homePageId,
     activeHomeRoute: homeRoute,
-    ...(storefrontTarget === null ? { storefrontTarget } : {}),
   })
   return { activeLocale, homePage, homePageId, homeRoute, untranslated, leftOutLanguages: leftOut, assembled }
 }
@@ -308,7 +302,7 @@ export async function listDraftChecks(
     return res.rows[0] ?? null
   })
   if (!siteMeta) return { findings: [], pictures: [] }
-  const prepared = await assembleForPublish(db, session, siteMeta, ui, null).catch((error: unknown) => {
+  const prepared = await assembleForPublish(db, session, siteMeta, ui).catch((error: unknown) => {
     // nothing to publish yet: the checklist's other rows say so
     if (error instanceof AppError && error.code === 'precondition_failed') return null
     throw error
@@ -316,7 +310,7 @@ export async function listDraftChecks(
   if (!prepared) return { findings: [], pictures: [] }
   return {
     findings: await releaseCertificationFindings(db, session, prepared.assembled, ui),
-    pictures: leftOutPictureNotices(prepared.assembled.omittedPhotos ?? [], ui),
+    pictures: leftOutPictureNotices(omittedPicturesOf(prepared.assembled), ui),
   }
 }
 
@@ -417,7 +411,7 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       assembled.omittedArticles ?? [],
       uiLocale,
       [...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []), ...languages, ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale)],
-      assembled.omittedPhotos,
+      omittedPicturesOf(assembled),
     )
     return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {

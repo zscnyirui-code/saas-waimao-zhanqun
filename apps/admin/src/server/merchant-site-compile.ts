@@ -656,8 +656,10 @@ export interface AssembledMerchantSitePayload {
   readonly articles?: readonly PublishedArticle[]
   /** Articles kept off this release because a certification they name has no checked certificate */
   readonly omittedArticles?: readonly ArticleNeedingCertificate[]
-  /** pictures of this publish that visitors will not see (B5-07: not approved for the website, or not cleared by the scan) */
-  readonly omittedPhotos?: readonly OmittedPhoto[]
+  /** pictures the pages place or active products show; `omittedPicturesOf` tells which of them visitors will not see */
+  readonly pictureCandidates?: readonly PictureCandidate[]
+  /** false when no stored file could be read at all: a picture left out then says nothing about its file */
+  readonly picturesReadable?: boolean
   /** The merchant's own specification names, translated where they were translated. */
   readonly ownSpecNames?: OwnSpecNames
   /** Sign-up labels and names no longer in use: never a heading on the published site. */
@@ -1292,9 +1294,53 @@ const PRICE_FACT_SHOWN_SQL = `NOT (f.attribute_key = 'public_price' AND (
 
 const ASSET_ID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
+export interface PictureCandidate {
+  readonly id: string
+  readonly name: string
+  readonly ofProduct: boolean
+  /** approved for the website and cleared by the scan */
+  readonly publicReady: boolean
+  readonly origin: string
+  /** false: no approval can make it public (a logo, a picture with no original, a watermarked one) */
+  readonly approvable: boolean
+}
+
 export interface OmittedPhoto {
   readonly id: string
   readonly name: string
+  readonly why: 'approve' | 'ai' | 'unusable' | 'file_missing'
+}
+
+/**
+ * The pictures visitors will not see, read from what the compile really puts out: the pages as they are after any live
+ * page was put back in place of a draft, and the files that went into the release. `route`: only that page is new, the
+ * rest of the live site stays as it is.
+ */
+export function omittedPicturesOf(assembled: AssembledMerchantSitePayload, only?: { readonly route: string }): OmittedPhoto[] {
+  const published = new Set<string>(assembled.locales)
+  const pages = withoutHiddenFields(
+    assembled.siteSpec.pages.filter((page) => !only || page.route === only.route),
+    assembled.releaseSite?.settings,
+  )
+  const placed = new Set(
+    imageAssetIds(
+      pages.map((page) =>
+        Object.entries((page.document as { locales?: Record<string, unknown> }).locales ?? {}).flatMap(([locale, doc]) => (published.has(locale) ? [doc] : [])),
+      ),
+    ),
+  )
+  return (assembled.pictureCandidates ?? []).flatMap((photo): OmittedPhoto[] => {
+    if (!placed.has(photo.id) && !(photo.ofProduct && !only)) return []
+    if (assembled.assets.has(photo.id)) return []
+    const why = photo.publicReady
+      ? 'file_missing'
+      : photo.origin.startsWith('AI_')
+        ? 'ai'
+        : photo.origin !== 'UPLOADED' || !photo.approvable
+          ? 'unusable'
+          : 'approve'
+    return why === 'file_missing' && !assembled.picturesReadable ? [] : [{ id: photo.id, name: photo.name, why }]
+  })
 }
 
 /** The library photos a page document places: every `assetId` in it. */
@@ -2425,13 +2471,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     )
 
     // names of the pictures that pages place or active products show, to tell the publisher which of them stay behind
-    const wantedPhotos = await tx.query<{ id: string; name: string; of_product: boolean; public_ready: boolean }>(
+    const wantedPhotos = await tx.query<{ id: string; name: string; of_product: boolean; public_ready: boolean; origin: string; approvable: boolean }>(
       `SELECT * FROM (
-         SELECT a.id::text AS id, ${shownNameSql('a')} AS name, a.created_at, a.id = ANY($3::uuid[]) AS on_pages,
+         SELECT a.id::text AS id, ${shownNameSql('a')} AS name, a.created_at, a.id = ANY($3::uuid[]) AS on_pages, a.origin,
+                a.source_file_id IS NOT NULL AND NOT ('THIRD_PARTY_WATERMARK' = ANY(a.rights_issues)) AS approvable,
                 EXISTS (SELECT 1 FROM product_asset pa
                         WHERE pa.tenant_id = a.tenant_id AND pa.asset_id = a.id AND pa.product_id = ANY($2::uuid[])
                           AND pa.variant_id IS NULL AND pa.role IN ('MAIN', 'GALLERY') AND pa.confirmed_by IS NOT NULL) AS of_product,
-                -- approval, not the staged file: the check before publishing stages none
                 EXISTS (SELECT 1 FROM asset_rendition r, source_file sf
                          WHERE sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id AND r.tenant_id = a.tenant_id AND r.asset_id = a.id
                            AND ${PUBLIC_PHOTO_SQL}) AS public_ready
@@ -3611,7 +3657,6 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       }
 
   const publishedPages = withoutHiddenFields(pages, snapshot.site?.settings)
-  const placedOnPages = new Set(imageAssetIds(publishedPages))
   return {
     defaultLocale,
     locales,
@@ -3646,10 +3691,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     internalFactIds: snapshot.internalFactIds,
     articles: snapshot.articles,
     omittedArticles: snapshot.omittedArticles,
-    // pictures of the pages as published (hidden blocks are gone) and of products that buyers may not see
-    omittedPhotos: snapshot.wantedPhotos
-      .filter((photo) => !photo.public_ready && (photo.of_product || placedOnPages.has(photo.id)))
-      .map((photo) => ({ id: photo.id, name: photo.name ?? '' })),
+    pictureCandidates: snapshot.wantedPhotos.map((photo) => ({
+      id: photo.id,
+      name: photo.name ?? '',
+      ofProduct: photo.of_product,
+      publicReady: photo.public_ready,
+      origin: photo.origin,
+      approvable: photo.approvable,
+    })),
+    picturesReadable: Boolean(effectiveStorageTarget?.storage?.getObject ?? effectiveStorageTarget?.siteEngine.readObject),
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [
         row.key,

@@ -43,6 +43,7 @@ import {
   type LiveSiteContent,
   loadConfirmedFactsForSiteSpec,
   normalizePageDataForCompile,
+  omittedPicturesOf,
   resetDefaultStorefrontPublishBundle,
   resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
@@ -1312,7 +1313,7 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
       assembled.omittedArticles ?? [],
       ui,
       [...leftOutLanguageNotices(languages, ui), ...exampleBlockNotices(assembled.authoredSpecPages, ui)],
-      assembled.omittedPhotos,
+      omittedPicturesOf(assembled, onLive ? { route: activeRoute ?? '/' } : undefined),
     )
 
     return {

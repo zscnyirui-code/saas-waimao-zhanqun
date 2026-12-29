@@ -397,7 +397,11 @@ function ImageEditorBody({
         const blocked = !decision.allowed
         const notPublic = !blocked && asset.publicReady === false
         const badgeText = blocked ? guardCopy.blockedBadge : notPublic ? NOT_APPROVED_COPY[locale].badge : guardCopy.allowedBadge
-        const sourceLabel = notPublic ? NOT_APPROVED_COPY[locale].label : isAiOrigin(asset.origin) ? guardCopy.blockedLabel : guardCopy.allowedLabel
+        const sourceLabel = notPublic
+          ? NOT_APPROVED_COPY[locale][asset.cannotUse ? 'cannotLabel' : 'label']
+          : isAiOrigin(asset.origin)
+            ? guardCopy.blockedLabel
+            : guardCopy.allowedLabel
         return (
           <button
             key={asset.assetId}
@@ -492,13 +496,19 @@ function ImageEditorBody({
   const notPublicNote =
     chosen?.publicReady === false ? (
       <p role="status" data-photo-not-public="true" style={{ margin: 0, color: 'var(--color-warn)', fontSize: 12 }}>
-        {NOT_APPROVED_COPY[locale].detail}{' '}
-        {chosen.canApprove === false ? (
-          NOT_APPROVED_COPY[locale].ask
+        {chosen.cannotUse ? (
+          NOT_APPROVED_COPY[locale][chosen.cannotUse]
         ) : (
-          <a href={`/assets/photo/${assetId.replaceAll('-', '')}`} style={{ color: 'var(--color-brand)', textDecoration: 'underline' }}>
-            {NOT_APPROVED_COPY[locale].approve}
-          </a>
+          <>
+            {NOT_APPROVED_COPY[locale].detail}{' '}
+            {chosen.canApprove === false ? (
+              NOT_APPROVED_COPY[locale].ask
+            ) : (
+              <a href={`/assets/photo/${assetId.replaceAll('-', '')}`} style={{ color: 'var(--color-brand)', textDecoration: 'underline' }}>
+                {NOT_APPROVED_COPY[locale].approve}
+              </a>
+            )}
+          </>
         )}
       </p>
     ) : null

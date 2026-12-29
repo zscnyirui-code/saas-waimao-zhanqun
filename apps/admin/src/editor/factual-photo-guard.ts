@@ -18,6 +18,8 @@ export interface EditorMediaAsset {
   readonly publicReady?: boolean
   /** whether this member may approve photos for the website (same permission as the photo page's button) */
   readonly canApprove?: boolean
+  /** set when approving cannot help: the picture cannot be used on the website at all */
+  readonly cannotUse?: 'ai' | 'other'
 }
 
 export interface FactualPhotoGuardCopy {
@@ -128,6 +130,9 @@ export const NOT_APPROVED_COPY = {
     detail: 'This picture is not approved for the website yet, or is still waiting for the virus scan. The published site leaves it out until then.',
     approve: 'Approve it on its picture page →',
     ask: 'Ask someone who manages products to approve it.',
+    cannotLabel: 'Cannot be used on the website',
+    ai: 'AI pictures cannot be used there, so the published site leaves this one out. Choose a real photo.',
+    other: 'This file cannot be approved for the website, so the published site leaves it out. Choose a real photo.',
   },
   'zh-CN': {
     badge: '未批准',
@@ -135,6 +140,9 @@ export const NOT_APPROVED_COPY = {
     detail: '这张图片还没有批准用于网站，或还在等病毒扫描。发布后网站会先略去它。',
     approve: '到图片页批准 →',
     ask: '请让能管理产品的同事批准它。',
+    cannotLabel: '不能用于网站',
+    ai: '这里不能用 AI 生成的图片，发布后网站会略去它。请换一张实拍照片。',
+    other: '这个文件不能批准用于网站，发布后网站会略去它。请换一张实拍照片。',
   },
 } as const satisfies Record<GuardLocale, Record<string, string>>
 
