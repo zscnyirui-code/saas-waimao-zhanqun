@@ -200,11 +200,19 @@ export function namesCertificate(text: string, backing: CertificationBacking, sc
   return certificationClaimsIn(text, backing).some((claim) => claim.level === 'block' && isClaimConfirmedByFacts(claim.name, scheme))
 }
 
-/** A page's text, the story section apart: it is taken off under Content > Company, not where the rest is edited */
-function pageTexts(where: PageText['where'] & { readonly href: string }, locale: PageText['locale'], content: unknown): PageText[] {
+/**
+ * A page's text. On the company page the story section is apart: it is taken off under Content > Company. A copy of that
+ * page is an ordinary page, edited as a whole in the editor.
+ */
+function pageTexts(
+  pageType: string | undefined,
+  where: PageText['where'] & { readonly href: string },
+  locale: PageText['locale'],
+  content: unknown,
+): PageText[] {
   const blocks = (content as { content?: { type?: unknown; props?: { id?: unknown } }[] } | null)?.content
   const isStory = (b: { type?: unknown; props?: { id?: unknown } }) => b.type === 'RichText' && String(b.props?.id).startsWith('company-story')
-  if (!Array.isArray(blocks) || !blocks.some(isStory)) return [{ where, locale, content }]
+  if (pageType !== 'ABOUT' || !Array.isArray(blocks) || !blocks.some(isStory)) return [{ where, locale, content }]
   return [
     { where, locale, content: { ...(content as object), content: blocks.filter((b) => !isStory(b)) } },
     { where: { ...where, href: '/content/company' }, locale, content: { content: blocks.filter(isStory) } },
@@ -400,7 +408,7 @@ async function draftTexts(tx: Tx, tenantId: string): Promise<{ settings: Merchan
     settings: settingsText(site.rows[0]?.settings),
     pages: pages.rows.flatMap((page) =>
       Object.entries(page.locales ?? {}).flatMap(([locale, content]) =>
-        pageTexts({ kind: 'page', name: page.route, href: pageFixHref(page.page_type, page.id, locale) }, locale, content),
+        pageTexts(page.page_type, { kind: 'page', name: page.route, href: pageFixHref(page.page_type, page.id, locale) }, locale, content),
       ),
     ),
     products: products.rows.map((p) => ({
@@ -528,7 +536,12 @@ export async function releaseCertificationFindings(
   const pages = assembled.authoredSpecPages
     .filter((p) => !(p.id && articles.has(p.id)) && (!active || p.route === active.route))
     .flatMap((p) =>
-      pageTexts({ kind: 'page', name: p.route, href: p.id ? pageFixHref(typeOf[p.id], p.id, p.locale) : '/editor' }, p.locale, published(p.document)),
+      pageTexts(
+        typeOf[p.id ?? ''],
+        { kind: 'page', name: p.route, href: p.id ? pageFixHref(typeOf[p.id], p.id, p.locale) : '/editor' },
+        p.locale,
+        published(p.document),
+      ),
     )
   const products = assembled.generatedCatalogPages.flatMap((page) =>
     Object.entries((page.document as { locales?: Record<string, unknown> }).locales ?? {}).map(([locale, content]) => ({

@@ -14,7 +14,7 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 import { publishReleaseAction } from '@/app/editor/publish-action'
 import { addStoryToCompanyPage, readStoryPageState, removeStoryFromCompanyPage, restoreCompanyPage } from '@/server/company-story-page'
-import { acquireEditLock, deleteSitePage, releaseEditLock } from '@/server/editor-lifecycle'
+import { acquireEditLock, deleteSitePage, duplicateSitePage, releaseEditLock } from '@/server/editor-lifecycle'
 import { resetDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 
@@ -215,5 +215,37 @@ describe('the confirmed company story on the site', () => {
     expect(out.ok, out.out).toBe(true)
     expect(out.en).toContain(FIRST)
     expect(await restoreCompanyPage(await mocks.getDb(), who)).toMatchObject({ ok: true, pageId: page.id })
+  })
+  // the edge answers redirects before pages: a rule left from the address would hide the new page
+  it('a restored company page takes its address back from redirects, and says so in the audit log', async () => {
+    const page = await about()
+    await deleteSitePage(await mocks.getDb(), who, { pageId: page.id })
+    const site = await one('SELECT id FROM site WHERE tenant_id = $1', [who.tenantId])
+    for (const from of ['/company', '/en/company', '/zh-CN/company', '/old-company'])
+      await sql("INSERT INTO redirect (tenant_id, site_id, from_path, to_path, source, created_by) VALUES ($1, $2, $3, '/contact', 'MANUAL', $4)", [
+        who.tenantId,
+        site,
+        from,
+        who.userId,
+      ])
+    expect(await restoreCompanyPage(await mocks.getDb(), who)).toMatchObject({ ok: true })
+    const left = await sql<{ from_path: string }>('SELECT from_path FROM redirect WHERE tenant_id = $1', [who.tenantId])
+    expect(left.map((r) => r.from_path)).toEqual(['/old-company'])
+    const audit = await sql<{ path: string }>("SELECT metadata ->> 'from' AS path FROM audit_log WHERE action = 'redirect.removed_for_page' ORDER BY 1")
+    expect(audit.map((r) => r.path)).toEqual(['/company', '/en/company', '/zh-CN/company'])
+  })
+
+  it('an unbacked claim on a copy of the company page links to where the copy is edited', async () => {
+    await story({ en: 'We are ISO 9001 certified.' }, true)
+    await add()
+    const company = await about()
+    const copy = await duplicateSitePage(await mocks.getDb(), who, { sourcePageId: company.id, newRoute: '/company-copy' })
+    await story({ en: STORY }, true)
+    await add()
+    const out = await publish()
+    expect(out.ok).toBe(false)
+    const fixes = JSON.parse(out.out).fixes as string[]
+    expect(fixes).not.toContain('/content/company')
+    expect(fixes.some((fix) => fix.startsWith(`/editor?pageId=${copy.pageId}`))).toBe(true)
   })
 })

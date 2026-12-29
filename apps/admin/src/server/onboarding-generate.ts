@@ -227,6 +227,19 @@ export async function createCompanyPageInTx(tx: Tx, session: AdminSession): Prom
   const page = (locale: SiteLocale) => skeletonPage('ABOUT', locale, company, facts)
   const { pageId } = await createSitePageInTx(tx, session, { route, pageType: 'ABOUT', locale: first, title: '', templatePage: page(first) })
   for (const locale of rest) await replaceSitePageDraftInTx(tx, session, { pageId, locale, page: page(locale) })
+  // redirects are answered before pages: one left from this address (a rename, or added by hand) would hide the new page
+  const addresses = [route, ...site.locales.map((locale) => `/${locale}${route}`)]
+  const freed = await tx.query<{ from_path: string; to_path: string }>(
+    'DELETE FROM redirect WHERE tenant_id = $1 AND site_id = $2 AND from_path = ANY($3::text[]) RETURNING from_path, to_path',
+    [session.tenantId, site.id, addresses.flatMap((address) => [address, `${address}/`])],
+  )
+  for (const rule of freed.rows) {
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES ($1, 'USER', $2, 'redirect.removed_for_page', 'page', $3, $4::jsonb)`,
+      [session.tenantId, session.userId, pageId, JSON.stringify({ from: rule.from_path, to: rule.to_path })],
+    )
+  }
   const gone = await tx.query<{ id: string }>(
     `SELECT target_id::text AS id FROM audit_log WHERE tenant_id = $1 AND action = 'page.deleted' AND metadata ->> 'pageType' = 'ABOUT'`,
     [session.tenantId],
