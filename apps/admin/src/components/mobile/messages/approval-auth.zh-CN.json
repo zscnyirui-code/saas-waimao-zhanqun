@@ -100,7 +100,12 @@
       "submittingAction": "正在保存…",
       "closeLabel": "关闭退回弹层",
       "cancelLabel": "取消"
-    }
+    },
+    "noteChangedError": "未保存：这份报价在您打开后被改过。现在保存着的备注与您输入的内容一起显示，请核对后再保存。",
+    "noteStoredLabel": "现在保存着的备注",
+    "noteStoredEmpty": "（没有备注）",
+    "noteReadError": "未保存：报价读取失败。您输入的内容已保留，请重试。",
+    "sendBackChangedError": "未退回：这份报价在您打开后被改过，或已不在等待审批。列表已重新读取，请核对后再决定。"
   },
   "facts": {
     "sectionTitle": "待确认发布事实",
