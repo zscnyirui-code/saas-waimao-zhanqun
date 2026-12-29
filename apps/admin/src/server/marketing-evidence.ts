@@ -12,6 +12,7 @@ import { certificateName } from '../lib/fact-attributes.ts'
 import { classifyHighRiskCategory, isInternalFact } from '../lib/fact-evidence-rule.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
 import { displayFactValue } from './pages.ts'
+import { buyerSpecName, isStoredKeyLabel } from './spec-names.ts'
 
 export interface ArticleContent {
   readonly contentKind: string
@@ -28,6 +29,8 @@ export interface UsableFact {
   readonly value: unknown
   readonly unit: string | null
   readonly confirmedAt: string
+  /** the merchant's names for a field of their own */
+  readonly names?: Readonly<Partial<Record<string, string>>> | null
 }
 
 export interface IndustryKbEntry {
@@ -229,11 +232,11 @@ export async function loadUsableFacts(tx: Tx, tenantId: string, ids: readonly st
   )
   return res.rows
     .filter((r) => !uncheckedClaim(r) && !isInternalFact(r.attribute_key, r.names, r.buyer_visible))
-    .map((r) => ({ id: r.id, attributeKey: r.attribute_key, value: r.value, unit: r.unit, confirmedAt: r.confirmed_at }))
+    .map((r) => ({ id: r.id, attributeKey: r.attribute_key, value: r.value, unit: r.unit, confirmedAt: r.confirmed_at, names: r.names }))
 }
 
 export function factLabel(attributeKey: string): string {
-  const words = attributeKey.replaceAll('_', ' ')
+  const words = attributeKey.replace(/^x_/, '').replaceAll('_', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
@@ -462,11 +465,13 @@ function articleBlocks(a: ArticleContent, format: boolean): RichBlock[] {
 
 export function buildArticlePage(
   a: ArticleContent,
-  facts: readonly Pick<UsableFact, 'id' | 'attributeKey'>[],
+  facts: readonly Pick<UsableFact, 'id' | 'attributeKey' | 'names'>[],
   kbCitations: readonly CitedKbSnapshot[] = [],
   format = true,
 ): PageData {
-  const rows = [...facts].sort((x, y) => (x.id < y.id ? -1 : 1)).map((f) => ({ label: factLabel(f.attributeKey).slice(0, 80), value: { $fact: f.id } }))
+  const rows = [...facts]
+    .sort((x, y) => (x.id < y.id ? -1 : 1))
+    .map((f) => ({ label: buyerSpecName(f.attributeKey, f.names, a.locale as SiteLocale).slice(0, 60), value: { $fact: f.id } }))
   const sortedKb = [...kbCitations].sort((x, y) => (x.kbEntryId < y.kbEntryId ? -1 : 1))
   const fitTitle = (max: number): string => (a.title.length > max ? `${a.title.slice(0, max - 1)}…` : a.title)
 
@@ -522,7 +527,20 @@ export async function findLiveReleasePage(tx: Tx, tenantId: string, pageId: stri
 }
 
 /** 线上页面仍是审核过的那份：标题、正文、事实表与知识库出处一致且没有被隐藏；版式和其他区块允许商户调整 */
-function showsReviewedArticle(document: PageData, reviewed: PageData): boolean {
+type SpecRow = { label: string; value: { $fact: string } }
+
+function showsReviewedArticle(document: PageData, keys: ReadonlyMap<string, string>, reviewed: PageData): boolean {
+  // releases built before rows carried names hold the stored key as the label: the same content
+  const wanted = (reviewed.content.find((b) => b.props.id === 'article-facts')?.props as { source?: { rows?: SpecRow[] } } | undefined)?.source?.rows
+  const asNamed = (props: unknown) => {
+    const source = (props as { source?: { rows?: SpecRow[] } }).source
+    if (!source?.rows) return props
+    const rows = source.rows.map((row) => {
+      const named = wanted?.find((w) => w.value.$fact === row.value.$fact)
+      return named && isStoredKeyLabel(row.label, keys.get(row.value.$fact) ?? '') ? { ...row, label: named.label } : row
+    })
+    return { ...(props as object), source: { ...source, rows } }
+  }
   if (document.root?.props?.title !== reviewed.root?.props?.title) return false
   const requiredIds = new Set(['article-content', 'article-facts', 'article-kb-references'])
   return reviewed.content
@@ -535,7 +553,7 @@ function showsReviewedArticle(document: PageData, reviewed: PageData): boolean {
         (got.props as { hidden?: unknown }).hidden !== true &&
         // 早先发布的英文页面出处标签是中文「出处:」，仍视为同一份已审核内容
         deepEqual(
-          JSON.parse(JSON.stringify((got.props as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
+          JSON.parse(JSON.stringify((asNamed(got.props) as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
           JSON.parse(JSON.stringify((want.props as Record<string, unknown>)[key] ?? null).replaceAll('(出处: ', '(Source: ')),
         )
       )
@@ -554,8 +572,10 @@ export async function findArticleLiveReleaseId(
   const live = await findLiveReleasePage(tx, tenantId, sitePageId, article.locale)
   if (!live) return null
   const [facts, kbRows] = await Promise.all([
-    tx.query<{ fact_id: string; attribute_key: string }>(
-      'SELECT fact_id::text AS fact_id, attribute_key FROM content_article_fact WHERE tenant_id = $1::uuid AND article_id = $2::uuid',
+    tx.query<{ fact_id: string; attribute_key: string; names: Partial<Record<string, string>> | null }>(
+      `SELECT a.fact_id::text AS fact_id, a.attribute_key, d.names
+         FROM content_article_fact a LEFT JOIN custom_attribute_def d ON d.tenant_id = a.tenant_id AND d.key = a.attribute_key
+        WHERE a.tenant_id = $1::uuid AND a.article_id = $2::uuid`,
       [tenantId, articleId],
     ),
     tx.query<{ kb_entry_id: string; standard_code: string; source_org: string; source_title: string; claim_snapshot: string }>(
@@ -569,9 +589,10 @@ export async function findArticleLiveReleaseId(
   const shows = [true, false].some((format) =>
     showsReviewedArticle(
       live.document,
+      new Map(facts.rows.map((f) => [f.fact_id, f.attribute_key])),
       buildArticlePage(
         article,
-        facts.rows.map((f) => ({ id: f.fact_id, attributeKey: f.attribute_key })),
+        facts.rows.map((f) => ({ id: f.fact_id, attributeKey: f.attribute_key, names: f.names })),
         kbRows.rows.map((k) => ({
           kbEntryId: k.kb_entry_id,
           standardCode: k.standard_code,

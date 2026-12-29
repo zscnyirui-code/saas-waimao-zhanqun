@@ -17,6 +17,7 @@ import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-li
 import { saveInquiryDesigner } from '@/server/inquiry-form-designer'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { buyerSpecName } from '@/server/spec-names'
 import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
 export const generateDraftSchema = z.strictObject({
@@ -44,7 +45,7 @@ const PAGES: readonly { type: PageType; route: string }[] = [
 ]
 
 type Company = CompanyNameSource
-type CompanyFact = { readonly id: string; readonly attribute_key: string }
+type CompanyFact = { readonly id: string; readonly attribute_key: string; readonly names?: Readonly<Record<string, string>> | null }
 
 const word = (locale: SiteLocale, en: string, cn: string, tw: string) => (locale === 'zh-TW' ? tw : locale.startsWith('zh') ? cn : en)
 const nameFor = (company: Company, locale: SiteLocale) => companyNameFor(company, locale)
@@ -82,7 +83,10 @@ function skeletonPage(type: PageType, locale: SiteLocale, company: Company, fact
               _v: 1,
               title: word(locale, 'Company information', '公司信息', '公司資訊'),
               striped: true,
-              source: { kind: 'rows', rows: facts.map((f) => ({ label: f.attribute_key.replace(/_/g, ' ').slice(0, 60), value: { $fact: f.id } })) },
+              source: {
+                kind: 'rows',
+                rows: facts.map((f) => ({ label: buyerSpecName(f.attribute_key, f.names, locale).slice(0, 60), value: { $fact: f.id } })),
+              },
             },
           },
         ]

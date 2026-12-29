@@ -695,10 +695,10 @@ export function createBrandProfileHandlers(
     const formattedSnippets = usableFacts.map((fact) => {
       const valStr = formatFactValue(fact.value, input.locale)
       if (isZh) {
-        const label = zhLabels[fact.attributeKey] ?? `${fact.attributeKey}：`
+        const label = zhLabels[fact.attributeKey] ?? `${fact.attributeKey.replace(/^x_/, '')}：`
         return `${label}${valStr}`
       }
-      const label = STORY_FACT_LABELS_EN[fact.attributeKey] ?? `${fact.attributeKey.replace(/_/g, ' ')}:`
+      const label = STORY_FACT_LABELS_EN[fact.attributeKey] ?? `${fact.attributeKey.replace(/^x_/, '').replace(/_/g, ' ')}:`
       return `${label} ${valStr}`
     })
 

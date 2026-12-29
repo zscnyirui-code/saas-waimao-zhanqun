@@ -28,6 +28,23 @@ export function knownSpecName(attributeKey: string, locale: SiteLocale): string 
   )
 }
 
+/**
+ * The one name of a specification for what others read (pages, documents, messages): the merchant's own words for a
+ * field of their own, else the known name, else the words of the key. The stored prefix x_ is never part of it.
+ */
+export function buyerSpecName(attributeKey: string, names: Readonly<Partial<Record<string, string>>> | null | undefined, locale: SiteLocale): string {
+  const own = [names?.[locale], names?.en, names?.['zh-CN'], knownSpecName(attributeKey, locale)].find((n) => n?.trim())
+  if (own) return own.trim()
+  const words = attributeKey.replace(/^x_/, '').replaceAll('_', ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** What earlier versions wrote into page tables in place of a name; such a label is nobody's wording. */
+export function isStoredKeyLabel(label: string, attributeKey: string): boolean {
+  const words = attributeKey.replaceAll('_', ' ')
+  return label === words.slice(0, 60) || label === (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, 80)
+}
+
 export const PACK_ENUM_LABELS: FactEnumLabels = Object.fromEntries(
   ATTRIBUTES.flatMap((a) =>
     a.enumOptions?.length
