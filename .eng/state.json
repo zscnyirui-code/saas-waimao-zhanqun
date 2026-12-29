@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "c6d59d2ab3d49d0336c7350fc4c775c33664494146e9623f856d765fa2f17518",
+  "head": "cfdf40d23f507629f5e43840b8b97cc6b342e2d049f6df4a869011b3854b58a3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13358,
+  "seq": 13368,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24652,6 +24652,28 @@
       "status_reason": "主线已合入交付（commit fd0e83c4d）",
       "title": "锁定通知设置后本人免打扰与团队向导断点分别恢复",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A4-EVERY-DECISION-ANNOUNCED": {
+      "accept": "One notice and one mail per decision, no old ones repeated; requested documents can be sent alone; staff see decisions waiting for a second person",
+      "attempts": 0,
+      "created_at": "2026-12-29T04:12:29.467Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-EVERY-DECISION-ANNOUNCED",
+      "kind": "feature",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T04:12:29.952Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants hear about every verification decision",
+      "updated_at": "2026-12-29T04:12:29.952Z"
     },
     "A4-KYB-APPEAL-REPLAY-DOT5": {
       "accept": "两个合成商户在本地测试正常提交企业审核；甲补件、申诉再获批准，原请求重复提交只读回原案件当前状态，不重复产生模拟费用或筛查，乙独立。",
@@ -27076,6 +27098,28 @@
       "status_reason": "主线已合入交付（commit 5832eafb4）",
       "title": "修复英文回退邮件的语言标签（PR #249 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A6-NOTICES-SAY-WHAT-HAPPENED": {
+      "accept": "Security alerts and refund decisions carry their content in the bell and the list",
+      "attempts": 0,
+      "created_at": "2026-12-29T04:12:34.717Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-NOTICES-SAY-WHAT-HAPPENED",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T04:12:35.254Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Notices say what happened",
+      "updated_at": "2026-12-29T04:12:35.254Z"
     },
     "A6-PREF-COMPOSITION-ACCEPT-DOT5": {
       "accept": "完整 PGlite 迁移，以现有三个通知偏好路由串联租户阈值、成员静默分钟和有效偏好读取；覆盖两种写入顺序、租户切换权限、清除、审计与无外发扣费。",
@@ -51117,6 +51161,28 @@
       "title": "Buyer keeps the quote when changing language; Arabic wording; articles listed",
       "updated_at": "2026-12-28T01:51:30.921Z"
     },
+    "C1-REPUBLISH-AFTER-APPROVAL": {
+      "accept": "Shown only while the live version is really noindex for that reason",
+      "attempts": 0,
+      "created_at": "2026-12-29T04:12:39.578Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-REPUBLISH-AFTER-APPROVAL",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T04:12:39.913Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The merchant learns that an approved site must be published again",
+      "updated_at": "2026-12-29T04:12:39.913Z"
+    },
     "C1-SAMPLE-HEADER-COMPANY-NAME": {
       "accept": "On the sample home the brand link reads Northlight Lighting and Home appears once in the menu, in both languages",
       "attempts": 0,
@@ -60804,6 +60870,28 @@
       "title": "锁定老买家再次询盘时销售从联系人历史找回原单协作记录",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "D2-DIFFERENT-SENDER-NOTICE": {
+      "accept": "Marked on desktop and phone; no address is shown to roles that do not see addresses",
+      "attempts": 0,
+      "created_at": "2026-12-29T04:12:44.261Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-DIFFERENT-SENDER-NOTICE",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T04:12:44.583Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Mail from another address than the inquiry is marked",
+      "updated_at": "2026-12-29T04:12:44.583Z"
+    },
     "D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS": {
       "accept": "A generated draft holds company facts and facts of the named products only; the server-rendered inbox equals the inbox API",
       "attempts": 0,
@@ -67379,6 +67467,28 @@
       "status": "ready",
       "title": "Request a deposit and balance, cancel an order, show the tax note",
       "updated_at": "2026-12-25T12:07:21.499Z"
+    },
+    "E3-OVERDUE-TRANSFER-PAYABLE": {
+      "accept": "The overdue request stays on its own quote page with the account; cancelled, link and card requests stay closed",
+      "attempts": 0,
+      "created_at": "2026-12-29T04:12:48.918Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-OVERDUE-TRANSFER-PAYABLE",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T04:12:49.226Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A late buyer can still see and pay a bank transfer",
+      "updated_at": "2026-12-29T04:12:49.226Z"
     },
     "E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS": {
       "accept": "Recording money notifies owner, finance and the quote author, the buyer gets a receipt, the same bank reference counts once, and a missing or foreign request says not found",
