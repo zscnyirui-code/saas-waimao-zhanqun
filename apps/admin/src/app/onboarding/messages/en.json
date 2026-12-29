@@ -166,10 +166,10 @@
     "skippedStatus": "Candidate fact skipped and excluded from published pages."
   },
   "l10": {
-    "badge": "Step 4 · Cost Estimate & 3 Real-Content Themes",
+    "badge": "Step 4 · Cost and website theme",
     "title": "Review Cost Estimate & Choose Site Theme",
     "costTitle": "Model Usage Estimate Policy (No Auto-Charge)",
-    "costNotice": "Layout inspection is free. Before any paid model run, step and full estimates require confirmation. First top-up locks billing currency; beta slips require manual bank matching.",
+    "costNotice": "This step only reads the layout of your files and is free. Every paid AI action shows its price first and charges only after you confirm. The currency cannot be changed after the first top-up; during the beta a transfer counts once we have matched it by hand.",
     "costEstimatedLabel": "Current Estimate / Wallet Balance",
     "costEstimatedValue": "— · Calculated after files connect",
     "themesTitle": "Choose 1 of 3 Industry Themes (confirmed facts only)",

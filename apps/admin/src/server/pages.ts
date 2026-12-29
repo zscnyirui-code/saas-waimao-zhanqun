@@ -111,6 +111,12 @@ export function bindingsOf(page: PageData | null): FactBinding[] {
 }
 
 /** 事实值转展示文字 */
+/** The same value as a merchant reads it in the admin: a Chinese screen counts pieces in Chinese. Never for published text. */
+export function merchantFactValue(value: unknown, locale: string): string {
+  const pieces = locale === 'zh-CN' && (value as { unit?: unknown } | null)?.unit === 'pcs'
+  return displayFactValue(pieces ? { ...(value as object), unit: '件' } : value, locale)
+}
+
 export function displayFactValue(value: unknown, locale = 'en'): string {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return JSON.stringify(value)
   const v = value as Record<string, unknown>

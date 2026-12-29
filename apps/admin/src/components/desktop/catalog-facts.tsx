@@ -129,7 +129,7 @@ const LIVE_FACT_COPY = {
     statusExpired: 'UTC 已到期不可对外使用',
     statusRejected: '已驳回',
     createSheetTitle: '录入企业或产品候选事实',
-    createSheetDesc: '新录入条目统一以候选状态（DRAFT）保存，经有权限成员人工确认后方可被页面与商品详情引用。',
+    createSheetDesc: '新录入条目统一以“候选待确认”状态保存，经有权限成员人工确认后方可被页面与商品详情引用。',
     attrKeyLabel: '属性名称',
     attrKeyHint: '从列表中选择（认证、原产国、常用参数）；列表里没有时直接输入你自己的名称。',
     textValueLabel: '事实文本内容',
