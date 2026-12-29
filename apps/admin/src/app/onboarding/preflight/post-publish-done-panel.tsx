@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useId } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import type enMessages from './messages.en.json'
 import { type PostPublishTodoItem, type PostPublishTodoStatus, type ReleaseRowView, toShortRef } from './preflight-done-model'
@@ -79,7 +80,7 @@ export function PostPublishDonePanel({ copy, release, liveHostname, todos, isRef
           <div className="rounded-[var(--radius-control)] border border-line bg-surface p-3">
             <dt className="text-xs text-ink-muted">{copy.done.publishedAtLabel}</dt>
             <dd data-done-receipt="published-at" className="mt-1 font-mono text-xs font-medium text-ink">
-              {publishedTimestamp}
+              <ReaderTime value={publishedTimestamp} />
             </dd>
           </div>
 

@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonTable } from '@/components/ui/skeleton'
@@ -262,7 +263,9 @@ export function SuppressionListPanel({
                             {copy.reasons[item.reason]}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3.5 py-3 align-top font-mono text-xs text-ink-muted">{item.createdAtDisplay}</td>
+                        <td className="whitespace-nowrap px-3.5 py-3 align-top font-mono text-xs text-ink-muted">
+                          <ReaderTime value={item.createdAtDisplay} />
+                        </td>
                         <td className="px-3.5 py-3 align-top">
                           {item.removable === false ? null : (
                             <Button
@@ -305,7 +308,9 @@ export function SuppressionListPanel({
                     <div className="space-y-1">
                       <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{item.maskedIdentifier || copy.table.privacyRedactedTag}</p>
                       <p className="font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">{item.fingerprintDisplay}</p>
-                      <p className="font-mono text-xs text-ink-subtle">{item.createdAtDisplay}</p>
+                      <p className="font-mono text-xs text-ink-subtle">
+                        <ReaderTime value={item.createdAtDisplay} />
+                      </p>
                     </div>
 
                     {item.removable === false ? null : (
@@ -387,7 +392,7 @@ export function SuppressionListPanel({
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <DataRow label={copy.removeDialog.refLabel} value={removeTarget.shortRef} />
-              <DataRow label={copy.removeDialog.createdAtLabel} value={removeTarget.createdAtDisplay} />
+              <DataRow label={copy.removeDialog.createdAtLabel} value={<ReaderTime value={removeTarget.createdAtDisplay} />} />
               <DataRow
                 label={copy.removeDialog.fingerprintLabel}
                 value={

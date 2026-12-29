@@ -1,6 +1,8 @@
 // 纯同构常设授权、自主度分级与工作流审批领域模型。
 // 严禁声明客户端指令或引入 Node 专属模块，保证服务端渲染、客户端交互与单测行为完全一致。
 
+import { localTime } from '../../../../lib/local-time'
+
 export type AutomationLocale = 'zh-CN' | 'en'
 
 export type AutomationShortRefPrefix = 'ORG' | 'ACT' | 'MND' | 'WFR' | 'APV' | 'RPL' | 'RCP' | 'REF'
@@ -701,21 +703,7 @@ export function formatUsdAmount(amount: number, locale: AutomationLocale): strin
   }
 }
 
-export function formatUtcTimestamp(iso: string | null, locale: AutomationLocale): string | null {
-  if (!iso) return null
-  const ms = Date.parse(iso)
-  if (!Number.isFinite(ms)) return null
-  try {
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-      hour12: false,
-    }).format(new Date(ms))
-  } catch {
-    return new Date(ms).toISOString().slice(0, 16).replace('T', ' ')
-  }
+export function formatUtcTimestamp(iso: string | null, _locale: AutomationLocale): string | null {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return null
+  return localTime(iso, 'UTC')
 }

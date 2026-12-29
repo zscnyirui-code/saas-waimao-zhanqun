@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonTable } from '@/components/ui/skeleton'
@@ -340,7 +341,9 @@ export function QuarantineBoxPanel({
                           {item.hitReasonDetail ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{item.hitReasonDetail}</p> : null}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-3.5 py-3 align-top font-mono text-xs text-ink-muted">{item.receivedAtDisplay}</td>
+                      <td className="whitespace-nowrap px-3.5 py-3 align-top font-mono text-xs text-ink-muted">
+                        <ReaderTime value={item.receivedAtDisplay} />
+                      </td>
                       <td className="px-3.5 py-3 align-top">
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
@@ -405,7 +408,9 @@ export function QuarantineBoxPanel({
                   <div className="space-y-0.5">
                     <p className="type-caption font-medium text-ink [overflow-wrap:anywhere]">{copy.hitReasons[item.hitReasonCode]}</p>
                     {item.hitReasonDetail ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{item.hitReasonDetail}</p> : null}
-                    <p className="font-mono text-xs text-ink-subtle">{item.receivedAtDisplay}</p>
+                    <p className="font-mono text-xs text-ink-subtle">
+                      <ReaderTime value={item.receivedAtDisplay} />
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

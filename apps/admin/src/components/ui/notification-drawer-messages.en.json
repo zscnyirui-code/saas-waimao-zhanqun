@@ -104,6 +104,8 @@
     "REJECTED": "You can appeal once per review round under Settings > Business verification; after that, open a support ticket."
   },
   "ticketOutcome": { "RESOLVED": "Your support ticket was marked resolved", "CLOSED": "Your support ticket was closed" },
+  "quoteBuyer": "Buyer: {name}",
+  "quoteMessage": "Message: {text}",
   "events": {
     "security.alert": "Security alert",
     "kyb.decided": "Business verification result",
