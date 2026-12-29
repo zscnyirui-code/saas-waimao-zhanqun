@@ -52,6 +52,8 @@ const { tenantId, userId } = session
 const siteId = randomUUID()
 const previousTarget = getConfiguredStorefrontPublishTarget()
 let fixture: TestDb
+/** every file whose content was asked for */
+const contentReads: string[] = []
 let root = ''
 let db: ReturnType<typeof createEntryDb>
 let stepMs = Date.parse('2026-12-20T10:00:00.000Z')
@@ -75,11 +77,19 @@ beforeAll(async () => {
   currentSession.mockResolvedValue(session)
   const now = () => new Date(stepMs)
   const runtime = createPlatformBackendRuntime({ now })
+  const disk = getDefaultStorefrontPublishBundle()?.storage
+  if (!disk) throw new Error('storage missing')
   configureStorefrontPublishTarget({
     siteEngine: runtime.siteEngine,
     edgeKv: runtime.adapters.edgeKv,
     now,
-    storage: getDefaultStorefrontPublishBundle()?.storage,
+    storage: {
+      ...disk,
+      getObject: (input) => {
+        contentReads.push(input.path)
+        return disk.getObject(input)
+      },
+    },
   })
   const tenantSlug = 'birch-notice-lighting'
   const host = runtime.siteEngine.allocatePlatformSubdomain(tenantId, tenantSlug)
@@ -259,7 +269,10 @@ it('never lists the logo, and tells an AI picture and a missing file apart from 
   expect(offered.find((photo) => photo.assetId === logo.id)).toMatchObject({ publicReady: true })
   expect(offered.find((photo) => photo.assetId === ai.id)).toMatchObject({ publicReady: false, canApprove: false, cannotUse: 'ai' })
 
+  contentReads.length = 0
   const draft = await before()
+  // the check before publishing only looks whether photo files are there
+  expect(contentReads.filter((file) => file.includes('/renditions/'))).toEqual([])
   const published = await publish('en')
   for (const lines of [draft, published]) {
     expect(lines, lines.join('\n')).toHaveLength(2)

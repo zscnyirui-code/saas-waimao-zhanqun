@@ -227,7 +227,13 @@ function translationFinding(untranslated: readonly { locale: SiteLocale; route: 
 }
 
 /** The site as a publish from the console puts it together, so the checklist reads the same texts as the publish. */
-async function assembleForPublish(db: Db, session: AdminSession, siteMeta: { readonly id: string; readonly default_locale: string }, uiLocale: EditorLocale) {
+async function assembleForPublish(
+  db: Db,
+  session: AdminSession,
+  siteMeta: { readonly id: string; readonly default_locale: string },
+  uiLocale: EditorLocale,
+  filesUnread = false,
+) {
   const activeLocale: EditorLocale = siteMeta.default_locale === 'en' || siteMeta.default_locale === 'zh-CN' ? siteMeta.default_locale : uiLocale
   const homeLoaded = await loadHomeDraft(db, session, activeLocale)
   if (homeLoaded.status === 'ok' && !homeLoaded.page) {
@@ -251,6 +257,7 @@ async function assembleForPublish(db: Db, session: AdminSession, siteMeta: { rea
     activeHomePage: homePage,
     activeHomePageId: homePageId,
     activeHomeRoute: homeRoute,
+    filesUnread,
   })
   return { activeLocale, homePage, homePageId, homeRoute, untranslated, leftOutLanguages: leftOut, assembled }
 }
@@ -302,7 +309,7 @@ export async function listDraftChecks(
     return res.rows[0] ?? null
   })
   if (!siteMeta) return { findings: [], pictures: [] }
-  const prepared = await assembleForPublish(db, session, siteMeta, ui).catch((error: unknown) => {
+  const prepared = await assembleForPublish(db, session, siteMeta, ui, true).catch((error: unknown) => {
     // nothing to publish yet: the checklist's other rows say so
     if (error instanceof AppError && error.code === 'precondition_failed') return null
     throw error

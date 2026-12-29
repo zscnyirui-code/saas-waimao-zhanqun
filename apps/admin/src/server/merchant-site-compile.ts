@@ -6,7 +6,7 @@
 // 未确认（DRAFT / PENDING / REJECTED / SUPERSEDED）或已到期（valid_until <= UTC today）事实与证书严禁外发。
 
 import { createHash } from 'node:crypto'
-import { readFile, rm } from 'node:fs/promises'
+import { readFile, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
 import {
@@ -76,7 +76,7 @@ export interface StorefrontPublishTarget {
     }): Promise<{ storagePrefix: string }>
     readObject?(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   }
-  readonly storage?: Pick<ObjectStorageAdapter, 'getObject'>
+  readonly storage?: Pick<ObjectStorageAdapter, 'getObject' | 'hasObject'>
   readonly edgeKv?: Pick<EdgeKvAdapter, 'putRoute'> & Partial<Pick<EdgeKvAdapter, 'resolveHost'>>
   readonly now?: () => Date
 }
@@ -121,6 +121,17 @@ function createDiskMirroredStorage(base: ObjectStorageAdapter, staticRootDir: st
       await writeAtomicDiskFile(root, objFile, bytes)
       await writeAtomicDiskFile(root, metaFileOf(input.path), JSON.stringify(meta))
       return meta
+    },
+    async hasObject(input) {
+      const objFile = objectFileOf(input.path)
+      await assertSafeDiskTarget(root, objFile)
+      try {
+        const [body, rawMeta] = await Promise.all([stat(objFile), readFile(metaFileOf(input.path), 'utf8')])
+        return body.size > 0 && (JSON.parse(rawMeta) as StoredObjectMeta).tenantId === input.tenantId
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+        return ((await base.getObject(input))?.body.byteLength ?? 0) > 0
+      }
     },
     async getObject(input) {
       const mem = await base.getObject(input)
@@ -2007,6 +2018,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     readonly route: string
     readonly document: PageData
   }
+  /** A check that builds no release: photo files are only looked for, downloads are not read. */
+  readonly filesUnread?: boolean
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
@@ -2791,6 +2804,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     return null
   }
 
+  /** For a check that writes no release: a file that is there stands in with no content. */
+  const lookOnly = async (storageKey: string): Promise<{ body: Uint8Array } | null> => {
+    const has = effectiveStorageTarget?.storage?.hasObject
+    if (!has) return readRenditionObject(storageKey)
+    return (await has.call(effectiveStorageTarget.storage, { tenantId: session.tenantId, path: storageKey })) ? { body: new Uint8Array(1) } : null
+  }
+
   interface StagedQualifiedMainPhoto {
     readonly assetId: string
     readonly releaseRelPath: string
@@ -2821,7 +2841,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) return null
     const fmt = FORMAT_EXT_AND_MIME[row.rendition_format]
     if (!fmt) return null
-    const storedObj = await readRenditionObject(row.rendition_storage_key).catch(() => null)
+    const storedObj = await (params.filesUnread ? lookOnly : readRenditionObject)(row.rendition_storage_key).catch(() => null)
     if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) return null
     const bytes = new Uint8Array(storedObj.body)
     const actualSha256 = createHash('sha256').update(bytes).digest('hex')
@@ -3492,13 +3512,13 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
     releaseFileHref.set(storageKey, `/${relPath}`)
   }
-  for (const row of snapshot.productAssetDownloads) {
+  for (const row of params.filesUnread ? [] : snapshot.productAssetDownloads) {
     if (!row.public_approved) continue
     await stageDownload(row.asset_id, row.storage_key, row.source_file_name ?? path.posix.basename(row.storage_key), row.mime_type)
   }
-  for (const sf of snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
+  for (const sf of params.filesUnread ? [] : snapshot.publicSourceFiles) await stageDownload(sf.id, sf.storage_key, sf.file_name, sf.mime_type)
   for (const c of snapshot.activeCertificates) {
-    if (c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
+    if (!params.filesUnread && c.display_asset_id && c.display_asset_storage_key && c.display_asset_public) {
       const key = c.display_asset_storage_key
       await stageDownload(c.display_asset_id, key, path.posix.basename(key), c.display_asset_mime_type ?? '')
     }
