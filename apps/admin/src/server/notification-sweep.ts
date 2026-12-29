@@ -123,7 +123,8 @@ async function buyerMessage(db: Db, row: Due): Promise<string[]> {
          JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
          JOIN quote_comment m ON m.tenant_id = d.tenant_id AND m.quote_id = $3 AND m.created_at >= n.created_at
          JOIN quote q ON q.tenant_id = m.tenant_id AND q.id = m.quote_id AND q.accepted_at IS DISTINCT FROM m.created_at
-         LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+         -- never one buyer's name with another's company: the inquiry speaks only when it is the contact's own, or there is none
+         LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id AND (q.contact_id IS NULL OR i.contact_id = q.contact_id)
          LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
          LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
         WHERE d.tenant_id = $1 AND d.id = $2
@@ -136,17 +137,22 @@ async function buyerMessage(db: Db, row: Due): Promise<string[]> {
   const copy = row.locale.startsWith('zh') ? zh : en
   // one line each, so that buyer text cannot pose as other lines of the mail; no format characters (they can reverse the
   // reading order) but the two joiners that Arabic, Persian and emoji need
-  const line = (text: string) =>
-    text
+  const line = (text: string) => {
+    const kept = text
       .replace(/(?![\u200C\u200D])\p{Cf}/gu, '')
       .replace(/[\s\p{Cc}]+/gu, ' ')
       .trim()
+    // joiners alone show nothing
+    return kept.replace(/\u200C|\u200D/g, '').trim() ? kept : ''
+  }
   const chars = [...line(message.body)]
   const text = chars.length > EXCERPT ? `${chars.slice(0, EXCERPT).join('')}…` : chars.join('')
   const buyer = [message.name, message.company].flatMap((part) => (part && line(part) ? [line(part)] : [])).join(', ')
   return [
     ...(buyer ? [copy.quoteBuyer.replace('{name}', () => buyer)] : []),
-    (message.total > 1 ? copy.quoteMessagesNewest.replace('{count}', String(message.total)) : copy.quoteMessage).replace('{text}', () => text),
+    ...(text
+      ? [(message.total > 1 ? copy.quoteMessagesNewest.replace('{count}', String(message.total)) : copy.quoteMessage).replace('{text}', () => text)]
+      : []),
     copy.quoteMessageLater,
   ]
 }
