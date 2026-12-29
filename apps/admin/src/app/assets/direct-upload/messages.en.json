@@ -130,6 +130,7 @@
     "emptyDescription": "The catalog service is connected. Select JPEG, PNG, WebP, or PDF files above to run a presigned direct upload.",
     "filteredEmptyTitle": "No assets match the active filter",
     "filteredEmptyDescription": "Adjust your search term or switch back to All groups.",
+    "fontPreviewBadge": "Font file",
     "pdfPreviewBadge": "PDF Document",
     "vectorPreviewBadge": "SVG Vector",
     "imageFallbackBadge": "Ingested Image",
