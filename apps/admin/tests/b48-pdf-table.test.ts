@@ -21,6 +21,7 @@ import { POST } from '@/app/api/onboarding/sources/route'
 import resumeEn from '@/app/onboarding/resume-import/messages.en.json'
 import resumeZh from '@/app/onboarding/resume-import/messages.zh-CN.json'
 import { SavedSources } from '@/app/onboarding/wizard-saved'
+import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 
 vi.mock('next/link', () => ({ default: (props: Record<string, unknown>) => h('a', props) }))
 
@@ -267,5 +268,27 @@ describe('batch 48: a PDF catalogue with an ordinary table', () => {
       expect(html).toContain('href="/products/new-sku"')
       expect(html).toContain(locale === 'en' ? 'press Next without a file' : '没有文件也可以直接点“下一步”')
     }
+  })
+
+  it("reads a small appliance workspace's file with the appliance names, and no other workspace sees it", async () => {
+    const bytes = officeStyle([
+      [
+        [60, 'Model'],
+        [160, 'Rated Power'],
+        [280, 'Capacity'],
+        [380, 'Plug Type'],
+      ],
+      [
+        [60, 'KT-5'],
+        [160, '1500W'],
+        [280, '1.7L'],
+        [380, 'EU'],
+      ],
+    ])
+    expect(await upload('kettles', 'kettle.pdf', bytes)).toMatchObject({ status: 'DONE', factsProposed: 3 })
+    expect((await stored('kettle.pdf')).map((r) => r.split('=')[0])).toEqual(['KT-5 capacity', 'KT-5 plug_type', 'KT-5 rated_power'])
+    const seen = async (tenant: string) => (await listMerchantFactsSnapshot(createEntryDb(tdb.appDriver, 'admin'), who[tenant] as never)).items
+    expect((await seen('lamps')).filter((f) => f.attributeKey === 'plug_type')).toEqual([])
+    expect((await seen('kettles')).filter((f) => f.attributeKey === 'plug_type')).toHaveLength(1)
   })
 })

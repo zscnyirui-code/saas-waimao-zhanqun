@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { registryPackCode } from '@/server/industry-pack-choice'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { type PdfCell, type PdfLine, readPdf, readXlsx, type SheetRows, UnreadableSource, withinTime, zipNames } from '@/server/source-text'
@@ -54,13 +55,15 @@ interface ReadResult {
 /** The mapper for the tenant's industry: the subcategory that recognises the most of the given labels. */
 function labelMapper(pack: string | null) {
   const registry = createDefaultIndustryRegistry()
-  const found = registry.list().find((p) => p.code === pack)
+  // no industry yet reads as lighting, the sign-up default; an industry without a dictionary maps nothing
+  const found = registry.list().find((p) => p.code === registryPackCode(pack ?? 'lighting'))
   const chosen = found ?? registry.list()[0]
   if (!chosen) throw new AppError('internal', 'no industry dictionary')
   return (headers: readonly string[]) => {
     const options = chosen.subcategories.map((sub) => {
       const category = { registry, packCode: chosen.code, subcategoryCode: sub.code }
-      return { category, mapped: suggestTableColumnMappings({ ...category, headers }).filter((m) => m.suggestedAttributeKey && m.confidence >= 0.9) }
+      const suggested = found ? suggestTableColumnMappings({ ...category, headers }) : []
+      return { category, mapped: suggested.filter((m) => m.suggestedAttributeKey && m.confidence >= 0.9) }
     })
     const best = options.reduce((a, b) => (b.mapped.length > a.mapped.length ? b : a))
     return { category: best.category, mapping: Object.fromEntries(best.mapped.map((m) => [m.headerName, m.suggestedAttributeKey as string])) }
