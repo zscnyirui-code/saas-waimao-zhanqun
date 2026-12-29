@@ -6,6 +6,8 @@
     "backToFactReview": "Back to Fact Review",
     "continueToStylePreview": "Continue to Style Preview",
     "openWalletTransfer": "Open Wallet Transfer Console",
+    "backToWalletTransfer": "Back to wallet transfer",
+    "estimateBadgeOutsideWizard": "Cost and balance",
     "openOnlineTopup": "Pay online on the top-up page"
   },
   "routeState": {

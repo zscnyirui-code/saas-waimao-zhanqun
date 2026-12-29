@@ -37,10 +37,22 @@ export interface OnboardingFirstFundWorkbenchProps {
   readonly currencyOptions?: readonly WalletCurrencyOption[]
   /** no currency can be both paid and used: none is shown as selected */
   readonly undecided?: boolean
+  /** opened from the wallet: no wizard step number and no wizard links */
+  readonly fromWallet?: boolean
 }
 
-export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currencyOptions, undecided = false }: OnboardingFirstFundWorkbenchProps) {
-  const copy = locale === 'en' ? enMessages : zhMessages
+export function OnboardingFirstFundWorkbench({
+  locale,
+  initialCurrency,
+  currencyOptions,
+  undecided = false,
+  fromWallet = false,
+}: OnboardingFirstFundWorkbenchProps) {
+  const messages = locale === 'en' ? enMessages : zhMessages
+  const copy = useMemo(
+    () => (fromWallet ? { ...messages, estimateCard: { ...messages.estimateCard, badge: messages.nav.estimateBadgeOutsideWizard } } : messages),
+    [messages, fromWallet],
+  )
 
   // 1. 建站预估输入状态（语种数 + 候选与已确认事实规模）
   const [estimatePhase, setEstimatePhase] = useState<FirstFundPanelPhase>('loading')
@@ -565,21 +577,29 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currency
         onRefreshStatus={() => void loadWalletSnapshot(true)}
       />
 
-      <footer className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
-        <p className="min-w-0 flex-1 type-caption text-ink-muted">{copy.footer.progressNote}</p>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="outline" className="ui-press-outline min-h-11">
-            <Link href="/onboarding/fact-review" data-wizard-nav="back-fact-review">
-              {copy.nav.backToFactReview}
-            </Link>
-          </Button>
-          <Button asChild variant="default" className="ui-press-primary min-h-11">
-            <Link href="/onboarding/style-preview" data-wizard-nav="continue-style-preview">
-              {copy.nav.continueToStylePreview}
-            </Link>
-          </Button>
-        </div>
-      </footer>
+      {fromWallet ? (
+        <Button asChild className="ui-press-primary min-h-11">
+          <Link href="/wallet/transfer" data-wizard-nav="back-wallet-transfer">
+            {copy.nav.backToWalletTransfer}
+          </Link>
+        </Button>
+      ) : (
+        <footer className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 flex-1 type-caption text-ink-muted">{copy.footer.progressNote}</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button asChild variant="outline" className="ui-press-outline min-h-11">
+              <Link href="/onboarding/fact-review" data-wizard-nav="back-fact-review">
+                {copy.nav.backToFactReview}
+              </Link>
+            </Button>
+            <Button asChild variant="default" className="ui-press-primary min-h-11">
+              <Link href="/onboarding/style-preview" data-wizard-nav="continue-style-preview">
+                {copy.nav.continueToStylePreview}
+              </Link>
+            </Button>
+          </div>
+        </footer>
+      )}
     </div>
   )
 }

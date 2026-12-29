@@ -3,11 +3,12 @@
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import en from '../../../packages/i18n/messages/en.json'
-import zh from '../../../packages/i18n/messages/zh-CN.json'
+import { OnboardingFirstFundWorkbench } from '@/app/onboarding/first-fund/first-fund-workbench'
 import { OnboardingIndustryConfirm } from '@/app/onboarding/onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from '@/app/onboarding/onboarding-markets-confirm'
-import { OnboardingStep1Provider, type OnboardingSessionSnapshot } from '@/app/onboarding/onboarding-step1-context'
+import { type OnboardingSessionSnapshot, OnboardingStep1Provider } from '@/app/onboarding/onboarding-step1-context'
+import en from '../../../packages/i18n/messages/en.json'
+import zh from '../../../packages/i18n/messages/zh-CN.json'
 
 let root: Root | null = null
 let host: HTMLDivElement
@@ -67,4 +68,13 @@ it('the default language is chosen by name', async () => {
 
 it('the home card that counts quotes says it counts quotes, not money', () => {
   expect([zh.home.statQuoted, en.home.statQuoted]).toEqual(['报价单数', 'Quotes'])
+})
+
+it('first-fund opened from the wallet leads back to the wallet, not into the wizard', async () => {
+  vi.stubGlobal('fetch', async () => new Response('{}', { status: 503 }))
+  await render(session('MARKETS', []), h(OnboardingFirstFundWorkbench, { locale: 'zh-CN', initialCurrency: 'CNY', fromWallet: true }))
+  const links = [...host.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+  expect(links).toContain('/wallet/transfer')
+  expect(links.filter((href) => href.startsWith('/onboarding'))).toEqual([])
+  expect(host.textContent).not.toContain('步骤 5')
 })
