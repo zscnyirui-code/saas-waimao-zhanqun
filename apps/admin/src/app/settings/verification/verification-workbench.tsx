@@ -125,7 +125,6 @@ export function VerificationWorkbench({
   const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' })
   const [refreshing, setRefreshing] = useState(false)
   const [recheckFormOpen, setRecheckFormOpen] = useState(false)
-  const [fullForm, setFullForm] = useState(false)
 
   // 申诉表单状态（仅在 kybdeny 且 appealUsed === false 时渲染与提交）
   const [appealValues, setAppealValues] = useState<AppealFormValues>({
@@ -894,14 +893,12 @@ export function VerificationWorkbench({
       <VerificationTiersTable copy={tiersWithCertificate(copy.tiers, certificateService, locale)} currentTier={effectiveTrustTier} />
 
       {/* 企业主体与最终受益人材料提交表单（在 kyb / kybmore 或主动展开的 recheck 阶段挂载） */}
-      {showSubmissionPanel && panelMode === 'supplement' && filed && !fullForm && filedAs === null ? (
-        <div className="space-y-2">
-          <SupplementDocumentPanel copy={copy.submission.documentOnly} requestedItems={effectiveMerchantRequest?.items ?? []} onFiled={markFiled} />
-          <Button type="button" variant="outline" onClick={() => setFullForm(true)} className="ui-press-outline min-h-11">
-            {copy.submission.documentOnly.editCompany}
-          </Button>
-        </div>
-      ) : showSubmissionPanel ? (
+      {showSubmissionPanel && panelMode === 'supplement' && filed && filedAs === null ? (
+        <SupplementDocumentPanel copy={copy.submission.documentOnly} requestedItems={effectiveMerchantRequest?.items ?? []} onFiled={markFiled} />
+      ) : null}
+
+      {/* the full form stays below, filled in, for a change to the company details */}
+      {showSubmissionPanel ? (
         <VerificationSubmissionPanel
           copy={copy.submission}
           mode={filedAs ?? panelMode}

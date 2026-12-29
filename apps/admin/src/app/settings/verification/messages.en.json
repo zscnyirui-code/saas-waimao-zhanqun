@@ -330,7 +330,7 @@
     },
     "documentOnly": {
       "title": "Send the document only",
-      "subtitle": "The company and beneficial owner details you filed stay as they are; upload the file the reviewers asked for.",
+      "subtitle": "The company and beneficial owner details you filed stay as they are; upload the file the reviewers asked for. To change company details, use the filled-in full form below instead.",
       "typeLabel": "This file is",
       "types": {
         "REGISTRATION_CERT": "Business registration certificate",
