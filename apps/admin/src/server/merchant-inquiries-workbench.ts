@@ -14,7 +14,7 @@ import { z } from 'zod'
 import { LIST_PAGE_SIZE, likeTerm } from '@/components/list-cap'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { isValidUuid } from '@/server/api-http'
-import { sellerNameInTx } from '@/server/buyer-seller-name'
+import { chineseOnly, sellerNameInTx } from '@/server/buyer-seller-name'
 import { BUYER_ERASED, isErasedBuyer } from '@/server/erased-inquiry'
 import { SHOWN_STATUS_SQL } from '@/server/inquiry-actions'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
@@ -186,7 +186,7 @@ async function resolveInquiryViewerContext(tx: Parameters<Parameters<Db['asTenan
 }
 
 /** No company name without Chinese characters is saved: a reply to a foreign buyer goes out under the Chinese one. */
-const chineseOnlyName = async (tx: Tx) => /\p{Script=Han}/u.test((await sellerNameInTx(tx, 'en')).name)
+const chineseOnlyName = async (tx: Tx) => chineseOnly((await sellerNameInTx(tx, 'en')).name)
 /** As the send does: what the buyer wrote in, else the language stored with the inquiry. */
 const writesForeign = (message: string, stored: string | null) => !(detectMessageLanguage(message) ?? stored)?.startsWith('zh')
 
