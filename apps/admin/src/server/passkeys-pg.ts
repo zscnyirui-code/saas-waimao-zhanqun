@@ -8,6 +8,7 @@ import {
   findMerchantUserByEmailInDb,
   findSuspendedMerchantWorkspaceInDb,
   getMerchantLoginLockStatusInDb,
+  hasEndedMerchantAccessInDb,
   recordMerchantLoginEventInDb,
   verifyMerchantTotpFactorInDb,
 } from '@platform/db-repositories/merchant-auth-pg'
@@ -203,8 +204,9 @@ export async function finishPasskeySignIn(
   const merchant = await findMerchantUserByEmailInDb(db, { email: found.email })
   // Said only once the assertion below has proved who is asking
   const suspended = merchant ? null : await findSuspendedMerchantWorkspaceInDb(db, { email: found.email })
+  const ended = !merchant && !suspended && (await hasEndedMerchantAccessInDb(db, { email: found.email }))
   // The passkey exists: only a missing one may be reported as unknown, or the browser drops it
-  if (!suspended && (!merchant || merchant.userId !== userId)) throw new AppError('forbidden', 'Account access is not active')
+  if (!suspended && !ended && (!merchant || merchant.userId !== userId)) throw new AppError('forbidden', 'Account access is not active')
   if (merchant && (await getMerchantLoginLockStatusInDb(db, { tenantId: merchant.tenantId, userId })).locked) {
     throw new AppError('forbidden', 'Too many failed sign-ins; try again in 15 minutes')
   }
@@ -227,6 +229,7 @@ export async function finishPasskeySignIn(
     throw error
   }
   if (suspended) return { suspendedCategory: suspended.category }
+  if (ended) return { accessEnded: true as const }
 
   // A passkey with user verification is itself the second factor
   const session = await createMerchantSessionInDb(db, {

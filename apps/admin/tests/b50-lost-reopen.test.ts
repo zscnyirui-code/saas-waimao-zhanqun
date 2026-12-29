@@ -152,7 +152,7 @@ describe('reopening a lost inquiry', () => {
       await act(async () => {})
       expect(document.querySelector(selector)).not.toBeNull()
     }, 10_000)
-  const mount = async (element: ReturnType<typeof createElement>) => {
+  const mount = async (element: Parameters<ReturnType<typeof createRoot>['render']>[0]) => {
     const host = document.createElement('div')
     document.body.append(host)
     const root = createRoot(host)
