@@ -167,7 +167,19 @@ export interface PatchMerchantInquiryResult {
 }
 
 async function lockInquiryMoney(tx: TenantTx, inquiryId: string): Promise<void> {
-  await tx.query('SELECT id FROM quote WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid ORDER BY id FOR NO KEY UPDATE', [inquiryId])
+  // Two others lock these in their own order, so follow it: a customer merge takes the contact first, and sending a new
+  // version takes the new quote before the old one. A merge may have moved the inquiry while we waited for the contact.
+  let held: string | null = null
+  for (;;) {
+    const { rows } = await tx.query<{ contact_id: string | null }>('SELECT contact_id FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [
+      inquiryId,
+    ])
+    const contactId = rows[0]?.contact_id ?? null
+    if (contactId === held) break
+    await tx.query('SELECT id FROM contact WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR KEY SHARE', [contactId])
+    held = contactId
+  }
+  await tx.query('SELECT id FROM quote WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid ORDER BY revision DESC, id FOR NO KEY UPDATE', [inquiryId])
   await tx.query(
     `SELECT p.id FROM payment_request p
       WHERE p.tenant_id = app_tenant_id()
