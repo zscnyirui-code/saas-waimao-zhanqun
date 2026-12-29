@@ -132,7 +132,7 @@
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
 | A2-MEMBER-REMOVE-AND-LIMIT | P0 | Remove a member from the members page, staff raise the limit | Owner and admin reach removal; Ops changes the member limit with a reason and an audit entry |
 | A2-REMOVE-MEMBER-WITH-CODE | P0 | An owner with two-factor sign-in can remove a member from every team page | Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen |
-| A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
+| A2-RESTORE-MEMBER-ACCESS | P0 | Restore access for a removed member | Owner and permitted admin can restore a removed member within the member limit, with audit; other roles 403; inviting a removed address stays refused. |
 
 ### 恢复指令
 
