@@ -174,8 +174,8 @@
       "error404": "Target release snapshot was not found (404). Refresh the release list and re-select.",
       "error503": "Release service is temporarily unavailable (503). The current live storefront was not changed; please retry shortly.",
       "error422Title": "Rollback candidate blocked by database QA gate (current live site unchanged)",
-      "error422Body": "One or more facts or certificates referenced by this historical snapshot are now unconfirmed or expired. Update them in the Fact Ledger first.",
-      "error422FixLink": "Open Fact Ledger to remediate"
+      "error422Body": "This version uses facts or certificates that have since changed or expired, so it cannot go back online. Choose another version, or edit the page and publish.",
+      "error422FixLink": "Open Fact Ledger"
     }
   }
 }

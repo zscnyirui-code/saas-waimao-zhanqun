@@ -35,6 +35,7 @@ export interface ReleaseQaWorkbenchProps {
 interface RollbackReceiptBanner {
   readonly fromVersion: number
   readonly toVersion: number
+  readonly recordsSite: boolean
 }
 
 function findPreferredSlotIndex(snapshot: SiteReleasesQaSnapshot | null, preferredReleaseId?: string | null): number {
@@ -257,7 +258,7 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDime
       setFailedBrandSites(Array.isArray(failed) ? failed.filter((name): name is string => typeof name === 'string') : [])
 
       setRollbackDialogOpen(false)
-      setRollbackReceipt({ fromVersion: sourceVersion, toVersion: newVersion })
+      setRollbackReceipt({ fromVersion: sourceVersion, toVersion: newVersion, recordsSite: selectedRelease?.recordsSite !== false })
       await loadReleasesSnapshot({ isRefresh: true, preferredReleaseId: newReleaseId })
     } catch {
       setRollbackError({ code: '503' })
@@ -281,7 +282,7 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDime
           <p className="type-body text-ink">
             {copy.rollback.receiptBody.replace('{fromVersion}', String(rollbackReceipt.fromVersion)).replace('{toVersion}', String(rollbackReceipt.toVersion))}
           </p>
-          <p className="type-body text-ink">{rollbackWords(locale).drafts}</p>
+          <p className="type-body text-ink">{rollbackWords(locale, rollbackReceipt.recordsSite).drafts}</p>
           {siteHostname ? (
             <Button asChild className="min-h-11">
               <a data-rollback-open-site="" href={`https://${siteHostname}`} target="_blank" rel="noopener">

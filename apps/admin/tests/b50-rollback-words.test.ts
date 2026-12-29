@@ -80,4 +80,41 @@ describe('batch 50: rolling back says what it does', () => {
     )
     expect(html).toContain(rollbackWords(locale).scope)
   })
+
+  it.each([
+    ['en', /menu, languages/, /Publishing also brings back today's menu, languages and page titles/],
+    ['zh-CN', /菜单、语言/, /再次发布时，菜单、语言和页面标题也会回到现在的设置/],
+  ])('leaves menu and languages out for a version that did not record them (%s)', async (locale, kept, next) => {
+    const old = { ...release(1, 'SUPERSEDED'), recordsSite: false }
+    const only = renderToStaticMarkup(h(SiteReleasesConsole, { locale, initialSnapshot: { ...snapshot, releases: [release(2, 'LIVE'), old] } })).replaceAll(
+      '&#x27;',
+      "'",
+    )
+    expect(only).toContain(rollbackWords(locale, false).scope)
+    expect(rollbackWords(locale, false).scope).not.toMatch(kept)
+    expect(rollbackWords(locale).scope).toMatch(kept)
+    expect(rollbackWords(locale, false).drafts).not.toMatch(next)
+    expect(rollbackWords(locale).drafts).toMatch(next)
+    // with both kinds listed, the older version says so beside its own button
+    const mixed = renderToStaticMarkup(
+      h(SiteReleasesConsole, { locale, initialSnapshot: { ...snapshot, releases: [release(3, 'LIVE'), release(2, 'SUPERSEDED'), old] } }),
+    ).replaceAll('&#x27;', "'")
+    expect(mixed.split(rollbackWords(locale).keeps)).toHaveLength(2)
+
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ ok: true, release: release(3, 'LIVE', 1) })),
+    )
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    await act(async () => root.render(h(SiteReleasesConsole, { locale, initialSnapshot: { ...snapshot, releases: [release(2, 'LIVE'), old] } })))
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-release-action="rollback"]')?.click())
+    const done = host.querySelector('[data-rollback-status="ok"]')?.textContent
+    expect(done).toContain(rollbackWords(locale, false).drafts)
+    expect(done).not.toMatch(next)
+    await act(async () => root.unmount())
+    host.remove()
+  })
 })
