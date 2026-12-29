@@ -4,6 +4,7 @@ import { ticketReference } from '@platform/core/ticket-reference'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { analyzeHelpRedaction, type RedactionKind, type RedactionSegment } from '@/components/ui/help-redaction'
 import { SkeletonLine } from '@/components/ui/skeleton'
@@ -88,19 +89,6 @@ function makeIdempotencyKey(): string {
     return globalThis.crypto.randomUUID()
   }
   return `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
-}
-
-function formatUtcTimestamp(iso: string, locale: EnabledAdminLocale): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
-    timeZoneName: 'short',
-  }).format(new Date(iso))
 }
 
 function renderHighlightedSegments(segments: readonly RedactionSegment[], kindLabels: Readonly<Record<RedactionKind, string>>) {
@@ -797,7 +785,9 @@ export function TicketsTracker({
                           <dt className="text-xs text-ink-muted">{copy.dueLabel}</dt>
                           <dd className="mt-0.5 text-xs font-medium text-ink">
                             {ticket.firstResponseDueAt ? (
-                              <time dateTime={ticket.firstResponseDueAt}>{formatUtcTimestamp(ticket.firstResponseDueAt, locale)}</time>
+                              <time dateTime={ticket.firstResponseDueAt}>
+                                <ReaderTime value={ticket.firstResponseDueAt} />
+                              </time>
                             ) : (
                               <span className="text-ink-muted">{copy.dueEmpty}</span>
                             )}
@@ -807,7 +797,9 @@ export function TicketsTracker({
                           <dt className="text-xs text-ink-muted">{copy.respondedLabel}</dt>
                           <dd className="mt-0.5 text-xs font-medium text-ink">
                             {ticket.firstRespondedAt ? (
-                              <time dateTime={ticket.firstRespondedAt}>{formatUtcTimestamp(ticket.firstRespondedAt, locale)}</time>
+                              <time dateTime={ticket.firstRespondedAt}>
+                                <ReaderTime value={ticket.firstRespondedAt} />
+                              </time>
                             ) : (
                               <span className="text-ink-muted">{copy.respondedEmpty}</span>
                             )}

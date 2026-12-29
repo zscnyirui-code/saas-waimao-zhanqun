@@ -1,6 +1,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type Ref, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ListItem } from '@/components/ui/data-row'
 import { pickNoticeText } from '@/components/ui/notification-drawer-model'
@@ -120,7 +121,7 @@ export function Inbox({ locale, ref }: { locale: EnabledAdminLocale; ref: Ref<HT
                         <>
                           {body && <span className="block">{body}</span>}
                           <time dateTime={createdAt} className="tabular-nums">
-                            {createdAt.slice(0, 19).replace('T', ' ')} UTC
+                            <ReaderTime value={`${createdAt.slice(0, 19).replace('T', ' ')} UTC`} />
                           </time>
                         </>
                       }

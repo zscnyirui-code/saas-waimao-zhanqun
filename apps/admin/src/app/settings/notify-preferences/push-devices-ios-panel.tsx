@@ -2,8 +2,10 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { localTime } from '@/lib/local-time'
 import {
   type DevicePlatformKind,
   detectIosWebPushEnvironment,
@@ -52,17 +54,11 @@ function readUserAgent(override?: string): string {
   return navigator.userAgent ?? ''
 }
 
-function formatLastSeen(lastSeenAt: string | null | undefined, locale: EnabledAdminLocale, fallback: string): string {
+function formatLastSeen(lastSeenAt: string | null | undefined, _locale: EnabledAdminLocale, fallback: string): string {
   if (!lastSeenAt) return fallback
   const parsed = new Date(lastSeenAt)
   if (Number.isNaN(parsed.getTime())) return fallback
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed)
+  return localTime(parsed.toISOString(), 'UTC')
 }
 
 export function PushDevicesIosPanel({
@@ -550,7 +546,9 @@ export function PushDevicesIosPanel({
                       </div>
                       <div className="flex items-center gap-1.5">
                         <dt>{t.lastSeenLabel}:</dt>
-                        <dd className="font-medium text-ink">{lastSeenText}</dd>
+                        <dd className="font-medium text-ink">
+                          <ReaderTime value={lastSeenText} />
+                        </dd>
                       </div>
                     </dl>
                   </div>

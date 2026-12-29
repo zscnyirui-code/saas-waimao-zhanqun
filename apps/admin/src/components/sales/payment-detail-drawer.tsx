@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { BuyerPaymentMail } from '@/components/sales/buyer-payment-mail'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -202,10 +203,10 @@ export function PaymentDetailDrawer({ item, copy, locale = 'zh-CN', onOpenChange
                     label={copy.drawer.fields.status}
                     value={<PaymentStatusBadge status={shownPaymentStatus(item)} method={item.method} livemode={item.livemode} copy={copy} />}
                   />
-                  <DataRow label={copy.drawer.fields.expiresAt} value={formatUtcTimestamp(item.expiresAtIso)} />
+                  <DataRow label={copy.drawer.fields.expiresAt} value={<ReaderTime value={formatUtcTimestamp(item.expiresAtIso)} />} />
                   <DataRow
                     label={copy.drawer.fields.statusChangedAt}
-                    value={item.statusChangedAtIso ? formatUtcTimestamp(item.statusChangedAtIso) : copy.drawer.statusChangedPendingHint}
+                    value={<ReaderTime value={item.statusChangedAtIso ? formatUtcTimestamp(item.statusChangedAtIso) : copy.drawer.statusChangedPendingHint} />}
                   />
                   <DataRow
                     label={copy.drawer.fields.requestId}

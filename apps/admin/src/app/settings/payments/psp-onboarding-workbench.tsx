@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
@@ -620,7 +621,7 @@ export function PspOnboardingWorkbench({
           <div className="grid grid-cols-1 gap-3 rounded-[var(--radius-control)] border border-line bg-surface p-3.5 sm:grid-cols-3">
             <DataRow label={copy.goLiveSection.liveReceiptRefLabel} value={liveReceipt.receiptShortRef} />
             <DataRow label={copy.goLiveSection.liveReceiptChannelLabel} value={copy.providers[liveReceipt.providerCode].name} />
-            <DataRow label={copy.goLiveSection.liveReceiptActivatedAtLabel} value={liveReceipt.activatedAtDisplay} />
+            <DataRow label={copy.goLiveSection.liveReceiptActivatedAtLabel} value={<ReaderTime value={liveReceipt.activatedAtDisplay} />} />
           </div>
         </div>
       ) : null}
@@ -1218,7 +1219,7 @@ export function PspOnboardingWorkbench({
               <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-right">
                 <p className="type-caption text-ink-subtle">{copy.sandboxSection.verifiedAtLabel}</p>
                 <p data-slot="rd47-verified-at" className="font-mono type-caption font-semibold text-ink">
-                  {formatPspTimestamp(snapshot.sandboxDiagnostics.verifiedAtIso ?? effectiveNowIso, locale)}
+                  <ReaderTime value={formatPspTimestamp(snapshot.sandboxDiagnostics.verifiedAtIso ?? effectiveNowIso, locale)} />
                 </p>
               </div>
             </div>

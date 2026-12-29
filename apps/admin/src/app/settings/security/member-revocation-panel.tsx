@@ -4,6 +4,7 @@ import type { Role } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toShortOffboardRef, validateSixDigitDynamicCode } from '@/app/team/member-offboard/member-offboard-model'
+import { ReaderTime } from '@/components/local-time'
 import { StepUpCodeField } from '@/components/step-up-code-field'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
@@ -225,7 +226,9 @@ export function MemberSessionRevocationPanel({
 
                       <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm text-ink-muted md:table-cell md:px-4 md:py-3.5">
                         <span className="text-xs font-medium text-ink-muted md:hidden">{t.colLastLogin}</span>
-                        <span className="text-xs text-ink-muted">{lastLoginText}</span>
+                        <span className="text-xs text-ink-muted">
+                          <ReaderTime value={lastLoginText} />
+                        </span>
                       </td>
 
                       <td className="flex flex-wrap items-baseline justify-between gap-2 py-1 text-sm md:table-cell md:px-4 md:py-3.5">

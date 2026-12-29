@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
@@ -802,7 +803,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
             <DataRow label={copy.matchReceipt.voucherSerialLabel} value={matchReceipt.voucherSerial} />
             <DataRow label={copy.matchReceipt.voucherFileLabel} value={matchReceipt.voucherFileName} />
             <DataRow label={copy.matchReceipt.matchedAmountLabel} value={matchReceipt.matchedAmountDisplay} />
-            <DataRow label={copy.matchReceipt.matchedAtLabel} value={matchReceipt.matchedAtDisplay} />
+            <DataRow label={copy.matchReceipt.matchedAtLabel} value={<ReaderTime value={matchReceipt.matchedAtDisplay} />} />
           </div>
         </section>
       ) : null}
@@ -910,7 +911,9 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                             <div className="min-w-0 space-y-1">
                               <p className="font-mono type-body-strong text-ink">{tx.shortRef}</p>
                               <p className="type-caption text-ink-muted">
-                                <time dateTime={tx.occurredAtIso}>{tx.occurredAtDisplay}</time>
+                                <time dateTime={tx.occurredAtIso}>
+                                  <ReaderTime value={tx.occurredAtDisplay} />
+                                </time>
                               </p>
                               <p className="type-caption text-ink-subtle">
                                 {copy.ledger.quoteRefPrefix}: {tx.quoteNumber}
@@ -1021,7 +1024,7 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                       </div>
 
                       <div className="grid grid-cols-1 gap-2">
-                        <DataRow label={copy.ledger.columns.dateAndRef} value={`${tx.occurredAtDisplay} · ${tx.quoteNumber}`} />
+                        <DataRow label={copy.ledger.columns.dateAndRef} value={<ReaderTime value={`${tx.occurredAtDisplay} · ${tx.quoteNumber}`} />} />
                         <DataRow
                           label={copy.ledger.columns.amount}
                           value={`${formatExactMinorAmount(tx.amountMinor, tx.currency)}${tx.awaitingPayment ? ` · ${copy.ledger.awaitingPayment}` : ''}`}
@@ -1373,7 +1376,11 @@ export function ReconciliationWorkbench({ locale, autoFetch, viewportMode = 'aut
                             <div className="min-w-0 flex-1 space-y-0.5">
                               <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{stepCopy.title}</p>
                               <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{stepCopy.description}</p>
-                              {step.timestampDisplay ? <p className="font-mono type-caption text-ink-subtle">{step.timestampDisplay}</p> : null}
+                              {step.timestampDisplay ? (
+                                <p className="font-mono type-caption text-ink-subtle">
+                                  <ReaderTime value={step.timestampDisplay} />
+                                </p>
+                              ) : null}
                             </div>
                             <span className={cn('inline-flex shrink-0 rounded-[var(--radius-pill)] border px-2.5 py-0.5 type-caption font-medium', dotTone)}>
                               {copy.timeline.stepStates[step.state]}

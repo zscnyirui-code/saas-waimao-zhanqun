@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonLine } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -1109,7 +1110,7 @@ export function PrivacyDsarWorkbench({
                           </span>
                         </td>
                         <td className="px-3 py-3 font-mono text-xs text-ink-muted">
-                          {formatDsarTimestamp(item.createdAtIso, locale) ?? copy.detail.unknownTime}
+                          <ReaderTime value={formatDsarTimestamp(item.createdAtIso, locale) ?? copy.detail.unknownTime} />
                         </td>
                         <td className="py-3 pl-3 text-right">{renderRecordRowActions(item)}</td>
                       </tr>
@@ -1131,7 +1132,9 @@ export function PrivacyDsarWorkbench({
                       </span>
                     </div>
                     <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.kinds[item.kind]}</p>
-                    <p className="font-mono type-caption text-ink-muted">{formatDsarTimestamp(item.createdAtIso, locale) ?? copy.detail.unknownTime}</p>
+                    <p className="font-mono type-caption text-ink-muted">
+                      <ReaderTime value={formatDsarTimestamp(item.createdAtIso, locale) ?? copy.detail.unknownTime} />
+                    </p>
                     <div className="pt-1">{renderRecordRowActions(item)}</div>
                   </li>
                 ))}
@@ -1200,7 +1203,7 @@ export function PrivacyDsarWorkbench({
                 <div className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5">
                   <dt className="type-caption text-ink-muted">{copy.detail.createdAtLabel}</dt>
                   <dd className="mt-0.5 font-mono text-xs text-ink">
-                    {formatDsarTimestamp(detailSnapshot.record.createdAtIso, locale) ?? copy.detail.unknownTime}
+                    <ReaderTime value={formatDsarTimestamp(detailSnapshot.record.createdAtIso, locale) ?? copy.detail.unknownTime} />
                   </dd>
                 </div>
                 {detailSnapshot.record.summaryNote ? (
@@ -1228,7 +1231,7 @@ export function PrivacyDsarWorkbench({
                   </p>
                   {detailSnapshot.record.recoveryDeadlineIso ? (
                     <p className="mt-1 font-mono type-caption text-ink-muted">
-                      {copy.detail.recoveryDeadlineLabel}: {formatDsarTimestamp(detailSnapshot.record.recoveryDeadlineIso, locale)}
+                      {copy.detail.recoveryDeadlineLabel}: <ReaderTime value={formatDsarTimestamp(detailSnapshot.record.recoveryDeadlineIso, locale)} />
                     </p>
                   ) : null}
                 </div>
@@ -1251,7 +1254,7 @@ export function PrivacyDsarWorkbench({
                     <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
                       <span className="block type-caption text-ink-muted">{copy.detail.pending.dueAtLabel}</span>
                       <strong className="font-mono text-xs text-ink">
-                        {formatDsarTimestamp(detailSnapshot.record.dueAtIso, locale) ?? copy.detail.unknownTime}
+                        <ReaderTime value={formatDsarTimestamp(detailSnapshot.record.dueAtIso, locale) ?? copy.detail.unknownTime} />
                       </strong>
                     </div>
                     <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
@@ -1286,7 +1289,7 @@ export function PrivacyDsarWorkbench({
                     <div className="rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5">
                       <span className="block type-caption text-ink-muted">{copy.detail.ready.expiresAtLabel}</span>
                       <strong data-testid="dsar-ready-expires-at" className="font-mono text-xs text-ink">
-                        {formatDsarTimestamp(detailSnapshot.record.downloadExpiresAtIso, locale) ?? copy.detail.unknownTime}
+                        <ReaderTime value={formatDsarTimestamp(detailSnapshot.record.downloadExpiresAtIso, locale) ?? copy.detail.unknownTime} />
                       </strong>
                     </div>
                   </div>

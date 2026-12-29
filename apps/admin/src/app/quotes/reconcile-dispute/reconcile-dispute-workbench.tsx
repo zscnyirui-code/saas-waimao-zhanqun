@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
@@ -642,7 +643,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                   <DataRow label={copy.receipts.reconcile.amountLabel} value={reconcileReceipt.amountDisplay} />
                   <DataRow label={copy.receipts.reconcile.memoLabel} value={reconcileReceipt.matchedMemo} />
                   <DataRow label={copy.receipts.reconcile.noteLabel} value={reconcileReceipt.note} />
-                  <DataRow label={copy.receipts.reconcile.timestampLabel} value={reconcileReceipt.reconciledAtDisplay} />
+                  <DataRow label={copy.receipts.reconcile.timestampLabel} value={<ReaderTime value={reconcileReceipt.reconciledAtDisplay} />} />
                 </div>
               </article>
             ) : null}
@@ -683,7 +684,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                   <DataRow label={copy.receipts.refund.refundAmountLabel} value={refundReceipt.refundedAmountDisplay} />
                   <DataRow label={copy.receipts.refund.remainingBalanceLabel} value={refundReceipt.remainingBalanceDisplay} />
                   <DataRow label={copy.receipts.refund.reasonLabel} value={refundReceipt.reason} />
-                  <DataRow label={copy.receipts.refund.timestampLabel} value={refundReceipt.processedAtDisplay} />
+                  <DataRow label={copy.receipts.refund.timestampLabel} value={<ReaderTime value={refundReceipt.processedAtDisplay} />} />
                 </div>
               </article>
             ) : null}
@@ -706,7 +707,7 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                     value={disputeReceipt.readyKinds.map((k) => copy.disputeSection.evidenceKinds[k]).join(' / ')}
                   />
                   <DataRow label={copy.receipts.dispute.statementLabel} value={disputeReceipt.statement} />
-                  <DataRow label={copy.receipts.dispute.timestampLabel} value={disputeReceipt.submittedAtDisplay} />
+                  <DataRow label={copy.receipts.dispute.timestampLabel} value={<ReaderTime value={disputeReceipt.submittedAtDisplay} />} />
                 </div>
                 <p className="type-caption text-ink-muted">{copy.receipts.dispute.followupHint}</p>
               </article>
@@ -1055,7 +1056,10 @@ export function ReconcileDisputeWorkbench({ locale, autoFetch, viewportMode = 'a
                         )}
                       </span>
                       <p className="type-caption text-ink-subtle">
-                        {copy.disputeSection.deadlineLabel}: <time dateTime={dispute.evidenceDueAtIso}>{dispute.evidenceDueAtDisplay}</time>
+                        {copy.disputeSection.deadlineLabel}:{' '}
+                        <time dateTime={dispute.evidenceDueAtIso}>
+                          <ReaderTime value={dispute.evidenceDueAtDisplay} />
+                        </time>
                       </p>
                     </div>
                   </div>

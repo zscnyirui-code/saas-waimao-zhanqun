@@ -7,6 +7,7 @@ import { ExportFileDownload } from '@/app/settings/privacy-dsar/export-file-down
 import dsarEn from '@/app/settings/privacy-dsar/messages.en.json'
 import dsarZh from '@/app/settings/privacy-dsar/messages.zh-CN.json'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { contactSourceLabel } from '@/lib/inquiry-channel-label'
 import { shownPaymentLabel } from '@/lib/payment-label'
@@ -1279,7 +1280,7 @@ export function ContactsDirectoryWorkbench({
                           ) : null}
                         </span>
                         <time dateTime={item.occurredAtIso} className="text-ink-subtle">
-                          {item.occurredAtIso ? new Date(item.occurredAtIso).toLocaleString(locale) : ''}
+                          <ReaderTime value={item.occurredAtIso} />
                         </time>
                       </div>
                       <p className="text-sm font-medium whitespace-pre-line text-ink [overflow-wrap:anywhere]">

@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import en from './support-ticket.en.json'
 import zhCN from './support-ticket.zh-CN.json'
@@ -47,19 +48,6 @@ interface VerifiedProgress {
   readonly firstRespondedAt: string | null
 }
 
-function formatUtcTimestamp(iso: string, locale: EnabledAdminLocale): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
-    timeZoneName: 'short',
-  }).format(new Date(iso))
-}
-
 function makeIdempotencyKey(): string {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID()
@@ -67,7 +55,7 @@ function makeIdempotencyKey(): string {
   return `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 }
 
-function SupportTicketForm({ locale, t }: { locale: EnabledAdminLocale; t: typeof en }) {
+function SupportTicketForm({ t }: { t: typeof en }) {
   const baseId = useId()
   const subjectId = `${baseId}-subject`
   const subjectHintId = `${baseId}-subject-hint`
@@ -355,7 +343,9 @@ function SupportTicketForm({ locale, t }: { locale: EnabledAdminLocale; t: typeo
                 <dt className="text-xs text-ink-muted">{t.progressDueLabel}</dt>
                 <dd className="mt-0.5 text-xs font-medium text-ink">
                   {progress.firstResponseDueAt ? (
-                    <time dateTime={progress.firstResponseDueAt}>{formatUtcTimestamp(progress.firstResponseDueAt, locale)}</time>
+                    <time dateTime={progress.firstResponseDueAt}>
+                      <ReaderTime value={progress.firstResponseDueAt} />
+                    </time>
                   ) : (
                     <span className="text-ink-muted">{t.progressDueEmpty}</span>
                   )}
@@ -365,7 +355,9 @@ function SupportTicketForm({ locale, t }: { locale: EnabledAdminLocale; t: typeo
                 <dt className="text-xs text-ink-muted">{t.progressRespondedLabel}</dt>
                 <dd className="mt-0.5 text-xs font-medium text-ink">
                   {progress.firstRespondedAt ? (
-                    <time dateTime={progress.firstRespondedAt}>{formatUtcTimestamp(progress.firstRespondedAt, locale)}</time>
+                    <time dateTime={progress.firstRespondedAt}>
+                      <ReaderTime value={progress.firstRespondedAt} />
+                    </time>
                   ) : (
                     <span className="text-ink-muted">{t.progressRespondedEmpty}</span>
                   )}
@@ -576,7 +568,7 @@ export function SupportTicketSubmit({ locale, ref }: { locale: EnabledAdminLocal
         </Button>
       </h2>
       <div id="support-ticket-panel" hidden={!open}>
-        {open && <SupportTicketForm locale={locale} t={t} />}
+        {open && <SupportTicketForm t={t} />}
       </div>
     </section>
   )

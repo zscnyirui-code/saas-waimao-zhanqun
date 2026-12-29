@@ -2,6 +2,7 @@
 // 全程使用 BigInt 整数最小货币单位无损运算，杜绝 IEEE-754 浮点误差，并对全部 36 位原始 UUID 做确定性短码脱敏。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import { localTime } from '@/lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type PaymentRequestDetailMessages = typeof zhMessages
@@ -355,14 +356,7 @@ export function formatLocalizedMinorAmount(minor: bigint | number | string, curr
 
 export function formatUtcDisplay(iso: string | null | undefined): string {
   if (!iso) return '-'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return redactRawUuids(iso)
-  const yyyy = d.getUTCFullYear()
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const hh = String(d.getUTCHours()).padStart(2, '0')
-  const min = String(d.getUTCMinutes()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`
+  return Number.isNaN(Date.parse(iso)) ? redactRawUuids(iso) : localTime(iso, 'UTC')
 }
 
 export function validateOx01TotpCode(

@@ -1,5 +1,6 @@
 // 收款请求领域视图模型：BigInt 零精度损失金额格式化、诚实沙盒/线下结算环境推导、状态机过滤与 UTC 时间格式化。
 
+import { localTime } from '@/lib/local-time'
 export const PAYMENT_STATUS_KEYS = ['PENDING', 'PROCESSING', 'SUCCEEDED', 'EXPIRED', 'FAILED', 'DISPUTED', 'REFUNDED'] as const
 
 export type PaymentStatusKey = (typeof PAYMENT_STATUS_KEYS)[number]
@@ -152,14 +153,7 @@ export function normalizePaymentStatus(status: string): PaymentStatusKey {
 
 export function formatUtcTimestamp(iso: string | null | undefined): string {
   if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  const yyyy = d.getUTCFullYear()
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(d.getUTCDate()).padStart(2, '0')
-  const hh = String(d.getUTCHours()).padStart(2, '0')
-  const min = String(d.getUTCMinutes()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd} ${hh}:${min} UTC`
+  return localTime(iso, 'UTC')
 }
 
 /** The state a list shows: a waiting transfer proof puts a pending request in review; money all sent back reads as refunded */

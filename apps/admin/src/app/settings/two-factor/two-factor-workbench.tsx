@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import { SkeletonLine } from '@/components/ui/skeleton'
@@ -639,7 +640,7 @@ export function TwoFactorWorkbench({ locale, accountSummary, initialStatus = nul
               <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3">
                 <dt className="type-caption text-ink-muted">{copy.statusCard.enabled.boundAtLabel}</dt>
                 <dd data-testid="two-factor-bound-at" className="mt-1 type-body-strong font-mono text-ink [overflow-wrap:anywhere]">
-                  {formattedBoundAt ?? copy.statusCard.enabled.boundAtUnknown}
+                  <ReaderTime value={formattedBoundAt ?? copy.statusCard.enabled.boundAtUnknown} />
                 </dd>
               </div>
               <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3">

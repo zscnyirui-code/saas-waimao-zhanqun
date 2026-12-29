@@ -4,6 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { buyerMailNotice, PAYMENT_REQUEST_CHANGED } from '@/components/sales/buyer-payment-mail'
 import { getPaymentCopy } from '@/components/sales/payment-messages'
 import { Button } from '@/components/ui/button'
@@ -1085,7 +1086,7 @@ export function PaymentRequestDetailWorkbench({
           <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
             <p className="type-caption text-ink-muted">{copy.summary.expiresAtLabel}</p>
             <p data-pr-expires-at="" className="mt-1 font-mono text-sm font-medium text-ink [overflow-wrap:anywhere]">
-              {pr.expiresAtDisplay}
+              <ReaderTime value={pr.expiresAtDisplay} />
             </p>
           </div>
 
@@ -1108,7 +1109,14 @@ export function PaymentRequestDetailWorkbench({
           <DataRow label={copy.summary.quoteRefLabel} value={<span className="font-mono">{pr.quoteDisplay}</span>} />
           <DataRow label={copy.summary.buyerLabel} value={<span>{`${pr.buyerDisplay} (${pr.buyerEmailDisplay})`}</span>} />
           <DataRow label={copy.summary.viewerRoleLabel} value={<span>{copy.roles[effectiveRole]}</span>} />
-          <DataRow label={copy.summary.statusChangedAtLabel} value={<span className="font-mono">{pr.statusChangedAtDisplay}</span>} />
+          <DataRow
+            label={copy.summary.statusChangedAtLabel}
+            value={
+              <span className="font-mono">
+                <ReaderTime value={pr.statusChangedAtDisplay} />
+              </span>
+            }
+          />
           <DataRow label={copy.summary.noteLabel} value={<span>{pr.noteDisplay || copy.summary.noNote}</span>} />
         </div>
       </section>
@@ -1194,7 +1202,7 @@ export function PaymentRequestDetailWorkbench({
                 </div>
                 <p className="mt-2 type-body-strong text-ink [overflow-wrap:anywhere]">{copy.timeline.steps[node.step]}</p>
                 <p className="mt-1 font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">
-                  {node.timestampDisplay ?? (node.state === 'completed' ? copy.timeline.noTime : copy.timeline.pendingTime)}
+                  <ReaderTime value={node.timestampDisplay ?? (node.state === 'completed' ? copy.timeline.noTime : copy.timeline.pendingTime)} />
                 </p>
               </li>
             )
@@ -1266,7 +1274,9 @@ export function PaymentRequestDetailWorkbench({
                     <span className="font-mono text-xs font-medium text-ink">
                       {evt.shortRef} · {eventWords(copy.events.types, evt.type)}
                     </span>
-                    <span className="font-mono text-xs text-ink-subtle">{evt.occurredAtDisplay}</span>
+                    <span className="font-mono text-xs text-ink-subtle">
+                      <ReaderTime value={evt.occurredAtDisplay} />
+                    </span>
                   </div>
                   {/* An entry without a note of its own repeats its type as the note */}
                   {evt.summaryDisplay && evt.summaryDisplay !== evt.type ? (
@@ -1685,7 +1695,9 @@ export function PaymentRequestDetailWorkbench({
                 </div>
                 <div>
                   <dt className="text-ink-muted">{copy.actions.receiptFields.processedAt}</dt>
-                  <dd className="mt-0.5 font-mono text-ink">{actionReceipt?.processedAtDisplay ?? '-'}</dd>
+                  <dd className="mt-0.5 font-mono text-ink">
+                    <ReaderTime value={actionReceipt?.processedAtDisplay ?? '-'} />
+                  </dd>
                 </div>
               </dl>
             </div>

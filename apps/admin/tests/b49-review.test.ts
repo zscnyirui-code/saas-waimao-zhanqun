@@ -8,7 +8,9 @@ import { extractCompanyTermFacts } from '@/app/content/company/company-story-tra
 import { OnboardingIndustryConfirm } from '@/app/onboarding/onboarding-industry-confirm'
 import { type OnboardingSessionSnapshot, OnboardingStep1Provider } from '@/app/onboarding/onboarding-step1-context'
 import { SavedChoices } from '@/app/onboarding/wizard-saved'
+import { ReaderTime } from '@/components/local-time'
 import { shownFactValue } from '@/lib/fact-value-text'
+import { readerTime } from '@/lib/local-time'
 import { payoutReadyText } from '@/lib/payout-ready'
 import { listMerchantFactsSnapshot } from '@/server/merchant-catalog-ledger'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
@@ -107,4 +109,23 @@ it('the business type is said to be final before it is chosen', () => {
     ['zh-CN', '保存后不能更改'],
   ] as const)
     expect(renderToStaticMarkup(h(SavedChoices, { locale, saved: saved as unknown as SavedWizardState, missing: false, onAdopted: () => {} }))).toContain(words)
+})
+
+it('times are shown in the reader zone, the same UTC text on the server, and calendar dates stay', async () => {
+  expect(readerTime('2026-12-30T20:06:00.000Z', 'Asia/Shanghai')).toBe('2026-12-31 04:06 GMT+8')
+  expect(readerTime('Expires 2026-12-30 05:06 UTC · valid to 2026-12-30', 'Asia/Shanghai')).toBe('Expires 2026-12-30 13:06 GMT+8 · valid to 2026-12-30')
+  expect(readerTime('2026/12/30 05:06 UTC', 'Asia/Shanghai')).toBe('2026-12-30 13:06 GMT+8')
+  expect(readerTime('2026-12-30', 'America/New_York')).toBe('2026-12-30')
+  const zone = process.env.TZ
+  process.env.TZ = 'Asia/Shanghai'
+  try {
+    const value = h(ReaderTime, { value: '2026-12-30 05:06 UTC' })
+    expect(renderToStaticMarkup(value)).toBe('2026-12-30 05:06 UTC')
+    host = document.body.appendChild(document.createElement('div'))
+    root = createRoot(host)
+    await act(async () => root?.render(value))
+    expect(host.textContent).toBe('2026-12-30 13:06 GMT+8')
+  } finally {
+    process.env.TZ = zone
+  }
 })

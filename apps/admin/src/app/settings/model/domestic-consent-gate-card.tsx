@@ -1,6 +1,7 @@
 'use client'
 
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import type zhMessages from './messages.zh-CN.json'
 import { MODEL_TASK_KEYS, type NormalizedDomesticConsent } from './model-routing-overview-model'
@@ -106,7 +107,9 @@ export function DomesticConsentGateCard({ consent, copy, liveGatewayConnected }:
         {consent.signedAtDisplay ? (
           <div className="min-w-0 rounded-[var(--radius-control)] border border-line bg-surface p-3 [overflow-wrap:anywhere]">
             <dt className="type-caption text-ink-subtle">{cg.signedAtLabel}</dt>
-            <dd className="mt-1 font-mono text-sm text-ink">{consent.signedAtDisplay}</dd>
+            <dd className="mt-1 font-mono text-sm text-ink">
+              <ReaderTime value={consent.signedAtDisplay} />
+            </dd>
           </div>
         ) : null}
 
@@ -128,7 +131,7 @@ export function DomesticConsentGateCard({ consent, copy, liveGatewayConnected }:
           <div className="min-w-0 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 sm:col-span-2 [overflow-wrap:anywhere]">
             <dt className="type-caption font-medium text-danger">
               {cg.affectedTasksLabel}
-              {consent.revokedAtDisplay ? ` (${cg.revokedAtLabel}: ${consent.revokedAtDisplay})` : ''}
+              <ReaderTime value={consent.revokedAtDisplay ? ` (${cg.revokedAtLabel}: ${consent.revokedAtDisplay})` : ''} />
             </dt>
             <dd data-testid="consent-affected-tasks" className="mt-1 type-body text-ink">
               {affectedTaskNames}

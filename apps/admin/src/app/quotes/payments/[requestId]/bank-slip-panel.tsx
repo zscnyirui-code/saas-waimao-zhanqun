@@ -2,6 +2,7 @@
 
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useId, useState } from 'react'
+import { useReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Textarea } from '@/components/ui/textarea'
@@ -31,6 +32,7 @@ interface Snapshot {
 
 /** What the buyer sent and what was recorded for this request, including money above the requested amount */
 export function BankSlipPanel({ requestId, locale, canReview = true }: { requestId: string; locale: EnabledAdminLocale; canReview?: boolean }) {
+  const readerTime = useReaderTime()
   // canReview only hides the decision controls; the server refuses the same roles
   const copy = (locale === 'en' ? enMessages : zhMessages).bankSlips
   const id = useId()
@@ -138,7 +140,6 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
   const looksBooked = confirming !== null && confirming.id === duplicateId
   const overDue = confirming !== null && BigInt(confirming.amountMinor) > stillDue
   const needsOver = notPending || overDue
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <section
@@ -172,7 +173,7 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
                 {formatLocalizedMinorAmount(slip.amountMinor, slip.currency, locale)} · {copy.status[slip.status]}
               </p>
               <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
-                {[copy.source[slip.source], date.format(new Date(slip.createdAtIso)), slip.payerReference].filter(Boolean).join(' · ')}
+                {[copy.source[slip.source], readerTime(slip.createdAtIso), slip.payerReference].filter(Boolean).join(' · ')}
               </p>
             </div>
             {slip.slipStorageKey === `db/${slip.id}` ? (

@@ -11,7 +11,7 @@ export function payoutReadyText(locale: string, currency: string, readyAtIso: st
     return en
       ? `A ${currency} account has passed its waiting period but is not turned on: turn it on under Settings > Payments.`
       : `一个 ${currency} 账户已过等待期但尚未启用：请到“设置 > 收款”启用。`
-  const when = localTime(readyAtIso)
+  const when = localTime(readyAtIso, 'UTC')
   return en
     ? `A ${currency} account is in its 24-hour waiting period and can be turned on from ${when}.`
     : `一个 ${currency} 账户正在 24 小时等待期内，${when} 起可以启用。`

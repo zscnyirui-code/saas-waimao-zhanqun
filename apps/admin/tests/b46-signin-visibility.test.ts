@@ -46,9 +46,7 @@ it('marks the times a role may not see, and none for the owner or oneself', asyn
 
 it('writes that the role cannot see it in the settings overview', () => {
   const rows = [{ name: 'O', email: 'o@b46.test', role: 'OWNER', lastLoginAt: null, lastLoginHidden: true }]
-  const html = renderToStaticMarkup(
-    h(LiveMembers, { locale: 'en', timeZone: 'UTC', members: { seatLimit: 10, rows }, head: ['Name', 'Email', 'Role', 'Last sign-in'] }),
-  )
+  const html = renderToStaticMarkup(h(LiveMembers, { locale: 'en', members: { seatLimit: 10, rows }, head: ['Name', 'Email', 'Role', 'Last sign-in'] }))
   expect(html).toContain('Not visible to your role')
   expect(html).not.toContain('Not set')
 })

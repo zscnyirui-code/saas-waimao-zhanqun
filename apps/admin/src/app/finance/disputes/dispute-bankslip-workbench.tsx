@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { shownPaymentLabel } from '@/lib/payment-label'
@@ -653,7 +654,7 @@ export function DisputeBankslipWorkbench({
               <DataRow label={copy.disputes.receipt.proofRefLabel} value={latestDisputeReceipt.deliveryProofRef} />
               <DataRow
                 label={copy.disputes.receipt.submittedAtLabel}
-                value={formatUtcTimestamp(latestDisputeReceipt.submittedAt, locale, latestDisputeReceipt.submittedAt)}
+                value={<ReaderTime value={formatUtcTimestamp(latestDisputeReceipt.submittedAt, locale, latestDisputeReceipt.submittedAt)} />}
               />
             </div>
             {latestDisputeReceipt.manualRulingOnly ? (
@@ -741,7 +742,9 @@ export function DisputeBankslipWorkbench({
                       label={copy.disputes.deadlineLabel}
                       value={
                         caseItem.evidenceDueAt ? (
-                          <time dateTime={caseItem.evidenceDueAt}>{formatUtcTimestamp(caseItem.evidenceDueAt, locale, copy.disputes.noDeadline)}</time>
+                          <time dateTime={caseItem.evidenceDueAt}>
+                            <ReaderTime value={formatUtcTimestamp(caseItem.evidenceDueAt, locale, copy.disputes.noDeadline)} />
+                          </time>
                         ) : (
                           copy.disputes.noDeadline
                         )
@@ -898,7 +901,7 @@ export function DisputeBankslipWorkbench({
               />
               <DataRow
                 label={copy.bankSlips.receipt.reconciledAtLabel}
-                value={formatUtcTimestamp(latestBankSlipReceipt.reconciledAt, locale, latestBankSlipReceipt.reconciledAt)}
+                value={<ReaderTime value={formatUtcTimestamp(latestBankSlipReceipt.reconciledAt, locale, latestBankSlipReceipt.reconciledAt)} />}
               />
               <DataRow label={copy.bankSlips.receipt.noteLabel} value={latestBankSlipReceipt.note} className="sm:col-span-2" />
             </div>
@@ -1135,7 +1138,7 @@ export function DisputeBankslipWorkbench({
               />
               <DataRow
                 label={copy.refunds.awaitingReceipt.requestedAtLabel}
-                value={formatUtcTimestamp(latestRefundReceipt.requestedAt, locale, latestRefundReceipt.requestedAt)}
+                value={<ReaderTime value={formatUtcTimestamp(latestRefundReceipt.requestedAt, locale, latestRefundReceipt.requestedAt)} />}
               />
             </div>
             <p className="text-xs leading-5 text-ink [overflow-wrap:anywhere]">{copy.refunds.awaitingReceipt.honestyDisclaimer}</p>

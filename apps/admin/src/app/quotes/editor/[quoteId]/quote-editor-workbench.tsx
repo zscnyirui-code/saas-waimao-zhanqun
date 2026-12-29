@@ -4,7 +4,7 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
-import { LocalTime } from '@/components/local-time'
+import { LocalTime, ReaderTime, useReaderTime } from '@/components/local-time'
 import { BuyerLinkActions } from '@/components/sales/buyer-link-receipt'
 import { MinorAmountCheck, minorUnitExample, smallAmount } from '@/components/sales/minor-price-hint'
 import { QuoteNewLink } from '@/components/sales/quote-new-link'
@@ -105,6 +105,7 @@ const INITIAL_PDF_SLOT: PdfPreviewSlot = {
 
 export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFetch, viewportMode = 'auto' }: QuoteEditorWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
+  const readerTime = useReaderTime()
   const baseId = useId()
   const nextLineSeqRef = useRef(1)
 
@@ -1622,7 +1623,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           {status === 'DRAFT' && snapshotMeta.bankGap ? (
             <p data-quote-bank-warning className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 type-caption text-ink [text-wrap:pretty]">
               {(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}{' '}
-              {snapshotMeta.bankGap === 'none' ? `${payoutReadyText(locale, currency, snapshotMeta.bankReadyAtIso)} ` : null}
+              {snapshotMeta.bankGap === 'none' ? `${readerTime(payoutReadyText(locale, currency, snapshotMeta.bankReadyAtIso))} ` : null}
               <Link href="/settings/payments" className="inline-flex min-h-9 items-center font-medium text-brand underline">
                 {copy.summary.setUpBankAccount}
               </Link>
@@ -1819,7 +1820,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
                         </span>
                       </div>
                       <p className="font-mono text-xs text-ink-muted">
-                        {formatMinorMoney(rev.totalMinor, rev.currency, locale)} · {rev.updatedAtDisplay}
+                        {formatMinorMoney(rev.totalMinor, rev.currency, locale)} · <ReaderTime value={rev.updatedAtIso} />
                       </p>
                       {revHref && rev.quoteId !== quoteId ? (
                         <Link href={revHref} className="inline-flex min-h-11 items-center text-xs font-medium text-ink underline">
@@ -1936,7 +1937,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         title={copy.sendDialog.title}
         description={
           snapshotMeta.bankGap
-            ? `${copy.sendDialog.description} ${(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}${snapshotMeta.bankGap === 'none' ? ` ${payoutReadyText(locale, currency, snapshotMeta.bankReadyAtIso)}` : ''}`
+            ? `${copy.sendDialog.description} ${(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}${snapshotMeta.bankGap === 'none' ? ` ${readerTime(payoutReadyText(locale, currency, snapshotMeta.bankReadyAtIso))}` : ''}`
             : copy.sendDialog.description
         }
         closeLabel={copy.sendDialog.closeLabel}

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { LIST_PAGE_SIZE, listQuery } from '@/components/list-cap'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 // 商户后台收款请求工作台：直连 /api/payment-requests 真库读写、后端全状态筛选、诚实沙盒/线下水单状态展示、三态容错与无障碍详情抽屉闭环。
@@ -503,7 +504,9 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
                       data-col-label={copy.table.columns.expiresAt}
                       className="px-4 py-3.5 align-middle max-md:flex max-md:items-center max-md:justify-between max-md:gap-2 max-md:px-0 max-md:py-1.5 max-md:before:text-xs max-md:before:text-ink-muted max-md:before:content-[attr(data-col-label)]"
                     >
-                      <span className="type-caption tabular-nums text-ink-muted">{formatUtcTimestamp(row.expiresAtIso)}</span>
+                      <span className="type-caption tabular-nums text-ink-muted">
+                        <ReaderTime value={formatUtcTimestamp(row.expiresAtIso)} />
+                      </span>
                     </td>
                     <td className="px-4 py-3.5 text-right align-middle max-md:block max-md:px-0 max-md:pt-2 max-md:pb-0">
                       <Button

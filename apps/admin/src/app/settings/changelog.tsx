@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { ReaderTime } from '@/components/local-time'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Inbox } from './inbox'
@@ -138,7 +139,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
               <AccordionTrigger className="rounded-[var(--radius-card)]">
                 <bdi className="whitespace-pre-wrap text-base">{title}</bdi>
                 <time dateTime={publishedAt} className="mt-1 block text-xs font-normal text-ink-muted tabular-nums">
-                  {publishedAt.slice(0, 19).replace('T', ' ')} UTC
+                  <ReaderTime value={`${publishedAt.slice(0, 19).replace('T', ' ')} UTC`} />
                 </time>
               </AccordionTrigger>
               {/* 只展示原文，不将 Markdown、HTML 或资源地址转换为活动内容。 */}
