@@ -9,7 +9,8 @@
   },
   "notices": {
     "pspUnconnectedTitle": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
-    "pspUnconnectedBody": "Automated original-route refund settlement is currently not connected to an external payment institution, so the automatic refund trigger is hidden. You can still reconcile ledger items, manage overage holds, or file a manual finance ticket.",
+    "pspUnconnectedBody": "There is no automatic refund through a payment institution here, so that button is hidden. You can still ask for your unused paid balance back: send a refund request, our finance staff review it and transfer the money by hand.",
+    "pspUnconnectedRefundCta": "Request a Balance Refund",
     "pspUnconnectedBillingCta": "Open Ledger Statements",
     "pspUnconnectedTicketCta": "File Manual Support Ticket",
     "refreshStatusCta": "Refresh Connection Status",

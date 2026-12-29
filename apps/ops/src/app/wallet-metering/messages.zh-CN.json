@@ -132,7 +132,7 @@
       "REASON_TOO_SHORT": "操作或复核原因至少需要填写 4 个字符。",
       "REASON_TOO_LONG": "操作或复核原因不得超过 500 个字符。",
       "RAW_UUID_FORBIDDEN": "备注或原因中禁止粘贴内部 36 位原始标识符，请改用业务短编号。",
-      "FORBIDDEN_READONLY_ROLE": "当前岗位为只读权限，禁止提交或复核账本写操作。",
+      "FORBIDDEN_READONLY_ROLE": "当前岗位不能提交或复核钱包调账（人工入账、冲正、补偿、免费额度上限）。",
       "SELF_REVIEW_FORBIDDEN": "高危财务操作严格禁止发起人自审，请由第二位授权员工复核。",
       "INVALID_TOTP_FORMAT": "请输入完整的 6 位纯数字动态口令验证码。",
       "TOTP_MISMATCH": "动态口令核验未通过，本次复核未发出任何写请求，请核对后重试。",

@@ -65,6 +65,7 @@
     "/settings/verification": "Open business verification",
     "/settings/tickets": "Open support tickets",
     "/wallet/refund-dispute": "Open charge disputes",
+    "/wallet/refund-invoice-sample": "Refund requests",
     "/customers": "Open customers",
     "/settings/privacy-dsar": "Open data requests",
     "/settings/enforcement": "Open platform actions"

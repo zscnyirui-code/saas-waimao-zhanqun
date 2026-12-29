@@ -62,6 +62,7 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
   if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
+  if (row.event_type === 'refund_request.decided') return { number: null, path: '/wallet/refund-invoice-sample' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(

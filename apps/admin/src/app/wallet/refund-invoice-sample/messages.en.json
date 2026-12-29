@@ -39,7 +39,7 @@
     "wrongCodeError": "That authenticator code was not accepted. Nothing was submitted; use a new code and try again.",
     "codeLockedError": "Too many wrong codes. Nothing was submitted; wait a few minutes and try again.",
     "pendingTitle": "Refund Request Pending Processing",
-    "pendingSubtitle": "Your unused balance refund request is queued for finance settlement and will return via the original funding route at the certified net amount.",
+    "pendingSubtitle": "Our finance staff review your request. If they approve it, the amount is taken from your wallet and they transfer it to you by hand, less the payment fee of that top-up. The status is shown under your requests.",
     "applicationNoLabel": "Refund Application Number",
     "submittedAtLabel": "Submitted At",
     "returnRouteGuide": "Original route policy: corporate bank transfers and payment channels return funds to the originating account once settlement verification completes."
@@ -159,6 +159,13 @@
       "REFUND": "Refund request",
       "DISPUTE": "Charge dispute",
       "INVOICE": "Invoice application"
+    },
+    "refundNext": {
+      "REQUESTED": "Our finance staff decide this. Nothing has left your wallet yet.",
+      "APPROVED": "The amount has been taken from your wallet. Our finance staff will transfer it to you by hand, less any top-up payment fee.",
+      "REJECTED": "Nothing was taken from your wallet. You can send a new request.",
+      "PAID": "Our finance staff recorded the transfer. It can take a few working days to arrive.",
+      "FAILED": "The transfer did not go through and the amount is back in your wallet. You can send a new request."
     },
     "statuses": {
       "REQUESTED": "Waiting for review",

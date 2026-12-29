@@ -9,7 +9,8 @@
   },
   "notices": {
     "pspUnconnectedTitle": "支付机构未接入（仅支持账本核对与人工工单）",
-    "pspUnconnectedBody": "在线原路退款通道当前未连接支付清结算机构，自动原路退回入口已隐藏；您仍可核对账本流水、处理超额冻结或提交人工财务工单。",
+    "pspUnconnectedBody": "这里没有经支付机构的自动原路退款，所以该按钮已隐藏。未用的实付余额仍然可以申请退还：提交退款申请后，由财务审核并人工转账。",
+    "pspUnconnectedRefundCta": "申请退还余额",
     "pspUnconnectedBillingCta": "前往账本对账",
     "pspUnconnectedTicketCta": "提交人工工单",
     "refreshStatusCta": "刷新连接状态",

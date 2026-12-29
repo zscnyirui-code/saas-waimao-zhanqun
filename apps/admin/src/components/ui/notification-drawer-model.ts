@@ -16,6 +16,7 @@ export type NotificationDestinationHref =
   | '/marketing'
   | '/wallet'
   | '/wallet/refund-dispute'
+  | '/wallet/refund-invoice-sample'
   | '/customers'
   | '/settings'
   | '/settings/enforcement'
@@ -245,7 +246,11 @@ export function resolveEventRouteAndCategory(eventType: string | null): {
   if (eventType.startsWith('social.') || eventType.startsWith('autopilot.') || eventType.startsWith('content_plan.') || eventType.startsWith('post.')) {
     return { category: 'site', targetHref: '/marketing' }
   }
-  if (eventType.startsWith('wallet.') || eventType.startsWith('budget.') || eventType.startsWith('refund_request.')) {
+  // the page that shows the request's state, the refusal reason and what happens next
+  if (eventType.startsWith('refund_request.')) {
+    return { category: 'system', targetHref: '/wallet/refund-invoice-sample' }
+  }
+  if (eventType.startsWith('wallet.') || eventType.startsWith('budget.')) {
     return { category: 'system', targetHref: '/wallet' }
   }
   return { category: 'system', targetHref: '/settings' }

@@ -8,6 +8,7 @@ export function WalletOwnRequestsPanel({ copy, locale, requests }: { copy: Refun
   const headingId = useId()
   const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
   const statuses = copy.requests.statuses as Readonly<Record<string, string>>
+  const refundNext = copy.requests.refundNext as Readonly<Record<string, string>>
   return (
     <section
       aria-labelledby={headingId}
@@ -31,6 +32,11 @@ export function WalletOwnRequestsPanel({ copy, locale, requests }: { copy: Refun
                   <time dateTime={r.submittedAt}>{format.format(new Date(r.submittedAt))}</time>
                 </p>
                 {r.detail ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{r.detail}</p> : null}
+                {r.kind === 'REFUND' && refundNext[r.status] ? (
+                  <p data-refund-next="" className="type-caption text-ink [overflow-wrap:anywhere]">
+                    {refundNext[r.status]}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1 text-right">
                 {r.amountDisplay ? <p className="type-body-strong tabular-nums text-ink">{r.amountDisplay}</p> : null}

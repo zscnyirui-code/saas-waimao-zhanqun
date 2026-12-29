@@ -8,6 +8,7 @@ import zhCopy from './messages.zh-CN.json'
 import { requireWalletMeteringOpsSession } from './ops-route-session'
 import { PriceListPanel } from './price-list-panel'
 import { ReceivingAccountPanel } from './receiving-account-panel'
+import { RefundRequestPanel } from './refund-request-panel'
 import { parseExplicitWalletMeteringViewState } from './wallet-metering-model'
 import { WalletMeteringWorkbench } from './wallet-metering-workbench'
 
@@ -57,8 +58,9 @@ export default async function OpsWalletMeteringPage({ searchParams }: { readonly
     >
       <div className="min-w-0 space-y-6">
         {explicitState ? null : <BankTopupPanel locale={locale} />}
+        {explicitState ? null : <RefundRequestPanel locale={locale} />}
         {explicitState ? null : <PriceListPanel locale={locale} />}
-        {explicitState ? null : <ReceivingAccountPanel locale={locale} />}
+        {explicitState ? null : <ReceivingAccountPanel locale={locale} canManage={effectiveStaffRole === 'PLATFORM_ADMIN'} />}
         <WalletMeteringWorkbench
           locale={locale}
           viewState={explicitState}
