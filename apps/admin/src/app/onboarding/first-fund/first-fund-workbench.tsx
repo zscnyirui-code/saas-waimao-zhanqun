@@ -510,6 +510,8 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currency
         walletPhase={walletPhase}
         estimate={estimate}
         activeCurrency={effectiveCurrencyState.effectiveCurrency}
+        currencyUndecided={unchosen}
+        walletOpened={effectiveCurrencyState.isLocked}
         availableBalanceMinor={walletSnapshot.availableBalanceMinor}
         pendingReviewMinor={walletSnapshot.pendingReviewMinor}
         onRetryEstimate={() => void loadEstimate()}

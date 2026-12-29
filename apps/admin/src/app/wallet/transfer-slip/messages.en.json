@@ -27,6 +27,7 @@
     "updatedAtLabel": "Ledger updated at",
     "unconnectedPlaceholder": "—",
     "unconnectedCardHint": "Shown once ledger connects",
+    "noWalletCardHint": "Shown once the wallet is open",
     "cards": {
       "available": {
         "title": "Available Balance",
@@ -42,6 +43,7 @@
       }
     },
     "unconnectedReasons": {
+      "NO_WALLET": "This workspace has no wallet yet. The first transfer slip opens it, and amounts show here once finance has confirmed a transfer.",
       "NOT_CONNECTED": "Wallet ledger source is not connected yet; default balances are withheld until live ledger data is available.",
       "HTTP_404": "Wallet summary endpoint is not mounted yet; default balances are withheld until the endpoint goes live.",
       "HTTP_501": "Live wallet ledger query is not enabled yet; you may submit corporate bank transfer slips on the right.",
@@ -177,6 +179,8 @@
       "unitPrice": "Unit Price",
       "effectiveFrom": "Effective Date"
     },
+    "noPriceList": "The platform has not published a price list yet.",
+    "priceListElsewhere": "This page does not list prices; the published price list is on the Budget and invoices page.",
     "unconnectedNotice": "Versioned rate schedule service is not connected yet; active unit prices will appear once synchronized.",
     "errorNotice": "Unable to load rate schedules right now. Use the refresh button above to retry."
   }

@@ -35,6 +35,15 @@ export function currencyOptionLabel(option: WalletCurrencyOption, locale: 'zh-CN
   return locale === 'en' ? `${option.code} (${account}, ${price})` : `${option.code}（${account}，${price}）`
 }
 
+/** Shown under a currency choice when no currency can be both paid and used */
+export function NoUsableCurrencyNotice({ options, locale }: { readonly options: readonly WalletCurrencyOption[]; readonly locale: 'zh-CN' | 'en' }) {
+  return options.some(isUsableCurrency) ? null : (
+    <p role="status" data-currency-none-usable="" className="type-caption text-ink [overflow-wrap:anywhere]">
+      {COPY[locale].noneUsable}
+    </p>
+  )
+}
+
 export function BankBlockedNotice({ text }: { readonly text: string | null }) {
   return text ? (
     <p role="status" data-bank-blocked="" className="type-caption text-ink [overflow-wrap:anywhere]">
@@ -86,11 +95,7 @@ export function WalletCurrencyChoice({
       <p id={`${id}-note`} className="type-caption text-warn [overflow-wrap:anywhere]">
         {copy.permanent}
       </p>
-      {options.some(isUsableCurrency) ? null : (
-        <p role="status" data-currency-none-usable="" className="type-caption text-ink [overflow-wrap:anywhere]">
-          {copy.noneUsable}
-        </p>
-      )}
+      <NoUsableCurrencyNotice options={options} locale={locale} />
     </div>
   )
 }

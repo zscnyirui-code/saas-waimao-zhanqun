@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { certificateServiceConnected } from '@/app/api/site/domains/public-domain'
 import { AppShell } from '@/components/app-shell'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
@@ -73,6 +74,7 @@ export default async function SettingsVerificationPage() {
             merchantRequest={serverContext?.merchantRequest ?? null}
             serverContext={serverContext}
             needsTopup={needsTopup}
+            certificateService={certificateServiceConnected()}
             draftKey={kybDraftKey(initialContext.workspaceRef, initialContext.accountRef)}
           />
         )}

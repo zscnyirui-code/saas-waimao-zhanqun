@@ -22,7 +22,10 @@ interface Due {
   readonly email: string
   readonly locale: string
   readonly event_type: string
+  readonly created_at: Date | string
+  readonly time_zone: string
   readonly payload: {
+    event?: string
     inquiryId?: string
     country?: string
     product?: string
@@ -50,6 +53,45 @@ function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
   const domain = env.ADMIN_CONTROL_PLANE_DOMAIN?.trim().replace(/^https?:\/\//i, '')
   const configured = env.ADMIN_PUBLIC_ORIGIN?.trim() || env.APP_BASE_URL?.trim() || (domain ? `https://${domain}` : '')
   return /^https?:\/\/[^\s/]+/i.exec(configured)?.[0] ?? ''
+}
+
+// Security notices say what happened, when (workspace time) and what to do. No address or device is named: the app does
+// not show the member one for these events.
+const SECURITY_EVENTS: Record<string, { zh: string; en: string }> = {
+  'sign_in_method.added': {
+    zh: '你的账号新增了一种登录验证方式（验证器或通行密钥）',
+    en: 'A sign-in method (authenticator or passkey) was added to your account',
+  },
+  'sign_in_method.removed': {
+    zh: '你的账号移除了一种登录验证方式（验证器或通行密钥）',
+    en: 'A sign-in method (authenticator or passkey) was removed from your account',
+  },
+  'ownership_transfer.PENDING': { zh: '有人发起了工作区所有权转让', en: 'A transfer of workspace ownership was started' },
+  'ownership_transfer.COOLING_OFF': { zh: '工作区所有权转让已被接受，进入冷静期', en: 'A transfer of workspace ownership was accepted and is cooling off' },
+  'ownership_transfer.COMPLETED': { zh: '工作区所有权转让已完成', en: 'The transfer of workspace ownership is complete' },
+  'ownership_transfer.CANCELLED': { zh: '工作区所有权转让已取消', en: 'The transfer of workspace ownership was cancelled' },
+}
+
+function securityNotice(mail: Due): { subject: string; line: string } | null {
+  const event = mail.event_type === 'security.alert' ? SECURITY_EVENTS[`${mail.payload.kind}.${mail.payload.event}`] : undefined
+  if (!event) return null
+  const zhCN = mail.locale.startsWith('zh')
+  const what = zhCN ? event.zh : event.en
+  const ownership = mail.payload.kind === 'ownership_transfer'
+  const at = new Intl.DateTimeFormat('sv-SE', { timeZone: mail.time_zone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(mail.created_at))
+  const advice = ownership
+    ? zhCN
+      ? '如果不是你本人或你们团队发起的：请立即打开下面的页面核对，并联系工作区所有者和平台客服。'
+      : 'If neither you nor your team did this: open the page below now, check it, and contact the workspace owner and platform support.'
+    : zhCN
+      ? '如果不是你本人操作：请立即打开下面的页面，退出其他设备、删除不认识的通行密钥，检查两步验证，并告知工作区所有者。'
+      : 'If this was not you: open the page below now, sign out your other devices, remove passkeys you do not know, check two-step verification and tell the workspace owner.'
+  const origin = adminOrigin()
+  const link = origin ? `${origin}${ownership ? '/settings/ownership' : '/settings/devices'}` : undefined
+  return {
+    subject: zhCN ? `安全提醒：${what}` : `Security notice: ${what}`,
+    line: [what, zhCN ? `时间：${at}（${mail.time_zone}）` : `Time: ${at} (${mail.time_zone})`, advice, link].filter(Boolean).join('\n'),
+  }
 }
 
 const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment.balance_due'])
@@ -214,7 +256,8 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         `UPDATE notification_delivery d SET provider = 'resend_sweep', attempts = d.attempts + 1
            FROM ${DUE_FROM}
           WHERE ${DUE_WHERE} AND d.id = ANY($2::uuid[])
-         RETURNING d.id, d.tenant_id, n.user_id, d.digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
+         RETURNING d.id, d.tenant_id, n.user_id, d.digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload, n.created_at,
+                   (SELECT time_zone FROM tenant t WHERE t.id = d.tenant_id) AS time_zone`,
         [events, ids],
       )
       return res.rows.sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -226,6 +269,8 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
     const origin = adminOrigin()
     const items = await Promise.all(
       rows.map(async (row) => {
+        const security = securityNotice(row)
+        if (security) return { name: security.subject, subject: security.subject, line: security.line }
         // a lookup that fails must not hold back a mail already claimed
         const record = await recordOf(db, row).catch(() => null)
         const subject = title(await withReason(db, row).catch(() => row))

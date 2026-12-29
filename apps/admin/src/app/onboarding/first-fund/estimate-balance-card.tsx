@@ -2,7 +2,13 @@
 
 import type { WalletCurrency } from '@platform/core'
 import { Button } from '@/components/ui/button'
-import { type FirstBuildCostEstimate, type FirstFundPanelPhase, formatMinorBigInt, formatMinorRangeBigInt } from './first-fund-model'
+import {
+  type FirstBuildCostEstimate,
+  type FirstFundPanelPhase,
+  formatMinorBigInt,
+  formatMinorRangeBigInt,
+  formatMinorToPlainMajorInput,
+} from './first-fund-model'
 import type zhCN from './messages.zh-CN.json'
 
 export type FirstFundCopy = typeof zhCN
@@ -14,6 +20,9 @@ export interface EstimateBalanceCardProps {
   readonly walletPhase: FirstFundPanelPhase
   readonly estimate: FirstBuildCostEstimate | null
   readonly activeCurrency: WalletCurrency
+  /** nothing is chosen: no amount carries a currency sign */
+  readonly currencyUndecided?: boolean
+  readonly walletOpened?: boolean
   readonly availableBalanceMinor: bigint
   readonly pendingReviewMinor: bigint
   readonly onRetryEstimate: () => void
@@ -27,6 +36,8 @@ export function EstimateBalanceCard({
   walletPhase,
   estimate,
   activeCurrency,
+  currencyUndecided = false,
+  walletOpened = false,
   availableBalanceMinor,
   pendingReviewMinor,
   onRetryEstimate,
@@ -86,7 +97,7 @@ export function EstimateBalanceCard({
                 data-high-minor={estimate.highMinor.toString()}
                 className="type-h1 font-mono text-ink [overflow-wrap:anywhere]"
               >
-                {formatMinorRangeBigInt(estimate.lowMinor, estimate.highMinor, activeCurrency, locale)}
+                {currencyUndecided ? '—' : formatMinorRangeBigInt(estimate.lowMinor, estimate.highMinor, activeCurrency, locale)}
               </p>
               <p className="type-caption text-ink-muted">{copy.estimateCard.rangeFootnote}</p>
             </div>
@@ -111,7 +122,9 @@ export function EstimateBalanceCard({
                   data-minor={availableBalanceMinor.toString()}
                   className="type-h1 font-mono text-ink [overflow-wrap:anywhere]"
                 >
-                  {formatMinorBigInt(availableBalanceMinor, activeCurrency, locale)}
+                  {walletOpened
+                    ? formatMinorBigInt(availableBalanceMinor, activeCurrency, locale)
+                    : formatMinorToPlainMajorInput(availableBalanceMinor, activeCurrency)}
                 </p>
                 <p className="type-caption text-ink-muted">{copy.estimateCard.availableBalanceFootnote}</p>
               </div>

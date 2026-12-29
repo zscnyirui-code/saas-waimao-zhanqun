@@ -1,6 +1,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
+import { certificateServiceConnected } from '@/app/api/site/domains/public-domain'
 import {
   canWriteWalletFinance,
   microsPerMinorUnit,
@@ -216,6 +217,7 @@ export default async function WalletTransferPage(props?: { searchParams?: Promis
         <RefusedTransfers locale={locale} rows={refused} />
 
         <WalletGovernancePanel
+          certificateService={certificateServiceConnected()}
           key={scopeKey}
           locale={locale}
           {...(currencyOptions ? { currencyOptions } : {})}

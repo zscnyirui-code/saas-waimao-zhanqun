@@ -34,6 +34,8 @@ async function readTransferSlipInitialData(session: AdminSession): Promise<{
   readonly actorRole: WalletActorRole
   readonly initialSummary: WalletSummarySnapshot | null
   readonly recordedSlips: RecordedSlipItem[]
+  /** unknown when it could not be read */
+  readonly priceListPublished?: boolean
 }> {
   if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) {
     return { actorRole: 'owner', initialSummary: null, recordedSlips: [] }
@@ -64,7 +66,8 @@ async function readTransferSlipInitialData(session: AdminSession): Promise<{
       }))
 
       if (!snapshot.walletOpened || !snapshot.currency) {
-        return { actorRole, initialSummary: null, recordedSlips }
+        const listed = await tx.query<{ listed: boolean }>("SELECT EXISTS (SELECT 1 FROM price_list WHERE status = 'PUBLISHED') AS listed")
+        return { actorRole, initialSummary: null, recordedSlips, priceListPublished: listed.rows[0]?.listed === true }
       }
 
       const perMinor = microsPerMinorUnit(snapshot.currency)
@@ -80,7 +83,8 @@ async function readTransferSlipInitialData(session: AdminSession): Promise<{
         updatedAtIso: null,
       }
 
-      return { actorRole, initialSummary, recordedSlips }
+      const listed = await tx.query<{ listed: boolean }>("SELECT EXISTS (SELECT 1 FROM price_list WHERE status = 'PUBLISHED') AS listed")
+      return { actorRole, initialSummary, recordedSlips, priceListPublished: listed.rows[0]?.listed === true }
     })
   } catch {
     return { actorRole: 'owner', initialSummary: null, recordedSlips: [] }
@@ -143,6 +147,7 @@ export default async function WalletTransferSlipPage() {
             accountSummary={accountSummary}
             initialSummary={initialData.initialSummary}
             initialRecordedSlips={initialData.recordedSlips}
+            priceListPublished={'priceListPublished' in initialData ? initialData.priceListPublished : undefined}
             autoFetch
           />
         )}

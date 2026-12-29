@@ -298,6 +298,9 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   const currencyUnchosen = unopened !== null && chosenCurrency === null
   const activeCurrency = chosenCurrency ?? (unopened ? preferred : (snapshot.balances?.currency ?? 'CNY'))
   const [refusal, setRefusal] = useState<{ currency: string; text: string } | null>(null)
+  // no wallet yet: the zeros belong to no currency
+  const balanceText = (minor: bigint) => (unopened ? formatMinorToPlainMajor(minor, 'CNY') : formatMinorAmount(minor, locale, activeCurrency))
+  const chooseFirst = locale === 'en' ? 'Choose the wallet currency first.' : '请先选择结算币种。'
   const bankBlocked = bankBlockedReason(unopened, chosenCurrency, locale) ?? (refusal?.currency === activeCurrency ? refusal.text : null)
   const errorText = (code: TopupValidationErrorCode): string =>
     code === 'AMOUNT_BELOW_MINIMUM' ? minimumTopupText(activeCurrency, locale) : copy.dialog.errors[code]
@@ -882,7 +885,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         <article className="min-w-0 space-y-1.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.metrics.availableBalanceLabel}</p>
           <p data-wallet-metric="available-balance" className="type-h2 font-mono text-ink [overflow-wrap:anywhere]">
-            {snapshot.balances ? formatMinorAmount(snapshot.balances.availableBalanceMinor, locale, activeCurrency) : copy.metrics.unconnectedValue}
+            {snapshot.balances ? balanceText(snapshot.balances.availableBalanceMinor) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle [overflow-wrap:anywhere]">
             {!snapshot.balances
@@ -896,7 +899,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         <article className="min-w-0 space-y-1.5 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink [overflow-wrap:anywhere]">{copy.metrics.pendingAmountLabel}</p>
           <p data-wallet-metric="pending-amount" className="type-h2 font-mono text-ink [overflow-wrap:anywhere]">
-            {snapshot.balances ? formatMinorAmount(snapshot.balances.pendingAmountMinor, locale, activeCurrency) : copy.metrics.unconnectedValue}
+            {snapshot.balances ? balanceText(snapshot.balances.pendingAmountMinor) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink [overflow-wrap:anywhere]">{snapshot.balances ? copy.metrics.pendingAmountHint : copy.metrics.unconnectedHint}</p>
         </article>
@@ -904,7 +907,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
         <article className="min-w-0 space-y-1.5 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
           <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.metrics.frozenHoldLabel}</p>
           <p data-wallet-metric="frozen-hold" className="type-h2 font-mono text-ink [overflow-wrap:anywhere]">
-            {snapshot.balances ? formatMinorAmount(snapshot.balances.frozenHoldMinor, locale, activeCurrency) : copy.metrics.unconnectedValue}
+            {snapshot.balances ? balanceText(snapshot.balances.frozenHoldMinor) : copy.metrics.unconnectedValue}
           </p>
           <p className="type-caption text-ink-subtle [overflow-wrap:anywhere]">
             {snapshot.balances ? copy.metrics.frozenHoldHint : copy.metrics.unconnectedHint}
@@ -1152,7 +1155,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 <fieldset className="min-w-0 space-y-2">
                   <legend className="type-caption font-medium text-ink">{copy.dialog.tiersLegend}</legend>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {presetTiersMinor.map((tierMinor) => {
+                    {currencyUnchosen ? <p className="col-span-full type-caption text-ink-muted">{chooseFirst}</p> : null}
+                    {(currencyUnchosen ? [] : presetTiersMinor).map((tierMinor) => {
                       const tierPlain = formatMinorToPlainMajor(tierMinor, activeCurrency)
                       const isSelected = amountMajor.trim() === tierPlain
                       return (
@@ -1177,7 +1181,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
 
                 <div className="min-w-0 space-y-1.5">
                   <label htmlFor={amountInputId} className="block type-caption font-medium text-ink">
-                    {copy.dialog.amountLabel} ({activeCurrency})
+                    {copy.dialog.amountLabel}
+                    {currencyUnchosen ? '' : ` (${activeCurrency})`}
                   </label>
                   <input
                     ref={amountInputRef}
@@ -1513,7 +1518,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
               <fieldset className="min-w-0 space-y-2">
                 <legend className="type-caption font-medium text-ink">{copy.dialog.tiersLegend}</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {presetTiersMinor.map((tierMinor) => {
+                  {currencyUnchosen ? <p className="col-span-full type-caption text-ink-muted">{chooseFirst}</p> : null}
+                  {(currencyUnchosen ? [] : presetTiersMinor).map((tierMinor) => {
                     const tierPlain = formatMinorToPlainMajor(tierMinor, activeCurrency)
                     const isSelected = amountMajor.trim() === tierPlain
                     return (
@@ -1538,7 +1544,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
 
               <div className="min-w-0 space-y-1.5">
                 <label htmlFor={amountInputId} className="block type-caption font-medium text-ink">
-                  {copy.dialog.amountLabel} ({activeCurrency})
+                  {copy.dialog.amountLabel}
+                  {currencyUnchosen ? '' : ` (${activeCurrency})`}
                 </label>
                 <input
                   ref={amountInputRef}
