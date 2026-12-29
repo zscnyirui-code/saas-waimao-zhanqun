@@ -602,6 +602,10 @@ export function IntakeParseWorkbench({
     if (code === 'TOO_MANY_FACTS') {
       return copy.jobs.diagnostics.TOO_MANY_FACTS.replace('{stored}', String(job.factsProposed)).replace('{missing}', String(job.factsNotStored ?? 0))
     }
+    if (code === 'ROWS_LEFT_OUT') {
+      const text = job.rowsLeftOut === 1 ? copy.jobs.diagnostics.ROWS_LEFT_OUT_ONE : copy.jobs.diagnostics.ROWS_LEFT_OUT
+      return text.replace('{count}', String(job.rowsLeftOut ?? 0))
+    }
     // the reader's own reasons say more than "refused"
     if (code === 'UNREADABLE') return copy.jobs.diagnostics.UNREADABLE
     if (code === 'NOT_UTF8') return copy.jobs.diagnostics.NOT_UTF8

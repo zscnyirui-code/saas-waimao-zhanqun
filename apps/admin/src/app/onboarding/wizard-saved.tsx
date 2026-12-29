@@ -249,10 +249,11 @@ function SourceResult({ locale, source }: { readonly locale: Locale; readonly so
   const reasons: Readonly<Record<string, string>> = (locale === 'en' ? resumeEn : resumeZh).sources.queue.readCodes
   const failed = source.status === 'FAILED'
   const found = source.status === 'DONE' || source.status === 'PARTIAL'
+  const code = source.readCode === 'ROWS_LEFT_OUT' && source.rowsLeftOut === 1 ? 'ROWS_LEFT_OUT_ONE' : (source.readCode ?? '')
   const text = failed
     ? (reasons[source.readCode ?? ''] ?? t.sourceFailed)
     : found
-      ? `${t.sourceFound} ${source.factsProposed}${source.status === 'PARTIAL' ? ` ${reasons[source.readCode ?? ''] ?? ''}` : ''}`
+      ? `${t.sourceFound} ${source.factsProposed}${source.status === 'PARTIAL' ? ` ${(reasons[code] ?? '').replace('{count}', String(source.rowsLeftOut))}` : ''}`
       : t.sourceUnread
   return (
     <div data-onboarding-source-status={source.status} className="break-normal">

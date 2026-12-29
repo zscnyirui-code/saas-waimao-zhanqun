@@ -39,6 +39,7 @@ interface PersistedParseJobRow {
   readonly errorCode: string | null
   readonly factsProposed: number
   readonly factsNotStored: number | null
+  readonly rowsLeftOut: number | null
   readonly updatedAt: string | null
 }
 
@@ -66,6 +67,7 @@ async function loadInitialIntakeParseJobs(session: AdminSession): Promise<{
             j.error_code AS "errorCode",
             coalesce(j.facts_proposed, 0) AS "factsProposed",
             CASE WHEN j.error_code = 'TOO_MANY_FACTS' THEN substring(j.error_detail FROM '^[0-9]+')::int END AS "factsNotStored",
+            CASE WHEN j.error_code = 'ROWS_LEFT_OUT' THEN substring(j.error_detail FROM '^[0-9]+')::int END AS "rowsLeftOut",
             coalesce(j.updated_at, f.updated_at)::text AS "updatedAt"
           FROM source_file f
           LEFT JOIN LATERAL (

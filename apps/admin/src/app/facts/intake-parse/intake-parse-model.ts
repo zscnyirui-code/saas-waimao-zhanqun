@@ -41,6 +41,7 @@ export interface IntakeParseJobRecord {
   readonly errorDetail?: string | null
   readonly factsProposed: number
   readonly factsNotStored?: number | null
+  readonly rowsLeftOut?: number | null
   readonly updatedAt?: string | null
 }
 

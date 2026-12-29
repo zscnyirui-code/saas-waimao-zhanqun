@@ -67,6 +67,7 @@ export interface ImportSourceRecord {
   readonly attempt: number
   readonly readCode: string | null
   readonly factsProposed: number
+  readonly rowsLeftOut?: number
   readonly virusScanned: boolean
   readonly scanRefused?: boolean
 }
@@ -86,16 +87,16 @@ const SELECT_SOURCES = `
   SELECT * FROM (
     SELECT s.id, s.created_at,
            CASE s.kind WHEN 'OLD_WEBSITE' THEN 'website_url' WHEN 'SOCIAL_MEDIA' THEN 'social_export' ELSE 'marketplace_link' END AS kind,
-           f.file_name, s.url, f.size_bytes, coalesce(f.parse_status, j.status, 'PENDING') AS status, p.id AS parse_job_id, p.attempt, p.error_code, p.facts_proposed, f.scan_status, f.scan_reason
+           f.file_name, s.url, f.size_bytes, coalesce(f.parse_status, j.status, 'PENDING') AS status, p.id AS parse_job_id, p.attempt, p.error_code, p.error_detail, p.facts_proposed, f.scan_status, f.scan_reason
       FROM import_source s
       LEFT JOIN source_file f ON f.tenant_id = s.tenant_id AND f.id = s.source_file_id
       LEFT JOIN LATERAL (SELECT status FROM import_job WHERE tenant_id = s.tenant_id AND import_source_id = s.id ORDER BY created_at DESC LIMIT 1) j ON true
-      LEFT JOIN LATERAL (SELECT id, attempt, error_code, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
+      LEFT JOIN LATERAL (SELECT id, attempt, error_code, error_detail, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
      WHERE s.tenant_id = $1
     UNION ALL
-    SELECT f.id, f.created_at, 'file', f.file_name, NULL, f.size_bytes, f.parse_status, p.id, p.attempt, p.error_code, p.facts_proposed, f.scan_status, f.scan_reason
+    SELECT f.id, f.created_at, 'file', f.file_name, NULL, f.size_bytes, f.parse_status, p.id, p.attempt, p.error_code, p.error_detail, p.facts_proposed, f.scan_status, f.scan_reason
       FROM source_file f
-      LEFT JOIN LATERAL (SELECT id, attempt, error_code, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
+      LEFT JOIN LATERAL (SELECT id, attempt, error_code, error_detail, facts_proposed FROM parse_job WHERE tenant_id = f.tenant_id AND source_file_id = f.id ORDER BY attempt DESC LIMIT 1) p ON true
      WHERE f.tenant_id = $1 AND f.parent_source_file_id IS NULL AND f.import_job_id IS NULL AND f.kind <> 'WEBPAGE'
        AND NOT EXISTS (SELECT 1 FROM import_source s WHERE s.tenant_id = f.tenant_id AND s.source_file_id = f.id)
   ) sources`
@@ -110,6 +111,7 @@ type Row = {
   parse_job_id: string | null
   attempt: number | null
   error_code: string | null
+  error_detail: string | null
   facts_proposed: number | null
   scan_status: string | null
   scan_reason: string | null
@@ -126,6 +128,8 @@ const toRecord = (r: Row): ImportSourceRecord => ({
   attempt: r.attempt ?? 1,
   readCode: r.error_code,
   factsProposed: r.facts_proposed ?? 0,
+  // the reader writes the count first
+  ...(r.error_code === 'ROWS_LEFT_OUT' ? { rowsLeftOut: Number.parseInt(r.error_detail ?? '', 10) } : {}),
   virusScanned: r.scan_status === 'CLEAN',
   scanRefused: refusedByScan(r),
 })
