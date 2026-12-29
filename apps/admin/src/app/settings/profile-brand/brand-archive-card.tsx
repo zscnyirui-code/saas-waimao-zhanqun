@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { storageFullFrom, storageFullText } from '@/lib/storage-full'
 import {
   type BrandArchiveDraft,
   evaluateBrandContrastGate,
@@ -37,6 +38,7 @@ export interface BrandArchiveCardProps {
   readonly onStoredContrastPairsChange: (pairs: readonly StoredBrandContrastPair[]) => void
   readonly onForbiddenDetected: () => void
   readonly onAnnounce: (text: string) => void
+  readonly locale?: string
 }
 
 const INPUT_CLASS =
@@ -50,6 +52,7 @@ export function BrandArchiveCard({
   onStoredContrastPairsChange,
   onForbiddenDetected,
   onAnnounce,
+  locale = 'zh-CN',
 }: BrandArchiveCardProps) {
   const t = copy.brand
   const uid = useId()
@@ -259,7 +262,8 @@ export function BrandArchiveCard({
       }
       if (!res.ok) {
         const refusedFile = bodyJson && typeof bodyJson === 'object' && 'reason' in bodyJson && bodyJson.reason === 'invalid_woff2_file'
-        const msg = refusedFile ? t.fonts.errors.invalidFile : t.fonts.errors.uploadFailed
+        const full = storageFullFrom(bodyJson)
+        const msg = full ? storageFullText(locale, full) : refusedFile ? t.fonts.errors.invalidFile : t.fonts.errors.uploadFailed
         setFontUploadError(msg)
         onAnnounce(msg)
         return

@@ -1,6 +1,8 @@
 // B3-09 多品牌：子品牌档案的读写、地址校验与标志图上传。所有读写都在当前成员的租户会话内（RLS）。
+
 import { createHash } from 'node:crypto'
 import type { Db, Queryable } from '@platform/db'
+import { assertStorageRoom, storageFullOf } from '@platform/db-repositories/storage-quota'
 import { RESERVED_WORKSPACE_SLUGS } from '@/app/signup/signup-model'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
@@ -63,6 +65,7 @@ export type BrandError =
   | 'invalid_logo'
   | 'virus_found'
   | 'storage_unavailable'
+  | 'storage_full'
   | 'logo_required'
   | 'address_required'
   | 'address_locked'
@@ -212,6 +215,11 @@ export async function storeLogo(tx: Queryable, session: AdminSession, upload: Ui
   )
   if (refused.rows.length) throw new BrandFailure('virus_found')
   const key = `brand-logos/${session.tenantId}/${sha256}.${image.ext}`
+  await assertStorageRoom(tx, { storageKey: key, bytes: file.byteLength }).catch((error: unknown) => {
+    const full = storageFullOf(error)
+    // the figures travel in `detail`; the pages word them
+    throw full ? new BrandFailure('storage_full', `${full.usedBytes}-${full.limitBytes}`) : error
+  })
   await bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: file, contentType: image.mime })
   const res = await tx.query<{ id: string }>(
     `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height)

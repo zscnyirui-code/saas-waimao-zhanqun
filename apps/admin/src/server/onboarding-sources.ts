@@ -1,9 +1,11 @@
 // #69 / B1-15, A3-16: materials a merchant hands over in the wizard. Files go to object storage and
 // source_file; links and social archives are declared in import_source. CSV, XLSX and PDF files are read
 // into candidate facts on upload (source-read); everything else stays queued.
+
 import { createHash } from 'node:crypto'
 import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { assertStorageRoom } from '@platform/db-repositories/storage-quota'
 import { z } from 'zod'
 import { recordScan, reopenRefused } from '@/server/asset-upload'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
@@ -159,6 +161,7 @@ async function storeFile(
   const bundle = getDefaultStorefrontPublishBundle()
   if (!bundle?.staticRootDir) throw new AppError('external_unavailable', 'file storage is not configured')
   const key = `intake/${session.tenantId}/${sha256}.${ext}`
+  await assertStorageRoom(tx, { storageKey: key, bytes: bytes.byteLength })
   await bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: bytes, contentType: input.mimeType })
   const res = await tx.query<{ id: string }>(
     `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by)

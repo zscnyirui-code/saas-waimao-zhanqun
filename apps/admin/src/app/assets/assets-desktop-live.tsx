@@ -1,8 +1,9 @@
 'use client'
 
-// 素材库桌面端接上真实数据：页面读已存素材，上传走两步直传。
 import { type ComponentProps, useState } from 'react'
 import { AssetsDesktopWorkbench } from '@/components/desktop/catalog-assets'
+// 素材库桌面端接上真实数据：页面读已存素材，上传走两步直传。
+import { storageFullFrom, storageFullText } from '@/lib/storage-full'
 import type { LiveAssetGroup, LiveWorkbenchAssetItem } from './assets-live-model'
 import uploadEn from './direct-upload/messages.en.json'
 import uploadZhCN from './direct-upload/messages.zh-CN.json'
@@ -64,12 +65,15 @@ const upload = async (file: File, group: LiveAssetGroup, locale: string, folderN
       ...(folderName ? { folderName } : {}),
     }),
   })
-  const virus = async (res: Response) =>
-    res.status === 422 && ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason === 'virus_found'
-      ? { ok: false, refused: true, reason: (locale === 'en' ? uploadEn : uploadZhCN).queue.virusFound }
-      : null
+  const refusal = async (res: Response) => {
+    if (res.status !== 422) return null
+    const body = (await res.json().catch(() => null)) as { reason?: unknown } | null
+    if (body?.reason === 'virus_found') return { ok: false, refused: true, reason: (locale === 'en' ? uploadEn : uploadZhCN).queue.virusFound }
+    const full = storageFullFrom(body)
+    return full ? { ok: false, refused: true, reason: storageFullText(locale, full) } : null
+  }
   if (first.status === 404 || first.status === 501) return { ok: false, storageUnconnected: true }
-  if (!first.ok) return (await virus(first)) ?? { ok: false }
+  if (!first.ok) return (await refusal(first)) ?? { ok: false }
   const target = (await first.json()) as { uploadUrl: string; uploadHeaders: Record<string, string> }
   const second = await fetch(target.uploadUrl, { method: 'PUT', mode: 'same-origin', headers: target.uploadHeaders, body: file })
   // 415：文件字节与声明的类型不符（改了扩展名等），说清原因而不是让人反复重试
@@ -81,7 +85,7 @@ const upload = async (file: File, group: LiveAssetGroup, locale: string, folderN
           ? 'The file content does not match its type, so nothing was stored. Choose a real JPG / PNG / WebP / PDF file.'
           : '文件内容与类型不符，未保存任何内容。请选择真正的 JPG / PNG / WebP / PDF 文件。',
     }
-  return (await virus(second)) ?? { ok: second.ok }
+  return (await refusal(second)) ?? { ok: second.ok }
 }
 
 export function AssetsDesktopLive({ stored, ...props }: Props & { stored: readonly StoredAsset[] }) {
