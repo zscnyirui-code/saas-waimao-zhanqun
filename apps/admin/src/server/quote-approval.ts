@@ -104,6 +104,31 @@ export async function listQuotesToApprove(db: Db, session: AdminSession): Promis
   return db.asTenant({ ...memberCtx(session), readOnly: true }, (tx) => toDecide(tx, null))
 }
 
+export interface QuoteSentBack {
+  readonly quoteId: string
+  readonly currency: string
+  readonly totalMinor: string
+  readonly reason: string
+}
+
+/** Drafts this member submitted and got back, until they submit them again. At most twenty, the latest first. */
+export async function listQuotesSentBack(db: Db, session: AdminSession): Promise<QuoteSentBack[]> {
+  return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
+    const res = await tx.query<{ quote_id: string; currency: string; total_minor: string | null; reason: string | null }>(
+      `SELECT q.id::text AS quote_id, q.currency, q.total_minor::text AS total_minor, a.decision_note AS reason
+         FROM quote q
+         JOIN LATERAL (SELECT status, decision_note, decided_at, run_id FROM approval_request
+                        WHERE tenant_id = q.tenant_id AND subject_type = 'QUOTE' AND subject_id = q.id
+                        ORDER BY created_at DESC, id DESC LIMIT 1) a ON a.status = 'REJECTED'
+         JOIN workflow_run r ON r.tenant_id = q.tenant_id AND r.id = a.run_id
+        WHERE q.tenant_id = app_tenant_id() AND q.status = 'DRAFT' AND r.trigger_info->>'requestedBy' = app_user_id()::text
+          AND app_member_can(app_tenant_id(), 'quote.create', 'write')
+        ORDER BY a.decided_at DESC LIMIT 20`,
+    )
+    return res.rows.map((r) => ({ quoteId: r.quote_id, currency: r.currency, totalMinor: r.total_minor ?? '0', reason: r.reason ?? '' }))
+  })
+}
+
 export async function readQuoteApproval(tx: Tx, quoteId: string): Promise<QuoteApprovalView> {
   const canSubmit = !(await allowed(tx, 'quote.send')) && (await allowed(tx, 'quote.create'))
   const latest = (

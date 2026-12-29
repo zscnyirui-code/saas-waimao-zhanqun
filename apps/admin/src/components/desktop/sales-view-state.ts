@@ -38,6 +38,8 @@ export interface DesktopInquiryRow {
   mine: boolean
   /** a member has it, me or a colleague */
   assigned?: boolean
+  /** the colleague who holds it, when the server named them */
+  assigneeName?: string
   receivedLabel: string
   channel: string
   email: string
@@ -80,6 +82,7 @@ export interface DesktopQuoteRow {
   status: QuoteStatus
   /** A draft waiting for someone to approve it */
   awaitingApproval?: boolean
+  sentBack?: boolean
   paymentStatus: string
   tab: QuoteTabKey
 }

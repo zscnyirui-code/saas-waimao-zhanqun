@@ -153,6 +153,7 @@ export function PaymentRequestDetailWorkbench({
   const [activeAction, setActiveAction] = useState<PaymentRequestAction | null>(null)
   const [activeState, setActiveState] = useState<PaymentRequestActionState>('confirm')
   const [actionErrorText, setActionErrorText] = useState<string>('')
+  const [actionRefused, setActionRefused] = useState(false)
   const [actionReceipt, setActionReceipt] = useState<ActionReceiptState | null>(null)
   // An edit supersedes the request: the revision lives under a new id, and this page's request is expired.
   const revisedIdRef = useRef<string | null>(null)
@@ -494,6 +495,7 @@ export function PaymentRequestDetailWorkbench({
     if (!pr) return
     setActiveState('loading')
     setActionErrorText('')
+    setActionRefused(false)
 
     const nowIso = new Date().toISOString()
     const encodedId = encodeURIComponent(pr.rawId)
@@ -586,16 +588,23 @@ export function PaymentRequestDetailWorkbench({
           setActiveState('confirm')
           return
         }
+        const refused = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429
+        // the same request would be refused again: no retry for a role refusal
+        setActionRefused(res.status === 403)
         setActionErrorText(
-          action === 'offline' && res.status === 409
-            ? copy.actions.items.offline.errorConflict
-            : refusal?.reason === 'reminder_daily_limit'
-              ? copy.actions.items.remind.errorDailyLimit
-              : action === 'remind' && refusal?.reason === 'request_expired'
-                ? copy.actions.items.remind.errorExpired
-                : action === 'remind' && refusal?.reason === 'account_unavailable'
-                  ? copy.actions.items.remind.errorNoAccount
-                  : copy.actions.items[action].errorDefault,
+          res.status === 403
+            ? copy.actions.refused[action === 'offline' ? 'offline' : action === 'edit' || action === 'cancel' ? 'code' : 'role']
+            : action === 'offline' && res.status === 409
+              ? copy.actions.items.offline.errorConflict
+              : refusal?.reason === 'reminder_daily_limit'
+                ? copy.actions.items.remind.errorDailyLimit
+                : action === 'remind' && refusal?.reason === 'request_expired'
+                  ? copy.actions.items.remind.errorExpired
+                  : action === 'remind' && refusal?.reason === 'account_unavailable'
+                    ? copy.actions.items.remind.errorNoAccount
+                    : refused
+                      ? copy.actions.refused.other
+                      : copy.actions.items[action].errorDefault,
         )
         setActiveState('error')
         return
@@ -1304,9 +1313,11 @@ export function PaymentRequestDetailWorkbench({
                 <Button type="button" variant="outline" onClick={() => setActiveState('confirm')} className="min-h-11">
                   {copy.actions.backToEditButton}
                 </Button>
-                <Button type="button" variant="default" data-pr-retry={activeAction} onClick={() => void handleRetryAction()} className="min-h-11">
-                  {copy.actions.retryButton}
-                </Button>
+                {actionRefused ? null : (
+                  <Button type="button" variant="default" data-pr-retry={activeAction} onClick={() => void handleRetryAction()} className="min-h-11">
+                    {copy.actions.retryButton}
+                  </Button>
+                )}
               </>
             ) : (
               <Button type="button" variant="default" onClick={closeDialog} className="min-h-11">

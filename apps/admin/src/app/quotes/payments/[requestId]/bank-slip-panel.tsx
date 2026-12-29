@@ -253,6 +253,11 @@ export function BankSlipPanel({ requestId, locale, canReview = true }: { request
           </li>
         ))}
       </ul>
+      {!canReview && slips.some((slip) => slip.status === 'SUBMITTED') ? (
+        <p data-slip-review-only="" className="type-caption text-ink-muted">
+          {copy.reviewOnly}
+        </p>
+      ) : null}
       {canReview && slips.some((slip) => slip.status === 'SUBMITTED') ? (
         <p data-slip-refunded={refunded ? '' : undefined} className="type-caption text-ink-muted [text-wrap:pretty]">
           {refunded ? copy.refunded : copy.reviewHint}

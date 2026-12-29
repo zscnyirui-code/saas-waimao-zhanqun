@@ -211,4 +211,36 @@ describe('buyer quote page: received, still due and a rejected slip', () => {
     }
     await expect(db.asTenant({ ...A, actor: 'MEMBER' }, (tx) => tx.query(OUTCOMES))).rejects.toThrow(/permission denied/i)
   })
+
+  it('b45: tells the buyer on every visit that a slip waits, with its date and nothing else of it; the seller has it once', async () => {
+    const other = async () =>
+      (await readPublicQuoteByTokenInDb(edge(), { tenantId: A.tenantId }, OTHER_TOKEN)).paymentRequests[0] as { slipSentAtIso?: string } | undefined
+    const form = new FormData()
+    for (const [key, value] of Object.entries({ buyerToken: OTHER_TOKEN, paymentRequestId: OTHER_WIRE, currency: 'USD', amountMinor: '50000' }))
+      form.set(key, value)
+    form.set('slip', new Blob([png(9) as BlobPart]), 'slip.png')
+    const send = () => handleWireSlipUpload(new Request('https://shop.test/_api/payments/wire-slip/file', { method: 'POST', body: form }), edge(), A.tenantId)
+    expect((await other())?.slipSentAtIso).toBeUndefined()
+    expect((await send()).status).toBe(202)
+    expect((await send()).status).toBe(202)
+    const seen = await other()
+    expect(seen?.slipSentAtIso).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    expect(JSON.stringify(seen)).not.toMatch(/db\/|sha256|slip\.png|image\/png/)
+    // yes or no only: the 500.00 asked for is covered by the slip, and no amount of it is shown as received
+    expect(seen).toMatchObject({ slipCoversDue: true, receivedMinor: '0', stillDueMinor: '50000' })
+    await tdb.admin.exec(`ALTER TABLE bank_transfer_claim DISABLE TRIGGER USER; SET ROLE app_platform;
+      UPDATE bank_transfer_claim SET amount_minor = 19300 WHERE payment_request_id = '${OTHER_WIRE}';
+      RESET ROLE; ALTER TABLE bank_transfer_claim ENABLE TRIGGER USER;`)
+    expect(await other()).toMatchObject({ slipCoversDue: false, receivedMinor: '0', stillDueMinor: '50000' })
+    const rows = await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      return (await tx.query('SELECT id FROM bank_transfer_claim WHERE payment_request_id = $1', [OTHER_WIRE])).rows
+    })
+    expect(rows).toHaveLength(1)
+    // the seller's decision ends it
+    await tdb.admin.exec(`SET ROLE app_user; SET app.tenant_id = '${A.tenantId}'; SET app.user_id = '${A.userId}';
+      UPDATE bank_transfer_claim SET status = 'REJECTED', reviewed_by = '${A.userId}', review_note = 'x' WHERE payment_request_id = '${OTHER_WIRE}';
+      RESET ROLE; RESET app.tenant_id; RESET app.user_id;`)
+    expect((await other())?.slipSentAtIso).toBeUndefined()
+  })
 })

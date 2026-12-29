@@ -126,7 +126,7 @@
     "expiredValidityNotice": "Quote validity date has expired. Select a future valid-until date before saving or sending.",
     "approvalHint": "Submit the saved draft and a member who may send quotes will approve or reject it.",
     "approvalPending": "Waiting for approval. Saving a change withdraws the request.",
-    "approvalRejected": "Rejected: ",
+    "approvalRejected": "Sent back: ",
     "approvalSaveFirst": "Save the draft before submitting it.",
     "approvalSubmitFailed": "The request was not submitted. Check that every line is priced, then try again."
   },
@@ -201,7 +201,7 @@
     "draftNotice": "This is version {version}. The buyer still sees version {previous} until you send this one.",
     "draftNoticeClosed": "This is version {version}. The buyer can no longer open version {previous}.",
     "sendKeepsLinkBody": "Outbound email is not configured for this workspace, so no email is sent. The link the buyer already has shows this version after you confirm.",
-    "sendKeepsLinkCta": "Confirm & Send",
+    "sendKeepsLinkCta": "Confirm & update the buyer link",
     "previousAccepted": "The buyer accepted version {previous}, so version {version} cannot be sent. Delete this draft.",
     "linkKept": "Sent. The link the buyer already has now shows this version.",
     "paymentOpen": "This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead."

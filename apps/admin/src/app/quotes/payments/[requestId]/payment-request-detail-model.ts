@@ -508,7 +508,8 @@ export function evaluatePaymentRequestActionGates(params: {
   readonly checkoutUrl?: string
 }): Readonly<Record<PaymentRequestAction, ActionGateEvaluation>> {
   const canMutate = canMutatePaymentRequestRole(params.role)
-  const canFinance = isFinanceCapableRole(params.role)
+  // recording money as received is `payment.reconcile`: owner and finance, not an administrator
+  const canReconcile = ['OWNER', 'FINANCE'].includes(normalizeViewerRole(params.role))
   const terminal = isTerminalPaymentStatus(params.status)
 
   const evaluateStandardWrite = (action: 'share' | 'remind' | 'edit' | 'cancel'): ActionGateEvaluation => {
@@ -529,7 +530,7 @@ export function evaluatePaymentRequestActionGates(params: {
   }
 
   const evaluateOffline = (): ActionGateEvaluation => {
-    if (!canFinance) {
+    if (!canReconcile) {
       return { allowed: false, reasonCode: 'ROLE_FINANCE_REQUIRED' }
     }
     if (terminal) {

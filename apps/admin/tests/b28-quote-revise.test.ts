@@ -711,8 +711,12 @@ describe('b28 quote revisions', () => {
       await tx.query('ALTER TABLE quote ENABLE TRIGGER quote_guard')
     })
     for (const [source, shown, hidden] of [
-      [lapsed.id, ['The buyer can no longer open version 1', 'The link the buyer already has shows this version', 'Confirm & Send'], 'still sees'],
-      [open.id, ['The buyer still sees version 1', 'The link the buyer already has shows this version', 'Confirm & Send'], 'Issue Share Link'],
+      [
+        lapsed.id,
+        ['The buyer can no longer open version 1', 'The link the buyer already has shows this version', 'Confirm & update the buyer link'],
+        'still sees',
+      ],
+      [open.id, ['The buyer still sees version 1', 'The link the buyer already has shows this version', 'Confirm & update the buyer link'], 'Issue Share Link'],
       [withdrawn.id, ['The buyer can no longer open version 1', 'Confirm & Issue Share Link'], 'still sees'],
     ] as const) {
       const id = await draftRevision(owner, source)

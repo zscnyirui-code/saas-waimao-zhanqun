@@ -14,6 +14,7 @@ import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { takeQuoteLink } from '@/lib/quote-link-handoff'
 import { refusedSendText } from '@/lib/refused-send-text'
+import { rightsChangedWords } from '@/lib/rights-changed'
 import { forgetAiAnswer } from '../ai/metered-text-box'
 import { inboxReturnHref } from '../inbox-search'
 import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
@@ -965,6 +966,12 @@ export function MobileInquiryDetail({
             </div>
           ) : null}
 
+          {replyForbidden ? (
+            <p role="alert" data-rights-changed="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3.5 py-3 text-sm text-ink">
+              {rightsChangedWords(locale)}
+            </p>
+          ) : null}
+
           {statusMessage ? (
             <p role="status" className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink">
               {statusMessage}
@@ -1379,7 +1386,15 @@ export function MobileInquiryDetail({
               </div>
 
               <div className="space-y-2.5">
-                {canMutate || claimable ? (
+                {assignee ? (
+                  <p data-claim-holder="" className="text-sm text-ink-muted [overflow-wrap:anywhere]">
+                    {assignee === currentUserId
+                      ? locale === 'en'
+                        ? 'Assigned to you'
+                        : '负责人：您'
+                      : `${locale === 'en' ? 'Assigned to ' : '负责人：'}${detail.inquiry.assigneeName ?? (locale === 'en' ? 'a colleague' : '同事')}`}
+                  </p>
+                ) : canMutate || claimable ? (
                   <button
                     type="button"
                     data-action="assign-self"
@@ -1438,6 +1453,7 @@ export function MobileInquiryDetail({
           </dialog>
           <MobileInquiryMoreSheet
             canReply={canReply}
+            claimOffered={!assignee}
             open={moreSheetOpen}
             onOpenChange={setMoreSheetOpen}
             locale={locale}
