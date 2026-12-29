@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "4c32b3907c5f7173585996313031142e57c071beb15546c99b8bf51fa0be1c88",
+  "head": "0e5b8218abb359d47c04f689a283775fbe79ee251f93417ef9b4565b16bcdab9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13410,
+  "seq": 13414,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25416,6 +25416,28 @@
       "status": "ready",
       "title": "AI price shown before the first click, equal amounts on every page",
       "updated_at": "2026-12-27T20:28:06.625Z"
+    },
+    "A5-DEFAULT-LOW-CREDIT-LINE": {
+      "accept": "A wallet without a recorded choice gets a warning line of 20% of its first real top-up; a choice, including off, is recorded and never overwritten; one notice per fall.",
+      "attempts": 0,
+      "created_at": "2026-12-29T13:18:34.689Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-DEFAULT-LOW-CREDIT-LINE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T13:18:35.114Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Merchants are warned before their credits run out",
+      "updated_at": "2026-12-29T13:18:35.114Z"
     },
     "A5-DISPUTE-SNAPSHOT-RPC-DOT5": {
       "accept": "A5-10/18、I1-03：内置合成账本有一笔消费、另一笔独立预留；合法 FINANCE_OPS 带原因和单号调用本地争议冲正，夹具仅丢回执。店主只读快照显示冲正一次且原预留仍在；该预留按较低实际值结算后同键重试仍返回原分录，最新快照不回滚，余额对账、审计链完整。仅本地夹具，无真实资金、密码、支付或外发。",
@@ -51402,6 +51424,28 @@
       "status": "ready",
       "title": "The public sample site shows its company name in the header",
       "updated_at": "2026-12-25T02:05:52.336Z"
+    },
+    "C1-SITE-FONTS-SERVED": {
+      "accept": "A chosen font is delivered with the site on every page in every language, without a request to another host; a site without a choice stays byte-identical; a dark or light background keeps all text readable.",
+      "attempts": 0,
+      "created_at": "2026-12-29T13:18:39.516Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-SITE-FONTS-SERVED",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T13:18:39.830Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The fonts a merchant chooses are served from the published site",
+      "updated_at": "2026-12-29T13:18:39.830Z"
     },
     "C1-SITE-ROW-DEFAULT-PG": {
       "accept": "只修既有 ensureSiteRowInDb 的初始写入，依赖数据库默认 DRAFT 状态，兼容初始及完整迁移；保留默认与指定语言、幂等返回原站点、既有状态不改和租户隔离。只在隔离测试库验证；不改变授权、表结构、域名绑定、发布和外部服务。",
