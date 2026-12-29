@@ -51,11 +51,15 @@ export interface PublicQuotePaymentRequestView {
   readonly returnedMinor: string
   /** The buyer's newest slip was not accepted and nothing has been confirmed or sent for review since */
   readonly slipRejected: boolean
+  /** PENDING past its due date; only a bank transfer is still shown then */
+  readonly overdue: boolean
   /** Only on an unpaid BANK_TRANSFER request whose account is active */
   readonly bankAccount: PublicBankAccountView | null
 }
 
 export interface PublicQuoteViewRecord {
+  /** Set once the seller has marked the order of this quote as shipped (E3-10) */
+  readonly shipment: { readonly shippedAtIso: string; readonly carrier: string | null; readonly trackingNumber: string } | null
   readonly quoteId: string
   readonly tenantId: string
   readonly versionId: string
@@ -119,6 +123,7 @@ interface PaymentRequestRow {
   readonly accepted_minor: string
   readonly returned_minor: string
   readonly slip_rejected: boolean
+  readonly overdue: boolean
 }
 
 interface EdgeRouteBindingRow {
@@ -346,6 +351,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
                 r.amount_minor::text AS amount_minor,
                 r.status,
                 r.expires_at,
+                (r.status = 'PENDING' AND r.expires_at <= now()) AS overdue,
                 r.allowed_payment_methods,
                 r.note,
                 coalesce(r.checkout_url, CASE WHEN r.status = 'PENDING' THEN l.url END) AS checkout_url,
@@ -371,12 +377,20 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
       )
 
       const bankAccounts = await readQuoteBankAccountsInTx(tx, tenantId, q.quote_id)
+      const shipped = (
+        await tx.query<{ shipped_at: Date | string; carrier: string | null; tracking_number: string }>(
+          'SELECT shipped_at, carrier, tracking_number FROM public.e3_buyer_shipment()',
+        )
+      ).rows[0]
       const frozen = parseFrozenDocument(q.document)
       const parsedTotalNum = Number(q.total_minor)
       const totalAmountMinor = Number.isSafeInteger(parsedTotalNum) ? parsedTotalNum : 0
 
       return {
         quoteId: q.quote_id,
+        shipment: shipped
+          ? { shippedAtIso: toIsoTimestamp(shipped.shipped_at) ?? '', carrier: shipped.carrier, trackingNumber: shipped.tracking_number }
+          : null,
         tenantId,
         versionId: q.version_id,
         kind: q.kind,
@@ -401,6 +415,7 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         lines: frozen.lines,
         paymentRequests: prRes.rows.map((pr) => ({
           slipRejected: pr.slip_rejected === true,
+          overdue: pr.overdue === true,
           id: pr.id,
           milestoneSeq: Number(pr.milestone_seq),
           milestoneKind: pr.milestone_kind,

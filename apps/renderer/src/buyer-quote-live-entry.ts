@@ -71,6 +71,9 @@ interface LiveEntryCopy {
   readonly returnedLabel: string
   readonly keptLabel: string
   readonly slipRejectedNotice: string
+  readonly overdueNotice: string
+  readonly shippedLabel: string
+  readonly trackingLabel: string
   /** The platform's own default stage names, translated; a name the merchant typed is shown as it is */
   readonly defaultStages?: { readonly DEPOSIT: string; readonly BALANCE: string; readonly full: string }
   readonly pciSafeNote: string
@@ -143,6 +146,9 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     returnedLabel: 'Returned to you',
     keptLabel: 'Kept by the seller',
     slipRejectedNotice: 'Your bank slip was not accepted. You can upload it again or contact the seller.',
+    overdueNotice: 'Overdue: the due date has passed. You can still pay by bank transfer and upload your slip.',
+    shippedLabel: 'Shipped',
+    trackingLabel: 'Tracking number',
     statusNames: { SENT: 'Sent', VIEWED: 'Viewed', ACCEPTED: 'Accepted', EXPIRED: 'Expired', REVISED: 'Newer version issued' },
     paymentNames: {
       PSP: 'Online payment',
@@ -236,6 +242,9 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     returnedLabel: '已退还给您',
     keptLabel: '卖家实收',
     slipRejectedNotice: '您上传的转账凭证未被接受。您可以重新上传，或联系卖家。',
+    overdueNotice: '已逾期：付款期限已过。您仍可通过银行转账付款并上传转账凭证。',
+    shippedLabel: '已发货',
+    trackingLabel: '运单号',
     defaultStages: { DEPOSIT: '定金', BALANCE: '尾款', full: '订单全款' },
     pciSafeNote: '银行卡信息仅在持牌支付机构托管页面输入，本站绝不采集或存储卡号。',
     wireSectionTitle: '提交银行电汇付款回执附言',
@@ -317,6 +326,9 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     returnedLabel: '已退還給您',
     keptLabel: '賣家實收',
     slipRejectedNotice: '您上傳的匯款憑證未被接受。您可以重新上傳，或聯絡賣家。',
+    overdueNotice: '已逾期：付款期限已過。您仍可透過銀行轉帳付款並上傳匯款憑證。',
+    shippedLabel: '已出貨',
+    trackingLabel: '運單號',
     pciSafeNote: '信用卡資訊僅於持牌支付機構託管頁面輸入，本站絕不蒐集或儲存卡號。',
     wireSectionTitle: '提交銀行電匯付款回執附言',
     wirePayerRefLabel: '匯款附言 / 銀行流水參考號',
@@ -397,6 +409,9 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     returnedLabel: 'المبلغ المعاد إليك',
     keptLabel: 'المبلغ الذي احتفظ به البائع',
     slipRejectedNotice: 'لم يُقبل إيصال التحويل. يمكنك رفعه من جديد أو التواصل مع البائع.',
+    overdueNotice: 'متأخرة: انقضى تاريخ الاستحقاق. لا يزال بإمكانك الدفع بتحويل مصرفي ورفع الإيصال.',
+    shippedLabel: 'تاريخ الشحن',
+    trackingLabel: 'رقم التتبع',
     pciSafeNote: 'يتم إدخال بيانات البطاقة حصراً في صفحة مزود الدفع المرخص ولا يجمع هذا الموقع أي أرقام بطاقات.',
     wireSectionTitle: 'إرسال إشعار مرجع التحويل البنكي',
     wirePayerRefLabel: 'مرجع التحويل / ملاحظة البنك',
@@ -877,6 +892,11 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
         if (data.leadTime) {
           addMetaItem(metaGrid, root.getAttribute('data-lbl-leadtime') || 'Lead Time', data.leadTime);
         }
+        if (data.shipment) {
+          addMetaItem(metaGrid, root.getAttribute('data-lbl-shipped'), String(data.shipment.shippedAtIso).slice(0, 10));
+          const tracking = (data.shipment.carrier ? data.shipment.carrier + ' ' : '') + data.shipment.trackingNumber;
+          addMetaItem(metaGrid, root.getAttribute('data-lbl-tracking'), tracking);
+        }
       }
 
       const tbody = document.getElementById('bt-live-lines-tbody');
@@ -946,6 +966,12 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
               due.textContent = root.getAttribute('data-lbl-paymentdue') + ': ';
               isolate(due, pr.expiresAtIso.slice(0, 10));
               card.appendChild(due);
+            }
+            if (pr.overdue === true) {
+              const late = document.createElement('p');
+              late.setAttribute('data-payment-overdue', '');
+              late.textContent = root.getAttribute('data-msg-overdue') || '';
+              card.appendChild(late);
             }
             const open = pr.status === 'PENDING' || pr.status === 'PROCESSING' || pr.status === 'SUCCEEDED';
             const returned = typeof pr.returnedMinor === 'string' && pr.returnedMinor !== '0' ? pr.returnedMinor : '';
@@ -1094,7 +1120,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
       ].join('\n')
 
   const mainHtml = [
-    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-paymentdue="${escapeHtml(copy.paymentDueLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-lbl-returned="${escapeHtml(copy.returnedLabel)}" data-lbl-kept="${escapeHtml(copy.keptLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
+    `<section class="bt-live-quote-wrap" data-live-quote-entry="${escapeHtml(input.mode)}" data-entry-mode="${escapeHtml(input.mode)}" data-api-quote-base="${escapeHtml(apiQuoteBasePath)}" data-wire-slip-action="${escapeHtml(wireSlipAction)}" data-quote-href="${escapeHtml(input.quoteRouteHref)}" data-checkout-href="${escapeHtml(input.checkoutRouteHref)}" data-lbl-seller="${escapeHtml(copy.sellerLabel)}" data-lbl-status="${escapeHtml(copy.statusLabel)}" data-status-names="${escapeHtml(JSON.stringify(copy.statusNames ?? {}))}" data-payment-names="${escapeHtml(JSON.stringify(copy.paymentNames ?? {}))}" data-lbl-total="${escapeHtml(copy.totalLabel)}" data-lbl-valid="${escapeHtml(copy.validUntilLabel)}" data-lbl-incoterm="${escapeHtml(copy.incotermLabel)}" data-lbl-payterms="${escapeHtml(copy.paymentTermsLabel)}" data-lbl-leadtime="${escapeHtml(copy.leadTimeLabel)}" data-lbl-sku="${escapeHtml(copy.colSku)}" data-lbl-qty="${escapeHtml(copy.colQty)}" data-lbl-unitprice="${escapeHtml(copy.colUnitPrice)}" data-lbl-subtotal="${escapeHtml(copy.colSubtotal)}" data-lbl-nomilestones="${escapeHtml(copy.noMilestonesBody)}" data-lbl-payhosted="${escapeHtml(copy.payHostedCta)}" data-lbl-transferref="${escapeHtml(copy.transferRefLabel)}" data-lbl-paymentdue="${escapeHtml(copy.paymentDueLabel)}" data-lbl-received="${escapeHtml(copy.receivedLabel)}" data-lbl-stilldue="${escapeHtml(copy.stillDueLabel)}" data-lbl-returned="${escapeHtml(copy.returnedLabel)}" data-lbl-kept="${escapeHtml(copy.keptLabel)}" data-msg-slip-rejected="${escapeHtml(copy.slipRejectedNotice)}" data-msg-overdue="${escapeHtml(copy.overdueNotice)}" data-lbl-shipped="${escapeHtml(copy.shippedLabel)}" data-lbl-tracking="${escapeHtml(copy.trackingLabel)}" data-default-stages="${escapeHtml(JSON.stringify(copy.defaultStages ?? null))}">`,
     `<header>`,
     `<p class="bt-eyebrow">${escapeHtml(isCheckout ? copy.eyebrowCheckout : copy.eyebrowQuote)}</p>`,
     `<h1>${escapeHtml(isCheckout ? copy.checkoutTitle : copy.quoteTitle)}</h1>`,

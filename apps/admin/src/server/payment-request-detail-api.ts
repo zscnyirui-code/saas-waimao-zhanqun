@@ -12,14 +12,14 @@ import { z } from 'zod'
 import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
 import { isValidUuid } from '@/server/api-http'
 import { totpEnv } from '@/server/auth'
-import { paymentReminderMail } from '@/server/payment-request-mail'
+import { paymentCancelledMail, paymentReminderMail } from '@/server/payment-request-mail'
 import { isLocalProfile } from '@/server/profile'
 import type { AdminSession } from '@/server/session'
 import { resendConfig, sendMail, sendMailWithReceipt } from '@/server/verification-mail'
 import { screenUpload } from '@/server/virus-scan'
 import { sellerNameInTx } from './buyer-seller-name'
 import { KEPT, SENT_BACK } from './order-tracking'
-import { replySenderInTx } from './reply-dispatch'
+import { MAYBE_ACCEPTED, replySenderInTx } from './reply-dispatch'
 
 const POSITIVE_MINOR_RE = /^[1-9][0-9]{0,18}$/
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/
@@ -1891,7 +1891,7 @@ export async function cancelMerchantPaymentRequest(
 ) {
   await verifyStepUpCodeOrThrow(db, session, stepUpCode)
 
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  const { untold, ...result } = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await assertTenantPermission(tx, 'payment_request.create', 'write')
 
     await tx.query(`SELECT id FROM payment_request WHERE tenant_id = app_tenant_id() AND id = $1::uuid FOR UPDATE`, [requestId])
@@ -1914,7 +1914,32 @@ export async function cancelMerchantPaymentRequest(
     })
 
     const updated = await loadCorePaymentRequestOrThrow(tx, pr.id)
+    // a buyer who was mailed this request is told that it is gone
+    const mailed = await tx.query<{ to_email: string; suppressed: boolean }>(
+      `SELECT m.to_email, EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = m.tenant_id AND s.email = lower(m.to_email)) AS suppressed
+         FROM outbound_message m
+        WHERE m.tenant_id = app_tenant_id() AND m.kind = 'PAYMENT_REQUEST' AND starts_with(m.idempotency_key, 'payreq:' || $1::text || ':')
+          AND (m.status IN ('SENT', 'DELIVERED') OR (m.status = 'FAILED' AND m.failure_reason ~ $2))
+        ORDER BY m.created_at DESC LIMIT 1`,
+      [pr.id, MAYBE_ACCEPTED],
+    )
+    const to = mailed.rows[0]
+    const locale = to
+      ? (await tx.query<{ locale: string }>('SELECT locale FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [pr.quote_id])).rows[0]?.locale
+      : undefined
+    const untold = to
+      ? {
+          email: to.to_email,
+          blocked: to.suppressed || !buildChannelHonesty(pr).b008Connected,
+          ...(await buyerSender(tx, pr.quote_id)),
+          locale: locale ?? 'en',
+          number: pr.quote_number,
+          amountMinor: BigInt(pr.amount_minor),
+          currency: pr.currency,
+        }
+      : undefined
     return {
+      untold,
       receiptId,
       paymentRequest: {
         id: updated.id,
@@ -1926,6 +1951,10 @@ export async function cancelMerchantPaymentRequest(
       },
     }
   })
+
+  if (!untold) return result
+  const sent = !untold.blocked && (await sendMail({ email: untold.email, fromName: untold.seller, replyTo: untold.replyTo, ...paymentCancelledMail(untold) }))
+  return { ...result, buyerMail: sent ? ('sent' as const) : ('failed' as const) }
 }
 
 export async function patchMerchantPaymentRequest(
@@ -2058,6 +2087,10 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
     if (pr.status !== 'PENDING') {
       throw new AppError('conflict', 'only PENDING payment requests can send reminders')
     }
+    // past the due date only a bank transfer can still be paid (E3-03: the due date belongs to the link)
+    if (pr.method !== 'BANK_TRANSFER' && pr.expires_at.getTime() <= Date.now()) {
+      throw new AppError('conflict', 'the due date has passed; issue the request again', { reason: 'request_expired' })
+    }
     const honesty = buildChannelHonesty(pr)
     if (!honesty.b008Connected) {
       throw new AppError('external_unavailable', 'B008_EMAIL_UNCONNECTED')
@@ -2070,13 +2103,16 @@ export async function remindMerchantPaymentRequest(db: Db, session: AdminSession
       throw new AppError('precondition_failed', 'the buyer is on the do-not-send list')
     }
     const { remainingMinor } = summarizeReconciliationAndPaid(pr, await queryBankSlipsForRequest(tx, pr.id))
-    // the link already mailed for this request, while it still opens; no new one is made
+    // the link already mailed for this request, while it still opens; no new one is made. An overdue bank transfer is
+    // reported as request_expired before the quote is looked at, so the quote is checked here
     const mailed = await tx.query<{ body_text: string }>(
       `SELECT body_text FROM outbound_message
         WHERE tenant_id = app_tenant_id() AND kind = 'PAYMENT_REQUEST' AND starts_with(idempotency_key, 'payreq:' || $1::text || ':')
-          AND e3_payment_mail_blocker($1::uuid) = 'ok' AND e3_payment_mail_link_current(body_text)
+          AND e3_payment_mail_blocker($1::uuid) IN ('ok', 'request_expired') AND e3_payment_mail_link_current(body_text)
+          AND EXISTS (SELECT 1 FROM quote q WHERE q.tenant_id = app_tenant_id() AND q.id = $2::uuid
+                         AND (q.status = 'ACCEPTED' OR (q.status IN ('SENT', 'VIEWED') AND q.valid_until > now())))
         ORDER BY created_at DESC LIMIT 1`,
-      [pr.id],
+      [pr.id, pr.quote_id],
     )
     const viewUrl = /https?:\/\/\S+/.exec(mailed.rows[0]?.body_text ?? '')?.[0]
     const locale = (await tx.query<{ locale: string }>('SELECT locale FROM quote WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [pr.quote_id])).rows[0]

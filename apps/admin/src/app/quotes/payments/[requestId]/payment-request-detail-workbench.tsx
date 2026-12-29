@@ -157,6 +157,7 @@ export function PaymentRequestDetailWorkbench({
   // An edit supersedes the request: the revision lives under a new id, and this page's request is expired.
   const revisedIdRef = useRef<string | null>(null)
   const [revisedMail, setRevisedMail] = useState<{ readonly requestId: string; readonly state: string } | null>(null)
+  const [cancelMailFailed, setCancelMailFailed] = useState(false)
   const [livePoliteAnnouncement, setLivePoliteAnnouncement] = useState<string>('')
 
   // 动作表单输入与门禁错误状态（跨 error -> retry 完整保留输入）
@@ -590,7 +591,9 @@ export function PaymentRequestDetailWorkbench({
             ? copy.actions.items.offline.errorConflict
             : refusal?.reason === 'reminder_daily_limit'
               ? copy.actions.items.remind.errorDailyLimit
-              : copy.actions.items[action].errorDefault,
+              : action === 'remind' && refusal?.reason === 'request_expired'
+                ? copy.actions.items.remind.errorExpired
+                : copy.actions.items[action].errorDefault,
         )
         setActiveState('error')
         return
@@ -611,6 +614,7 @@ export function PaymentRequestDetailWorkbench({
 
       const receiptShortRef = toShortEntityRef(body.receiptId ?? `${action}-${pr.rawId}-${nowIso}`, 'RCP')
       const serverPr = body.paymentRequest
+      if (action === 'cancel') setCancelMailFailed(body.buyerMail === 'failed')
       if (action === 'edit') {
         const nextId = (serverPr as { readonly id?: string } | undefined)?.id
         revisedIdRef.current = nextId && nextId !== pr.rawId ? nextId : null
@@ -1637,6 +1641,13 @@ export function PaymentRequestDetailWorkbench({
                 <p className="type-body-strong">{activeActionCopy.receiptTitle}</p>
               </div>
               <p className="type-caption text-ink [overflow-wrap:anywhere]">{actionReceipt?.detailSummary ?? activeActionCopy.receiptNote}</p>
+              {activeAction === 'cancel' && cancelMailFailed ? (
+                <p data-buyer-mail-notice="cancel-failed" className="type-caption text-ink">
+                  {locale === 'en'
+                    ? 'The buyer was not told by e-mail that this request is cancelled. Please tell them yourself.'
+                    : '取消通知邮件没有发给买家，请您自行告知买家这笔收款请求已取消。'}
+                </p>
+              ) : null}
               {activeAction === 'edit' && revisedMail ? (
                 <p data-buyer-mail-notice={revisedMail.state} className="type-caption text-ink [overflow-wrap:anywhere]">
                   {buyerMailNotice(locale, revisedMail.state)}{' '}
