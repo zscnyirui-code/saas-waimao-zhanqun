@@ -84,7 +84,9 @@ export async function createOwnDealInDb(db: Db, tenantId: string, userId: string
 }
 
 /** null when the member may not edit deals */
-export async function loadOwnDealWorkspaceInDb(db: Db, tenantId: string, userId: string): Promise<OwnDealWorkspace | null> {
+/** `include` is a contact the form is opened for: listed whatever its age, under the same visibility rule. */
+export async function loadOwnDealWorkspaceInDb(db: Db, tenantId: string, userId: string, include?: string): Promise<OwnDealWorkspace | null> {
+  const wanted = include === undefined ? null : assertUuidInput(include, 'contactId')
   const tenant = assertUuidInput(tenantId, 'tenantId')
   const user = assertUuidInput(userId, 'userId')
   return db.asTenant({ tenantId: tenant, userId: user, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -101,8 +103,8 @@ export async function loadOwnDealWorkspaceInDb(db: Db, tenantId: string, userId:
       `SELECT c.id, concat_ws(' · ', coalesce(c.name, c.email::text), co.name) AS label
          FROM contact c LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
         WHERE c.tenant_id = app_tenant_id() AND ${VISIBLE_CONTACT}
-        ORDER BY c.updated_at DESC, c.id LIMIT 200`,
-      [member.own_only, user],
+        ORDER BY (c.id = $3::uuid) IS TRUE DESC, c.updated_at DESC, c.id LIMIT 200`,
+      [member.own_only, user, wanted],
     )
     const labels = deals.rows.map((d) => [d.id, d.amount && d.currency ? `${d.name} · ${readableAmount(d.amount, d.currency)}` : d.name])
     return { labels: Object.fromEntries(labels), contacts: contacts.rows }

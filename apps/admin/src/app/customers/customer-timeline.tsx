@@ -25,6 +25,7 @@ const COPY = {
       paymentReceived: 'Payment received',
       paymentReturned: 'Money returned',
     },
+    test: { paymentReceived: 'Test payment received', paymentReturned: 'Test money returned' },
     loading: 'Loading the timeline…',
     failed: 'The timeline could not be loaded. Close this customer and open it again.',
     more: 'Showing the 50 newest entries.',
@@ -46,6 +47,7 @@ const COPY = {
       paymentReceived: '收到付款',
       paymentReturned: '已退回款项',
     },
+    test: { paymentReceived: '收到测试付款', paymentReturned: '测试款项已退回' },
     loading: '正在读取往来记录…',
     failed: '往来记录读取失败，请关闭后重新打开这个客户。',
     more: '仅显示最近 50 条。',
@@ -90,7 +92,9 @@ export function CustomerTimeline({ contactId, locale, empty }: { readonly contac
             className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 text-sm last:border-b-0"
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">
-              <span className="font-medium text-ink">{copy.kinds[event.kind]}</span>
+              <span className="font-medium text-ink">
+                {event.test ? copy.test[event.kind as 'paymentReceived' | 'paymentReturned'] : copy.kinds[event.kind]}
+              </span>
               {event.reference && event.href ? (
                 <Link href={event.href} prefetch={false} className="ml-2 text-brand underline underline-offset-4">
                   {event.reference}

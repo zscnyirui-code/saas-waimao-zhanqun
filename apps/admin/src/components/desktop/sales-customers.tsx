@@ -323,6 +323,9 @@ export function SalesCustomersDesktop({
     return map
   }, [effectiveRows])
 
+  // the workspace has no main currency, so amounts in two currencies have no order
+  const sortableRevenue = new Set(effectiveRows.flatMap((row) => row.revenueCurrencies ?? [])).size <= 1
+
   const visibleRows = useMemo(
     () => sortCustomerRows(filterCustomerRows(effectiveRows, stage), { key: sort.sortKey ?? 'company', direction: sort.direction }),
     [effectiveRows, stage, sort.sortKey, sort.direction],
@@ -676,9 +679,15 @@ export function SalesCustomersDesktop({
                     <SortableHeader sort={sort.dirFor('inquiries')} onSort={() => sort.toggle('inquiries')}>
                       {t.columns.inquiries}
                     </SortableHeader>
-                    <SortableHeader sort={sort.dirFor('revenue')} onSort={() => sort.toggle('revenue')}>
-                      {t.columns.revenue}
-                    </SortableHeader>
+                    {sortableRevenue ? (
+                      <SortableHeader sort={sort.dirFor('revenue')} onSort={() => sort.toggle('revenue')}>
+                        {t.columns.revenue}
+                      </SortableHeader>
+                    ) : (
+                      <th scope="col" className="bg-surface-muted px-3 py-2 text-left text-sm font-medium text-ink-muted">
+                        {t.columns.revenue}
+                      </th>
+                    )}
                     <SortableHeader sort={sort.dirFor('lastInteraction')} onSort={() => sort.toggle('lastInteraction')}>
                       {t.columns.lastInteraction}
                     </SortableHeader>

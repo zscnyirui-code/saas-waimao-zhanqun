@@ -31,6 +31,7 @@
     "name": "Deal name",
     "contact": "Contact (optional)",
     "noContact": "No contact",
+    "contactUnavailable": "The customer in this link is not available to you. Choose another, or save without one.",
     "day": "Next follow-up date (optional)",
     "amount": "Forecast amount (optional)",
     "currency": "Currency",
