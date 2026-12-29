@@ -1,0 +1,119 @@
+// @vitest-environment happy-dom
+// Batch 44: the editor offers approve and send back to an approver, and "Create quote" links to the new draft.
+import { act, createElement as h, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QuoteEditorWorkbench } from '@/app/quotes/editor/[quoteId]/quote-editor-workbench'
+import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
+import type { DesktopInquiryRow } from '@/components/desktop/sales-view-state'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }))
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  document.body.innerHTML = ''
+})
+
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+const QUOTE = '4a000000-0000-4000-8000-000000000044'
+
+async function mount(view: ReactNode) {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  await act(async () => root.render(view))
+  await settle()
+  return host
+}
+const press = async (selector: string) => {
+  const button = document.body.querySelector<HTMLElement>(selector)
+  expect(button, selector).not.toBeNull()
+  await act(async () => button?.click())
+  await settle()
+}
+
+const snapshot = (approval: Record<string, unknown>) => ({
+  actorRole: 'OWNER',
+  canDirectSend: true,
+  storedQuote: true,
+  approval,
+  quote: { id: QUOTE, status: 'DRAFT', currency: 'USD', version: 1, locale: 'en' },
+  lines: [{ id: 'l1', kind: 'ITEM', description: 'Lamp', quantity: '1', unit: 'pcs', unitPriceMinor: '1000' }],
+})
+const waiting = { canSubmit: false, state: 'PENDING', reason: null, canDecide: true, approvalId: 'ap-1', requestedBy: 'Member sales' }
+
+describe('the editor of a waiting quote', () => {
+  it.each(['en', 'zh-CN'] as const)('%s: says it waits and approves it', async (locale) => {
+    const posts: { url: string; body: unknown }[] = []
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') posts.push({ url: String(url), body: JSON.parse(String(init.body)) })
+      return init?.method === 'POST' ? Response.json({ status: 'APPROVED', buyerViewUrl: 'https://b.example/q/1' }) : Response.json({}, { status: 500 })
+    })
+    const host = await mount(h(QuoteEditorWorkbench, { quoteId: QUOTE, locale, autoFetch: false, initialSnapshot: snapshot(waiting) } as never))
+    const box = host.querySelector('[data-quote-decision]')
+    expect(box?.textContent).toContain('Member sales')
+    expect(box?.textContent).toContain(locale === 'en' ? 'waiting for your approval' : '等待你审批')
+    await press('[data-quote-decide="approve"]')
+    expect(posts).toEqual([{ url: '/api/merchant/workflows/approvals/ap-1', body: { decision: 'APPROVE' } }])
+    expect(host.querySelector('[data-quote-decision]')).toBeNull()
+    expect(host.textContent).toContain('https://b.example/q/1')
+  })
+
+  it('sends it back with a reason, which is required', async () => {
+    const posts: unknown[] = []
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      posts.push(JSON.parse(String(init?.body)))
+      return Response.json({ status: 'REJECTED' })
+    })
+    const host = await mount(h(QuoteEditorWorkbench, { quoteId: QUOTE, locale: 'en', autoFetch: false, initialSnapshot: snapshot(waiting) } as never))
+    await press('[data-quote-decide="send-back"]')
+    expect(posts).toEqual([])
+    const reason = host.querySelector<HTMLTextAreaElement>('[data-quote-decision] textarea')
+    expect(reason).not.toBeNull()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(reason, 'price too low')
+      reason?.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await press('[data-quote-decide="send-back"]')
+    expect(posts).toEqual([{ decision: 'REJECT', reason: 'price too low' }])
+  })
+})
+
+describe('Create quote from an inquiry', () => {
+  it('links straight to the new draft', async () => {
+    const id = '4a000000-0000-4000-8000-000000000001'
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? Response.json({ id: QUOTE, status: 'DRAFT' }) : Response.json({}, { status: 404 }),
+    )
+    await mount(
+      h(SalesInquiriesDesktop, {
+        locale: 'en',
+        escalationHref: '/inquiries/escalation',
+        escalationLabel: 'Escalations',
+        items: [
+          {
+            id,
+            buyerName: 'Clara',
+            company: 'Rheinwerk',
+            country: 'DE',
+            summary: 'quote please',
+            status: 'processing',
+            mine: true,
+            receivedLabel: '2026-12-15 09:30',
+            channel: 'WEB_FORM',
+            email: 'clara@rheinwerk.example',
+            phone: '',
+            source: 'WEB_FORM',
+            history: '',
+            owner: 'Me',
+          } as DesktopInquiryRow,
+        ],
+        liveEnabled: true,
+      }),
+    )
+    await press('[data-action="open-inquiry-studio"]')
+    await press('[data-inquiry-followup-action="create-quote"]')
+    const href = document.body.querySelector('[data-inquiry-quote-link]')?.getAttribute('href') ?? ''
+    expect(href.startsWith(`/quotes/editor/${QUOTE}?`)).toBe(true)
+  })
+})

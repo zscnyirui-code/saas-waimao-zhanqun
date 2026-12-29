@@ -52,6 +52,47 @@ export interface QuoteApprovalView {
   readonly canSubmit: boolean
   readonly state: 'PENDING' | 'REJECTED' | null
   readonly reason: string | null
+  /** Present only when a request is waiting and this member may approve or send it back (the author never may). */
+  readonly canDecide?: true
+  readonly approvalId?: string
+  readonly requestedBy?: string
+}
+
+export interface QuoteToApprove {
+  readonly quoteId: string
+  readonly approvalId: string
+  readonly requestedBy: string
+  readonly currency: string
+  readonly totalMinor: string
+}
+
+/** Pending requests this member can decide. With a quote id, only that one. */
+async function toDecide(tx: Tx, quoteId: string | null): Promise<QuoteToApprove[]> {
+  const res = await tx.query<{ quote_id: string; approval_id: string; requested_by: string | null; currency: string; total_minor: string | null }>(
+    `SELECT q.id::text AS quote_id, a.id::text AS approval_id, COALESCE(NULLIF(u.display_name, ''), u.email) AS requested_by,
+            q.currency, q.total_minor::text AS total_minor
+       FROM approval_request a
+       JOIN quote q ON q.tenant_id = a.tenant_id AND q.id = a.subject_id AND q.status = 'DRAFT'
+       LEFT JOIN workflow_run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+       LEFT JOIN user_account u ON u.id::text = r.trigger_info->>'requestedBy'
+      WHERE a.tenant_id = app_tenant_id() AND a.subject_type = 'QUOTE' AND a.status = 'PENDING' AND a.expires_at > now()
+        AND ($1::uuid IS NULL OR q.id = $1::uuid)
+        AND (r.trigger_info->>'requestedBy') IS DISTINCT FROM app_user_id()::text
+        AND app_member_can(app_tenant_id(), 'quote.send', 'write')
+      ORDER BY a.created_at LIMIT 20`,
+    [quoteId],
+  )
+  return res.rows.map((r) => ({
+    quoteId: r.quote_id,
+    approvalId: r.approval_id,
+    requestedBy: r.requested_by ?? '',
+    currency: r.currency,
+    totalMinor: r.total_minor ?? '0',
+  }))
+}
+
+export async function listQuotesToApprove(db: Db, session: AdminSession): Promise<QuoteToApprove[]> {
+  return db.asTenant({ ...memberCtx(session), readOnly: true }, (tx) => toDecide(tx, null))
 }
 
 export async function readQuoteApproval(tx: Tx, quoteId: string): Promise<QuoteApprovalView> {
@@ -64,7 +105,10 @@ export async function readQuoteApproval(tx: Tx, quoteId: string): Promise<QuoteA
       [quoteId],
     )
   ).rows[0]
-  if (latest?.status === 'PENDING' && latest.live) return { canSubmit, state: 'PENDING', reason: null }
+  if (latest?.status === 'PENDING' && latest.live) {
+    const mine = (await toDecide(tx, quoteId))[0]
+    return { canSubmit, state: 'PENDING', reason: null, ...(mine && { canDecide: true, approvalId: mine.approvalId, requestedBy: mine.requestedBy }) }
+  }
   if (latest?.status === 'REJECTED') return { canSubmit, state: 'REJECTED', reason: latest.decision_note }
   return { canSubmit, state: null, reason: null }
 }

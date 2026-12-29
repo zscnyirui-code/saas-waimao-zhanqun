@@ -160,6 +160,10 @@ export interface QuoteApprovalState {
   readonly canSubmit: boolean
   readonly state: 'PENDING' | 'REJECTED' | null
   readonly reason: string | null
+  /** Set for a member who may approve or send back the waiting request */
+  readonly canDecide?: boolean
+  readonly approvalId?: string | null
+  readonly requestedBy?: string | null
 }
 
 export interface NormalizedQuoteSnapshot {

@@ -1,3 +1,4 @@
+import { formatMoney, money, type Permission } from '@platform/core'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Fragment, type ReactNode } from 'react'
@@ -14,8 +15,9 @@ import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
 import { readLowCredits } from '@/server/low-credits'
 import { loadMaterialGaps } from '@/server/material-gaps'
-import { memberMay } from '@/server/member-may'
+import { memberMay, memberReads } from '@/server/member-may'
 import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
+import { listQuotesToApprove } from '@/server/quote-approval'
 import { requireSession } from '@/server/session'
 import { liveNoindexSinceVerification } from '@/server/site-noindex'
 
@@ -36,18 +38,30 @@ const TODOS: readonly {
   key: 'unrepliedInquiries' | 'factsToConfirm' | 'postsToConfirm' | 'qaFailures' | 'expiring'
   href: string
   icon: NavIconKey | IconName
+  /** Without this the list behind the tile is closed to the member, so the tile is left out */
+  needs: Permission
 }[] = [
-  { key: 'unrepliedInquiries', href: '/inquiries', icon: 'inquiries' },
-  { key: 'factsToConfirm', href: '/facts', icon: 'facts' },
-  { key: 'postsToConfirm', href: '/marketing/posts', icon: 'marketing' },
-  { key: 'qaFailures', href: '/site/releases', icon: 'alertTriangle' },
-  { key: 'expiring', href: '/settings', icon: 'clock' },
+  { key: 'unrepliedInquiries', href: '/inquiries', icon: 'inquiries', needs: 'inquiry.view' },
+  { key: 'factsToConfirm', href: '/facts', icon: 'facts', needs: 'fact.manage' },
+  { key: 'postsToConfirm', href: '/marketing/posts', icon: 'marketing', needs: 'content_plan.manage' },
+  { key: 'qaFailures', href: '/site/releases', icon: 'alertTriangle', needs: 'page.edit' },
+  { key: 'expiring', href: '/settings', icon: 'clock', needs: 'fact.manage' },
 ]
 
 const MATERIAL_GAPS = {
-  productPhotos: { href: '/assets', en: 'Add photos for products that have none', zh: '为没有图片的产品补充照片' },
-  factoryPhotos: { href: '/assets', en: 'Upload factory photos (no factory gallery until then)', zh: '上传工厂实拍（在此之前网站不放工厂图集）' },
-  certificates: { href: '/facts', en: 'Add your certificates (no certificate wall until then)', zh: '补充证书（在此之前网站不放证书区块）' },
+  productPhotos: { href: '/assets', needs: 'product.manage', en: 'Add photos for products that have none', zh: '为没有图片的产品补充照片' },
+  factoryPhotos: {
+    href: '/assets',
+    needs: 'product.manage',
+    en: 'Upload factory photos (no factory gallery until then)',
+    zh: '上传工厂实拍（在此之前网站不放工厂图集）',
+  },
+  certificates: {
+    href: '/facts',
+    needs: 'fact.manage',
+    en: 'Add your certificates (no certificate wall until then)',
+    zh: '补充证书（在此之前网站不放证书区块）',
+  },
 } as const
 
 const STATS: readonly { key: 'statInquiries' | 'statConversion' | 'statQuoted' | 'statVisitors'; icon: NavIconKey }[] = [
@@ -63,6 +77,7 @@ const EXPANSION_MODULES: readonly {
   readonly enTitle: string
   readonly zhDesc: string
   readonly enDesc: string
+  readonly needs?: Permission
 }[] = [
   {
     href: '/marketing/interactions',
@@ -73,6 +88,7 @@ const EXPANSION_MODULES: readonly {
   },
   {
     href: '/marketing/content-hub',
+    needs: 'content_plan.manage',
     zhTitle: 'B2B 内容中心与白皮书',
     enTitle: 'Content Hub & Whitepapers',
     zhDesc: '技术文章、案例页、选型白皮书留资门禁与多渠道分发',
@@ -80,6 +96,7 @@ const EXPANSION_MODULES: readonly {
   },
   {
     href: '/marketing/campaigns',
+    needs: 'content_plan.manage',
     zhTitle: '营销活动与投放落地页',
     enTitle: 'Campaigns & Landing Pages',
     zhDesc: 'UTM 归因看板、投放专属落地页与转化成本核算',
@@ -178,6 +195,22 @@ export default async function HomePage() {
       ? await (async () => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => readLowCredits(tx, session.tenantId)))().catch(() => null)
       : null
 
+  // What this member can open: a tile or link to a page that would refuse them is not shown
+  const may = await memberReads(session, [
+    'inquiry.view',
+    'inquiry.reply',
+    'quote.create',
+    'fact.manage',
+    'product.manage',
+    'page.edit',
+    'social.connect',
+    'content_plan.manage',
+    'autopilot.grant',
+  ])
+  const starter = liveSnapshot?.isZeroDataTenant ? await memberMay(session, 'product.manage') : false
+  // a list only: a read that fails leaves the page without it, and the quotes list still marks what waits
+  const toApprove = db && canQueryAdminTenantBusinessData(session, status.roles) ? await listQuotesToApprove(db, session).catch(() => []) : []
+
   // Until the site has been published once: the one thing to do next. An empty workspace has the starter card instead.
   const unpublishedStep =
     liveSnapshot &&
@@ -240,6 +273,33 @@ export default async function HomePage() {
         />
       ) : null}
 
+      {toApprove.length > 0 ? (
+        <section
+          data-quotes-to-approve=""
+          aria-labelledby="quotes-to-approve-heading"
+          className="mt-4 rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-4 md:mt-6"
+        >
+          <h2 id="quotes-to-approve-heading" className="text-base font-semibold text-ink">
+            {isEn ? 'Quotes waiting for your approval' : '等待你审批的报价'}
+          </h2>
+          <ul className="mt-2 divide-y divide-line">
+            {toApprove.map((q) => (
+              <li key={q.approvalId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0 text-sm text-ink [overflow-wrap:anywhere]">
+                  {q.requestedBy} · <span className="tabular-nums">{formatMoney(money(q.totalMinor, q.currency), locale)}</span>
+                </span>
+                <Link
+                  href={`/quotes/editor/${q.quoteId}`}
+                  className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                >
+                  {isEn ? 'Approve or send back' : '批准或退回'}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {nextStep ? (
         <section
           data-next-step=""
@@ -258,7 +318,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {liveSnapshot?.isZeroDataTenant ? (
+      {liveSnapshot?.isZeroDataTenant && starter ? (
         <section
           aria-labelledby="starter-guide-heading"
           className="mt-4 rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-5 shadow-[var(--shadow-card)] md:mt-6"
@@ -327,7 +387,20 @@ export default async function HomePage() {
         })}
       </ul>
 
-      <MobileHomeWorklist locale={locale} />
+      <MobileHomeWorklist
+        locale={locale}
+        cards={(
+          [
+            ['inquiries', 'inquiry.view'],
+            ['quotes', 'quote.create'],
+            ['facts', 'fact.manage'],
+            ['site', 'page.edit'],
+            ['marketing', 'social.connect'],
+          ] as const
+        )
+          .filter(([, needs]) => may(needs))
+          .map(([card]) => card)}
+      />
 
       <div className="mt-4 grid gap-4 md:mt-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card labelledBy="todo-title">
@@ -337,7 +410,7 @@ export default async function HomePage() {
             </h2>
           </div>
           <ul className="mt-2 divide-y divide-line">
-            {TODOS.map((item) => {
+            {TODOS.filter((item) => may(item.needs)).map((item) => {
               const count = liveSnapshot ? liveSnapshot.todos[item.key] : undefined
               return (
                 <Fragment key={item.key}>
@@ -387,23 +460,25 @@ export default async function HomePage() {
               )
             })}
           </ul>
-          {materialGaps.length > 0 ? (
+          {materialGaps.some((gap) => may(MATERIAL_GAPS[gap].needs)) ? (
             <div className="mt-3 border-t border-line pt-3">
               <h3 id="material-gaps-title" className="text-sm font-semibold text-ink">
                 {isEn ? 'Material still missing' : '待补充的资料'}
               </h3>
               <ul aria-labelledby="material-gaps-title">
-                {materialGaps.map((gap) => (
-                  <li key={gap}>
-                    <Link
-                      href={MATERIAL_GAPS[gap].href}
-                      className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-2 text-sm text-ink hover:bg-surface-hover"
-                    >
-                      <span className="min-w-0 flex-1">{isEn ? MATERIAL_GAPS[gap].en : MATERIAL_GAPS[gap].zh}</span>
-                      <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
-                    </Link>
-                  </li>
-                ))}
+                {materialGaps
+                  .filter((gap) => may(MATERIAL_GAPS[gap].needs))
+                  .map((gap) => (
+                    <li key={gap}>
+                      <Link
+                        href={MATERIAL_GAPS[gap].href}
+                        className="ui-interactive -mx-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-2 py-2 text-sm text-ink hover:bg-surface-hover"
+                      >
+                        <span className="min-w-0 flex-1">{isEn ? MATERIAL_GAPS[gap].en : MATERIAL_GAPS[gap].zh}</span>
+                        <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             </div>
           ) : null}
@@ -416,9 +491,11 @@ export default async function HomePage() {
               <h2 id="automation-title" className="text-base font-semibold">
                 {t('home.automationTitle')}
               </h2>
-              <Link href="/automation" className="text-xs font-medium text-brand hover:text-brand-strong">
-                {isEn ? 'Configure →' : '管理授权 →'}
-              </Link>
+              {may('autopilot.grant') || may('inquiry.reply') || may('content_plan.manage') ? (
+                <Link href="/automation" className="text-xs font-medium text-brand hover:text-brand-strong">
+                  {isEn ? 'Configure →' : '管理授权 →'}
+                </Link>
+              ) : null}
             </div>
             {liveSnapshot ? (
               <div className="mt-3 space-y-2 text-sm">
@@ -441,9 +518,11 @@ export default async function HomePage() {
               <h2 id="site-title" className="text-base font-semibold">
                 {t('home.siteTitle')}
               </h2>
-              <Link href="/site" className="text-xs font-medium text-brand hover:text-brand-strong">
-                {isEn ? 'Site Studio →' : '进入站点工作区 →'}
-              </Link>
+              {may('page.edit') ? (
+                <Link href="/site" className="text-xs font-medium text-brand hover:text-brand-strong">
+                  {isEn ? 'Site Studio →' : '进入站点工作区 →'}
+                </Link>
+              ) : null}
             </div>
             {liveSnapshot ? (
               <div className="mt-3 space-y-2 text-sm">
@@ -479,59 +558,61 @@ export default async function HomePage() {
         </div>
       </div>
 
-      <Card labelledBy="recent-title" className="mt-4 md:mt-6">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="recent-title" className="text-base font-semibold">
-            {t('home.recentInquiries')}
-          </h2>
-          <Link
-            href="/inquiries"
-            className="ui-interactive inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2 text-sm text-brand hover:text-brand-strong"
-          >
-            {t('home.openInbox')}
-            <Icon name="arrowRight" size={14} />
-          </Link>
-        </div>
-        {liveSnapshot ? (
-          liveSnapshot.recentInquiries.length > 0 ? (
-            <ul className="mt-3 divide-y divide-line">
-              {liveSnapshot.recentInquiries.map((inq) => (
-                <li key={inq.id}>
-                  <Link
-                    href={`/inquiries/${inq.id}`}
-                    className="ui-interactive -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-ink">{inq.subject}</p>
-                      <p className="mt-0.5 truncate text-xs text-ink-muted">
-                        {inq.buyerName}
-                        {inq.buyerCompany ? ` · ${inq.buyerCompany}` : ''}
-                        {inq.buyerCountry ? ` (${inq.buyerCountry})` : ''}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
-                      {inquiryChannelText(inq.channel, isEn ? 'en' : 'zh-CN')}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      {may('inquiry.view') ? (
+        <Card labelledBy="recent-title" className="mt-4 md:mt-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="recent-title" className="text-base font-semibold">
+              {t('home.recentInquiries')}
+            </h2>
+            <Link
+              href="/inquiries"
+              className="ui-interactive inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2 text-sm text-brand hover:text-brand-strong"
+            >
+              {t('home.openInbox')}
+              <Icon name="arrowRight" size={14} />
+            </Link>
+          </div>
+          {liveSnapshot ? (
+            liveSnapshot.recentInquiries.length > 0 ? (
+              <ul className="mt-3 divide-y divide-line">
+                {liveSnapshot.recentInquiries.map((inq) => (
+                  <li key={inq.id}>
+                    <Link
+                      href={`/inquiries/${inq.id}`}
+                      className="ui-interactive -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-3 hover:bg-surface-hover"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink">{inq.subject}</p>
+                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                          {inq.buyerName}
+                          {inq.buyerCompany ? ` · ${inq.buyerCompany}` : ''}
+                          {inq.buyerCountry ? ` (${inq.buyerCountry})` : ''}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
+                        {inquiryChannelText(inq.channel, isEn ? 'en' : 'zh-CN')}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-ink-muted">
+                {/* The import button is only on the page of a workspace with nothing in it */}
+                {liveSnapshot.isZeroDataTenant
+                  ? isEn
+                    ? 'No buyer inquiries received yet. Publish your storefront or load sample data above to test the RFQ inbox workflow.'
+                    : '当前尚无新买家询盘。发布买家独立站或点击上方“一键导入示例产品与询盘”即可演练完整回复与报价闭环。'
+                  : isEn
+                    ? 'No buyer inquiries received yet. Publish your storefront so buyers can write to you.'
+                    : '当前尚无新买家询盘。发布买家独立站后，买家即可向你发来询盘。'}
+              </p>
+            )
           ) : (
-            <p className="mt-3 text-sm text-ink-muted">
-              {/* The import button is only on the page of a workspace with nothing in it */}
-              {liveSnapshot.isZeroDataTenant
-                ? isEn
-                  ? 'No buyer inquiries received yet. Publish your storefront or load sample data above to test the RFQ inbox workflow.'
-                  : '当前尚无新买家询盘。发布买家独立站或点击上方“一键导入示例产品与询盘”即可演练完整回复与报价闭环。'
-                : isEn
-                  ? 'No buyer inquiries received yet. Publish your storefront so buyers can write to you.'
-                  : '当前尚无新买家询盘。发布买家独立站后，买家即可向你发来询盘。'}
-            </p>
-          )
-        ) : (
-          <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
-        )}
-      </Card>
+            <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
+          )}
+        </Card>
+      ) : null}
 
       {liveSnapshot ? (
         <Card labelledBy="growth-hub-title" className="mt-4 md:mt-6">
@@ -554,7 +635,7 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {EXPANSION_MODULES.map((m) => (
+            {EXPANSION_MODULES.filter((m) => !m.needs || may(m.needs)).map((m) => (
               <Link
                 key={m.href}
                 href={m.href}

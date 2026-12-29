@@ -23,6 +23,24 @@ export async function memberMay(session: AdminSession, permission: Permission, m
   }
 }
 
+/** 一次读出多项查看权限，只用于界面显隐；和 memberMay 一样，读不出来按有权限显示。 */
+export async function memberReads(session: AdminSession, permissions: readonly Permission[]): Promise<(permission: Permission) => boolean> {
+  if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return () => true
+  try {
+    const db = await getDb()
+    const res = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ permission: string }>(`SELECT p AS permission FROM unnest($2::text[]) AS p WHERE NOT app_member_can($1::uuid, p, 'read')`, [
+        session.tenantId,
+        [...permissions],
+      ]),
+    )
+    const refused = new Set(res.rows.map((r) => r.permission))
+    return (permission) => !refused.has(permission)
+  } catch {
+    return () => true
+  }
+}
+
 /** 少数接口按角色而不是按权限项判断（主动开发、隐私请求、工单、数据导出）。读不出来返回 null，界面按原样显示。 */
 export async function memberRole(session: AdminSession): Promise<'OWNER' | 'ADMIN' | 'EDITOR' | 'SALES' | 'FINANCE' | 'VIEWER' | null> {
   if (!isValidUuid(session.tenantId) || !isValidUuid(session.userId)) return null

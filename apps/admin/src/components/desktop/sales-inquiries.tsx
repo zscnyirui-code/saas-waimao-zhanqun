@@ -220,7 +220,9 @@ function buildQuoteHandoffHref(inquiry: DesktopInquiryRow, quoteDraftId: string 
   if (inquiry.company && inquiry.company !== '—') {
     parts.push(`company=${encodeURIComponent(inquiry.company)}`)
   }
-  return `/quotes?${parts.join('&')}`
+  // a new draft opens in its editor; without one the workbench takes over the inquiry
+  const page = quoteDraftId ? `/quotes/editor/${encodeURIComponent(quoteDraftId)}` : '/quotes'
+  return `${page}?${parts.join('&')}`
 }
 
 const LIVE_INQ_COPY = {

@@ -139,6 +139,7 @@ interface QuoteSummaryLineSqlRow {
 
 interface QuoteSqlRow {
   seller_name_missing?: boolean
+  awaiting_approval?: boolean
   inquiry_id: string | null
   id: string
   kind: string
@@ -185,6 +186,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     payoutAccountId: row.payout_account_id,
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
     ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
+    ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
@@ -261,6 +263,8 @@ const QUOTE_SUMMARY_QUERY = `
          q.payout_account_id,
          q.inquiry_id,
          ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,
+         (q.status = 'DRAFT' AND EXISTS (SELECT 1 FROM approval_request a WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE'
+             AND a.subject_id = q.id AND a.status = 'PENDING' AND a.expires_at > now())) AS awaiting_approval,
          ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,

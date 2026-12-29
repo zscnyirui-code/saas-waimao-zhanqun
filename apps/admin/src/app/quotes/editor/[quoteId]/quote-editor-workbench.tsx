@@ -13,6 +13,7 @@ import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skele
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { QuoteDecision } from './quote-decision'
 import {
   calculateQuoteTotals,
   evaluateQuotePermissions,
@@ -930,6 +931,17 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         <section data-send-receipt="link-kept" role="status" className="rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink">
           <p className="type-body [overflow-wrap:anywhere]">{copy.revise.linkKept}</p>
         </section>
+      ) : null}
+
+      {approval?.state === 'PENDING' && approval.canDecide && approval.approvalId ? (
+        <QuoteDecision
+          key={approval.approvalId}
+          locale={locale}
+          quoteId={quoteId}
+          approvalId={approval.approvalId}
+          requestedBy={approval.requestedBy ?? ''}
+          onApproved={() => setStatus('SENT')}
+        />
       ) : null}
 
       {/* 超出销售限额 / 折扣阈值 / 角色审批门禁提示 */}

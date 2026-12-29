@@ -13,6 +13,8 @@ export interface SiteReleaseSummary {
 }
 
 type CardKey = 'inquiries' | 'quotes' | 'facts' | 'site'
+export type WorklistCard = CardKey | 'marketing'
+const ALL_CARDS: readonly WorklistCard[] = ['inquiries', 'quotes', 'facts', 'site', 'marketing']
 
 type CardState<T> = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error' }
 
@@ -131,7 +133,16 @@ const CARD_ENDPOINTS: Record<CardKey, string> = {
  * - 4 个同源真实接口独立并行拉取，单卡失败严格隔离仅该卡显示 `—` 与单卡重试（绝不显示为 0）；
  * - 零值、未读取与失败三态清晰区分；全交互按钮与链接均满足 `min-h-11`（>=44px）。
  */
-export function MobileHomeWorklist({ locale, autoLoad = false }: { locale: string; autoLoad?: boolean }) {
+export function MobileHomeWorklist({
+  locale,
+  autoLoad = false,
+  cards: shown = ALL_CARDS,
+}: {
+  locale: string
+  autoLoad?: boolean
+  /** The cards this member's role can use; a card left out is neither loaded nor linked */
+  cards?: readonly WorklistCard[]
+}) {
   const copy = locale === 'en' ? enCopy : zhCopy
   const [cards, setCards] = useState<WorklistCardsState>(INITIAL_STATE)
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
@@ -178,10 +189,12 @@ export function MobileHomeWorklist({ locale, autoLoad = false }: { locale: strin
     }
   }, [])
 
+  // a string, so that a new array with the same cards does not start another load
+  const shownKey = shown.join()
   const loadAll = useCallback(() => {
     setHasLoadedOnce(true)
-    void Promise.allSettled([fetchSingleCard('inquiries'), fetchSingleCard('quotes'), fetchSingleCard('facts'), fetchSingleCard('site')])
-  }, [fetchSingleCard])
+    void Promise.allSettled(shownKey.split(',').flatMap((key) => (key in CARD_ENDPOINTS ? [fetchSingleCard(key as CardKey)] : [])))
+  }, [fetchSingleCard, shownKey])
 
   useEffect(() => {
     if (autoLoad) {
@@ -301,120 +314,127 @@ export function MobileHomeWorklist({ locale, autoLoad = false }: { locale: strin
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {renderCountCard({
-          cardKey: 'inquiries',
-          title: copy.inquiriesTitle,
-          // the card counts the unanswered ones, so it opens that list
-          href: '/inquiries?status=unreplied',
-          cta: copy.inquiriesCta,
-          zeroHint: copy.inquiriesZeroHint,
-          countHint: copy.inquiriesCountHint,
-          state: cards.inquiries,
-        })}
-        {renderCountCard({
-          cardKey: 'quotes',
-          title: copy.quotesTitle,
-          href: '/quotes',
-          cta: copy.quotesCta,
-          zeroHint: copy.quotesZeroHint,
-          countHint: copy.quotesCountHint,
-          state: cards.quotes,
-        })}
-        {renderCountCard({
-          cardKey: 'facts',
-          title: copy.factsTitle,
-          href: '/facts',
-          cta: copy.factsCta,
-          zeroHint: copy.factsZeroHint,
-          countHint: copy.factsCountHint,
-          state: cards.facts,
-        })}
+        {shown.includes('inquiries') &&
+          renderCountCard({
+            cardKey: 'inquiries',
+            title: copy.inquiriesTitle,
+            // the card counts the unanswered ones, so it opens that list
+            href: '/inquiries?status=unreplied',
+            cta: copy.inquiriesCta,
+            zeroHint: copy.inquiriesZeroHint,
+            countHint: copy.inquiriesCountHint,
+            state: cards.inquiries,
+          })}
+        {shown.includes('quotes') &&
+          renderCountCard({
+            cardKey: 'quotes',
+            title: copy.quotesTitle,
+            href: '/quotes',
+            cta: copy.quotesCta,
+            zeroHint: copy.quotesZeroHint,
+            countHint: copy.quotesCountHint,
+            state: cards.quotes,
+          })}
+        {shown.includes('facts') &&
+          renderCountCard({
+            cardKey: 'facts',
+            title: copy.factsTitle,
+            href: '/facts',
+            cta: copy.factsCta,
+            zeroHint: copy.factsZeroHint,
+            countHint: copy.factsCountHint,
+            state: cards.facts,
+          })}
 
-        <article
-          data-worklist-card="site"
-          aria-busy={siteState.status === 'loading' ? 'true' : undefined}
-          className="flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
-        >
-          <div>
-            <h3 className="text-sm font-medium text-ink-muted">{copy.siteTitle}</h3>
-            {siteState.status === 'loading' ? (
-              <div className="mt-3 space-y-2">
-                <progress className="sr-only" aria-label={copy.loadingLabel} />
-                <div className="h-8 w-20 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
-                <div className="h-4 w-36 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
-              </div>
-            ) : siteState.status === 'ready' ? (
-              <>
-                <p data-metric-value="" className="type-metric mt-2 text-ink">
-                  {siteState.data.liveVersion === null ? '—' : `v${siteState.data.liveVersion}`}
-                </p>
-                <div className="mt-1 space-y-0.5 text-xs text-ink-muted">
-                  <p>{siteState.data.liveVersion === null ? copy.siteNotPublished : `${copy.sitePublishedAtLabel}${publishedTime ?? '—'}`}</p>
-                  <p>
-                    {copy.siteDraftPagesLabel}
-                    {siteState.data.draftPageCount}
-                    {siteState.data.blockingCount > 0 ? ` · ${copy.siteBlockersLabel}${siteState.data.blockingCount}` : ''}
-                  </p>
+        {shown.includes('site') ? (
+          <article
+            data-worklist-card="site"
+            aria-busy={siteState.status === 'loading' ? 'true' : undefined}
+            className="flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+          >
+            <div>
+              <h3 className="text-sm font-medium text-ink-muted">{copy.siteTitle}</h3>
+              {siteState.status === 'loading' ? (
+                <div className="mt-3 space-y-2">
+                  <progress className="sr-only" aria-label={copy.loadingLabel} />
+                  <div className="h-8 w-20 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
+                  <div className="h-4 w-36 animate-pulse rounded-[var(--radius-control)] bg-surface-muted motion-reduce:animate-none" aria-hidden="true" />
                 </div>
-              </>
-            ) : (
-              <>
-                <p data-metric-value="" className="type-metric mt-2 text-ink-subtle">
-                  —
-                </p>
-                {siteState.status === 'error' ? (
-                  <p role="alert" className="mt-1 text-xs text-danger">
-                    {copy.loadFailed}
+              ) : siteState.status === 'ready' ? (
+                <>
+                  <p data-metric-value="" className="type-metric mt-2 text-ink">
+                    {siteState.data.liveVersion === null ? '—' : `v${siteState.data.liveVersion}`}
                   </p>
-                ) : (
-                  <p className="mt-1 text-xs text-ink-subtle">{copy.notLoaded}</p>
-                )}
-              </>
-            )}
-          </div>
+                  <div className="mt-1 space-y-0.5 text-xs text-ink-muted">
+                    <p>{siteState.data.liveVersion === null ? copy.siteNotPublished : `${copy.sitePublishedAtLabel}${publishedTime ?? '—'}`}</p>
+                    <p>
+                      {copy.siteDraftPagesLabel}
+                      {siteState.data.draftPageCount}
+                      {siteState.data.blockingCount > 0 ? ` · ${copy.siteBlockersLabel}${siteState.data.blockingCount}` : ''}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p data-metric-value="" className="type-metric mt-2 text-ink-subtle">
+                    —
+                  </p>
+                  {siteState.status === 'error' ? (
+                    <p role="alert" className="mt-1 text-xs text-danger">
+                      {copy.loadFailed}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-ink-subtle">{copy.notLoaded}</p>
+                  )}
+                </>
+              )}
+            </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {siteState.status === 'error' ? (
-              <button
-                type="button"
-                data-retry-card="site"
-                onClick={() => {
-                  void fetchSingleCard('site')
-                }}
-                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {siteState.status === 'error' ? (
+                <button
+                  type="button"
+                  data-retry-card="site"
+                  onClick={() => {
+                    void fetchSingleCard('site')
+                  }}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                >
+                  {copy.retryButton}
+                </button>
+              ) : null}
+              <Link
+                href="/site/releases"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 text-xs font-medium text-brand hover:bg-surface-hover hover:text-brand-strong"
               >
-                {copy.retryButton}
-              </button>
-            ) : null}
-            <Link
-              href="/site/releases"
-              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 text-xs font-medium text-brand hover:bg-surface-hover hover:text-brand-strong"
-            >
-              {copy.siteCta}
-            </Link>
-          </div>
-        </article>
+                {copy.siteCta}
+              </Link>
+            </div>
+          </article>
+        ) : null}
 
-        <article
-          data-worklist-card="marketing"
-          className="flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:col-span-2 lg:col-span-2"
-        >
-          <div>
-            <h3 className="text-sm font-medium text-ink-muted">{copy.marketingTitle}</h3>
-            <p data-metric-value="" className="type-metric mt-2 text-ink-subtle">
-              —
-            </p>
-            <p className="mt-1 text-xs leading-5 text-ink-muted">{copy.marketingUnconnected}</p>
-          </div>
-          <div className="mt-4">
-            <Link
-              href="/marketing/accounts"
-              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 text-xs font-medium text-brand hover:bg-surface-hover hover:text-brand-strong"
-            >
-              {copy.marketingCta}
-            </Link>
-          </div>
-        </article>
+        {shown.includes('marketing') ? (
+          <article
+            data-worklist-card="marketing"
+            className="flex min-w-0 flex-col justify-between rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:col-span-2 lg:col-span-2"
+          >
+            <div>
+              <h3 className="text-sm font-medium text-ink-muted">{copy.marketingTitle}</h3>
+              <p data-metric-value="" className="type-metric mt-2 text-ink-subtle">
+                —
+              </p>
+              <p className="mt-1 text-xs leading-5 text-ink-muted">{copy.marketingUnconnected}</p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/marketing/accounts"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 text-xs font-medium text-brand hover:bg-surface-hover hover:text-brand-strong"
+              >
+                {copy.marketingCta}
+              </Link>
+            </div>
+          </article>
+        ) : null}
       </div>
     </section>
   )

@@ -1,0 +1,128 @@
+'use client'
+
+import { useState } from 'react'
+import { BuyerLinkActions } from '@/components/sales/buyer-link-receipt'
+
+const COPY = {
+  en: {
+    waiting: '{name} is waiting for your approval. Approving issues the quote.',
+    approve: 'Approve and issue',
+    sendBack: 'Send back',
+    reason: 'What should change',
+    reasonNeeded: 'Write what should change, then send it back.',
+    approved: 'Approved and issued. The buyer link is below.',
+    sentBack: 'Sent back to the author.',
+    failed: 'Not done. Reload the page and check that the quote is still waiting.',
+  },
+  'zh-CN': {
+    waiting: '{name} 提交的这份报价正在等待你审批。批准后报价即签发。',
+    approve: '批准并签发',
+    sendBack: '退回',
+    reason: '需要修改什么',
+    reasonNeeded: '请写明需要修改什么，再退回。',
+    approved: '已批准并签发。买家链接见下方。',
+    sentBack: '已退回给提交人。',
+    failed: '操作没有完成。请刷新页面，确认这份报价仍在等待审批。',
+  },
+} as const
+
+export interface QuoteDecisionProps {
+  readonly locale: string
+  readonly quoteId: string
+  readonly approvalId: string
+  readonly requestedBy: string
+  readonly onApproved: () => void
+}
+
+/** Approve or send back a submitted quote from its own editor, through the approvals endpoint. */
+export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onApproved }: QuoteDecisionProps) {
+  const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
+  const [asking, setAsking] = useState(false)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [done, setDone] = useState<{ approved: boolean; url?: string | undefined } | null>(null)
+
+  const decide = async (body: { decision: 'APPROVE' } | { decision: 'REJECT'; reason: string }) => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      const response = await fetch(`/api/merchant/workflows/approvals/${encodeURIComponent(approvalId)}`, {
+        method: 'POST',
+        mode: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!response.ok) return setFailed(true)
+      const payload = (await response.json().catch(() => null)) as { buyerViewUrl?: string } | null
+      const approved = body.decision === 'APPROVE'
+      setDone({ approved, url: payload?.buyerViewUrl })
+      if (approved) onApproved()
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (done) {
+    return (
+      <section data-quote-decided="" role="status" className="space-y-2 rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink">
+        <p className="type-body">{done.approved ? t.approved : t.sentBack}</p>
+        {done.url ? (
+          <>
+            <a href={done.url} target="_blank" rel="noreferrer" className="type-caption block font-mono underline [overflow-wrap:anywhere]">
+              {done.url}
+            </a>
+            <BuyerLinkActions locale={locale} url={done.url} quoteId={quoteId} />
+          </>
+        ) : null}
+      </section>
+    )
+  }
+
+  const button = 'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium disabled:opacity-50'
+  return (
+    <section data-quote-decision="" className="space-y-3 rounded-[var(--radius-card)] border border-brand bg-brand-soft/40 p-4">
+      <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{t.waiting.replace('{name}', requestedBy)}</p>
+      {asking ? (
+        <label className="block text-sm text-ink">
+          {t.reason}
+          <textarea
+            required
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            className="mt-1 block min-h-20 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2"
+          />
+          <span className="mt-1 block text-xs text-ink-muted">{t.reasonNeeded}</span>
+        </label>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          data-quote-decide="approve"
+          disabled={busy}
+          onClick={() => void decide({ decision: 'APPROVE' })}
+          className={`${button} bg-brand text-on-brand hover:bg-brand-strong`}
+        >
+          {t.approve}
+        </button>
+        <button
+          type="button"
+          data-quote-decide="send-back"
+          disabled={busy || (asking && !reason.trim())}
+          onClick={() => (asking ? void decide({ decision: 'REJECT', reason: reason.trim() }) : setAsking(true))}
+          className={`${button} border border-line-strong bg-surface text-ink hover:bg-surface-hover`}
+        >
+          {t.sendBack}
+        </button>
+      </div>
+      {failed ? (
+        <p role="alert" className="text-sm text-danger">
+          {t.failed}
+        </p>
+      ) : null}
+    </section>
+  )
+}

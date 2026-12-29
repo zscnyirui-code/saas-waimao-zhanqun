@@ -66,6 +66,8 @@ export interface MerchantQuoteLineSummaryView {
 
 export interface MerchantQuoteSummaryView {
   readonly sellerNameMissing?: boolean
+  /** A draft somebody submitted and nobody has decided yet */
+  readonly awaitingApproval?: boolean
   readonly id: string
   readonly kind: string
   readonly status: string
@@ -235,6 +237,8 @@ const LIVE_QUOTES_COPY = {
     searchLabel: '搜索编号、客户或金额',
     statusFilterLabel: '状态',
     statusAll: '全部状态',
+    waitingForApproval: '等待审批',
+    decideApproval: '批准或退回',
     statusNames: { draft: '草稿', sent: '已发送', viewed: '已查看', accepted: '已接受', expired: '已过期', superseded: '已被新版替代', withdrawn: '已撤回' },
     noCustomer: '未关联客户',
     noMatchTitle: '没有符合条件的报价单',
@@ -400,6 +404,8 @@ const LIVE_QUOTES_COPY = {
     searchLabel: 'Search number, customer or amount',
     statusFilterLabel: 'Status',
     statusAll: 'All statuses',
+    waitingForApproval: 'Waiting for approval',
+    decideApproval: 'Approve or send back',
     statusNames: {
       draft: 'Draft',
       sent: 'Sent',
@@ -800,6 +806,7 @@ export function SalesQuotesDesktop({
         status: (q.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(q.status),
         paymentStatus: paymentLabel,
         paymentRequestId: pr?.id,
+        ...(q.awaitingApproval ? { awaitingApproval: true } : {}),
       }
     })
     const paymentRows: DesktopQuoteRow[] = snapshot.paymentRequests.map((pr) => ({
@@ -889,7 +896,7 @@ export function SalesQuotesDesktop({
           ? lt.severalBankAccounts
           : null
       : null
-  const awaitingApproval = activeQuote !== null && submittedQuoteId === activeQuote.id
+  const awaitingApproval = activeQuote !== null && (submittedQuoteId === activeQuote.id || activeQuote.awaitingApproval === true)
 
   function focusInvalidField(field: QuoteValidationField) {
     if (field === 'description') descRef.current?.focus()
@@ -1720,7 +1727,7 @@ export function SalesQuotesDesktop({
                           <td className="type-body px-3 py-3 tabular-nums text-ink-muted">{row.validUntil}</td>
                           <td className="px-3 py-3">
                             <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">
-                              {lt.statusNames[row.status]}
+                              {row.awaitingApproval ? lt.waitingForApproval : lt.statusNames[row.status]}
                             </span>
                           </td>
                           <td className="type-body px-3 py-3 text-ink-muted">
@@ -1889,6 +1896,12 @@ export function SalesQuotesDesktop({
                 {lt.setUpBankAccount}
               </Link>
             </p>
+          ) : null}
+
+          {canSend && awaitingApproval && liveEnabled && activeQuote ? (
+            <Link href={`/quotes/editor/${activeQuote.id}`} data-quote-decide-link className="inline-flex min-h-11 items-center text-sm text-brand underline">
+              {lt.waitingForApproval} · {lt.decideApproval}
+            </Link>
           ) : null}
 
           {canSend && lineFormShown && liveEnabled ? (
