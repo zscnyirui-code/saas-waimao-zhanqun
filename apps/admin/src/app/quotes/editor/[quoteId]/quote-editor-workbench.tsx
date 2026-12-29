@@ -16,6 +16,7 @@ import zhMessages from './messages.zh-CN.json'
 import { QuoteDecision } from './quote-decision'
 import {
   calculateQuoteTotals,
+  draftQuoteName,
   evaluateQuotePermissions,
   formatMinorMoney,
   freightLineLabel,
@@ -1038,10 +1039,12 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="min-w-0 space-y-1">
             <p className="type-caption text-ink-subtle">{copy.header.quoteNumberLabel}</p>
-            <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{snapshotMeta.quoteNumberDisplay}</p>
+            <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">
+              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? draftQuoteName(locale) : snapshotMeta.quoteNumberDisplay}
+            </p>
             <p className="type-caption font-mono text-ink-muted">
               {/* the short code only stands in until the quote has a number */}
-              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? `${copy.header.referenceLabel}: ${snapshotMeta.quoteShortRef} · ` : ''}
+              {snapshotMeta.quoteNumberDisplay === snapshotMeta.quoteShortRef ? `${copy.header.referenceLabel}: ${snapshotMeta.quoteShortRef.slice(4)} · ` : ''}
               {copy.header.versionPrefix} v{version}
             </p>
           </div>

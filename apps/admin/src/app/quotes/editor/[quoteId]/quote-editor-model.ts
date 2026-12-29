@@ -302,6 +302,12 @@ export function redactRawUuids(value: string, prefix = 'REF'): string {
   return value.replace(RAW_UUID_GLOBAL_RE, (matched) => `${cleanPrefix}-${fnv1aShortCode(matched.toLowerCase())}`)
 }
 
+/** What a screen calls a draft: it has no number until it is issued. The short code only tells two drafts apart. */
+export function draftQuoteName(locale: string, rawId?: string): string {
+  const name = locale === 'en' ? 'Draft, not yet numbered' : '草稿，尚未编号'
+  return rawId === undefined ? name : `${name} · ${toShortQuoteRef(rawId).slice(4)}`
+}
+
 export function toShortQuoteRef(rawId: string, prefix: QuoteEntityPrefix = 'QTE'): string {
   const trimmed = rawId.trim()
   if (!trimmed) return `${prefix}-000000`
