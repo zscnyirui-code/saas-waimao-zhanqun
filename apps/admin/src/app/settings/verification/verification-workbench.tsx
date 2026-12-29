@@ -6,8 +6,10 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
 import { certificateStatement } from '@/lib/certificate-service'
+import type { KybFiled } from '@/server/kyb-filed'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { SupplementDocumentPanel } from './supplement-document-panel'
 import {
   type AppealFieldName,
   type AppealFormValues,
@@ -42,6 +44,8 @@ export interface VerificationWorkbenchProps {
   readonly draftKey?: string
   /** certificateServiceConnected() of the server */
   readonly certificateService?: boolean
+  /** What was filed before, read on the server for the owner */
+  readonly filed?: KybFiled | null
 }
 
 type LoadState =
@@ -111,6 +115,7 @@ export function VerificationWorkbench({
   needsTopup = false,
   draftKey,
   certificateService = false,
+  filed = null,
 }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
@@ -120,6 +125,7 @@ export function VerificationWorkbench({
   const [loadState, setLoadState] = useState<LoadState>({ kind: 'loading' })
   const [refreshing, setRefreshing] = useState(false)
   const [recheckFormOpen, setRecheckFormOpen] = useState(false)
+  const [fullForm, setFullForm] = useState(false)
 
   // 申诉表单状态（仅在 kybdeny 且 appealUsed === false 时渲染与提交）
   const [appealValues, setAppealValues] = useState<AppealFormValues>({
@@ -340,6 +346,14 @@ export function VerificationWorkbench({
   const keyedSupplements = buildKeyedStrings(supplementItems.length > 0 ? supplementItems : [copy.branches.kybmore.defaultItem])
 
   const panelMode = caseData.branch === 'kybmore' ? 'supplement' : caseData.branch === 'recheck' ? 'recheck' : 'initial'
+
+  const markFiled = () => {
+    setFiledAs(panelMode)
+    setLoadState({
+      kind: 'ready',
+      data: { ...caseData, hasCaseRecord: true, rawStatus: 'IN_REVIEW', branch: 'kybpending', reviewRound: caseData.reviewRound ?? 1 },
+    })
+  }
 
   const appealHeadingId = `${idPrefix}-appeal-heading`
   const appealReasonId = `${idPrefix}-appeal-reason`
@@ -861,23 +875,40 @@ export function VerificationWorkbench({
         </div>
       </section>
 
+      {filed?.documents.length ? (
+        <section data-slot="kyb-uploaded-files" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <h2 className="type-h2 text-ink">{copy.submission.documentOnly.uploadedTitle}</h2>
+          <ul className="space-y-1">
+            {filed.documents.map((doc, i) => (
+              // two uploads can share a name and a day
+              // biome-ignore lint/suspicious/noArrayIndexKey: a server-rendered list that never reorders
+              <li key={i} className="type-body text-ink [overflow-wrap:anywhere]">
+                {`${redactRawUuid(doc.fileName, 'KYB')} · ${(copy.submission.documentOnly.types as Record<string, string>)[doc.docType] ?? doc.docType} · ${copy.submission.documentOnly.uploadedOn} ${doc.uploadedOn}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {/* T0 / T1 / T2 信任等级能力对照表（Access/tiers） */}
       <VerificationTiersTable copy={tiersWithCertificate(copy.tiers, certificateService, locale)} currentTier={effectiveTrustTier} />
 
       {/* 企业主体与最终受益人材料提交表单（在 kyb / kybmore 或主动展开的 recheck 阶段挂载） */}
-      {showSubmissionPanel ? (
+      {showSubmissionPanel && panelMode === 'supplement' && filed && !fullForm && filedAs === null ? (
+        <div className="space-y-2">
+          <SupplementDocumentPanel copy={copy.submission.documentOnly} requestedItems={effectiveMerchantRequest?.items ?? []} onFiled={markFiled} />
+          <Button type="button" variant="outline" onClick={() => setFullForm(true)} className="ui-press-outline min-h-11">
+            {copy.submission.documentOnly.editCompany}
+          </Button>
+        </div>
+      ) : showSubmissionPanel ? (
         <VerificationSubmissionPanel
           copy={copy.submission}
           mode={filedAs ?? panelMode}
           needsTopup={needsTopup}
+          filed={filed}
           {...(draftKey ? { draftKey } : {})}
-          onFiled={() => {
-            setFiledAs(panelMode)
-            setLoadState({
-              kind: 'ready',
-              data: { ...caseData, hasCaseRecord: true, rawStatus: 'IN_REVIEW', branch: 'kybpending', reviewRound: caseData.reviewRound ?? 1 },
-            })
-          }}
+          onFiled={markFiled}
         />
       ) : null}
     </div>

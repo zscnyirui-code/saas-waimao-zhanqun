@@ -105,6 +105,7 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
   if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
+  if (row.event_type === 'kyb.decided') return { number: null, path: '/settings/verification' }
   if (row.event_type === 'refund_request.decided') return { number: null, path: '/wallet/refund-invoice-sample' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
@@ -134,6 +135,13 @@ async function withReason(db: Db, row: Due): Promise<Due> {
     ]),
   )
   return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
+}
+
+/** What a verification decision means for the merchant now: where to appeal, or that the site must be published again. */
+function nextStep(mail: Due): string | undefined {
+  if (mail.event_type !== 'kyb.decided') return undefined
+  const copy = mail.locale.startsWith('zh') ? zh : en
+  return (copy.kybNext as Record<string, string>)[mail.payload.result ?? '']
 }
 
 /** A subject names no page addresses. */
@@ -212,7 +220,7 @@ export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_
  * Everything the per-minute job sends. A security alert is in it and waits for neither quiet hours nor the daily digest:
  * news of a foreign sign-in is worthless hours later. The person's e-mail switch still decides whether it is sent.
  */
-export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert']
+export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert', 'kyb.decided']
 
 // Some security alerts are written in-app only (new device, account recovery, payout account); give them their mail now
 // rather than at the next hourly a6_scan. a6_queue_mail honours the e-mail switch and never queues one twice.
@@ -246,6 +254,8 @@ const DUE_WHERE = `
  * every type). Each mail is claimed just before it is sent, so overlapping jobs never mail it twice.
  */
 export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
+  // the page promises the verification result: raise it within the minute, mail service or not (the hourly sweep's a6_scan does too)
+  if (events?.includes('kyb.decided')) await db.asSystem(CTX, (tx) => tx.query('SELECT a6_announce_kyb()'))
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
   if (!events || events.includes('security.alert')) await db.asSystem(CTX, (tx) => tx.query(QUEUE_ALERTS_SQL))
@@ -293,7 +303,7 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
         const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
         const link = record && origin ? `${origin}${record.path}` : undefined
-        return { name, subject: shortTitle(row) ?? name, line: [name, note, link].filter(Boolean).join('\n') }
+        return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(row), link].filter(Boolean).join('\n') }
       }),
     )
     const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)

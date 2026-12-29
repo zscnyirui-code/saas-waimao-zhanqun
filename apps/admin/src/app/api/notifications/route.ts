@@ -132,6 +132,17 @@ export async function GET(): Promise<Response> {
           }
         : {}),
       // A5-06: why staff refused a bank transfer, as they wrote it for the merchant; the title is the event's own name.
+      ...(row.event_type === 'kyb.decided' && row.payload?.result && Object.hasOwn(en.kybNext, row.payload.result)
+        ? {
+            notice: {
+              title: {},
+              body: {
+                en: en.kybNext[row.payload.result as keyof typeof en.kybNext],
+                'zh-CN': zh.kybNext[row.payload.result as keyof typeof zh.kybNext],
+              },
+            },
+          }
+        : {}),
       ...(row.event_type === 'wallet.topup_refused' && row.payload?.note
         ? { notice: { title: {}, body: { en: row.payload.note, 'zh-CN': row.payload.note } } }
         : {}),
