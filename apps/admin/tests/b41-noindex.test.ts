@@ -21,6 +21,7 @@ beforeAll(async () => {
   await tdb.admin.transaction(async (tx) => {
     await tx.query('ALTER TABLE site_release DISABLE TRIGGER USER')
     await tx.query('ALTER TABLE tenant DISABLE TRIGGER USER')
+    await tx.query('ALTER TABLE page DROP CONSTRAINT page_draft_document_check')
     await tx.query('ALTER TABLE site_release DROP CONSTRAINT site_release_qa_required')
   })
 }, 120_000)
