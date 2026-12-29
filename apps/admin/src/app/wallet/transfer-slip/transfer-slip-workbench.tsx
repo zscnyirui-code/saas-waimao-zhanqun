@@ -4,10 +4,16 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { WalletCurrencyChoice } from '@/components/wallet-currency-choice'
+import { BankBlockedNotice, WalletCurrencyChoice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
-import { fetchUnopenedCurrencyOptions, preselectedCurrency, type WalletCurrencyOption } from '@/lib/wallet-currency-choice'
+import {
+  bankBlockedReason,
+  fetchUnopenedCurrencyOptions,
+  preselectedCurrency,
+  serverBankRefusal,
+  type WalletCurrencyOption,
+} from '@/lib/wallet-currency-choice'
 import { formatExactMicros } from '../exact-amount'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -84,6 +90,8 @@ export function TransferSlipWorkbench({
   const chosen = unopened ? (pickedCurrency ?? preselectedCurrency(unopened, preferred)) : null
   const currency: WalletCurrency = chosen ?? pickedCurrency ?? (summary.status === 'ready' ? summary.currency : preferred)
   const currencyUnchosen = unopened !== null && chosen === null
+  const [refusal, setRefusal] = useState<{ currency: string; text: string } | null>(null)
+  const bankBlocked = bankBlockedReason(unopened, chosen, locale) ?? (refusal?.currency === currency ? refusal.text : null)
   const [rates, setRates] = useState<WalletRatesSnapshot>(() => initialRates ?? INITIAL_UNCONNECTED_RATES)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(() => Boolean(autoFetch && (!initialSummary || !initialRates)))
   const [selectedRateVersion, setSelectedRateVersion] = useState<string | null>(() =>
@@ -215,7 +223,7 @@ export function TransferSlipWorkbench({
 
   const handleSubmitSlip = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (submittingLockRef.current || !maySubmitSlip || currencyUnchosen) return
+    if (submittingLockRef.current || !maySubmitSlip || currencyUnchosen || bankBlocked) return
 
     setValidationAttempted(true)
     const validation = validateTransferSlipDraft({
@@ -282,7 +290,10 @@ export function TransferSlipWorkbench({
       if (!mountedRef.current) return
 
       if (!outcome.ok) {
-        if (outcome.reason === 'FORBIDDEN') {
+        const refused = serverBankRefusal(rawBody, currency, locale)
+        if (refused) {
+          setRefusal({ currency, text: refused })
+        } else if (outcome.reason === 'FORBIDDEN') {
           setSubmitForbidden(true)
           setSubmitErrorCode('SUBMIT_FORBIDDEN')
         } else if (outcome.reason === 'UNCONNECTED') {
@@ -625,9 +636,14 @@ export function TransferSlipWorkbench({
                   copy={copy.dialog}
                   belowMinimumText={minimumTopupText(currency, locale)}
                   currencyChoice={
-                    unopened ? <WalletCurrencyChoice options={unopened} value={chosen} onChange={setCurrency} locale={locale} disabled={isSubmitting} /> : null
+                    unopened ? (
+                      <>
+                        <WalletCurrencyChoice options={unopened} value={chosen} onChange={setCurrency} locale={locale} disabled={isSubmitting} />
+                        <BankBlockedNotice text={bankBlocked} />
+                      </>
+                    ) : null
                   }
-                  submitBlocked={currencyUnchosen}
+                  submitBlocked={currencyUnchosen || bankBlocked !== null}
                   returnFocusRef={triggerButtonRef}
                   amountMajor={amountMajor}
                   currency={currency}

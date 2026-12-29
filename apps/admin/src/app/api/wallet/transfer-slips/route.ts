@@ -1,3 +1,4 @@
+import { payableInsteadOf } from '@/server/wallet-currency'
 // A5-05 / A5-06 / D-49：线下转账水单提报 POST /api/wallet/transfer-slips（支持 multipart/form-data 与 base64 JSON 真实文件上传、SHA-256 校验与对象存储落盘）。
 
 import { publicUrl } from '@platform/access-gate'
@@ -190,6 +191,8 @@ export async function POST(request: Request): Promise<Response> {
 
       if (!walletRes.rows[0]) {
         if (belowMinimum) return null
+        const payableCurrencies = await payableInsteadOf(tx, requestedCurrency)
+        if (payableCurrencies) return { payableCurrencies }
         walletRes = await tx.query<{ currency: SupportedWalletCurrency; remittance_code: string }>(
           `INSERT INTO wallet (tenant_id, currency, created_by)
            VALUES ($1::uuid, $2, $3::uuid)
@@ -306,6 +309,7 @@ export async function POST(request: Request): Promise<Response> {
     })
 
     if (!receipt) return jsonFailure('invalid_input', 400, { reason: 'below_minimum' })
+    if ('payableCurrencies' in receipt) return jsonFailure('invalid_input', 400, { reason: 'no_receiving_account', ...receipt })
     return jsonOk(receipt, receipt.status === 'duplicate' ? 200 : 201)
   } catch (error) {
     return mapRouteError(error)

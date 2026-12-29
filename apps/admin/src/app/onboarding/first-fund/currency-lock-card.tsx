@@ -36,6 +36,7 @@ export function CurrencyLockCard({
   const lockTriggerRef = useRef<HTMLButtonElement>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  const unpayable = options?.find((o) => o.code === activeCurrency)?.receivable === false
   const minTopupMinor = getMinimumTopupMinorBigInt(activeCurrency)
   const minTopupDisplay = formatMinorBigInt(minTopupMinor, activeCurrency, locale)
   const activeMeta = copy.currencyCard.currencies[activeCurrency]
@@ -145,7 +146,7 @@ export function CurrencyLockCard({
             type="button"
             variant="outline"
             data-currency-action="open-lock-confirm"
-            disabled={undecided}
+            disabled={undecided || unpayable}
             onClick={() => setConfirmOpen(true)}
             className="ui-press-outline min-h-11 shrink-0"
           >

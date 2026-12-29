@@ -5,10 +5,10 @@ import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { WalletCurrencyChoice } from '@/components/wallet-currency-choice'
+import { BankBlockedNotice, WalletCurrencyChoice } from '@/components/wallet-currency-choice'
 import { minimumTopupText } from '@/lib/min-topup'
 import { cn } from '@/lib/utils'
-import { fetchUnopenedCurrencyOptions, preselectedCurrency } from '@/lib/wallet-currency-choice'
+import { bankBlockedReason, fetchUnopenedCurrencyOptions, preselectedCurrency, serverBankRefusal } from '@/lib/wallet-currency-choice'
 import { slipFileToBase64 } from '../slip-base64'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -297,6 +297,8 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   const chosenCurrency = unopened ? (pickedCurrency ?? preselectedCurrency(unopened, preferred)) : null
   const currencyUnchosen = unopened !== null && chosenCurrency === null
   const activeCurrency = chosenCurrency ?? (unopened ? preferred : (snapshot.balances?.currency ?? 'CNY'))
+  const [refusal, setRefusal] = useState<{ currency: string; text: string } | null>(null)
+  const bankBlocked = bankBlockedReason(unopened, chosenCurrency, locale) ?? (refusal?.currency === activeCurrency ? refusal.text : null)
   const errorText = (code: TopupValidationErrorCode): string =>
     code === 'AMOUNT_BELOW_MINIMUM' ? minimumTopupText(activeCurrency, locale) : copy.dialog.errors[code]
   const presetTiersMinor = useMemo(() => getPresetTopupTiersMinor(activeCurrency), [activeCurrency])
@@ -591,7 +593,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
   }
 
   const executeBankTransferSubmit = async () => {
-    if (submitting || currencyUnchosen) return
+    if (submitting || currencyUnchosen || bankBlocked) return
 
     const validation = validateBankTransferInput({
       canSubmitTopup: snapshot.canSubmitTopup,
@@ -656,7 +658,13 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
       }
 
       if (!res.ok) {
-        const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
+        const body = (await res.json().catch(() => null)) as { reason?: unknown } | null
+        const refused = serverBankRefusal(body, activeCurrency, locale)
+        if (refused) {
+          setRefusal({ currency: activeCurrency, text: refused })
+          return
+        }
+        const reason = body?.reason
         const fileRefused =
           reason === 'virus_found' ? 'SLIP_VIRUS' : (res.status === 400 || res.status === 413) && validation.cleanFileName ? 'SLIP_INVALID_MIME' : null
         if (fileRefused) {
@@ -1644,11 +1652,19 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                 />
               </div>
 
+              <BankBlockedNotice text={bankBlocked} />
+
               <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting} className="min-h-11">
                   {copy.dialog.cancelBtn}
                 </Button>
-                <Button type="submit" variant="default" data-action="submit-bank-transfer" disabled={submitting || currencyUnchosen} className="min-h-11">
+                <Button
+                  type="submit"
+                  variant="default"
+                  data-action="submit-bank-transfer"
+                  disabled={submitting || currencyUnchosen || bankBlocked !== null}
+                  className="min-h-11"
+                >
                   {submitting ? copy.dialog.transfer.submittingBtn : copy.dialog.transfer.submitBtn}
                 </Button>
               </div>

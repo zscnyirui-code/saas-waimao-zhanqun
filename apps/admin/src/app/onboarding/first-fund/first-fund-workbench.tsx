@@ -4,6 +4,7 @@ import type { WalletCurrency } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { bankBlockedReason, serverBankRefusal } from '@/lib/wallet-currency-choice'
 import type { WalletCurrencyOption } from '@/server/wallet-currency'
 import { slipFileToBase64 } from '../../wallet/slip-base64'
 import { BankTransferCard } from './bank-transfer-card'
@@ -90,6 +91,9 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currency
 
   const [picked, setPicked] = useState(false)
   const unchosen = undecided && !picked && !effectiveCurrencyState.isLocked
+  const [refusal, setRefusal] = useState<{ currency: string; text: string } | null>(null)
+  const openingIn = effectiveCurrencyState.isLocked || unchosen ? null : effectiveCurrencyState.effectiveCurrency
+  const bankBlocked = bankBlockedReason(currencyOptions, openingIn, locale) ?? (refusal && refusal.currency === openingIn ? refusal.text : null)
 
   const estimate = useMemo(() => {
     if (!estimateInputs) return null
@@ -319,7 +323,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currency
   }
 
   const handleSubmitTransfer = async () => {
-    if (submitting) return
+    if (submitting || bankBlocked) return
     const activeCurrency = effectiveCurrencyState.effectiveCurrency
 
     const check = validateBankTransferEvidence({
@@ -374,6 +378,17 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currency
         if (reason === 'virus_found') setServerSubmitError('virus')
         else setTransferPhase('evidence_insufficient')
         return
+      }
+      if (res.status === 400) {
+        const body = await res
+          .clone()
+          .json()
+          .catch(() => null)
+        const refused = serverBankRefusal(body, activeCurrency, locale)
+        if (refused) {
+          setRefusal({ currency: activeCurrency, text: refused })
+          return
+        }
       }
       // the fields were checked above, so a refused request with a file is the file
       if ((res.status === 400 || res.status === 413) && slipBytesRef.current) {
@@ -522,6 +537,7 @@ export function OnboardingFirstFundWorkbench({ locale, initialCurrency, currency
         activeCurrency={effectiveCurrencyState.effectiveCurrency}
         isCurrencyLocked={effectiveCurrencyState.isLocked}
         currencyUndecided={unchosen}
+        bankBlocked={bankBlocked}
         onlineGatewayConnected={walletSnapshot.onlineGatewayConnected}
         beneficiaryAccount={walletSnapshot.beneficiaryAccount}
         availableBalanceMinor={walletSnapshot.availableBalanceMinor}

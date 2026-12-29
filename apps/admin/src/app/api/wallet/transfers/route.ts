@@ -5,6 +5,7 @@ import { isBelowMinimumTopup } from '@/lib/min-topup'
 import { jsonFailure, jsonOk, mapRouteError, requireJsonMutationSession } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { buildManualTransferReceipt, type PendingManualTransferRow } from '@/server/manual-transfer-receipt'
+import { payableInsteadOf } from '@/server/wallet-currency'
 import { type StoredTransferSlipObject, validateAndStoreTransferSlipBytes } from '@/server/wallet-medium-pg'
 import { attachSlipToPendingTopup, auditSlipUpload, decodeSlipBase64, isSameSlip, screenSlip } from '@/server/wallet-slip-attach'
 import {
@@ -83,6 +84,8 @@ export async function POST(request: Request): Promise<Response> {
 
       if (!walletRes.rows[0]) {
         if (belowMinimum) return null
+        const payableCurrencies = await payableInsteadOf(tx, requestedCurrency)
+        if (payableCurrencies) return { payableCurrencies }
         walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
           `INSERT INTO wallet (tenant_id, currency, created_by)
            VALUES ($1::uuid, $2, $3::uuid)
@@ -196,6 +199,7 @@ export async function POST(request: Request): Promise<Response> {
     })
 
     if (!outcome) return jsonFailure('invalid_input', 400, { reason: 'below_minimum' })
+    if ('payableCurrencies' in outcome) return jsonFailure('invalid_input', 400, { reason: 'no_receiving_account', ...outcome })
     return jsonOk(outcome.payload, outcome.statusCode)
   } catch (error) {
     return mapRouteError(error)
