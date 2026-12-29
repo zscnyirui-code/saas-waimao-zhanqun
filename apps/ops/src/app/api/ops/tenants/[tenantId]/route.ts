@@ -1,6 +1,6 @@
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsApiStaff } from '@/server/ops-api-http'
+import { readOpsTenantDetail } from '@/server/ops-tenant-detail'
 import { resolveOpsTenantDetailIdInDb } from '@/server/ops-workbench-loader'
-import { getOpsTenantDetailFromDb } from '../../../../../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +18,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ tenantId: 
     })
     if (!resolvedTenantId) return opsJsonFailure('not_found')
 
-    const detail = await getOpsTenantDetailFromDb(auth.db, {
+    const detail = await readOpsTenantDetail(auth.db, {
       staffId: auth.staff.staffId,
       tenantId: resolvedTenantId,
     })

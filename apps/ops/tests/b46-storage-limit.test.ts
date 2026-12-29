@@ -6,8 +6,10 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
 import { getOpsTenantDetailFromDb } from '../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import { assertStorageRoom } from '../../../packages/db-repositories/src/storage-quota.ts'
+import { GET as readTenant } from '../src/app/api/ops/tenants/[tenantId]/route'
 import { POST } from '../src/app/api/ops/tenants/[tenantId]/storage-limit/route'
 import { readOpsTenantLimits, readOpsTenantStorageUsed, setOpsTenantMemberLimit } from '../src/server/ops-tenant-limits'
+import { loadOpsLiveTenantDetailData } from '../src/server/ops-workbench-loader'
 import { queryStaffAuditLogs } from '../src/server/staff-actions'
 
 const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }))
@@ -52,6 +54,7 @@ const upload = () =>
 
 beforeAll(async () => {
   vi.stubEnv('APP_PROFILE', 'local')
+  vi.stubEnv('DATABASE_URL', 'postgres://configured')
   tdb = await createTestDb()
   ops = createEntryDb(tdb.appDriver, 'ops')
   globalForOpsDb.__platformOpsDb = Promise.resolve(ops)
@@ -141,6 +144,20 @@ describe('b46 storage limit', () => {
       tx.query<{ row: string }>('SELECT row_to_json(a)::text AS row FROM audit_log a'),
     )
     expect(merchant.rows.map((r) => r.row).join()).not.toContain('TK-7')
+  })
+
+  it('takes contact details out of the reason on the tenant page and its API', async () => {
+    await setOpsTenantMemberLimit(ops, ADMIN, TENANT, { memberLimit: 30, reason: 'asked by lee@buyer.example +60 12-345 6789' })
+    await as(SUPPORT, 'SUPPORT')
+    const response = await readTenant(new Request(`${ORIGIN}/api/ops/tenants/${TENANT}`), { params: Promise.resolve({ tenantId: TENANT }) })
+    expect(response.status).toBe(200)
+    const page = await loadOpsLiveTenantDetailData(TENANT)
+    expect(page.connected).toBe(true)
+    for (const seen of [await response.text(), JSON.stringify(page.detail)]) {
+      expect(seen).toContain('[REDACTED_EMAIL]')
+      expect(seen).not.toContain('lee@buyer.example')
+      expect(seen).not.toContain('345 6789')
+    }
   })
 
   it('is out of reach for the merchant', async () => {
