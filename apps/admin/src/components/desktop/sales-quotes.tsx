@@ -260,6 +260,8 @@ const LIVE_QUOTES_COPY = {
     duplicate: '复制',
     revise: '出新版本',
     paymentOpen: '这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。',
+    duplicated: '已复制为新草稿。',
+    openCopy: '打开新草稿',
     versionCurrent: '当前是第 {version} 版。',
     withdraw: '撤回',
     deleteDraft: '删除草稿',
@@ -437,6 +439,8 @@ const LIVE_QUOTES_COPY = {
     duplicate: 'Duplicate',
     revise: 'Revise',
     paymentOpen:
+    duplicated: 'Copied to a new draft.',
+    openCopy: 'Open the new draft',
       'This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead.',
     versionCurrent: 'This is version {version}.',
     withdraw: 'Withdraw',
@@ -685,6 +689,7 @@ export function SalesQuotesDesktop({
   const [listError, setListError] = useState<string | null>(null)
   // Arriving from a customer opens the new quote straight away
   const [editorOpen, setEditorOpen] = useState(buyer !== null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const buyerParts = [buyer?.company, buyer?.name, buyer?.email, buyer?.country].filter((x): x is string => Boolean(x))
   const [providerOpen, setProviderOpen] = useState(false)
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false)
@@ -1031,6 +1036,7 @@ export function SalesQuotesDesktop({
       const res = await fetch(`/api/merchant/quotes/${quoteId}/${action}`, {
         method: 'POST',
         mode: 'same-origin',
+    setCopiedId(null)
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
@@ -1051,6 +1057,8 @@ export function SalesQuotesDesktop({
       const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
       if (res.ok && action === 'duplicate') clearFilters()
+      } else if (action === 'duplicate') {
+        setCopiedId(((await res.json().catch(() => null)) as { id?: string } | null)?.id ?? null)
     } catch {
       setListError(lt.actionFailed)
     } finally {
@@ -1661,6 +1669,15 @@ export function SalesQuotesDesktop({
             <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
               {listError}
             </p>
+          {copiedId ? (
+            <p role="status" data-quote-duplicated="" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-ink">
+              {lt.duplicated}{' '}
+              <Link href={`/quotes/editor/${copiedId}`} className="inline-flex min-h-11 items-center font-medium text-brand underline">
+                {lt.openCopy}
+              </Link>
+            </p>
+          ) : null}
+
           ) : null}
 
           <div role={sortAnnouncement ? 'status' : undefined} aria-live="polite" aria-atomic="true" className="sr-only">
