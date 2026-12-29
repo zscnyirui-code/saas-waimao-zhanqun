@@ -1157,7 +1157,7 @@ export async function createMerchantPaymentRequest(
       if (input.payoutAccountId && input.payoutAccountId !== accountId) {
         throw new AppError('precondition_failed', 'the quote carries a different bank account', { reason: 'payout_account_mismatch' })
       }
-      const paRes = await tx.query<{ id: string }>(`SELECT id FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`, [
+      const paRes = await tx.query<{ id: string }>(`SELECT id FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE' FOR SHARE`, [
         accountId,
       ])
       const pa = paRes.rows[0]
