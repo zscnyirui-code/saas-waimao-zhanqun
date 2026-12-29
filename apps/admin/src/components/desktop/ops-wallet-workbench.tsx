@@ -283,6 +283,8 @@ export interface UsageExportRow {
 export interface WalletOverview {
   readonly publishedPrices?: readonly PublishedPrice[]
   readonly currency: string
+  /** no wallet yet: no currency has been chosen */
+  readonly unopened?: boolean
   readonly availableMicros: string
   readonly spentMicros: string
   readonly monthlyCapMicros?: string | null
@@ -331,7 +333,8 @@ const LEDGER_KIND_LABEL: Record<string, readonly [en: string, zh: string]> = {
 function formatMicros(micros: string, currency: string, locale: EnabledAdminLocale): string {
   // Every stored digit: rounding could show more money than there is
   const digits = { minimumFractionDigits: currency === 'VND' ? 0 : 2, maximumFractionDigits: 6 }
-  return `${currency} ${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)}`
+  const value = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)
+  return currency ? `${currency} ${value}` : value
 }
 
 /** A member's name may hold commas or start like a spreadsheet formula */
@@ -403,16 +406,17 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
   const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
   const activeOverview = overview
-  const zeroMoney = activeOverview ? formatMicros('0', activeOverview.currency, locale) : formatCnyAmount(0)
-  const balanceText = activeOverview ? formatMicros(activeOverview.availableMicros, activeOverview.currency, locale) : zeroMoney
-  const spentText = activeOverview ? formatMicros(activeOverview.spentMicros, activeOverview.currency, locale) : zeroMoney
+  const shownCurrency = activeOverview?.unopened ? '' : (activeOverview?.currency ?? '')
+  const zeroMoney = activeOverview ? formatMicros('0', shownCurrency, locale) : formatCnyAmount(0)
+  const balanceText = activeOverview ? formatMicros(activeOverview.availableMicros, shownCurrency, locale) : zeroMoney
+  const spentText = activeOverview ? formatMicros(activeOverview.spentMicros, shownCurrency, locale) : zeroMoney
   const usedHintText =
     activeOverview?.monthlyCapMicros && Number(activeOverview.monthlyCapMicros) > 0
-      ? `${t.kpiUsedCapPrefix}${formatMicros(activeOverview.monthlyCapMicros, activeOverview.currency, locale)}`
+      ? `${t.kpiUsedCapPrefix}${formatMicros(activeOverview.monthlyCapMicros, shownCurrency, locale)}`
       : t.kpiUsedHint
   const balanceHint =
     activeOverview && Number(activeOverview.sandboxMicros ?? 0) > 0
-      ? `${t.sandboxBalanceHint}${formatMicros(activeOverview.sandboxMicros ?? '0', activeOverview.currency, locale)}`
+      ? `${t.sandboxBalanceHint}${formatMicros(activeOverview.sandboxMicros ?? '0', shownCurrency, locale)}`
       : t.kpiBalanceHint
   const invoiceCount = activeOverview?.invoiceCountThisMonth ?? 0
 
@@ -563,7 +567,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     const note = pickText(cat.note, locale)
                     const catId = cat.id as WalletUsageCategoryId
                     const catMicros = activeOverview?.categoryMicros?.[catId] ?? '0'
-                    const catValueText = activeOverview ? formatMicros(catMicros, activeOverview.currency, locale) : zeroMoney
+                    const catValueText = activeOverview ? formatMicros(catMicros, shownCurrency, locale) : zeroMoney
                     const catNum = Math.max(0, Number(catMicros))
                     const pct = totalSpentNum > 0 && catNum > 0 ? Math.min(100, Math.max(4, Math.round((catNum / totalSpentNum) * 100))) : 0
 

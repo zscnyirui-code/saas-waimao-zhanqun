@@ -1,6 +1,6 @@
 'use client'
 
-import { BankBlockedNotice, currencyOptionLabel } from '@/components/wallet-currency-choice'
+import { BankBlockedNotice, currencyOptionLabel, NoUsableCurrencyNotice } from '@/components/wallet-currency-choice'
 import { bankBlockedReason, serverBankRefusal } from '@/lib/wallet-currency-choice'
 import type { WalletCurrencyOption } from '@/server/wallet-currency'
 // 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
@@ -522,14 +522,14 @@ export function WalletGovernancePanel({
             className="min-h-11 w-full max-w-xs rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
           >
             <option value="">{copy.currencyChoice.placeholder}</option>
-            {/* VND 没有辅币，本页金额按两位小数录入，不在这里开 */}
-            {['USD', 'MYR', 'SGD', 'CNY'].map((code) => (
+            {['USD', 'MYR', 'SGD', 'CNY', 'VND'].map((code) => (
               <option key={code} value={code}>
                 {currencyLabel(code)}
               </option>
             ))}
           </select>
           <p className="type-caption text-ink-muted">{copy.currencyChoice.hint}</p>
+          {currencyOptions ? <NoUsableCurrencyNotice options={currencyOptions} locale={locale} /> : null}
         </div>
       ) : null}
       {/* 顶部核心资金与预算概览条 */}
