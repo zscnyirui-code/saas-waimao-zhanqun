@@ -17,6 +17,13 @@ const HAN = /\p{Script=Han}/u
 /** "永鑫照明 Yongxin Lighting" has an English name; only Chinese characters without any Latin letter do not */
 export const chineseOnly = (name: string) => HAN.test(name) && !/[A-Za-z]/.test(name)
 
+/** The legal name of a company that has one only, in Latin letters (zh-CN and en of legal_names); else '' */
+export function soleLatinName(names: Readonly<Record<string, unknown>> | null | undefined): string {
+  const kept = [...new Set([names?.['zh-CN'], names?.en].filter((n): n is string => typeof n === 'string' && n !== ''))]
+  const [only = ''] = kept
+  return kept.length === 1 && !HAN.test(only) ? only : ''
+}
+
 /** In a fixed order: en, zh-CN, vi, then any */
 const ordered = (names: Names | null) => [
   names?.en,

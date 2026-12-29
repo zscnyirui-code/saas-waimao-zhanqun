@@ -170,7 +170,7 @@ describe('company name on a Chinese-registered company', () => {
   it('the pre-publish check warns about a Chinese-only name on English pages, without blocking', async () => {
     const html = await preflight(existing)
     expect(html).toContain('data-chinese-name')
-    expect(html).toContain('href="/content/brand"')
+    expect(html).toContain('href="/settings/profile-brand#company-name-en"')
   })
 
   it('saving the brand names updates generated headings and titles in the draft and keeps the merchant’s own text', async () => {
