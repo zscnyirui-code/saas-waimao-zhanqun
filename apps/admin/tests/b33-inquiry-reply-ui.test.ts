@@ -113,7 +113,7 @@ describe('b33 reply box', () => {
   it('does not bring a sent reply back into the box', async () => {
     fetchMock.mockResolvedValueOnce(Response.json(detail(sent())))
     await mount(h(MobileInquiryDetail, { inquiryId: INQ, locale: 'en' }))
-    expect(box()).toEqual(['', ''])
+    expect(box()).toEqual(['Re: Your inquiry', ''])
   })
 
   it('writes only the new quote text, under the quote subject, when the last reply was sent', async () => {
@@ -131,7 +131,7 @@ describe('b33 reply box', () => {
     await act(async () => get('button[data-action="send-reply"]').click())
     // a draft that was only read is saved first, so a change made meanwhile is told instead of sent
     expect(calls().map(([path]) => path)).toEqual(['reply-draft', 'reply-send'])
-    expect(box()).toEqual(['', ''])
+    expect(box()).toEqual(['Re: Your inquiry', ''])
     expect(window.location.search).toBe('')
   })
 

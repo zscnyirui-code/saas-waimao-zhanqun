@@ -91,6 +91,7 @@ export interface NormalizedQuoteRevisionRecord {
 
 export interface QuoteDetailRecordInput {
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   readonly id: string
   readonly number?: string | null
   readonly version?: number
@@ -178,6 +179,7 @@ export interface NormalizedQuoteSnapshot {
   readonly bankReadyAtIso: string | null
   readonly linkLive: boolean
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   readonly inquiryId?: string
   /** Language of the buyer-facing document */
   readonly locale: string
@@ -779,6 +781,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     bankReadyAtIso: raw.bankReadyAtIso ?? null,
     linkLive: raw.linkLive === true,
     ...(quoteObj?.sellerNameMissing ? { sellerNameMissing: true } : {}),
+    ...(typeof quoteObj?.sellerNameSeen === 'string' ? { sellerNameSeen: quoteObj.sellerNameSeen } : {}),
     ...(raw.inquiryId ? { inquiryId: raw.inquiryId } : {}),
     locale: quoteObj?.locale ?? '',
     buyerMessages: raw.buyerMessages ?? [],

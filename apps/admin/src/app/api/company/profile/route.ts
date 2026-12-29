@@ -9,6 +9,8 @@ export const dynamic = 'force-dynamic'
 
 const putCompanyProfileSchema = z.strictObject({
   companyName: z.string().trim().min(1).max(160),
+  // left out: the stored English name stays; empty: only the one name is kept
+  companyNameEn: z.string().trim().max(160).optional(),
   registeredAddress: z.string().trim().min(1).max(300),
   // a number left empty records nothing; it never removes a fact confirmed before
   employeeCount: z.number().int().min(1).max(2_000_000).nullish(),
@@ -34,6 +36,12 @@ function pickLocalizedCompanyName(legalNames: unknown, shortNames: unknown, tena
     return ''
   }
   return fromMap(legalNames) || fromMap(shortNames) || (tenantDisplayZh?.trim() ?? '') || (tenantLegal?.trim() ?? '')
+}
+
+/** The English name kept beside a Chinese-key legal name; '' while there is one name only */
+function englishName(legalNames: Readonly<Record<string, unknown>> | null | undefined): string {
+  const { 'zh-CN': zh, en } = legalNames ?? {}
+  return typeof zh === 'string' && typeof en === 'string' && en !== zh ? en : ''
 }
 
 export async function GET(): Promise<Response> {
@@ -97,6 +105,7 @@ export async function GET(): Promise<Response> {
 
       return {
         companyName: pickLocalizedCompanyName(row.legal_names, row.short_names, row.display_name_zh, row.legal_name),
+        companyNameEn: englishName(row.legal_names as Record<string, unknown> | null),
         registeredAddress: row.registered_address ?? '',
         // offered as a starting value on the screen only; the public one, kept apart from the registered one
         factoryAddress: row.factory_address ?? '',
@@ -123,7 +132,7 @@ export async function PUT(request: Request): Promise<Response> {
     if (!parsed.success) return jsonFailure('invalid_input')
 
     const { session } = gated
-    const { companyName, registeredAddress, employeeCount, foundedYear } = parsed.data
+    const { companyName, companyNameEn, registeredAddress, employeeCount, foundedYear } = parsed.data
     const db = await getDb()
 
     const saved = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -139,7 +148,7 @@ export async function PUT(request: Request): Promise<Response> {
       const nextLegalNames = {
         ...currentNames,
         'zh-CN': companyName,
-        en: companyName,
+        en: (companyNameEn ?? englishName(currentNames)) || companyName,
       }
 
       const upserted = await tx.query<{ updated_at: Date | string }>(
@@ -206,7 +215,13 @@ export async function PUT(request: Request): Promise<Response> {
           session.tenantId,
           session.userId,
           JSON.stringify({
-            fields: ['companyName', 'registeredAddress', ...(employeeCount != null ? ['employeeCount'] : []), ...(foundedYear != null ? ['foundedYear'] : [])],
+            fields: [
+              'companyName',
+              ...(companyNameEn !== undefined ? ['companyNameEn'] : []),
+              'registeredAddress',
+              ...(employeeCount != null ? ['employeeCount'] : []),
+              ...(foundedYear != null ? ['foundedYear'] : []),
+            ],
           }),
         ],
       )
@@ -214,6 +229,7 @@ export async function PUT(request: Request): Promise<Response> {
       return {
         profile: {
           companyName,
+          ...(companyNameEn !== undefined ? { companyNameEn } : {}),
           registeredAddress,
           employeeCount: recorded('employee_count'),
           foundedYear: recorded('founded_year'),

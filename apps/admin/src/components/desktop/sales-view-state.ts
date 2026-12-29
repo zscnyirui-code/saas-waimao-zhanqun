@@ -17,6 +17,7 @@ export type QuoteSortKey = 'code' | 'buyer' | 'amount' | 'validUntil' | 'status'
 
 export interface DesktopInquiryRow {
   readonly sellerNameMissing?: boolean
+  readonly sellerNameSeen?: string
   /** The number the buyer of a website inquiry was shown */
   readonly reference?: string
   readonly insight?: InquiryInsight

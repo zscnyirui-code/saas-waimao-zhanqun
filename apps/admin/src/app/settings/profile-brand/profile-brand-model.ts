@@ -67,18 +67,21 @@ export interface ProfileBrandWorkspaceSummary {
 
 export interface CompanyProfileDraft {
   readonly companyName: string
+  /** undefined while nothing was loaded or typed: the save then leaves the stored English name alone */
+  readonly companyNameEn?: string
   readonly registeredAddress: string
   readonly employeeCount: string
   readonly foundedYear: string
 }
 
-export type CompanyProfileFieldErrorCode = 'required' | 'invalid_employee_count' | 'invalid_founded_year'
+export type CompanyProfileFieldErrorCode = 'required' | 'too_long' | 'invalid_employee_count' | 'invalid_founded_year'
 
 export type CompanyProfileValidation =
   | {
       readonly ok: true
       readonly payload: {
         readonly companyName: string
+        readonly companyNameEn?: string
         readonly registeredAddress: string
         readonly employeeCount: number | null
         readonly foundedYear: number | null
@@ -216,6 +219,7 @@ export function buildProfileBrandWorkspaceSummary(input: {
 export function createInitialCompanyProfileDraft(overrides?: Partial<CompanyProfileDraft>): CompanyProfileDraft {
   return {
     companyName: overrides?.companyName ?? '',
+    ...(overrides?.companyNameEn !== undefined ? { companyNameEn: overrides.companyNameEn } : {}),
     registeredAddress: overrides?.registeredAddress ?? '',
     employeeCount: overrides?.employeeCount ?? '',
     foundedYear: overrides?.foundedYear ?? '',
@@ -225,12 +229,16 @@ export function createInitialCompanyProfileDraft(overrides?: Partial<CompanyProf
 export function validateCompanyProfileDraft(draft: CompanyProfileDraft, maxYear = new Date().getUTCFullYear()): CompanyProfileValidation {
   const fieldErrors: Partial<Record<keyof CompanyProfileDraft, CompanyProfileFieldErrorCode>> = {}
   const companyName = draft.companyName.trim()
+  const companyNameEn = draft.companyNameEn?.trim()
   const registeredAddress = draft.registeredAddress.trim()
   const empRaw = draft.employeeCount.trim()
   const yearRaw = draft.foundedYear.trim()
 
   if (companyName.length === 0 || companyName.length > 160) {
     fieldErrors.companyName = 'required'
+  }
+  if (companyNameEn && companyNameEn.length > 160) {
+    fieldErrors.companyNameEn = 'too_long'
   }
   if (registeredAddress.length === 0 || registeredAddress.length > 300) {
     fieldErrors.registeredAddress = 'required'
@@ -254,6 +262,7 @@ export function validateCompanyProfileDraft(draft: CompanyProfileDraft, maxYear 
     ok: true,
     payload: {
       companyName,
+      ...(companyNameEn !== undefined ? { companyNameEn } : {}),
       registeredAddress,
       employeeCount: empRaw ? parsedEmployees : null,
       foundedYear: yearRaw ? parsedYear : null,

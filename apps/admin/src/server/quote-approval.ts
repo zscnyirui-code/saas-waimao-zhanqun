@@ -38,13 +38,17 @@ async function finishRun(tx: Tx, runId: string | null, stepId: string | null, ap
   ])
 }
 
-/** The draft changed, was sent or was deleted: the pending request no longer describes it. */
-export async function withdrawQuoteApproval(tx: Tx, quoteId: string): Promise<void> {
+/**
+ * The draft changed, was sent or was deleted: the pending request no longer describes it. With `sentBackBecause` the
+ * submitter did not make the change, so the draft comes back to them with that reason.
+ */
+export async function withdrawQuoteApproval(tx: Tx, quoteId: string, sentBackBecause?: string): Promise<void> {
   const res = await tx.query<{ run_id: string | null; step_id: string | null }>(
-    `UPDATE approval_request SET status = 'EXPIRED', decided_at = now(), decision_note = 'WITHDRAWN'
+    `UPDATE approval_request SET status = $2, decided_at = now(), decision_note = $3,
+            decided_by = CASE WHEN $2 = 'REJECTED' THEN app_user_id() ELSE decided_by END
       WHERE tenant_id = app_tenant_id() AND subject_type = 'QUOTE' AND subject_id = $1::uuid AND status = 'PENDING'
       RETURNING run_id::text AS run_id, step_id::text AS step_id`,
-    [quoteId],
+    [quoteId, sentBackBecause ? 'REJECTED' : 'EXPIRED', sentBackBecause ?? 'WITHDRAWN'],
   )
   for (const row of res.rows) await finishRun(tx, row.run_id, row.step_id, false)
 }

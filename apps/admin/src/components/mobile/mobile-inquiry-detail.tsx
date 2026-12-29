@@ -20,7 +20,17 @@ import { inboxReturnHref } from '../inbox-search'
 import { AiReplyBox, type AiReplyText } from '../inquiries/ai-reply-box'
 import { AssignColleague } from '../inquiries/assign-colleague'
 import { InquiryThread } from '../inquiries/inquiry-thread'
-import { changedMeanwhile, lastReplyHeader, newerReply, newestReplyId, replySaveWords, type SeenReply, seenHeader, seenReply } from '../inquiries/saved-reply'
+import {
+  changedMeanwhile,
+  lastReplyHeader,
+  newerReply,
+  newestReplyId,
+  replySaveWords,
+  replySubject,
+  type SeenReply,
+  seenHeader,
+  seenReply,
+} from '../inquiries/saved-reply'
 import { InquiryInsightPanel } from '../inquiry-insight/inquiry-insight-panel'
 import { MobileInquiryMoreSheet } from './mobile-action-sheets'
 import en from './mobile-inquiries-messages.en.json'
@@ -59,10 +69,12 @@ interface InquiryDetailPayload {
     readonly contactId?: string | null
     readonly assigneeName?: string | null
     readonly message: string
+    readonly subject?: string | null
     readonly receivedAtIso: string
     readonly piiRedacted: boolean
     readonly buyerErased?: boolean
     readonly sellerNameMissing?: boolean
+    readonly sellerNameSeen?: string
   }
   readonly draft: {
     readonly id: string
@@ -180,6 +192,8 @@ export function MobileInquiryDetail({
   const [moreSheetOpen, setMoreSheetOpen] = useState(false)
   // read when an AI draft arrives: the member may have typed while the model wrote
   const typedRef = useRef(false)
+  /** the subject a reply starts with, so that a send is never refused for an empty one */
+  const seedSubject = useRef('')
   /** the box holds the free template exactly as it came: making it again loses nothing */
   const templateOnly = useRef(false)
   const [askTemplate, setAskTemplate] = useState(false)
@@ -253,6 +267,7 @@ export function MobileInquiryDetail({
       }
       setDetail(data)
       setReplyForbidden(false)
+      seedSubject.current = replySubject(data.inquiry.subject ?? null, replyLanguageFor(data.inquiry.message, data.inquiry.insight?.language))
       const fallbackTransLocale: 'zh-CN' | 'en' = locale === 'en' ? 'en' : 'zh-CN'
       // a sent (or discarded) draft is history, shown in the thread: it never comes back as text to edit
       const open = data.draft && data.draft.status !== 'SENT' && data.draft.status !== 'DISCARDED' ? data.draft : null
@@ -261,7 +276,7 @@ export function MobileInquiryDetail({
         setDraftStatus(open.status)
         setTone(normalizeTone(open.tone))
         setReplyLang(open.language || 'en')
-        setDraftSubject(open.subject ?? '')
+        setDraftSubject(open.subject || seedSubject.current)
         setDraftBody(open.body ?? '')
         setDraftTranslation(open.translation ?? '')
         setDraftTranslationLocale(
@@ -274,7 +289,7 @@ export function MobileInquiryDetail({
         setDraftId(null)
         setDraftStatus(null)
         setReplyLang(replyLanguageFor(data.inquiry.message, data.inquiry.insight?.language))
-        setDraftSubject('')
+        setDraftSubject(seedSubject.current)
         setDraftBody('')
         setDraftTranslation('')
         setDraftTranslationLocale(fallbackTransLocale)
@@ -612,7 +627,7 @@ export function MobileInquiryDetail({
         setDraftStatus(saved.draft.status)
         if (saved.draft.tone) setTone(normalizeTone(saved.draft.tone))
         if (saved.draft.language) setReplyLang(saved.draft.language)
-        setDraftSubject(saved.draft.subject ?? '')
+        setDraftSubject(saved.draft.subject || seedSubject.current)
         setDraftBody(saved.draft.body ?? '')
         setDraftTranslation(saved.draft.translation ?? '')
         setDraftTranslationLocale(
@@ -798,7 +813,7 @@ export function MobileInquiryDetail({
         } else {
           setDraftId(null)
           seen.current = null
-          setDraftSubject('')
+          setDraftSubject(seedSubject.current)
           setDraftBody('')
           setDraftTranslation('')
           setLinkMissingFor(null)
@@ -824,7 +839,7 @@ export function MobileInquiryDetail({
   /** nobody has it: the member takes it right where they are told to */
   const claimable = Boolean(detail && canReply && !isReadOnly && !replyForbidden && claimFirst && !assignee)
   const canMutate = Boolean(detail && canReply && !isReadOnly && !replyForbidden && !unclaimed)
-  typedRef.current = Boolean(draftSubject.trim() || draftBody.trim() || draftTranslation.trim())
+  typedRef.current = Boolean((draftSubject !== seedSubject.current && draftSubject.trim()) || draftBody.trim() || draftTranslation.trim())
   const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
   const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
 
@@ -1194,13 +1209,13 @@ export function MobileInquiryDetail({
                 onInsert={(subject, body) => {
                   unsaved.current = true
                   templateOnly.current = false
-                  if (subject) setDraftSubject((typed) => (typed.trim() ? typed : subject))
+                  if (subject) setDraftSubject((typed) => (typed.trim() && typed !== seedSubject.current ? typed : subject))
                   setDraftBody((typed) => placeTemplate(typed, body, caretRef.current))
                   setInvalidField(null)
                 }}
               />
 
-              {detail.inquiry.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+              {detail.inquiry.sellerNameMissing ? <SellerNameNotice locale={locale} name={detail.inquiry.sellerNameSeen} /> : null}
 
               {/* the server read no AI status before the claim: the box reads it itself, and what was typed stays */}
               {(ai || claimFirst) && canMutate && detail ? (

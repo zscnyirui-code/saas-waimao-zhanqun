@@ -26,6 +26,27 @@ const RISK_SORT_WEIGHT: Readonly<Record<ApprovalRiskTier, number>> = {
   LOW: 2,
 }
 
+/** The draft a quote request would issue; amounts are already written out */
+export interface ApprovalQuoteDetail {
+  readonly href: string
+  readonly number: string | null
+  readonly buyer: string | null
+  /** the first few items */
+  readonly lines: readonly string[]
+  readonly lineCount: number
+  readonly total: string
+  readonly term: string | null
+  readonly validUntil: string | null
+  /** the validity date has passed, so it cannot be issued as it is */
+  readonly expired: boolean
+  readonly paymentTerms: string | null
+  readonly leadTime: string | null
+  readonly notes: string | null
+  readonly freight: string | null
+  /** the version number this one replaces */
+  readonly replaces: number | null
+}
+
 export interface ApprovalQueueItem {
   readonly refCode: string
   readonly title: string
@@ -40,6 +61,7 @@ export interface ApprovalQueueItem {
   readonly status: 'PENDING' | 'APPROVED' | 'REJECTED'
   /** Absent means allowed; the server checks every decision. */
   readonly canDecide?: boolean
+  readonly quote?: ApprovalQuoteDetail
 }
 
 export interface WorkflowRunSummaryItem {
@@ -281,6 +303,7 @@ export function parseApprovalsWorkspacePayload(input: { readonly workflowsPayloa
       requestedByLabel: scrubUuidText(typeof entry.requestedBy === 'string' ? entry.requestedBy.trim() : ''),
       status: normalizeApprovalStatus(entry.status),
       ...(entry.canDecide === false ? { canDecide: false } : {}),
+      ...(isRecord(entry.quote) ? { quote: entry.quote as unknown as ApprovalQuoteDetail } : {}),
     })
   })
 

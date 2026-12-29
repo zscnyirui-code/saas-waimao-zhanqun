@@ -18,6 +18,7 @@ import {
   newerReply,
   newestReplyId,
   replySaveWords,
+  replySubject,
   type SeenReply,
   seenHeader,
   seenReply,
@@ -101,12 +102,6 @@ async function safeReadJsonObject(res: Response): Promise<Record<string, unknown
     return null
   }
   return null
-}
-
-/** For a reply with no subject yet: the buyer's own subject, else a plain one in the reply's language. */
-function replySubject(subject: string | null, language: string): string {
-  if (subject) return /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.slice(0, 500)
-  return language.startsWith('zh') ? 'Re: 您的询盘' : 'Re: Your inquiry'
 }
 
 function substateBadgeStyle(state: InquiryStudioState): string {
@@ -1831,7 +1826,9 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                 </div>
               </div>
 
-              {canMutateSelected && !isReadonlyNonAssignee && !buyerErased && selectedInquiry.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
+              {canMutateSelected && !isReadonlyNonAssignee && !buyerErased && selectedInquiry.sellerNameMissing ? (
+                <SellerNameNotice locale={locale} name={selectedInquiry.sellerNameSeen} />
+              ) : null}
 
               {canMutateSelected && !isReadonlyNonAssignee && !buyerErased ? (
                 <AiReplyBox

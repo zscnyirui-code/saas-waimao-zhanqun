@@ -31,6 +31,8 @@
       "error": "保存未完成"
     },
     "fields": {
+      "companyNameEnLabel": "英文公司名（与外贸登记一致）",
+      "companyNameEnHint": "选填。不读中文的买家在报价、邮件和网站上看到的就是它。",
       "companyNameLabel": "企业主体名称",
       "companyNameHint": "填写营业执照或对外贸易登记的完整企业名称（最多 160 个字符）。",
       "companyNamePlaceholder": "例如：星海精密光学科技有限公司",
@@ -60,6 +62,7 @@
     },
     "validation": {
       "summaryError": "请先修正标红的企业资料字段后再提交保存。",
+      "companyNameEnTooLong": "英文公司名最多 160 个字符。",
       "companyNameRequired": "请填写企业主体名称（1–160 个字符）。",
       "registeredAddressRequired": "请填写办公或注册地址（1–300 个字符）。",
       "employeeCountInvalid": "请输入合法的正整数员工人数（1 至 2000000）。",

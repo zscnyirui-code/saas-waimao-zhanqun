@@ -14,6 +14,8 @@ export interface SellerNames {
 }
 
 const HAN = /\p{Script=Han}/u
+/** "永鑫照明 Yongxin Lighting" has an English name; only Chinese characters without any Latin letter do not */
+export const chineseOnly = (name: string) => HAN.test(name) && !/[A-Za-z]/.test(name)
 
 /** In a fixed order: en, zh-CN, vi, then any */
 const ordered = (names: Names | null) => [
@@ -59,10 +61,8 @@ export async function sellerNameInTx(tx: Tx, locale: string) {
   return row ? buyerSellerName(row, locale) : { name: '', documentName: '' }
 }
 
-/** SQL for a quote `q`: a draft in another language than Chinese whose seller has no saved name without Chinese characters */
-export const SELLER_NAME_MISSING_SQL = `(q.status = 'DRAFT' AND q.locale !~ '^zh' AND NOT EXISTS (
-  SELECT 1 FROM tenant t LEFT JOIN company_profile p ON p.tenant_id = t.id
-   CROSS JOIN LATERAL (VALUES (t.legal_name), (t.display_name_zh)
-                        UNION ALL SELECT value FROM jsonb_each_text(coalesce(p.legal_names, '{}'))
-                        UNION ALL SELECT value FROM jsonb_each_text(coalesce(p.short_names, '{}'))) n(name)
-   WHERE t.id = q.tenant_id AND btrim(n.name) <> '' AND n.name !~ '[㐀-鿿]'))`
+/** The name a buyer who reads no Chinese gets, when it is in Chinese only; else undefined */
+export async function chineseNameAbroad(tx: Tx): Promise<string | undefined> {
+  const { name } = await sellerNameInTx(tx, 'en')
+  return chineseOnly(name) ? name : undefined
+}

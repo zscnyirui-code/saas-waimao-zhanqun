@@ -4,6 +4,7 @@ import type { SiteLocale } from '@platform/core'
 import type { Tx } from '@platform/db'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { fromPuckData } from '@/editor/puck-data'
+import { chineseOnly } from '@/server/buyer-seller-name'
 import { replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
 import type { AdminSession } from '@/server/session'
 
@@ -25,8 +26,6 @@ const clean = (value: string | null | undefined) =>
     .replace(/[<>\r\n\t]/g, ' ')
     .trim()
     .slice(0, 60)
-
-const chineseOnly = (name: string) => /\p{Script=Han}/u.test(name) && !/[A-Za-z]/.test(name)
 
 /** The same order as the published header: the saved display name first; other languages never prefer a Chinese one. */
 export function companyNameFor(source: CompanyNameSource, locale: SiteLocale): string {

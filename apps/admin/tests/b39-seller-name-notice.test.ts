@@ -26,8 +26,8 @@ const dialog = (sellerNameMissing: boolean) =>
 
 describe('a quote with no English company name', () => {
   it('is pointed out before sending, with a link to the field, and can still be sent', () => {
-    expect(dialog(true)).toContain('href="/content/brand#company-display-name"')
-    expect(dialog(false)).not.toContain('/content/brand')
+    expect(dialog(true)).toContain('href="/settings/profile-brand#company-name-en"')
+    expect(dialog(false)).not.toContain('/settings/profile-brand')
   })
 
   it.each(['app/quotes/editor/[quoteId]/quote-editor-workbench.tsx', 'components/desktop/sales-quotes.tsx', 'components/mobile/mobile-approval-workbench.tsx'])(
@@ -37,7 +37,9 @@ describe('a quote with no English company name', () => {
     },
   )
 
-  it('has the linked field on the brand page', () => {
-    expect(readFileSync(new URL('../src/app/content/brand/brand-profile-workbench.tsx', import.meta.url), 'utf8')).toContain('id="company-display-name"')
+  it('has the linked field on the company profile page', () => {
+    expect(readFileSync(new URL('../src/app/settings/profile-brand/company-profile-card.tsx', import.meta.url), 'utf8')).toContain(
+      "const enId = 'company-name-en'",
+    )
   })
 })

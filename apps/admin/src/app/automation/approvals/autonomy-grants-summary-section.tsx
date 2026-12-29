@@ -49,28 +49,33 @@ export function AutonomyGrantsSummarySection({ copy, autonomy, grants }: Autonom
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {AUTONOMY_LEVELS.map((level: AutonomyLevel) => {
-              const isCurrent = level === autonomy.currentLevel
-              const levelCopy = copy.autonomy.levels[level]
-              return (
-                <div
-                  key={level}
-                  data-autonomy-tier={level}
-                  data-tier-active={isCurrent ? 'true' : 'false'}
-                  className={`rounded-[var(--radius-control)] border p-3 ${isCurrent ? 'border-brand bg-brand-soft' : 'border-line bg-canvas'}`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="type-body-strong text-ink">{levelCopy.name}</span>
-                    {isCurrent ? (
-                      <span className="type-caption rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 font-medium text-brand">{copy.autonomy.activeTag}</span>
-                    ) : null}
+          <details data-autonomy-levels="">
+            <summary className="ui-interactive min-h-11 cursor-pointer content-center text-sm font-medium text-brand">{copy.autonomy.levelsSummary}</summary>
+            <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {AUTONOMY_LEVELS.map((level: AutonomyLevel) => {
+                const isCurrent = level === autonomy.currentLevel
+                const levelCopy = copy.autonomy.levels[level]
+                return (
+                  <div
+                    key={level}
+                    data-autonomy-tier={level}
+                    data-tier-active={isCurrent ? 'true' : 'false'}
+                    className={`rounded-[var(--radius-control)] border p-3 ${isCurrent ? 'border-brand bg-brand-soft' : 'border-line bg-canvas'}`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="type-body-strong text-ink">{levelCopy.name}</span>
+                      {isCurrent ? (
+                        <span className="type-caption rounded-[var(--radius-pill)] bg-surface px-2 py-0.5 font-medium text-brand">
+                          {copy.autonomy.activeTag}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 type-caption text-ink-muted">{levelCopy.desc}</p>
                   </div>
-                  <p className="mt-1 type-caption text-ink-muted">{levelCopy.desc}</p>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          </details>
         </div>
 
         <div data-autonomy-recommendation="" className="space-y-2.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
