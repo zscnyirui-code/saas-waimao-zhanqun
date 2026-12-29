@@ -167,6 +167,7 @@ export function MeteredTextBox({
   const overBudget = status?.state === 'over_budget' || refused?.reason === 'over_budget'
   const lacking = !overBudget && (status?.state === 'no_credits' || refused?.reason === 'insufficient_balance')
   const mayTopUp = priced?.canTopUp !== false
+  const needed = lacking || overBudget ? (priced?.needed ?? priced?.upTo) : undefined
   const ok = answer !== 'failed' && answer?.status === 'ok' ? answer : null
   const blank = ok?.blank ?? []
   const parts = t.parts as Record<string, string>
@@ -195,6 +196,11 @@ export function MeteredTextBox({
       {status && !ready ? (
         <p data-ai-off={status.state} className="text-sm text-ink">
           {reasons[status.state]}
+        </p>
+      ) : null}
+      {needed ? (
+        <p data-ai-needed="" className="text-sm text-ink">
+          {fill(t.needed, { amount: money(needed.currency, needed.amountMicros) })}
         </p>
       ) : null}
       <div role="status" className="space-y-2 text-sm text-ink">

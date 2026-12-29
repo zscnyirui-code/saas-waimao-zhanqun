@@ -1,4 +1,5 @@
 {
+  "needed": "This request needs up to {amount}.",
   "cost": "Up to {amount} per request, by the published price list. You are charged for what the model actually uses.",
   "price": "Published price: USD {input} per million input tokens, USD {output} per million output tokens.",
   "working": "Writing…",

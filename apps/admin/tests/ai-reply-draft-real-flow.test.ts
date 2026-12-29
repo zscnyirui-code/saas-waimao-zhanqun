@@ -269,6 +269,11 @@ describe('AI reply draft', () => {
     const state = async (name: keyof typeof people, id = INQUIRY) => (await readAiReplyStatus(db, people[name] as never, id, 'en')).state
     expect(await state('boss')).toBe('ready')
     expect(await state('poor', uid(32))).toBe('no_credits')
+    // the refusal says how much one request needs
+    const poor = await readAiReplyStatus(db, people.poor as never, uid(32), 'en')
+    expect(Number(poor.needed?.amountMicros)).toBeGreaterThan(0)
+    const refusal = renderToStaticMarkup(createElement(MeteredTextBox, { locale: 'en', status: poor, label: 'Write', run: async () => null }))
+    expect(refusal).toContain('data-ai-needed')
     vi.stubEnv('AI_GATEWAY_API_KEY', '')
     expect(await state('boss')).toBe('no_model')
     const html = renderToStaticMarkup(
