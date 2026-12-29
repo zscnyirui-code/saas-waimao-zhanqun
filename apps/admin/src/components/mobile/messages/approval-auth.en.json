@@ -64,13 +64,14 @@
     "rejectSheet": {
       "title": "Return quote draft for revision",
       "description": "The reason goes to the author of the quote. The buyer does not see it.",
-      "reasonGroupLabel": "Return reason",
+      "reasonGroupLabel": "Return reason (optional)",
       "reasons": {
         "price_margin": "Tier pricing or margin requires recalculation",
         "payment_terms": "Incoterm, freight, or deposit terms need adjustment",
         "missing_spec": "Product specifications or lead time are incomplete"
       },
-      "noteLabel": "What should change (optional)",
+      "noteLabel": "What should change (required)",
+      "noteRequiredHint": "Write what should change, then send it back.",
       "notePlaceholder": "e.g. Add destination freight unit price before resubmitting",
       "submitAction": "Send back",
       "submittingAction": "Saving…",
