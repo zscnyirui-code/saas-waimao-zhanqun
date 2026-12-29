@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+// Batch 50: the dialog defaults to the first open instalment and offers no quote that cannot take a request.
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PaymentCreateDialog } from '@/components/sales/payment-create-dialog'
+import { getPaymentCopy } from '@/components/sales/payment-messages'
+
+const uuid = (n: number) => `3c000000-0000-4000-8000-00000000000${n}`
+const quote = (n: number, extra: Record<string, unknown> = {}) => ({
+  id: uuid(n),
+  status: 'ACCEPTED',
+  number: `QT-2026-000${n}`,
+  currency: 'USD',
+  totalMinor: '240000',
+  ...extra,
+})
+const plan = (first: string, second: string) => ({
+  milestoneCount: 2,
+  milestones: [
+    { seq: 1, amountMinor: '72000', state: first },
+    { seq: 2, amountMinor: '168000', state: second },
+  ],
+})
+const psp = { id: uuid(8), provider: 'airwallex', mode: 'TEST', credentialLast4: null }
+
+describe('b50 payment request dialog', () => {
+  let root: Root
+  const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}', { status: 403 }))
+  beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+    fetcher.mockClear()
+  })
+
+  async function open(quotes: unknown[], locale: 'en' | 'zh-CN' = 'en') {
+    vi.stubGlobal('fetch', fetcher)
+    root = createRoot(document.body.appendChild(document.createElement('div')))
+    await act(async () =>
+      root.render(
+        createElement(
+          PaymentCreateDialog as never,
+          {
+            open: true,
+            onOpenChange: () => {},
+            copy: getPaymentCopy(locale),
+            locale,
+            plannedQuoteIds: new Set<string>([uuid(1)]),
+            quotes,
+            channels: { pspConnections: [psp], paymentLinks: [], enabledLinkDomains: [], payoutAccounts: [] },
+            onCreated: () => {},
+          } as never,
+        ),
+      ),
+    )
+  }
+  const seq = () => document.querySelector<HTMLSelectElement>('select[name="milestoneSeq"]') as HTMLSelectElement
+  const button = () => document.querySelector<HTMLButtonElement>('[data-payments-action="submit-create"]') as HTMLButtonElement
+  const submit = () =>
+    act(async () => {
+      document.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+
+  it.each([
+    ['en', ['#1 · USD 720.00 · Paid', '#2 · USD 1,680.00 · Open']],
+    ['zh-CN', ['#1 · USD 720.00 · 已收', '#2 · USD 1,680.00 · 待收']],
+  ] as const)('shows each instalment with its amount and state and picks the first open one (%s)', async (locale, labels) => {
+    await open([quote(1, plan('paid', 'open'))], locale)
+    expect([...seq().options].map((o) => o.textContent)).toEqual(labels)
+    expect([...seq().options].map((o) => o.disabled)).toEqual([true, false])
+    expect(seq().value).toBe('2')
+    await submit()
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)).milestoneSeq).toBe(2)
+  })
+
+  it('cannot submit when every instalment is paid or requested', async () => {
+    await open([quote(1, plan('paid', 'requested'))])
+    expect([...seq().options].map((o) => o.disabled)).toEqual([true, true])
+    expect(button().disabled).toBe(true)
+    expect(document.querySelector('[data-payment-footer]')?.textContent).toContain('Every instalment of this quote already has a payment request')
+  })
+
+  it('leaves out a withdrawn or lapsed quote and says when none is left', async () => {
+    await open([quote(1, { status: 'SENT', notRequestable: true }), quote(2)])
+    const options = [...(document.querySelector<HTMLSelectElement>('select[name="quoteId"]')?.options ?? [])]
+    expect(options.map((o) => o.value)).toEqual([uuid(2)])
+    await act(async () => root.unmount())
+    document.body.innerHTML = ''
+    await open([quote(1, { status: 'SENT', notRequestable: true })])
+    expect(document.querySelector('form')?.textContent).toContain('No quote can take a payment request now')
+  })
+})

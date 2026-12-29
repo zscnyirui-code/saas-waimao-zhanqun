@@ -149,6 +149,9 @@ export interface PaymentCopy {
     readonly loadingQuotesHint: string
     readonly noIssuedQuotesHint: string
     readonly allQuotesPaidHint: string
+    readonly noRequestableHint: string
+    readonly instalmentStates: { readonly paid: string; readonly requested: string; readonly open: string }
+    readonly noOpenInstalment: string
     readonly methodLegend: string
     readonly pspConnectionLabel: string
     readonly noPspHint: string
@@ -350,6 +353,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       quoteIdPlaceholder: '粘贴已签发报价单 UUID',
       loadingQuotesHint: '正在读取可用已签发报价单…',
       allQuotesPaidHint: '已签发的报价都已全额收款。需要再收款时请先发出一份新报价，或在下方填入报价单 UUID。',
+      noRequestableHint: '现在没有可以发起收款的报价（已撤回或已过期的报价不能收款）。请发出一份新报价，或在下方填入报价单 UUID。',
+      instalmentStates: { paid: '已收', requested: '已发起', open: '待收' },
+      noOpenInstalment: '这份报价的每一期都已发起过收款请求。',
       noIssuedQuotesHint: '当前暂无已签发报价单记录，可前往报价单管理批准签发后再创建，或直接填入报价单 UUID。',
       methodLegend: '选择收款方式',
       pspConnectionLabel: '支付机构连接',
@@ -554,6 +560,9 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       quoteIdPlaceholder: 'Enter issued quote UUID',
       loadingQuotesHint: 'Loading issued quotes…',
       allQuotesPaidHint: 'Every issued quote is already paid in full. To request more, send a new quote first, or enter a quote UUID below.',
+      noRequestableHint: 'No quote can take a payment request now (withdrawn and expired quotes cannot). Send a new quote, or enter a quote UUID below.',
+      instalmentStates: { paid: 'Paid', requested: 'Requested', open: 'Open' },
+      noOpenInstalment: 'Every instalment of this quote already has a payment request.',
       noIssuedQuotesHint: 'No issued quotes loaded yet. Approve and send a quote first, or enter an issued quote UUID below.',
       methodLegend: 'Collection method',
       pspConnectionLabel: 'Active PSP connection',
