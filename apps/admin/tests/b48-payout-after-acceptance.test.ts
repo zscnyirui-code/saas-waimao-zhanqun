@@ -1,6 +1,7 @@
 // Batch 48 (ruling 2026-12-29): an accepted quote that went out without a bank account may get one, once, with the
 // payment request. Real routes and migrations.
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -278,4 +279,105 @@ describe('b48 a bank account added after the buyer accepted', () => {
     expect(await sql('SELECT status FROM inquiry WHERE id = $1', [quote.inquiry])).toEqual([{ status: 'WON' }])
     expect(await audits(quote.id)).toHaveLength(1)
   }, 120_000)
+
+  it('is not fooled by temporary tables with the names the guard reads and writes', async () => {
+    const owner = await workspace()
+    const quote = await sentWithoutAccount(owner)
+    const [waiting, active] = [await bankAccount(owner, 'USD', 'PENDING'), await bankAccount(owner)]
+    const asMember = (work: (tx: { query: (text: string, params?: unknown[]) => Promise<unknown> }) => Promise<void>) =>
+      createEntryDb(tdb.appDriver, 'admin').asTenant({ ...owner, actor: 'MEMBER' }, work)
+    await expect(
+      asMember(async (tx) => {
+        // the app's own path puts pg_temp last; a session that sets its own search_path does not, and has no cached plan
+        await tx.query('SET LOCAL search_path TO public')
+        await tx.query('DISCARD PLANS')
+        await tx.query('CREATE TEMP TABLE payout_account (tenant_id uuid, id uuid, status text, currency text) ON COMMIT DROP')
+        await tx.query(`INSERT INTO pg_temp.payout_account VALUES ($1, $2, 'ACTIVE', 'USD')`, [owner.tenantId, waiting])
+        await tx.query(attachSql, [quote.id, waiting])
+      }),
+    ).rejects.toThrow('E1-08')
+    expect(await accountOf(quote.id)).toBeNull()
+    await asMember(async (tx) => {
+      await tx.query('SET LOCAL search_path TO public')
+      await tx.query('DISCARD PLANS')
+      await tx.query('CREATE TEMP TABLE audit_log (LIKE public.audit_log) ON COMMIT DROP')
+      await tx.query(attachSql, [quote.id, active])
+    })
+    expect(await accountOf(quote.id)).toBe(active)
+    expect(await audits(quote.id)).toEqual([{ actor_id: owner.userId, metadata: { payoutAccountId: active } }])
+    expect(await sql(`SELECT target_type FROM audit_log WHERE action = 'quote.payout_account_added' AND target_id = $1`, [quote.id])).toEqual([
+      { target_type: 'QUOTE' },
+    ])
+  }, 120_000)
+
+  it('leaves the guard as it is when the migration is run again', async () => {
+    const migration = readFileSync(new URL('../../../packages/db/migrations/1447_e1_payout_account_after_acceptance.sql', import.meta.url), 'utf8')
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query(migration)
+    })
+    const [row] = await sql<{ n: number }>(
+      `SELECT (length(d) - length(replace(d, 'quote.payout_account_added', '')))::int / length('quote.payout_account_added') AS n
+         FROM pg_get_functiondef('public.trg_quote_guard()'::regprocedure) AS d`,
+    )
+    expect(row?.n).toBe(1)
+  }, 120_000)
+
+  // two connections are needed, which the in-process engine does not have
+  it.runIf(process.env.TEST_DB === 'real')(
+    'never ties a quote to an account that is being retired, and makes retiring wait for an attachment in progress',
+    async () => {
+      const retireSql = "UPDATE payout_account SET status = 'RETIRED' WHERE id = $1::uuid"
+      /** Run `text` in a member transaction that stays open until `release` is called. */
+      const held = async (who: Session, text: string, params: unknown[]) => {
+        let release = () => {}
+        const gate = new Promise<void>((resolve) => (release = resolve))
+        let ran = () => {}
+        const written = new Promise<void>((resolve) => (ran = resolve))
+        const done = createEntryDb(tdb.appDriver, 'admin').asTenant({ ...who, actor: 'MEMBER' }, async (tx) => {
+          await tx.query(text, params)
+          ran()
+          await gate
+        })
+        await Promise.race([written, done])
+        return { release, done }
+      }
+      const pending = async (work: Promise<unknown>) =>
+        Promise.race([
+          work.then(
+            () => false,
+            () => false,
+          ),
+          new Promise<boolean>((resolve) => setTimeout(resolve, 750, true)),
+        ])
+      const statusOf = async (id: string) => (await sql<{ status: string }>('SELECT status FROM payout_account WHERE id = $1', [id]))[0]?.status
+
+      const owner = await workspace()
+      const first = await sentWithoutAccount(owner)
+      const retiring = await bankAccount(owner)
+      const retirement = await held(owner, retireSql, [retiring])
+      const attempt = ask(owner, first.id, { payoutAccountId: retiring })
+      const bySql = direct(owner, attachSql, [first.id, retiring]).then(
+        () => 'attached',
+        () => 'refused',
+      )
+      expect(await pending(attempt)).toBe(true)
+      retirement.release()
+      await retirement.done
+      expect(await attempt).toMatchObject({ status: 412, reason: 'payout_account_inactive' })
+      expect(await bySql).toBe('refused')
+      expect(await accountOf(first.id)).toBeNull()
+
+      const second = await sentWithoutAccount(owner)
+      const account = await bankAccount(owner)
+      const attachment = await held(owner, attachSql, [second.id, account])
+      const retire = direct(owner, retireSql, [account])
+      expect(await pending(retire)).toBe(true)
+      attachment.release()
+      await attachment.done
+      await retire
+      expect(await accountOf(second.id)).toBe(account)
+      expect(await statusOf(account)).toBe('RETIRED')
+    },
+    120_000,
+  )
 })

@@ -1142,7 +1142,8 @@ export async function createMerchantPaymentRequest(
         }
         const named = (
           await tx.query<{ currency: string }>(
-            `SELECT currency FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE'`,
+            // locked: a retirement in progress finishes first, then this finds no active account
+            `SELECT currency FROM payout_account WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND status = 'ACTIVE' FOR SHARE`,
             [input.payoutAccountId],
           )
         ).rows[0]

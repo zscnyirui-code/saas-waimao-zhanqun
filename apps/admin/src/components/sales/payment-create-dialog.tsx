@@ -88,7 +88,7 @@ export function PaymentCreateDialog({
             : 'PSP',
     )
     setPspConnectionId(channels.pspConnections[0]?.id ?? '')
-    setPayoutAccountId(channels.payoutAccounts[0]?.id ?? '')
+    setPayoutAccountId('')
     setTransferReference('')
     setPaymentLinkSelection(channels.paymentLinks[0]?.id ?? '__custom__')
     setPaymentLinkUrl('')
@@ -112,7 +112,8 @@ export function PaymentCreateDialog({
     : quoteAccountId === undefined
       ? channels.payoutAccounts
       : channels.payoutAccounts.filter((a) => a.id === quoteAccountId)
-  const addedAccountId = offeredAccounts.find((a) => a.id === payoutAccountId)?.id ?? offeredAccounts[0]?.id ?? ''
+  // the choice is permanent for an accepted quote, so with more than one account the merchant makes it
+  const pickedAccountId = offeredAccounts.find((a) => a.id === payoutAccountId)?.id ?? (offeredAccounts.length === 1 ? (offeredAccounts[0]?.id ?? '') : '')
   const accountProblem = adding
     ? offeredAccounts.length === 0
       ? copy.createDialog.noAccountToAdd.replace('{currency}', selectedQuote.currency)
@@ -169,7 +170,11 @@ export function PaymentCreateDialog({
     if (method === 'PSP' && isUuidText(pspConnectionId)) {
       payload.pspConnectionId = pspConnectionId
     } else if (method === 'BANK_TRANSFER') {
-      const chosen = adding ? addedAccountId : (quoteAccountId ?? payoutAccountId)
+      const chosen = quoteAccountId ?? pickedAccountId
+      if (!chosen && offeredAccounts.length > 1) {
+        setErrorMessage(copy.createDialog.validationChooseAccount)
+        return
+      }
       if (isUuidText(chosen)) payload.payoutAccountId = chosen
       if (trimmedRef) payload.transferReference = trimmedRef
     } else if (method === 'PAYMENT_LINK') {
@@ -323,6 +328,7 @@ export function PaymentCreateDialog({
               value={selectedQuoteId}
               onChange={(e) => {
                 setSelectedQuoteId(e.target.value)
+                setPayoutAccountId('')
                 setMilestoneSeq('1')
                 setDepositPercent('')
                 setErrorMessage(null)
@@ -473,10 +479,12 @@ export function PaymentCreateDialog({
                 <select
                   id={payoutSelectId}
                   name="payoutAccountId"
-                  value={adding ? addedAccountId : (quoteAccountId ?? payoutAccountId)}
+                  value={quoteAccountId ?? pickedAccountId}
+                  required
                   onChange={(e) => setPayoutAccountId(e.target.value)}
                   className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
+                  {offeredAccounts.length > 1 ? <option value="">{copy.createDialog.validationChooseAccount}</option> : null}
                   {offeredAccounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
                       {`${acc.bankName} · ${acc.currency} (•••• ${acc.accountLast4})`}

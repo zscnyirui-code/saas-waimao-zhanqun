@@ -54,4 +54,46 @@ describe('b48 payment dialog, account added after acceptance', () => {
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)).payoutAccountId).toBe(account(2, 'USD').id)
     await act(async () => root.unmount())
   })
+
+  it('preselects nothing when several accounts could be added, and sends only the one chosen', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}', { status: 403 }))
+    vi.stubGlobal('fetch', fetcher)
+    host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    await act(async () =>
+      root.render(
+        createElement(
+          PaymentCreateDialog as never,
+          {
+            open: true,
+            onOpenChange: () => {},
+            copy: getPaymentCopy('en'),
+            locale: 'en',
+            plannedQuoteIds: new Set<string>(),
+            quotes: [{ ...quote, payoutAccountId: null, payoutAddable: true }],
+            channels: { pspConnections: [], paymentLinks: [], enabledLinkDomains: [], payoutAccounts: [account(1, 'USD'), account(2, 'USD')] },
+            onCreated: () => {},
+          } as never,
+        ),
+      ),
+    )
+    const select = document.querySelector<HTMLSelectElement>('select[name="payoutAccountId"]') as HTMLSelectElement
+    const submit = () =>
+      act(async () => {
+        document.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      })
+    expect(select.value).toBe('')
+    expect(select.required).toBe(true)
+    await submit()
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Choose the receiving account')
+    await act(async () => {
+      select.value = account(2, 'USD').id
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await submit()
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)).payoutAccountId).toBe(account(2, 'USD').id)
+    await act(async () => root.unmount())
+  })
 })
