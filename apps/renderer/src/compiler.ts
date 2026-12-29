@@ -1486,8 +1486,6 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-main :is(p, li, h1, h2, h3, h4, td, blockquote) a:not([class]) { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }`,
     // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
     `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
-    // chat messages are written by script: each bubble takes the direction of its own text (only sites that need it)
-    ...(settings.locales.some((locale) => isRtl(locale)) ? [`[dir="rtl"] .buyer-chat-msg { unicode-bidi: plaintext; }`] : []),
     `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
     `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
     `.cookie-consent-bar[hidden] { display: none; }`,
@@ -3261,7 +3259,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const hasConsentBanner = needs.ga4MeasurementId !== null || needs.metaPixelId !== null
   const siteNoindex = !trustAllows(input.trustLevel, 'site.indexable') || servingState !== 'NORMAL'
   const chatEnabled = input.enableStorefrontChat === true || siteHasChatLauncherBlock(input.site.pages, validation.settings.locales)
-  const chatAssets = chatEnabled ? getBuyerChatWidgetAssets() : null
+  const chatAssets = chatEnabled ? getBuyerChatWidgetAssets(validation.settings.locales.some(isRtl)) : null
 
   return {
     validatedSettings: validation.settings,

@@ -466,18 +466,22 @@ const BUYER_CHAT_WIDGET_JS = [
   '})();',
 ].join('\n')
 
-let cachedChatAssets: BuyerChatWidgetAssets | null = null
+// Only for a site with a right-to-left language: an Arabic or Hebrew letter makes the whole message run right to left,
+// also when it starts with a Latin word ("CE ..."). Other sites keep the script byte for byte.
+const APPEND = '      messagesEl.appendChild(p);'
+const BUYER_CHAT_WIDGET_RTL_JS = BUYER_CHAT_WIDGET_JS.replace(
+  APPEND,
+  `      p.setAttribute("dir", /(?=\\p{L})[\\p{Script=Arabic}\\p{Script=Hebrew}]/u.test(p.textContent) ? "rtl" : "ltr");\n${APPEND}`,
+)
 
-export function getBuyerChatWidgetAssets(): BuyerChatWidgetAssets {
-  if (!cachedChatAssets) {
-    cachedChatAssets = {
-      cssPath: `assets/buyer-chat-widget.${sha256Short(BUYER_CHAT_WIDGET_CSS)}.css`,
-      cssContent: BUYER_CHAT_WIDGET_CSS,
-      jsPath: `assets/buyer-chat-widget.${sha256Short(BUYER_CHAT_WIDGET_JS)}.js`,
-      jsContent: BUYER_CHAT_WIDGET_JS,
-    }
+export function getBuyerChatWidgetAssets(rtlSite = false): BuyerChatWidgetAssets {
+  const js = rtlSite ? BUYER_CHAT_WIDGET_RTL_JS : BUYER_CHAT_WIDGET_JS
+  return {
+    cssPath: `assets/buyer-chat-widget.${sha256Short(BUYER_CHAT_WIDGET_CSS)}.css`,
+    cssContent: BUYER_CHAT_WIDGET_CSS,
+    jsPath: `assets/buyer-chat-widget.${sha256Short(js)}.js`,
+    jsContent: js,
   }
-  return cachedChatAssets
 }
 
 export interface RenderBuyerChatWidgetParams {
