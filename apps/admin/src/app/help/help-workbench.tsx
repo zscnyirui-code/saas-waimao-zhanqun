@@ -33,6 +33,8 @@ export interface HelpChangelogSupportWorkbenchProps {
   readonly summaries?: Readonly<Record<string, { subject: string; category: string; priority: string }>>
   /** 真实帮助中心页在运营尚未发布数据库指南时回退至内置真实操作指南；单测直挂组件时默认关闭以兼容空态断言 */
   readonly useBuiltinGuidesWhenEmpty?: boolean
+  /** Whether this platform can issue certificates; the built-in domain guide says which */
+  readonly certificateService?: boolean
 }
 
 function generateIdempotencyKey(): string {
@@ -42,7 +44,12 @@ function generateIdempotencyKey(): string {
   return `help-tkt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
 }
 
-export function HelpChangelogSupportWorkbench({ locale, summaries, useBuiltinGuidesWhenEmpty = false }: HelpChangelogSupportWorkbenchProps) {
+export function HelpChangelogSupportWorkbench({
+  locale,
+  summaries,
+  useBuiltinGuidesWhenEmpty = false,
+  certificateService = false,
+}: HelpChangelogSupportWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
   const mountedRef = useRef<boolean>(true)
@@ -101,7 +108,8 @@ export function HelpChangelogSupportWorkbench({ locale, summaries, useBuiltinGui
           setGuidesLoadState({ status: 'degraded', errorKind: 'unavailable' })
           return
         }
-        const effectiveItems = parsed.items.length > 0 || !useBuiltinGuidesWhenEmpty ? parsed.items : getBuiltinHelpGuides(locale, categoryKey)
+        const effectiveItems =
+          parsed.items.length > 0 || !useBuiltinGuidesWhenEmpty ? parsed.items : getBuiltinHelpGuides(locale, categoryKey, certificateService)
         setGuidesLoadState({ status: 'ready', items: effectiveItems })
       } catch {
         if (mountedRef.current && seq === guidesSeqRef.current) {
@@ -109,7 +117,7 @@ export function HelpChangelogSupportWorkbench({ locale, summaries, useBuiltinGui
         }
       }
     },
-    [locale, useBuiltinGuidesWhenEmpty],
+    [locale, useBuiltinGuidesWhenEmpty, certificateService],
   )
 
   const loadChangelog = useCallback(async () => {

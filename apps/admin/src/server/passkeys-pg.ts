@@ -13,6 +13,7 @@ import {
 } from '@platform/db-repositories/merchant-auth-pg'
 import { recordSignInProtectionChange } from './audit-events'
 import { SESSION_TTL_SEC, totpEnv } from './auth'
+import { noticeNewDevice } from './new-device-notice'
 import { cookieSecure } from './profile'
 import type { AdminSession } from './session'
 import type { StepUpResult } from './two-factor-pg'
@@ -228,7 +229,7 @@ export async function finishPasskeySignIn(
   if (suspended) return { suspendedCategory: suspended.category }
 
   // A passkey with user verification is itself the second factor
-  return createMerchantSessionInDb(db, {
+  const session = await createMerchantSessionInDb(db, {
     userId,
     email: found.email,
     loginMethod: 'PASSKEY',
@@ -237,4 +238,6 @@ export async function finishPasskeySignIn(
     userAgent: client.userAgent,
     ip: client.ip,
   })
+  await noticeNewDevice(db, session.token)
+  return session
 }

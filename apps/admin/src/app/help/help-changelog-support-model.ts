@@ -2,6 +2,7 @@
 import { ticketReference } from '@platform/core/ticket-reference'
 import { z } from 'zod'
 import { analyzeHelpRedaction, HELP_CONTEXT_KEY_RE } from '@/components/ui/help-redaction'
+import { certificateStatement } from '@/lib/certificate-service'
 
 export type HelpWorkbenchLocale = 'zh-CN' | 'en'
 
@@ -225,10 +226,10 @@ const BUILTIN_HELP_GUIDES: Readonly<
       publishedAt: '2026-11-15T08:00:00Z',
       zhTitle: '绑定企业自定义域名与配置 DNS 解析记录',
       zhBody:
-        '1. 在站点域名设置页输入企业自有域名，获取平台分配的 CNAME 与 TXT 验证记录。\n2. 前往域名注册商控制台添加解析记录，通常在 5 至 30 分钟内完成全球生效。\n3. 解析核验通过后平台会自动签发 HTTPS 证书并接管买家站点访问。',
+        '1. 在站点域名设置页输入企业自有域名，获取平台分配的 CNAME 与 TXT 验证记录。\n2. 前往域名注册商控制台添加解析记录，通常在 5 至 30 分钟内完成全球生效。\n3. 解析核验通过后：{certificate}',
       enTitle: 'Connecting a Custom Domain and Verifying DNS Records',
       enBody:
-        '1. Enter your company domain under Site Domain settings to obtain the required CNAME and TXT verification records.\n2. Add those records at your DNS provider and allow 5 to 30 minutes for propagation.\n3. Once verified, TLS certificates are provisioned automatically for your live storefront.',
+        '1. Enter your company domain under Site Domain settings to obtain the required CNAME and TXT verification records.\n2. Add those records at your DNS provider and allow 5 to 30 minutes for propagation.\n3. After verification: {certificate}',
     },
   ],
   'task:publish_site': [
@@ -305,12 +306,12 @@ const BUILTIN_HELP_GUIDES: Readonly<
   ],
 }
 
-export function getBuiltinHelpGuides(locale: HelpWorkbenchLocale, categoryKey: HelpGuideCategoryKey): readonly HelpGuideEntry[] {
+export function getBuiltinHelpGuides(locale: HelpWorkbenchLocale, categoryKey: HelpGuideCategoryKey, certificateService = false): readonly HelpGuideEntry[] {
   const templates = BUILTIN_HELP_GUIDES[categoryKey] ?? []
   return templates.map((tpl) => ({
     slug: tpl.slug,
     title: locale === 'en' ? tpl.enTitle : tpl.zhTitle,
-    bodyMd: locale === 'en' ? tpl.enBody : tpl.zhBody,
+    bodyMd: (locale === 'en' ? tpl.enBody : tpl.zhBody).replace('{certificate}', certificateStatement(certificateService, locale)),
     publishedAt: tpl.publishedAt,
     categoryKey,
   }))
