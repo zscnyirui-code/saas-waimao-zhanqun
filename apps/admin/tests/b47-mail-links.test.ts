@@ -135,6 +135,11 @@ const inviteClient = async () => {
   return res.headers.get('location')
 }
 
+const agencyPage = async (error: string) => {
+  who.session = owner
+  return renderToStaticMarkup((await AgencyPage({ searchParams: Promise.resolve({ error }) })) as never)
+}
+
 describe('links in mails', () => {
   beforeAll(async () => {
     vi.stubEnv('RESEND_API_KEY', randomUUID())
@@ -155,6 +160,16 @@ describe('links in mails', () => {
     }
   })
 
+  it('are not offered as sign-up steps without a mail service, where signing up is refused too', async () => {
+    vi.stubEnv('ADMIN_PUBLIC_ORIGIN', ORIGIN)
+    vi.stubEnv('RESEND_API_KEY', '')
+    expect(await inviteClient()).toContain('error=mail_not_set_up')
+    const html = await agencyPage('mail_not_set_up')
+    expect(html).toContain('cannot sign up until email is set up')
+    expect(html).not.toContain('/signup')
+    vi.stubEnv('RESEND_API_KEY', randomUUID())
+  })
+
   it('are left out without a public address: no invitation mail, and the inviter gets the link to pass on', async () => {
     for (const [n, unset] of ['', 'http://localhost:3100', 'http://127.0.0.1:3100'].entries()) {
       vi.stubEnv('ADMIN_PUBLIC_ORIGIN', unset)
@@ -168,14 +183,13 @@ describe('links in mails', () => {
       ).toEqual([true, true, true, true])
       expect(await restoreSpoofed()).toBe(200)
       const back = await inviteClient()
-      expect(back).toContain('error=mail_not_set_up')
-      // not "the mail service did not accept it": there is none to try again, so the inviter gets what to pass on
-      who.session = owner
-      const html = renderToStaticMarkup((await AgencyPage({ searchParams: Promise.resolve({ error: 'mail_not_set_up' }) })) as never)
-      expect(html).toContain('Email is not set up')
+      // mail works and only the address is missing: the invitations are kept and the steps can be passed on
+      expect(back).toContain('error=admin_address_missing')
+      const html = await agencyPage('admin_address_missing')
+      expect(html).toContain('no admin address is configured')
+      expect(html).not.toContain('Email is not set up')
       expect(html).toContain('https://shown.test/signup')
       expect(html).toContain('https://shown.test/partners')
-      expect(html).not.toContain('not accepted by the mail service')
       // the restore mail still goes, without a link
       expect(sent).toHaveLength(1)
       expect(sent[0]?.text).not.toMatch(/https?:/)

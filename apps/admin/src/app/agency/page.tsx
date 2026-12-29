@@ -31,7 +31,7 @@ export default async function AgencyPage({ searchParams }: { searchParams?: Prom
   const pending = data.clients.filter((c) => c.status === 'PENDING')
   const active = data.clients.filter((c) => c.status === 'ACTIVE')
   // shown to the inviter only, so the address their own browser used will do
-  const passOn = params?.error === 'mail_not_set_up' ? (derivePublicOriginFromHeaders(await headers()) ?? '') : ''
+  const passOn = params?.error === 'admin_address_missing' ? (derivePublicOriginFromHeaders(await headers()) ?? '') : ''
   const inviteStatus = (i: (typeof data.invites)[number]): string => {
     if (i.status === 'APPROVED') return isEn ? 'Approved' : '已同意'
     if (i.status === 'DECLINED') return isEn ? 'Declined' : '已拒绝'
