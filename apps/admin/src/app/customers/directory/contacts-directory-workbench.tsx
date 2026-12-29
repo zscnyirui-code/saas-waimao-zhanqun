@@ -9,6 +9,7 @@ import dsarZh from '@/app/settings/privacy-dsar/messages.zh-CN.json'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { contactSourceLabel } from '@/lib/inquiry-channel-label'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import { ContactHandoffDialog } from './contact-handoff-dialog'
 import { ContactMerge } from './contact-merge'
 import { ContactPrivacyDialog } from './contact-privacy-dialog'
@@ -1281,7 +1282,9 @@ export function ContactsDirectoryWorkbench({
                           {item.occurredAtIso ? new Date(item.occurredAtIso).toLocaleString(locale) : ''}
                         </time>
                       </div>
-                      <p className="text-sm font-medium whitespace-pre-line text-ink [overflow-wrap:anywhere]">{item.title}</p>
+                      <p className="text-sm font-medium whitespace-pre-line text-ink [overflow-wrap:anywhere]">
+                        {item.kind === 'payment' ? shownPaymentLabel(item.title, locale) : item.title}
+                      </p>
                       {item.kind === 'reply' || item.kind === 'payment' ? (
                         <p className="text-ink-muted">{(copy.drawer.timelineStatuses as Record<string, string>)[item.status] ?? item.status}</p>
                       ) : null}

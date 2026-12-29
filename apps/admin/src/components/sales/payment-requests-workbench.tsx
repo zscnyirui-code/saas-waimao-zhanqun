@@ -1,12 +1,13 @@
 'use client'
 
-// 商户后台收款请求工作台：直连 /api/payment-requests 真库读写、后端全状态筛选、诚实沙盒/线下水单状态展示、三态容错与无障碍详情抽屉闭环。
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { LIST_PAGE_SIZE, listQuery } from '@/components/list-cap'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
+// 商户后台收款请求工作台：直连 /api/payment-requests 真库读写、后端全状态筛选、诚实沙盒/线下水单状态展示、三态容错与无障碍详情抽屉闭环。
+import { FULL_PAYMENT_LABEL, shownPaymentLabel } from '@/lib/payment-label'
 import { cn } from '@/lib/utils'
 import { buyerMailNotice } from './buyer-payment-mail'
 import { PaymentCreateDialog } from './payment-create-dialog'
@@ -463,7 +464,9 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
                       <div className="min-w-0 space-y-0.5">
                         <p className="type-body-strong text-ink">{row.quoteNumber ?? copy.table.unnumberedQuote}</p>
                         <p className="type-caption text-ink-muted">
-                          {`#${row.milestoneSeq} · ${resolveMilestoneKindLabel(row.milestoneKind, copy)} · ${row.label}`}
+                          {row.label === FULL_PAYMENT_LABEL
+                            ? `#${row.milestoneSeq} · ${shownPaymentLabel(row.label, locale)}`
+                            : `#${row.milestoneSeq} · ${resolveMilestoneKindLabel(row.milestoneKind, copy)} · ${row.label}`}
                         </p>
                       </div>
                     </th>

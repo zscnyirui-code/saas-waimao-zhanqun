@@ -1,11 +1,13 @@
 // E3-08: the mail that tells the buyer about a payment request, sent through outbound_message and the mail adapter. It
 // names the quote, the amount and the due date and links to the public quote page; bank details, the merchant's note and
 // payment links stay off the mail.
+
 import { createHash, randomBytes } from 'node:crypto'
 import { sendResendMail } from '@platform/adapters'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { formatLocalizedMinorAmount } from '@/app/quotes/payments/[requestId]/payment-request-detail-model'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import { isValidUuid } from './api-http'
 import { buyerSellerName, SELLER_NAME_COLUMNS, type SellerNames } from './buyer-seller-name'
 import { quoteBuyerLinks } from './merchant-quotes-payments'
@@ -157,7 +159,7 @@ export async function readPaymentRequestMail(db: Db, session: AdminSession, requ
 /** The quote's language among those the quote page is worded in; any other quote gets English */
 function mailWords(locale: string) {
   const language = /^zh[-_](tw|hk|mo|hant)/i.test(locale) ? 'zh-TW' : locale.startsWith('zh') ? 'zh-CN' : /^ar\b/i.test(locale) ? 'ar' : 'en'
-  return { words: MAIL_WORDS[language], amountLocale: language.startsWith('zh') ? ('zh-CN' as const) : ('en' as const) }
+  return { words: MAIL_WORDS[language], language, amountLocale: language.startsWith('zh') ? ('zh-CN' as const) : ('en' as const) }
 }
 
 /** U+2068 … U+2069: in an Arabic sentence, a Latin name keeps its own order */
@@ -272,14 +274,14 @@ export function paymentReminderMail(input: {
   readonly transferReference: string | null | undefined
   readonly note: string | undefined
 }): { readonly subject: string; readonly text: string } {
-  const { words, amountLocale } = mailWords(input.locale)
+  const { words, amountLocale, language } = mailWords(input.locale)
   const reference = input.number ?? words.noNumber
   const amount = formatLocalizedMinorAmount(input.remainingMinor, input.currency, amountLocale)
   const due = input.expiresAt.toISOString().slice(0, 10)
   return {
     subject: words.reminderSubject(reference, input.seller),
     text: [
-      words.reminder(reference, input.seller, input.label),
+      words.reminder(reference, input.seller, shownPaymentLabel(input.label, language)),
       words.amountDue(amount, input.currency),
       input.expiresAt.getTime() <= Date.now() ? words.overdue(due) : words.dueBy(due),
       input.viewUrl ? `${words.view}${input.viewUrl}` : '',

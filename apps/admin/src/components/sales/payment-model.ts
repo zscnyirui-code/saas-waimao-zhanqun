@@ -49,6 +49,8 @@ export interface PaymentQuoteSummaryItem {
   readonly milestoneCount?: number
   /** Bank account frozen on the quote when it was sent; null means it has none */
   readonly payoutAccountId?: string | null
+  /** Accepted without a bank account: one may be added with the request, once */
+  readonly payoutAddable?: boolean
 }
 
 export interface PaymentChannelsSnapshot {

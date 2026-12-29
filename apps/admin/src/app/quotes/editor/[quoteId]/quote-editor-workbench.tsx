@@ -10,6 +10,7 @@ import { QuoteNewLink } from '@/components/sales/quote-new-link'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skeleton'
+import { payoutReadyText } from '@/lib/payout-ready'
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
@@ -1620,6 +1621,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           {status === 'DRAFT' && snapshotMeta.bankGap ? (
             <p data-quote-bank-warning className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 type-caption text-ink [text-wrap:pretty]">
               {(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}{' '}
+              {snapshotMeta.bankGap === 'none' ? `${payoutReadyText(locale, currency, snapshotMeta.bankReadyAtIso)} ` : null}
               <Link href="/settings/payments" className="inline-flex min-h-9 items-center font-medium text-brand underline">
                 {copy.summary.setUpBankAccount}
               </Link>
@@ -1933,7 +1935,7 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         title={copy.sendDialog.title}
         description={
           snapshotMeta.bankGap
-            ? `${copy.sendDialog.description} ${(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}`
+            ? `${copy.sendDialog.description} ${(snapshotMeta.bankGap === 'none' ? copy.summary.noBankAccount : copy.summary.severalBankAccounts).replace('{currency}', currency)}${snapshotMeta.bankGap === 'none' ? ` ${payoutReadyText(locale, currency, snapshotMeta.bankReadyAtIso)}` : ''}`
             : copy.sendDialog.description
         }
         closeLabel={copy.sendDialog.closeLabel}

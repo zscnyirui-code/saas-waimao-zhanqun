@@ -105,9 +105,19 @@ export function PaymentCreateDialog({
   const selectedQuote = issuedQuotes.find((q) => q.id === selectedQuoteId)
   // A transfer can only go to the account on the quote, so no other one is offered
   const quoteAccountId = selectedQuote?.payoutAccountId
-  const offeredAccounts = quoteAccountId === undefined ? channels.payoutAccounts : channels.payoutAccounts.filter((a) => a.id === quoteAccountId)
-  const accountProblem =
-    quoteAccountId === null
+  // an accepted quote with none may take one of its currency now; the merchant sees which before the buyer does
+  const adding = quoteAccountId === null && selectedQuote?.payoutAddable === true
+  const offeredAccounts = adding
+    ? channels.payoutAccounts.filter((a) => a.currency === selectedQuote.currency)
+    : quoteAccountId === undefined
+      ? channels.payoutAccounts
+      : channels.payoutAccounts.filter((a) => a.id === quoteAccountId)
+  const addedAccountId = offeredAccounts.find((a) => a.id === payoutAccountId)?.id ?? offeredAccounts[0]?.id ?? ''
+  const accountProblem = adding
+    ? offeredAccounts.length === 0
+      ? copy.createDialog.noAccountToAdd.replace('{currency}', selectedQuote.currency)
+      : null
+    : quoteAccountId === null
       ? copy.createDialog.submitFailedPayoutMissing
       : quoteAccountId !== undefined && offeredAccounts.length === 0
         ? copy.createDialog.submitFailedPayoutInactive
@@ -159,7 +169,7 @@ export function PaymentCreateDialog({
     if (method === 'PSP' && isUuidText(pspConnectionId)) {
       payload.pspConnectionId = pspConnectionId
     } else if (method === 'BANK_TRANSFER') {
-      const chosen = quoteAccountId ?? payoutAccountId
+      const chosen = adding ? addedAccountId : (quoteAccountId ?? payoutAccountId)
       if (isUuidText(chosen)) payload.payoutAccountId = chosen
       if (trimmedRef) payload.transferReference = trimmedRef
     } else if (method === 'PAYMENT_LINK') {
@@ -463,7 +473,7 @@ export function PaymentCreateDialog({
                 <select
                   id={payoutSelectId}
                   name="payoutAccountId"
-                  value={quoteAccountId ?? payoutAccountId}
+                  value={adding ? addedAccountId : (quoteAccountId ?? payoutAccountId)}
                   onChange={(e) => setPayoutAccountId(e.target.value)}
                   className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 >
@@ -478,6 +488,11 @@ export function PaymentCreateDialog({
                   {copy.createDialog.noPayoutHint}
                 </p>
               )}
+              {adding && !accountProblem ? (
+                <p data-payout-adding="" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-ink">
+                  {copy.createDialog.accountAddedNotice}
+                </p>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
