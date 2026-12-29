@@ -175,6 +175,10 @@ const MAIL_WORDS = {
     reminder: (ref: string, seller: string, label: string) => `This is a reminder from ${seller} about ${ref} (${label}).`,
     amountDue: (amount: string, _currency: string) => `Amount due: ${amount}`,
     dueBy: (date: string) => `Due by: ${date}`,
+    overdue: (date: string) => `This payment is overdue: it was due by ${date}.`,
+    cancelledSubject: (ref: string, seller: string) => `Payment request cancelled: quote ${ref} from ${seller}`,
+    cancelled: (ref: string, seller: string) =>
+      `${seller} has cancelled a payment request for quote ${ref}. Do not send money for it. If you have already sent money for it, contact the seller.`,
     payLink: 'Payment link: ',
     transferRef: 'Bank transfer reference: ',
   },
@@ -189,6 +193,9 @@ const MAIL_WORDS = {
     reminder: (ref: string, seller: string, label: string) => `${seller} 提醒您支付报价单 ${ref} 的款项（${label}）。`,
     amountDue: (amount: string, currency: string) => `应付金额：${withCode(amount, currency, '（', '）')}`,
     dueBy: (date: string) => `请在 ${date} 前付款。`,
+    overdue: (date: string) => `这笔款项已逾期：原应在 ${date} 前支付。`,
+    cancelledSubject: (ref: string, seller: string) => `付款请求已取消：报价单 ${ref}（${seller}）`,
+    cancelled: (ref: string, seller: string) => `${seller} 已取消报价单 ${ref} 的一笔付款请求。请不要再为它付款；如果您已经付款，请联系卖家。`,
     payLink: '付款链接：',
     transferRef: '银行转账附言：',
   },
@@ -203,6 +210,9 @@ const MAIL_WORDS = {
     reminder: (ref: string, seller: string, label: string) => `${seller} 提醒您支付報價單 ${ref} 的款項（${label}）。`,
     amountDue: (amount: string, currency: string) => `應付金額：${withCode(amount, currency, '（', '）')}`,
     dueBy: (date: string) => `請在 ${date} 前付款。`,
+    overdue: (date: string) => `這筆款項已逾期：原應在 ${date} 前支付。`,
+    cancelledSubject: (ref: string, seller: string) => `付款請求已取消：報價單 ${ref}（${seller}）`,
+    cancelled: (ref: string, seller: string) => `${seller} 已取消報價單 ${ref} 的一筆付款請求。請不要再為它付款；如果您已經付款，請聯絡賣家。`,
     payLink: '付款連結：',
     transferRef: '銀行轉帳附言：',
   },
@@ -217,10 +227,30 @@ const MAIL_WORDS = {
     reminder: (ref: string, seller: string, label: string) => `هذا تذكير من ${seller} بخصوص ${ref} (${label}).`,
     amountDue: (amount: string, currency: string) => `المبلغ المستحق: ${withCode(amount, currency)}`,
     dueBy: (date: string) => `يُرجى الدفع قبل ${date}.`,
+    overdue: (date: string) => `هذه الدفعة متأخرة: كان تاريخ استحقاقها ${date}.`,
+    cancelledSubject: (ref: string, seller: string) => `تم إلغاء طلب الدفع: عرض السعر ${ref} من ${seller}`,
+    cancelled: (ref: string, seller: string) => `ألغى ${seller} طلب دفع لعرض السعر ${ref}. لا ترسل أي مبلغ مقابله. إذا كنت قد دفعت بالفعل، فتواصل مع البائع.`,
     payLink: 'رابط الدفع: ',
     transferRef: 'بيان التحويل المصرفي: ',
   },
 } as const
+
+/** Sent once, when the merchant cancels a request the buyer was mailed; the merchant's reason never goes out */
+export function paymentCancelledMail(input: {
+  readonly locale: string
+  readonly seller: string
+  readonly number: string | null
+  readonly amountMinor: bigint
+  readonly currency: string
+}): { readonly subject: string; readonly text: string } {
+  const { words, amountLocale } = mailWords(input.locale)
+  const reference = input.number ?? words.noNumber
+  const amount = formatLocalizedMinorAmount(input.amountMinor, input.currency, amountLocale)
+  return {
+    subject: words.cancelledSubject(reference, input.seller),
+    text: [words.cancelled(reference, input.seller), words.amount(amount, input.currency)].join('\n'),
+  }
+}
 
 /** The reminder a member sends by hand, in the quote's language like the payment mail */
 export function paymentReminderMail(input: {
@@ -245,7 +275,7 @@ export function paymentReminderMail(input: {
     text: [
       words.reminder(reference, input.seller, input.label),
       words.amountDue(amount, input.currency),
-      words.dueBy(due),
+      input.expiresAt.getTime() <= Date.now() ? words.overdue(due) : words.dueBy(due),
       input.viewUrl ? `${words.view}${input.viewUrl}` : '',
       input.paymentUrl ? `${words.payLink}${input.paymentUrl}` : '',
       input.transferReference ? `${words.transferRef}${input.transferReference}` : '',

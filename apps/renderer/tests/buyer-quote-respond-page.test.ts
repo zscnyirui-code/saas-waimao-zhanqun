@@ -280,3 +280,39 @@ describe('buyer quote page: when a payment is due', () => {
     expect(card).not.toContain('2099-03-04')
   })
 })
+
+describe('buyer quote page: an overdue bank transfer', () => {
+  it.each([
+    ['quote/index.html', 'Overdue: the due date has passed.'],
+    ['zh-TW/quote/index.html', '已逾期'],
+    ['ar/quote/index.html', 'متأخرة'],
+  ])('%s says so on the overdue request only', async (file, words) => {
+    const request = { milestoneSeq: 1, milestoneKind: 'DEPOSIT', label: 'Deposit', method: 'BANK_TRANSFER', currency: 'USD', amountMinor: '228000' }
+    const body = {
+      ...quote('SENT'),
+      paymentRequests: [
+        { ...request, status: 'PENDING', overdue: true, expiresAtIso: '2001-02-03T10:00:00.000Z' },
+        { ...request, milestoneSeq: 2, status: 'PENDING', overdue: false, expiresAtIso: '2099-03-04T10:00:00.000Z' },
+      ],
+    }
+    const page = await openPage({ file, read: { status: 200, body } })
+    const cards = page.one('#bt-live-milestones').textContent ?? ''
+    expect(cards.split(words)).toHaveLength(2)
+  })
+})
+
+describe('buyer quote page: a shipped order', () => {
+  it.each([
+    ['quote/index.html', 'Tracking number'],
+    ['zh-TW/quote/index.html', '運單號'],
+  ])('%s shows the carrier and the tracking number', async (file, label) => {
+    const body = {
+      ...quote('ACCEPTED'),
+      paymentRequests: [],
+      shipment: { shippedAtIso: '2026-03-01T10:00:00.000Z', carrier: 'DHL', trackingNumber: 'JD0140001' },
+    }
+    const page = await openPage({ file, read: { status: 200, body } })
+    const meta = page.one('#bt-live-meta-grid').textContent ?? ''
+    for (const part of [label, 'DHL JD0140001', '2026-03-01']) expect(meta).toContain(part)
+  })
+})
