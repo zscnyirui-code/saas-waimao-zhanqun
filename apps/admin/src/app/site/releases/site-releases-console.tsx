@@ -19,6 +19,7 @@ import {
   type ScheduleValidationReason,
   validateScheduledWindow,
 } from './release-schedule'
+import { rollbackWords } from './rollback-words'
 import { ScheduledPublishPanel } from './scheduled-publish-panel'
 import type { ScheduledPublishView } from './scheduled-publish-view'
 
@@ -217,7 +218,10 @@ export function SiteReleasesConsole({
   const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
   const [notices, setNotices] = useState<readonly PublishNoticeView[]>([])
   const [publishedVersion, setPublishedVersion] = useState<number | null>(null)
+  const [rolledBack, setRolledBack] = useState<{ readonly version: number; readonly from: number | null } | null>(null)
   const publishCopy = lang === 'en' ? publishEn : publishZhCN
+  const rollback = rollbackWords(lang)
+  const rollbackScopeId = useId()
   const qaTriggerRef = useRef<HTMLElement | null>(null)
 
   const releases = snapshot?.releases ?? []
@@ -302,6 +306,7 @@ export function SiteReleasesConsole({
     setFailedBrandSites([])
     setNotices([])
     setPublishedVersion(null)
+    setRolledBack(null)
     try {
       const res = await fetch('/api/releases', {
         method: 'POST',
@@ -343,6 +348,7 @@ export function SiteReleasesConsole({
     setFailedBrandSites([])
     setNotices([])
     setPublishedVersion(null)
+    setRolledBack(null)
     try {
       const res = await fetch(`/api/releases/${releaseId}/rollback`, {
         method: 'POST',
@@ -364,6 +370,7 @@ export function SiteReleasesConsole({
         return
       }
       applyPromotedRelease(payload.release)
+      setRolledBack({ version: payload.release.version, from: payload.release.rollbackOfVersion })
       setFailedBrandSites(payload.failedBrandSites ?? [])
     } catch {
       setErrorMsg(t.errorGeneric)
@@ -515,6 +522,28 @@ export function SiteReleasesConsole({
         <h2 id="release-history-heading" className="type-h2 text-ink">
           {t.historyHeading}
         </h2>
+        {canPublish && releases.some((r) => r.status === 'SUPERSEDED') ? (
+          <p id={rollbackScopeId} data-rollback-scope="" className="text-sm text-ink-muted">
+            {rollback.scope}
+          </p>
+        ) : null}
+        {rolledBack ? (
+          <div
+            role="status"
+            data-rollback-status="ok"
+            className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ink"
+          >
+            <p className="font-medium text-ok">{rollback.live(rolledBack.version, rolledBack.from)}</p>
+            <p>{rollback.drafts}</p>
+            {siteHostname ? (
+              <Button asChild className="min-h-11">
+                <a href={`https://${siteHostname}`} target="_blank" rel="noopener">
+                  {publishCopy.openSite}
+                </a>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="relative overflow-x-auto rounded-[var(--radius-control)] border border-line">
           <table className="w-full min-w-[580px] border-collapse text-left text-sm">
             <thead>
@@ -600,6 +629,7 @@ export function SiteReleasesConsole({
                               className="min-h-11"
                               data-release-action="rollback"
                               data-release-id={rel.id}
+                              aria-describedby={rollbackScopeId}
                               disabled={busy}
                               onClick={() => void handleRollback(rel.id)}
                             >

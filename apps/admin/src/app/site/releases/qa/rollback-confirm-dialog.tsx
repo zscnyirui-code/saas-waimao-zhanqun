@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { FixPlaceLink } from '@/components/publish-notices'
 import { Button } from '@/components/ui/button'
+import { rollbackWords } from '../rollback-words'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import {
@@ -306,6 +307,7 @@ export function RollbackConfirmDialog({
               >
                 <p className="font-semibold text-warn">{dCopy.impactHeading}</p>
                 <ul className="list-disc space-y-1 pl-4">
+                  <li>{rollbackWords(locale).scope}</li>
                   <li>{dCopy.impactRecompile}</li>
                   <li>{dCopy.impactQaGate}</li>
                   <li>{dCopy.impactDraftSafe}</li>
