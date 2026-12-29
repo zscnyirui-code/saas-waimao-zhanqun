@@ -17,7 +17,7 @@ import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/
 import type { AdminSession } from '@/server/session'
 import { SELLER_NAME_MISSING_SQL, sellerNameInTx } from './buyer-seller-name'
 import { KEPT, PAID } from './order-tracking'
-import { withdrawQuoteApproval } from './quote-approval'
+import { approveRequestOnSend, withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { defaultQuoteLocale } from './quote-locale'
 import { expireLapsedRequests, quoteHasOpenPayment } from './quote-money'
@@ -154,6 +154,7 @@ interface QuoteSqlRow {
   payment_terms: string | null
   lead_time: string | null
   valid_until: Date | null
+  updated_at: Date
   line_count: number
   has_issued_version: boolean
   milestone_count: number
@@ -181,6 +182,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     paymentTerms: row.payment_terms,
     leadTime: row.lead_time,
     validUntilIso: row.valid_until ? row.valid_until.toISOString() : null,
+    updatedAtIso: row.updated_at.toISOString(),
     lineCount: Number(row.line_count ?? 0),
     hasIssuedVersion: Boolean(row.has_issued_version),
     milestoneCount: Number(row.milestone_count ?? 1),
@@ -261,6 +263,7 @@ const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
          q.status,
+         q.updated_at,
          q.locale,
          q.number,
          q.currency,
@@ -757,7 +760,8 @@ export async function approveAndSendMerchantQuote(
       if (input?.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
         throw new AppError('conflict', 'quote was changed by someone else')
       }
-      await beforeIssue?.(tx)
+      if (beforeIssue) await beforeIssue(tx)
+      else await approveRequestOnSend(tx, quoteId, session.userId, input?.expectedUpdatedAt !== undefined)
       await withdrawQuoteApproval(tx, quoteId)
 
       const linesRes = await tx.query<{

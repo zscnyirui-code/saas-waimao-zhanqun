@@ -83,6 +83,8 @@ export interface MerchantQuoteSummaryView {
   readonly paymentTerms: string | null
   readonly leadTime: string | null
   readonly validUntilIso: string | null
+  /** What a send must quote back, so that only the version on screen is issued */
+  readonly updatedAtIso?: string
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
   readonly milestoneCount?: number
@@ -354,6 +356,7 @@ const LIVE_QUOTES_COPY = {
     noPaymentsTitle: '还没有收款单',
     noPaymentsBody: '收款单按已签发的报价发起，全部列在收款单页面。',
     openPaymentRequest: '打开收款单',
+    quoteChangedNotice: '未发送：这份报价在你打开之后有改动，或已不是草稿。列表已重新读取，请打开草稿核对后再发送。',
     errorGeneric: '报价或收款操作未完成，请核对明细单价、有效期或权限。',
     paymentFailedLinkNotAllowlisted: '收款链接域名不在平台白名单内，请改用已开通的白名单域名：',
     paymentFailedNoAllowlistedDomains: '当前环境未配置任何外部收款链接白名单域名。',
@@ -534,6 +537,8 @@ const LIVE_QUOTES_COPY = {
     noPaymentsTitle: 'No payment requests yet',
     noPaymentsBody: 'Payment requests are made from issued quotes and are all listed on the Payment requests page.',
     openPaymentRequest: 'Open payment request',
+    quoteChangedNotice:
+      'Not sent: this quote was changed after you opened it, or is no longer a draft. The list has been read again: open the draft, check it, then send.',
     errorGeneric: 'Could not complete quote or payment operation. Check line pricing and permissions.',
     paymentFailedLinkNotAllowlisted: 'Payment link domain is not allowlisted. Allowed hosts:',
     paymentFailedNoAllowlistedDomains: 'No external payment link domains are allowlisted in this environment.',
@@ -1222,7 +1227,8 @@ export function SalesQuotesDesktop({
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        // only the version in this drawer may be issued
+        body: JSON.stringify({ expectedUpdatedAt: activeQuote.updatedAtIso }),
       })
       if (res.status === 403) {
         setGuardState('denied')
@@ -1232,6 +1238,13 @@ export function SalesQuotesDesktop({
       if (!res.ok) {
         const errBody = (await res.json?.().catch(() => null)) as { reason?: string } | null | undefined
         setGuardState('save_failed')
+        // the drawer no longer shows what is stored, and it cannot show a whole draft: close it and read the list again
+        if (res.status === 409 && errBody?.reason !== 'payment_open' && errBody?.reason !== 'previous_accepted') {
+          setEditorOpen(false)
+          setListError(lt.quoteChangedNotice)
+          await refreshList()
+          return
+        }
         setLiveError(errBody?.reason === 'expired_validity' ? lt.expiredValidityNotice : lt.errorGeneric)
         return
       }

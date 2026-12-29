@@ -13,6 +13,7 @@ const COPY = {
     approved: 'Approved and issued. The buyer link is below.',
     sentBack: 'Sent back to the author.',
     failed: 'Not done. Reload the page and check that the quote is still waiting.',
+    expired: 'Not issued: the validity date has passed. Send the quote back, or set a later date yourself and send it.',
     unsaved:
       'Save or discard your changes first (reload the page to discard them). Saving withdraws the request, so you then send the quote yourself as usual. Sending back does not include unsaved changes.',
     notSent: 'Your unsaved changes were not sent with it. They are still in the form.',
@@ -26,6 +27,7 @@ const COPY = {
     approved: '已批准并签发。买家链接见下方。',
     sentBack: '已退回给提交人。',
     failed: '操作没有完成。请刷新页面，确认这份报价仍在等待审批。',
+    expired: '未签发：报价有效期已过。请退回给提交人，或自行改为以后的日期后发送。',
     unsaved: '请先保存或放弃你的修改（刷新页面即放弃）。保存会撤回这次审批请求，之后由你照常发送报价。退回时不会带上未保存的修改。',
     notSent: '你未保存的修改没有一起发出，仍保留在表单里。',
   },
@@ -53,7 +55,7 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, dirty,
     if (asking) reasonRef.current?.focus()
   }, [asking])
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<false | 'failed' | 'expired'>(false)
   const [done, setDone] = useState<{ approved: boolean; url?: string | undefined } | null>(null)
 
   const decide = async (body: { decision: 'APPROVE' } | { decision: 'REJECT'; reason: string }) => {
@@ -66,13 +68,16 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, dirty,
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!response.ok) return setFailed(true)
+      if (!response.ok) {
+        const refused = (await response.json().catch(() => null)) as { reason?: string } | null
+        return setFailed(refused?.reason === 'expired_validity' ? 'expired' : 'failed')
+      }
       const payload = (await response.json().catch(() => null)) as { buyerViewUrl?: string } | null
       const approved = body.decision === 'APPROVE'
       setDone({ approved, url: payload?.buyerViewUrl })
       if (approved) onApproved()
     } catch {
-      setFailed(true)
+      setFailed('failed')
     } finally {
       setBusy(false)
     }
@@ -156,7 +161,7 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, dirty,
       </div>
       {failed ? (
         <p role="alert" className="text-sm text-danger">
-          {t.failed}
+          {t[failed]}
         </p>
       ) : null}
     </section>

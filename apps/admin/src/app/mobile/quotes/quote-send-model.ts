@@ -19,6 +19,7 @@ export interface MobileQuoteSummaryItem {
   readonly paymentTerms: string | null
   readonly leadTime: string | null
   readonly validUntilIso: string | null
+  readonly updatedAtIso?: string | null
   readonly lineCount: number
   readonly hasIssuedVersion: boolean
   readonly locale: string | null
@@ -102,6 +103,7 @@ export function parseQuoteSummaryItem(raw: unknown): MobileQuoteSummaryItem | nu
     paymentTerms: nonEmptyStringOrNull(raw.paymentTerms),
     leadTime: nonEmptyStringOrNull(raw.leadTime),
     validUntilIso: nonEmptyStringOrNull(raw.validUntilIso),
+    updatedAtIso: nonEmptyStringOrNull(raw.updatedAtIso),
     lineCount: typeof raw.lineCount === 'number' && Number.isFinite(raw.lineCount) ? Math.max(0, Math.floor(raw.lineCount)) : 0,
     hasIssuedVersion: Boolean(raw.hasIssuedVersion),
     locale: nonEmptyStringOrNull(raw.locale),

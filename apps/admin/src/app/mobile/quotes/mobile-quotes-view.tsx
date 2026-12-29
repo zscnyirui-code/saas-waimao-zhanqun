@@ -116,7 +116,7 @@ export function MobileQuotesView({
 
       setDetailsById((prev) => ({
         ...prev,
-        [quoteId]: { loading: true, error: false, lines: prev[quoteId]?.lines ?? null },
+        [quoteId]: { loading: true, error: false, lines: prev[quoteId]?.lines ?? null, approvalId: prev[quoteId]?.approvalId ?? null },
       }))
 
       try {
@@ -327,7 +327,7 @@ export function MobileQuotesView({
     })
 
   async function handleConfirmSendQuote() {
-    if (!activeQuote || !guards.canSend) return
+    if (!activeQuote || !guards.canSend || activeDetail?.loading) return
     const quoteId = activeQuote.id
     const lockKey = `send:${quoteId}`
     if (inFlightRef.current.has(lockKey)) return
@@ -343,7 +343,7 @@ export function MobileQuotesView({
             mode: 'same-origin',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({}),
+            body: JSON.stringify({ expectedUpdatedAt: activeQuote.updatedAtIso ?? undefined }),
           })
       if (res.status === 403) {
         setApiForbiddenForContext(authContextKey)
@@ -357,10 +357,12 @@ export function MobileQuotesView({
             ? copy.guards.sendExpiredValidityError
             : payload?.reason === 'payment_open'
               ? copy.guards.sendPaymentOpenError
-              : copy.guards.sendActionError,
+              : res.status === 409
+                ? copy.guards.sendChangedError
+                : copy.guards.sendActionError,
         )
-        // decided or withdrawn in the meantime: read again what waits now
-        if (approvalId) void loadQuoteDetail(quoteId)
+        // changed, decided or withdrawn in the meantime: read again what is there now
+        if (approvalId || res.status === 409) void loadQuoteDetail(quoteId)
         return
       }
       // the approval answer carries the link only: the issued number is read from the quote
@@ -952,6 +954,7 @@ export function MobileQuotesView({
         lines={activeLines ?? []}
         priceExpiryMessage={priceExpiryMessage}
         sending={sending}
+        reloading={activeDetail?.loading === true}
         sendError={sendError}
         onConfirmSend={() => void handleConfirmSendQuote()}
       />

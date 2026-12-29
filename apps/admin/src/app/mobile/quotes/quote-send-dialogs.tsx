@@ -84,6 +84,8 @@ export interface QuoteSendConfirmDialogProps {
   readonly lines: readonly MobileQuoteLineItem[]
   readonly priceExpiryMessage: string | null
   readonly sending: boolean
+  /** The quote is being read again: nothing may be sent until what is on screen is current */
+  readonly reloading?: boolean
   readonly sendError: string | null
   readonly onConfirmSend: () => void
 }
@@ -97,6 +99,7 @@ export function QuoteSendConfirmDialog({
   lines,
   priceExpiryMessage,
   sending,
+  reloading = false,
   sendError,
   onConfirmSend,
 }: QuoteSendConfirmDialogProps) {
@@ -247,7 +250,7 @@ export function QuoteSendConfirmDialog({
         >
           {copy.sendDialog.cancelAction}
         </Button>
-        <Button type="button" data-quotes-send-action="confirm" disabled={sending} className="min-h-11 w-full" onClick={onConfirmSend}>
+        <Button type="button" data-quotes-send-action="confirm" disabled={sending || reloading} className="min-h-11 w-full" onClick={onConfirmSend}>
           {sending ? copy.sendDialog.confirmingAction : copy.sendDialog.confirmAction}
         </Button>
       </div>
