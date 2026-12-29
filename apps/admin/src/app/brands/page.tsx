@@ -1,6 +1,7 @@
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import { BRAND_TONES, type BrandError, type BrandRecord, brandSiteHost, listBrands, TONE_PRESETS } from '@/server/brand-store'
 import { getDb } from '@/server/db'
 import { memberMay } from '@/server/member-may'
@@ -175,6 +176,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
         {error ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
             {full ? storageFullText(locale, full) : error[isEn ? 0 : 1]}
+            {full ? <StorageSupportLink message={storageFullText(locale, full)} locale={locale} /> : null}
             {query.error === 'unchecked_claim' && query.detail ? <span className="mt-1 block [overflow-wrap:anywhere]">{query.detail}</span> : null}
           </p>
         ) : null}

@@ -49,7 +49,7 @@
     "linesHeading": "结构化报价明细",
     "linesEmpty": "当前报价草稿暂无行项目明细。",
     "unitPricePending": "单价待定（未定价）",
-    "savedRevisionNote": "已存退回修订说明"
+    "savedRevisionNote": "印给买家的备注"
   },
   "guards": {
     "missingPrice": "发送已阻断：当前报价存在未填写单价的行项目，请先在报价草稿中补齐有效单价后再批准发送。",
@@ -74,9 +74,9 @@
     "confirmingAction": "正在签发…"
   },
   "revisionDialog": {
-    "title": "退回并保存修订草稿说明",
-    "description": "填写退回调整要求并保存至当前报价草稿备注，原报价金额、条款与行项目将完整保留供外贸业务对照修订。",
-    "closeLabel": "关闭退回修订弹层",
+    "title": "印在报价单上的备注",
+    "description": "买家会在报价单及其 PDF 的“备注”栏看到这段话，请不要写内部意见。保存会替换现有备注。",
+    "closeLabel": "关闭给买家的备注",
     "originalHeading": "原报价信息对照",
     "reasonLegend": "常用退回关注点（可选）",
     "reasons": {
@@ -84,20 +84,24 @@
       "payment_terms": "定金比例与付款条款",
       "spec_clarification": "规格变体与交期说明"
     },
-    "notesLabel": "退回 / 修订草稿说明",
-    "notesPlaceholder": "请填写需要调整的单价、运费、付款比例或规格说明…",
+    "notesLabel": "给买家的备注",
+    "notesPlaceholder": "包装、交货等需要告知买家的事项",
     "waitingError": "未保存：这份报价正在等待审批。内容已重新读取。",
-    "notesRequiredError": "请填写退回或修订草稿说明后再保存。",
+    "notesRequiredError": "请填写给买家的备注后再保存。",
     "cancelAction": "取消",
-    "saveAction": "保存修订草稿说明",
+    "saveAction": "保存给买家的备注",
     "savingAction": "正在保存…",
-    "actionError": "修订草稿说明保存失败，您的输入与原报价均已保留，请重试。"
+    "actionError": "备注没有保存成功，您输入的内容已保留，请重试。",
+    "changedError": "未保存：这份报价在您打开后被改过。现在保存着的备注与您输入的内容一起显示，请核对后再保存。",
+    "storedLabel": "现在保存着的备注",
+    "storedEmpty": "（没有备注）",
+    "readError": "未保存：报价读取失败。您输入的内容已保留，请重试。"
   },
   "receipts": {
     "sentBack": "已退回给提交人。",
     "sentPrefix": "已批准并正式签发报价单：",
     "sentSuffix": "（已冻结正式版本记录）。",
-    "revisionSaved": "已保存退回修订草稿说明，原报价明细与贸易条款已完整保留供核对。"
+    "revisionSaved": "给买家的备注已保存，会印在报价单上；没有发送任何内容。"
   },
   "sendBackAction": "退回",
   "sendBackDialog": {
@@ -107,9 +111,10 @@
     "notesRequiredError": "请写明需要修改什么，再退回。",
     "saveAction": "退回",
     "savingAction": "正在退回…",
-    "actionError": "操作没有完成。请刷新页面，确认这份报价仍在等待审批。"
+    "actionError": "操作没有完成。请刷新页面，确认这份报价仍在等待审批。",
+    "notesPlaceholder": "请填写需要调整的单价、运费、付款比例或规格说明…"
   },
-  "rejectAction": "退回调整",
+  "rejectAction": "给买家的备注",
   "approveAction": "批准并生成链接",
   "sampleTitle": "简化样品单极速开单",
   "sampleSubtitle": "快速核算样品费 + 快递费草稿；实际托管收银链接（Airwallex / PayPal）在 T2 审核通过后开放。",
@@ -123,5 +128,6 @@
   "totalLabel": "预计合计金额",
   "generateAction": "生成样品收款单草稿（预览）",
   "draftStatus": "已生成本地样品单草稿预览（未接通支付通道，不会生成真实扣款链接）。",
-  "sentQuotesLink": "已发出的报价：改版、查看买家留言"
+  "sentQuotesLink": "已发出的报价：改版、查看买家留言",
+  "sentBackBadge": "已退回"
 }

@@ -36,6 +36,7 @@ export interface MemberInput {
   readonly role: MemberRole | string
   readonly status?: 'active' | 'invited' | 'suspended' | string
   readonly lastActiveAtIso?: string | null
+  readonly lastActiveHidden?: boolean
   readonly isCurrentUser?: boolean
 }
 
@@ -78,6 +79,7 @@ export interface NormalizedWorkspaceMember {
   readonly role: MemberRole
   readonly status: 'active' | 'invited' | 'suspended'
   readonly lastActiveAtIso: string | null
+  readonly lastActiveHidden?: boolean
   readonly isCurrentUser: boolean
 }
 
@@ -510,6 +512,7 @@ export function normalizeSingleMember(raw: unknown, currentOperatorId?: string |
     role: normalizeMemberRole(record.role, 'viewer'),
     status,
     lastActiveAtIso: typeof record.lastActiveAtIso === 'string' && record.lastActiveAtIso.trim() ? record.lastActiveAtIso.trim() : null,
+    ...(record.lastActiveHidden === true ? { lastActiveHidden: true } : {}),
     isCurrentUser,
   }
 }

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
-import { QuoteRevisionDraftDialog, QuoteSendConfirmDialog } from './quote-send-dialogs'
+import { QuoteRevisionDraftDialog, QuoteSendConfirmDialog, type StoredNote } from './quote-send-dialogs'
 import {
   evaluateMobileQuoteGuards,
   formatIsoDateShort,
@@ -85,6 +85,7 @@ export function MobileQuotesView({
   const [revisionDialogOpen, setRevisionDialogOpen] = useState(false)
   const [savingRevision, setSavingRevision] = useState(false)
   const [revisionError, setRevisionError] = useState<string | null>(null)
+  const [storedNote, setStoredNote] = useState<StoredNote | null>(null)
   const [revisionSavedQuoteId, setRevisionSavedQuoteId] = useState<string | null>(null)
   const [sentBackQuoteId, setSentBackQuoteId] = useState<string | null>(null)
 
@@ -152,7 +153,12 @@ export function MobileQuotesView({
         if (parsed.quote) {
           const detailedQuote = parsed.quote
           // a note just saved stays on screen when a reading comes back without one
-          setPendingQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...detailedQuote, notes: detailedQuote.notes ?? q.notes } : q)))
+          setPendingQuotes((prev) =>
+            prev.map((q) =>
+              // a stored quote says when it has no note any more
+              q.id === quoteId ? { ...q, ...detailedQuote, notes: detailedQuote.updatedAtIso ? detailedQuote.notes : (detailedQuote.notes ?? q.notes) } : q,
+            ),
+          )
         }
         setDetailsById((prev) => ({
           ...prev,
@@ -258,6 +264,9 @@ export function MobileQuotesView({
     setRevisionError(null)
     void loadQuotes()
   }, [autoLoad, loadQuotes])
+
+  // a quote that was sent back waits for nobody
+  const waitingCount = pendingQuotes.filter((item) => !item.sentBack).length
 
   const activeQuote = useMemo(() => {
     if (pendingQuotes.length === 0) return null
@@ -399,6 +408,7 @@ export function MobileQuotesView({
   function handleOpenRevisionDialog() {
     if (!activeQuote || !guards.canSaveRevision || sending || savingRevision) return
     setRevisionError(null)
+    setStoredNote(null)
     setRevisionDialogOpen(true)
   }
 
@@ -431,7 +441,21 @@ export function MobileQuotesView({
     }
   }
 
-  async function handleSaveRevisionDraft(combinedNotes: string) {
+  /** The quote's note and version as stored now; null when it cannot be read */
+  async function readStoredNote(quoteId: string): Promise<StoredNote | null> {
+    const res = await fetch(`/api/merchant/quotes/${quoteId}`, { mode: 'same-origin', cache: 'no-store' }).catch(() => null)
+    const quote = res?.ok ? parseMobileQuoteDetailPayload(await res.json().catch(() => null))?.quote : null
+    return quote ? { note: quote.notes ?? '', version: quote.updatedAtIso ?? undefined } : null
+  }
+
+  /** Show what is stored beside what was typed; the next press saves over exactly that version */
+  async function showStoredNote(quoteId: string, stored: StoredNote | null) {
+    if (stored) setStoredNote(stored)
+    setRevisionError(stored ? copy.revisionDialog.changedError : copy.revisionDialog.readError)
+    if (stored) await loadQuoteDetail(quoteId)
+  }
+
+  async function handleSaveRevisionDraft(combinedNotes: string, read: StoredNote) {
     if (!activeQuote || !guards.canSaveRevision) return
     if (approvalId) return handleSendBack(activeQuote.id, approvalId, combinedNotes)
     const quoteId = activeQuote.id
@@ -442,12 +466,17 @@ export function MobileQuotesView({
     setRevisionError(null)
 
     try {
+      // never save over a note that was not on screen: a quote whose reading failed is read again first
+      if (!activeDetail || activeDetail.loading || activeDetail.error) {
+        const stored = await readStoredNote(quoteId)
+        if (!stored || stored.note !== read.note) return await showStoredNote(quoteId, stored)
+      }
       const res = await fetch(`/api/merchant/quotes/${quoteId}`, {
         method: 'PATCH',
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes: combinedNotes }),
+        body: JSON.stringify({ notes: combinedNotes || null, expectedUpdatedAt: read.version }),
       })
       if (res.status === 403) {
         setApiForbiddenForContext(authContextKey)
@@ -457,8 +486,9 @@ export function MobileQuotesView({
       const payload = (await res.json().catch(() => null)) as { quote?: unknown } | null
       if (!res.ok) {
         const waiting = res.status === 409 && (payload as { reason?: string } | null)?.reason === 'approval_waiting'
-        setRevisionError(waiting ? copy.revisionDialog.waitingError : copy.revisionDialog.actionError)
         // the dialog stays open with what was typed; the next press answers the request if this member may
+        if (res.status === 409 && !waiting) return await showStoredNote(quoteId, await readStoredNote(quoteId))
+        setRevisionError(waiting ? copy.revisionDialog.waitingError : copy.revisionDialog.actionError)
         if (res.status === 409) void loadQuoteDetail(quoteId)
         return
       }
@@ -568,8 +598,8 @@ export function MobileQuotesView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h2 className="type-h3 text-ink">{copy.approvalTitle}</h2>
-                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">
-                  {pendingQuotes.length > 0 ? `${pendingQuotes.length}${copy.approvalBadgeCountSuffix}` : copy.approvalBadge}
+                <span data-quotes-count="" className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                  {waitingCount > 0 ? `${waitingCount}${copy.approvalBadgeCountSuffix}` : copy.approvalBadge}
                 </span>
               </div>
               <Button type="button" variant="outline" data-quotes-action="load" disabled={syncingList} className="min-h-11" onClick={() => void loadQuotes()}>
@@ -680,6 +710,12 @@ export function MobileQuotesView({
                     </span>
                     <span className="text-sm font-bold tabular-nums text-ink">{formatMinorCurrency(activeQuote.currency, activeQuote.totalMinor)}</span>
                   </div>
+                  {activeQuote.sentBack ? (
+                    <p data-quotes-sent-back-badge="" className="rounded bg-warn-soft px-2 py-1 font-medium text-warn [overflow-wrap:anywhere]">
+                      {copy.sentBackBadge}
+                      {activeQuote.sentBackReason ? <span className="block whitespace-pre-line font-normal">{activeQuote.sentBackReason}</span> : null}
+                    </p>
+                  ) : null}
 
                   <dl className="space-y-1.5 border-t border-line pt-2">
                     <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
@@ -806,7 +842,7 @@ export function MobileQuotesView({
                   {approvalId ? copy.sendBackAction : copy.rejectAction}
                 </Button>
               ) : null}
-              {canApprove ? (
+              {canApprove && !activeQuote?.sentBack ? (
                 <Button
                   type="button"
                   data-quotes-action="approve"
@@ -975,7 +1011,8 @@ export function MobileQuotesView({
         saving={savingRevision}
         actionError={revisionError}
         sendBack={approvalId !== null}
-        onSaveRevision={(notes) => void handleSaveRevisionDraft(notes)}
+        stored={storedNote}
+        onSaveRevision={(notes, read) => void handleSaveRevisionDraft(notes, read)}
       />
     </div>
   )

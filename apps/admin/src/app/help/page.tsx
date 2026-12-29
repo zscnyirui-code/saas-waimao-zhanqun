@@ -22,11 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HelpCenterPage({ searchParams }: { searchParams?: Promise<{ topic?: string | string[] }> } = {}) {
   // only known topics: the address never writes its own text into the form
-  const limitRequest = (await searchParams)?.topic === 'member-limit'
+  const topic = (await searchParams)?.topic
   const session = await requireSession()
   const rawLocale = await getLocale()
   const uiLocale: HelpWorkbenchLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? enMessages : zhMessages
+  const linkSubject = topic === 'member-limit' ? copy.memberLimitSubject : topic === 'storage-limit' ? copy.storageLimitSubject : null
   const scopeKey = session ? `${session.tenantId}:${session.userId}:${uiLocale}` : uiLocale
   // 只用于补标题：读不到时列表照常按进度字段显示
   const summaries = await getDb()
@@ -44,7 +45,7 @@ export default async function HelpCenterPage({ searchParams }: { searchParams?: 
           summaries={summaries}
           useBuiltinGuidesWhenEmpty={true}
           certificateService={certificateServiceConnected()}
-          {...(limitRequest ? { initialTicketSubject: copy.memberLimitSubject } : {})}
+          {...(linkSubject ? { initialTicketSubject: linkSubject } : {})}
         />
       </div>
     </AppShell>

@@ -186,7 +186,7 @@ export function MemberSessionRevocationPanel({
               <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-line">
                 {members.map((member) => {
                   const displayName = resolveDisplayName(member)
-                  const lastLoginText = formatSecurityTimestamp(member.lastLoginAt, locale, t.neverLoggedIn)
+                  const lastLoginText = formatSecurityTimestamp(member.lastLoginAt, locale, member.lastLoginHidden ? t.lastLoginHidden : t.neverLoggedIn)
                   const isSuspended = member.status === 'SUSPENDED'
                   const guard = canActorRemoveTargetMember(actorRole, member, permissionDenied)
                   const selected = picked !== null && toShortOffboardRef(member.targetId, 'MBR') === picked

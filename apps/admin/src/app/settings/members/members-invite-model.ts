@@ -22,6 +22,8 @@ export interface WorkspaceMemberRecord {
   readonly role: MemberRole
   readonly status: MemberStatus
   readonly lastLoginAt: string | null
+  /** the viewer's role may not see sign-in times */
+  readonly lastLoginHidden?: boolean
   readonly isCurrentUser: boolean
   readonly version?: number
 }
@@ -289,6 +291,7 @@ export function normalizeMembersDirectoryPayload(
       role: rawRole,
       status: parseMemberStatus(item.status),
       lastLoginAt: rawLastLogin && !containsRawUuid(rawLastLogin) ? rawLastLogin : null,
+      ...(item.lastLoginHidden === true ? { lastLoginHidden: true } : {}),
       isCurrentUser: item.isCurrentUser === true || item.isSelf === true,
       ...(typeof item.version === 'number' ? { version: item.version } : {}),
     })

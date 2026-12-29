@@ -51,7 +51,8 @@ export function parseQuotesCount(payload: unknown): number | null {
   let pending = 0
   for (const row of payload.quotes) {
     if (!isRecord(row) || typeof row.status !== 'string') continue
-    if (PENDING_QUOTE_STATUSES.has(row.status.trim().toUpperCase())) pending += 1
+    // a quote that was sent back waits for nobody
+    if (PENDING_QUOTE_STATUSES.has(row.status.trim().toUpperCase()) && row.sentBack !== true) pending += 1
   }
   return pending
 }

@@ -47,6 +47,8 @@ export interface RemovableMemberRecord {
   readonly role: Role
   readonly status: MemberStatus
   readonly lastLoginAt: string | null
+  /** the viewer's role may not see sign-in times */
+  readonly lastLoginHidden?: boolean
   readonly isCurrentUser: boolean
 }
 
@@ -502,6 +504,7 @@ export function normalizeSecurityMembersPayload(raw: unknown): { ok: true; actor
       role: rawRole,
       status,
       lastLoginAt: rawLastLogin && !containsRawUuid(rawLastLogin) ? rawLastLogin : null,
+      ...(item.lastLoginHidden === true ? { lastLoginHidden: true } : {}),
       isCurrentUser: item.isCurrentUser === true || item.isSelf === true,
     })
   }

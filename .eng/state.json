@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "5f8f73b0d83b110622d0961b7e83bb0c73e70e62967f98a9811f7664ec8ea3ba",
+  "head": "374814895c6fd890920f5ff3983183f3d802b494d2e460a85db53ba78267edba",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13390,
+  "seq": 13402,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23587,6 +23587,28 @@
       "status": "ready",
       "title": "An owner with two-factor sign-in can remove a member from every team page",
       "updated_at": "2026-12-27T12:49:21.408Z"
+    },
+    "A2-RESTORE-MEMBER-ACCESS": {
+      "accept": "Owner and permitted admin can restore a removed member within the member limit, with audit; other roles 403; inviting a removed address stays refused.",
+      "attempts": 0,
+      "created_at": "2026-12-29T09:46:18.556Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-RESTORE-MEMBER-ACCESS",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T09:46:18.924Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Restore access for a removed member",
+      "updated_at": "2026-12-29T09:46:18.924Z"
     },
     "A2-STORY-TEAM-RETURN-DOT5": {
       "accept": "合成入驻团队编辑读取公司故事整版基线后确认一语；只读成员经正常入口回读仅见文本和确认时刻。业主重开向导后按新基线更正另一语、保留原译文；重复确认不改归属，核对两次审计和老向导进度。不代表真实登录、翻译或浏览器自动接线。",
@@ -48440,6 +48462,28 @@
       "title": "B5-09 商户只读汇总本租户素材与派生文件的逻辑存储用量",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "B5-LIBRARY-DELETE-UNUSED": {
+      "accept": "DELETE on a library file or original answers 409 with its uses while anything names it, in any spelling of the id; an unused file and its bytes are removed; other workspaces get 404; roles see only names they may read.",
+      "attempts": 0,
+      "created_at": "2026-12-29T09:46:22.557Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B5-LIBRARY-DELETE-UNUSED",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T09:46:22.866Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Delete unused library files, refuse files in use",
+      "updated_at": "2026-12-29T09:46:22.866Z"
+    },
     "B5-MERCHANT-IMAGE-ALT-READ-PG": {
       "accept": "按认证会话和产品与素材读取权限在有效租户中查本租户 IMAGE 的单一已开放语种，返回原样替代文本或 null，不回退、不返回其他语种和素材元数据。外租、缺失或非图片统一不可见。只读，不生成、确认、发布、加载文件或改动界面。",
       "attempts": 0,
@@ -66086,6 +66130,28 @@
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
     },
+    "E1-APPROVE-WHAT-WAS-SHOWN": {
+      "accept": "Sending a quote with another member's waiting request needs the version shown, else 409; a matching one records APPROVED with audit; sending back needs a reason and reaches the author, on desktop and phone.",
+      "attempts": 0,
+      "created_at": "2026-12-29T09:46:26.361Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-APPROVE-WHAT-WAS-SHOWN",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T09:46:26.643Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "An approver issues only the quote version they saw",
+      "updated_at": "2026-12-29T09:46:26.643Z"
+    },
     "E1-BUYER-AMEND-DRAFT-DOT5": {
       "accept": "合成买家从本地 Worker 提交询盘，商户以真实 RPC 起草后读回两次不同补充，再显式修订本运行时草稿。核对 v1 至 v3 的行项目、金额、单号、询盘、条款和审计；旧键重放不增版本，另单不跳号；不批准、不发、不支付。",
       "attempts": 0,
@@ -66128,6 +66194,28 @@
       "status_reason": "主线已合入交付（commit 5dce4f43f）",
       "title": "锁定买家两次变更需求后的报价草稿修订链",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "E1-BUYER-NOTE-AND-LONG-LINES": {
+      "accept": "On the phone, text for a draft that is not waiting is labelled as printed for the buyer and shows the current note; a send-back reason never reaches the quote; a line of 2000 characters is complete in the PDF.",
+      "attempts": 0,
+      "created_at": "2026-12-29T10:35:20.710Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-BUYER-NOTE-AND-LONG-LINES",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T10:35:21.059Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "No internal remark in the buyer's quote, and no lost text in its PDF",
+      "updated_at": "2026-12-29T10:35:21.059Z"
     },
     "E1-D1-RELIST-SNAPSHOT-DOT5": {
       "accept": "全迁移 PGlite 实仓登记两款合成商品和一笔买家询盘，按两条询盘条目显式保存未填价报价草稿。仅在隔离夹具中移除一款商品并按同一 slug 创建新型号，目录读到新 ID，原询盘和报价对应行只断开旧关联，不自动挂到新商品；名称、数量、单位、来源、另一商品关联及草稿未发状态保留。",
@@ -67665,6 +67753,28 @@
       "status": "ready",
       "title": "Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted",
       "updated_at": "2026-12-25T01:34:56.863Z"
+    },
+    "E3-BUYER-SLIP-STATE": {
+      "accept": "After a reload the buyer's quote page shows the slip as received; a slip below the amount due keeps the rest due; no slip amount is public; only owner and finance can mark a payment as paid offline.",
+      "attempts": 0,
+      "created_at": "2026-12-29T09:46:30.033Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-BUYER-SLIP-STATE",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T09:46:30.314Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Bank slip state survives a reload and covers part payments",
+      "updated_at": "2026-12-29T09:46:30.314Z"
     },
     "E3-DEPOSIT-BALANCE-AND-ORDER-CANCEL": {
       "accept": "A quote can be collected as deposit plus balance that add up to the total, an order in production can be cancelled with a reason, and the export page names the merchant's tax duty.",
@@ -81189,6 +81299,28 @@
       "status_reason": "主线已合入交付（commit 4d0b2e2cd）",
       "title": "验收后台旧库升级后保留多语公司故事的确认状态与独立版本",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "J4-UPLOAD-LIMITS-MATCH": {
+      "accept": "A brand font up to 5 MB, a support ticket, reply, internal note and quote within their stated limits are accepted; larger ones are refused with the limit named.",
+      "attempts": 0,
+      "created_at": "2026-12-29T09:46:33.815Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-UPLOAD-LIMITS-MATCH",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T09:46:34.138Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Uploads and long texts are accepted up to the stated limit",
+      "updated_at": "2026-12-29T09:46:34.138Z"
     },
     "J5-EXPORT-EVIDENCE-DOT5": {
       "accept": "逐项核对 #97 与主线的三份导出锁及测试、#103 报告对象、相关实现变化与任务状态，区分历史本地成绩和跨实例持久取回等仍缺回执，交 dot1 复验；不重演、不签收、不改状态或门禁。",

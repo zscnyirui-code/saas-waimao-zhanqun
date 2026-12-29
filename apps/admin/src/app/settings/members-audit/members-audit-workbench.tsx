@@ -859,7 +859,8 @@ export function MembersAuditWorkbench({
                           <span className="font-mono">{member.shortRef}</span>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {copy.members.colLastActive}: {formatUtcDisplay(member.lastActiveAtIso, copy.members.neverActive)}
+                            {copy.members.colLastActive}:{' '}
+                            {formatUtcDisplay(member.lastActiveAtIso, member.lastActiveHidden ? copy.members.lastActiveHidden : copy.members.neverActive)}
                           </span>
                         </div>
                       </div>

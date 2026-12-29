@@ -42,6 +42,10 @@ interface PendingQuoteItem {
   readonly validUntilIso: string | null
   readonly updatedAtIso: string | null
   readonly awaitingApproval: boolean
+  readonly sentBack: boolean
+  readonly sentBackReason: string
+  /** printed on the quote for the buyer */
+  readonly notes: string
   readonly lineCount: number
   readonly sellerNameMissing?: boolean
 }
@@ -176,6 +180,9 @@ export function parsePendingQuotes(payload: unknown): PendingQuoteItem[] | null 
       incotermPlace: typeof row.incotermPlace === 'string' ? row.incotermPlace : null,
       updatedAtIso: trimNonEmpty(row.updatedAtIso),
       awaitingApproval: row.awaitingApproval === true,
+      sentBack: row.sentBack === true,
+      sentBackReason: typeof row.sentBackReason === 'string' ? row.sentBackReason : '',
+      notes: typeof row.notes === 'string' ? row.notes : '',
       paymentTerms: typeof row.paymentTerms === 'string' ? row.paymentTerms : null,
       leadTime: typeof row.leadTime === 'string' ? row.leadTime : null,
       validUntilIso: typeof row.validUntilIso === 'string' ? row.validUntilIso : null,
@@ -298,6 +305,11 @@ export function MobileApprovalWorkbench({
 
   const [quoteRejectTargetId, setQuoteRejectTargetId] = useState<string | null>(null)
   const [quoteRejectReason, setQuoteRejectReason] = useState<QuoteRejectReasonCode | null>(null)
+  /** set when nobody waits for an answer: the box then holds the note printed for the buyer, as it was on opening */
+  const [buyerNote, setBuyerNote] = useState<string | null>(null)
+  /** the version of the quote the box was filled from, and the stored note once a save was refused */
+  const [noteVersion, setNoteVersion] = useState<string | undefined>(undefined)
+  const [storedNote, setStoredNote] = useState<string | null>(null)
   const [quoteRejectNote, setQuoteRejectNote] = useState('')
 
   // 事实确认与标记复核
@@ -582,14 +594,18 @@ export function MobileApprovalWorkbench({
   }
 
   async function handleSubmitQuoteReject() {
-    if (!quoteRejectTargetId || !quoteRejectReason) return
+    if (!quoteRejectTargetId || (buyerNote === null && !quoteRejectReason)) return
     const targetId = quoteRejectTargetId
     const lockKey = `quote-reject:${targetId}`
     if (!acquireLock(lockKey)) return
 
-    const reasonText = copy.quotes.rejectSheet.reasons[quoteRejectReason]
     const trimmedNote = quoteRejectNote.trim()
-    const combinedNotes = trimmedNote ? `[${quoteRejectReason}] ${reasonText} — ${trimmedNote}` : `[${quoteRejectReason}] ${reasonText}`
+    // an internal reason goes to the author only; the note for the buyer is exactly what the box shows
+    let combinedNotes = trimmedNote
+    if (buyerNote === null && quoteRejectReason) {
+      const tagged = `[${quoteRejectReason}] ${copy.quotes.rejectSheet.reasons[quoteRejectReason]}`
+      combinedNotes = trimmedNote ? `${tagged} — ${trimmedNote}` : tagged
+    }
 
     try {
       // A waiting request is rejected, so its author is told. Saving a note on the draft would only withdraw it.
@@ -598,17 +614,48 @@ export function MobileApprovalWorkbench({
         markSessionExpired()
         return
       }
-      // without the answer the note is still safe to try: the server refuses it while somebody's request waits
-      const waiting = detail.ok
-        ? ((await detail.json().catch(() => null)) as { approval?: { approvalId?: string | null; canDecide?: boolean } } | null)?.approval
-        : undefined
+      type Detail = {
+        quote?: { updatedAtIso?: string; notes?: string }
+        approval?: { approvalId?: string | null; canDecide?: boolean }
+      }
+      const current = detail.ok ? ((await detail.json().catch(() => null)) as Detail | null) : undefined
+      const waiting = current?.approval
+      // shows the stored note beside the typed one; the next press saves over exactly that version
+      const showStored = async (stored: Detail['quote']) => {
+        if (stored) {
+          setStoredNote(stored.notes ?? '')
+          setNoteVersion(stored.updatedAtIso)
+        }
+        setQuoteErrors((prev) => ({ ...prev, [targetId]: stored ? copy.quotes.noteChangedError : copy.quotes.noteReadError }))
+        if (stored) await loadQuotes()
+      }
+      if (buyerNote !== null) {
+        // never save over a note that could not be read (a quote that is not found, the save refuses by itself)
+        if (!current && detail.status !== 404) return await showStored(undefined)
+        if (noteVersion && current?.quote?.updatedAtIso && current.quote.updatedAtIso !== noteVersion) return await showStored(current.quote)
+      } else {
+        // the card may be out of date (price changed and submitted again): refuse and read it again, as approving does
+        const shown = quotesState.status === 'ready' ? quotesState.data.find((item) => item.id === targetId)?.updatedAtIso : null
+        if (shown && current?.quote?.updatedAtIso && current.quote.updatedAtIso !== shown) {
+          setQuoteErrors((prev) => ({ ...prev, [targetId]: copy.quotes.sendBackChangedError }))
+          await loadQuotes()
+          return
+        }
+      }
       const approvalId = waiting?.canDecide ? waiting.approvalId : null
+      // what was written for the buyer is never sent as a reason, and a reason is never written for the buyer
+      if (buyerNote === null ? !approvalId : Boolean(waiting?.approvalId)) {
+        const message = buyerNote !== null ? copy.quotes.waitingError : detail.ok ? copy.quotes.sendBackChangedError : copy.quotes.actionError
+        setQuoteErrors((prev) => ({ ...prev, [targetId]: message }))
+        await loadQuotes()
+        return
+      }
       const res = await requestFetch(approvalId ? `/api/merchant/workflows/approvals/${encodeURIComponent(approvalId)}` : `/api/merchant/quotes/${targetId}`, {
         method: approvalId ? 'POST' : 'PATCH',
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(approvalId ? { decision: 'REJECT', reason: combinedNotes } : { notes: combinedNotes }),
+        body: JSON.stringify(approvalId ? { decision: 'REJECT', reason: combinedNotes } : { notes: combinedNotes || null, expectedUpdatedAt: noteVersion }),
       })
       if (res.status === 401) {
         // 401 保留现场：不关闭或清空已填退回原因与备注
@@ -617,8 +664,12 @@ export function MobileApprovalWorkbench({
       }
       if (!res.ok) {
         const refused = res.status === 409 ? ((await res.json().catch(() => null)) as { reason?: string } | null) : null
+        if (buyerNote !== null && res.status === 409 && refused?.reason !== 'approval_waiting') {
+          const again = await requestFetch(`/api/merchant/quotes/${targetId}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+          return await showStored(again.ok ? ((await again.json().catch(() => null)) as Detail | null)?.quote : undefined)
+        }
         const message =
-          res.status !== 409 ? copy.quotes.actionError : refused?.reason === 'approval_waiting' ? copy.quotes.waitingError : copy.quotes.changedError
+          res.status !== 409 ? copy.quotes.actionError : refused?.reason === 'approval_waiting' ? copy.quotes.waitingError : copy.quotes.sendBackChangedError
         setQuoteErrors((prev) => ({ ...prev, [targetId]: message }))
         // the sheet stays open with the reason and note
         if (res.status === 409) await loadQuotes()
@@ -864,6 +915,8 @@ export function MobileApprovalWorkbench({
     return copy.quotes.kindLabels.QUOTE
   }
 
+  const rejectSheet = buyerNote === null ? copy.quotes.rejectSheet : copy.quotes.buyerNoteSheet
+
   return (
     <div data-mobile-approval-workbench="" className="mx-auto w-full max-w-2xl min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1015,8 +1068,15 @@ export function MobileApprovalWorkbench({
                       <span className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
                         {quoteKindText(quote.kind)} · <span className="font-mono text-xs font-medium text-ink-muted">{quoteRefDisplay}</span>
                       </span>
-                      <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.quotes.draftBadge}</span>
+                      <span className="rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
+                        {quote.sentBack ? copy.quotes.sentBackBadge : copy.quotes.draftBadge}
+                      </span>
                     </div>
+                    {quote.sentBack && quote.sentBackReason ? (
+                      <p data-quote-sent-back-reason={quote.id} className="whitespace-pre-line text-xs text-warn [overflow-wrap:anywhere]">
+                        {quote.sentBackReason}
+                      </p>
+                    ) : null}
 
                     <dl className="grid grid-cols-2 gap-2 text-xs">
                       <div data-quote-buyer={quote.id} className="col-span-2 min-w-0 rounded-[var(--radius-control)] bg-surface p-2.5">
@@ -1047,6 +1107,13 @@ export function MobileApprovalWorkbench({
                         <dd className="mt-0.5 font-medium text-ink [overflow-wrap:anywhere]">{quote.paymentTerms ?? copy.quotes.unsetValue}</dd>
                       </div>
                     </dl>
+
+                    {quote.notes ? (
+                      <div data-quote-buyer-note={quote.id} className="rounded-[var(--radius-control)] bg-surface p-2.5 text-xs">
+                        <p className="text-ink-muted">{copy.quotes.buyerNoteLabel}</p>
+                        <p className="mt-0.5 whitespace-pre-line text-ink [overflow-wrap:anywhere]">{quote.notes}</p>
+                      </div>
+                    ) : null}
 
                     {inspected?.open ? (
                       <div data-quote-lines={quote.id} className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3 text-xs">
@@ -1098,15 +1165,20 @@ export function MobileApprovalWorkbench({
                           onClick={() => {
                             setQuoteRejectTargetId(quote.id)
                             setQuoteRejectReason(null)
-                            setQuoteRejectNote('')
+                            const forBuyer = quote.awaitingApproval ? null : quote.notes
+                            setBuyerNote(forBuyer)
+                            setNoteVersion(quote.updatedAtIso ?? undefined)
+                            setStoredNote(null)
+                            setQuoteErrors(({ [quote.id]: _old, ...rest }) => rest)
+                            setQuoteRejectNote(forBuyer ?? '')
                           }}
                           className="min-h-11 w-full"
                         >
-                          {copy.quotes.rejectAction}
+                          {quote.awaitingApproval ? copy.quotes.rejectAction : copy.quotes.buyerNoteAction}
                         </Button>
                       )}
                       {may.sendQuote && quote.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
-                      {may.sendQuote ? (
+                      {may.sendQuote && !quote.sentBack ? (
                         <Button
                           type="button"
                           data-quote-action="approve"
@@ -1506,10 +1578,10 @@ export function MobileApprovalWorkbench({
         onOpenChange={(open) => {
           if (!open) setQuoteRejectTargetId(null)
         }}
-        title={copy.quotes.rejectSheet.title}
-        description={copy.quotes.rejectSheet.description}
-        closeLabel={copy.quotes.rejectSheet.closeLabel}
-        cancelLabel={copy.quotes.rejectSheet.cancelLabel}
+        title={rejectSheet.title}
+        description={rejectSheet.description}
+        closeLabel={rejectSheet.closeLabel}
+        cancelLabel={rejectSheet.cancelLabel}
       >
         <div data-reject-sheet="quote" className="space-y-3">
           {quoteRejectTargetId && quoteErrors[quoteRejectTargetId] ? (
@@ -1517,7 +1589,7 @@ export function MobileApprovalWorkbench({
               {quoteErrors[quoteRejectTargetId]}
             </p>
           ) : null}
-          <div role="radiogroup" aria-label={copy.quotes.rejectSheet.reasonGroupLabel} className="space-y-2">
+          <div role="radiogroup" aria-label={rejectSheet.reasonGroupLabel} className="space-y-2">
             {QUOTE_REJECT_REASON_CODES.map((code) => {
               const checked = quoteRejectReason === code
               return (
@@ -1528,27 +1600,43 @@ export function MobileApprovalWorkbench({
                   role="radio"
                   aria-checked={checked}
                   data-quote-reject-reason={code}
-                  onClick={() => setQuoteRejectReason(code)}
+                  onClick={() => {
+                    setQuoteRejectReason(code)
+                    // for the buyer's note a choice is a ready sentence, put into an empty box only
+                    if (buyerNote !== null) setQuoteRejectNote((text) => text || rejectSheet.reasons[code])
+                  }}
                   className={`ui-interactive flex min-h-11 w-full items-center rounded-[var(--radius-control)] border px-3 py-2 text-left text-xs font-medium ${
                     checked ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
                   }`}
                 >
-                  {copy.quotes.rejectSheet.reasons[code]}
+                  {rejectSheet.reasons[code]}
                 </button>
               )
             })}
           </div>
 
+          {buyerNote !== null && storedNote !== null ? (
+            <div data-note-stored="" className="space-y-1 rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft px-3 py-2 text-xs text-ink">
+              <p className="font-semibold">{copy.quotes.noteStoredLabel}</p>
+              <p className="whitespace-pre-line [overflow-wrap:anywhere]">{storedNote || copy.quotes.noteStoredEmpty}</p>
+            </div>
+          ) : null}
+          {buyerNote !== null && quoteRejectTargetId && quoteErrors[quoteRejectTargetId] ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger [overflow-wrap:anywhere]">
+              {quoteErrors[quoteRejectTargetId]}
+            </p>
+          ) : null}
+
           <div className="space-y-1.5">
             <label htmlFor={rejectNoteInputId} className="block text-xs font-medium text-ink">
-              {copy.quotes.rejectSheet.noteLabel}
+              {rejectSheet.noteLabel}
             </label>
             <textarea
               id={rejectNoteInputId}
               data-quote-reject-note=""
               rows={2}
               value={quoteRejectNote}
-              placeholder={copy.quotes.rejectSheet.notePlaceholder}
+              placeholder={rejectSheet.notePlaceholder}
               onChange={(event) => setQuoteRejectNote(event.target.value)}
               className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-canvas px-3 py-2 text-sm text-ink"
             />
@@ -1557,13 +1645,14 @@ export function MobileApprovalWorkbench({
           <Button
             type="button"
             data-quote-reject-submit=""
-            disabled={!quoteRejectReason || Boolean(quoteRejectTargetId && activeLocks[`quote-reject:${quoteRejectTargetId}`])}
+            disabled={
+              (buyerNote === null ? !quoteRejectReason : quoteRejectNote.trim() === buyerNote.trim()) ||
+              Boolean(quoteRejectTargetId && activeLocks[`quote-reject:${quoteRejectTargetId}`])
+            }
             onClick={() => void handleSubmitQuoteReject()}
             className="min-h-11 w-full"
           >
-            {quoteRejectTargetId && activeLocks[`quote-reject:${quoteRejectTargetId}`]
-              ? copy.quotes.rejectSheet.submittingAction
-              : copy.quotes.rejectSheet.submitAction}
+            {quoteRejectTargetId && activeLocks[`quote-reject:${quoteRejectTargetId}`] ? rejectSheet.submittingAction : rejectSheet.submitAction}
           </Button>
         </div>
       </ActionSheet>

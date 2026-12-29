@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { type ChangeEvent, type FormEvent, type RefObject, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import type enMessages from './messages.en.json'
 import {
   buildFileDedupeKey,
@@ -693,6 +694,7 @@ export function ImportSourcesPanel({
           className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-xs font-medium text-danger"
         >
           {storageFull ? storageFullText(locale, storageFull) : submitApiError ? t.submitError[submitApiError] : null}
+          {storageFull ? <StorageSupportLink message={storageFullText(locale, storageFull)} locale={locale} /> : null}
         </p>
       ) : null}
 
