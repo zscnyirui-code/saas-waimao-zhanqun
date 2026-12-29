@@ -138,6 +138,9 @@ describe('b46 storage limit', () => {
     expect(shown).toHaveLength(4)
     expect(shown).toContainEqual(memberChange)
     expect(shown).toContainEqual(storageChange)
+    // the action filter the page offers for them finds them
+    const filtered = await queryStaffAuditLogs({ db: ops }, { staffId: SUPPORT, tenantId: TENANT, actionType: 'FREE_LIMIT_ADJUST', limit: 100 })
+    expect(filtered.items.flatMap((item) => (item.limitChange ? [item.limitChange] : []))).toHaveLength(4)
     // named fields only
     expect(JSON.stringify([page.items, detail.pendingActions])).not.toContain('"params"')
     const merchant = await createEntryDb(tdb.appDriver, 'admin').asTenant({ tenantId: TENANT, userId: OWNER, actor: 'MEMBER', readOnly: true }, async (tx) =>
