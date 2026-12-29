@@ -59,6 +59,12 @@ const NOTICES = {
     en: ['Custom attributes', 'Custom attributes are defined by workspace owners, admins and editors. Ask one of them.'],
     zh: ['自定义属性', '自定义属性由工作区的所有者、管理员和编辑定义。请联系他们。'],
   },
+  products: {
+    permission: 'product.manage',
+    mode: 'read',
+    en: ['Products', 'Products are handled by workspace owners, admins, editors and sales. Ask one of them.'],
+    zh: ['商品', '商品由工作区的所有者、管理员、编辑和业务负责。请联系他们。'],
+  },
   upload: {
     permission: 'product.manage',
     mode: 'write',
