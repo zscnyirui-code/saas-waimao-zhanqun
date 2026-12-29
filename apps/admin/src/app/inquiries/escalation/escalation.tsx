@@ -45,7 +45,9 @@ function Editor({ t, base, onSave, onCancel }: { t: typeof en; base: Pair; onSav
   const [blurred, setBlurred] = useState<Partial<Record<keyof Pair, boolean>>>({})
   const valid = (key: keyof Pair) => /^[1-9][0-9]{0,4}$/.test(draft[key]) && Number(draft[key]) <= limits[key]
   const next = fields.every(valid) ? { remindMinutes: Number(draft.remindMinutes), escalateMinutes: Number(draft.escalateMinutes) } : null
-  const changed = next !== null && !same(base, next)
+  // Owner-approved 2026-12-28 (A5): escalation must not be earlier than the reminder.
+  const orderInvalid = next !== null && next.escalateMinutes < next.remindMinutes
+  const changed = next !== null && !orderInvalid && !same(base, next)
   return (
     <fieldset className="min-w-0 space-y-4" aria-describedby="times-permission times-check">
       <legend className="sr-only">{t.title}</legend>
@@ -55,6 +57,11 @@ function Editor({ t, base, onSave, onCancel }: { t: typeof en; base: Pair; onSav
       <p id="times-check" className="text-ink-muted">
         {t.check}
       </p>
+      {orderInvalid && (
+        <p role="alert" className="text-sm text-danger">
+          {t.orderInvalid}
+        </p>
+      )}
       {fields.map((key) => {
         const invalid = blurred[key] && !valid(key)
         return (

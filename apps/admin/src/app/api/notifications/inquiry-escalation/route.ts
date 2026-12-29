@@ -14,6 +14,14 @@ const schema = z.strictObject({
   remindMinutes: z.number().int().min(1).max(1440),
   escalateMinutes: z.number().int().min(1).max(10080),
 })
+// Owner-approved 2026-12-28 (A5): escalation earlier than the reminder is a
+// merchant error, not a valid setting. Equal minutes stay allowed, matching
+// the settings-panel client validation (escalate_before_remind).
+const escalateBeforeRemind = {
+  code: 'invalid_input',
+  reason: 'escalate_before_remind',
+  message: '升级时间不能早于提醒时间：请把未处理升级分钟数设为大于或等于未读提醒分钟数。',
+} as const
 function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'external_unavailable', status: number = ERROR_CODES[code]) {
   return Response.json({ code }, { status, headers })
 }
@@ -66,6 +74,9 @@ export async function POST(request: Request): Promise<Response> {
     if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
     const body = await readThresholds(request)
     if (body instanceof Response) return body
+    if (body.escalateMinutes < body.remindMinutes) {
+      return Response.json(escalateBeforeRemind, { status: ERROR_CODES.invalid_input, headers })
+    }
 
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {

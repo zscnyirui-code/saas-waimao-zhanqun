@@ -26,6 +26,9 @@ const endpoint = '/api/notifications/inquiry-escalation'
 const member = { tenantId: 'fixture-team', userId: 'fixture-member' }
 const original = { remindMinutes: 73, escalateMinutes: 219 }
 const reversed = { remindMinutes: 1440, escalateMinutes: 1 }
+// Owner-approved 2026-12-28 (A5): reversed timing is rejected, so flows that
+// exercise saving use a valid changed pair; reversed is only for rejection.
+const changedPair = { remindMinutes: 90, escalateMinutes: 300 }
 const other = { remindMinutes: 1, escalateMinutes: 10080 }
 const saved = (changed = true) => Response.json({ changed })
 const failure = (status: number, code: string) => Response.json({ code, detail: 'private-detail' }, { status })
@@ -170,7 +173,7 @@ async function dirty() {
   const main = await render()
   readOnly(main, original)
   await click(main, edit)
-  for (const key of keys) await type(main, key, String(reversed[key]))
+  for (const key of keys) await type(main, key, String(changedPair[key]))
   requests('GET')
   return main
 }
@@ -181,7 +184,7 @@ it.each(['/inquiries', '/inquiries/escalation'] as const)('%s：原登录守卫�
   requests()
 })
 it.each([
-  ['zh-CN', 320, reversed, true, /已保存/],
+  ['zh-CN', 320, { remindMinutes: 1440, escalateMinutes: 1440 }, true, /已保存/],
   ['en', 1440, other, false, /no change/i],
 ] as const)('%s，宽 %i：原询盘页无预读，独立只读页；改变后一次明确保存，复读通过才写，回读才确认', async (lang, width, next, changed, message) => {
   locale = lang
@@ -295,7 +298,7 @@ it.each(['network', '503', 'missing changed', 'invalid changed', 'read failed', 
     await click(main, save)
     const methods = accepted ? ['GET', 'GET', 'POST', 'GET'] : ['GET', 'GET', 'POST']
     requests(...methods)
-    await payload(reversed)
+    await payload(changedPair)
     problem(main, /无法确认|结果不明/)
     network.mockResolvedValueOnce(Response.json(other))
     await click(main, reload)
@@ -351,4 +354,18 @@ it.each(['preflight', 'post', 'readback'] as const)('在 %s 等待中更换服�
   await finish(stage === 'post' ? saved() : Response.json(stage === 'readback' ? reversed : original))
   requests(...methods, 'GET')
   readOnly(next, other)
+})
+
+it('升级早于提醒：保存被禁用并给出明确提示，不发 POST（owner 2026-12-28 批准 A5）', async () => {
+  network.mockResolvedValueOnce(Response.json(original))
+  const main = await render()
+  readOnly(main, original)
+  await click(main, edit)
+  for (const key of keys) await type(main, key, String(reversed[key]))
+  expect(action(main, save)?.disabled).toBe(true)
+  expect(main.querySelector('[role=alert]')?.textContent).toMatch(/升级时间不能早于提醒时间/)
+  requests('GET')
+  await type(main, 'escalateMinutes', '1440')
+  expect(action(main, save)?.disabled).toBe(false)
+  requests('GET')
 })

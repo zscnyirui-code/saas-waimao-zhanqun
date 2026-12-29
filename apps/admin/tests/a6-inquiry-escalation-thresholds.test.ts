@@ -130,7 +130,9 @@ describe('A6-05 POST /api/notifications/inquiry-escalation', () => {
       untouched = await other.state()
     for (const [r, e] of [
       [1, 10080],
-      [1440, 1],
+      // Owner-approved 2026-12-28 (A5): equal minutes are the inclusive bound;
+      // escalation earlier than the reminder is rejected (see below).
+      [1440, 1440],
     ] as const) {
       expect((await send(minutes(r, e))).status).toBe(200)
       const now = await f.state()
@@ -139,6 +141,18 @@ describe('A6-05 POST /api/notifications/inquiry-escalation', () => {
       expect(now.sideEffects).toEqual(before.sideEffects)
     }
     expect(await other.state()).toEqual(untouched)
+    // Owner-approved 2026-12-28 (A5): reverse timing must be rejected
+    // server-side with a clear merchant error and leave stored settings intact.
+    const settled = await f.state()
+    for (const [r, e] of [
+      [1440, 1],
+      [45, 10],
+    ] as const) {
+      const rejected = await send(minutes(r, e))
+      expect(rejected.status).toBe(400)
+      expect(await rejected.json()).toMatchObject({ code: 'invalid_input', reason: 'escalate_before_remind' })
+      expect(await f.state()).toEqual(settled)
+    }
   })
 
   it('does not partially apply invalid or missing numbers or accept client-selected tenant, actor or event scope', async () => {
