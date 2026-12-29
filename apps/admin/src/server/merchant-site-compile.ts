@@ -2425,12 +2425,16 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     )
 
     // names of the pictures that pages place or active products show, to tell the publisher which of them stay behind
-    const wantedPhotos = await tx.query<{ id: string; name: string; of_product: boolean }>(
+    const wantedPhotos = await tx.query<{ id: string; name: string; of_product: boolean; public_ready: boolean }>(
       `SELECT * FROM (
          SELECT a.id::text AS id, ${shownNameSql('a')} AS name, a.created_at, a.id = ANY($3::uuid[]) AS on_pages,
                 EXISTS (SELECT 1 FROM product_asset pa
                         WHERE pa.tenant_id = a.tenant_id AND pa.asset_id = a.id AND pa.product_id = ANY($2::uuid[])
-                          AND pa.variant_id IS NULL AND pa.role IN ('MAIN', 'GALLERY') AND pa.confirmed_by IS NOT NULL) AS of_product
+                          AND pa.variant_id IS NULL AND pa.role IN ('MAIN', 'GALLERY') AND pa.confirmed_by IS NOT NULL) AS of_product,
+                -- approval, not the staged file: the check before publishing stages none
+                EXISTS (SELECT 1 FROM asset_rendition r, source_file sf
+                         WHERE sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id AND r.tenant_id = a.tenant_id AND r.asset_id = a.id
+                           AND ${PUBLIC_PHOTO_SQL}) AS public_ready
            FROM asset a LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
           WHERE a.tenant_id = $1::uuid AND a.kind = 'IMAGE') wanted
         WHERE on_pages OR of_product
@@ -3642,9 +3646,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     internalFactIds: snapshot.internalFactIds,
     articles: snapshot.articles,
     omittedArticles: snapshot.omittedArticles,
-    // pictures of the pages as published (hidden blocks are gone) and of products that have no file in this release
+    // pictures of the pages as published (hidden blocks are gone) and of products that buyers may not see
     omittedPhotos: snapshot.wantedPhotos
-      .filter((photo) => !assets.has(photo.id) && (photo.of_product || placedOnPages.has(photo.id)))
+      .filter((photo) => !photo.public_ready && (photo.of_product || placedOnPages.has(photo.id)))
       .map((photo) => ({ id: photo.id, name: photo.name ?? '' })),
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [

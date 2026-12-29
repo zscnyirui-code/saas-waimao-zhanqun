@@ -12,6 +12,7 @@ import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
 import { POST } from '../src/app/api/merchant/assets/[assetId]/publication/route'
+import { GET as readReleases } from '../src/app/api/releases/route'
 import { publishReleaseAction } from '../src/app/editor/actions'
 import { storeUpload } from '../src/server/asset-upload'
 import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget } from '../src/server/editor-publish'
@@ -186,6 +187,13 @@ it('names the pictures a publish leaves out, on pages and on products, and says 
       if (!result.ok) throw new Error(JSON.stringify(result))
       return (result.notices ?? []).filter((notice) => notice.text.includes('lamp.png'))
     }
+    // said before the click too, where a publish is started
+    const before = async () => {
+      const body = await (await readReleases(new Request(`${ORIGIN}/api/releases?draftChecks=en`))).json()
+      return (body.draftLeftOut as { text: string }[]).filter((notice) => notice.text.includes('lamp.png'))
+    }
+    expect(await before()).toHaveLength(1)
+
     const notices = await published()
     expect(notices).toEqual([{ text: expect.stringContaining('will not appear'), href: `/assets/photo/${asset.id.replaceAll('-', '')}` }])
     expect(await (await worker.fetch(new Request(`https://${host}/`))).text()).not.toContain('alt="Panel light in an office"')
@@ -222,6 +230,7 @@ it('names the pictures a publish leaves out, on pages and on products, and says 
     expect(await offered(userId)).toMatchObject({ publicReady: true })
     stepMs += 60_000
     expect(await published()).toEqual([])
+    expect(await before()).toEqual([])
   } finally {
     if (previousTarget) configureStorefrontPublishTarget(previousTarget)
     await fixture.close()

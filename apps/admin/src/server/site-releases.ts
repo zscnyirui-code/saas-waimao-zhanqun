@@ -16,7 +16,13 @@ import { getSiteApiRuntimeDeps } from '@/app/api/site/runtime-config'
 import { demoHomePage, type EditorLocale } from '@/app/editor/demo-page'
 import type { SiteReleaseRowView, SiteReleasesSnapshotView } from '@/app/site/releases/site-releases-console'
 import { pagesOfSpec, siteContentOfSpec } from '@/server/brand-publish'
-import { type CertificationFinding, type PublishNotice, publishNotices, releaseCertificationFindings } from '@/server/certification-claims'
+import {
+  type CertificationFinding,
+  leftOutPictureNotices,
+  type PublishNotice,
+  publishNotices,
+  releaseCertificationFindings,
+} from '@/server/certification-claims'
 import { checkSiteTranslations, englishInsteadNotice, leftOutLanguageNotices } from '@/server/editor-publish'
 import { exampleBlockNotices } from '@/server/example-notices'
 import { markLiveArticlesPublished } from '@/server/marketing-evidence'
@@ -288,19 +294,34 @@ async function readDraftPages(db: Db, session: AdminSession, siteId: string) {
   )
 }
 
-/** The certification check on what is saved now, for the checklist before publishing. Writes no files. */
-export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
+/**
+ * The certification check on what is saved now, for the checklist before publishing, and the pictures that publish would
+ * leave out (a warning only). Writes no files.
+ */
+export async function listDraftChecks(
+  db: Db,
+  session: AdminSession,
+  ui: 'en' | 'zh-CN',
+): Promise<{ readonly findings: CertificationFinding[]; readonly pictures: PublishNotice[] }> {
   const siteMeta = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ id: string; default_locale: string }>(`SELECT id, default_locale FROM site WHERE tenant_id = app_tenant_id()`)
     return res.rows[0] ?? null
   })
-  if (!siteMeta) return []
+  if (!siteMeta) return { findings: [], pictures: [] }
   const prepared = await assembleForPublish(db, session, siteMeta, ui, null).catch((error: unknown) => {
     // nothing to publish yet: the checklist's other rows say so
     if (error instanceof AppError && error.code === 'precondition_failed') return null
     throw error
   })
-  return prepared ? releaseCertificationFindings(db, session, prepared.assembled, ui) : []
+  if (!prepared) return { findings: [], pictures: [] }
+  return {
+    findings: await releaseCertificationFindings(db, session, prepared.assembled, ui),
+    pictures: leftOutPictureNotices(prepared.assembled.omittedPhotos ?? [], ui),
+  }
+}
+
+export async function listDraftCertificationFindings(db: Db, session: AdminSession, ui: 'en' | 'zh-CN'): Promise<CertificationFinding[]> {
+  return (await listDraftChecks(db, session, ui)).findings
 }
 
 export async function triggerExplicitSitePublish(db: Db, session: AdminSession, localeInput?: EditorLocale): Promise<ExplicitPublishOutcome> {

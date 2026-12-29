@@ -3,7 +3,7 @@ import { refreshPublishedBrandSites } from '@/server/brand-publish'
 import { getDb } from '@/server/db'
 import { checkPublishPermissionAndLegalGate } from '@/server/legal-resign-gate'
 import {
-  listDraftCertificationFindings,
+  listDraftChecks,
   listDraftLanguageNotices,
   listSiteReleasesSnapshot,
   publishReleaseBodySchema,
@@ -22,8 +22,8 @@ export async function GET(request: Request): Promise<Response> {
     // the checklist before publishing asks for what would block the next release
     const ui = new URL(request.url).searchParams.get('draftChecks')
     if (ui !== 'en' && ui !== 'zh-CN') return jsonOk(snapshot)
-    const draftFindings = await listDraftCertificationFindings(db, session, ui)
-    return jsonOk({ ...snapshot, draftFindings, draftLeftOut: await listDraftLanguageNotices(db, session, ui) })
+    const { findings: draftFindings, pictures } = await listDraftChecks(db, session, ui)
+    return jsonOk({ ...snapshot, draftFindings, draftLeftOut: [...(await listDraftLanguageNotices(db, session, ui)), ...pictures] })
   } catch (error) {
     return mapRouteError(error)
   }
