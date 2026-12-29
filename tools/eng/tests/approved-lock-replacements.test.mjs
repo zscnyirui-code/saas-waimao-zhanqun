@@ -19,7 +19,7 @@ const problems = (over = {}) =>
   })
 
 test('the exception covers exactly the owner-approved tests and their manifests', () => {
-  assert.equal(PR, null, 'PR number is pinned on main when the approved PR opens; null is fail-closed')
+  assert.equal(PR, 2254, 'PR number pinned for the approved A5/B2/B3 replacements')
   assert.equal(new Set(paths).size, paths.length)
   assert.equal(paths.filter((p) => p.endsWith('.test.ts')).length, paths.length / 2)
   assert.equal(paths.filter((p) => p.startsWith('.eng/test-locks/')).length, paths.length / 2)
