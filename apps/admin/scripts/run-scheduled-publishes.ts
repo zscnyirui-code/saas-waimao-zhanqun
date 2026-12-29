@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { connectFromEnv } from '@platform/db'
 import { retryDueWebhookDeliveries } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
-import { PROMPT_EVENTS, sendDueNotificationMails } from '../src/server/notification-sweep.ts'
+import { MINUTE_EVENTS, sendDueNotificationMails } from '../src/server/notification-sweep.ts'
 import { type PublishAttempt, recordRunnerHeartbeat, runDueScheduledPublishes, type ScheduledPublishJob } from '../src/server/scheduled-publish-runner.ts'
 import { RUNNER_TOKEN_HEADER, scheduledPublishRunnerToken } from '../src/server/scheduled-publish-token.ts'
 
@@ -42,11 +42,11 @@ async function retryWebhooks(): Promise<void> {
   }
 }
 
-// A6-03: an accepted quote, a buyer's message and a bank slip are mailed within about a minute, like an inquiry
+// A6-03: an accepted quote, a buyer's message, a bank slip and a security alert are mailed within about a minute
 async function mailPromptNotices(): Promise<void> {
   const db = await connectFromEnv({ entry: 'worker', env: process.env })
   try {
-    const mails = await sendDueNotificationMails(db, PROMPT_EVENTS)
+    const mails = await sendDueNotificationMails(db, MINUTE_EVENTS)
     if (mails.sent || mails.failed) console.log(`notifications: ${mails.sent} mails sent, ${mails.failed} failed`)
   } catch (error) {
     console.error('notification mails failed', error instanceof Error ? error.message : error)

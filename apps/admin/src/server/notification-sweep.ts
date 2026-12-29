@@ -204,6 +204,19 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
 /** What a buyer did and the merchant is waiting for: the per-minute job sends these, not only the hourly one. */
 export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_message', 'payment.slip_uploaded']
 
+/**
+ * Everything the per-minute job sends. A security alert is in it and waits for neither quiet hours nor the daily digest:
+ * news of a foreign sign-in is worthless hours later. The person's e-mail switch still decides whether it is sent.
+ */
+export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert']
+
+// Some security alerts are written in-app only (new device, account recovery, payout account); give them their mail now
+// rather than at the next hourly a6_scan. a6_queue_mail honours the e-mail switch and never queues one twice.
+const QUEUE_ALERTS_SQL = `
+  SELECT a6_queue_mail(n.id) FROM notification n
+   WHERE n.event_type = 'security.alert' AND n.created_at > greatest(now() - interval '2 days', a6_activated_at())
+     AND NOT EXISTS (SELECT 1 FROM notification_delivery d WHERE d.tenant_id = n.tenant_id AND d.notification_id = n.id AND d.channel = 'EMAIL')`
+
 // A temporary failure releases the row for a later try; the same idempotency key keeps the provider from sending twice.
 const MAX_ATTEMPTS = 4
 const RETRY_MINUTES = [2, 10, 60]
@@ -216,10 +229,10 @@ const DUE_WHERE = `
        d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider_message_id IS NULL
    AND (d.provider IS NULL OR (d.provider = 'resend_sweep' AND d.updated_at < now() - interval '10 minutes'
                                AND d.updated_at > now() - interval '23 hours'))
-   AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
+   AND (d.not_before <= now() OR (n.event_type = 'security.alert' AND d.attempts = 0)) AND d.not_before > now() - interval '2 days'
    AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
    AND n.created_at > a6_activated_at()
-   AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND NOT d.digest))
+   AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND (NOT d.digest OR n.event_type = 'security.alert')))
    AND NOT EXISTS (SELECT 1 FROM notification_delivery f WHERE f.tenant_id = d.tenant_id AND f.fallback_of_id = d.id)
    AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
    AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
@@ -231,10 +244,11 @@ const DUE_WHERE = `
 export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
+  if (!events || events.includes('security.alert')) await db.asSystem(CTX, (tx) => tx.query(QUEUE_ALERTS_SQL))
 
   const waiting = await db.asSystem(CTX, async (tx) => {
     const res = await tx.query<{ id: string; tenant_id: string; user_id: string; digest: boolean; attempts: number }>(
-      `SELECT d.id, d.tenant_id, n.user_id, d.digest, d.attempts FROM notification_delivery d, ${DUE_FROM} WHERE ${DUE_WHERE} ORDER BY d.id`,
+      `SELECT d.id, d.tenant_id, n.user_id, d.digest AND n.event_type <> 'security.alert' AS digest, d.attempts FROM notification_delivery d, ${DUE_FROM} WHERE ${DUE_WHERE} ORDER BY d.id`,
       [events],
     )
     return res.rows
@@ -253,7 +267,7 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         `UPDATE notification_delivery d SET provider = 'resend_sweep', attempts = d.attempts + 1
            FROM ${DUE_FROM}
           WHERE ${DUE_WHERE} AND d.id = ANY($2::uuid[])
-         RETURNING d.id, d.tenant_id, n.user_id, d.digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload, n.created_at,
+         RETURNING d.id, d.tenant_id, n.user_id, d.digest AND n.event_type <> 'security.alert' AS digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload, n.created_at,
                    (SELECT time_zone FROM tenant t WHERE t.id = d.tenant_id) AS time_zone`,
         [events, ids],
       )
