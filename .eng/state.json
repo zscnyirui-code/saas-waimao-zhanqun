@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0581bdbd9e5b613c35659122e42b2125e0000cdac2c3d92b284aeaae86d1bb89",
+  "head": "2167c8bd9cb3f9fef80645ae12ed449254f583d29c11b927149f82f7d370bb51",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13374,
+  "seq": 13382,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23628,6 +23628,28 @@
       "status": "ready",
       "title": "Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes",
       "updated_at": "2026-12-26T03:18:38.142Z"
+    },
+    "A2-TEN-MEMBER-SEATS": {
+      "accept": "The accept functions use the decided default of ten; an own limit wins; open invitations count on the members page",
+      "attempts": 0,
+      "created_at": "2026-12-29T06:34:45.368Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-TEN-MEMBER-SEATS",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T06:34:45.741Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Ten members can really join a workspace",
+      "updated_at": "2026-12-29T06:34:45.741Z"
     },
     "A2-TERMS-DRAFT-HANDOFF-DOT5": {
       "accept": "全迁移本地合成商户两位在册成员从实际 /facts/incoterms 同版起步。编辑勾选只作预览，业主先显式保存；编辑旧稿遇冲突不覆盖或重放，主动重新读取后按新顺序调整并保存。重开核对顺序、相邻条款及两次审计归属，不涉及真实账户、交易或发布。",
@@ -24652,6 +24674,28 @@
       "status_reason": "主线已合入交付（commit fd0e83c4d）",
       "title": "锁定通知设置后本人免打扰与团队向导断点分别恢复",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "A4-DOCUMENT-CHECKLIST-STATUS": {
+      "accept": "Not sent, sent, asked for, asked for again; one name per document kind everywhere",
+      "attempts": 0,
+      "created_at": "2026-12-29T06:34:51.220Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-DOCUMENT-CHECKLIST-STATUS",
+      "kind": "feature",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T06:34:51.580Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The document checklist shows the stored status per item",
+      "updated_at": "2026-12-29T06:34:51.580Z"
     },
     "A4-EVERY-DECISION-ANNOUNCED": {
       "accept": "One notice and one mail per decision, no old ones repeated; requested documents can be sent alone; staff see decisions waiting for a second person",
@@ -54861,6 +54905,28 @@
       "title": "验收工厂开放日专页接管模板原址、撤下及历史恢复",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C6-HONEST-PUBLISH-CHECK": {
+      "accept": "Missing public contact, address and facts are named with a link; a form that cannot accept inquiries is not called ready",
+      "attempts": 0,
+      "created_at": "2026-12-29T06:34:57.109Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-HONEST-PUBLISH-CHECK",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T06:34:57.495Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The publish check tells the truth about contacts and the inquiry form",
+      "updated_at": "2026-12-29T06:34:57.495Z"
+    },
     "C6-LIVE-DIFF-WORKER-QA-DOT5": {
       "accept": "真实编译双语站，差异清单以实际已发布版本自动对比候选指纹，不手传 livePages；一篇双语新增、一篇双语撤下、一页仅英文更新及不变页，发布前后 Worker 路由与正文和清单一致，新版自比清零。仅进程内与 Worker，非后台界面、真正部署或网络。",
       "attempts": 0,
@@ -60718,6 +60784,28 @@
       "status_reason": "主线已合入交付（commit 8995a2845）",
       "title": "锁定混合品类询盘按完整选品分给专员并读回命中明细",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D2-CLAIM-AND-QUOTE": {
+      "accept": "Claims through the existing endpoint; a colleague's inquiry stays with the colleague; team mail is labelled",
+      "attempts": 0,
+      "created_at": "2026-12-29T06:35:02.937Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-CLAIM-AND-QUOTE",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T06:35:03.310Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A quote can be created from a free inquiry in one step",
+      "updated_at": "2026-12-29T06:35:03.310Z"
     },
     "D2-CLOSED-RETURN-ACCEPT-DOT5": {
       "accept": "走 CRM 实际服务，合成客户在成交和流失后一分钟内再次询盘，验证新建并轮换销售、重复键仍归原会话、第三次追加只并入新会话、联系人独立计数两个，核对本地邮件适配器。",
