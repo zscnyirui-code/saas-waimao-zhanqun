@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createTestDb, type TestDb } from '@platform/db/testing'
+import type { PageData } from '@platform/sitespec'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Db } from '../../../packages/db/src/client.ts'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
@@ -12,9 +13,9 @@ import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createPlatformBackendRuntime } from '../../../packages/orchestration/src/index.ts'
 import { createStorefrontWorker } from '../../storefront-worker/src/index.ts'
 import { publishReleaseAction } from '../src/app/editor/actions'
-import { configureStorefrontPublishTarget } from '../src/server/editor-publish'
+import { toPuckData } from '../src/editor/puck-data'
+import { configureStorefrontPublishTarget, runPublishRelease } from '../src/server/editor-publish'
 import { saveInquiryDesigner } from '../src/server/inquiry-form-designer'
-import { getDefaultStorefrontPublishBundle } from '../src/server/merchant-site-compile'
 import { generateOnboardingDraft } from '../src/server/onboarding-generate'
 import { loadHomeDraft } from '../src/server/pages'
 import { listSiteReleasesSnapshot, rollbackSiteRelease } from '../src/server/site-releases'
@@ -90,7 +91,6 @@ beforeAll(async () => {
     siteEngine: runtime.siteEngine,
     edgeKv: runtime.adapters.edgeKv,
     now,
-    storage: getDefaultStorefrontPublishBundle()?.storage,
   })
   worker = createStorefrontWorker({ runtime, nowMs: () => stepMs })
 }, 180_000)
@@ -209,5 +209,100 @@ describe('batch 50: what a rollback brings back', () => {
       expect(finding?.message).not.toContain(fact?.id)
       expect(finding).toMatchObject({ code: 'rollback_changed_fact', fixUrl: '/site/pages' })
     }
+  }, 180_000)
+
+  // Lamp A with one figure, published; `correct` replaces the figure the way a correction in the facts does
+  async function lampWithFigure(s: Seller) {
+    const product = async (name: string) => {
+      const id = randomUUID()
+      const slug = name.toLowerCase().replace(' ', '-')
+      await sql(`INSERT INTO product (id, tenant_id, model_no, name_zh, slug, status) VALUES ($1, $2, $3, $3, $4, 'ACTIVE')`, [id, s.tenantId, name, slug])
+      await sql(`INSERT INTO product_copy (tenant_id, product_id, locale, title, author_type) VALUES ($1, $2, 'en', $3, 'SYSTEM')`, [s.tenantId, id, name])
+      return id
+    }
+    const figure = async (subject: string, text: string) =>
+      (
+        await sql<{ id: string }>(
+          `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+           VALUES ($1, 'PRODUCT', $2, 'x_glow', $3::jsonb, 'OWNER_INPUT', 'CONFIRMED', $4, now()) RETURNING id`,
+          [s.tenantId, subject, JSON.stringify({ t: 'text', text }), s.userId],
+          s,
+        )
+      )[0]?.id as string
+    const lamp = await product('Lamp A')
+    const old = await figure(lamp, '900 lm')
+    return {
+      addLampB: () => product('Lamp B'),
+      correct: async (text: string) => {
+        await sql("UPDATE fact SET status = 'SUPERSEDED' WHERE id = $1", [old], s)
+        await figure(lamp, text)
+      },
+    }
+  }
+  const page = async (s: Seller, path: string) => (await worker.fetch(new Request(`https://${s.host}${path}`))).text()
+
+  // product pages are built from today's catalogue, so a corrected product figure holds no version back
+  it('goes back past a corrected product figure, and a page published alone afterwards lists the products of today', async () => {
+    const s = await seller('b50-product')
+    const lamp = await lampWithFigure(s)
+    await publishedHome(s)
+    const first = String(await releaseId(s))
+    expect(await page(s, '/products/lamp-a')).toContain('900 lm')
+    await lamp.addLampB()
+    await lamp.correct('950 lm')
+    await publishedHome(s)
+
+    stepMs += 60_000
+    expect(await rollbackSiteRelease(db, owner(s), first)).toMatchObject({ ok: true })
+    expect(await page(s, '/products/lamp-a')).toContain('950 lm')
+
+    const offer: PageData = {
+      root: { props: { title: 'Offer' } },
+      content: [{ type: 'ProductGrid', props: { id: 'b50-grid', _v: 1, source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: true } }],
+    } as PageData
+    const [row] = await sql<{ id: string }>(
+      `INSERT INTO page (tenant_id, site_id, route, page_type, draft_data, draft_version) VALUES ($1, $2, '/offer', 'CUSTOM', $3::jsonb, 1) RETURNING id`,
+      [s.tenantId, s.siteId, JSON.stringify({ schemaVersion: 1, locales: { en: offer } })],
+    )
+    stepMs += 60_000
+    currentSession.mockResolvedValue(owner(s))
+    const alone = await runPublishRelease(toPuckData(offer), 'en', {
+      onlyTargetPage: true,
+      target: { siteId: s.siteId, pageId: String(row?.id), expectedDraftVersion: 1 },
+    })
+    expect(alone).toMatchObject({ ok: true })
+    const html = await page(s, '/offer')
+    expect(html).toContain('Lamp A')
+    expect(html).toContain('Lamp B')
+  }, 180_000)
+
+  it('says a page with the figure was deleted, and names a figure once for a page in two languages', async () => {
+    const s = await seller('b50-deleted')
+    await sql(`UPDATE site SET locales = ARRAY['en','zh-CN'], settings = jsonb_set(settings, '{locales}', '["en","zh-CN"]') WHERE tenant_id = $1`, [s.tenantId])
+    const [fact] = await sql<{ id: string }>(
+      `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+       VALUES ($1, 'COMPANY', 'x_floor_area', '{"t":"text","text":"5000 m2"}', 'OWNER_INPUT', 'CONFIRMED', $2, now()) RETURNING id`,
+      [s.tenantId, s.userId],
+      s,
+    )
+    const doc = (title: string) => ({
+      root: { props: { title } },
+      content: [{ type: 'FactoryStats', props: { id: 'b50-stats', _v: 1, items: [{ label: title, value: { $fact: fact?.id } }] } }],
+    })
+    await sql(`INSERT INTO page (tenant_id, site_id, route, page_type, draft_data) VALUES ($1, $2, '/works', 'CUSTOM', $3::jsonb)`, [
+      s.tenantId,
+      s.siteId,
+      JSON.stringify({ schemaVersion: 1, locales: { en: doc('Our works'), 'zh-CN': doc('我们的工厂') } }),
+    ])
+    await publishedHome(s)
+    const first = String(await releaseId(s))
+    await sql(`DELETE FROM page WHERE tenant_id = $1 AND route = '/works'`, [s.tenantId])
+    await publishedHome(s)
+    await sql("UPDATE fact SET status = 'SUPERSEDED' WHERE id = $1", [fact?.id], s)
+
+    stepMs += 60_000
+    const outcome = await rollbackSiteRelease(db, owner(s), first)
+    if (outcome.ok) throw new Error('expected a blocked rollback')
+    expect(outcome.findings.map((f) => f.message)).toEqual([expect.stringContaining('on a page that has been deleted since: Our works')])
   }, 180_000)
 })

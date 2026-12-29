@@ -469,13 +469,32 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
 /** The earlier release's pages, theme, and brand logo, assembled for the storefront before the rollback transaction opens. */
 /** The release being restored, put together as it would go online again. A null target writes no files. */
 /**
- * A version that shows a figure corrected or expired since cannot go online again. The quality report names it by id;
- * the member gets the name of the figure and the page, in their language.
+ * A version that shows a figure corrected or expired since cannot go online again. The quality report names it by id,
+ * once per language; the member gets one sentence per figure and page, with their names, in their language.
+ * A finding mapped to null repeats one already said.
  */
 async function changedFigureSentences(db: Db, session: AdminSession, qaReportId: string, ui: 'en' | 'zh-CN') {
+  // the pages of a version, one entry per page and language
+  type Entry = { id?: string; route: string; locale: string; document?: { root?: { props?: { title?: string } } } }
   const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
-    tx.query<{ id: string; route: string | null; attribute_key: string | null; names: Record<string, string> | null }>(
-      `SELECT q.id, p.route, f.attribute_key, cad.names
+    tx.query<{
+      id: string
+      fact_id: string | null
+      route: string | null
+      attribute_key: string | null
+      names: Record<string, string> | null
+      deleted: Entry[] | null
+    }>(
+      `SELECT q.id, q.fact_id, p.route, f.attribute_key, cad.names,
+              -- the pages of that version which cite the figure and are gone now
+              (SELECT jsonb_agg(e.page)
+                 FROM qa_report r
+                 JOIN site_release rel ON rel.tenant_id = r.tenant_id AND rel.id = r.release_id
+                 JOIN site_spec_version v ON v.tenant_id = rel.tenant_id AND v.id = rel.spec_version_id
+                CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS e(page)
+                WHERE q.page_id IS NULL AND r.tenant_id = q.tenant_id AND r.id = q.report_id
+                  AND strpos(e.page::text, q.fact_id::text) > 0
+                  AND NOT EXISTS (SELECT 1 FROM page x WHERE x.tenant_id = q.tenant_id AND x.id::text = e.page ->> 'id')) AS deleted
          FROM qa_finding q
          LEFT JOIN page p ON p.tenant_id = q.tenant_id AND p.id = q.page_id
          LEFT JOIN fact f ON f.tenant_id = q.tenant_id AND f.id = q.fact_id
@@ -484,15 +503,30 @@ async function changedFigureSentences(db: Db, session: AdminSession, qaReportId:
       [qaReportId],
     ),
   )
+  const said = new Set<string>()
   return new Map(
     rows.map((row) => {
+      // each page once, by its name in the member's language when it was written in it
+      const pages = new Map([...(row.deleted ?? [])].sort((a, b) => Number(a.locale === ui) - Number(b.locale === ui)).map((page) => [page.route, page]))
+      const gone = [...pages.values()].map((page) => page.document?.root?.props?.title || page.route).join(ui === 'zh-CN' ? '、' : ', ')
       const name = row.attribute_key ? buyerSpecName(row.attribute_key, row.names, ui) : null
-      return [
-        row.id,
+      const figure = ui === 'zh-CN' ? (name ? `“${name}”` : '一项数据') : name ? `"${name}"` : 'a figure'
+      const key = `${row.fact_id} ${row.route ?? gone}`
+      if (said.has(key)) return [row.id, null] as const
+      said.add(key)
+      const where =
         ui === 'zh-CN'
-          ? `该版本${row.route ? `的页面 ${row.route} ` : ''}显示的${name ? `“${name}”` : '一项数据'}在发布之后已经改过或已过期，这个版本无法重新上线。请选择其他版本，或编辑页面后发布。`
-          : `This version shows ${name ? `"${name}"` : 'a figure'}${row.route ? ` on the page ${row.route}` : ''}, which has been changed or has expired since. It cannot go back online: choose another version, or edit the page and publish.`,
-      ] as const
+          ? gone
+            ? `该版本在之后已删除的页面上显示了${figure}（页面：${gone}）。`
+            : `该版本${row.route ? `的页面 ${row.route} ` : ''}显示了${figure}。`
+          : gone
+            ? `This version shows ${figure} on a page that has been deleted since: ${gone}.`
+            : `This version shows ${figure}${row.route ? ` on the page ${row.route}` : ''}.`
+      const then =
+        ui === 'zh-CN'
+          ? `这项数据在发布之后已经改过或已过期，这个版本无法重新上线。请选择其他版本，或${gone ? '按现在的页面发布' : '编辑页面后发布'}。`
+          : ` The figure has been changed or has expired since, so it cannot go back online: choose another version, or ${gone ? 'publish your pages as they are now' : 'edit the page and publish'}.`
+      return [row.id, where + then] as const
     }),
   )
 }
@@ -682,6 +716,8 @@ export async function rollbackSiteRelease(
           ...(targetSpec.spec.site && files?.assembled.releaseSite
             ? { site: { ...(targetSpec.spec.site as Record<string, unknown>), settings: files.assembled.releaseSite.settings } }
             : {}),
+          // product pages are built from today's catalogue, so the quality check and the next single-page publish read today's
+          catalogPages: files?.assembled.generatedCatalogPages,
           pageTemplates: PAGE_TEMPLATE_VERSION,
           withheldFactIds: [...(files?.assembled.internalFactIds ?? [])],
         }),
@@ -801,14 +837,15 @@ export async function rollbackSiteRelease(
   if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
   if (!txOutcome.ok) {
     const qa = await readReleaseQaReport(db, session, txOutcome.releaseId)
-    const changed = qa.report ? await changedFigureSentences(db, session, qa.report.id, uiLocale) : new Map<string, string>()
+    const changed = qa.report ? await changedFigureSentences(db, session, qa.report.id, uiLocale) : new Map<string, string | null>()
     return {
       ok: false,
       code: 'validation_failed',
       releaseId: txOutcome.releaseId,
       qaReportId: qa.report?.id ?? txOutcome.qaReportId,
-      findings: (qa.report?.findings ?? []).map((f) => {
+      findings: (qa.report?.findings ?? []).flatMap((f) => {
         const message = changed.get(f.id)
+        if (message === null) return []
         return message
           ? { id: f.id, severity: f.severity, code: 'rollback_changed_fact', message, fixUrl: '/site/pages' }
           : { id: f.id, severity: f.severity, code: f.code, message: f.message, fixUrl: '/facts' }
