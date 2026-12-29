@@ -7,6 +7,7 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   getDefaultStorefrontPublishBundle,
+  resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
@@ -119,16 +120,18 @@ export interface PreviewFile {
 type PreviewLookup = (name: string) => Promise<PreviewFile | undefined>
 
 // A page load asks for the same compiled site several times. The link itself is checked on every request.
-const compiled = new Map<string, { at: number; files: Promise<Readonly<Record<string, PreviewFile>>> }>()
+const compiled = new Map<string, { at: number; files: Promise<PreviewLookup> }>()
 
-async function compileDraftFiles(db: Db, session: AdminSession, siteId: string) {
+async function compileDraftFiles(db: Db, session: AdminSession, siteId: string): Promise<PreviewLookup> {
   let files: Readonly<Record<string, PreviewFile>> = {}
-  // Same assembly and compiler as publishing; the target only keeps the files, nothing goes online.
+  // Same assembly, storage and compiler as publishing; the target only keeps the pages, nothing goes online.
+  const publishing = resolveEffectiveStorefrontPublishTarget()
   const target: StorefrontPublishTarget = {
-    storage: null as never,
+    storage: publishing?.storage,
     siteEngine: {
       validatePlatformSubdomain: (label) => ({ allowed: true, normalizedLabel: label }),
       allocatePlatformSubdomain: () => 'preview.invalid',
+      readObject: publishing?.siteEngine.readObject?.bind(publishing.siteEngine),
       async publishStaticRelease(input) {
         files = input.files
         return { storagePrefix: 'preview/' }
@@ -141,9 +144,18 @@ async function compileDraftFiles(db: Db, session: AdminSession, siteId: string) 
     siteId,
     activeLocale: await defaultLocaleOf(db, session, siteId),
     storefrontTarget: target,
+    filesOnRequest: true,
   })
   await compileAndCutoverStorefrontRelease({ target, repos: createPgDatabaseRepositories(db), session, releaseId: randomUUID(), assembled })
-  return files
+  const waiting = assembled.filesOnRequest ?? {}
+  return async (name) => {
+    if (Object.hasOwn(files, name)) return files[name]
+    const wanted = Object.hasOwn(waiting, name) ? waiting[name] : undefined
+    if (!wanted) return undefined
+    const input = { tenantId: session.tenantId, path: wanted.storageKey }
+    const stored = publishing?.storage ? await publishing.storage.getObject(input) : await publishing?.siteEngine.readObject?.(input)
+    return stored ? { content: stored.body, contentType: wanted.contentType } : undefined
+  }
 }
 
 async function defaultLocaleOf(db: Db, session: AdminSession, siteId: string) {
@@ -196,9 +208,7 @@ export async function openPreview(db: Db, token: string) {
     compiled.set(found.link_id, entry)
     entry.files.catch(() => compiled.delete(found.link_id))
   }
-  const files = await entry.files
-  const file: PreviewLookup = async (name) => (Object.hasOwn(files, name) ? files[name] : undefined)
-  return { file }
+  return { file: await entry.files }
 }
 
 const WATERMARK =

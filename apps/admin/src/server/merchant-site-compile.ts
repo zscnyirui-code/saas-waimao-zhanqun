@@ -646,6 +646,7 @@ export interface AssembledMerchantSitePayload {
   readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
+  readonly filesOnRequest?: Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
   readonly buyerPages: BuyerPagesCompileInput
   /** /seo/redirects rules, compiled into the release for the edge to answer with 301 */
   readonly redirectMap?: Readonly<Record<string, string>>
@@ -2020,6 +2021,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
   /** A check that builds no release: photo files are only looked for, downloads are not read. */
   readonly filesUnread?: boolean
+  /**
+   * For a preview: photos and downloads are only looked for and listed in `filesOnRequest`, so the caller reads each
+   * one when it is asked for. A photo's address is then made from its storage key, not from its bytes.
+   */
+  readonly filesOnRequest?: boolean
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
@@ -2835,22 +2841,27 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const stagedPhotoByAssetId = new Map<string, StagedQualifiedMainPhoto>()
   const binaryFiles: Record<string, { readonly content: Uint8Array; readonly contentType: string }> = {}
 
+  const filesOnRequest: Record<string, { readonly storageKey: string; readonly contentType: string }> = {}
+
   const stagePhoto = async (row: PublicPhotoRow): Promise<StagedQualifiedMainPhoto | null> => {
     const known = stagedPhotoByAssetId.get(row.asset_id)
     if (known) return known
     if (!row.rendition_storage_key || row.rendition_storage_key === row.asset_storage_key || row.rendition_storage_key === row.source_storage_key) return null
     const fmt = FORMAT_EXT_AND_MIME[row.rendition_format]
     if (!fmt) return null
-    const storedObj = await (params.filesUnread ? lookOnly : readRenditionObject)(row.rendition_storage_key).catch(() => null)
+    const storedObj = await (params.filesUnread || params.filesOnRequest ? lookOnly : readRenditionObject)(row.rendition_storage_key).catch(() => null)
     if (!storedObj || !(storedObj.body instanceof Uint8Array) || storedObj.body.byteLength === 0) return null
     const bytes = new Uint8Array(storedObj.body)
-    const actualSha256 = createHash('sha256').update(bytes).digest('hex')
+    const actualSha256 = createHash('sha256')
+      .update(params.filesOnRequest ? row.rendition_storage_key : bytes)
+      .digest('hex')
     const releaseRelPath = `assets/products/photo.${actualSha256}.${fmt.ext}`
     const contentType = fmt.mime
     const width = typeof row.rendition_width === 'number' && row.rendition_width > 0 ? Math.trunc(row.rendition_width) : 1200
     const height = typeof row.rendition_height === 'number' && row.rendition_height > 0 ? Math.trunc(row.rendition_height) : 900
 
-    binaryFiles[releaseRelPath] = { content: bytes, contentType }
+    if (params.filesOnRequest) filesOnRequest[releaseRelPath] = { storageKey: row.rendition_storage_key, contentType }
+    else binaryFiles[releaseRelPath] = { content: bytes, contentType }
     const staged: StagedQualifiedMainPhoto = {
       assetId: row.asset_id,
       releaseRelPath,
@@ -3500,7 +3511,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const releaseFileHref = new Map<string, string>()
   const stageDownload = async (id: string, storageKey: string, fileName: string, mimeType: string): Promise<void> => {
     if (releaseFileHref.has(storageKey)) return
-    const stored = await readRenditionObject(storageKey).catch(() => null)
+    const stored = await (params.filesOnRequest ? lookOnly : readRenditionObject)(storageKey).catch(() => null)
     if (!stored?.body?.byteLength) return
     const ext = /\.[a-z0-9]{1,8}$/i.exec(fileName)?.[0].toLowerCase() ?? ''
     const stem = fileName
@@ -3509,7 +3520,9 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       .replace(/^-+|-+$/g, '')
       .slice(0, 80)
     const relPath = `assets/downloads/${id}/${stem || 'file'}${ext}`
-    binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType: mimeType || 'application/octet-stream' }
+    const contentType = mimeType || 'application/octet-stream'
+    if (params.filesOnRequest) filesOnRequest[relPath] = { storageKey, contentType }
+    else binaryFiles[relPath] = { content: new Uint8Array(stored.body), contentType }
     releaseFileHref.set(storageKey, `/${relPath}`)
   }
   for (const row of params.filesUnread ? [] : snapshot.productAssetDownloads) {
@@ -3696,6 +3709,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     generatedCatalogPages,
     assets,
     binaryFiles,
+    filesOnRequest,
     buyerPages,
     redirectMap: Object.fromEntries(snapshot.redirects.map((r) => [r.from_path, r.to_path])),
     enableStorefrontChat: snapshot.webChatEnabled,
