@@ -152,7 +152,7 @@
     "receiptTitle": "Authoritative Live Release Receipt",
     "versionLabel": "Live Version",
     "releaseRefLabel": "Release Reference",
-    "publishedAtLabel": "Published At (UTC)",
+    "publishedAtLabel": "Published At",
     "routingLabel": "Active Storefront Entry",
     "platformSubdomainActive": "Platform default subdomain active (bind a custom domain anytime)",
     "visitLiveDomain": "Open Live Domain",

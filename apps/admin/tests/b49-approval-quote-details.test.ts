@@ -159,7 +159,8 @@ describe('batch 49: what an approver sees', () => {
     )
     for (const text of ['Kern Licht GmbH', copy.queue.quote.itemCount.replace('{count}', '4'), 'USD 3,900.00', copy.queue.quote.validityDefault])
       expect(dialog).toContain(text)
-    for (const text of ['FOB Ningbo', '30% deposit', copy.queue.quote.draftNumber]) expect(dialog).not.toContain(text)
+    expect(dialog).toContain('30% deposit')
+    for (const text of ['FOB Ningbo', copy.queue.quote.draftNumber]) expect(dialog).not.toContain(text)
   })
 
   it('gives lead time, notes and freight apart from the items, the version replaced, and a passed validity date', async () => {

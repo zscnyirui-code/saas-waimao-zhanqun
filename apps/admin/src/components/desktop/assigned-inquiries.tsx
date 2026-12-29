@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { AssignedResult, AssignedStatus, readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { MessageResult, readMessageAction } from '@/app/inquiries/message-action'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { INQUIRY_CHANNEL_LABELS } from '@/lib/inquiry-channel-label'
@@ -68,7 +69,7 @@ const zh = {
   forbidden: '你没有权限查看这些询盘。',
   cursor: '分页位置已失效，请刷新后重新查看。',
   unavailable: '暂时无法读取询盘，请稍后刷新。',
-  headings: ['询盘编号', '状态', '渠道', '收件时间 (UTC)'],
+  headings: ['询盘编号', '状态', '渠道', '收件时间'],
   statuses: { NEW: '新询盘', IN_PROGRESS: '处理中', QUOTED: '已报价', NEGOTIATING: '洽谈中', WON: '成交', LOST: '流失' },
   channels: INQUIRY_CHANNEL_LABELS['zh-CN'],
 }
@@ -95,7 +96,7 @@ const en = {
   forbidden: 'You do not have permission to view these inquiries.',
   cursor: 'The page position is invalid. Refresh to start again.',
   unavailable: 'Inquiries are unavailable. Try refreshing later.',
-  headings: ['Inquiry ID', 'Status', 'Channel', 'Received (UTC)'],
+  headings: ['Inquiry ID', 'Status', 'Channel', 'Received'],
   statuses: { NEW: 'New', IN_PROGRESS: 'In progress', QUOTED: 'Quoted', NEGOTIATING: 'Negotiating', WON: 'Won', LOST: 'Lost' },
   channels: INQUIRY_CHANNEL_LABELS.en,
 } satisfies typeof zh
@@ -217,7 +218,9 @@ export function AssignedInquiries({
                     <td className="py-3 pr-3">{t.statuses[status]} </td>
                     <td className="py-3 pr-3">{Object.hasOwn(t.channels, channel) ? t.channels[channel as keyof typeof t.channels] : '—'} </td>
                     <td className="py-3 tabular-nums">
-                      <time dateTime={receivedAtIso}>{receivedAtIso.slice(0, 19).replace('T', ' ')}</time>
+                      <time dateTime={receivedAtIso}>
+                        <ReaderTime value={`${receivedAtIso.slice(0, 19).replace('T', ' ')} UTC`} />
+                      </time>
                     </td>
                     {readMessageAction && (
                       <td className="py-2 pl-2">

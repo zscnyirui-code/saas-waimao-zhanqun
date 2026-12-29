@@ -58,7 +58,7 @@
       "colRefAndRegion": "Quarantine Ref / Region",
       "colBuyerSummary": "Redacted Buyer Summary",
       "colHitReason": "Hit Reason / Risk Score",
-      "colReceivedAt": "Received (UTC)",
+      "colReceivedAt": "Received",
       "colActions": "Disposition"
     },
     "riskTier": {
@@ -208,7 +208,7 @@
       "caption": "Redacted email bounce and complaint suppression records",
       "colTarget": "Masked Hint / Hash Fingerprint",
       "colReason": "Suppression Reason",
-      "colCreatedAt": "Recorded (UTC)",
+      "colCreatedAt": "Recorded",
       "colActions": "Actions",
       "removeBtn": "Remove",
       "privacyRedactedTag": "Shown masked"

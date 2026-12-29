@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ApprovalQuoteDetail } from './automation-approvals-model'
 import type zhCN from './messages.zh-CN.json'
 
-/** What approving a quote would issue. `brief` is the confirm dialog: buyer, item count, total and validity. */
+/** What approving a quote would issue. `brief` is the confirm dialog: buyer, item count, money, validity and terms of payment. */
 export function ApprovalQuoteFacts({
   copy,
   quote,
@@ -17,18 +17,20 @@ export function ApprovalQuoteFacts({
   const total = [t.total, quote.total] as const
   const validity = [t.validity, quote.validUntil ? `${quote.validUntil}${quote.expired ? ` (${t.expired})` : ''}` : t.validityDefault] as const
   const buyer = [t.buyer, quote.buyer ?? t.notSet] as const
+  const freight = quote.freight ? [[t.freight, quote.freight] as const] : []
+  const payment = [t.payment, quote.paymentTerms ?? t.notSet] as const
   const rows: readonly (readonly [string, string])[] = brief
-    ? [buyer, count, total, validity]
+    ? [buyer, count, ...freight, total, validity, payment]
     : [
         buyer,
         [t.number, quote.number ?? t.draftNumber],
         count,
-        ...(quote.freight ? [[t.freight, quote.freight] as const] : []),
+        ...freight,
         total,
         [t.term, quote.term ?? t.notSet],
         validity,
         [t.leadTime, quote.leadTime ?? t.notSet],
-        [t.payment, quote.paymentTerms ?? t.notSet],
+        payment,
         ...(quote.notes ? [[t.notes, quote.notes] as const] : []),
       ]
   return (

@@ -46,6 +46,7 @@ interface Due {
     case_id?: string
     count?: number
     quote_id?: string
+    quoteId?: string
     payment_request_id?: string
     request_id?: string
     note?: string
@@ -81,7 +82,7 @@ const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment
 /** The quote or payment request an e-mail is about: its quote number and its page in the admin. */
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
-  const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
+  const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : row.event_type === 'quote.buyer_message' ? row.payload.quoteId : undefined
   // every certificate notice leads to where it is renewed
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
@@ -102,6 +103,41 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
     ),
   )
   return { number: found.rows[0]?.number ?? null, path: requestId ? `/quotes/payments/${requestId}` : `/quotes/editor/${quoteId}` }
+}
+
+// long enough to know what is asked, short enough that a stranger cannot fill the merchant's mail
+const EXCERPT = 180
+
+/**
+ * What a buyer wrote on a quote, read when the mail goes out: the notification itself stores no buyer text. The message is
+ * the one that raised the notice; later ones within the hour are on the quote page.
+ */
+async function buyerMessage(db: Db, row: Due): Promise<string[]> {
+  if (row.event_type !== 'quote.buyer_message' || !row.payload.quoteId) return []
+  const found = await db.asSystem(CTX, (tx) =>
+    tx.query<{ body: string; name: string | null; company: string | null }>(
+      `SELECT m.body, c.name, co.name AS company FROM notification_delivery d
+         JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
+         JOIN quote_comment m ON m.tenant_id = d.tenant_id AND m.quote_id = $3 AND m.created_at <= n.created_at
+         JOIN quote q ON q.tenant_id = m.tenant_id AND q.id = m.quote_id
+         LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
+         LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
+        WHERE d.tenant_id = $1 AND d.id = $2
+        ORDER BY m.created_at DESC LIMIT 1`,
+      [row.tenant_id, row.id, row.payload.quoteId],
+    ),
+  )
+  const message = found.rows[0]
+  if (!message) return []
+  const copy = row.locale.startsWith('zh') ? zh : en
+  // one line each, so that buyer text cannot pose as other lines of the mail
+  const line = (text: string) => text.replace(/[\s\p{Cc}]+/gu, ' ').trim()
+  const text = [...line(message.body)]
+  const buyer = [message.name, message.company].flatMap((part) => (part ? [line(part)] : [])).join(', ')
+  return [
+    ...(buyer ? [copy.quoteBuyer.replace('{name}', () => buyer)] : []),
+    copy.quoteMessage.replace('{text}', () => (text.length > EXCERPT ? `${text.slice(0, EXCERPT).join('')}…` : text.join(''))),
+  ]
 }
 
 /**
@@ -367,12 +403,13 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         const record = await recordOf(db, row).catch(() => null)
         const refund = await refundNotice(db, row).catch(() => null)
         const decided = await withReason(db, row).catch(() => row)
+        const written = await buyerMessage(db, row).catch(() => [])
         const subject = refund?.title ?? title(decided)
         const name = record?.number ? `${subject} · ${record.number}` : subject
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
         const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : refund?.body
         const link = record && origin ? `${origin}${record.path}` : undefined
-        return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(decided), link].filter(Boolean).join('\n') }
+        return { name, subject: shortTitle(row) ?? name, line: [name, ...written, note, nextStep(decided), link].filter(Boolean).join('\n') }
       }),
     )
     const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)

@@ -97,6 +97,8 @@
     "REJECTED": "可在“设置 > 企业验证”页面提交申诉（每轮一次）；申诉次数用完后请提交客服工单。"
   },
   "ticketOutcome": { "RESOLVED": "您的工单已标记为已解决", "CLOSED": "您的工单已关闭" },
+  "quoteBuyer": "买家：{name}",
+  "quoteMessage": "留言：{text}",
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",

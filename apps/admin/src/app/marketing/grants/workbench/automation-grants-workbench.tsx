@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -603,7 +604,7 @@ export function AutomationGrantsWorkbench({
               </div>
               <p className="type-body-strong text-ink">{copy.receipt.kinds[receipt.kind]}</p>
               <p className="type-caption text-ink-muted">
-                {copy.receipt.timeLabel}: {formatUtcTimestamp(receipt.timestampIso, locale) ?? receipt.timestampIso}
+                {copy.receipt.timeLabel}: <ReaderTime value={formatUtcTimestamp(receipt.timestampIso, locale) ?? receipt.timestampIso} />
               </p>
             </div>
             <Button
@@ -893,7 +894,11 @@ export function AutomationGrantsWorkbench({
                         </td>
                         <td className="px-4 py-3.5 text-xs [overflow-wrap:anywhere]">
                           <p className="font-medium text-ink">{formatGrantCountdown(grant)}</p>
-                          {grant.expiresAtIso ? <p className="mt-0.5 font-mono text-ink-muted">{formatUtcTimestamp(grant.expiresAtIso, locale)}</p> : null}
+                          {grant.expiresAtIso ? (
+                            <p className="mt-0.5 font-mono text-ink-muted">
+                              <ReaderTime value={formatUtcTimestamp(grant.expiresAtIso, locale)} />
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3.5 text-xs [overflow-wrap:anywhere]">
                           <p className="font-medium text-ink">{grant.signerName}</p>
@@ -986,7 +991,7 @@ export function AutomationGrantsWorkbench({
                       </p>
                       <p>
                         {formatGrantCountdown(grant)}
-                        {grant.expiresAtIso ? ` (${formatUtcTimestamp(grant.expiresAtIso, locale)})` : ''}
+                        <ReaderTime value={grant.expiresAtIso ? ` (${formatUtcTimestamp(grant.expiresAtIso, locale)})` : ''} />
                       </p>
                       <p>
                         {copy.grantsSection.columns.signer}: {grant.signerName} ({grant.signerShortRef})
@@ -1204,7 +1209,9 @@ export function AutomationGrantsWorkbench({
                               {copy.workflowsSection.runStatus[run.status]}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 font-mono text-xs text-ink-muted">{formatUtcTimestamp(run.updatedAtIso, locale) ?? '—'}</td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-ink-muted">
+                            <ReaderTime value={formatUtcTimestamp(run.updatedAtIso, locale) ?? '—'} />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1277,7 +1284,7 @@ export function AutomationGrantsWorkbench({
                         </span>
                         {approval.submittedAtIso ? (
                           <span className="font-mono text-xs text-ink-muted">
-                            {copy.workflowsSection.submittedAtLabel}: {formatUtcTimestamp(approval.submittedAtIso, locale)}
+                            {copy.workflowsSection.submittedAtLabel}: <ReaderTime value={formatUtcTimestamp(approval.submittedAtIso, locale)} />
                           </span>
                         ) : null}
                       </div>

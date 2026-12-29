@@ -91,13 +91,13 @@ it('says when a key was last used, in both languages, only to its own owners, wi
   await sql("UPDATE tenant_open_api_key SET last_used_at = '2026-03-14T12:00:00Z' WHERE key_label = 'ERP sync'")
 
   mocks.locale = 'en'
-  expect(await row(a, 'ERP sync')).toContain('Last used 2026-03-14 (UTC)')
+  expect(await row(a, 'ERP sync')).toContain('Last used 2026-03-14 12:00 UTC')
   expect(await row(a, 'Spare key')).toContain('Never used')
   expect(await page(a)).not.toContain(used)
   expect(await page(b)).not.toMatch(/ERP sync|2026-03-14/)
   expect(await page(viewer)).not.toMatch(/ERP sync|2026-03-14|tp_live_[0-9a-f]{36}/)
   mocks.locale = 'zh-CN'
-  expect(await row(a, 'ERP sync')).toContain('最近使用：2026-03-14（UTC）')
+  expect(await row(a, 'ERP sync')).toContain('最近使用：2026-03-14 12:00 UTC')
   expect(await row(a, 'Spare key')).toContain('从未使用')
 }, 60_000)
 
