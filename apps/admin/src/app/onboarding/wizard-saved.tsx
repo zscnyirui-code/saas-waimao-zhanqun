@@ -250,14 +250,13 @@ function SourceResult({ locale, source }: { readonly locale: Locale; readonly so
   const failed = source.status === 'FAILED'
   const found = source.status === 'DONE' || source.status === 'PARTIAL'
   const code = source.readCode === 'ROWS_LEFT_OUT' && source.rowsLeftOut === 1 ? 'ROWS_LEFT_OUT_ONE' : (source.readCode ?? '')
-  const text = failed
-    ? (reasons[source.readCode ?? ''] ?? t.sourceFailed)
-    : found
-      ? `${t.sourceFound} ${source.factsProposed}${source.status === 'PARTIAL' ? ` ${(reasons[code] ?? '').replace('{count}', String(source.rowsLeftOut))}` : ''}`
-      : t.sourceUnread
+  const text = failed ? (reasons[source.readCode ?? ''] ?? t.sourceFailed) : found ? `${t.sourceFound} ${source.factsProposed}` : t.sourceUnread
+  // why only part of it was read: its own paragraph, or the two sentences run together
+  const partial = source.status === 'PARTIAL' ? (reasons[code] ?? '').replace('{count}', String(source.rowsLeftOut)) : ''
   return (
     <div data-onboarding-source-status={source.status} className="break-normal">
       <p className={failed ? 'text-danger' : 'text-ink-muted'}>{text}</p>
+      {partial ? <p className="text-ink-muted">{partial}</p> : null}
       {failed || found ? (
         <Link href="/facts" className="inline-flex min-h-11 items-center text-brand underline">
           {t.openFacts}
