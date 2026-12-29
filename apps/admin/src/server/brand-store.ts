@@ -197,7 +197,11 @@ export async function readAssetImage(db: Db, session: AdminSession, assetId: str
   return stored ? readLogoImage(stored.body) : null
 }
 
-export async function storeLogo(tx: Queryable, session: AdminSession, upload: Uint8Array): Promise<string> {
+/**
+ * Records the logo and returns its asset id. A caller that still has to save the row using it passes `defer` and runs
+ * the write after that row, in the same transaction: a refused save then leaves no file behind.
+ */
+export async function storeLogo(tx: Queryable, session: AdminSession, upload: Uint8Array, defer?: (write: () => Promise<unknown>) => void): Promise<string> {
   // B1-03: the logo is published as stored
   const file = stripLocation(upload)
   const image = file.byteLength <= MAX_LOGO_BYTES ? readLogoImage(file) : null
@@ -220,12 +224,14 @@ export async function storeLogo(tx: Queryable, session: AdminSession, upload: Ui
     // the figures travel in `detail`; the pages word them
     throw full ? new BrandFailure('storage_full', `${full.usedBytes}-${full.limitBytes}`) : error
   })
-  await bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: file, contentType: image.mime })
   const res = await tx.query<{ id: string }>(
     `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height)
      VALUES ($1::uuid, 'IMAGE', 'UPLOADED', $2, $3, $4, $5, $6, $7) RETURNING id`,
     [session.tenantId, key, image.mime, file.byteLength, sha256, image.width, image.height],
   )
+  const write = () => bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: file, contentType: image.mime })
+  if (defer) defer(write)
+  else await write()
   return String(res.rows[0]?.id)
 }
 
@@ -266,8 +272,11 @@ export async function saveBrand(db: Db, session: AdminSession, input: BrandInput
         if (slug !== previous.siteSlug) throw new BrandFailure('address_locked')
       }
       let logoAssetId: string | null = previous?.logoAssetId ?? null
+      let writeLogo: (() => Promise<unknown>) | undefined
       if (input.logoFile) {
-        logoAssetId = await storeLogo(tx, session, input.logoFile)
+        logoAssetId = await storeLogo(tx, session, input.logoFile, (write) => {
+          writeLogo = write
+        })
       } else if (input.logoAssetId) {
         const own = UUID_RE.test(input.logoAssetId)
           ? await tx.query(`SELECT 1 FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid AND kind = 'IMAGE' AND ${NOT_REFUSED}`, [
@@ -290,6 +299,7 @@ export async function saveBrand(db: Db, session: AdminSession, input: BrandInput
              VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, 'brand-' || substr(gen_random_uuid()::text, 1, 8)) RETURNING id`,
             values,
           )
+      await writeLogo?.()
       return loadBrand(tx, session, String(res.rows[0]?.id))
     })
   } catch (err) {

@@ -139,7 +139,8 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
             mimeType: file.type || 'application/octet-stream',
             contentBase64: await toBase64(file),
           }))
-        if (!ok || (photos && /^image\/(jpeg|png|webp)$/.test(file.type) && !(await toAsset(file, setStorageFull)))) setUploadFailed(true)
+        if (!ok || (photos && /^image\/(jpeg|png|webp)$/.test(file.type) && !(await toAsset(file, (full) => setStorageFull({ ...full, keptAsSource: true })))))
+          setUploadFailed(true)
       }
       setBusy(false)
     },

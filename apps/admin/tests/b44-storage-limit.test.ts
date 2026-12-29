@@ -1,5 +1,5 @@
 // R-061 (A5-15): 10 GB of storage per workspace, the workspace's own limit wins. Real upload routes and database.
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -188,11 +188,26 @@ describe('the assets page', () => {
   })
 })
 
+describe('a logo whose brand is not saved', () => {
+  const onDisk = () => {
+    const dir = path.join(root, 'objects', 'brand-logos', A)
+    return existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.png')).length : 0
+  }
+
+  it('leaves no file behind when the address is taken', async () => {
+    await fill(GB)
+    expect((await logo(png(8))).get('done')).toBe('saved')
+    expect(onDisk()).toBe(1)
+    expect((await logo(png(9))).get('error')).toBe('address_taken')
+    expect(onDisk()).toBe(1)
+  })
+})
+
 describe('the refusal on the logo pages', () => {
   it('words the figures', async () => {
     const html = renderToStaticMarkup(await BrandsPage({ searchParams: Promise.resolve({ error: 'storage_full', detail: `${9 * GB}-${10 * GB}` }) }))
     expect(html).toContain('9 GB of 10 GB used')
-    expect(html).toContain('ask support')
+    expect(html).toContain('logos and fonts cannot be deleted there')
   })
 })
 
