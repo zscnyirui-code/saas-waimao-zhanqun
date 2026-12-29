@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "7a8e70207d745ee94565963284644d11bfe12d0b58222f5e497da89656e9838f",
+  "head": "a2521af026d917e2b2b55f6fb5cb688251f12024f8bb5c270d4173b0045fea04",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13428,
+  "seq": 13438,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -48448,6 +48448,116 @@
       "status": "ready",
       "title": "Mail for restored members and links with the configured address",
       "updated_at": "2026-12-29T16:03:35.841Z"
+    },
+    "B49-APPROVAL-CARD": {
+      "accept": "An approver sees buyer, items, freight, total and terms before issuing; stale or expired requests say why; merging customers sends waiting quotes back with the reason",
+      "attempts": 0,
+      "created_at": "2026-12-29T17:44:24.145Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B49-APPROVAL-CARD",
+      "kind": "feature",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T17:44:24.522Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote approval shows what would be issued and says why it was refused",
+      "updated_at": "2026-12-29T17:44:24.522Z"
+    },
+    "B49-ENGLISH-COMPANY-NAME": {
+      "accept": "A Chinese company can store its registered English name; quotes, mails and generated website headings use it; neither name overwrites the other",
+      "attempts": 0,
+      "created_at": "2026-12-29T17:44:30.120Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B49-ENGLISH-COMPANY-NAME",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T17:44:30.521Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "English company name for foreign buyers",
+      "updated_at": "2026-12-29T17:44:30.521Z"
+    },
+    "B49-FIRST-DAY-ZH": {
+      "accept": "Step 1 says before the click what is final; the wallet currency link leads back; times show the reader's zone with its name; stored values never change by viewing",
+      "attempts": 0,
+      "created_at": "2026-12-29T17:44:36.059Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B49-FIRST-DAY-ZH",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T17:44:36.428Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "First day in Chinese: setup wording and times in the reader's zone",
+      "updated_at": "2026-12-29T17:44:36.428Z"
+    },
+    "B49-MONEY-DISPLAY": {
+      "accept": "Amounts are grouped with the currency code; no currency is shown before one is chosen; an ambiguous slip amount is refused with an example; sales get a role notice on facts and company profile",
+      "attempts": 0,
+      "created_at": "2026-12-29T17:44:41.989Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B49-MONEY-DISPLAY",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T17:44:42.361Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One money form on merchant screens and safe slip amounts",
+      "updated_at": "2026-12-29T17:44:42.361Z"
+    },
+    "B49-PAYMENT-DIALOG": {
+      "accept": "The reason stays beside the button; fully paid quotes are not offered; a fully refunded instalment can be requested again",
+      "attempts": 0,
+      "created_at": "2026-12-29T17:44:47.915Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B49-PAYMENT-DIALOG",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T17:44:48.283Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Payment request dialog says why it cannot send",
+      "updated_at": "2026-12-29T17:44:48.283Z"
     },
     "B5-ALT-NONPHOTO-NEUTRAL": {
       "accept": "仅修既有确定性替代文本的中文兜底。AI 和授权图库素材在没有可用事实时不得被称作实拍；简繁使用各自的中性表达。保留商户确认文本与原有有效事实优先级、商户上传及非中文输出。不访问文件、模型或外部服务。",
