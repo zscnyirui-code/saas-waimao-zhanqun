@@ -1,10 +1,5 @@
 'use client'
 
-// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · D10 资料与事实 (8:971) + D36 事实账本批量核验与术语库 (46:4703)。
-// 与 adm-fact-pending-sync / adm-fact-dnt-inventory / adm-fact-pending-session / adm-fact-incoterms / adm-fact-unconnected-states 全部锁测兼容：
-// 初始渲染 main#main 内零 form/input/textarea/select（新建候选事实与 UploadDropzone 均置于打开后的 Sheet Portal 中）、零自动 fetch、
-// 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
-import { shownFactValue } from '@/lib/fact-value-text'
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { InternalFactLabel } from '@/components/internal-fact-label'
@@ -20,6 +15,11 @@ import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
 import { attributeKeyFor, CERTIFICATE_ATTRIBUTES } from '@/lib/fact-attributes'
 import { evidenceHref, factLacksEvidence, type StoredEvidenceView } from '@/lib/fact-evidence-rule'
+// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · D10 资料与事实 (8:971) + D36 事实账本批量核验与术语库 (46:4703)。
+// 与 adm-fact-pending-sync / adm-fact-dnt-inventory / adm-fact-pending-session / adm-fact-incoterms / adm-fact-unconnected-states 全部锁测兼容：
+// 初始渲染 main#main 内零 form/input/textarea/select（新建候选事实与 UploadDropzone 均置于打开后的 Sheet Portal 中）、零自动 fetch、
+// 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
+import { shownFactValue } from '@/lib/fact-value-text'
 import type { FactReviewDetails } from '@/server/merchant-fact-review'
 import {
   CATALOG_COPY,

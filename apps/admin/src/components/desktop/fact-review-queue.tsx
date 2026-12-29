@@ -1,11 +1,5 @@
 'use client'
 
-// D36 事实复核队列工作台（UI-DX-09 · mwg: accessibility / dialog / forms / tabs）：
-// - 按风险等级（HIGH > MEDIUM > LOW）与到期日升序排列真实待复核事实；
-// - 单条核对提供 4 页签（出处摘录 / 证书持证人范围守卫 B2-09 / 临期与当天影响 B2-10 / 复核记录 B2-14）；
-// - 高风险无证据禁止确认并提示 errorHighRisk；合格事实经原生 <dialog> 二次确认后调用真实 confirm API 并展示真实回执；
-// - 驳回原生 <dialog> 使用语义 role="radiogroup" 枚举原因，未选原因禁用提交；严守 main#main 零原生表单元素锁测红线。
-import { shownFactValue } from '@/lib/fact-value-text'
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
@@ -13,6 +7,12 @@ import { InternalFactLabel } from '@/components/internal-fact-label'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { evidenceHref, factLacksEvidence } from '@/lib/fact-evidence-rule'
+// D36 事实复核队列工作台（UI-DX-09 · mwg: accessibility / dialog / forms / tabs）：
+// - 按风险等级（HIGH > MEDIUM > LOW）与到期日升序排列真实待复核事实；
+// - 单条核对提供 4 页签（出处摘录 / 证书持证人范围守卫 B2-09 / 临期与当天影响 B2-10 / 复核记录 B2-14）；
+// - 高风险无证据禁止确认并提示 errorHighRisk；合格事实经原生 <dialog> 二次确认后调用真实 confirm API 并展示真实回执；
+// - 驳回原生 <dialog> 使用语义 role="radiogroup" 枚举原因，未选原因禁用提交；严守 main#main 零原生表单元素锁测红线。
+import { shownFactValue } from '@/lib/fact-value-text'
 import type { FactSourceView } from '@/server/merchant-fact-review'
 import type { MerchantFactRowView, MerchantFactsSnapshotView } from './catalog-facts'
 import en from './fact-review-queue-messages.en.json'
