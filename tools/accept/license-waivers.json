@@ -21,6 +21,70 @@
       "reason": "同上，Linux arm64 服务器安装的版本。",
       "approved_by": "lead-f2fa22a5（总控，核实来源与用法后批准；所有者可复核）",
       "date": "2026-11-25"
+    },
+    {
+      "name": "@fontsource-variable/manrope",
+      "version": "5.3.2",
+      "license": "OFL-1.1",
+      "reason": "Manrope 字体文件（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource-variable/inter",
+      "version": "5.3.2",
+      "license": "OFL-1.1",
+      "reason": "Inter 字体文件（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource-variable/noto-sans",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "reason": "Noto Sans 字体文件（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource-variable/noto-serif",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "reason": "Noto Serif 字体文件（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource-variable/source-sans-3",
+      "version": "5.3.2",
+      "license": "OFL-1.1",
+      "reason": "Source Sans 3 字体文件（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource-variable/ibm-plex-sans",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "reason": "IBM Plex Sans 字体文件（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource-variable/noto-sans-arabic",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "reason": "Noto Sans Arabic 字体文件（Noto Sans 的阿拉伯字形）（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
+    },
+    {
+      "name": "@fontsource/ibm-plex-sans-arabic",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "reason": "IBM Plex Sans Arabic 字体文件（IBM Plex Sans 的阿拉伯字形）（Fontsource 打包）。原样使用、不改字形、不自行裁子集、不改名；以 woff2 由商户网站自己的域名提供，许可原文随字体文件一起发布；不单独出售。该版本的许可原文未声明保留字体名；只用包里的原文件，改过的字体不沿用原名。包里没有脚本和依赖。",
+      "approved_by": "会话总控（核实许可原文与用法后批准；所有者可复核）",
+      "date": "2026-12-29"
     }
   ]
 }
