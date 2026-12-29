@@ -5,22 +5,41 @@ import { AppError, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { normalizeStoredDocument, type PageData, plainText, richTextSchema } from '@platform/sitespec'
 import { replaceSitePageDraftInTx } from './editor-lifecycle'
+import { createCompanyPageInTx } from './onboarding-generate'
+import { markTranslationsStale } from './pages'
 import type { AdminSession } from './session'
 
-/** `older`: the section is on the page but its story is no longer confirmed or public */
-export type StoryPlacement = 'add' | 'current' | 'update' | 'edited' | 'older' | 'no_page' | 'no_language'
+/**
+ * `older`: the section is on the page but its story is no longer confirmed or public. `translated`: it came with a
+ * translation of the page from another language.
+ */
+export type StoryPlacement = 'add' | 'current' | 'update' | 'edited' | 'older' | 'translated' | 'no_page' | 'no_language'
 export interface StoryLocaleState {
   readonly locale: SiteLocale
   readonly placement: StoryPlacement
   readonly draftVersion: number
+  /** the section's words were changed since it was put there: replacing or removing it asks first */
+  readonly edited: boolean
 }
 export interface StoryPageState {
   readonly pageId: string | null
   readonly canEdit: boolean
   readonly locales: readonly StoryLocaleState[]
 }
-export type StoryRefusal = 'not_confirmed' | 'no_page' | 'no_language' | 'edited' | 'conflict' | 'tags' | 'control_characters' | 'too_long'
-export type StoryAddResult = { readonly ok: true; readonly pageId: string } | { readonly ok: false; readonly code: StoryRefusal }
+export type StoryRefusal =
+  | 'not_confirmed'
+  | 'no_page'
+  | 'no_language'
+  | 'edited'
+  | 'conflict'
+  | 'locked'
+  | 'address_taken'
+  | 'no_site'
+  | 'tags'
+  | 'control_characters'
+  | 'too_long'
+export type StoryAddResult = { readonly ok: true; readonly pageId: string } | { readonly ok: false; readonly code: StoryRefusal; readonly holder?: string }
+type Change = { readonly locale: SiteLocale; readonly expectedDraftVersion: number; readonly replaceEdited?: boolean }
 
 type Block = PageData['content'][number]
 type Paragraph = { type: string; children?: unknown }
@@ -61,14 +80,22 @@ async function load(tx: Tx, tenantId: string, lock: boolean) {
   return { page, docs, story }
 }
 
-function placementOf(doc: PageData | undefined, paragraphs: readonly string[]): StoryPlacement | null {
+const isEdited = (section: Block) => section.props.id !== idFor(contentOf(section))
+
+function placementOf(docs: Partial<Record<string, PageData>>, locale: string, story: Partial<Record<string, string>>): StoryPlacement | null {
+  const doc = docs[locale]
+  const paragraphs = paragraphsOf(story[locale])
   const section = doc?.content.find(isSection)
+  if (section) {
+    if (paragraphs.length && canonical(contentOf(section)) === canonical(sectionBlocks(paragraphs))) return 'current'
+    // a translation keeps the id of the section it was made from, and says other words
+    const copied = isEdited(section) && Object.entries(docs).some(([l, d]) => l !== locale && d?.content.some((b) => b.props.id === section.props.id))
+    if (copied && Object.values(story).some((text) => paragraphsOf(text).length)) return 'translated'
+  }
   if (!paragraphs.length) return section ? 'older' : null
   if (!doc) return 'no_language'
   if (!section) return 'add'
-  const held = contentOf(section)
-  if (canonical(held) === canonical(sectionBlocks(paragraphs))) return 'current'
-  return section.props.id === idFor(held) ? 'update' : 'edited'
+  return isEdited(section) ? 'edited' : 'update'
 }
 
 export async function readStoryPageState(db: Db, session: AdminSession): Promise<StoryPageState> {
@@ -76,9 +103,9 @@ export async function readStoryPageState(db: Db, session: AdminSession): Promise
     const { page, docs, story } = await load(tx, session.tenantId, false)
     const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
     const locales = [...new Set([...Object.keys(story), ...Object.keys(docs)])].filter(isSiteLocale).flatMap((locale) => {
-      const paragraphs = paragraphsOf(story[locale])
-      const placement = page ? placementOf(docs[locale], paragraphs) : paragraphs.length ? 'no_page' : null
-      return placement ? [{ locale, placement, draftVersion: page?.draft_version ?? 0 }] : []
+      const placement = page ? placementOf(docs, locale, story) : paragraphsOf(story[locale]).length ? 'no_page' : null
+      const section = docs[locale]?.content.find(isSection)
+      return placement ? [{ locale, placement, draftVersion: page?.draft_version ?? 0, edited: section ? isEdited(section) : false }] : []
     })
     return { pageId: page?.id ?? null, canEdit: can.rows[0]?.allowed === true, locales }
   })
@@ -98,30 +125,67 @@ function brokenRule(paragraphs: readonly string[]): StoryRefusal | null {
   return messages.includes('HTML is not allowed') ? 'tags' : 'control_characters'
 }
 
-export async function addStoryToCompanyPage(
+/** One change to the company page draft by a member who edits pages, while nobody else is editing it */
+async function onCompanyPage(
   db: Db,
   session: AdminSession,
-  input: { readonly locale: SiteLocale; readonly expectedDraftVersion: number; readonly replaceEdited?: boolean },
+  change: (tx: Tx, loaded: Awaited<ReturnType<typeof load>>) => Promise<StoryAddResult>,
 ): Promise<StoryAddResult> {
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-    const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
-    if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', 'page edit access required')
-    const { page, docs, story } = await load(tx, session.tenantId, true)
+  try {
+    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      await requirePageEditor(tx, session)
+      const loaded = await load(tx, session.tenantId, true)
+      const holder = loaded.page
+        ? (
+            await tx.query<{ name: string | null }>(
+              `SELECT u.display_name AS name FROM edit_lock l LEFT JOIN user_account u ON u.id = l.holder_user_id
+                WHERE l.tenant_id = $1 AND l.page_id = $2 AND l.expires_at > now() AND l.holder_user_id <> $3`,
+              [session.tenantId, loaded.page.id, session.userId],
+            )
+          ).rows[0]
+        : undefined
+      if (holder) return { ok: false, code: 'locked', ...(holder.name ? { holder: holder.name } : {}) }
+      return change(tx, loaded)
+    })
+  } catch (error) {
+    // the database's own lock refusal, taken between the check and the write
+    if ((error as { code?: string } | null)?.code === '55P03') return { ok: false, code: 'locked' }
+    throw error
+  }
+}
+
+async function requirePageEditor(tx: Tx, session: AdminSession): Promise<void> {
+  const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+  if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', 'page edit access required')
+}
+
+async function save(tx: Tx, session: AdminSession, pageId: string, locale: SiteLocale, before: PageData, content: Block[], action: 'add_to' | 'remove_from') {
+  const page = { ...before, content } as PageData
+  await replaceSitePageDraftInTx(tx, session, { pageId, locale, page })
+  await markTranslationsStale(tx, session.tenantId, pageId, locale, before, page)
+  await tx.query(
+    `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+     VALUES ($1, 'USER', $2, $3, 'PAGE', $4, jsonb_build_object('locale', $5::text))`,
+    [session.tenantId, session.userId, `company_profile.story.${action}_page`, pageId, locale],
+  )
+}
+
+export async function addStoryToCompanyPage(db: Db, session: AdminSession, input: Change): Promise<StoryAddResult> {
+  return onCompanyPage(db, session, async (tx, { page, docs, story }) => {
     const paragraphs = paragraphsOf(story[input.locale])
     if (!paragraphs.length) return { ok: false, code: 'not_confirmed' }
     if (!page) return { ok: false, code: 'no_page' }
     const doc = docs[input.locale]
     if (!doc) return { ok: false, code: 'no_language' }
     if (page.draft_version !== input.expectedDraftVersion) return { ok: false, code: 'conflict' }
-    const placement = placementOf(doc, paragraphs)
-    if (placement === 'current') return { ok: true, pageId: page.id }
-    if (placement === 'edited' && !input.replaceEdited) return { ok: false, code: 'edited' }
+    if (placementOf(docs, input.locale, story) === 'current') return { ok: true, pageId: page.id }
+    const at = doc.content.findIndex(isSection)
+    const held = doc.content[at]
+    if (held && isEdited(held) && !input.replaceEdited) return { ok: false, code: 'edited' }
     const broken = brokenRule(paragraphs)
     if (broken) return { ok: false, code: broken }
 
     const blocks = sectionBlocks(paragraphs)
-    const at = doc.content.findIndex(isSection)
-    const held = doc.content[at]
     const section = {
       type: 'RichText',
       props: { width: 'normal', ...held?.props, id: idFor(blocks), _v: 1, content: { blocks } },
@@ -129,12 +193,31 @@ export async function addStoryToCompanyPage(
     // a new section goes under the page heading
     const start = at >= 0 ? at : doc.content.findIndex((b) => b.type === 'Hero') + 1
     const content = [...doc.content.slice(0, start), section, ...doc.content.slice(at >= 0 ? at + 1 : start)]
-    await replaceSitePageDraftInTx(tx, session, { pageId: page.id, locale: input.locale, page: { ...doc, content } as PageData })
-    await tx.query(
-      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
-       VALUES ($1, 'USER', $2, 'company_profile.story.add_to_page', 'PAGE', $3, jsonb_build_object('locale', $4::text))`,
-      [session.tenantId, session.userId, page.id, input.locale],
-    )
+    await save(tx, session, page.id, input.locale, doc, content, 'add_to')
     return { ok: true, pageId: page.id }
+  })
+}
+
+export async function removeStoryFromCompanyPage(db: Db, session: AdminSession, input: Change): Promise<StoryAddResult> {
+  return onCompanyPage(db, session, async (tx, { page, docs }) => {
+    if (!page) return { ok: false, code: 'no_page' }
+    const doc = docs[input.locale]
+    if (!doc) return { ok: false, code: 'no_language' }
+    if (page.draft_version !== input.expectedDraftVersion) return { ok: false, code: 'conflict' }
+    if (!input.replaceEdited && doc.content.some((b) => isSection(b) && isEdited(b))) return { ok: false, code: 'edited' }
+    const content = doc.content.filter((b) => !isSection(b))
+    if (content.length < doc.content.length) await save(tx, session, page.id, input.locale, doc, content, 'remove_from')
+    return { ok: true, pageId: page.id }
+  })
+}
+
+/** Creates the company page again for a site that has none. */
+export async function restoreCompanyPage(db: Db, session: AdminSession): Promise<StoryAddResult> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await requirePageEditor(tx, session)
+    const { page } = await load(tx, session.tenantId, false)
+    if (page) return { ok: true, pageId: page.id }
+    const made = await createCompanyPageInTx(tx, session)
+    return typeof made === 'string' ? { ok: false, code: made } : { ok: true, pageId: made.pageId }
   })
 }
