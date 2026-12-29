@@ -27,14 +27,25 @@ describe('batch 41 supplement forms', () => {
     expect(html).not.toMatch(/type="checkbox"[^>]*id="[^"]*uboDeclaration"[^>]*checked/)
   })
 
-  it('preselects the kind of document the reviewers asked for', () => {
+  it('has one file field for each requested item, each taking several files', () => {
     const html = renderToStaticMarkup(
       createElement(SupplementDocumentPanel, {
         copy: zh.submission.documentOnly,
-        requestedItems: ['ADDRESS_UTILITY_STATEMENT'],
+        itemLabels: zh.branches.kybmore.items,
+        requestedItems: ['ADDRESS_UTILITY_STATEMENT', 'AUTHORIZED_SIGNATORY_LETTER'],
         onFiled: () => {},
       }),
     )
-    expect(html).toContain('<option value="ADDRESS_PROOF" selected="">')
+    expect(html.match(/type="file"[^>]*multiple=""/g)).toHaveLength(2)
+    expect(html).toContain(zh.branches.kybmore.items.ADDRESS_UTILITY_STATEMENT)
+    expect(html).toContain(zh.branches.kybmore.items.AUTHORIZED_SIGNATORY_LETTER)
+    expect(html).not.toContain('<select')
+  })
+
+  it('asks what the file is when nothing was itemised', () => {
+    const html = renderToStaticMarkup(
+      createElement(SupplementDocumentPanel, { copy: zh.submission.documentOnly, itemLabels: {}, requestedItems: [], onFiled: () => {} }),
+    )
+    expect(html).toContain('<select')
   })
 })

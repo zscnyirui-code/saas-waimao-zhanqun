@@ -1,10 +1,10 @@
 import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, type ErrorCode, isAppError } from '@platform/core'
 import { z } from 'zod'
-import { KYB_MAX_LICENSE_FILE_BYTES } from '@/app/settings/verification/verification-model'
+import { KYB_MAX_DOCUMENTS_BYTES, KYB_MAX_LICENSE_FILE_BYTES } from '@/app/settings/verification/verification-model'
 import { getDb } from '@/server/db'
 import { KYB_DOC_TYPES } from '@/server/kyb-filed'
-import { submitKybDocument, submitKybDossier } from '@/server/kyb-submission'
+import { submitKybDocuments, submitKybDossier } from '@/server/kyb-submission'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -19,8 +19,10 @@ const uploaded = z.object({
 })
 const documentSchema = z.object({
   documentOnly: z.literal(true),
-  docType: z.enum(KYB_DOC_TYPES),
-  file: uploaded,
+  documents: z
+    .array(uploaded.extend({ docType: z.enum(KYB_DOC_TYPES) }))
+    .min(1)
+    .max(8),
   supplementRemark: z.string().trim().max(1000),
 })
 const schema = z.object({
@@ -69,9 +71,15 @@ export async function POST(request: Request): Promise<Response> {
     const body = (await request.json().catch(() => null)) as { documentOnly?: unknown } | null
     if (body?.documentOnly === true) {
       const only = documentSchema.safeParse(body)
-      const file = only.success ? fileOf(only.data.file) : null
-      if (!only.success || !file) return failure('invalid_input')
-      const receipt = await submitKybDocument(await getDb(), session, { file, docType: only.data.docType, supplementRemark: only.data.supplementRemark })
+      if (!only.success) return failure('invalid_input')
+      const documents = only.data.documents.flatMap(({ docType, ...sent }) => {
+        const file = fileOf(sent)
+        return file ? [{ ...file, docType }] : []
+      })
+      // every one of them, and together no larger than the request may be
+      const total = documents.reduce((sum, file) => sum + file.bytes.length, 0)
+      if (documents.length !== only.data.documents.length || total > KYB_MAX_DOCUMENTS_BYTES) return failure('invalid_input')
+      const receipt = await submitKybDocuments(await getDb(), session, { documents, supplementRemark: only.data.supplementRemark })
       return Response.json(receipt, { status: 201, headers })
     }
     const payload = schema.safeParse(body)

@@ -174,7 +174,7 @@ export default async function HomePage() {
       : false
 
   const lowCredits =
-    db && canQueryAdminTenantBusinessData(session, status.roles) && (await memberMay(session, 'wallet.manage'))
+    db && canQueryAdminTenantBusinessData(session, status.roles) && (await memberMay(session, 'wallet.manage', 'read'))
       ? await (async () => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => readLowCredits(tx, session.tenantId)))().catch(() => null)
       : null
 

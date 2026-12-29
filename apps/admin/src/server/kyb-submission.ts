@@ -126,15 +126,20 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
   return receipt
 }
 
-/** The one document the reviewers asked for, without touching what was filed. Only while they are waiting for it. */
-export async function submitKybDocument(
+/**
+ * The documents the reviewers asked for, without touching what was filed: all of them are stored and the case goes back
+ * to review once, or nothing is stored. Only while they are waiting.
+ */
+export async function submitKybDocuments(
   db: Db,
   session: AdminSession,
-  input: { readonly file: KybSubmission['file']; readonly docType: KybDocType; readonly supplementRemark: string },
+  input: { readonly documents: readonly (KybSubmission['file'] & { readonly docType: KybDocType })[]; readonly supplementRemark: string },
 ) {
   const root = process.env.STOREFRONT_STATIC_ROOT?.trim() || '.data/storefront'
-  const sha256 = createHash('sha256').update(input.file.bytes).digest('hex')
-  const objectPath = `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc`
+  const documents = input.documents.map((file) => {
+    const sha256 = createHash('sha256').update(file.bytes).digest('hex')
+    return { ...file, sha256, objectPath: `kyb/${session.tenantId}/${sha256}-${randomUUID()}.enc` }
+  })
 
   return db
     .asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
@@ -144,20 +149,22 @@ export async function submitKybDocument(
       const kybCase = found.rows[0]
       if (kybCase?.status !== 'NEEDS_INFO') throw new AppError('conflict', 'not_submittable')
 
-      await writeStorefrontObjectToDisk(root, {
-        tenantId: session.tenantId,
-        path: objectPath,
-        body: encryptFile(input.file.bytes, session.tenantId),
-        contentType: 'application/octet-stream',
-      })
-      const inserted = await tx.query(
-        `INSERT INTO kyb_document (tenant_id, case_id, doc_type, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING RETURNING id`,
-        [session.tenantId, kybCase.id, input.docType, objectPath, input.file.name, input.file.type, input.file.bytes.byteLength, sha256, session.userId],
-      )
-      // the same file again answers nothing
-      if (inserted.rows.length === 0) throw new AppError('conflict', 'same_file')
+      for (const file of documents) {
+        await writeStorefrontObjectToDisk(root, {
+          tenantId: session.tenantId,
+          path: file.objectPath,
+          body: encryptFile(file.bytes, session.tenantId),
+          contentType: 'application/octet-stream',
+        })
+        const inserted = await tx.query(
+          `INSERT INTO kyb_document (tenant_id, case_id, doc_type, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (tenant_id, case_id, sha256) DO NOTHING RETURNING id`,
+          [session.tenantId, kybCase.id, file.docType, file.objectPath, file.name, file.type, file.bytes.byteLength, file.sha256, session.userId],
+        )
+        // the same file again answers nothing
+        if (inserted.rows.length === 0) throw new AppError('conflict', 'same_file')
+      }
       const done = await tx.query<{ submitted_at: Date }>(`UPDATE kyb_case SET status = 'IN_REVIEW' WHERE tenant_id = $1 AND id = $2 RETURNING submitted_at`, [
         session.tenantId,
         kybCase.id,
@@ -171,8 +178,8 @@ export async function submitKybDocument(
       return { submissionId: kybCase.id, submittedAt: done.rows[0]?.submitted_at?.toISOString(), reviewMode: 'MANUAL_QUEUE', status: 'IN_REVIEW' }
     })
     .catch(async (error) => {
-      const file = path.resolve(root, 'objects', ...objectPath.split('/'))
-      await Promise.all([file, `${file}.__meta__.json`].map((f) => rm(f, { force: true })))
+      const files = documents.map((file) => path.resolve(root, 'objects', ...file.objectPath.split('/')))
+      await Promise.all(files.flatMap((file) => [file, `${file}.__meta__.json`]).map((f) => rm(f, { force: true })))
       throw error
     })
 }

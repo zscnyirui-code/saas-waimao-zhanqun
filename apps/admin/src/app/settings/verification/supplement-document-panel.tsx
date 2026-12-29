@@ -1,9 +1,9 @@
 'use client'
 
-// A4-12: the reviewers asked for a document, so the document is all that has to be sent; what was filed stays as it is.
+// A4-12: the reviewers asked for documents, so those are all that has to be sent; what was filed stays as it is.
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { type VerificationMessages, validateLicenseFile } from './verification-model'
+import { KYB_MAX_DOCUMENTS_BYTES, type VerificationMessages, validateLicenseFile } from './verification-model'
 
 /** Which kind of document answers each thing a reviewer can ask for */
 const DOC_TYPE_OF: Readonly<Record<string, string>> = {
@@ -22,17 +22,23 @@ async function readBase64(file: File): Promise<string> {
 
 export function SupplementDocumentPanel({
   copy,
+  itemLabels,
   requestedItems,
   onFiled,
 }: {
   readonly copy: VerificationMessages['submission']['documentOnly']
-  /** Codes of what the reviewer asked for; the first one preselects the kind */
+  /** What each requested item is called */
+  readonly itemLabels: Readonly<Record<string, string>>
+  /** Codes of what the reviewer asked for: one file field each */
   readonly requestedItems: readonly string[]
   readonly onFiled: () => void
 }) {
   const id = useId()
-  const [docType, setDocType] = useState(DOC_TYPE_OF[requestedItems[0] ?? ''] ?? 'OTHER')
-  const [file, setFile] = useState<File | null>(null)
+  const items = requestedItems.filter((code) => Object.hasOwn(itemLabels, code))
+  // nothing itemised: one field, and the person says what it is
+  const fields = items.length > 0 ? items : ['']
+  const [otherType, setOtherType] = useState('OTHER')
+  const [files, setFiles] = useState<Readonly<Record<string, readonly File[]>>>({})
   const [remark, setRemark] = useState('')
   const [error, setError] = useState<'fileRequired' | 'sameFile' | 'failed' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -41,7 +47,11 @@ export function SupplementDocumentPanel({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (lock.current) return
-    if (!file || validateLicenseFile({ name: file.name, size: file.size, type: file.type })) {
+    const chosen = fields.flatMap((code) => (files[code] ?? []).map((file) => ({ file, docType: code ? DOC_TYPE_OF[code] : otherType })))
+    const complete = fields.every((code) => (files[code]?.length ?? 0) > 0)
+    const bad = chosen.some(({ file }) => validateLicenseFile({ name: file.name, size: file.size, type: file.type }))
+    const total = chosen.reduce((sum, { file }) => sum + file.size, 0)
+    if (!complete || bad || chosen.length > 8 || total > KYB_MAX_DOCUMENTS_BYTES) {
       setError('fileRequired')
       return
     }
@@ -49,16 +59,13 @@ export function SupplementDocumentPanel({
     setBusy(true)
     setError(null)
     try {
+      const documents = []
+      for (const { file, docType } of chosen) documents.push({ docType, name: file.name, type: file.type, contentBase64: await readBase64(file) })
       const res = await fetch('/api/merchant/kyb/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({
-          documentOnly: true,
-          docType,
-          file: { name: file.name, type: file.type, contentBase64: await readBase64(file) },
-          supplementRemark: remark.trim(),
-        }),
+        body: JSON.stringify({ documentOnly: true, documents, supplementRemark: remark.trim() }),
       })
       if (res.ok) {
         onFiled()
@@ -85,35 +92,45 @@ export function SupplementDocumentPanel({
         <h2 className="type-h2 text-ink [overflow-wrap:anywhere]">{copy.title}</h2>
         <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.subtitle}</p>
       </div>
-      <label className="block type-body-strong text-ink" htmlFor={`${id}-type`}>
-        {copy.typeLabel}
-      </label>
-      <select
-        id={`${id}-type`}
-        value={docType}
-        onChange={(e) => setDocType(e.target.value)}
-        className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3"
-      >
-        {Object.entries(copy.types).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <label className="block type-body-strong text-ink" htmlFor={`${id}-file`}>
-        {copy.fileLabel}
-      </label>
-      <input
-        id={`${id}-file`}
-        type="file"
-        accept="application/pdf,image/jpeg,image/png"
-        aria-describedby={`${id}-hint`}
-        onChange={(e) => {
-          setFile(e.target.files?.[0] ?? null)
-          setError(null)
-        }}
-        className="block min-h-11 w-full min-w-0"
-      />
+      {items.length === 0 ? (
+        <>
+          <label className="block type-body-strong text-ink" htmlFor={`${id}-type`}>
+            {copy.typeLabel}
+          </label>
+          <select
+            id={`${id}-type`}
+            value={otherType}
+            onChange={(e) => setOtherType(e.target.value)}
+            className="min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3"
+          >
+            {Object.entries(copy.types).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </>
+      ) : null}
+      {fields.map((code) => (
+        <div key={code} className="space-y-1">
+          <label className="block type-body-strong text-ink [overflow-wrap:anywhere]" htmlFor={`${id}-file-${code}`}>
+            {code ? itemLabels[code] : copy.fileLabel}
+          </label>
+          <input
+            id={`${id}-file-${code}`}
+            type="file"
+            multiple
+            accept="application/pdf,image/jpeg,image/png"
+            aria-describedby={`${id}-hint`}
+            onChange={(e) => {
+              const chosen = Array.from(e.target.files ?? [])
+              setFiles((prev) => ({ ...prev, [code]: chosen }))
+              setError(null)
+            }}
+            className="block min-h-11 w-full min-w-0"
+          />
+        </div>
+      ))}
       <p id={`${id}-hint`} className="type-caption text-ink-subtle">
         {copy.fileHint}
       </p>
