@@ -97,6 +97,7 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       total_minor: string | null
       requester: string | null
       requester_id: string | null
+      requester_removed: boolean
       quote_id: string | null
       number: string | null
       incoterm: string | null
@@ -118,6 +119,7 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
       // A quote request is listed only for someone who may send quotes, with what they are being asked to issue.
       `SELECT a.id::text AS id, a.run_id::text AS run_id, a.subject_type, a.summary_zh, a.expires_at, a.created_at, a.requested_from::text AS requested_from,
               q.currency, q.total_minor::text AS total_minor, u.email AS requester, r.trigger_info->>'requestedBy' AS requester_id,
+              EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = a.tenant_id AND m.user_id = u.id AND m.status = 'SUSPENDED') AS requester_removed,
               q.id::text AS quote_id, q.number, q.incoterm, q.incoterm_place, q.payment_terms, q.valid_until, q.lead_time, q.notes, q.revision,
               coalesce(nullif(concat_ws(' · ', coalesce(co.name, i.buyer_company), coalesce(c.name, i.buyer_name)), ''), c.email, i.buyer_email) AS buyer,
               (SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.kind = 'ITEM') AS line_count,
@@ -210,7 +212,7 @@ export async function loadAutomationQueue(db: Db, session: AdminSession, locale:
                 category: 'QUOTE_FOLLOW_UP',
                 impact: t.quoteImpact,
                 reason: t.quoteReason,
-                requestedBy: r.requester ?? t.signer,
+                requestedBy: r.requester ? `${r.requester}${r.requester_removed ? (locale === 'en' ? ' (removed)' : '（已移除）') : ''}` : t.signer,
               }
             : null
         const listed = item({
