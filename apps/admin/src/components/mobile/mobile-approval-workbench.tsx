@@ -1,5 +1,6 @@
 'use client'
 
+import { shownFactValue } from '@/lib/fact-value-text'
 import { currencyExponent, money, toMajorString } from '@platform/core'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -1292,7 +1293,7 @@ export function MobileApprovalWorkbench({
                       </div>
                     </div>
 
-                    <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{fact.valueDisplay}</p>
+                    <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{shownFactValue(fact.valueDisplay, locale)}</p>
                     <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">
                       {subjectText} · {fact.validUntil ? `${copy.facts.validUntilPrefix}${fact.validUntil}` : copy.facts.longTermValid}
                     </p>

@@ -2,7 +2,7 @@
 import { AppError, factValueSchema } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
-import { displayFactValue, merchantFactValue } from './pages'
+import { displayFactValue } from './pages'
 import type { AdminSession } from './session'
 
 export interface FactSourceView {
@@ -157,6 +157,6 @@ export async function updateMerchantDraftFact(
        VALUES (app_tenant_id(), 'USER', app_user_id(), 'fact.edit', 'fact', $1::uuid, $2::jsonb)`,
       [factId, JSON.stringify({ from: draft.value, to: value })],
     )
-    return { valueDisplay: merchantFactValue(value, locale), editableText: editableText(value, locale) }
+    return { valueDisplay: displayFactValue(value, locale), editableText: editableText(value, locale) }
   })
 }

@@ -5,6 +5,7 @@
 // - 单条核对提供 4 页签（出处摘录 / 证书持证人范围守卫 B2-09 / 临期与当天影响 B2-10 / 复核记录 B2-14）；
 // - 高风险无证据禁止确认并提示 errorHighRisk；合格事实经原生 <dialog> 二次确认后调用真实 confirm API 并展示真实回执；
 // - 驳回原生 <dialog> 使用语义 role="radiogroup" 枚举原因，未选原因禁用提交；严守 main#main 零原生表单元素锁测红线。
+import { shownFactValue } from '@/lib/fact-value-text'
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
@@ -364,7 +365,7 @@ export function FactReviewQueue({
                       </span>
                     </div>
                     {item.subjectProduct ? <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{item.subjectProduct}</p> : null}
-                    <p className="type-body text-ink [overflow-wrap:anywhere]">{item.valueDisplay}</p>
+                    <p className="type-body text-ink [overflow-wrap:anywhere]">{shownFactValue(item.valueDisplay, locale)}</p>
                     <div className="flex flex-wrap items-center gap-2 type-caption text-ink-muted">
                       <span>{copy.expiryLabels[exp]}</span>
                       {item.validUntil ? <span className="tabular-nums">UTC {item.validUntil}</span> : null}
@@ -390,7 +391,7 @@ export function FactReviewQueue({
                     canWrite={canWrite}
                     onSaved={onFieldSaved}
                   />
-                  <p className="type-body-strong text-ink">{selected.valueDisplay}</p>
+                  <p className="type-body-strong text-ink">{shownFactValue(selected.valueDisplay, locale)}</p>
                   {selected.subjectProduct ? <p className="type-caption text-ink-muted">{selected.subjectProduct}</p> : null}
                 </div>
                 {canWrite ? (
@@ -552,7 +553,7 @@ export function FactReviewQueue({
         {selected ? (
           <div className="space-y-3">
             <DataRow label={copy.confirmDialog.attributeLabel} value={specNames[selected.attributeKey] ?? selected.attributeKey} />
-            <DataRow label={copy.confirmDialog.valueLabel} value={selected.valueDisplay} />
+            <DataRow label={copy.confirmDialog.valueLabel} value={shownFactValue(selected.valueDisplay, locale)} />
             <DataRow label={copy.confirmDialog.riskLabel} value={riskBadgeText(selected.riskLevel)} />
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
               <Button type="button" variant="outline" data-safe-cancel="" onClick={() => setConfirmDialogOpen(false)} className="ui-press-outline min-h-11">

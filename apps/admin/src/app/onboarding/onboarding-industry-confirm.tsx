@@ -110,8 +110,9 @@ export function OnboardingIndustryConfirm({
     setConfirmState((prev) => (prev.phase === 'idle' ? prev : { phase: 'dirty' }))
   }
 
-  async function loadPublishedPacks(after: string | null) {
-    if (packPendingRef.current || savePendingRef.current) return
+  /** true once the options are on screen */
+  async function loadPublishedPacks(after: string | null): Promise<boolean> {
+    if (packPendingRef.current || savePendingRef.current) return false
     const controller = new AbortController()
     const { signal } = controller
     packPendingRef.current = controller
@@ -137,22 +138,22 @@ export function OnboardingIndustryConfirm({
       })
       if (signal.aborted) {
         if (timedOut) setConfirmState({ phase: 'error', reason: 'timeout' })
-        return
+        return false
       }
       if (response.status === 401) {
         setConfirmState({ phase: 'error', reason: 'login' })
-        return
+        return false
       }
       if (response.status === 403) {
         setConfirmState({ phase: 'error', reason: 'forbidden' })
-        return
+        return false
       }
       if (response.status !== 200) {
         setConfirmState({ phase: 'error', reason: 'failed' })
-        return
+        return false
       }
       const parsed = parseDirectoryPage(await response.json(), after)
-      if (signal.aborted) return
+      if (signal.aborted) return false
       setPacks((prev) => {
         if (after === null) return parsed.packs
         const existing = new Set(prev.map((p) => p.code))
@@ -160,9 +161,11 @@ export function OnboardingIndustryConfirm({
       })
       setNextCursor(parsed.nextCursor)
       setPacksLoaded(true)
+      return true
     } catch {
       if (timedOut) setConfirmState({ phase: 'error', reason: 'timeout' })
       else if (!signal.aborted) setConfirmState({ phase: 'error', reason: 'failed' })
+      return false
     } finally {
       clearTimeout(timer)
       if (packPendingRef.current === controller) packPendingRef.current = null
@@ -182,7 +185,8 @@ export function OnboardingIndustryConfirm({
     const hasValidModel = selectedBusinessType !== '' && BUSINESS_TYPE_KEYS.includes(selectedBusinessType)
 
     if (!hasValidPack || !hasValidModel) {
-      if (!packsLoaded) await loadPublishedPacks(null)
+      // options that did not load keep their own message: there is nothing to choose from yet
+      if (!packsLoaded && !(await loadPublishedPacks(null))) return false
       setConfirmState({ phase: 'error', reason: 'missing-selection' })
       return false
     }

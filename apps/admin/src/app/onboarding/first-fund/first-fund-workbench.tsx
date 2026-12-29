@@ -37,8 +37,8 @@ export interface OnboardingFirstFundWorkbenchProps {
   readonly currencyOptions?: readonly WalletCurrencyOption[]
   /** no currency can be both paid and used: none is shown as selected */
   readonly undecided?: boolean
-  /** opened from the wallet: no wizard step number and no wizard links */
-  readonly fromWallet?: boolean
+  /** the wallet page that opened this one: no wizard step number and no wizard links */
+  readonly walletBack?: string | null
 }
 
 export function OnboardingFirstFundWorkbench({
@@ -46,12 +46,12 @@ export function OnboardingFirstFundWorkbench({
   initialCurrency,
   currencyOptions,
   undecided = false,
-  fromWallet = false,
+  walletBack = null,
 }: OnboardingFirstFundWorkbenchProps) {
   const messages = locale === 'en' ? enMessages : zhMessages
   const copy = useMemo(
-    () => (fromWallet ? { ...messages, estimateCard: { ...messages.estimateCard, badge: messages.nav.estimateBadgeOutsideWizard } } : messages),
-    [messages, fromWallet],
+    () => (walletBack ? { ...messages, estimateCard: { ...messages.estimateCard, badge: messages.nav.estimateBadgeOutsideWizard } } : messages),
+    [messages, walletBack],
   )
 
   // 1. 建站预估输入状态（语种数 + 候选与已确认事实规模）
@@ -577,10 +577,10 @@ export function OnboardingFirstFundWorkbench({
         onRefreshStatus={() => void loadWalletSnapshot(true)}
       />
 
-      {fromWallet ? (
+      {walletBack ? (
         <Button asChild className="ui-press-primary min-h-11">
-          <Link href="/wallet/transfer" data-wizard-nav="back-wallet-transfer">
-            {copy.nav.backToWalletTransfer}
+          <Link href={walletBack} data-wizard-nav="back-wallet-transfer">
+            {copy.nav.backToWallet}
           </Link>
         </Button>
       ) : (

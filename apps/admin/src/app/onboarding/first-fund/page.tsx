@@ -57,18 +57,18 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
   const preselected = currencyOptions ? preselectedCurrency(currencyOptions, preferred) : preferred
   const initialCurrency = preselected ?? preferred
   // a merchant sent here by the wallet to choose its currency goes back there, not into the wizard
-  const fromWallet = resolvedSearch?.from === 'wallet-transfer'
+  const walletBack = resolvedSearch?.from === 'wallet-transfer' ? '/wallet/transfer' : resolvedSearch?.from === 'wallet-topup' ? '/wallet/topup' : null
 
   return (
-    <AppShell current={fromWallet ? '/wallet' : '/onboarding'} title={copy.pageTitle}>
+    <AppShell current={walletBack ? '/wallet' : '/onboarding'} title={copy.pageTitle}>
       <header className="w-full min-w-0 max-w-6xl space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="type-h1 text-ink">{copy.pageTitle}</h1>
           <div className="flex flex-wrap items-center gap-2">
-            {fromWallet ? (
+            {walletBack ? (
               <Button asChild className="min-h-11">
-                <Link href="/wallet/transfer" data-wizard-nav="back-wallet-transfer">
-                  {copy.nav.backToWalletTransfer}
+                <Link href={walletBack} data-wizard-nav="back-wallet-transfer">
+                  {copy.nav.backToWallet}
                 </Link>
               </Button>
             ) : (
@@ -103,7 +103,7 @@ export default async function OnboardingFirstFundPage(props?: { searchParams?: P
           key={`${uiLocale}:${initialCurrency}`}
           locale={uiLocale}
           initialCurrency={initialCurrency}
-          fromWallet={fromWallet}
+          walletBack={walletBack}
           undecided={preselected === null}
           {...(currencyOptions ? { currencyOptions } : {})}
         />

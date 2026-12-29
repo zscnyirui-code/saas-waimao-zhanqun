@@ -12,7 +12,7 @@ import { factNeedsEvidence, isOriginAttribute, type StoredEvidenceView, validate
 import { isValidUuid } from '@/server/api-http'
 import { type CertificateInput, certificateSchema, saveFactCertificate } from '@/server/fact-certificates'
 import { editableText } from '@/server/merchant-fact-review'
-import { displayFactValue, merchantFactValue } from '@/server/pages'
+import { displayFactValue } from '@/server/pages'
 import type { AdminSession } from '@/server/session'
 import { namesDeletedPicture } from './asset-uses.ts'
 
@@ -668,7 +668,7 @@ function classifyFactRow(
     // which product: many carry the same spec with the same value
     ...(row.subject_label && row.subject_model ? { subjectProduct: `${row.subject_model} · ${row.subject_label}` } : {}),
     attributeKey: row.attribute_key,
-    valueDisplay: merchantFactValue(row.value, locale),
+    valueDisplay: displayFactValue(row.value, locale),
     riskLevel: row.risk_level,
     status: row.status,
     effectiveStatus,

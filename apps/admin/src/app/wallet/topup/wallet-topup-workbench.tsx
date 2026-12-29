@@ -1482,7 +1482,7 @@ export function WalletTopupWorkbench(props: WalletTopupWorkbenchProps) {
                   ) : (
                     <p className="type-caption text-ink [overflow-wrap:anywhere]">
                       {copy.dialog.transfer.remittanceCodeMissing}{' '}
-                      <a href="/onboarding/first-fund" className="inline-flex min-h-11 items-center font-medium underline">
+                      <a href="/onboarding/first-fund?from=wallet-topup" className="inline-flex min-h-11 items-center font-medium underline">
                         {copy.dialog.transfer.chooseCurrency}
                       </a>
                     </p>

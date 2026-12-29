@@ -54,6 +54,7 @@
     "confidencePrefix": "Parse confidence",
     "extractedValueLabel": "Extracted Value",
     "extractedUnitLabel": "Unit",
+    "pcsUnit": "pcs",
     "noUnitLabel": "Text entry",
     "validUntilPrefix": "Valid until (UTC): ",
     "evidenceSectionTitle": "Source Page Region & Verbatim Snippet",

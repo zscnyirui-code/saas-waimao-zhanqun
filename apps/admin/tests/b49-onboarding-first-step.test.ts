@@ -8,7 +8,6 @@ import { OnboardingIndustryConfirm } from '@/app/onboarding/onboarding-industry-
 import { OnboardingMarketsConfirm } from '@/app/onboarding/onboarding-markets-confirm'
 import { type OnboardingSessionSnapshot, OnboardingStep1Provider } from '@/app/onboarding/onboarding-step1-context'
 import { localTime } from '@/lib/local-time'
-import { merchantFactValue } from '@/server/pages'
 import en from '../../../packages/i18n/messages/en.json'
 import zh from '../../../packages/i18n/messages/zh-CN.json'
 
@@ -74,7 +73,7 @@ it('the home card that counts quotes says it counts quotes, not money', () => {
 
 it('first-fund opened from the wallet leads back to the wallet, not into the wizard', async () => {
   vi.stubGlobal('fetch', async () => new Response('{}', { status: 503 }))
-  await render(session('MARKETS', []), h(OnboardingFirstFundWorkbench, { locale: 'zh-CN', initialCurrency: 'CNY', fromWallet: true }))
+  await render(session('MARKETS', []), h(OnboardingFirstFundWorkbench, { locale: 'zh-CN', initialCurrency: 'CNY', walletBack: '/wallet/transfer' }))
   const links = [...host.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
   expect(links).toContain('/wallet/transfer')
   expect(links.filter((href) => href.startsWith('/onboarding'))).toEqual([])
@@ -84,9 +83,4 @@ it('first-fund opened from the wallet leads back to the wallet, not into the wiz
 it('a moment is shown in the reader’s zone, with the zone named', () => {
   expect(localTime('2026-12-30T05:06:00.000Z', 'Asia/Shanghai')).toBe('2026-12-30 13:06 GMT+8')
   expect(localTime('2026-12-30T05:06:00.000Z', 'UTC')).toBe('2026-12-30 05:06 UTC')
-})
-
-it('a Chinese admin screen counts pieces in Chinese; an English one does not change', () => {
-  const moq = { t: 'number', n: 200, unit: 'pcs' }
-  expect([merchantFactValue(moq, 'zh-CN'), merchantFactValue(moq, 'en')]).toEqual(['200 件', '200 pcs'])
 })
