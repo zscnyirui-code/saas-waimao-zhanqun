@@ -43,4 +43,17 @@ describe('b41: a different sender address', () => {
       expect(html).toContain('please use our new bank account')
     }
   })
+
+  it.each([
+    ['en', 'cannot be downloaded here. Ask the buyer for another way to send them.'],
+    ['zh-CN', '这里无法下载这些附件，请向买家索取其他发送方式。'],
+  ])('says that a mail attachment cannot be fetched (%s)', (locale, words) => {
+    const html = renderToStaticMarkup(
+      h(InquiryThread, {
+        entries: [{ id: 'm', kind: 'buyer', atIso: '2026-12-15T09:00:00.000Z', body: 'hi', attachmentNames: ['big.zip'] }] as never,
+        locale,
+      }),
+    )
+    expect(html).toContain(words)
+  })
 })

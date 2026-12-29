@@ -15,11 +15,12 @@ const COPY = {
     unverified: 'The sender could not be verified.',
     otherAddress: 'Sent from a different address than the inquiry. Check that it really is the buyer before acting on it.',
     attachments: 'Attachments (not stored):',
+    attachmentsAsk: 'These files cannot be downloaded here. Ask the buyer for another way to send them.',
     files: 'Files from the buyer (virus-scanned on download):',
     copyNotSent: 'No copy has reached your mailbox.',
     refused: {
       scanner: 'Not downloaded: the virus scanner is not answering. Try again later.',
-      infected: 'Not downloaded: the file did not pass the virus check.',
+      infected: 'Not downloaded: the file did not pass the virus check. Ask the buyer for another way to send it.',
       uncheckable: 'Not downloaded: the file is password-protected or too large to virus-check. Ask the buyer for an unprotected copy.',
       other: 'This file cannot be downloaded. Reload the page and try again.',
     },
@@ -43,11 +44,12 @@ const COPY = {
     unverified: '无法核实发件人。',
     otherAddress: '发件地址与询盘填写的邮箱不同，按信中要求操作前请先核实是否为买家本人。',
     attachments: '附件（未保存）：',
+    attachmentsAsk: '这里无法下载这些附件，请向买家索取其他发送方式。',
     files: '买家上传的文件（下载时做病毒扫描）：',
     copyNotSent: '转给你邮箱的副本还没有送达。',
     refused: {
       scanner: '未下载：病毒扫描暂时没有响应，请稍后再试。',
-      infected: '未下载：该文件没有通过病毒检查。',
+      infected: '未下载：该文件没有通过病毒检查。请向买家索取其他发送方式。',
       uncheckable: '未下载：文件有密码保护或过大，无法做病毒扫描。请向买家索取不加密的文件。',
       other: '无法下载该文件，请刷新页面后重试。',
     },
@@ -122,9 +124,12 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
             <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{entry.body}</p>
           )}
           {entry.attachmentNames?.length ? (
-            <p className="mt-1.5 break-words text-xs text-ink-muted">
-              {t.attachments} {entry.attachmentNames.join(', ')}
-            </p>
+            <div className="mt-1.5 break-words text-xs text-ink-muted">
+              <p>
+                {t.attachments} {entry.attachmentNames.join(', ')}
+              </p>
+              <p>{t.attachmentsAsk}</p>
+            </div>
           ) : null}
           {entry.attachments?.length ? (
             <div className="mt-2 text-xs text-ink-muted">
