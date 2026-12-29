@@ -924,7 +924,8 @@ export function EditorClient({
       <Button
         type="button"
         variant="default"
-        className="min-h-10"
+        // on a phone a row of its own, well away from Preview: it goes live on one tap
+        className="min-h-10 max-sm:mt-3 max-sm:w-full"
         disabled={busy || isReadOnly || !canPublish}
         aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
         onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
