@@ -6,6 +6,7 @@ import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, siteSettingsSchema, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import { z } from 'zod'
+import { followPaper } from '../editor/theme-edit.ts'
 import type { PageSession } from './pages.ts'
 
 type SiteRow = { id: string; settings: unknown; revision: string; writable?: boolean }
@@ -19,7 +20,10 @@ export type ThemeSnapshot = {
   canEdit: boolean
 }
 export type ThemeLoadResult = ThemeSnapshot | { ok: false; issues: string[] }
-export type SaveThemeResult = { ok: true; updatedAt: string } | { ok: false; conflict: true; currentUpdatedAt: string } | { ok: false; issues: string[] }
+export type SaveThemeResult =
+  | { ok: true; updatedAt: string; overrides?: ThemeOverrides }
+  | { ok: false; conflict: true; currentUpdatedAt: string }
+  | { ok: false; issues: string[] }
 
 const REV_SQL = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
@@ -136,12 +140,16 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
     const baseTheme = getBuiltinThemeById(currentSettings.data.theme.id)
     if (!baseTheme) return { ok: false, issues: [m.themeUnavailable] }
 
-    const contrastProblems = checkContrast(applyOverrides(structuredClone(baseTheme.tokens), structuredClone(parsedOverrides.data)))
+    const current = normalizeOverrides(currentSettings.data.theme.overrides)
+    const sent = normalizeOverrides(parsedOverrides.data)
+    const next = followPaper(baseTheme.tokens, current, sent)
+    const contrastProblems = checkContrast(applyOverrides(structuredClone(baseTheme.tokens), structuredClone(next)))
     if (contrastProblems.length > 0) return { ok: false, issues: [m.themeContrastWarn] }
 
-    const next = normalizeOverrides(parsedOverrides.data)
-    if (isDeepStrictEqual(next, normalizeOverrides(currentSettings.data.theme.overrides))) {
-      return { ok: true, updatedAt: row.revision }
+    // told back only when what is stored is not what was sent
+    const stored = isDeepStrictEqual(next, sent) ? {} : { overrides: next }
+    if (isDeepStrictEqual(next, current)) {
+      return { ok: true, updatedAt: row.revision, ...stored }
     }
 
     const path = '{theme,overrides}'
@@ -161,6 +169,6 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
        VALUES ($1, 'USER', $2, 'site.theme_overrides_updated', 'site_settings', $1)`,
       [session.tenantId, session.userId],
     )
-    return { ok: true, updatedAt: revision }
+    return { ok: true, updatedAt: revision, ...stored }
   })
 }

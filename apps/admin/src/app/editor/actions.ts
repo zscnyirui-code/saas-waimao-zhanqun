@@ -15,7 +15,7 @@ import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
-import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
+import { applyThemeEdit, followPaper, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
 import type { CostConfirmation, ModelCharge, Shortfall } from '@/server/ai-credits'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
@@ -444,9 +444,10 @@ export async function saveThemeAction(siteId: unknown, overridesInput: unknown, 
     if (!saved.ok) return saved
     const loaded = await loadSiteTheme(db, session, siteId, uiLocale)
     const themeId = loaded.ok ? loaded.themeId : buildDemoCompileInput().site.settings.theme.id
-    const view = themeViewOf(themeId, parsed.data)
+    const overrides = saved.overrides ?? parsed.data
+    const view = themeViewOf(themeId, overrides)
     if (!view) return { ok: false, issues: ['theme not found'] }
-    return { ok: true, updatedAt: saved.updatedAt, overrides: parsed.data, ...view }
+    return { ok: true, updatedAt: saved.updatedAt, overrides, ...view }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
@@ -460,11 +461,13 @@ export async function themeEditAction(current: unknown, edit: unknown): Promise<
   const merged = applyThemeEdit(cur.data, edit ?? {})
   if (!merged.ok) return merged
   const resolved = await resolveTenantTheme(session)
-  const view = themeViewOf(resolved.themeId, merged.overrides)
+  const base = getBuiltinThemeById(resolved.themeId) ?? ALL_BUILTIN_THEMES[0]
+  const overrides = base ? followPaper(base.tokens, cur.data, merged.overrides) : merged.overrides
+  const view = themeViewOf(resolved.themeId, overrides)
   if (!view) return { ok: false, issues: ['theme not found'] }
   return {
     ok: true,
-    overrides: merged.overrides,
+    overrides,
     ...view,
   }
 }

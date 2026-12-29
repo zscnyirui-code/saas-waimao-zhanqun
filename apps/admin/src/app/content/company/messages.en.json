@@ -170,5 +170,37 @@
     "checkMoreAction": "Check More Drafts",
     "checkingMoreAction": "Checking next batch…",
     "refreshAction": "Refresh Sync Worklist"
+  },
+  "storyPage": {
+    "heading": "Story on the company page",
+    "placement": {
+      "add": "not on the company page yet.",
+      "current": "the company page draft holds the confirmed story.",
+      "update": "the company page holds an earlier story.",
+      "edited": "the story on the company page was edited there. Replacing it loses those edits; leave it to keep them.",
+      "older": "the company page shows an older text: this story is withdrawn or waits for confirmation. The page stays as it is until you edit it.",
+      "no_page": "the site has no company page.",
+      "no_language": "the company page has no version in this language."
+    },
+    "action": {
+      "add": "Add to company page",
+      "update": "Update on company page",
+      "edited": "Replace with the confirmed story"
+    },
+    "addPage": "Add a company page under Site > Pages",
+    "added": "Added to the draft of your company page. Publish to show it.",
+    "openPage": "Open the page",
+    "publish": "Publishing",
+    "refused": {
+      "not_confirmed": "Confirm the story first, and keep it public.",
+      "no_page": "The site has no company page.",
+      "no_language": "The company page has no version in this language.",
+      "edited": "The text was edited on the page. Nothing was changed.",
+      "conflict": "The page changed in the meantime. Nothing was changed; try again.",
+      "tags": "The story contains HTML tags such as <b>. Remove them; nothing was changed.",
+      "control_characters": "The story contains hidden control characters. Retype that part; nothing was changed.",
+      "too_long": "A paragraph is over 4,000 characters, or there are more than 400. Shorten it; nothing was changed.",
+      "failed": "The story could not be added. Nothing was changed."
+    }
   }
 }

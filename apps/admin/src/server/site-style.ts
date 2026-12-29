@@ -1,10 +1,12 @@
 // /site/theme: the site's own colours, fonts and logo. Colours and fonts are site.settings.theme.overrides and the logo is
 // brand.logo_asset_id; publishing reads both, so the live site changes on the next publish.
+import { isDeepStrictEqual } from 'node:util'
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, contrastRatio, FONT_FAMILIES, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import { z } from 'zod'
+import { paperColours, repairColours } from '../editor/theme-edit.ts'
 import { NOT_REFUSED, storeLogo } from './brand-store.ts'
 import type { AdminSession } from './session.ts'
 import { REVISION, storedTheme } from './site-template-switch.ts'
@@ -162,34 +164,6 @@ export async function siteLook(tx: Queryable, tenantId: string): Promise<SiteLoo
   return site ? lookOf(applyOverrides(site.theme.tokens, site.overrides)) : null
 }
 
-/** `from` moved `share` of the way towards `to`. */
-function mix(from: string, to: string, share: number): string {
-  const channel = (hex: string, i: number) => Number.parseInt(hex.slice(i, i + 2), 16)
-  return `#${[1, 3, 5]
-    .map((i) =>
-      Math.round(channel(from, i) + (channel(to, i) - channel(from, i)) * share)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`
-}
-
-/**
- * The colours that follow from the background and the text, which no page asks for: a surface and a quieter text as far
- * from those two as stays readable, and a border. Readable text on its background always yields a readable set.
- */
-function derivedColours(background: string, text: string) {
-  const readable = (fg: string, bg: string) => contrastRatio(fg, bg) >= 4.5
-  const steps = (from: number) => Array.from({ length: from + 1 }, (_, i) => (from - i) / 100)
-  const surface = mix(background, text, steps(6).find((share) => readable(text, mix(background, text, share))) ?? 0)
-  const textMuted = mix(
-    text,
-    background,
-    steps(35).find((share) => readable(mix(text, background, share), background) && readable(mix(text, background, share), surface)) ?? 0,
-  )
-  return { surface, textMuted, border: mix(background, text, 0.16) }
-}
-
 /**
  * Makes what the merchant changed on the brand page the site's own choice. `was` is what the page showed: a value left
  * as shown, a theme default included, is not a choice and writes nothing. Returns the colour pairs that would be hard to
@@ -201,13 +175,17 @@ export async function chooseSiteLook(tx: Queryable, tenantId: string, was: SiteL
   const primary = changed('primaryColor') || changed('onPrimaryColor')
   const paper = changed('textColor') || changed('backgroundColor')
   const families = (['headingFont', 'bodyFont'] as const).filter(changed)
-  if (!primary && !paper && families.length === 0) return []
+  const untouched = !primary && !paper && families.length === 0
   const site = await siteTheme(tx, tenantId, true)
   if (!site) return []
+  // any save also puts right what an earlier background and text left behind
+  const held = site.overrides.color ?? {}
+  const repaired = repairColours(site.theme.tokens.color, held)
+  if (untouched && (!site.row.writable || isDeepStrictEqual(held, repaired))) return []
   if (!site.row.writable) throw new AppError('forbidden', 'page edit access required')
 
   const base = lookOf(site.theme.tokens)
-  const color: Record<string, string> = { ...site.overrides.color }
+  let color: Record<string, string> = { ...repaired }
   const choose = (name: string, key: keyof SiteLook) => {
     if (next[key].toLowerCase() === base[key].toLowerCase()) delete color[name]
     else color[name] = next[key].toLowerCase()
@@ -219,11 +197,7 @@ export async function chooseSiteLook(tx: Queryable, tenantId: string, was: SiteL
   if (paper) {
     choose('background', 'backgroundColor')
     choose('text', 'textColor')
-    // the theme's own background and text bring its own surface, quiet text and border back
-    delete color.surface
-    delete color.textMuted
-    delete color.border
-    if (color.background || color.text) Object.assign(color, derivedColours(next.backgroundColor, next.textColor))
+    color = paperColours(site.theme.tokens.color, color)
   }
   const fonts: Record<string, string> = { ...site.overrides.font }
   for (const key of families) fonts[key.slice(0, -'Font'.length)] = next[key]
@@ -232,7 +206,7 @@ export async function chooseSiteLook(tx: Queryable, tenantId: string, was: SiteL
     themeOverridesSchema.parse({ ...(Object.keys(colors).length ? { color: colors } : {}), ...(Object.keys(fonts).length ? { font: fonts } : {}) })
   const unreadable = primary || paper ? checkContrast(applyOverrides(site.theme.tokens, overridesWith(color))).map((p) => p.pair) : []
   if (unreadable.length && families.length === 0) return unreadable
-  const overrides = overridesWith(unreadable.length ? { ...site.overrides.color } : color)
+  const overrides = overridesWith(unreadable.length ? repaired : color)
   await tx.query(
     `UPDATE site SET settings = coalesce(settings, jsonb_build_object('schemaVersion', 1, 'defaultLocale', default_locale, 'locales', to_jsonb(locales)))
        || jsonb_build_object('theme', $3::jsonb)

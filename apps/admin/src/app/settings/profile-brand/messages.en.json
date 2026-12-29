@@ -136,7 +136,7 @@
       "gateBlockedRatioLine": "Lowest measured contrast ratio is {measured} (minimum required {required}:1).",
       "gateBlockedInvalidHex": "One or more color inputs are not valid 6-digit hex codes (minimum required {required}:1).",
       "gateBlockedReason": "Why saving is disabled: insufficient foreground-to-background contrast makes buttons and copy unreadable for buyers in bright glare or low-vision conditions. Darken the darker color or lighten the lighter color until contrast reaches 4.5:1 or higher.",
-      "gatePassTitle": "All brand color pairs meet the 4.5:1 contrast threshold",
+      "gatePassTitle": "Button and body text colours on this page meet the 4.5:1 contrast threshold",
       "gatePassSummary": "On-primary contrast {onPrimary} · Body text contrast {textBg} (required {required}:1)"
     },
     "bannedTerms": {
@@ -192,6 +192,8 @@
     "feedback": {
       "savedStatus": "Brand archive saved and verified against contrast requirements.",
       "colorsNotSaved": "Everything else was saved, but not the colours: on this site {pairs} would be too hard to read. Change the colours and save again.",
+      "elsewhere": "The accent, card and secondary text colours are not on this page.",
+      "elsewhereLink": "Change them on Site > Theme",
       "pairSeparator": "; ",
       "pairs": {
         "text/background": "text on the background",

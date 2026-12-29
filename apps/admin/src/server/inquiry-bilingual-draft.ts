@@ -17,7 +17,7 @@ import { isProductMentionedInMessage } from './f5-interactions-pg'
 import { assertClaimed } from './inquiry-claim'
 import type { UsableFact } from './marketing-evidence'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim'
-import { knownSpecName, PACK_ENUM_LABELS } from './spec-names'
+import { buyerSpecName, knownSpecName, PACK_ENUM_LABELS } from './spec-names'
 
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
 const GROUP_SEP_CLASS = String.raw`[.,'’\u00A0\u202F\u2009\u2007]`
@@ -50,6 +50,7 @@ interface UsableTenantFact {
   readonly ownClaim?: boolean
   readonly id: string
   readonly attributeKey: string
+  readonly names?: Readonly<Partial<Record<string, string>>> | null
   /** Model the fact belongs to; set only when the reader needs it to tell the facts apart. */
   readonly owner: string | null
   readonly buyerFormatted: string
@@ -117,7 +118,9 @@ function draftFactValue(attributeKey: string, raw: unknown, locale: SiteLocale):
 
 export function factName(fact: UsableTenantFact, locale: SiteLocale): string {
   // a merchant's own field is stored with the prefix x_
-  const label = knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey.replace(/^x_/, ''))
+  const label = fact.names
+    ? buyerSpecName(fact.attributeKey, fact.names, locale)
+    : (knownSpecName(fact.attributeKey, locale) ?? humanizeAttributeKey(fact.attributeKey.replace(/^x_/, '')))
   return fact.owner ? `${fact.owner} ${label}` : label
 }
 
@@ -422,6 +425,7 @@ export async function selectUsableFacts(
     usableFacts.push({
       id: row.id,
       attributeKey: row.attribute_key,
+      names: row.custom_names,
       owner: row.variant_model ?? (productLabels.size > 1 && row.product_id ? (productLabels.get(row.product_id) ?? null) : null),
       productId: row.product_id,
       variantModel: row.variant_model,

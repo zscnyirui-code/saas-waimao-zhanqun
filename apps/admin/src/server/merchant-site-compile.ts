@@ -51,7 +51,7 @@ import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-com
 import { type CompanyNames, companyNames, outdatedNames, readCompanyNames, readSetupNames, storedAtSetup } from '@/server/published-company-names'
 import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
-import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
+import { buyerSpecName, isStoredKeyLabel, knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
@@ -1416,8 +1416,29 @@ function sanitizeSlugSegment(rawSlug: string, fallbackId: string): string {
   return `item-${fallbackId.slice(0, 8)}`
 }
 
+function withSpecNames(
+  doc: PageData,
+  locale: SiteLocale,
+  facts: ReadonlyMap<string, { readonly attribute_key: string; readonly custom_names: Readonly<Record<string, string>> | null }>,
+  settings: unknown,
+): PageData {
+  const content = doc.content.map((block) => {
+    const source = (block.props as { source?: { kind?: string; rows?: { label: string; value?: { $fact?: string } }[] } }).source
+    if (block.type !== 'SpecTable' || source?.kind !== 'rows' || !source.rows) return block
+    const rows = source.rows.map((row) => {
+      const fact = facts.get(row.value?.$fact ?? '')
+      if (!fact || !isStoredKeyLabel(row.label, fact.attribute_key)) return row
+      const names = withOwnNameTranslation(fact.custom_names, locale, settings)
+      return { ...row, label: sanitizePlainText(buyerSpecName(fact.attribute_key, names, locale), 60) }
+    })
+    return { ...block, props: { ...block.props, source: { ...source, rows } } }
+  })
+  return { ...doc, content } as PageData
+}
+
 function humanizeAttributeKey(key: string): string {
   const text = key
+    .replace(/^x_/, '')
     .replace(/[_-]+/g, ' ')
     .trim()
     .replace(/\b[a-z]/g, (ch) => ch.toUpperCase())
@@ -2649,6 +2670,16 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       return [[loc, withCurrentLegalText(doc, type, loc, snapshot.names.signUpLabels, identity)] as const]
     })
     pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(current) } }
+  }
+
+  // A table setup or the article writer filled with stored keys reads with the names; wording the merchant typed stays
+  const specFacts = new Map([...snapshot.confirmedFacts, ...snapshot.productFacts].map((f) => [f.id, f]))
+  for (const [i, page] of pages.entries()) {
+    const { locales: docs } = page.document as { locales: Partial<Record<SiteLocale, PageData>> }
+    const named = Object.entries(docs).flatMap(([loc, doc]) =>
+      isSiteLocale(loc) && doc ? [[loc, withSpecNames(doc, loc, specFacts, snapshot.site?.settings)]] : [],
+    )
+    pages[i] = { ...page, document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: Object.fromEntries(named) } }
   }
 
   // what no page may cite: certifications not to be said in the merchant's name, and what stays with the merchant
