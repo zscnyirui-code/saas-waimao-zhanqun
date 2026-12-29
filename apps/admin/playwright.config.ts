@@ -1,6 +1,8 @@
 // Opt-in real-browser leg for the editor drag regression.
-// Not wired into CI: @playwright/test is not a dependency of this repo yet
-// and no browser is installed on the test server. See e2e/README.md.
+// @playwright/test is a root devDependency; CI runs this only from the
+// manually dispatched editor-drag-e2e workflow (never on PRs, which run
+// untrusted code and must not receive the admin session secret).
+// See e2e/README.md.
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
