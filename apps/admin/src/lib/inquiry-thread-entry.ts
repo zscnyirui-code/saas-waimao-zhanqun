@@ -20,4 +20,6 @@ export interface InquiryThreadEntry {
   /** The mail came from another address than the one given with the inquiry. */
   readonly otherAddress?: boolean
   readonly copySent?: boolean
+  /** the copy went out without the files: they were too large for it */
+  readonly copyWithoutFiles?: boolean
 }

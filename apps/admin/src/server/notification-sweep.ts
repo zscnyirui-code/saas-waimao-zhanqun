@@ -33,6 +33,7 @@ interface Due {
     quantity?: number
     kind?: string
     reason?: string
+    appealUsed?: boolean
     currency?: string
     amountMicros?: string
     balanceMicros?: string
@@ -114,13 +115,12 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
 async function withReason(db: Db, row: Due): Promise<Due> {
   if (row.event_type !== 'kyb.decided' || row.payload.result === 'APPROVED' || !row.payload.case_id) return row
   const found = await db.asSystem(CTX, (tx) =>
-    tx.query<{ reason: string | null }>("SELECT merchant_request ->> 'note' AS reason FROM kyb_case WHERE tenant_id = $1 AND id = $2 AND status = $3", [
-      row.tenant_id,
-      row.payload.case_id,
-      row.payload.result,
-    ]),
+    tx.query<{ reason: string | null; appeal_used: boolean }>(
+      "SELECT merchant_request ->> 'note' AS reason, appeal_used FROM kyb_case WHERE tenant_id = $1 AND id = $2 AND status = $3",
+      [row.tenant_id, row.payload.case_id, row.payload.result],
+    ),
   )
-  return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
+  return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '', appealUsed: found.rows[0]?.appeal_used === true } }
 }
 
 /** The bell's words for a decided refund request, with the approved amount or the note staff wrote for the merchant */
@@ -142,7 +142,9 @@ async function refundNotice(db: Db, row: Due): Promise<{ title: string; body: st
 function nextStep(mail: Due): string | undefined {
   if (mail.event_type !== 'kyb.decided') return undefined
   const copy = mail.locale.startsWith('zh') ? zh : en
-  return (copy.kybNext as Record<string, string>)[mail.payload.result ?? '']
+  const { result, appealUsed } = mail.payload
+  // one appeal per review round: once used, only the ticket is left
+  return (copy.kybNext as Record<string, string>)[result === 'REJECTED' && appealUsed ? 'REJECTED_FINAL' : (result ?? '')]
 }
 
 /** A subject names no page addresses. */
@@ -314,12 +316,13 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         // a lookup that fails must not hold back a mail already claimed
         const record = await recordOf(db, row).catch(() => null)
         const refund = await refundNotice(db, row).catch(() => null)
-        const subject = refund?.title ?? title(await withReason(db, row).catch(() => row))
+        const decided = await withReason(db, row).catch(() => row)
+        const subject = refund?.title ?? title(decided)
         const name = record?.number ? `${subject} · ${record.number}` : subject
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
         const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : refund?.body
         const link = record && origin ? `${origin}${record.path}` : undefined
-        return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(row), link].filter(Boolean).join('\n') }
+        return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(decided), link].filter(Boolean).join('\n') }
       }),
     )
     const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)
