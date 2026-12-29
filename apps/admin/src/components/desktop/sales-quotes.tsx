@@ -102,6 +102,10 @@ export interface MerchantQuoteSummaryView {
   readonly payoutAccountId?: string | null
   /** Accepted without a bank account: one may be added with the request, once */
   readonly payoutAddable?: boolean
+  /** The stored plan's instalments; absent without a plan */
+  readonly milestones?: readonly { readonly seq: number; readonly amountMinor: string; readonly state: 'paid' | 'requested' | 'open' }[]
+  /** Sent, not accepted, and the offer is withdrawn or past its date */
+  readonly notRequestable?: boolean
   /** Money that has arrived for this quote; absent when nothing has */
   readonly paidMinor?: string
   /** 只有列表读取才带：关联询盘或联系人的买家 */

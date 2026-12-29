@@ -110,6 +110,7 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
       }
 
       const payload = (await res.json()) as {
+        quotes?: readonly PaymentQuoteSummaryItem[]
         paymentRequests?: readonly PaymentRequestViewItem[]
         channels?: PaymentChannelsSnapshot
         paymentRequestTotal?: number
@@ -122,6 +123,8 @@ export function PaymentRequestsWorkbench({ locale, initialSnapshot, status, serv
       if (payload.channels) {
         setChannels(payload.channels)
       }
+      // what each quote still takes changes with every request
+      if (payload.quotes) setQuotes(payload.quotes)
       setPhase('ready')
     } catch {
       setErrorKind('generic')

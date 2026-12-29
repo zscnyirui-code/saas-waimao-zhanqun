@@ -32,8 +32,8 @@ export async function GET(request: Request): Promise<Response> {
     const [q, page, status] = [params.get('q') ?? '', pageNumber(params.get('page')), params.get('status') ?? undefined]
     const asked: [string?, number?, string?] = q || status || page > 1 ? [q, page, status] : []
     const snapshot = await listMerchantQuotesAndPayments(await getDb(), session, ...asked)
-    const { paymentRequests, channels, paymentRequestTotal, paymentStatusCounts } = snapshot
-    return jsonOk({ paymentRequests, channels, paymentRequestTotal, paymentStatusCounts })
+    const { quotes, paymentRequests, channels, paymentRequestTotal, paymentStatusCounts } = snapshot
+    return jsonOk({ quotes, paymentRequests, channels, paymentRequestTotal, paymentStatusCounts })
   } catch (error) {
     return mapRouteError(error)
   }
