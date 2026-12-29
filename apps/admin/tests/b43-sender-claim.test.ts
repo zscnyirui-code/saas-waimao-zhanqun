@@ -92,9 +92,13 @@ describe('claim only if free', () => {
   it.each([
     ['spam', false],
     ['held for review', true],
-  ])('refuses an inquiry that is %s', async (_name, held) => {
+  ])('refuses to claim for a quote an inquiry that is %s, while a plain claim leaves it where it is', async (_name, held) => {
     const id = await inquiry(null, 'SPAM', held)
-    expect(await claim(id, { onlyIfFree: true })).toMatchObject({ status: 409, body: { code: 'conflict', reason: 'not_claimable' } })
+    expect(await claim(id, { onlyIfFree: true, forQuote: true })).toMatchObject({ status: 409, body: { code: 'conflict', reason: 'not_claimable' } })
     expect(await holder(id)).toBeNull()
+    expect((await claim(id, { onlyIfFree: true })).status).toBe(200)
+    expect(await sql('SELECT status, held_for_review, assignee_id FROM inquiry WHERE id = $1', [id])).toEqual([
+      { status: 'SPAM', held_for_review: held, assignee_id: owner },
+    ])
   })
 })

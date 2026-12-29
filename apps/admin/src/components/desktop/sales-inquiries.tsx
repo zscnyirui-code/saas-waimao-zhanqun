@@ -33,6 +33,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { assignedWord, CLAIM_ONLY_IF_FREE, claimRefusal } from '@/lib/claim-only-if-free'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 import { refusedSendText } from '@/lib/refused-send-text'
@@ -277,9 +278,6 @@ const LIVE_INQ_COPY = {
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
     unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
     assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
-    takenBy: '这条询盘现在由 {name} 负责，未做任何改动。',
-    takenByColleague: '这条询盘现在由同事负责，未做任何改动。',
-    notClaimable: '这条询盘在垃圾箱或待复核中，未做任何改动。',
     statusSaved: '跟进状态已保存。',
     statusConflict: '状态未保存：当前阶段不能直接改为该状态。请重新载入收件箱核对。',
     statusFailed: '状态未保存，请核对当前成员权限或稍后再试。',
@@ -343,9 +341,6 @@ const LIVE_INQ_COPY = {
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
     unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
     assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
-    takenBy: '{name} has this inquiry. Nothing was changed.',
-    takenByColleague: 'A colleague has this inquiry. Nothing was changed.',
-    notClaimable: 'This inquiry is in spam or under review. Nothing was changed.',
     statusSaved: 'Status saved.',
     statusConflict: 'Not saved: this stage cannot change to that status. Load the inbox again to check.',
     statusFailed: 'Status not saved. Check your permissions or try again later.',
@@ -507,6 +502,7 @@ export function SalesInquiriesDesktop({
   const [studioError, setStudioError] = useState<string | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<{ readonly kind: 'persisted' | 'local'; readonly text: string } | null>(null)
   const [followupError, setFollowupError] = useState<string | null>(null)
+  const [taken, setTaken] = useState<{ readonly id: string; readonly text: string } | null>(null)
   const [quoteHandoff, setQuoteHandoff] = useState<{ readonly mode: string; readonly text: string; readonly quoteDraftId: string | null } | null>(null)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
@@ -620,9 +616,15 @@ export function SalesInquiriesDesktop({
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(CLAIM_ONLY_IF_FREE),
       })
-      if (!res.ok) setStudioError(lt.assignFailed)
+      setTaken(null)
+      if (!res.ok) {
+        const refused = await refusedClaim(res, selected)
+        // said next to the list button too, which works with the dialog closed
+        if (refused) setTaken({ id: selected.id, text: refused })
+        setStudioError(refused ?? lt.assignFailed)
+      }
       if (res.ok) {
         setStudioError(null)
         markClaimed(selected)
@@ -949,10 +951,10 @@ export function SalesInquiriesDesktop({
           mode: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
+          body: JSON.stringify(CLAIM_ONLY_IF_FREE),
         })
         if (!res.ok) {
-          setFollowupError(lt.assignFailed)
+          setFollowupError((await refusedClaim(res, selected)) ?? lt.assignFailed)
           return
         }
         const assignedOwner = locale === 'en' ? 'Assigned to you' : '本人接单'
@@ -1021,17 +1023,15 @@ export function SalesInquiriesDesktop({
     markLocally(lt.localStageSuffix)
   }
 
-  /** A colleague took it since the list was read: say who, and show the row as theirs. */
-  async function showColleagueHasIt(row: DesktopInquiryRow) {
-    const id = row.id
-    const detail = await fetch(`/api/merchant/inquiries/${id}`, { mode: 'same-origin', cache: 'no-store' })
-      .then((res) => (res.ok ? (res.json() as Promise<{ inquiry?: { assigneeName?: string | null } }>) : null))
-      .catch(() => null)
-    const name = detail?.inquiry?.assigneeName
-    const change = { assigned: true, mine: false, owner: name ?? (locale === 'en' ? 'Assigned' : '已指派') } as const
-    setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], status: row.status, ...change } }))
-    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, ...change } : r)) : prev))
-    setFollowupError(name ? lt.takenBy.replace('{name}', () => name) : lt.takenByColleague)
+  /** A refused claim in words; a row a colleague took since the list was read is shown as theirs. */
+  async function refusedClaim(res: Response, row: DesktopInquiryRow): Promise<string | null> {
+    const refusal = await claimRefusal(res, row.id, locale)
+    if (refusal?.reason === 'assigned_elsewhere') {
+      const change = { assigned: true, mine: false, owner: refusal.assigneeName ?? assignedWord(locale) } as const
+      setStatusOverrides((prev) => ({ ...prev, [row.id]: { ...prev[row.id], status: row.status, ...change } }))
+      setLiveItems((prev) => (prev ? prev.map((r) => (r.id === row.id ? { ...r, ...change } : r)) : prev))
+    }
+    return refusal?.message ?? null
   }
 
   async function handleConvertToQuote() {
@@ -1053,12 +1053,10 @@ export function SalesInquiriesDesktop({
             mode: 'same-origin',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ onlyIfFree: true }),
+            body: JSON.stringify({ ...CLAIM_ONLY_IF_FREE, forQuote: true }),
           })
           if (!claimed.ok) {
-            const reason = ((await claimed.json().catch(() => null)) as { reason?: string } | null)?.reason
-            if (reason === 'assigned_elsewhere') await showColleagueHasIt(selected)
-            else setFollowupError(reason === 'not_claimable' ? lt.notClaimable : lt.assignFailed)
+            setFollowupError((await refusedClaim(claimed, selected)) ?? lt.assignFailed)
             return
           }
           markClaimed(selected)
@@ -1264,6 +1262,12 @@ export function SalesInquiriesDesktop({
           </Button>
         </div>
       </div>
+
+      {taken && taken.id === selected?.id ? (
+        <p role="alert" data-claim-refused="" className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-ink">
+          {taken.text}
+        </p>
+      ) : null}
 
       {unanswered && !assigned.view ? <UnansweredFilter locale={locale} only={unanswered} onRemove={removeUnanswered} /> : null}
 

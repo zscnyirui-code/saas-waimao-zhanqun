@@ -34,8 +34,10 @@ const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
 
 export const assignInquirySchema = z.strictObject({
   assigneeId: z.string().refine(isValidUuid).optional(),
-  /** claim on the way to something else: never take it from a colleague, never claim spam or a held inquiry */
+  /** a claim from a list that may be old: never take the inquiry from a colleague */
   onlyIfFree: z.boolean().optional(),
+  /** the claim is on the way to a quote, which spam and held inquiries do not get */
+  forQuote: z.boolean().optional(),
 })
 
 export const pendingFieldSchema = z.strictObject({
@@ -625,11 +627,10 @@ export async function assignMerchantInquiry(
     if (!cur) throw new AppError('not_found', 'inquiry not found')
     if (ctx.ownOnly && cur.assignee_id !== session.userId) throw new AppError('not_found', 'inquiry not found')
 
-    if (input.onlyIfFree) {
-      if (cur.assignee_id && cur.assignee_id !== session.userId)
-        throw new AppError('conflict', 'inquiry is assigned to someone else', { reason: 'assigned_elsewhere' })
-      if (cur.status === 'SPAM' || cur.held_for_review) throw new AppError('conflict', 'inquiry is in spam or under review', { reason: 'not_claimable' })
-    }
+    if (input.onlyIfFree && cur.assignee_id && cur.assignee_id !== session.userId)
+      throw new AppError('conflict', 'inquiry is assigned to someone else', { reason: 'assigned_elsewhere' })
+    if (input.forQuote && (cur.status === 'SPAM' || cur.held_for_review))
+      throw new AppError('conflict', 'inquiry is in spam or under review', { reason: 'not_claimable' })
 
     const nextStatus = cur.status === 'NEW' ? 'IN_PROGRESS' : cur.status
     await tx.query(`UPDATE inquiry SET assignee_id = $2::uuid, status = $3 WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [

@@ -6,10 +6,12 @@ import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { normalizeInquiryStudioItem } from '@/app/inquiries/studio/inquiry-studio-model'
+import { InquiryStudioWorkbench } from '@/app/inquiries/studio/inquiry-studio-workbench'
 import { freightLineLabel, toShortQuoteRef } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { SalesInquiriesDesktop } from '@/components/desktop/sales-inquiries'
 import type { DesktopInquiryRow } from '@/components/desktop/sales-view-state'
 import { InquiryThread } from '@/components/inquiries/inquiry-thread'
+import { MobileInquiryDetail } from '@/components/mobile/mobile-inquiry-detail'
 import { readInquiryThreadInTx } from '@/server/inquiry-thread'
 
 const answer = (id: string, from_email: string, sender_unverified = false) => ({
@@ -139,7 +141,7 @@ describe('Create quote on an inquiry nobody holds', () => {
   it('claims it first, and only if it is still free', async () => {
     const { posts, bodies } = await press(false)
     expect(posts).toEqual(['assign', 'quote-drafts'])
-    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ onlyIfFree: true })
+    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ onlyIfFree: true, forQuote: true })
   })
 
   it('does not take it from a colleague', async () => {
@@ -149,6 +151,114 @@ describe('Create quote on an inquiry nobody holds', () => {
   it('says who has it when a colleague took it since the list was read', async () => {
     const { posts, said } = await press(false, true)
     expect(posts).toEqual(['assign'])
+    expect(said).toContain('Ben Lim has this inquiry')
+  })
+})
+
+// The plain Claim controls work from a list that may be old too: none of them takes an inquiry from a colleague.
+describe('a Claim on an inquiry a colleague took meanwhile', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  const id = '4a000000-0000-4000-8000-000000000002'
+
+  const claim = async (view: ReturnType<typeof h>, ...presses: string[]) => {
+    const bodies: unknown[] = []
+    let taken = false
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith('/assign')) {
+        bodies.push(JSON.parse(String(init?.body)))
+        taken = true
+        return Response.json({ code: 'conflict', reason: 'assigned_elsewhere' }, { status: 409 })
+      }
+      if (!String(url).split('?')[0]?.endsWith(`/api/merchant/inquiries/${id}`)) return Response.json({}, { status: 404 })
+      return Response.json({
+        inquiry: {
+          id,
+          buyerName: 'Clara',
+          status: 'NEW',
+          channel: 'WEB_FORM',
+          message: 'quote please',
+          receivedAtIso: '2026-12-15T09:30:00.000Z',
+          assigneeId: taken ? 'ben' : null,
+          assigneeName: taken ? 'Ben Lim' : null,
+        },
+        draft: null,
+        outboundMessages: [],
+      })
+    })
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    await act(async () => root.render(view))
+    await settle()
+    for (const selector of presses) {
+      const button = document.body.querySelector<HTMLButtonElement>(selector)
+      expect(button, selector).not.toBeNull()
+      await act(async () => button?.click())
+      await settle()
+    }
+    const said = document.body.textContent ?? ''
+    await act(async () => root.unmount())
+    return { bodies, said }
+  }
+
+  const desktop = () =>
+    h(SalesInquiriesDesktop, {
+      locale: 'en',
+      escalationHref: '/inquiries/escalation',
+      escalationLabel: 'Escalations',
+      items: [
+        {
+          id,
+          buyerName: 'Clara',
+          company: 'Rheinwerk',
+          country: 'DE',
+          summary: 'quote please',
+          status: 'new',
+          mine: false,
+          assigned: false,
+          receivedLabel: '2026-12-15 09:30',
+          channel: 'WEB_FORM',
+          email: 'clara@rheinwerk.example',
+          phone: '',
+          source: 'WEB_FORM',
+          history: '',
+          owner: 'Unassigned',
+        } as DesktopInquiryRow,
+      ],
+      liveEnabled: true,
+    })
+
+  it.each([
+    ['the desktop list button', () => desktop(), ['[data-action="claim-inquiry"]']],
+    ['desktop "Mark in progress"', () => desktop(), ['[data-action="open-inquiry-studio"]', '[data-inquiry-followup-action="status-processing"]']],
+    [
+      'the phone detail',
+      () => h(MobileInquiryDetail, { inquiryId: id, locale: 'en', claimFirst: true }),
+      ['[data-action="claim-inline"], [data-action="assign-self"]'],
+    ],
+    [
+      'the inquiry studio',
+      () =>
+        h(InquiryStudioWorkbench, {
+          locale: 'en',
+          autoFetch: false,
+          initialSnapshot: {
+            actorRole: 'sales',
+            channelConfigured: true,
+            initialSelectedInquiryId: id,
+            inquiries: [{ id, status: 'NEW', isMine: false, buyerName: 'Clara' }],
+          },
+        } as never),
+      ['[data-studio-action="claim"]'],
+    ],
+  ])('%s sends the flag and says who has it', async (_name, view, presses) => {
+    const { bodies, said } = await claim(view() as never, ...presses)
+    expect(bodies).toEqual([{ onlyIfFree: true }])
     expect(said).toContain('Ben Lim has this inquiry')
   })
 })
