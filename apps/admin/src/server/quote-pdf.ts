@@ -224,7 +224,8 @@ export async function renderMerchantQuotePdf(
   else if (extra.shown_status === 'WITHDRAWN') text(t.withdrawn, 11)
   else if (extra.shown_status === 'EXPIRED') text(t.expired, 11)
   else if (quote.status === 'REVISED') text(t.revised, 11)
-  text(`${t.seller}: ${extra.seller}`)
+  // The Chinese font is not embedded: a reader without it would print "Northgate Lighting ()".
+  text(`${t.seller}: ${extra.locale.startsWith('zh') ? extra.seller : extra.seller.replace(/^(\P{Script=Han}+?) \(.*\p{Script=Han}.*\)$/u, '$1')}`)
   if (quote.number) text(`${t.number}: ${quote.number}    ${t.version}: ${extra.revision}`)
   text(`${t.date}: ${(extra.issued_at ?? extra.created_at).toISOString().slice(0, 10)}`)
   if (quote.validUntilIso) text(`${t.validUntil}: ${quote.validUntilIso.slice(0, 10)}`)
