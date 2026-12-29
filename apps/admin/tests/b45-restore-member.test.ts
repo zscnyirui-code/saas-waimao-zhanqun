@@ -147,4 +147,26 @@ describe('restoring a removed member', () => {
     await platform('UPDATE tenant SET free_limit_members = 5 WHERE id = $1', [owner.tenantId])
     expect(await askRestore(owner, editor, { role: 'sales' })).toMatchObject({ status: 200 })
   }, 60_000)
+
+  // removal locks the membership row and then the tenant, so restoring somebody still active must not take the tenant lock
+  it('answers a stale page about an active member without locking the tenant', async () => {
+    const statements: string[] = []
+    const real = entry()
+    who.getDb.mockResolvedValueOnce({
+      ...real,
+      asTenant: ((context, run) =>
+        real.asTenant(context, (tx) =>
+          run({
+            ...tx,
+            query: ((sql, params) => {
+              statements.push(sql)
+              return tx.query(sql, params)
+            }) as typeof tx.query,
+          }),
+        )) as typeof real.asTenant,
+    })
+    expect(await askRestore(owner, viewer, { role: 'sales' })).toMatchObject({ status: 409, code: 'NOT_REMOVED' })
+    expect(statements.length).toBeGreaterThan(0)
+    expect(statements.filter((sql) => /FROM tenant\b[\s\S]*FOR UPDATE/.test(sql))).toEqual([])
+  })
 })

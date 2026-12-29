@@ -1245,7 +1245,8 @@ export async function removeTeamMemberInDb(
 
 /**
  * A removed member gets access back on their own row, with a role the caller may assign. Seats are counted as for an
- * invitation, individual grants of the old membership stay gone, and the sessions revoked at removal stay revoked.
+ * invitation and individual grants of the old membership stay gone. Sessions ended at removal stay ended; a session
+ * kept because the person has another active workspace can open this one again.
  */
 export async function restoreTeamMemberInDb(
   db: Db,
@@ -1268,6 +1269,11 @@ export async function restoreTeamMemberInDb(
       )
     ).rows[0]
     if (!caller?.allowed) return { ok: false, status: 403, code: 'forbidden' }
+
+    // removal locks the member and then the tenant: answer about somebody still active before taking the tenant lock
+    const seen = (await tx.query<{ status: string }>('SELECT status FROM membership WHERE tenant_id = app_tenant_id() AND id = $1::uuid', [memberId])).rows[0]
+    if (!seen) return { ok: false, status: 404, code: 'not_found' }
+    if (seen.status !== 'SUSPENDED') return { ok: false, status: 409, code: 'NOT_REMOVED' }
 
     // locks the tenant row first, as an invitation does, so two of them cannot take the last seat
     const full = await seatsAreTaken(tx)

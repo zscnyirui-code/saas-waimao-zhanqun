@@ -99,7 +99,7 @@
   },
   "restore": {
     "title": "Restore access for {name}?",
-    "description": "They get access again on the same account with the role you choose. Individual permissions they had are not restored. No email is sent, so let them know to sign in again.",
+    "description": "They get access again on the same account with the role you choose. Individual permissions they had are not restored. No email is sent, so let them know. If they have been signed out, they need to sign in again.",
     "roleLabel": "Role",
     "confirm": "Restore access",
     "cancel": "Cancel",
