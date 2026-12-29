@@ -238,22 +238,26 @@ export async function renderMerchantQuotePdf(
     const full = `${count} ${line.unit ?? ''}`.trim()
     const quantity = textWidth(full, 10) <= 75 ? [full] : [count, ...wrap(line.unit ?? '', 10, 75)]
     const rows = Math.max(description.length, quantity.length)
+    // a row is kept together when a page can hold it under the header; a taller one runs on from page to page
+    const fits = rows * 15 + 6 <= 716
     const before = pages.length
-    space(rows * 15 + 6)
+    if (fits) space(rows * 15 + 6)
     if (pages.length > before) header()
-    const top = y
-    for (const part of quantity) {
-      right(part, 340)
+    for (let i = 0; i < rows; i++) {
+      if (y - 15 < 50) {
+        pages.push([])
+        y = 790
+        header()
+      }
+      if (quantity[i] !== undefined) right(quantity[i] ?? '', 340)
+      if (i === 0) {
+        right(line.unitPriceMinor === null ? t.tbc : money(line.unitPriceMinor), 445)
+        right(line.amountMinor === null ? t.tbc : money(line.amountMinor), 545)
+      }
+      if (description[i] !== undefined) push(drawText(used, 50, y, 10, description[i] ?? ''))
       y -= 15
     }
-    y = top
-    right(line.unitPriceMinor === null ? t.tbc : money(line.unitPriceMinor), 445)
-    right(line.amountMinor === null ? t.tbc : money(line.amountMinor), 545)
-    for (const part of description) {
-      push(drawText(used, 50, y, 10, part))
-      y -= 15
-    }
-    y = top - rows * 15 - 3
+    y -= 3
   }
   space(30)
   rule()

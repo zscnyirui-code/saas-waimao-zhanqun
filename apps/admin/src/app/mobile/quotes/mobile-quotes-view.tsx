@@ -259,6 +259,9 @@ export function MobileQuotesView({
     void loadQuotes()
   }, [autoLoad, loadQuotes])
 
+  // a quote that was sent back waits for nobody
+  const waitingCount = pendingQuotes.filter((item) => !item.sentBack).length
+
   const activeQuote = useMemo(() => {
     if (pendingQuotes.length === 0) return null
     return pendingQuotes.find((q) => q.id === selectedQuoteId) ?? pendingQuotes[0] ?? null
@@ -447,7 +450,7 @@ export function MobileQuotesView({
         mode: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes: combinedNotes }),
+        body: JSON.stringify({ notes: combinedNotes || null }),
       })
       if (res.status === 403) {
         setApiForbiddenForContext(authContextKey)
@@ -568,8 +571,8 @@ export function MobileQuotesView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h2 className="type-h3 text-ink">{copy.approvalTitle}</h2>
-                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">
-                  {pendingQuotes.length > 0 ? `${pendingQuotes.length}${copy.approvalBadgeCountSuffix}` : copy.approvalBadge}
+                <span data-quotes-count="" className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+                  {waitingCount > 0 ? `${waitingCount}${copy.approvalBadgeCountSuffix}` : copy.approvalBadge}
                 </span>
               </div>
               <Button type="button" variant="outline" data-quotes-action="load" disabled={syncingList} className="min-h-11" onClick={() => void loadQuotes()}>
@@ -680,6 +683,12 @@ export function MobileQuotesView({
                     </span>
                     <span className="text-sm font-bold tabular-nums text-ink">{formatMinorCurrency(activeQuote.currency, activeQuote.totalMinor)}</span>
                   </div>
+                  {activeQuote.sentBack ? (
+                    <p data-quotes-sent-back-badge="" className="rounded bg-warn-soft px-2 py-1 font-medium text-warn [overflow-wrap:anywhere]">
+                      {copy.sentBackBadge}
+                      {activeQuote.sentBackReason ? <span className="block whitespace-pre-line font-normal">{activeQuote.sentBackReason}</span> : null}
+                    </p>
+                  ) : null}
 
                   <dl className="space-y-1.5 border-t border-line pt-2">
                     <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
@@ -806,7 +815,7 @@ export function MobileQuotesView({
                   {approvalId ? copy.sendBackAction : copy.rejectAction}
                 </Button>
               ) : null}
-              {canApprove ? (
+              {canApprove && !activeQuote?.sentBack ? (
                 <Button
                   type="button"
                   data-quotes-action="approve"

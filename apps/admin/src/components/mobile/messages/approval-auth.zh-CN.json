@@ -58,21 +58,21 @@
     "approvingAction": "正在签发…",
     "rejectAction": "退回调整",
     "approvedReceiptPrefix": "已完成报价批准签发，正式单号：",
-    "rejectedReceipt": "退回调整意见已写入报价草稿备注，该单保持草稿状态，不会对外发送。",
+    "rejectedReceipt": "给买家的备注已保存，会印在报价单上；没有发送任何内容。",
     "sentBackReceipt": "报价已连同原因退回给提交人，不会发送给买家。",
     "actionError": "报价审批操作未完成，请核对行项目单价或账号权限后重试。",
     "rejectSheet": {
       "title": "退回报价草稿调整",
-      "description": "请选择退回原因并补充修改要求，意见将写入草稿备注供外贸业务修订。",
+      "description": "原因会发给报价提交人，买家看不到。",
       "reasonGroupLabel": "退回原因",
       "reasons": {
         "price_margin": "阶梯单价或毛利率需重新核算",
         "payment_terms": "贸易术语、运费或付款比例需调整",
         "missing_spec": "产品规格型号或交期说明不完整"
       },
-      "noteLabel": "补充修改说明（选填）",
+      "noteLabel": "需要修改什么（选填）",
       "notePlaceholder": "例如：请补齐目的港海运费单价后再提交审批",
-      "submitAction": "确认退回草稿",
+      "submitAction": "退回",
       "submittingAction": "正在写入…",
       "closeLabel": "关闭退回弹层",
       "cancelLabel": "取消"
@@ -81,7 +81,26 @@
     "forbiddenError": "未签发：当前角色无权审批报价，请联系所有者或管理员。",
     "changedError": "未签发：这份报价在你打开之后有改动，或已不是草稿。列表已重新读取，请核对后再处理。",
     "waitingError": "未保存：这份报价正在等待审批，需由有发送权限的人批准或退回。",
-    "expiredValidityError": "未签发：报价有效期已过，请先在草稿中改为以后的日期。"
+    "expiredValidityError": "未签发：报价有效期已过，请先在草稿中改为以后的日期。",
+    "sentBackBadge": "已退回",
+    "buyerNoteLabel": "印给买家的备注",
+    "buyerNoteAction": "给买家的备注",
+    "buyerNoteSheet": {
+      "title": "印在报价单上的备注",
+      "description": "买家会在报价单及其 PDF 的“备注”栏看到这段话，请不要写内部意见。保存会替换现有备注。",
+      "reasonGroupLabel": "给买家的常用语（可选）",
+      "reasons": {
+        "price_margin": "价格正在重新核算。",
+        "payment_terms": "交货、运费与定金条款正在更新。",
+        "missing_spec": "规格与交期尚待确认。"
+      },
+      "noteLabel": "给买家的备注",
+      "notePlaceholder": "包装、交货等需要告知买家的事项",
+      "submitAction": "保存给买家的备注",
+      "submittingAction": "正在保存…",
+      "closeLabel": "关闭退回弹层",
+      "cancelLabel": "取消"
+    }
   },
   "facts": {
     "sectionTitle": "待确认发布事实",

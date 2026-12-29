@@ -11,8 +11,13 @@ export const dynamic = 'force-dynamic'
 /** 商户移动工作台根入口（/mobile）：直达待审报价、发布事实与站点快捷动作 */
 export default async function MobileHubPage() {
   const session = await requireMobileSession('/mobile')
-  // the server refuses anyway; this keeps actions a role cannot take off its cards
-  const sendQuote = await memberMay(session, 'quote.send')
+  // the server refuses anyway; this keeps sections and actions a role cannot use off the page
+  const [quotes, sendQuote, facts, site] = await Promise.all([
+    memberMay(session, 'quote.create', 'read'),
+    memberMay(session, 'quote.send'),
+    memberMay(session, 'fact.manage', 'read'),
+    memberMay(session, 'page.edit', 'read'),
+  ])
   const locale = await getLocale()
   const copy = locale === 'en' ? enCopy : zhCopy
 
@@ -25,7 +30,7 @@ export default async function MobileHubPage() {
         autoLoad
         persistAutomation
         askDraftNotices
-        may={{ quotes: true, sendQuote, facts: true, site: true }}
+        may={{ quotes, sendQuote, facts, site }}
       />
     </AppShell>
   )
