@@ -18,6 +18,7 @@ import { PATCH } from '@/app/api/merchant/products/[productId]/basic/route'
 import { publishReleaseAction } from '@/app/editor/actions'
 import { storeUpload } from '@/server/asset-upload'
 import { saveBrand } from '@/server/brand-store'
+import { restorePageVersion } from '@/server/editor-lifecycle'
 import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget } from '@/server/editor-publish'
 import { deleteLibraryAsset } from '@/server/library-delete'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
@@ -159,6 +160,20 @@ describe('a picture deleted in the meantime', () => {
   it('says nothing about ids this workspace never deleted: the sample picture, or a mistyped one', async () => {
     expect(await save(home('Sample', '00000000-0000-4000-8000-00000000a101'))).toMatchObject({ ok: true })
     expect(await save(home('Typed', randomUUID()))).toMatchObject({ ok: true })
+  })
+
+  it('is named after an older version that shows it is restored, which still happens', async () => {
+    const { id } = await uploaded()
+    expect(await save(home('With photo', id))).toMatchObject({ ok: true })
+    const withPhoto = (await load()).version
+    expect(await save(home('Without'))).toMatchObject({ ok: true })
+    await deleteLibraryAsset(db(), session as never, id)
+    const cur = await load()
+    const result = await restorePageVersion(db(), session, { pageId: cur.pageId, targetVersion: withPhoto, baseVersion: cur.version, uiLocale: 'en' })
+    expect(result).toMatchObject({ ok: true, hint: expect.stringContaining(GONE) })
+    const after = await load()
+    const plain = await restorePageVersion(db(), session, { pageId: after.pageId, targetVersion: cur.version, baseVersion: after.version, uiLocale: 'en' })
+    expect(plain).not.toHaveProperty('hint')
   })
 
   it('is refused as a brand logo', async () => {

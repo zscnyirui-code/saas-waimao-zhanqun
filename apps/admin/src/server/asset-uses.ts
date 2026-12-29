@@ -97,20 +97,20 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
   }
   const at = (href: string) => () => href
   // every column of a row, so a reference in any stored field is found
-  const mentions = (table: string) => `FROM ${table} t WHERE t.tenant_id = app_tenant_id() AND row_to_json(t)::text LIKE ANY($1::text[])`
+  const mentions = (table: string) => `FROM ${table} t WHERE t.tenant_id = app_tenant_id() AND row_to_json(t)::text ILIKE ANY($1::text[])`
 
   await add(
     'product',
     `SELECT DISTINCT p.name_zh AS label, NULL AS ref FROM product p WHERE p.tenant_id = app_tenant_id() AND (
        EXISTS (SELECT 1 FROM product_asset x WHERE x.tenant_id = p.tenant_id AND x.product_id = p.id AND x.asset_id = ANY($1::uuid[]))
-       OR EXISTS (SELECT 1 FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id AND row_to_json(v)::text LIKE ANY($2::text[])))`,
+       OR EXISTS (SELECT 1 FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id AND row_to_json(v)::text ILIKE ANY($2::text[])))`,
     [assetIds, marks],
     at('/products/catalog'),
   )
   await add(
     'theme',
     `SELECT NULL AS label, NULL AS ref FROM brand b WHERE b.tenant_id = app_tenant_id() AND b.logo_asset_id = ANY($1::uuid[])
-     UNION SELECT NULL, NULL FROM site s WHERE s.tenant_id = app_tenant_id() AND s.settings::text LIKE ANY($2::text[])`,
+     UNION SELECT NULL, NULL FROM site s WHERE s.tenant_id = app_tenant_id() AND s.settings::text ILIKE ANY($2::text[])`,
     [assetIds, marks],
     at('/site/theme'),
   )
@@ -135,7 +135,7 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
   )
   await add(
     'page_draft',
-    `SELECT route AS label, id::text AS ref FROM page WHERE tenant_id = app_tenant_id() AND draft_data::text LIKE ANY($1::text[]) ORDER BY route`,
+    `SELECT route AS label, id::text AS ref FROM page WHERE tenant_id = app_tenant_id() AND draft_data::text ILIKE ANY($1::text[]) ORDER BY route`,
     [marks],
     (row) => `/editor?pageId=${row.ref}`,
   )
@@ -145,18 +145,18 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
     `SELECT DISTINCT rp.route AS label, NULL AS ref FROM release_page rp
        JOIN site_release r ON r.tenant_id = rp.tenant_id AND r.id = rp.release_id
        JOIN page_version v ON v.tenant_id = rp.tenant_id AND v.id = rp.page_version_id
-      WHERE ${RELEASES} AND v.data::text LIKE ANY($1::text[])
+      WHERE ${RELEASES} AND v.data::text ILIKE ANY($1::text[])
      UNION SELECT NULL, NULL FROM site_release r LEFT JOIN site_spec_version s ON s.tenant_id = r.tenant_id AND s.id = r.spec_version_id
-      WHERE ${RELEASES} AND (r.settings_snapshot::text LIKE ANY($1::text[]) OR s.spec::text LIKE ANY($1::text[]))`,
+      WHERE ${RELEASES} AND (r.settings_snapshot::text ILIKE ANY($1::text[]) OR s.spec::text ILIKE ANY($1::text[]))`,
     [marks],
     at('/site/releases'),
   )
   await add(
     'quote',
     `SELECT DISTINCT q.number AS label, q.id::text AS ref FROM quote q WHERE q.tenant_id = app_tenant_id() AND (
-       q.prefill_sources::text LIKE ANY($1::text[])
-       OR EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND row_to_json(l)::text LIKE ANY($1::text[]))
-       OR EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id AND v.document::text LIKE ANY($1::text[])))`,
+       q.prefill_sources::text ILIKE ANY($1::text[])
+       OR EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND row_to_json(l)::text ILIKE ANY($1::text[]))
+       OR EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id AND v.document::text ILIKE ANY($1::text[])))`,
     [marks],
     (row) => `/quotes/editor/${row.ref}`,
   )
@@ -177,7 +177,7 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
   await add(
     'video',
     `SELECT NULL AS label, NULL AS ref FROM video_job WHERE tenant_id = app_tenant_id() AND source_asset_id = ANY($1::uuid[]) AND finished_at IS NULL
-     UNION ALL SELECT NULL, NULL FROM render_job WHERE tenant_id = app_tenant_id() AND finished_at IS NULL AND input::text LIKE ANY($2::text[])`,
+     UNION ALL SELECT NULL, NULL FROM render_job WHERE tenant_id = app_tenant_id() AND finished_at IS NULL AND input::text ILIKE ANY($2::text[])`,
     [assetIds, marks],
     at('/marketing/plans'),
   )
@@ -190,5 +190,19 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
       at('/assets/originals'),
     )
   }
-  return uses
+  return hideUnreadable(tx, uses)
+}
+
+/** what reading each of these needs; the others are open to whoever may delete files */
+const READ_NEEDS: Partial<Record<AssetUseKind, string>> = { payment_code: 'psp.manage', quote: 'quote.create', mail: 'inquiry.view' }
+
+/** A role that may not read a use is told only that there is one of that kind: no name, number or link. */
+async function hideUnreadable(tx: Queryable, uses: readonly AssetUse[]): Promise<AssetUse[]> {
+  const hidden = new Set<AssetUseKind>()
+  for (const [kind, permission] of Object.entries(READ_NEEDS) as [AssetUseKind, string][]) {
+    if (!uses.some((use) => use.kind === kind)) continue
+    const may = await tx.query<{ ok: boolean }>(`SELECT app_member_can(app_tenant_id(), $1, 'read') AS ok`, [permission])
+    if (!may.rows[0]?.ok) hidden.add(kind)
+  }
+  return [...uses.filter((use) => !hidden.has(use.kind)), ...[...hidden].map((kind) => ({ kind, label: '', href: '' }))]
 }

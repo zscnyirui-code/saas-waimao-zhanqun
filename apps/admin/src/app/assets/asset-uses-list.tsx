@@ -27,10 +27,15 @@ export function AssetUsesList({ uses, locale }: { uses: readonly AssetUse[]; loc
     <ul data-asset-uses="" className="space-y-1 text-sm [overflow-wrap:anywhere]">
       {uses.map((use) => (
         <li key={`${use.kind}${use.label}${use.href}`}>
-          <Link href={use.href} className="inline-flex min-h-11 items-center font-medium text-brand underline">
-            {NAMES[use.kind][en ? 0 : 1]}
-            {use.label ? (en ? `: ${use.label}` : `：${use.label}`) : ''}
-          </Link>
+          {use.href ? (
+            <Link href={use.href} className="inline-flex min-h-11 items-center font-medium text-brand underline">
+              {NAMES[use.kind][en ? 0 : 1]}
+              {use.label ? (en ? `: ${use.label}` : `：${use.label}`) : ''}
+            </Link>
+          ) : (
+            // a use this role may not open: the kind only
+            <span className="inline-flex min-h-11 items-center font-medium">{NAMES[use.kind][en ? 0 : 1]}</span>
+          )}
         </li>
       ))}
     </ul>
