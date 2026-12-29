@@ -17,7 +17,7 @@ import { buildMerchantBuyerQuoteLinks, hasPublishedQuoteLocale } from '@/server/
 import type { AdminSession } from '@/server/session'
 import { SELLER_NAME_MISSING_SQL, sellerNameInTx } from './buyer-seller-name'
 import { KEPT, PAID } from './order-tracking'
-import { approveRequestOnSend, withdrawQuoteApproval } from './quote-approval'
+import { approveRequestOnSend, refuseNoteOverRequest, withdrawQuoteApproval } from './quote-approval'
 import { refuseArchivedProducts } from './quote-archived-products'
 import { defaultQuoteLocale } from './quote-locale'
 import { expireLapsedRequests, quoteHasOpenPayment } from './quote-money'
@@ -647,6 +647,9 @@ export async function updateMerchantQuoteDraft(
     if (cur.status !== 'DRAFT') throw new AppError('conflict', 'only DRAFT quotes can be modified directly')
     if (input.expectedUpdatedAt && input.expectedUpdatedAt !== cur.updated_at.toISOString()) {
       throw new AppError('conflict', 'quote was changed by someone else')
+    }
+    if (Object.entries(input).every(([key, value]) => value === undefined || key === 'notes' || key === 'expectedUpdatedAt')) {
+      await refuseNoteOverRequest(tx, quoteId, session.userId)
     }
 
     const nextIncoterm = input.incoterm !== undefined ? input.incoterm : cur.incoterm

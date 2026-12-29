@@ -25,6 +25,7 @@ const ORIGIN = 'https://admin.neutral-host.test'
 let tdb: TestDb
 let owner: { tenantId: string; userId: string }
 let sales: { tenantId: string; userId: string }
+let finance: { tenantId: string; userId: string }
 
 // the routes check the Origin header, which a browser-like Request refuses to carry: hand them a plain one
 const request = (path: string, method = 'GET', body?: string) => {
@@ -69,9 +70,12 @@ beforeAll(async () => {
     return { tenantId: String(res.rows[0]?.out_tenant_id), userId: String(res.rows[0]?.out_user_id) }
   })
   sales = { tenantId: owner.tenantId, userId: '45100000-0000-4000-8000-0000000000b1' }
+  finance = { tenantId: owner.tenantId, userId: '45100000-0000-4000-8000-0000000000b3' }
   await tdb.db.asPlatform({ staffId: '45100000-0000-4000-8000-0000000000b2', reason: 'test member' }, async (tx) => {
     await tx.query("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'sales@guard.example', 'sales')", [sales.userId])
     await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'SALES', 'ACTIVE')", [owner.tenantId, sales.userId])
+    await tx.query("INSERT INTO user_account (id, email, display_name) VALUES ($1, 'finance@guard.example', 'finance')", [finance.userId])
+    await tx.query("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'FINANCE', 'ACTIVE')", [owner.tenantId, finance.userId])
   })
 }, 120_000)
 
@@ -225,6 +229,8 @@ describe('/mobile and /mobile/approvals', () => {
     const [request] = await requests(id)
     expect(request?.status).toBe('REJECTED')
     expect(request?.decision_note).toContain('too cheap')
+    expect(document.body.textContent).toContain('sent back to its author')
+    expect(document.body.textContent).not.toContain('were saved to the quote draft')
   })
 })
 
@@ -292,5 +298,99 @@ describe('/mobile/quotes', () => {
     await settle()
     expect((await read(id)).quote.status).toBe('DRAFT')
     expect(document.body.textContent).toContain('changed after you opened it')
+  })
+})
+
+const noteOf = async (id: string) =>
+  tdb.db.asTenant(
+    { ...owner, actor: 'MEMBER', readOnly: true },
+    async (tx) => (await tx.query<{ notes: string | null }>('SELECT notes FROM quote WHERE id = $1::uuid', [id])).rows[0]?.notes ?? null,
+  )
+const statuses = async (id: string) => (await requests(id)).map((r) => r.status)
+const openOnPhone = async (props: { canApprove?: boolean } = {}) => {
+  await mount(h(MobileQuotesView, { locale: 'en', autoLoad: true, ...props }))
+  await settle()
+}
+const writeNote = async (text: string) => {
+  await press('[data-quotes-action="reject"]')
+  await type('[data-quotes-field="revision-notes"]', text)
+  await press('[data-quotes-revision-action="save"]')
+}
+
+describe('a note must not withdraw somebody else’s waiting request', () => {
+  it('a body with only notes is refused and changes nothing, for every other member', async () => {
+    const id = await draft()
+    await ask(id)
+    for (const member of [owner, finance]) {
+      const res = await call(member, `/api/merchant/quotes/${id}`, 'PATCH', { notes: 'no' })
+      expect([res.status, res.body]).toEqual([409, expect.objectContaining({ reason: 'approval_waiting' })])
+    }
+    expect(await noteOf(id)).toBeNull()
+    expect(await statuses(id)).toEqual(['PENDING'])
+    // the author may still write on their own draft, as before
+    expect((await call(sales, `/api/merchant/quotes/${id}`, 'PATCH', { notes: 'mine' })).status).toBe(200)
+  })
+
+  it('/mobile/quotes: a request that arrived after opening keeps the typed reason and can then be returned', async () => {
+    const id = await draft()
+    expect((await call(owner, `/api/merchant/quotes/${id}`, 'PATCH', { notes: 'earlier' })).status).toBe(200)
+    await openOnPhone()
+    await ask(id)
+    await writeNote('price too low')
+    expect(await statuses(id)).toEqual(['PENDING'])
+    expect(document.body.textContent).toContain('waiting for approval')
+    expect($<HTMLTextAreaElement>('[data-quotes-field="revision-notes"]')?.value).toBe('price too low')
+    await press('[data-quotes-revision-action="save"]')
+    expect(await requests(id)).toMatchObject([{ status: 'REJECTED', decision_note: 'price too low' }])
+  })
+
+  it('/mobile/quotes: a role that may not decide is offered no Return for a waiting quote', async () => {
+    const id = await draft()
+    await ask(id)
+    who.session = finance
+    await openOnPhone({ canApprove: false })
+    expect($(`[data-quotes-action="reject"]`)).toBeNull()
+  })
+
+  it('/mobile/approvals: the same role gets none, and one that asks later is not withdrawn', async () => {
+    const may = { quotes: true, sendQuote: false, facts: false, site: false }
+    const waiting = await draft()
+    await ask(waiting)
+    const later = await draft()
+    who.session = finance
+    await mount(h(MobileApprovalWorkbench, { locale: 'en', initialTab: 'quotes', autoLoad: true, may }))
+    expect($(card(waiting, 'reject'))).toBeNull()
+    who.session = owner
+    await ask(later)
+    who.session = finance
+    await press(card(later, 'reject'))
+    await press('[data-quote-reject-reason]')
+    await type('[data-quote-reject-note]', 'keep me')
+    await press('[data-quote-reject-submit]')
+    expect(await statuses(later)).toEqual(['PENDING'])
+    expect($('[data-reject-sheet="quote"]')?.textContent).toContain('waiting for approval')
+    expect($<HTMLTextAreaElement>('[data-quote-reject-note]')?.value).toBe('keep me')
+    expect($(card(later, 'reject'))).toBeNull()
+  })
+
+  it('/mobile/quotes: saving a note reads the lines again with the total', async () => {
+    const id = await draft()
+    await openOnPhone()
+    await edit(id, '9900')
+    await writeNote('check')
+    expect($('[data-quote-line]')?.textContent).toContain('990.00')
+  })
+
+  it('/mobile/approvals: opened lines are closed when the list is read again', async () => {
+    const id = await draft()
+    await workbench()
+    await press(card(id, 'inspect'))
+    expect($(`[data-quote-lines="${id}"]`)).not.toBeNull()
+    await edit(id, '9900')
+    await press(card(id, 'reject'))
+    await press('[data-quote-reject-reason]')
+    await press('[data-quote-reject-submit]')
+    expect($(`[data-quote-approval-card="${id}"]`)?.textContent).toContain('990')
+    expect($(`[data-quote-lines="${id}"]`)).toBeNull()
   })
 })

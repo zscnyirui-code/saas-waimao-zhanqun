@@ -150,6 +150,8 @@ export function parseMobileQuoteDetailPayload(payload: unknown): {
   readonly lines: readonly MobileQuoteLineItem[]
   /** Set while an approval request waits for this member: they decide it instead of sending or editing */
   readonly approvalId: string | null
+  /** A request is waiting, whoever may decide it */
+  readonly waiting: boolean
 } | null {
   if (!isRecord(payload) || !Array.isArray(payload.lines)) {
     return null
@@ -172,7 +174,7 @@ export function parseMobileQuoteDetailPayload(payload: unknown): {
   const approval = isRecord(payload.approval) ? payload.approval : null
   const approvalId = approval?.state === 'PENDING' && approval.canDecide === true ? nonEmptyStringOrNull(approval.approvalId) : null
 
-  return { quote, lines, approvalId }
+  return { quote, lines, approvalId, waiting: approval?.state === 'PENDING' }
 }
 
 export function formatMinorCurrency(currency: string, minorText: string | null): string {

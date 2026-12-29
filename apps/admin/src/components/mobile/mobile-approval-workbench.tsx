@@ -371,6 +371,8 @@ export function MobileApprovalWorkbench({
       }
       const parsed = parsePendingQuotes(await res.json())
       setQuotesState(parsed === null ? { status: 'error' } : { status: 'ready', data: parsed })
+      // lines opened earlier may no longer add up to the totals just read
+      setInspectedQuotes({})
     } catch {
       setQuotesState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }))
     } finally {
@@ -525,12 +527,6 @@ export function MobileApprovalWorkbench({
     }
   }
 
-  /** The quote on screen is out of date: read the list again and drop the lines shown for it. */
-  async function reloadQuote(quoteId: string) {
-    setInspectedQuotes((prev) => ({ ...prev, [quoteId]: { open: false, loading: false, lines: null } }))
-    await loadQuotes()
-  }
-
   async function handleApproveQuote(quote: PendingQuoteItem) {
     const lockKey = `quote-approve:${quote.id}`
     if (!acquireLock(lockKey)) return
@@ -570,7 +566,7 @@ export function MobileApprovalWorkbench({
                   ? copy.quotes.changedError
                   : copy.quotes.actionError
         setQuoteErrors((prev) => ({ ...prev, [quote.id]: message }))
-        if (res.status === 409) await reloadQuote(quote.id)
+        if (res.status === 409) await loadQuotes()
         return
       }
       const assignedNumber = typeof payload?.quote?.number === 'string' && payload.quote.number.trim() ? payload.quote.number : quote.id
@@ -602,12 +598,7 @@ export function MobileApprovalWorkbench({
         markSessionExpired()
         return
       }
-      const listed = quotesState.status === 'ready' ? quotesState.data.find((item) => item.id === targetId) : undefined
-      // without the answer, only a card that showed no waiting request may still be saved as a note
-      if (!detail.ok && listed?.awaitingApproval) {
-        setQuoteErrors((prev) => ({ ...prev, [targetId]: copy.quotes.actionError }))
-        return
-      }
+      // without the answer the note is still safe to try: the server refuses it while somebody's request waits
       const waiting = detail.ok
         ? ((await detail.json().catch(() => null)) as { approval?: { approvalId?: string | null; canDecide?: boolean } } | null)?.approval
         : undefined
@@ -625,17 +616,19 @@ export function MobileApprovalWorkbench({
         return
       }
       if (!res.ok) {
-        setQuoteErrors((prev) => ({ ...prev, [targetId]: res.status === 409 ? copy.quotes.changedError : copy.quotes.actionError }))
-        if (res.status === 409) {
-          setQuoteRejectTargetId(null)
-          await reloadQuote(targetId)
-        }
+        const refused = res.status === 409 ? ((await res.json().catch(() => null)) as { reason?: string } | null) : null
+        const message =
+          res.status !== 409 ? copy.quotes.actionError : refused?.reason === 'approval_waiting' ? copy.quotes.waitingError : copy.quotes.changedError
+        setQuoteErrors((prev) => ({ ...prev, [targetId]: message }))
+        // the sheet stays open with the reason and note
+        if (res.status === 409) await loadQuotes()
         return
       }
       setQuoteRejectTargetId(null)
       setQuoteRejectReason(null)
       setQuoteRejectNote('')
-      setQuoteRejectedReceipt(copy.quotes.rejectedReceipt)
+      setQuoteErrors(({ [targetId]: _done, ...rest }) => rest)
+      setQuoteRejectedReceipt(approvalId ? copy.quotes.sentBackReceipt : copy.quotes.rejectedReceipt)
       // the saved note or the decision changed what the card stands for
       await loadQuotes()
     } catch {
@@ -1096,20 +1089,22 @@ export function MobileApprovalWorkbench({
                       >
                         {inspected?.open ? copy.quotes.hideLinesAction : copy.quotes.inspectLinesAction}
                       </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        data-quote-action="reject"
-                        data-quote-id={quote.id}
-                        onClick={() => {
-                          setQuoteRejectTargetId(quote.id)
-                          setQuoteRejectReason(null)
-                          setQuoteRejectNote('')
-                        }}
-                        className="min-h-11 w-full"
-                      >
-                        {copy.quotes.rejectAction}
-                      </Button>
+                      {quote.awaitingApproval && !may.sendQuote ? null : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          data-quote-action="reject"
+                          data-quote-id={quote.id}
+                          onClick={() => {
+                            setQuoteRejectTargetId(quote.id)
+                            setQuoteRejectReason(null)
+                            setQuoteRejectNote('')
+                          }}
+                          className="min-h-11 w-full"
+                        >
+                          {copy.quotes.rejectAction}
+                        </Button>
+                      )}
                       {may.sendQuote && quote.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
                       {may.sendQuote ? (
                         <Button
@@ -1517,6 +1512,11 @@ export function MobileApprovalWorkbench({
         cancelLabel={copy.quotes.rejectSheet.cancelLabel}
       >
         <div data-reject-sheet="quote" className="space-y-3">
+          {quoteRejectTargetId && quoteErrors[quoteRejectTargetId] ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+              {quoteErrors[quoteRejectTargetId]}
+            </p>
+          ) : null}
           <div role="radiogroup" aria-label={copy.quotes.rejectSheet.reasonGroupLabel} className="space-y-2">
             {QUOTE_REJECT_REASON_CODES.map((code) => {
               const checked = quoteRejectReason === code

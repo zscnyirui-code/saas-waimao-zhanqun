@@ -36,6 +36,7 @@ interface QuoteDetailState {
   readonly error: boolean
   readonly lines: readonly MobileQuoteLineItem[] | null
   readonly approvalId?: string | null
+  readonly waiting?: boolean
 }
 
 export interface MobileQuotesViewProps {
@@ -116,7 +117,7 @@ export function MobileQuotesView({
 
       setDetailsById((prev) => ({
         ...prev,
-        [quoteId]: { loading: true, error: false, lines: prev[quoteId]?.lines ?? null, approvalId: prev[quoteId]?.approvalId ?? null },
+        [quoteId]: { ...prev[quoteId], loading: true, error: false, lines: prev[quoteId]?.lines ?? null },
       }))
 
       try {
@@ -150,11 +151,12 @@ export function MobileQuotesView({
         }
         if (parsed.quote) {
           const detailedQuote = parsed.quote
-          setPendingQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...detailedQuote } : q)))
+          // a note just saved stays on screen when a reading comes back without one
+          setPendingQuotes((prev) => prev.map((q) => (q.id === quoteId ? { ...q, ...detailedQuote, notes: detailedQuote.notes ?? q.notes } : q)))
         }
         setDetailsById((prev) => ({
           ...prev,
-          [quoteId]: { loading: false, error: false, lines: parsed.lines, approvalId: parsed.approvalId },
+          [quoteId]: { loading: false, error: false, lines: parsed.lines, approvalId: parsed.approvalId, waiting: parsed.waiting },
         }))
       } catch {
         setDetailsById((prev) => ({
@@ -454,7 +456,10 @@ export function MobileQuotesView({
       }
       const payload = (await res.json().catch(() => null)) as { quote?: unknown } | null
       if (!res.ok) {
-        setRevisionError(copy.revisionDialog.actionError)
+        const waiting = res.status === 409 && (payload as { reason?: string } | null)?.reason === 'approval_waiting'
+        setRevisionError(waiting ? copy.revisionDialog.waitingError : copy.revisionDialog.actionError)
+        // the dialog stays open with what was typed; the next press answers the request if this member may
+        if (res.status === 409) void loadQuoteDetail(quoteId)
         return
       }
       const updated = payload?.quote ? parseQuoteSummaryItem(payload.quote) : null
@@ -471,6 +476,8 @@ export function MobileQuotesView({
       )
       setRevisionDialogOpen(false)
       setRevisionSavedQuoteId(quoteId)
+      // the total came back with the answer; the lines beside it have to be as new
+      void loadQuoteDetail(quoteId)
     } catch {
       setRevisionError(copy.revisionDialog.actionError)
     } finally {
@@ -787,7 +794,7 @@ export function MobileQuotesView({
             )}
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {(approvalId ? canApprove : canCreate) ? (
+              {(approvalId ? canApprove : canCreate && (canApprove || !activeDetail?.waiting)) ? (
                 <Button
                   type="button"
                   variant="outline"

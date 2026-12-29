@@ -86,6 +86,7 @@
     },
     "notesLabel": "Return / Revision Draft Note",
     "notesPlaceholder": "Describe unit price, freight, deposit ratio, or specification adjustments needed...",
+    "waitingError": "Not saved: this quote is now waiting for approval. It has been read again.",
     "notesRequiredError": "Enter a return or revision note before saving.",
     "cancelAction": "Cancel",
     "saveAction": "Save Revision Note",
