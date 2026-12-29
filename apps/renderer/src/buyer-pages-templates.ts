@@ -1843,6 +1843,9 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
 
   const title = certRows ? copy.factoryTitleCertified : copy.factoryTitle
   const certBlock = certificateBlockAttr(input.certifications.map((c) => c.mark))
+  // with nothing but certificates on it, the page ends with them
+  const allMarks = [...input.confirmedMetrics, ...input.certifications].map((item) => item.mark)
+  const onlyCertificates = !qcHtml && certificateBlockAttr(allMarks) !== ''
   const mainHtml = [
     `<section class="bt-page-head">`,
     `<p class="bt-eyebrow">${escapeHtml(copy.factoryEyebrow)}</p>`,
@@ -1872,9 +1875,14 @@ export function renderFactoryCapabilitiesPage(input: FactoryCapabilitiesPageInpu
     pageId: 'B07_FACTORY_CAPABILITIES',
     figmaNodeId: '55:264',
     title,
-    ...(certBlock
+    ...(certBlock || onlyCertificates
       ? {
-          headExtra: `<meta name="cert-title" content="${escapeHtml(title)}" data-plain="${escapeHtml(copy.factoryTitle)}" data-cert-list="${escapeHtml([...new Set(input.certifications.map((c) => c.mark))].join(' '))}">`,
+          headExtra: [
+            certBlock
+              ? `<meta name="cert-title" content="${escapeHtml(title)}" data-plain="${escapeHtml(copy.factoryTitle)}" data-cert-list="${escapeHtml([...new Set(input.certifications.map((c) => c.mark))].join(' '))}">`
+              : '',
+            onlyCertificates ? `<meta name="cert-page" content="${escapeHtml([...new Set(allMarks)].join(' '))}">` : '',
+          ].join(''),
         }
       : {}),
     description: copy.factorySubtitle,

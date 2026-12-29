@@ -1,4 +1,4 @@
-// The public unsubscribe page shows one language: English, the site's being unknown to it.
+// With no mail language and no browser preference the unsubscribe page is all English.
 import { describe, expect, it, vi } from 'vitest'
 
 const { claims } = vi.hoisted(() => ({ claims: vi.fn() }))

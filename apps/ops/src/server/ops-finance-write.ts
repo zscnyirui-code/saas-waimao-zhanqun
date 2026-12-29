@@ -1,6 +1,7 @@
-// 运营台写接口的共用守卫：只有 PLATFORM_ADMIN 与 OPERATIONS 可写；业务拒绝带 detailCode 返回。
+// 运营台写接口的共用守卫：默认只有 PLATFORM_ADMIN 与 OPERATIONS 可写，动账类按 R-046 另定角色；业务拒绝带 detailCode 返回。
 
 import { randomUUID } from 'node:crypto'
+import { MONEY_ROLES } from '@platform/core'
 import type { OpsVerifiedStaff } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import type { getOpsDb } from './db'
 import { mapOpsRouteError, opsJsonFailure, opsJsonOk, requireOpsJsonMutation } from './ops-api-http'
@@ -16,8 +17,8 @@ export interface OpsWriteContext {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const OPS_WRITE_ROLES: ReadonlySet<string> = new Set(['PLATFORM_ADMIN', 'OPERATIONS'])
-/** R-046: manual top-ups belong to finance as well */
-export const OPS_BANK_TOPUP_ROLES: ReadonlySet<string> = new Set([...OPS_WRITE_ROLES, 'FINANCE_OPS'])
+/** R-046: manual top-ups belong to finance and the platform administrator */
+export const OPS_BANK_TOPUP_ROLES: ReadonlySet<string> = new Set(MONEY_ROLES)
 
 export class OpsWriteError extends Error {
   constructor(

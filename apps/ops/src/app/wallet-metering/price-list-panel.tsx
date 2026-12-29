@@ -65,6 +65,7 @@ const COPY = {
     rates: 'Exchange rates',
     ratesHint: 'A wallet in another currency cannot be charged without a rate. A recorded rate cannot be changed.',
     noRates: 'No rate recorded yet.',
+    adminPublishes: 'A platform administrator publishes this draft.',
     currency: 'Currency',
     rateDate: 'Effective date',
     rate: 'Rate: 1 USD equals',
@@ -138,6 +139,7 @@ const COPY = {
     rates: '汇率',
     ratesHint: '其他币种的钱包没有汇率就无法扣费。汇率记下后不能修改。',
     noRates: '还没有记录汇率。',
+    adminPublishes: '这份草稿由平台管理员发布。',
     currency: '币种',
     rateDate: '生效日期',
     rate: '汇率：1 美元等于',
@@ -193,6 +195,7 @@ interface List {
 
 interface Data {
   readonly canWrite: boolean
+  readonly canPublish?: boolean
   readonly models: readonly { readonly id: string; readonly key: string; readonly model: string; readonly provider: string }[]
   readonly lists: readonly List[]
   readonly rates: readonly { readonly currency: string; readonly date: string; readonly rate: string; readonly source: string }[]
@@ -547,7 +550,13 @@ function Version({
             </label>
           </ChangeForm>
           <h4 className="text-sm font-medium text-ink">{copy.publish}</h4>
-          <PublishForm copy={copy} list={list} lists={data.lists} onDone={reload} />
+          {data.canPublish === false ? (
+            <p data-publish-not-yours="" className="text-xs text-ink-muted">
+              {copy.adminPublishes}
+            </p>
+          ) : (
+            <PublishForm copy={copy} list={list} lists={data.lists} onDone={reload} />
+          )}
         </div>
       ) : null}
     </article>

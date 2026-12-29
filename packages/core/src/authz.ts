@@ -14,6 +14,16 @@ export type StaffRole = (typeof STAFF_ROLES)[number]
 /** Who may freeze, unfreeze, take down or restore a tenant: the server guard and the console screens read this list */
 export const TENANT_GOVERNANCE_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'OPERATIONS', 'REVIEWER']
 
+/** R-046 (migration 1438 holds the same line in the database): who publishes prices, moves money and grants credit */
+export const PRICE_PUBLISH_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN']
+export const MONEY_ROLES: readonly StaffRole[] = ['PLATFORM_ADMIN', 'FINANCE_OPS']
+export const WALLET_ADJUSTMENT_ROLES = {
+  MANUAL_CREDIT: MONEY_ROLES,
+  REVERSAL: MONEY_ROLES,
+  COMPENSATION_GRANT: ['PLATFORM_ADMIN', 'FINANCE_OPS', 'OPERATIONS'],
+  FREE_QUOTA_CAP_ADJUST: ['PLATFORM_ADMIN', 'OPERATIONS'],
+} as const satisfies Record<string, readonly StaffRole[]>
+
 export const PERMISSIONS = [
   'member.manage',
   'wallet.manage',

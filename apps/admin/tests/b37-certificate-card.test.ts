@@ -5,6 +5,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { decideCertificateCheckInDb, listCertificateChecksInDb } from '../../ops/src/server/ops-certificate-checks.ts'
 import { withoutLapsedCertificates } from '../../renderer/src/certificate-marks.ts'
 
 const ctx = vi.hoisted(() => ({ getDb: vi.fn() }))
@@ -84,6 +86,18 @@ describe('product cards and an ended certificate', () => {
       const notices = await listDraftLanguageNotices(env.db, ws.OWNER, ui)
       expect(notices.some((n) => n.text.includes('UL') && n.text.includes(words))).toBe(true)
     }
+    // one that staff refused is hidden already, also after an edit set the check back to waiting
+    const staff = (await env.sql<{ id: string }>(`SELECT user_id AS id FROM staff_account LIMIT 1`))[0]?.id as string
+    const ops = createEntryDb(env.tdb.appDriver, 'ops')
+    const waiting = (await listCertificateChecksInDb(ops, { staffId: staff })).find((c) => c.number === 'UL-NO-1')
+    await decideCertificateCheckInDb(ops, { staffId: staff, ref: waiting?.ref, version: waiting?.version, decision: 'REFUSE', reason: 'wrong number' })
+    await env.sql(`UPDATE certificate SET issuer = 'Edited again' WHERE tenant_id = $1`, [ws.OWNER.tenantId])
+    expect((await listDraftLanguageNotices(env.db, ws.OWNER, 'en')).filter((n) => n.text.includes('UL'))).toEqual([])
+    // passed again and edited once more: it is warned about again
+    const again = (await listCertificateChecksInDb(ops, { staffId: staff })).find((c) => c.number === 'UL-NO-1')
+    await decideCertificateCheckInDb(ops, { staffId: staff, ref: again?.ref, version: again?.version, decision: 'PASS', reason: '' })
+    await env.sql(`UPDATE certificate SET issuer = 'Edited last' WHERE tenant_id = $1`, [ws.OWNER.tenantId])
+    expect((await listDraftLanguageNotices(env.db, ws.OWNER, 'en')).some((n) => n.text.includes('UL'))).toBe(true)
     const out = await triggerExplicitSitePublish(env.db, ws.OWNER, 'en')
     expect(out).toMatchObject({ ok: true })
     // the new release does not carry it, so there is nothing left to warn about

@@ -288,9 +288,8 @@ export function WalletMeteringWorkbench({
   }
 
   // finance confirms bank top-ups in the panel above (R-046) while the forms below stay closed to it
-  const isFinance = currentStaffRole.trim().toUpperCase() === 'FINANCE_OPS'
-  const bannerTitle = isFinance ? copy.states.financeBannerTitle : copy.states.readonlyBannerTitle
-  const bannerBody = isFinance ? copy.states.financeBannerBody : copy.states.readonlyBannerBody
+  const bannerTitle = copy.states.readonlyBannerTitle
+  const bannerBody = copy.states.readonlyBannerBody
 
   const availablePeriods = Array.from(
     new Set([

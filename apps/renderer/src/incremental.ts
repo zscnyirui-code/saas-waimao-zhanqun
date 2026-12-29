@@ -3,6 +3,7 @@
 import { type FactRecord, isFactUsable, resolveFactRefs, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
 import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { markCertificateOnlyPages } from './certificate-marks.ts'
 import {
   appendBuyerPagesToRelease,
   buildProductGridDependencySnapshot,
@@ -538,6 +539,7 @@ export function compileIncrementalSiteRelease(
     content: formatSitemapXml(nextPlan.baseUrl, sitemapRoutes, nextInput.today),
     contentType: 'application/xml; charset=utf-8',
   }
+  markCertificateOnlyPages(files, nextPlan.baseUrl)
 
   return {
     artifact: {

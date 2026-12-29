@@ -259,18 +259,20 @@ export function MeteringReconciliationPanel({
                         <td className="px-4 py-3">
                           {canWrite && !isUnconnected && item.isVarianceAlert && item.status !== 'VARIANCE_ACKNOWLEDGED_NO_ADJUST' ? (
                             <div className="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                data-recon-action="open-ack-dialog"
-                                onClick={() => {
-                                  setAckTarget(item)
-                                  setAckNote('')
-                                  setAckError(null)
-                                }}
-                                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-hover"
-                              >
-                                {copy.metering.ackButton}
-                              </button>
+                              {snapshot.canAcknowledge === false ? null : (
+                                <button
+                                  type="button"
+                                  data-recon-action="open-ack-dialog"
+                                  onClick={() => {
+                                    setAckTarget(item)
+                                    setAckNote('')
+                                    setAckError(null)
+                                  }}
+                                  className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-hover"
+                                >
+                                  {copy.metering.ackButton}
+                                </button>
+                              )}
                               {item.platformWide ? null : (
                                 <button
                                   type="button"
@@ -338,18 +340,20 @@ export function MeteringReconciliationPanel({
                   </dl>
                   {canWrite && !isUnconnected && item.isVarianceAlert && item.status !== 'VARIANCE_ACKNOWLEDGED_NO_ADJUST' ? (
                     <div className="flex flex-wrap gap-2 pt-1">
-                      <button
-                        type="button"
-                        data-recon-action="open-ack-dialog"
-                        onClick={() => {
-                          setAckTarget(item)
-                          setAckNote('')
-                          setAckError(null)
-                        }}
-                        className="ui-interactive ui-press-outline inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
-                      >
-                        {copy.metering.ackButton}
-                      </button>
+                      {snapshot.canAcknowledge === false ? null : (
+                        <button
+                          type="button"
+                          data-recon-action="open-ack-dialog"
+                          onClick={() => {
+                            setAckTarget(item)
+                            setAckNote('')
+                            setAckError(null)
+                          }}
+                          className="ui-interactive ui-press-outline inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-surface-hover"
+                        >
+                          {copy.metering.ackButton}
+                        </button>
+                      )}
                       {item.platformWide ? null : (
                         <button
                           type="button"

@@ -1,5 +1,6 @@
 'use client'
 
+import { WALLET_ADJUSTMENT_ROLES } from '@platform/core'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { OneTimeCodeInput } from '@/components/one-time-code-input'
 import { type OpsPostResult, postOpsJson } from '@/components/ops-post'
@@ -110,7 +111,17 @@ export function WalletAdjustmentPanel({
   const reviewReasonId = useId()
   const totpErrorId = useId()
 
-  const [actionType, setActionType] = useState<WalletAdjustmentActionType>('MANUAL_CREDIT')
+  const allowed: readonly WalletAdjustmentActionType[] = snapshot.adjustActions ?? WALLET_ADJUSTMENT_ACTIONS
+  const [chosenAction, setActionType] = useState<WalletAdjustmentActionType>('MANUAL_CREDIT')
+  // a role without manual credit starts on the first kind it has
+  const actionType = allowed.includes(chosenAction) ? chosenAction : (allowed[0] ?? chosenAction)
+  // the names of the roles that may decide a kind, from the list the server enforces
+  const deciders = (kind: WalletAdjustmentActionType): string => {
+    const names = WALLET_ADJUSTMENT_ROLES[kind].map((role) => (copy.wallet.roleNames as Record<string, string>)[role] ?? role)
+    return [names.slice(0, -1).join(copy.wallet.listSeparator), names.at(-1)].filter(Boolean).join(copy.wallet.listOr)
+  }
+  const hasSecondPerson = (kind: WalletAdjustmentActionType): boolean =>
+    snapshot.peerStaffRoles === undefined || WALLET_ADJUSTMENT_ROLES[kind].some((role) => snapshot.peerStaffRoles?.includes(role))
   const [tenantSafeKey, setTenantSafeKey] = useState<string>(() => snapshot.tenants[0]?.safeKey ?? '')
   const [externalReferenceId, setExternalReferenceId] = useState('')
   const [originalEntrySafeKey, setOriginalEntrySafeKey] = useState('')
@@ -514,10 +525,16 @@ export function WalletAdjustmentPanel({
             {copy.wallet.formHeading}
           </h3>
 
+          {allowed.includes('MANUAL_CREDIT') ? null : (
+            <p data-wallet-role-note="" className="text-xs text-ink-muted">
+              {copy.wallet.financeOnlyNote}
+            </p>
+          )}
+
           <fieldset className="min-w-0 space-y-2 border-0 p-0">
             <legend className="text-xs font-medium text-ink-muted">{copy.wallet.actionLegend}</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {WALLET_ADJUSTMENT_ACTIONS.map((act) => {
+              {allowed.map((act) => {
                 const radioId = `${formHeadingId}-action-${act}`
                 const checked = actionType === act
                 return (
@@ -795,7 +812,12 @@ export function WalletAdjustmentPanel({
                       data-self-review-blocked="true"
                       className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-xs font-medium text-warn"
                     >
-                      {copy.wallet.selfReviewBlocked}
+                      {copy.wallet.selfReviewBlocked.replace('{roles}', deciders(item.actionType))}
+                      {hasSecondPerson(item.actionType) ? null : ` ${copy.wallet.addSecondPerson.replace('{roles}', deciders(item.actionType))}`}
+                    </p>
+                  ) : canWrite && !allowed.includes(item.actionType) ? (
+                    <p data-wallet-review-not-yours="" className="text-xs text-ink-muted">
+                      {copy.wallet.decidedBy.replace('{roles}', deciders(item.actionType))}
                     </p>
                   ) : canWrite ? (
                     <div className="flex flex-wrap justify-end">
@@ -814,7 +836,7 @@ export function WalletAdjustmentPanel({
                       </button>
                     </div>
                   ) : null}
-                  {canWrite && serverBacked ? (
+                  {canWrite && serverBacked && (isSelfInitiator || allowed.includes(item.actionType)) ? (
                     closingId === item.reviewId ? (
                       <form noValidate onSubmit={(e) => void handleClose(e, item)} className="space-y-2">
                         <label className="block text-xs font-medium text-ink">

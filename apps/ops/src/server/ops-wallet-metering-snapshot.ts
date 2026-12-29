@@ -3,7 +3,7 @@ import { asTenantRefQuery } from '@/app/merchant-ref'
 import { toShortEntityRef } from '@/app/wallet-metering/wallet-metering-model'
 import type { getOpsDb } from '@/server/db'
 import { OPS_WRITE_ROLES } from '@/server/ops-finance-write'
-import { microsPerMinor, type WalletActionParams } from '@/server/ops-wallet-writes'
+import { microsPerMinor, type WalletActionParams, walletActionsFor } from '@/server/ops-wallet-writes'
 import type { OpsVerifiedStaff } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
@@ -54,7 +54,10 @@ export async function readOpsWalletMeteringSnapshotPayload(
     readonly keyword?: string | null
   },
 ) {
-  const canWrite = OPS_WRITE_ROLES.has(input.staff.staffRole) && !input.qaTenantIds
+  // R-046: finance adjusts wallets without the other writer duties, such as acknowledging a metering variance
+  const adjustActions = input.qaTenantIds ? [] : walletActionsFor(input.staff.staffRole)
+  const canWrite = adjustActions.length > 0
+  const canAcknowledge = OPS_WRITE_ROLES.has(input.staff.staffRole) && !input.qaTenantIds
   const scopedTenantIds = input.qaTenantIds ? input.qaTenantIds.map((id) => id.toLowerCase()) : null
 
   const period = input.periodMonth?.trim() ?? ''
@@ -400,8 +403,14 @@ export async function readOpsWalletMeteringSnapshotPayload(
       }
     })
 
+    // who else on the team could be the second person; the system account is nobody
+    const peers = await tx.query<{ role: string }>('SELECT DISTINCT role FROM staff_account WHERE NOT is_system AND user_id <> $1::uuid', [input.staff.staffId])
+
     return {
+      peerStaffRoles: peers.rows.map((r) => r.role),
       canWrite,
+      canAcknowledge,
+      adjustActions,
       // Whether any supplier report exists at all, not whether the filters left one in the list
       providerConnected: providerRes.rows.length > 0,
       tenants,

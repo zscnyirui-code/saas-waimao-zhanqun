@@ -173,6 +173,8 @@ beforeAll(async () => {
     const rawDate = fxRes.rows[0]?.d
     fxEffectiveDateIso = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : String(rawDate).slice(0, 10)
 
+    // the system account credits no money (R-046): the finance colleague does
+    await tx.query("SELECT set_config('app.staff_id', $1, true)", [STAFF_FINANCE])
     for (const [tid, refCode] of [
       [REFERRED_MYR, 'SEED-WIRE-001'],
       [REFERRED_USD, 'SEED-WIRE-002'],
@@ -181,8 +183,13 @@ beforeAll(async () => {
         "INSERT INTO topup (tenant_id, currency, method, amount_minor, note) VALUES ($1, 'USD', 'MANUAL', 50000, 'seed') RETURNING id::text AS id",
         [tid],
       )
-      await tx.query("UPDATE topup SET status = 'CREDITED', bank_reference = $2, credited_by = $3 WHERE id = $1::uuid", [tp.rows[0]?.id, refCode, SYSTEM_STAFF])
+      await tx.query("UPDATE topup SET status = 'CREDITED', bank_reference = $2, credited_by = $3 WHERE id = $1::uuid", [
+        tp.rows[0]?.id,
+        refCode,
+        STAFF_FINANCE,
+      ])
     }
+    await tx.query("SELECT set_config('app.staff_id', $1, true)", [SYSTEM_STAFF])
 
     await tx.query('INSERT INTO price_list (id, version, markup_bps, effective_from) VALUES ($1, 9101, 2500, now())', [PRICE_LIST_ID])
     await tx.query(
@@ -362,10 +369,10 @@ describe('Track 3 · OPS:/wallet-metering REVIEWER RBAC guard, URL filter hydrat
 
   it('confirms a pending bank transfer in BankTopupPanel and live-refreshes WalletMeteringWorkbench balance without page reload loss', async () => {
     await setCookieSession({
-      staffId: STAFF_OPERATIONS,
-      email: 'operations@track3.test',
-      role: 'OPS_RISK',
-      staffRole: 'OPERATIONS',
+      staffId: STAFF_FINANCE,
+      email: 'finance@track3.test',
+      role: 'OPS_READONLY',
+      staffRole: 'FINANCE_OPS',
     })
     localeRef.value = 'en'
 

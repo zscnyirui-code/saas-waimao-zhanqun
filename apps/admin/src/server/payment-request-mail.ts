@@ -154,6 +154,71 @@ export async function readPaymentRequestMail(db: Db, session: AdminSession, requ
   })
 }
 
+/** The quote's language among those the quote page is worded in; any other quote gets English */
+function mailWords(locale: string) {
+  const language = /^zh[-_](tw|hk|mo|hant)/i.test(locale) ? 'zh-TW' : locale.startsWith('zh') ? 'zh-CN' : /^ar\b/i.test(locale) ? 'ar' : 'en'
+  return { words: MAIL_WORDS[language], amountLocale: language.startsWith('zh') ? ('zh-CN' as const) : ('en' as const) }
+}
+
+const MAIL_WORDS = {
+  en: {
+    noNumber: 'your quote',
+    subject: (ref: string, seller: string) => `Payment request: ${ref} from ${seller}`,
+    sent: (ref: string, seller: string) => `${seller} has sent you a payment request for quote ${ref}.`,
+    amount: (amount: string, currency: string) => `Amount: ${amount} (${currency})`,
+    due: (date: string) => `Due date: ${date}`,
+    view: 'View the quote and how to pay: ',
+    reminderSubject: (ref: string, seller: string) => `Payment reminder: ${ref} from ${seller}`,
+    reminder: (ref: string, seller: string, label: string) => `This is a reminder from ${seller} about ${ref} (${label}).`,
+    amountDue: (amount: string, _currency: string) => `Amount due: ${amount}`,
+    dueBy: (date: string) => `Due by: ${date}`,
+    payLink: 'Payment link: ',
+    transferRef: 'Bank transfer reference: ',
+  },
+  'zh-CN': {
+    noNumber: '（见链接）',
+    subject: (ref: string, seller: string) => `付款请求：报价单 ${ref}（${seller}）`,
+    sent: (ref: string, seller: string) => `${seller} 就报价单 ${ref} 向您发出付款请求。`,
+    amount: (amount: string, currency: string) => `金额：${amount}（${currency}）`,
+    due: (date: string) => `请在 ${date} 前付款。`,
+    view: '查看报价与付款方式：',
+    reminderSubject: (ref: string, seller: string) => `付款提醒：报价单 ${ref}（${seller}）`,
+    reminder: (ref: string, seller: string, label: string) => `${seller} 提醒您支付报价单 ${ref} 的款项（${label}）。`,
+    amountDue: (amount: string, currency: string) => `应付金额：${amount}（${currency}）`,
+    dueBy: (date: string) => `请在 ${date} 前付款。`,
+    payLink: '付款链接：',
+    transferRef: '银行转账附言：',
+  },
+  'zh-TW': {
+    noNumber: '（見連結）',
+    subject: (ref: string, seller: string) => `付款請求：報價單 ${ref}（${seller}）`,
+    sent: (ref: string, seller: string) => `${seller} 就報價單 ${ref} 向您發出付款請求。`,
+    amount: (amount: string, currency: string) => `金額：${amount}（${currency}）`,
+    due: (date: string) => `請在 ${date} 前付款。`,
+    view: '查看報價與付款方式：',
+    reminderSubject: (ref: string, seller: string) => `付款提醒：報價單 ${ref}（${seller}）`,
+    reminder: (ref: string, seller: string, label: string) => `${seller} 提醒您支付報價單 ${ref} 的款項（${label}）。`,
+    amountDue: (amount: string, currency: string) => `應付金額：${amount}（${currency}）`,
+    dueBy: (date: string) => `請在 ${date} 前付款。`,
+    payLink: '付款連結：',
+    transferRef: '銀行轉帳附言：',
+  },
+  ar: {
+    noNumber: '(انظر الرابط)',
+    subject: (ref: string, seller: string) => `طلب دفع: عرض السعر ${ref} من ${seller}`,
+    sent: (ref: string, seller: string) => `أرسل إليك ${seller} طلب دفع لعرض السعر ${ref}.`,
+    amount: (amount: string, currency: string) => `المبلغ: ${amount} (${currency})`,
+    due: (date: string) => `تاريخ الاستحقاق: ${date}`,
+    view: 'اعرض عرض السعر وطرق الدفع: ',
+    reminderSubject: (ref: string, seller: string) => `تذكير بالدفع: ${ref} من ${seller}`,
+    reminder: (ref: string, seller: string, label: string) => `هذا تذكير من ${seller} بخصوص ${ref} (${label}).`,
+    amountDue: (amount: string, currency: string) => `المبلغ المستحق: ${amount} (${currency})`,
+    dueBy: (date: string) => `يُرجى الدفع قبل ${date}.`,
+    payLink: 'رابط الدفع: ',
+    transferRef: 'بيان التحويل المصرفي: ',
+  },
+} as const
+
 /** The reminder a member sends by hand, in the quote's language like the payment mail */
 export function paymentReminderMail(input: {
   readonly locale: string
@@ -168,21 +233,19 @@ export function paymentReminderMail(input: {
   readonly transferReference: string | null | undefined
   readonly note: string | undefined
 }): { readonly subject: string; readonly text: string } {
-  const zh = input.locale.startsWith('zh')
-  const reference = input.number ?? (zh ? '（见链接）' : 'your quote')
-  const amount = formatLocalizedMinorAmount(input.remainingMinor, input.currency, zh ? 'zh-CN' : 'en')
+  const { words, amountLocale } = mailWords(input.locale)
+  const reference = input.number ?? words.noNumber
+  const amount = formatLocalizedMinorAmount(input.remainingMinor, input.currency, amountLocale)
   const due = input.expiresAt.toISOString().slice(0, 10)
   return {
-    subject: zh ? `付款提醒：报价单 ${reference}（${input.seller}）` : `Payment reminder: ${reference} from ${input.seller}`,
+    subject: words.reminderSubject(reference, input.seller),
     text: [
-      zh
-        ? `${input.seller} 提醒您支付报价单 ${reference} 的款项（${input.label}）。`
-        : `This is a reminder from ${input.seller} about ${reference} (${input.label}).`,
-      zh ? `应付金额：${amount}（${input.currency}）` : `Amount due: ${amount}`,
-      zh ? `请在 ${due} 前付款。` : `Due by: ${due}`,
-      input.viewUrl ? `${zh ? '查看报价与付款方式：' : 'View the quote and how to pay: '}${input.viewUrl}` : '',
-      input.paymentUrl ? `${zh ? '付款链接：' : 'Payment link: '}${input.paymentUrl}` : '',
-      input.transferReference ? `${zh ? '银行转账附言：' : 'Bank transfer reference: '}${input.transferReference}` : '',
+      words.reminder(reference, input.seller, input.label),
+      words.amountDue(amount, input.currency),
+      words.dueBy(due),
+      input.viewUrl ? `${words.view}${input.viewUrl}` : '',
+      input.paymentUrl ? `${words.payLink}${input.paymentUrl}` : '',
+      input.transferReference ? `${words.transferRef}${input.transferReference}` : '',
       input.note ? `\n${input.note}` : '',
     ]
       .filter(Boolean)
@@ -193,27 +256,14 @@ export function paymentReminderMail(input: {
 async function compose(tx: Tx, session: AdminSession, f: Facts) {
   const token = randomBytes(24).toString('base64url')
   const { buyerViewUrl } = await quoteBuyerLinks(tx, session, f.tenant_slug, f.locale, token)
-  const zh = f.locale.startsWith('zh')
-  const amount = formatLocalizedMinorAmount(BigInt(f.amount_minor), f.currency, zh ? 'zh-CN' : 'en')
+  const { words, amountLocale } = mailWords(f.locale)
+  const amount = formatLocalizedMinorAmount(BigInt(f.amount_minor), f.currency, amountLocale)
   const due = f.expires_at.toISOString().slice(0, 10)
-  const reference = f.number ?? (zh ? '（见链接）' : 'your quote')
+  const reference = f.number ?? words.noNumber
   return {
     tokenHash: createHash('sha256').update(token, 'utf8').digest('hex'),
-    subject: zh ? `付款请求：报价单 ${reference}（${f.seller}）` : `Payment request: ${reference} from ${f.seller}`,
-    text: (zh
-      ? [
-          `${f.seller} 就报价单 ${reference} 向您发出付款请求。`,
-          `金额：${amount}（${f.currency}）`,
-          `请在 ${due} 前付款。`,
-          `查看报价与付款方式：${buyerViewUrl}`,
-        ]
-      : [
-          `${f.seller} has sent you a payment request for quote ${reference}.`,
-          `Amount: ${amount} (${f.currency})`,
-          `Due date: ${due}`,
-          `View the quote and how to pay: ${buyerViewUrl}`,
-        ]
-    ).join('\n'),
+    subject: words.subject(reference, f.seller),
+    text: [words.sent(reference, f.seller), words.amount(amount, f.currency), words.due(due), `${words.view}${buyerViewUrl}`].join('\n'),
   }
 }
 
