@@ -439,6 +439,11 @@ export async function listMerchantQuotesAndPayments(
         ORDER BY created_at DESC`,
     )
 
+    const pendingRes = await tx.query<{ currency: string; ready_at: Date }>(
+      `SELECT currency, min(cooling_off_until) AS ready_at FROM payout_account
+        WHERE tenant_id = app_tenant_id() AND status = 'PENDING' GROUP BY currency`,
+    )
+
     const linksRes = await tx.query<{ id: string; label: string; url: string }>(
       `SELECT id, label, url FROM payment_link WHERE tenant_id = app_tenant_id() AND status = 'ACTIVE' ORDER BY created_at DESC`,
     )
@@ -469,6 +474,7 @@ export async function listMerchantQuotesAndPayments(
           currency: r.currency,
           accountLast4: r.account_last4,
         })),
+        pendingPayoutAccounts: pendingRes.rows.map((r) => ({ currency: r.currency, readyAtIso: r.ready_at.toISOString() })),
         paymentLinks: linksRes.rows,
         enabledLinkDomains: domainsRes.rows.map((r) => r.host),
       },

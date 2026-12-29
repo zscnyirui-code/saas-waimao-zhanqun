@@ -138,7 +138,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     colUnitPrice: 'Unit Price',
     colSubtotal: 'Subtotal',
     milestonesHeading: 'Active Milestone Payment Requests',
-    noMilestonesBody: 'No payable milestone request is currently open for this quotation.',
+    noMilestonesBody: 'The seller will send you the payment details.',
     payHostedCta: 'Continue to Hosted Checkout',
     transferRefLabel: 'Bank Transfer Reference',
     expiresAtLabel: 'Expires',
@@ -235,7 +235,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     colUnitPrice: '单价',
     colSubtotal: '小计',
     milestonesHeading: '当前有效里程碑收款单',
-    noMilestonesBody: '当前报价暂无待支付的里程碑收款请求。',
+    noMilestonesBody: '卖方会把付款信息发给您。',
     payHostedCta: '前往托管收银台支付',
     transferRefLabel: '银行汇款附言码',
     expiresAtLabel: '到期时间',
@@ -320,7 +320,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     colUnitPrice: '單價',
     colSubtotal: '小計',
     milestonesHeading: '目前有效里程碑收款單',
-    noMilestonesBody: '目前報價暫無待付款的里程碑收款請求。',
+    noMilestonesBody: '賣方會把付款資訊傳給您。',
     payHostedCta: '前往託管收銀台付款',
     transferRefLabel: '銀行匯款附言碼',
     expiresAtLabel: '到期時間',
@@ -405,7 +405,7 @@ const LIVE_ENTRY_COPY: Readonly<Record<EntryLang, LiveEntryCopy>> = {
     colUnitPrice: 'سعر الوحدة',
     colSubtotal: 'المجموع الفرعي',
     milestonesHeading: 'طلبات الدفع المرحلية النشطة',
-    noMilestonesBody: 'لا يوجد طلب دفع مرحلي مفتوح حالياً لهذا العرض.',
+    noMilestonesBody: 'سيرسل لك البائع تفاصيل الدفع.',
     payHostedCta: 'المتابعة إلى صفحة الدفع المستضافة',
     transferRefLabel: 'مرجع التحويل البنكي',
     expiresAtLabel: 'ينتهي في',
@@ -468,6 +468,7 @@ const LIVE_ENTRY_RTL_CSS = `
 `
 
 const LIVE_ENTRY_CSS = `
+#bt-live-card-note[hidden] { display: none; }
 .bt-sr-only {
   position: absolute;
   inline-size: 1px;
@@ -953,6 +954,9 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
         goCheckout.className = 'bt-btn bt-btn-secondary';
         goCheckout.textContent = goCheckout.getAttribute('data-lbl-nothing-due');
       }
+      // no word about cards unless a request can be paid by one
+      const cardNote = document.getElementById('bt-live-card-note');
+      if (cardNote) cardNote.hidden = !prs.some(function (pr) { return pr.method === 'PSP' || pr.method === 'PAYMENT_LINK'; });
       if (msList) {
         msList.textContent = '';
         if (prs.length === 0) {
@@ -1103,7 +1107,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
 
   const checkoutExtraHtml = isCheckout
     ? [
-        `<div class="bt-card">`,
+        `<div class="bt-card" id="bt-live-card-note" hidden>`,
         `<p style="margin:0">${escapeHtml(copy.pciSafeNote)}</p>`,
         `</div>`,
         `<dialog id="checkout-leave-dialog" class="bt-leave-dialog" closedby="any" aria-labelledby="checkout-leave-dialog-title">`,

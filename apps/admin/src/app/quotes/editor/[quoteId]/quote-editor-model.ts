@@ -135,6 +135,7 @@ export interface QuoteEditorSnapshotInput {
   readonly paymentOpen?: boolean
   /** Why the buyer could not pay this draft, if so */
   readonly bankGap?: 'none' | 'several' | null
+  readonly bankReadyAtIso?: string | null
   /** The buyer has a working link to this version */
   readonly linkLive?: boolean
   /** The inquiry the quote answers, if the member may see it */
@@ -174,6 +175,7 @@ export interface NormalizedQuoteSnapshot {
   readonly previousWithdrawn: boolean
   readonly paymentOpen: boolean
   readonly bankGap: 'none' | 'several' | null
+  readonly bankReadyAtIso: string | null
   readonly linkLive: boolean
   readonly sellerNameMissing?: boolean
   readonly inquiryId?: string
@@ -774,6 +776,7 @@ export function normalizeQuoteSnapshot(raw: QuoteEditorSnapshotInput, fallbackQu
     previousWithdrawn: raw.previousWithdrawn === true,
     paymentOpen: raw.paymentOpen === true,
     bankGap: raw.bankGap ?? null,
+    bankReadyAtIso: raw.bankReadyAtIso ?? null,
     linkLive: raw.linkLive === true,
     ...(quoteObj?.sellerNameMissing ? { sellerNameMissing: true } : {}),
     ...(raw.inquiryId ? { inquiryId: raw.inquiryId } : {}),

@@ -25,6 +25,7 @@ import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader } from '@/components/ui/sortable-header'
 import { InfoPopover } from '@/components/ui/tooltip'
 import { type SortAccessor, useTableSort } from '@/components/ui/use-table-sort'
+import { payoutReadyText } from '@/lib/payout-ready'
 import type { QuoteBuyer } from '@/server/quote-buyer'
 import type { StoredQuotePrice } from '@/server/quote-price-link'
 import {
@@ -156,6 +157,7 @@ export interface MerchantQuotesSnapshotView {
       readonly currency: string
       readonly accountLast4: string
     }>
+    readonly pendingPayoutAccounts?: ReadonlyArray<{ readonly currency: string; readonly readyAtIso: string }>
     readonly paymentLinks: ReadonlyArray<{
       readonly id: string
       readonly label: string
@@ -258,10 +260,10 @@ const LIVE_QUOTES_COPY = {
     noMatchBody: '换一个关键词、状态或日期再试。',
     clearFilters: '清除筛选',
     duplicate: '复制',
-    revise: '出新版本',
-    paymentOpen: '这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。',
     duplicated: '已复制为新草稿。',
     openCopy: '打开新草稿',
+    revise: '出新版本',
+    paymentOpen: '这份报价有未结的收款请求或已收到款项。未结的请求请先取消；已收到款的报价不能改版，请另开一份新报价。',
     versionCurrent: '当前是第 {version} 版。',
     withdraw: '撤回',
     deleteDraft: '删除草稿',
@@ -437,10 +439,10 @@ const LIVE_QUOTES_COPY = {
     noMatchBody: 'Try another keyword, status or date.',
     clearFilters: 'Clear filters',
     duplicate: 'Duplicate',
-    revise: 'Revise',
-    paymentOpen:
     duplicated: 'Copied to a new draft.',
     openCopy: 'Open the new draft',
+    revise: 'Revise',
+    paymentOpen:
       'This quote has a payment request that is open or holds money. Cancel an open request first. A quote with received money cannot be revised; make a new quote instead.',
     versionCurrent: 'This is version {version}.',
     withdraw: 'Withdraw',
@@ -687,9 +689,9 @@ export function SalesQuotesDesktop({
   const [statusFilter, setStatusFilter] = useState(initialStatus)
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   // Arriving from a customer opens the new quote straight away
   const [editorOpen, setEditorOpen] = useState(buyer !== null)
-  const [copiedId, setCopiedId] = useState<string | null>(null)
   const buyerParts = [buyer?.company, buyer?.name, buyer?.email, buyer?.country].filter((x): x is string => Boolean(x))
   const [providerOpen, setProviderOpen] = useState(false)
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false)
@@ -925,7 +927,9 @@ export function SalesQuotesDesktop({
   const bankWarning =
     liveEnabled && lineFormShown && channels && !channels.pspConnections?.length && !channels.paymentLinks?.length
       ? bankAccounts === 0
-        ? lt.noBankAccount
+        ? quoteCurrency
+          ? `${lt.noBankAccount.replace('{currency}', quoteCurrency)} ${payoutReadyText(locale, quoteCurrency, channels.pendingPayoutAccounts?.find((a) => a.currency === quoteCurrency)?.readyAtIso ?? null)}`
+          : lt.noBankAccount
         : quoteCurrency && bankAccounts > 1
           ? lt.severalBankAccounts
           : null
@@ -1032,11 +1036,11 @@ export function SalesQuotesDesktop({
     if (liveBusy) return
     setLiveBusy(true)
     setListError(null)
+    setCopiedId(null)
     try {
       const res = await fetch(`/api/merchant/quotes/${quoteId}/${action}`, {
         method: 'POST',
         mode: 'same-origin',
-    setCopiedId(null)
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
@@ -1053,12 +1057,12 @@ export function SalesQuotesDesktop({
       } else if (action === 'revise') {
         window.location.assign(`/quotes/editor/${((await res.json()) as { id: string }).id}`)
         return
+      } else if (action === 'duplicate') {
+        setCopiedId(((await res.json().catch(() => null)) as { id?: string } | null)?.id ?? null)
       }
       const list = await fetch(`/api/merchant/quotes${listQuery()}`, { method: 'GET', mode: 'same-origin', cache: 'no-store' })
       if (list.ok) setSnapshot((await list.json()) as MerchantQuotesSnapshotView)
       if (res.ok && action === 'duplicate') clearFilters()
-      } else if (action === 'duplicate') {
-        setCopiedId(((await res.json().catch(() => null)) as { id?: string } | null)?.id ?? null)
     } catch {
       setListError(lt.actionFailed)
     } finally {
@@ -1665,10 +1669,6 @@ export function SalesQuotesDesktop({
             </div>
           ) : null}
 
-          {listError ? (
-            <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
-              {listError}
-            </p>
           {copiedId ? (
             <p role="status" data-quote-duplicated="" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-ink">
               {lt.duplicated}{' '}
@@ -1678,6 +1678,10 @@ export function SalesQuotesDesktop({
             </p>
           ) : null}
 
+          {listError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+              {listError}
+            </p>
           ) : null}
 
           <div role={sortAnnouncement ? 'status' : undefined} aria-live="polite" aria-atomic="true" className="sr-only">
