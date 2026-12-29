@@ -112,6 +112,8 @@
     "openQuotesHeading": "对方未结束的报价（{count}）：你可以接着处理",
     "waitingApprovalsHeading": "对方提交、仍在等审批的报价（{count}）：你仍可审批",
     "draftQuote": "报价草稿",
+    "replyToNotice": "本工作台的回信地址仍是 {email}，即该成员本人的邮箱，买家的回复可能发到那里。目前没有页面可以修改此地址，请联系平台支持。",
+    "replyToLink": "到设置页联系支持",
     "approvalsLink": "去审批",
     "badge": "离任交接已完成",
     "title": "已完成工作移交并立即吊销全部活跃登录会话",

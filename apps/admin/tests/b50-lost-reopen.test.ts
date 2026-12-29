@@ -125,6 +125,66 @@ describe('reopening a lost inquiry', () => {
     expect((await patch(await inquiry('NEW'), { status: 'LOST' })).openQuotes).toEqual([])
   })
 
+  /** A sent quote of this inquiry, issued by the owner */
+  const sentQuote = async (inquiryId: string) => {
+    const quote = await one(`INSERT INTO quote (tenant_id, kind, currency, inquiry_id) VALUES ($1, 'QUOTE', 'USD', $2) RETURNING id`, [who.tenantId, inquiryId])
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_user')
+      await tx.query(`SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)`, [who.tenantId, who.userId])
+      await tx.query(
+        `INSERT INTO quote_line (tenant_id, quote_id, description, quantity, unit_price_minor, price_source) VALUES ($1, $2, 'Light', 1, 1000, 'MANUAL')`,
+        [who.tenantId, quote],
+      )
+      await tx.query(
+        `UPDATE quote SET status = 'SENT', approved_by = $2, valid_until = now() + interval '30 days', public_token_hash = sha256(convert_to($3, 'UTF8')) WHERE id = $1`,
+        [quote, who.userId, quote],
+      )
+      await tx.query(`INSERT INTO quote_version (tenant_id, quote_id, document) VALUES ($1, $2, '{"seller":"x"}')`, [who.tenantId, quote])
+    })
+    return quote
+  }
+
+  it('a quote accepted while the inquiry was lost reopens it as won', async () => {
+    for (const before of ['QUOTED', 'IN_PROGRESS']) {
+      const id = await inquiry(before)
+      const quote = await sentQuote(id)
+      await patch(id, { status: 'LOST' })
+      // only the buyer moves a quote to accepted; their side is not under test
+      await tdb.admin.transaction(async (tx) => {
+        await tx.query('ALTER TABLE quote DISABLE TRIGGER USER')
+        await tx.query('SET LOCAL ROLE app_platform')
+        await tx.query(`UPDATE quote SET status = 'ACCEPTED', accepted_at = now(), first_viewed_at = now() WHERE id = $1`, [quote])
+        await tx.query('RESET ROLE')
+        await tx.query('ALTER TABLE quote ENABLE TRIGGER USER')
+      })
+      expect((await patch(id, { reopen: true })).inquiry.status).toBe('WON')
+    }
+  })
+
+  it('a withdrawn quote is not named as open', async () => {
+    const id = await inquiry('QUOTED')
+    const quote = await sentQuote(id)
+    await sql('UPDATE quote SET public_token_hash = NULL WHERE id = $1', [quote])
+    expect((await patch(id, { status: 'LOST' })).openQuotes).toEqual([])
+  })
+
+  it('reopening an inquiry of a removed member gives it to the person reopening, and leaves a member’s with them', async () => {
+    const gone = await one("INSERT INTO user_account (email, display_name) VALUES ('gone@harbor.test', 'gone') RETURNING id")
+    await sql("INSERT INTO membership (tenant_id, user_id, role, status, suspended_at) VALUES ($1, $2, 'SALES', 'SUSPENDED', now())", [who.tenantId, gone])
+    for (const [assignee, expected] of [
+      [gone, who.userId],
+      [viewer.userId, viewer.userId],
+    ]) {
+      const id = await inquiry('IN_PROGRESS')
+      await sql('UPDATE inquiry SET assignee_id = $2 WHERE id = $1', [id, assignee])
+      await patch(id, { status: 'LOST' })
+      expect((await patch(id, { reopen: true })).inquiry.assigneeId).toBe(expected)
+      expect((await sql<{ assignee_id: string }>('SELECT assignee_id FROM inquiry WHERE id = $1', [id]))[0]?.assignee_id).toBe(expected)
+      const events = await sql<{ payload: { assigneeId: string } }>("SELECT payload FROM inquiry_event WHERE inquiry_id = $1 AND type = 'ASSIGN'", [id])
+      expect(events.map((e) => e.payload.assigneeId)).toEqual(assignee === gone ? [who.userId] : [])
+    }
+  })
+
   const openQuote = [{ id: '30100000-0000-4000-8000-000000000001', number: 'QT-2026-0001' }]
   const serve = (id: string) => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

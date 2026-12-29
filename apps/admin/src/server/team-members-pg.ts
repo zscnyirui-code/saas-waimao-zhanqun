@@ -554,6 +554,8 @@ export interface OffboardMemberMutationResult {
   /** What the removed member started and nobody else was given: the owner can carry on with both. */
   readonly openQuotes: readonly LeftQuote[]
   readonly waitingApprovals: readonly LeftQuote[]
+  /** The workspace's reply address, when it is the removed member's own: an owner set it, so it stays. */
+  readonly replyToAddress: string | null
 }
 
 export type OffboardMemberOutcome =
@@ -724,7 +726,7 @@ export async function offboardMemberInDb(
       `SELECT ${LEFT_QUOTE} FROM quote q
          ${LEFT_QUOTE_BUYER}
         WHERE q.tenant_id = $1::uuid AND q.created_by = $2::uuid AND q.status IN ('DRAFT', 'SENT', 'VIEWED')
-          AND (q.status = 'DRAFT' OR q.valid_until IS NULL OR q.valid_until > now())
+          AND (q.status = 'DRAFT' OR (q.public_token_hash IS NOT NULL AND (q.valid_until IS NULL OR q.valid_until > now())))
         ORDER BY q.created_at, q.id`,
       [session.tenantId, departing.user_id],
     )
@@ -737,6 +739,12 @@ export async function offboardMemberInDb(
         WHERE a.tenant_id = $1::uuid AND a.subject_type = 'QUOTE' AND a.status = 'PENDING' AND a.expires_at > now()
           AND r.trigger_info->>'requestedBy' = $2
         ORDER BY a.created_at, a.id`,
+      [session.tenantId, departing.user_id],
+    )
+
+    const replyTo = await tx.query<{ reply_to_email: string }>(
+      `SELECT s.reply_to_email FROM inquiry_setting s JOIN user_account u ON lower(u.email) = s.reply_to_email
+        WHERE s.tenant_id = $1::uuid AND u.id = $2::uuid`,
       [session.tenantId, departing.user_id],
     )
 
@@ -766,6 +774,7 @@ export async function offboardMemberInDb(
         transferredItems,
         openQuotes: leftQuotes(openQuotes.rows),
         waitingApprovals: leftQuotes(waitingApprovals.rows),
+        replyToAddress: replyTo.rows[0]?.reply_to_email ?? null,
       },
     }
   })

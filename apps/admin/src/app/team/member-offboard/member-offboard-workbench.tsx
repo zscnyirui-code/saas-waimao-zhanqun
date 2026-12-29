@@ -754,6 +754,15 @@ export function MemberOffboardWorkbench({
             )}
           </div>
 
+          {latestReceipt.replyToAddress ? (
+            <p data-still-open="reply-to" className="type-body text-ink [overflow-wrap:anywhere]">
+              {formatTemplate(copy.receipt.replyToNotice, { email: latestReceipt.replyToAddress })}{' '}
+              <Link href="/settings" className="inline-flex min-h-11 items-center text-brand underline">
+                {copy.receipt.replyToLink}
+              </Link>
+            </p>
+          ) : null}
+
           {(
             [
               ['open-quotes', copy.receipt.openQuotesHeading, latestReceipt.openQuotes],

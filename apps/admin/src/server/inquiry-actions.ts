@@ -527,9 +527,14 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
     await tx.query<{ id: string; created_at: Date }>(
       `INSERT INTO outbound_message (tenant_id, inquiry_id, conversation_id, reply_draft_id, kind, from_email, from_name, to_email, reply_to_email,
                                      subject, body_text, body_html, attachments, idempotency_key, approved_by, approved_at)
-       SELECT tenant_id, inquiry_id, conversation_id, $2::uuid, 'REPLY', from_email, from_name, $3, reply_to_email,
+       SELECT tenant_id, inquiry_id, conversation_id, $2::uuid, 'REPLY', from_email, from_name, $3,
+              -- the buyer is not told to answer a person who has been removed since; an address the owner set stays
+              CASE WHEN reply_to_email IS DISTINCT FROM (SELECT s.reply_to_email FROM inquiry_setting s WHERE s.tenant_id = app_tenant_id())
+                    AND EXISTS (SELECT 1 FROM membership m JOIN user_account u ON u.id = m.user_id
+                                 WHERE m.tenant_id = app_tenant_id() AND lower(u.email) = o.reply_to_email AND m.status <> 'ACTIVE')
+                   THEN (SELECT lower(email) FROM user_account WHERE id = app_user_id()) ELSE reply_to_email END,
               subject, body_text, body_html, attachments, $4, app_user_id(), now()
-         FROM outbound_message WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+         FROM outbound_message o WHERE tenant_id = app_tenant_id() AND id = $1::uuid
        RETURNING id, created_at`,
       [deliveryId, draft?.id, target, key],
     )
