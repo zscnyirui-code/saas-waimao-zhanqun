@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-BUYER-NOTE-VERSION",
+      "title": "An older buyer note no longer replaces a newer one",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Saving on the phone from an older reading is refused and shows the stored note; nothing is saved when the quote could not be read."
+    },
+    {
+      "op": "task_note",
+      "id": "E1-BUYER-NOTE-VERSION",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "E1-BUYER-NOTE-VERSION",
+      "title": "An older buyer note no longer replaces a newer one",
+      "summary": "The phone warns when the note for the buyer was changed elsewhere, instead of replacing it."
+    }
+  ]
+}

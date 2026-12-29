@@ -39,6 +39,7 @@
     "colActions": "安全操作",
     "currentUserBadge": "当前登录",
     "neverActive": "尚未首次登录",
+    "lastActiveHidden": "你的角色看不到",
     "roleSelectAria": "变更成员角色",
     "removeButton": "移除成员",
     "cannotRemoveSelfReason": "安全保护：严禁移除当前登录操作者本人账号。",

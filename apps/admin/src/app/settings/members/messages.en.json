@@ -65,6 +65,7 @@
     "colStatus": "Status",
     "currentUserBadge": "You",
     "neverLoggedIn": "Never signed in",
+    "lastLoginHidden": "Not visible to your role",
     "roleSelectLabel": "Role for",
     "roleSave": "Save",
     "roleCancel": "Cancel",

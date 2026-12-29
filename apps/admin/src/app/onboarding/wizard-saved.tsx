@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 // ADMIN #66: the parts of the wizard that read and write the workspace's stored data.
 import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -297,6 +298,7 @@ export function SavedSources({
       {failed ? (
         <p role="alert" className="text-sm text-danger">
           {full ? storageFullText(locale, full) : t.uploadError}
+          {full ? <StorageSupportLink message={storageFullText(locale, full)} locale={locale} /> : null}
         </p>
       ) : null}
     </div>

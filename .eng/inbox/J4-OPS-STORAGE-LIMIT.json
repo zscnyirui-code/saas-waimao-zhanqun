@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-OPS-STORAGE-LIMIT",
+      "title": "Staff can set a merchant's storage limit and see limit history",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [],
+      "accept": "Setting, clearing and changing the limit needs a reason, warns when it is below what is used, and shows old value, new value and reason to staff; personal data in the reason is hidden."
+    },
+    {
+      "op": "task_note",
+      "id": "J4-OPS-STORAGE-LIMIT",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "J4-OPS-STORAGE-LIMIT",
+      "title": "Staff can set a merchant's storage limit and see limit history",
+      "summary": "Operations staff can raise or lower the storage limit of a merchant. They see who changed a limit, from what, to what and why."
+    }
+  ]
+}

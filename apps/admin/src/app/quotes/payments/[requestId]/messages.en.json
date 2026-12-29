@@ -175,7 +175,7 @@
       "other": "The server did not accept this, and nothing was changed. Reload the page to see the current state."
     },
     "sectionTitle": "Payment Request Operations",
-    "sectionSubtitle": "High-risk edits and cancellations require explicit confirmation plus a 6-digit code from your authenticator app; offline reconciliation requires the Finance Specialist role.",
+    "sectionSubtitle": "High-risk edits and cancellations require explicit confirmation plus a 6-digit code from your authenticator app; offline reconciliation requires the Workspace Owner or Finance Specialist role.",
     "closeDialog": "Close operation dialog",
     "cancelButton": "Back",
     "retryButton": "Retry action",

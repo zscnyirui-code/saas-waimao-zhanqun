@@ -41,8 +41,9 @@ const WORDING = {
     'Здравствуйте!\n\nСпасибо за обращение в {{company}}. Мы получили ваш запрос и ответим вам.\n\nЭто автоматическое подтверждение.\n\n{{company}}',
   ],
   ar: [
-    'لقد استلمنا استفسارك - {{company}}',
-    'مرحباً،\n\nشكراً لتواصلك مع {{company}}. لقد استلمنا استفسارك وسنرد عليك.\n\nهذه رسالة تأكيد تلقائية.\n\n{{company}}',
+    // U+2068 … U+2069 isolate the company name, so a Latin name keeps its own order in the Arabic sentence
+    'لقد استلمنا استفسارك - \u2068{{company}}\u2069',
+    'مرحباً،\n\nشكراً لتواصلك مع \u2068{{company}}\u2069. لقد استلمنا استفسارك وسنرد عليك.\n\nهذه رسالة تأكيد تلقائية.\n\n\u2068{{company}}\u2069',
   ],
   ja: [
     'お問い合わせを受け付けました - {{company}}',
@@ -51,6 +52,9 @@ const WORDING = {
 } as const
 
 type Language = keyof typeof WORDING
+
+/** Subject and body, with {{company}} still to be filled in. */
+export const receiptWording = (language: Language): readonly [string, string] => WORDING[language]
 
 /** The language of the page the buyer wrote from, else of their browser, else English. */
 export function receiptLanguage(landingPath: string | null | undefined, acceptLanguage: string | null): Language {

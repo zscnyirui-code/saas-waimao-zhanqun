@@ -33,6 +33,49 @@ it('confirms, then names the use with a link', async () => {
   vi.unstubAllGlobals()
 })
 
+async function clickDelete(locale: string, answer: () => Response) {
+  vi.stubGlobal('fetch', async () => answer())
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  await act(async () => root.render(h(DeleteFile, { assetId: 'b4500000-0000-4000-8000-000000000001', fileName: 'lamp.png', locale })))
+  await act(async () => host.querySelector('button')?.click())
+  const confirm = [...document.querySelectorAll('button')].find((b) => b.textContent === (locale === 'en' ? 'Delete file' : '删除文件'))
+  await act(async () => confirm?.click())
+  await vi.waitFor(async () => {
+    await act(async () => {})
+    expect(host.querySelector('[role=alert]')).not.toBeNull()
+  })
+  const text = host.querySelector('[role=alert]')?.textContent ?? ''
+  const link = host.querySelector('[data-asset-uses] a')?.getAttribute('href') ?? null
+  await act(async () => root.unmount())
+  host.remove()
+  vi.unstubAllGlobals()
+  return { text, link }
+}
+
+it.each([
+  ['en', 'so that this version can be restored', 'Version v3'],
+  ['zh-CN', '为了能恢复该版本而保留', '版本 v3'],
+])('says a picture of a restorable version is kept, without an instruction (%s)', async (locale, kept, named) => {
+  const uses = [
+    { kind: 'published_version', label: 'v3', href: '/site/releases' },
+    { kind: 'product', label: 'Lamp', href: '/products/catalog' },
+  ]
+  const { text, link } = await clickDelete(locale, () => Response.json({ reason: 'asset_in_use', uses }, { status: 409 }))
+  expect(text).toContain(kept)
+  expect(text).toContain(named)
+  expect(text).not.toMatch(/Remove it|移除/)
+  expect(link).toBe('/site/releases')
+})
+
+it.each([
+  ['en', 'Your role can view this list but cannot delete files.'],
+  ['zh-CN', '当前角色只能查看，不能删除文件。'],
+])('gives the role reason when the role was lowered while the page is open (%s)', async (locale, reason) => {
+  const { text } = await clickDelete(locale, () => Response.json({ error: 'forbidden' }, { status: 403 }))
+  expect(text).toBe(reason)
+})
+
 it('says in the editor when a placed picture is not in the library', () => {
   const Field = makeImageField('en', { mediaAssets: [] }).render as never
   const html = (assetId: string) => renderToStaticMarkup(h(Field, { value: { assetId, alt: 'x' }, onChange() {}, name: 'image', id: 'image' } as never))

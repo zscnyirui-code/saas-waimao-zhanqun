@@ -898,6 +898,7 @@ function mapPgAuditRecordToSanitized(row: OpsAuditLogRecord): {
     actionType: rawActionType,
     riskLevel,
     reason: scrubAuditFreeText(row.accessReason ?? '—'),
+    ...(row.limitChange ? { limitChange: { ...row.limitChange, reason: scrubAuditFreeText(row.limitChange.reason) } } : {}),
     requestId: sanitizeAuditRequestId(row.requestId, row.id),
   }
 

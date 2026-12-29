@@ -168,6 +168,8 @@ describe('b41 a waiting verification decision and its context', () => {
     const a = await mount(caseA)
     await vi.waitFor(() => expect(a.host.querySelector('form[data-kyb-decision-form]')).not.toBeNull(), { timeout: 10000 })
     await reject(a.host)
+    // leave only once the server has stored the decision and the page shows it
+    await vi.waitFor(() => expect(a.host.querySelector('[data-kyb-pending-review]')).not.toBeNull(), { timeout: 10000 })
     await a.dispose()
 
     const b = await mount(caseA)

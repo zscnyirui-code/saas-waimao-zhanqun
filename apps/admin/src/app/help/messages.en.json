@@ -1,5 +1,6 @@
 {
   "memberLimitSubject": "Raise the member limit",
+  "storageLimitSubject": "Raise the storage limit",
   "pageTitle": "Help Center, Product Changelog & Support",
   "pageSubtitle": "Search operational guides by workspace area, review published product release notes, or submit and track technical support tickets.",
   "nav": {

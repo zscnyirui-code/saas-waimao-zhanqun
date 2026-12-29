@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { LIVE_ASSETS_COPY } from '@/app/assets/assets-live-model'
 import { Button } from '@/components/ui/button'
 import { storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import type { loadSiteStyle } from '@/server/site-style'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
@@ -60,6 +61,7 @@ export function SiteStyleForm({
       {error ? (
         <p role="alert" className="text-sm font-medium text-danger">
           {full ? storageFullText(locale, full) : (errors[error] ?? t.errors.failed)}
+          {full ? <StorageSupportLink message={storageFullText(locale, full)} locale={locale} /> : null}
         </p>
       ) : null}
 

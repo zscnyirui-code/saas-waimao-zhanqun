@@ -1,6 +1,7 @@
 import { AppError } from '@platform/core'
 import { z } from 'zod'
 import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
+import { shownNameSql } from '@/server/asset-name'
 import { assertCanUpload, folderNameSchema, isSupportedUpload, MAX_UPLOAD_BYTES, moveAsset, uploadMetaSchema, uploadRoot } from '@/server/asset-upload'
 import { getDb } from '@/server/db'
 
@@ -36,7 +37,7 @@ export async function GET(): Promise<Response> {
         sha256: string
         created_at: Date | string
       }>(
-        `SELECT a.id, s.file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.width, a.height, a.sha256, a.created_at,
+        `SELECT a.id, ${shownNameSql('a')} AS file_name, a.storage_key, a.mime_type, a.size_bytes, a.origin, a.tags, a.width, a.height, a.sha256, a.created_at,
                 ARRAY(SELECT jsonb_object_keys(a.alt_text)) AS alt_locales
            FROM asset a
            LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id

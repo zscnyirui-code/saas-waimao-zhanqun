@@ -1,3 +1,4 @@
+import { isRtl } from '@platform/core'
 // BUYER-QUOTE-CHECKOUT-PG · 买家端动态令牌报价查看页（/quote）与里程碑结账页（/quote/checkout）静态编译入口。
 // 遵循 MWG responsive-table（tabindex="0" role="region" aria-labelledby + sticky 表头 + @container 窄屏堆叠）
 // 与 MWG dialog（原生 <dialog closedby="any" aria-labelledby>，无冗余 role/aria-modal，overscroll-behavior: contain）。
@@ -459,6 +460,12 @@ function getLiveEntryCopy(locale: SiteLocale): LiveEntryCopy {
 function escapeHtml(raw: string): string {
   return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
+
+// The script writes a message's time as "2026-12-20 08:00 UTC": on a right-to-left page it keeps that order.
+const LIVE_ENTRY_RTL_CSS = `
+[dir="rtl"] [data-quote-messages] time { display: block; direction: ltr; text-align: end; }
+[dir="rtl"] [data-quote-messages] div { text-align: right; }
+`
 
 const LIVE_ENTRY_CSS = `
 .bt-sr-only {
@@ -1180,7 +1187,7 @@ export function renderBuyerLiveQuoteEntryPage(input: RenderBuyerLiveQuoteEntryPa
       includeStickyMobileBar: false,
     },
     mainHtml,
-    extraCss: LIVE_ENTRY_CSS,
+    extraCss: isRtl(input.locale) ? LIVE_ENTRY_CSS + LIVE_ENTRY_RTL_CSS : LIVE_ENTRY_CSS,
     inlineJs: buildLiveQuoteEntryScript(input.locale),
   })
 }

@@ -55,7 +55,20 @@ export interface OpsTenantRecord {
   readonly updatedAt: string
 }
 
+/** What a change of the member or storage limit did; read from staff_action, which merchants cannot see. */
+export interface OpsLimitChange {
+  readonly limit: 'members' | 'storageBytes'
+  readonly from: number | null
+  readonly to: number | null
+  readonly reason: string
+}
+
+// named fields only, never the raw params
+const limitChangeSql = (alias: string) => `CASE WHEN ${alias}.action_type = 'FREE_LIMIT_ADJUST' AND ${alias}.params->>'limit' IN ('members', 'storageBytes')
+  THEN jsonb_build_object('limit', ${alias}.params->'limit', 'from', ${alias}.params->'from', 'to', ${alias}.params->'to', 'reason', ${alias}.params->'reason') END`
+
 export interface OpsStaffActionRecord {
+  readonly limitChange?: OpsLimitChange
   readonly id: string
   readonly staffId: string
   readonly tenantId: string | null
@@ -72,6 +85,8 @@ export interface OpsStaffActionRecord {
 }
 
 export interface OpsAuditLogRecord {
+  /** filled for the staff audit page only */
+  readonly limitChange?: OpsLimitChange
   readonly id: string
   readonly tenantId: string | null
   readonly actorType: string
@@ -527,6 +542,7 @@ async function querySingleTenantRecord(tx: Tx, tenantId: string): Promise<OpsTen
 }
 
 interface SqlStaffActionRow {
+  readonly limit_change?: OpsLimitChange | null
   readonly id: string
   readonly staff_id: string
   readonly tenant_id: string | null
@@ -557,10 +573,12 @@ function mapSqlStaffActionRow(row: SqlStaffActionRow): OpsStaffActionRecord {
     reviewedBy: row.reviewed_by ? row.reviewed_by.toLowerCase() : null,
     reviewedAt: toOptionalIsoString(row.reviewed_at),
     reviewNote: row.review_note,
+    ...(row.limit_change ? { limitChange: row.limit_change } : {}),
   }
 }
 
 interface SqlAuditLogRow {
+  readonly limit_change?: OpsLimitChange | null
   readonly id: string
   readonly tenant_id: string | null
   readonly actor_type: string
@@ -592,6 +610,7 @@ function mapSqlAuditLogRow(row: SqlAuditLogRow): OpsAuditLogRecord {
     metadata: parseJsonObject(row.metadata),
     createdAt: toIsoString(row.created_at),
     ...(row.staff_name ? { staffName: row.staff_name } : {}),
+    ...(row.limit_change ? { limitChange: row.limit_change } : {}),
   }
 }
 
@@ -771,7 +790,8 @@ export async function getOpsTenantDetailFromDb(
     const actionsRes = await tx.query<SqlStaffActionRow>(
       `SELECT
          id, staff_id, tenant_id, action_type, status, risk_level, review_mode,
-         reason, requested_at, effective_at, reviewed_by, reviewed_at, review_note
+         reason, requested_at, effective_at, reviewed_by, reviewed_at, review_note,
+         ${limitChangeSql('staff_action')} AS limit_change
        FROM staff_action
        WHERE tenant_id = $1::uuid
        ORDER BY requested_at DESC, id DESC
@@ -1577,7 +1597,8 @@ export async function listOpsAuditLogsFromDb(
          a.request_id,
          a.metadata,
          a.created_at,
-         COALESCE(NULLIF(btrim(u.display_name), ''), u.email) AS staff_name
+         COALESCE(NULLIF(btrim(u.display_name), ''), u.email) AS staff_name,
+         ${scan ? `(SELECT ${limitChangeSql('s')} FROM staff_action s WHERE a.target_type = 'staff_action' AND s.id = a.target_id)` : 'NULL'} AS limit_change
        FROM audit_log a
        LEFT JOIN user_account u ON u.id = a.staff_id
        ${whereSql}

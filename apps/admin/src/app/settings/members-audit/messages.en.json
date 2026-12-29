@@ -39,6 +39,7 @@
     "colActions": "Security Actions",
     "currentUserBadge": "Current User",
     "neverActive": "No sign-in recorded",
+    "lastActiveHidden": "Not visible to your role",
     "roleSelectAria": "Change member role",
     "removeButton": "Remove Member",
     "cannotRemoveSelfReason": "Safety guard: you cannot remove your own signed-in operator account.",

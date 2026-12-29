@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { limitChangeText } from '@/components/workbench/limit-change'
 import enCopy from './messages.en.json'
 import zhCopy from './messages.zh-CN.json'
 import { StaffAuditExportDialog } from './staff-audit-export-dialog'
@@ -682,7 +683,10 @@ export function StaffAuditWorkbench({
                           </span>
                         </div>
                       </td>
-                      <td className="min-w-0 px-3 py-3 text-ink [overflow-wrap:anywhere]">{item.reason}</td>
+                      <td className="min-w-0 px-3 py-3 text-ink [overflow-wrap:anywhere]">
+                        {item.reason}
+                        {item.limitChange ? <span className="mt-1 block">{limitChangeText(locale, item.limitChange)}</span> : null}
+                      </td>
                       <td className="min-w-0 px-3 py-3 font-mono text-ink-muted [overflow-wrap:anywhere]">{item.requestId}</td>
                     </tr>
                   ))}
@@ -724,7 +728,10 @@ export function StaffAuditWorkbench({
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <dt className="text-ink-muted">{copy.table.cols.reason}</dt>
-                      <dd className="text-ink [overflow-wrap:anywhere]">{item.reason}</dd>
+                      <dd className="text-ink [overflow-wrap:anywhere]">
+                        {item.reason}
+                        {item.limitChange ? <span className="mt-1 block">{limitChangeText(locale, item.limitChange)}</span> : null}
+                      </dd>
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <dt className="text-ink-muted">{copy.table.cols.requestId}</dt>
