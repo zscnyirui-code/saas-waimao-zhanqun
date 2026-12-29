@@ -113,6 +113,16 @@ function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMa
   return result
 }
 
+/** The words before a colon that could be a label of their own: the last few words, or the last few Chinese characters. */
+function labelEndings(before: string): string[] {
+  const endings: string[] = []
+  for (let i = Math.max(0, before.length - 40); i < before.length; i += 1) {
+    const startsWord = !/[\p{L}\p{N}]/u.test(before[i - 1] ?? '') || /\p{Script=Han}/u.test(before[i] as string)
+    if (startsWord && /\p{L}/u.test(before[i] as string)) endings.push(before.slice(i).trim())
+  }
+  return endings
+}
+
 function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
   const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: pages.length }
   let model: string | null = null
@@ -122,8 +132,33 @@ function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof
       return label !== undefined && !isItemHeader(label) && map([label]).mapping[label] === 'model_number'
     }),
   )
+  const recognised = new Map<string, string | null>()
+  const keyOf = (label: string) => {
+    let key = recognised.get(label)
+    if (key === undefined) {
+      key = COMPANY_LABELS[label.toLowerCase()] ?? map([label]).mapping[label] ?? null
+      recognised.set(label, key)
+    }
+    return key
+  }
+  /** The keys of the further "label:" parts after a line's first colon. */
+  const joinedKeys = (line: string) =>
+    line
+      .split(/[:：]/)
+      .slice(1, -1)
+      .flatMap((before) => labelEndings(before.trimEnd()).find(keyOf) ?? [])
+      .map(keyOf)
   pages.forEach((lines, pageIndex) => {
     lines.forEach((line, lineIndex) => {
+      // Some files put separate blocks on one line. Where a value would swallow the next label, nothing on the
+      // line is taken, and after a joined model label no later line is guessed to belong to the earlier product.
+      const joined = joinedKeys(line)
+      if (joined.length > 0) {
+        const first = /^\s*([^:：]{1,60}?)\s*[:：]/.exec(line)?.[1]
+        if (joined.includes('model_number') || (first && keyOf(first) === 'model_number')) model = null
+        result.skipped.unshift(`page ${pageIndex + 1} line ${lineIndex + 1} (several values on one line)`)
+        return
+      }
       const match = /^\s*([^:：]{1,60}?)\s*[:：]\s*(.{1,300})$/.exec(line)
       if (!match) return
       const [, label = '', value = ''] = match

@@ -41,6 +41,41 @@ function pdf(pieces: readonly (readonly [number, number, string])[]): Buffer {
 }
 const lines = (...texts: string[]) => pdf(texts.map((t, i) => [72, 700 - i * 20, t] as const))
 
+// A file ReportLab 4 wrote with compression off: four paragraphs ("Model: RL-1", "Wattage: 40W", "Model: RL-2",
+// "Wattage: 60W"), each placed by its own matrix, which this reader joins into one line.
+const REPORTLAB = [
+  'JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9C',
+  'YXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjMgMCBvYmoKPDwK',
+  'L0NvbnRlbnRzIDcgMCBSIC9NZWRpYUJveCBbIDAgMCA1OTUuMjc1NiA4NDEuODg5OCBdIC9QYXJlbnQgNiAwIFIgL1Jlc291cmNlcyA8PAovRm9udCAxIDAgUiAvUHJvY1NldCBbIC9Q',
+  'REYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUkgXQo+PiAvUm90YXRlIDAgL1RyYW5zIDw8Cgo+PiAKICAvVHlwZSAvUGFnZQo+PgplbmRvYmoKNCAwIG9iago8PAovUGFnZU1v',
+  'ZGUgL1VzZU5vbmUgL1BhZ2VzIDYgMCBSIC9UeXBlIC9DYXRhbG9nCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9BdXRob3IgKFwoYW5vbnltb3VzXCkpIC9DcmVhdGlvbkRhdGUgKEQ6MjAw',
+  'MDAxMDEwMDAwMDArMDAnMDAnKSAvQ3JlYXRvciAoXCh1bnNwZWNpZmllZFwpKSAvS2V5d29yZHMgKCkgL01vZERhdGUgKEQ6MjAwMDAxMDEwMDAwMDArMDAnMDAnKSAvUHJvZHVjZXIg',
+  'KFJlcG9ydExhYiBQREYgTGlicmFyeSAtIFwob3BlbnNvdXJjZVwpKSAKICAvU3ViamVjdCAoXCh1bnNwZWNpZmllZFwpKSAvVGl0bGUgKFwoYW5vbnltb3VzXCkpIC9UcmFwcGVkIC9G',
+  'YWxzZQo+PgplbmRvYmoKNiAwIG9iago8PAovQ291bnQgMSAvS2lkcyBbIDMgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago3IDAgb2JqCjw8Ci9MZW5ndGggNDMyCj4+CnN0cmVh',
+  'bQoxIDAgMCAxIDAgMCBjbSAgQlQgL0YxIDEyIFRmIDE0LjQgVEwgRVQKcQoxIDAgMCAxIDc4IDc1MS44ODk4IGNtCnEKMCAwIDAgcmcKQlQgMSAwIDAgMSAwIDIgVG0gL0YxIDEwIFRm',
+  'IDEyIFRMIChNb2RlbDogUkwtMSkgVGogVCogRVQKUQpRCnEKMSAwIDAgMSA3OCA3MzkuODg5OCBjbQpxCjAgMCAwIHJnCkJUIDEgMCAwIDEgMCAyIFRtIC9GMSAxMCBUZiAxMiBUTCAo',
+  'V2F0dGFnZTogNDBXKSBUaiBUKiBFVApRClEKcQoxIDAgMCAxIDc4IDcyNy44ODk4IGNtCnEKMCAwIDAgcmcKQlQgMSAwIDAgMSAwIDIgVG0gL0YxIDEwIFRmIDEyIFRMIChNb2RlbDog',
+  'UkwtMikgVGogVCogRVQKUQpRCnEKMSAwIDAgMSA3OCA3MTUuODg5OCBjbQpxCjAgMCAwIHJnCkJUIDEgMCAwIDEgMCAyIFRtIC9GMSAxMCBUZiAxMiBUTCAoV2F0dGFnZTogNjBXKSBU',
+  'aiBUKiBFVApRClEKIAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA4CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDA2MSAwMDAwMCBuIAowMDAwMDAwMDkyIDAwMDAwIG4gCjAwMDAw',
+  'MDAxOTkgMDAwMDAgbiAKMDAwMDAwMDQwMiAwMDAwMCBuIAowMDAwMDAwNDcwIDAwMDAwIG4gCjAwMDAwMDA3NTAgMDAwMDAgbiAKMDAwMDAwMDgwOSAwMDAwMCBuIAp0cmFpbGVyCjw8',
+  'Ci9JRCAKWzw5M2Y3NzllY2QxZjI5MjRhNzViMmNkNTZlNDM4M2NmYT48OTNmNzc5ZWNkMWYyOTI0YTc1YjJjZDU2ZTQzODNjZmE+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRv',
+  'Y3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJjZSkKCi9JbmZvIDUgMCBSCi9Sb290IDQgMCBSCi9TaXplIDgKPj4Kc3RhcnR4cmVmCjEyOTEKJSVFT0YK',
+].join('')
+
+/** One line per text, in a two-byte font that can hold Chinese. */
+function cjkLines(...texts: string[]): Buffer {
+  const hex = (t: string) => [...t].map((c) => c.charCodeAt(0).toString(16).padStart(4, '0')).join('')
+  const content = texts.map((t, i) => `BT /F1 12 Tf 1 0 0 1 72 ${700 - i * 20} Tm <${hex(t)}> Tj ET`).join(' ')
+  const cmap = '2 beginbfrange\n<0020> <007e> <0020>\n<4e00> <9fff> <4e00>\n<ff1a> <ff1a> <ff1a>\nendbfrange'
+  return Buffer.from(
+    '%PDF-1.5\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+      '3 0 obj<</Type/Page/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n' +
+      '4 0 obj<</Type/Font/Subtype/Type0/ToUnicode 6 0 R>>endobj\n' +
+      `5 0 obj<</Length ${content.length}>>stream\n${content}\nendstream endobj\n6 0 obj<</Length ${cmap.length}>>stream\n${cmap}\nendstream endobj\n%%EOF`,
+    'latin1',
+  )
+}
+
 describe('batch 48: reading an uploaded file', () => {
   let tdb: TestDb
   const root = mkdtempSync(join(tmpdir(), 'b48-read-'))
@@ -143,6 +178,44 @@ describe('batch 48: reading an uploaded file', () => {
     expect(await stored('lines.pdf')).toEqual(['lamps: AB-7 wattage', 'lamps: AB-8 wattage'])
     await upload('lamps', 'lines-item.pdf', lines('Item No.: X-3', 'Wattage: 36W'))
     expect(await stored('lines-item.pdf')).toEqual(['lamps: X-3 wattage'])
+  })
+
+  const note = async (fileName: string) =>
+    (
+      await tdb.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        return (
+          await tx.query<{ detail: string }>(
+            'SELECT j.error_detail AS detail FROM parse_job j JOIN source_file s ON s.tenant_id = j.tenant_id AND s.id = j.source_file_id WHERE s.file_name = $1',
+            [fileName],
+          )
+        ).rows
+      })
+    )[0]?.detail
+
+  it('stores nothing from a ReportLab file whose paragraphs arrive as one line, and notes the line', async () => {
+    expect(await upload('lamps', 'reportlab.pdf', Buffer.from(REPORTLAB, 'base64'))).toMatchObject({ status: 'FAILED', factsProposed: 0 })
+    expect(await stored('reportlab.pdf')).toEqual([])
+    expect(await note('reportlab.pdf')).toContain('page 1 line 1 (several values on one line)')
+  })
+
+  it('skips a joined line, and what follows a joined model, and reads the rest', async () => {
+    const file = lines('Model: AB-21', 'Wattage: 36W', 'Model: AB-22 Wattage: 18W', 'Wattage: 9W', 'Model: AB-23', 'Wattage: 5W')
+    expect(await upload('lamps', 'joined.pdf', file)).toMatchObject({ status: 'DONE', factsProposed: 2 })
+    expect(await stored('joined.pdf')).toEqual(['lamps: AB-21 wattage', 'lamps: AB-23 wattage'])
+    expect(await note('joined.pdf')).toContain('page 1 line 3 (several values on one line)')
+  })
+
+  it('keeps ordinary values that hold a colon', async () => {
+    const file = lines('Model: AB-24', 'Dimensions: ratio 1:20', 'Material: see http://example.test/a at 10:30', 'Warranty: Note: two years')
+    expect(await upload('lamps', 'colons.pdf', file)).toMatchObject({ status: 'DONE', factsProposed: 3 })
+    expect(await stored('colons.pdf')).toEqual(['lamps: AB-24 dimensions', 'lamps: AB-24 material', 'lamps: AB-24 warranty_months'])
+  })
+
+  it('does the same with Chinese labels and colons, with or without a space before the next label', async () => {
+    const file = cjkLines('型号：CN-1', '功率：36W', '型号：CN-2 功率：18W', '功率：9W', '型号：CN-3功率：7W', '型号：CN-4', '材质：铝 比例 1：2')
+    expect(await upload('lamps', 'joined-zh.pdf', file)).toMatchObject({ status: 'DONE', factsProposed: 2 })
+    expect(await stored('joined-zh.pdf')).toEqual(['lamps: CN-1 wattage', 'lamps: CN-4 material'])
   })
 
   it('does not read a table inside a PDF', async () => {
