@@ -40,7 +40,17 @@ export async function listCustomersInDb(
     ).rows[0]
     if (!member) return null
     const { rows } = await tx.query<CustomerListEntry & { total: number }>(
-      `SELECT c.id,
+      `WITH held AS MATERIALIZED (
+         -- contacts with a quote accepted, paid or still open to them: they are not lost
+         SELECT DISTINCT coalesce(q.contact_id, i.contact_id) AS contact_id
+           FROM quote q LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id
+          WHERE q.tenant_id = app_tenant_id() AND i.is_test IS NOT TRUE
+            AND (q.status = 'ACCEPTED'
+                 OR (q.status IN ('SENT', 'VIEWED') AND q.public_token_hash IS NOT NULL AND q.valid_until > now())
+                 OR EXISTS (SELECT 1 FROM payment_request pr WHERE pr.tenant_id = q.tenant_id AND pr.quote_id = q.id
+                              AND pr.status = 'SUCCEEDED' AND pr.livemode IS DISTINCT FROM false))
+       )
+       SELECT c.id,
               coalesce(co.name, c.name, c.email::text, c.phone) AS company,
               coalesce(co.name, '') AS "companyName",
               coalesce(c.name, c.email::text, c.phone) AS contact,
@@ -49,7 +59,7 @@ export async function listCustomersInDb(
               i.n AS inquiries,
               CASE WHEN d.won OR i.won THEN 'won'
                    -- lost once nothing of theirs is still open
-                   WHEN (d.lost OR i.lost) AND NOT coalesce(d.open, false) AND NOT coalesce(i.open, false) THEN 'lost'
+                   WHEN (d.lost OR i.lost) AND NOT coalesce(d.open, false) AND NOT coalesce(i.open, false) AND h.contact_id IS NULL THEN 'lost'
                    WHEN greatest(c.updated_at, i.latest, d.latest) < now() - interval '90 days' THEN 'dormant'
                    WHEN i.n > 0 OR d.open THEN 'active'
                    ELSE 'newLead' END AS stage,
@@ -59,6 +69,7 @@ export async function listCustomersInDb(
          FROM contact c
          LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
          LEFT JOIN user_account u ON u.id = c.created_by
+         LEFT JOIN held h ON h.contact_id = c.id
         CROSS JOIN LATERAL (SELECT count(*)::int AS n, max(received_at) AS latest, bool_or(status = 'WON') AS won,
                                    bool_or(status = 'LOST') AS lost, bool_or(status NOT IN ('WON', 'LOST', 'SPAM')) AS open FROM inquiry
                              WHERE tenant_id = c.tenant_id AND contact_id = c.id AND NOT is_test) i

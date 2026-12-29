@@ -15,7 +15,7 @@ type Props = {
 }
 
 export function NewDeal(props: Props) {
-  const [open, setOpen] = useState(() => props.contacts.some((c) => c.id === props.contactId))
+  const [open, setOpen] = useState(() => Boolean(props.contactId))
   return open ? (
     <NewDealForm {...props} />
   ) : (
@@ -60,15 +60,22 @@ function NewDealForm({ t, contacts, contactId }: Props) {
     }
   }
 
+  const unavailable = Boolean(contactId) && !contacts.some((c) => c.id === contactId)
+
   return (
     <form aria-label={t.open} onSubmit={submit} className="grid gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm sm:grid-cols-2">
+      {unavailable ? (
+        <p role="alert" className="text-danger sm:col-span-2">
+          {t.contactUnavailable}
+        </p>
+      ) : null}
       <label className="grid gap-1 font-medium text-ink sm:col-span-2">
         {t.name}
         <input name="title" required maxLength={200} autoComplete="off" className={field} />
       </label>
       <label className="grid gap-1 font-medium text-ink sm:col-span-2">
         {t.contact}
-        <select name="contactId" defaultValue={contactId ?? ''} className={field}>
+        <select name="contactId" defaultValue={unavailable ? '' : (contactId ?? '')} className={field}>
           <option value="">{t.noContact}</option>
           {contacts.map((c) => (
             <option key={c.id} value={c.id}>
