@@ -24,15 +24,24 @@ const answer = (id: string, from_email: string, sender_unverified = false) => ({
   received_at: new Date('2026-12-01T00:00:00Z'),
 })
 
+// Security review: a From line can be forged when the sender's domain publishes no DMARC policy, so a member's
+// address never earns a heading that vouches for the mail.
 describe('who wrote a mail in the thread', () => {
   it.each([
-    ['en', 'Team member', 'Buyer'],
-    ['zh-CN', '团队成员', '买家'],
-  ])('%s: a checked mail from a member is headed as a team member, anything else as before', async (locale, member, buyer) => {
+    ['en', 'Buyer', 'Incoming email', 'Sent from an address of your team', 'no single readable sender address', 'could not be verified'],
+    ['zh-CN', '买家', '收到的邮件', '发件地址是你团队成员的邮箱', '无法读出唯一的发件地址', '无法核实发件人'],
+  ])('%s: mail from a member or an unreadable sender is headed neutrally and warned about', async (locale, buyer, incoming, team, unknown, unverified) => {
     const tx = {
       query: async (sql: string) => {
         if (sql.includes('FROM inbound_message'))
-          return { rows: [answer('a-own', 'Amy@Us.example '), answer('b-forged', 'amy@us.example', true), answer('c-buyer', 'jo@list.example')] }
+          return {
+            rows: [
+              answer('a-own', 'Amy@Us.example '),
+              answer('b-forged', 'amy@us.example', true),
+              answer('c-buyer', 'jo@list.example'),
+              answer('d-none', 'unknown', true),
+            ],
+          }
         if (sql.includes('FROM inquiry WHERE')) return { rows: [{ buyer_email: 'jo@list.example' }] }
         if (sql.includes('FROM membership')) return { rows: [{ email: 'amy@us.example' }] }
         return { rows: [] }
@@ -42,7 +51,12 @@ describe('who wrote a mail in the thread', () => {
       const entries = await readInquiryThreadInTx(tx as never, { id: 'i', message: 'hello', receivedAt: new Date('2026-11-30T00:00:00Z') }, redacted)
       const box = document.createElement('div')
       box.innerHTML = renderToStaticMarkup(h(InquiryThread, { entries, locale }))
-      expect([...box.querySelectorAll('li span')].map((s) => s.textContent)).toEqual([buyer, member, buyer, buyer])
+      const mails = [...box.querySelectorAll('li')]
+      expect(mails.map((li) => li.querySelector('span')?.textContent)).toEqual([buyer, incoming, incoming, buyer, incoming])
+      expect(mails.map((li) => li.textContent?.includes(team))).toEqual([false, true, true, false, false])
+      expect(mails.map((li) => li.textContent?.includes(unverified))).toEqual([false, false, true, false, true])
+      expect(mails[4]?.textContent).toContain(unknown)
+      expect(mails[4]?.textContent).not.toContain('unknown@')
     }
   })
 })
@@ -89,12 +103,16 @@ describe('Create quote on an inquiry nobody holds', () => {
     owner: 'Unassigned',
   }
 
-  const press = async (assigned: boolean) => {
+  const press = async (assigned: boolean, taken = false) => {
     const posts: string[] = []
+    const bodies: string[] = []
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      if ((init?.method ?? 'GET') !== 'POST') return Response.json({}, { status: 404 })
+      if ((init?.method ?? 'GET') !== 'POST')
+        return taken ? Response.json({ inquiry: { id, assigneeName: 'Ben Lim' }, draft: null, outboundMessages: [] }) : Response.json({}, { status: 404 })
       posts.push(String(url).replace(`/api/merchant/inquiries/${id}/`, ''))
+      bodies.push(String(init?.body))
+      if (taken) return Response.json({ code: 'conflict', reason: 'assigned_elsewhere' }, { status: 409 })
       return Response.json({ id: '4a000000-0000-4000-8000-000000000099', status: 'DRAFT', inquiry: { status: 'IN_PROGRESS' } })
     })
     const host = document.body.appendChild(document.createElement('div'))
@@ -113,15 +131,24 @@ describe('Create quote on an inquiry nobody holds', () => {
     await act(async () => host.querySelector<HTMLButtonElement>('[data-action="open-inquiry-studio"]')?.click())
     await act(async () => document.body.querySelector<HTMLButtonElement>('[data-inquiry-followup-action="create-quote"]')?.click())
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    const said = document.body.textContent ?? ''
     await act(async () => root.unmount())
-    return posts
+    return { posts, bodies, said }
   }
 
-  it('claims it first', async () => {
-    expect(await press(false)).toEqual(['assign', 'quote-drafts'])
+  it('claims it first, and only if it is still free', async () => {
+    const { posts, bodies } = await press(false)
+    expect(posts).toEqual(['assign', 'quote-drafts'])
+    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ onlyIfFree: true })
   })
 
   it('does not take it from a colleague', async () => {
-    expect(await press(true)).toEqual(['quote-drafts'])
+    expect((await press(true)).posts).toEqual(['quote-drafts'])
+  })
+
+  it('says who has it when a colleague took it since the list was read', async () => {
+    const { posts, said } = await press(false, true)
+    expect(posts).toEqual(['assign'])
+    expect(said).toContain('Ben Lim has this inquiry')
   })
 })

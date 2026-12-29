@@ -277,6 +277,9 @@ const LIVE_INQ_COPY = {
     localStageSuffix: '」（本地会话阶段，未发起远端写库请求）。',
     unsavedStageSuffix: '」，但无法连接服务器，尚未确认保存。请刷新后再试。',
     assignFailed: '认领并更新跟进状态失败，请核对当前成员权限或稍后再试。',
+    takenBy: '这条询盘现在由 {name} 负责，未做任何改动。',
+    takenByColleague: '这条询盘现在由同事负责，未做任何改动。',
+    notClaimable: '这条询盘在垃圾箱或待复核中，未做任何改动。',
     statusSaved: '跟进状态已保存。',
     statusConflict: '状态未保存：当前阶段不能直接改为该状态。请重新载入收件箱核对。',
     statusFailed: '状态未保存，请核对当前成员权限或稍后再试。',
@@ -340,6 +343,9 @@ const LIVE_INQ_COPY = {
     localStageSuffix: '" in the current workbench view (local session stage; no server mutation sent).',
     unsavedStageSuffix: '" in this view only: the server could not be reached, so it is not confirmed as saved. Refresh and try again.',
     assignFailed: 'Could not claim or update inquiry status. Verify your assignment permissions.',
+    takenBy: '{name} has this inquiry. Nothing was changed.',
+    takenByColleague: 'A colleague has this inquiry. Nothing was changed.',
+    notClaimable: 'This inquiry is in spam or under review. Nothing was changed.',
     statusSaved: 'Status saved.',
     statusConflict: 'Not saved: this stage cannot change to that status. Load the inbox again to check.',
     statusFailed: 'Status not saved. Check your permissions or try again later.',
@@ -1015,6 +1021,19 @@ export function SalesInquiriesDesktop({
     markLocally(lt.localStageSuffix)
   }
 
+  /** A colleague took it since the list was read: say who, and show the row as theirs. */
+  async function showColleagueHasIt(row: DesktopInquiryRow) {
+    const id = row.id
+    const detail = await fetch(`/api/merchant/inquiries/${id}`, { mode: 'same-origin', cache: 'no-store' })
+      .then((res) => (res.ok ? (res.json() as Promise<{ inquiry?: { assigneeName?: string | null } }>) : null))
+      .catch(() => null)
+    const name = detail?.inquiry?.assigneeName
+    const change = { assigned: true, mine: false, owner: name ?? (locale === 'en' ? 'Assigned' : '已指派') } as const
+    setStatusOverrides((prev) => ({ ...prev, [id]: { ...prev[id], status: row.status, ...change } }))
+    setLiveItems((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, ...change } : r)) : prev))
+    setFollowupError(name ? lt.takenBy.replace('{name}', () => name) : lt.takenByColleague)
+  }
+
   async function handleConvertToQuote() {
     if (!selected || followupBusy) return
     setFollowupError(null)
@@ -1034,10 +1053,12 @@ export function SalesInquiriesDesktop({
             mode: 'same-origin',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({}),
+            body: JSON.stringify({ onlyIfFree: true }),
           })
           if (!claimed.ok) {
-            setFollowupError(lt.assignFailed)
+            const reason = ((await claimed.json().catch(() => null)) as { reason?: string } | null)?.reason
+            if (reason === 'assigned_elsewhere') await showColleagueHasIt(selected)
+            else setFollowupError(reason === 'not_claimable' ? lt.notClaimable : lt.assignFailed)
             return
           }
           markClaimed(selected)

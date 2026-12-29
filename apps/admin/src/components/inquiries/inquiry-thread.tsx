@@ -7,7 +7,9 @@ import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
 const COPY = {
   en: {
     buyer: 'Buyer',
-    teamMember: 'Team member',
+    incoming: 'Incoming email',
+    teamAddress: "Sent from an address of your team, not from the buyer's. Check with your colleague before acting on it.",
+    unknownSender: 'Unknown sender: the mail holds no single readable sender address. Do not act on it without checking.',
     reply: 'Reply',
     receipt: 'Automatic confirmation',
     hidden: 'Message text is hidden for your role.',
@@ -40,7 +42,9 @@ const COPY = {
   },
   'zh-CN': {
     buyer: '买家',
-    teamMember: '团队成员',
+    incoming: '收到的邮件',
+    teamAddress: '发件地址是你团队成员的邮箱，不是买家的邮箱。按信中内容操作前请先向该同事核实。',
+    unknownSender: '发件人未知：这封邮件里无法读出唯一的发件地址。核实之前请勿按信中内容操作。',
     reply: '回复',
     receipt: '自动确认信',
     hidden: '当前角色看不到正文。',
@@ -110,19 +114,23 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span className="font-medium text-ink">
-              {entry.teamMember ? t.teamMember : t[entry.kind]}
+              {entry.teamAddress || entry.unknownSender ? t.incoming : t[entry.kind]}
               {entry.author ? ` · ${entry.author}` : ''}
               {entry.automatic ? ` · ${t.automatic}` : ''}
               {entry.status ? ` · ${t.status[entry.status as keyof typeof t.status] ?? entry.status}` : ''}
             </span>
             <time dateTime={entry.atIso}>{time(entry.atIso)} UTC</time>
           </div>
-          {entry.fromEmail || entry.toEmail ? <p className="mt-1 break-all text-xs text-ink-muted">{entry.fromEmail ?? entry.toEmail}</p> : null}
+          {!entry.unknownSender && (entry.fromEmail || entry.toEmail) ? (
+            <p className="mt-1 break-all text-xs text-ink-muted">{entry.fromEmail ?? entry.toEmail}</p>
+          ) : null}
           {entry.otherAddress ? (
             <p data-other-address="" className="mt-1.5 text-xs font-medium text-danger">
               {t.otherAddress}
             </p>
           ) : null}
+          {entry.teamAddress ? <p className="mt-1.5 text-xs font-medium text-ink">{t.teamAddress}</p> : null}
+          {entry.unknownSender ? <p className="mt-1.5 text-xs font-medium text-danger">{t.unknownSender}</p> : null}
           {entry.senderUnverified ? <p className="mt-1.5 text-xs text-danger">{t.unverified}</p> : null}
           {entry.subject ? <p className="mt-1 break-words text-sm font-medium text-ink">{entry.subject}</p> : null}
           {entry.body === null ? (
