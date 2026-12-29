@@ -104,6 +104,8 @@ export interface MerchantQuoteSummaryView {
   readonly displayStatus?: string
   /** 只有列表读取才带：同一单号有多版时，这是第几版 */
   readonly versionLabel?: number
+  /** printed on the quote for the buyer */
+  readonly notes?: string
 }
 
 export interface MerchantPaymentRequestSummaryView {

@@ -30,6 +30,8 @@ export interface MobileQuoteSummaryItem {
   readonly hasStaleVariantPrice: boolean
   /** the buyer would read a Chinese company name only */
   readonly sellerNameMissing?: boolean
+  /** the last approval request was rejected: nobody is waiting for an answer */
+  readonly sentBack?: boolean
 }
 
 export interface MobileQuoteLineItem {
@@ -113,6 +115,7 @@ export function parseQuoteSummaryItem(raw: unknown): MobileQuoteSummaryItem | nu
     notes: nonEmptyStringOrNull(raw.notes),
     hasStaleVariantPrice: Boolean(raw.hasStaleVariantPrice),
     ...(raw.sellerNameMissing === true ? { sellerNameMissing: true } : {}),
+    sentBack: raw.sentBack === true,
   }
 }
 

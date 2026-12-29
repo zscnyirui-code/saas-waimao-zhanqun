@@ -299,16 +299,18 @@ export function QuoteRevisionDraftDialog({
 
   const initialQuoteNotes = sendBack ? '' : (quote?.notes ?? '')
 
-  // filled when the dialog opens only: a quote read again meanwhile must not replace what was typed
-  const wasOpenRef = useRef(false)
+  // filled when the dialog opens only: a quote read again meanwhile must not replace what was typed. One exception:
+  // if the request stopped waiting, the box turns into the printed note, and a typed reason must not stay in it.
+  const wasRef = useRef({ open: false, sendBack })
   useEffect(() => {
-    if (open && !wasOpenRef.current) {
+    const was = wasRef.current
+    if (open && (!was.open || (was.sendBack && !sendBack))) {
       setNotesText(initialQuoteNotes)
       setSelectedReason(null)
       setNotesError(null)
     }
-    wasOpenRef.current = open
-  }, [initialQuoteNotes, open])
+    wasRef.current = { open, sendBack }
+  }, [initialQuoteNotes, open, sendBack])
 
   function requestClose() {
     if (!saving && open) {
@@ -336,13 +338,14 @@ export function QuoteRevisionDraftDialog({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = notesText.trim()
-    if (!trimmed) {
+    // an emptied box takes the printed note off the quote; a reason to send back is always needed
+    if (!trimmed && (sendBack || !quote?.notes)) {
       setNotesError(words.notesRequiredError)
       textareaRef.current?.focus()
       return
     }
     setNotesError(null)
-    const reasonPrefix = selectedReason ? `[${words.reasons[selectedReason]}] ` : ''
+    const reasonPrefix = sendBack && selectedReason ? `[${words.reasons[selectedReason]}] ` : ''
     onSaveRevision(`${reasonPrefix}${trimmed}`)
   }
 
@@ -408,28 +411,31 @@ export function QuoteRevisionDraftDialog({
       </div>
 
       <form noValidate onSubmit={handleSubmit} className="mt-3 space-y-3">
-        <fieldset className="space-y-1.5">
-          <legend className="text-xs font-medium text-ink-muted">{words.reasonLegend}</legend>
-          <div className="flex flex-wrap gap-2">
-            {REVISION_REASON_KEYS.map((reasonKey) => {
-              const active = selectedReason === reasonKey
-              return (
-                <button
-                  key={reasonKey}
-                  type="button"
-                  data-revision-reason={reasonKey}
-                  aria-pressed={active}
-                  onClick={() => setSelectedReason((prev) => (prev === reasonKey ? null : reasonKey))}
-                  className={`ui-interactive min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-medium ${
-                    active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
-                  }`}
-                >
-                  {words.reasons[reasonKey]}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
+        {/* tags are internal words: they go back to the author, never into the note the buyer reads */}
+        {sendBack ? (
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-medium text-ink-muted">{words.reasonLegend}</legend>
+            <div className="flex flex-wrap gap-2">
+              {REVISION_REASON_KEYS.map((reasonKey) => {
+                const active = selectedReason === reasonKey
+                return (
+                  <button
+                    key={reasonKey}
+                    type="button"
+                    data-revision-reason={reasonKey}
+                    aria-pressed={active}
+                    onClick={() => setSelectedReason((prev) => (prev === reasonKey ? null : reasonKey))}
+                    className={`ui-interactive min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-medium ${
+                      active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink hover:bg-surface-hover'
+                    }`}
+                  >
+                    {words.reasons[reasonKey]}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+        ) : null}
 
         <div className="space-y-1.5">
           <label htmlFor={notesInputId} className="block text-xs font-medium text-ink">
@@ -441,8 +447,8 @@ export function QuoteRevisionDraftDialog({
             name="revisionNotes"
             data-quotes-field="revision-notes"
             rows={3}
-            required
-            maxLength={sendBack ? 500 : undefined}
+            required={sendBack}
+            maxLength={sendBack ? 500 : 5000}
             placeholder={words.notesPlaceholder}
             value={notesText}
             onChange={(event) => {

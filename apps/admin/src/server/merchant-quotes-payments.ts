@@ -141,6 +141,7 @@ interface QuoteSqlRow {
   seller_name_missing?: boolean
   awaiting_approval?: boolean
   sent_back?: boolean
+  notes?: string | null
   inquiry_id: string | null
   id: string
   kind: string
@@ -191,6 +192,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
     ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
     ...(row.sent_back ? { sentBack: true } : {}),
+    ...(row.notes ? { notes: row.notes } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
@@ -273,6 +275,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.payment_terms,
          q.lead_time,
          q.valid_until,
+         q.notes,
          q.payout_account_id,
          q.inquiry_id,
          ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,

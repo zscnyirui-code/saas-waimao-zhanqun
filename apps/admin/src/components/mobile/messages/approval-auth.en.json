@@ -58,21 +58,21 @@
     "approvingAction": "Issuing…",
     "rejectAction": "Return for revision",
     "approvedReceiptPrefix": "Quote approved and issued as ",
-    "rejectedReceipt": "Revision notes were saved to the quote draft. The quote remains in DRAFT and was not sent.",
+    "rejectedReceipt": "Buyer note saved. It is printed on the quote; nothing was sent.",
     "sentBackReceipt": "The quote was sent back to its author with your reason. It was not sent to the buyer.",
     "actionError": "Could not complete quote action. Verify line prices and permissions, then try again.",
     "rejectSheet": {
       "title": "Return quote draft for revision",
-      "description": "Select a reason and optional instructions. Your note will be written to the draft for revision.",
+      "description": "The reason goes to the author of the quote. The buyer does not see it.",
       "reasonGroupLabel": "Return reason",
       "reasons": {
         "price_margin": "Tier pricing or margin requires recalculation",
         "payment_terms": "Incoterm, freight, or deposit terms need adjustment",
         "missing_spec": "Product specifications or lead time are incomplete"
       },
-      "noteLabel": "Revision instructions (optional)",
+      "noteLabel": "What should change (optional)",
       "notePlaceholder": "e.g. Add destination freight unit price before resubmitting",
-      "submitAction": "Save return note",
+      "submitAction": "Send back",
       "submittingAction": "Saving…",
       "closeLabel": "Close return sheet",
       "cancelLabel": "Cancel"
@@ -81,7 +81,26 @@
     "forbiddenError": "Not issued: your role cannot approve quotes. Ask an owner or admin.",
     "changedError": "Not issued: this quote was changed after you opened it, or is no longer a draft. The list has been read again: check it, then decide.",
     "waitingError": "Not saved: this quote is now waiting for approval. Someone who may send quotes has to approve it or send it back.",
-    "expiredValidityError": "Not issued: the validity date has passed. Set a later date on the draft first."
+    "expiredValidityError": "Not issued: the validity date has passed. Set a later date on the draft first.",
+    "sentBackBadge": "Sent back",
+    "buyerNoteLabel": "Note printed for the buyer",
+    "buyerNoteAction": "Buyer notes",
+    "buyerNoteSheet": {
+      "title": "Note printed on the quote",
+      "description": "The buyer reads this under “Notes” on the quote and its PDF. Do not write internal remarks here. Saving replaces the current note.",
+      "reasonGroupLabel": "Ready sentences for the buyer (optional)",
+      "reasons": {
+        "price_margin": "Prices are being recalculated.",
+        "payment_terms": "Delivery, freight and deposit terms are being updated.",
+        "missing_spec": "Specifications and lead time are still to be confirmed."
+      },
+      "noteLabel": "Note for the buyer",
+      "notePlaceholder": "Packaging, delivery or other remarks for the buyer",
+      "submitAction": "Save buyer note",
+      "submittingAction": "Saving…",
+      "closeLabel": "Close return sheet",
+      "cancelLabel": "Cancel"
+    }
   },
   "facts": {
     "sectionTitle": "Pending Publish Facts",
