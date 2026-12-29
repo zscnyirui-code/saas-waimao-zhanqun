@@ -17,6 +17,7 @@ const COPY = {
     attachments: 'Attachments (not stored):',
     attachmentsInCopy:
       'These files cannot be downloaded here. Look in the copy in your mailbox: files up to 28 MB in total are attached to it. If they are missing there, ask the buyer to send them another way.',
+    attachmentsTooLarge: 'These files were too large and were not sent with the copy to your mailbox. Ask the buyer for another way to send them.',
     attachmentsAsk: 'These files cannot be downloaded here. Ask the buyer for another way to send them.',
     files: 'Files from the buyer (virus-scanned on download):',
     copyNotSent: 'No copy has reached your mailbox.',
@@ -47,6 +48,7 @@ const COPY = {
     otherAddress: '发件地址与询盘填写的邮箱不同，按信中要求操作前请先核实是否为买家本人。',
     attachments: '附件（未保存）：',
     attachmentsInCopy: '这里无法下载这些附件。请查看转到你邮箱的副本：总计不超过 28 MB 的附件会随副本送达。如果副本里没有，请向买家索取其他发送方式。',
+    attachmentsTooLarge: '这些附件过大，没有随副本发送到你的邮箱。请向买家索取其他发送方式。',
     attachmentsAsk: '这里无法下载这些附件，请向买家索取其他发送方式。',
     files: '买家上传的文件（下载时做病毒扫描）：',
     copyNotSent: '转给你邮箱的副本还没有送达。',
@@ -131,7 +133,7 @@ export function InquiryThread({ entries, locale }: { entries: readonly InquiryTh
               <p>
                 {t.attachments} {entry.attachmentNames.join(', ')}
               </p>
-              <p>{entry.copySent ? t.attachmentsInCopy : t.attachmentsAsk}</p>
+              <p>{entry.copyWithoutFiles ? t.attachmentsTooLarge : entry.copySent ? t.attachmentsInCopy : t.attachmentsAsk}</p>
             </div>
           ) : null}
           {entry.attachments?.length ? (

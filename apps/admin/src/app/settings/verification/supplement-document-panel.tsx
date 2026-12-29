@@ -3,6 +3,7 @@
 // A4-12: the reviewers asked for documents, so those are all that has to be sent; what was filed stays as it is.
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { KybFiled } from '@/server/kyb-filed'
 import { KYB_MAX_DOCUMENTS_BYTES, type VerificationMessages, validateLicenseFile } from './verification-model'
 
 /** Which kind of document answers each thing a reviewer can ask for */
@@ -31,7 +32,8 @@ export function SupplementDocumentPanel({
   readonly itemLabels: Readonly<Record<string, string>>
   /** Codes of what the reviewer asked for: one file field each */
   readonly requestedItems: readonly string[]
-  readonly onFiled: () => void
+  /** What the server stored, for the list of uploaded files */
+  readonly onFiled: (documents: KybFiled['documents']) => void
 }) {
   const id = useId()
   const items = requestedItems.filter((code) => Object.hasOwn(itemLabels, code))
@@ -68,7 +70,8 @@ export function SupplementDocumentPanel({
         body: JSON.stringify({ documentOnly: true, documents, supplementRemark: remark.trim() }),
       })
       if (res.ok) {
-        onFiled()
+        const receipt = (await res.json().catch(() => null)) as { documents?: KybFiled['documents'] } | null
+        onFiled(receipt?.documents ?? [])
         return
       }
       const reason = ((await res.json().catch(() => null)) as { reason?: unknown } | null)?.reason
