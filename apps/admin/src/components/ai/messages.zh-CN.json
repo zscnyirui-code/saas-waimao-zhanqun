@@ -1,4 +1,5 @@
 {
+  "needed": "本次请求最多需要 {amount}。",
   "cost": "按公开价目表，单次最多 {amount}，按模型实际用量扣费。",
   "price": "公开价格：每百万输入 token USD {input}，每百万输出 token USD {output}。",
   "working": "正在撰写…",

@@ -493,6 +493,8 @@ export function validateBudgetFormInput(params: {
   readonly hardStopOnCap: boolean
   readonly zeroBalanceToastEnabled: boolean
   readonly zeroBalanceInboxEnabled: boolean
+  /** no cap is saved: an empty field stays no cap (stored as 0, which enforces nothing) */
+  readonly capOptional?: boolean
 }):
   | {
       readonly ok: true
@@ -513,7 +515,8 @@ export function validateBudgetFormInput(params: {
     errors.role = 'ROLE_FORBIDDEN'
   }
 
-  const parsedCap = parseMajorToMinorBigInt(params.monthlyCapMajor, params.currency)
+  const parsedCap =
+    params.capOptional && !params.monthlyCapMajor.trim() ? ({ ok: true, minor: 0n } as const) : parseMajorToMinorBigInt(params.monthlyCapMajor, params.currency)
   if (!parsedCap.ok) {
     if (parsedCap.code === 'EMPTY') errors.monthlyCap = 'CAP_EMPTY'
     else if (parsedCap.code === 'NON_POSITIVE' || parsedCap.code === 'NEGATIVE') errors.monthlyCap = 'CAP_NON_POSITIVE'

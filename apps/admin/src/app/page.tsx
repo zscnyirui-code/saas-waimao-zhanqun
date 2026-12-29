@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
 import { EnforcementNotices } from '@/components/enforcement-notices'
 import { Icon, type IconName } from '@/components/icons'
+import { LowCreditsNotice } from '@/components/low-credits-notice'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { MobileHomeWorklist } from '@/components/mobile/mobile-home-worklist'
 import type { NavIconKey } from '@/components/nav'
@@ -11,10 +12,12 @@ import { NavIcon } from '@/components/nav-icons'
 import { inquiryChannelText } from '@/lib/inquiry-channel-label'
 import { getDb } from '@/server/db'
 import { canQueryAdminTenantBusinessData, loadAdminHomeLiveSnapshot } from '@/server/home-dashboard-pg'
+import { readLowCredits } from '@/server/low-credits'
 import { loadMaterialGaps } from '@/server/material-gaps'
 import { memberMay } from '@/server/member-may'
 import { loadMerchantEnforcement } from '@/server/merchant-enforcement'
 import { requireSession } from '@/server/session'
+import { liveNoindexSinceVerification } from '@/server/site-noindex'
 
 export const dynamic = 'force-dynamic'
 
@@ -163,8 +166,20 @@ export default async function HomePage() {
       : []
   const materialGaps = status.db && canQueryAdminTenantBusinessData(session, status.roles) ? await loadMaterialGaps(status.db, session) : []
 
+  const db = status.db
+  // a notice only: a read that fails leaves the page without it
+  const noindexStale =
+    db && canQueryAdminTenantBusinessData(session, status.roles)
+      ? await (async () => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, liveNoindexSinceVerification))().catch(() => false)
+      : false
+
+  const lowCredits =
+    db && canQueryAdminTenantBusinessData(session, status.roles) && (await memberMay(session, 'wallet.manage'))
+      ? await (async () => db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) => readLowCredits(tx, session.tenantId)))().catch(() => null)
+      : null
+
   // Until the site has been published once: the one thing to do next. An empty workspace has the starter card instead.
-  const nextStep =
+  const unpublishedStep =
     liveSnapshot &&
     liveSnapshot.site.liveReleaseCount === 0 &&
     liveSnapshot.site.siteStatus !== 'SUSPENDED' &&
@@ -182,6 +197,15 @@ export default async function HomePage() {
             action: isEn ? 'Continue setup' : '继续开通',
           }
       : null
+  const nextStep =
+    unpublishedStep ??
+    (noindexStale && liveSnapshot?.site.siteStatus !== 'SUSPENDED' && (await memberMay(session, 'site.publish'))
+      ? {
+          href: '/site/releases',
+          title: isEn ? 'Verified, but the live website is still hidden from search engines' : '已通过核验，但线上网站仍不允许搜索引擎收录',
+          action: isEn ? 'Publish again' : '重新发布',
+        }
+      : null)
 
   const statDisplay = (key: (typeof STATS)[number]['key']): { value: string; sub: string } | null => {
     if (!liveSnapshot) return null
@@ -205,6 +229,10 @@ export default async function HomePage() {
       </div>
 
       <EnforcementNotices locale={locale} actions={enforcements} />
+
+      {lowCredits ? (
+        <LowCreditsNotice state={lowCredits} locale={locale} href="/wallet" action={isEn ? 'Open the wallet' : '查看钱包'} className="mt-4 md:mt-6" />
+      ) : null}
 
       {nextStep ? (
         <section

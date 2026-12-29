@@ -443,6 +443,9 @@ describe('Wave 3 Worker 1: Brand Preview (D-37), Pages Menu (D-64), Preview Link
     )
     await sql("UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now(), site_status = 'NORMAL' WHERE id = $1::uuid", [ws.tenantId])
     await sql("UPDATE edge_route SET site_status = 'NORMAL' WHERE tenant_id = $1::uuid AND site_id = $2::uuid", [ws.tenantId, ws.siteId])
+    // the version published at T0 still carries noindex: it opens only once published again
+    expect(await renderSeo()).toContain('data-site-indexing-status="republish_needed"')
+    expect(await publishReleaseAction(homeData, 'en', { siteId: ws.siteId, pageId: homePageId, expectedDraftVersion: 1 })).toMatchObject({ ok: true })
     const openHtml = await renderSeo()
     expect(openHtml).not.toContain('data-site-indexing-status=')
     expect(stripHtmlTags(openHtml)).toContain('Open to search')

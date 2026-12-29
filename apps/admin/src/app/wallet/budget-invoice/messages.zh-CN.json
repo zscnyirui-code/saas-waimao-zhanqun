@@ -178,7 +178,7 @@
     "confirmedVersionLabel": "服务端确认版本",
     "budgetForm": {
       "monthlyCapLabel": "月度消耗预算上限",
-      "monthlyCapHint": "请输入大于 0 的金额，不可超出当前币种最小货币单位小数位。",
+      "monthlyCapHint": "未设上限时可留空（不限制）。填写时须大于 0，不可超出当前币种最小货币单位小数位。",
       "monthlyCapPlaceholder": "例如 3500.50",
       "warningRatioLabel": "预算告警比例阈值（10%–100%）",
       "warningRatioHint": "当本月消耗达到该整数百分比时发送预警通知（例如填写 80 代表 80%）。",

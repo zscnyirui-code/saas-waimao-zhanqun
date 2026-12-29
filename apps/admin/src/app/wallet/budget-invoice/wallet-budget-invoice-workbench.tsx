@@ -223,6 +223,9 @@ function RateVersionBlock({
   )
 }
 
+/** the cap as the field shows it: no cap, no figure */
+const capText = (minor: bigint, currency: Parameters<typeof formatMinorToPlainMajor>[1]) => (minor > 0n ? formatMinorToPlainMajor(minor, currency) : '')
+
 export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbenchProps) {
   const { locale, autoFetch, viewportMode = 'auto', initialSnapshot, defaultDialogMode = null } = props
   const copy = locale === 'en' ? enMessages : zhMessages
@@ -245,9 +248,9 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
   const [dialogMode, setDialogMode] = useState<BudgetInvoiceDialogMode>(defaultDialogMode ?? 'budget')
 
   // 月度预算与零余额提醒表单状态
-  // No stored row: nothing to show as a cap. A saved cap of zero carries its update time and stays a figure.
-  const noBudget = snapshot.budget.monthlyCapMinor === 0n && !snapshot.budget.updatedAt
-  const [monthlyCapMajor, setMonthlyCapMajor] = useState(() => formatMinorToPlainMajor(snapshot.budget.monthlyCapMinor || 200000n, snapshot.currency))
+  // A cap of zero is no cap: nothing enforces it, and the field stays empty until the person types one
+  const noBudget = snapshot.budget.monthlyCapMinor === 0n
+  const [monthlyCapMajor, setMonthlyCapMajor] = useState(() => capText(snapshot.budget.monthlyCapMinor, snapshot.currency))
   const [warningRatioInput, setWarningRatioInput] = useState(() => String(snapshot.budget.warningRatioPct))
   const [lowBalanceThresholdMajor, setLowBalanceThresholdMajor] = useState(() =>
     formatMinorToPlainMajor(snapshot.budget.lowBalanceThresholdMinor, snapshot.currency),
@@ -296,7 +299,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
   const emailRef = useRef<HTMLInputElement>(null)
 
   const syncFormDraftsFromSnapshot = useCallback((nextSnap: NormalizedWalletBudgetInvoiceSnapshot) => {
-    setMonthlyCapMajor(formatMinorToPlainMajor(nextSnap.budget.monthlyCapMinor || 200000n, nextSnap.currency))
+    setMonthlyCapMajor(capText(nextSnap.budget.monthlyCapMinor, nextSnap.currency))
     setWarningRatioInput(String(nextSnap.budget.warningRatioPct))
     setLowBalanceThresholdMajor(formatMinorToPlainMajor(nextSnap.budget.lowBalanceThresholdMinor, nextSnap.currency))
     setHardStopOnCap(nextSnap.budget.hardStopOnCap)
@@ -532,6 +535,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
       hardStopOnCap,
       zeroBalanceToastEnabled,
       zeroBalanceInboxEnabled,
+      capOptional: noBudget,
     })
 
     if (!check.ok) {
@@ -1649,7 +1653,11 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                   ) : null}
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <dt className="text-ink-muted">{copy.dialog.budgetForm.savedCapLabel}</dt>
-                    <dd className="font-mono font-medium text-ink">{formatMinorAmount(budgetReceipt.monthlyCapMinor, locale, snapshot.currency)}</dd>
+                    <dd className="font-mono font-medium text-ink">
+                      {budgetReceipt.monthlyCapMinor > 0n
+                        ? formatMinorAmount(budgetReceipt.monthlyCapMinor, locale, snapshot.currency)
+                        : copy.cards.notConfiguredText}
+                    </dd>
                   </div>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <dt className="text-ink-muted">{copy.dialog.budgetForm.savedRatioLabel}</dt>
@@ -1699,7 +1707,7 @@ export function WalletBudgetInvoiceWorkbench(props: WalletBudgetInvoiceWorkbench
                     name="monthlyCapMajor"
                     type="text"
                     inputMode="decimal"
-                    required
+                    required={!noBudget}
                     value={monthlyCapMajor}
                     placeholder={copy.dialog.budgetForm.monthlyCapPlaceholder}
                     aria-invalid={capErrMsg ? 'true' : 'false'}
