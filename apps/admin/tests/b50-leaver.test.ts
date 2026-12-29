@@ -67,6 +67,19 @@ describe('what a removed member leaves open', () => {
 
   it('lists their open quotes and waiting approvals, and marks the request as from someone removed', async () => {
     expect(await requester('en')).toEqual(['sales@harbor.test'])
+    await as('app_platform', ids.owner, "INSERT INTO inquiry_setting (tenant_id, reply_to_email) VALUES ($1, 'sales@harbor.test')", [ids.tenant])
+    // a withdrawn quote: sent once, its link taken back
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('ALTER TABLE quote DISABLE TRIGGER USER')
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(
+        `INSERT INTO quote (tenant_id, kind, status, number_year, number_seq, currency, total_minor, created_by, approved_by, sent_at, valid_until)
+         VALUES ($1, 'QUOTE', 'SENT', 2026, 900, 'USD', 1000, $2, $2, now(), now() + interval '30 days')`,
+        [ids.tenant, ids.sales],
+      )
+      await tx.query('RESET ROLE')
+      await tx.query('ALTER TABLE quote ENABLE TRIGGER USER')
+    })
     const out = await offboardMemberInDb(db(), { tenantId: ids.tenant, userId: ids.owner }, ids.salesMember, {
       assigneeMemberId: ids.ownerMember,
       expectedVersion: 1,
@@ -77,6 +90,7 @@ describe('what a removed member leaves open', () => {
     const named = [{ id: ids.quote, number: null, buyer: null, total: expect.stringContaining('10.00') }]
     expect(out.result.openQuotes).toEqual(named)
     expect(out.result.waitingApprovals).toEqual(named)
+    expect(out.result.replyToAddress).toBe('sales@harbor.test')
     expect(await requester('en')).toEqual(['sales@harbor.test (removed)'])
     expect(await requester('zh-CN')).toEqual(['sales@harbor.test（已移除）'])
   }, 60_000)

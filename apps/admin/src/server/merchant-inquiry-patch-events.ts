@@ -168,7 +168,7 @@ export interface PatchMerchantInquiryResult {
 
 /**
  * The status a lost inquiry had, as far as the state machine leads back to it: LOST only returns to IN_PROGRESS, and from
- * there to QUOTED or NEGOTIATING. Nothing leads back to NEW.
+ * there to QUOTED, NEGOTIATING or WON. Nothing leads back to NEW.
  */
 async function statusBeforeLost(tx: TenantTx, inquiryId: string): Promise<CanonicalInquiryStatus> {
   const { rows } = await tx.query<{ from: string | null }>(
@@ -177,6 +177,16 @@ async function statusBeforeLost(tx: TenantTx, inquiryId: string): Promise<Canoni
       ORDER BY created_at DESC, id DESC LIMIT 1`,
     [inquiryId],
   )
+  // accepted or paid while it was lost (the database moves only an open inquiry to won)
+  const won = await tx.query(
+    `SELECT 1 FROM quote q
+      WHERE q.tenant_id = app_tenant_id() AND q.inquiry_id = $1::uuid
+        AND (q.status = 'ACCEPTED' OR EXISTS (SELECT 1 FROM payment_request p
+              WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'SUCCEEDED' AND p.livemode IS DISTINCT FROM false))
+      LIMIT 1`,
+    [inquiryId],
+  )
+  if (won.rows.length > 0) return 'WON'
   const before = rows[0]?.from
   return before === 'QUOTED' || before === 'NEGOTIATING' ? before : 'IN_PROGRESS'
 }
@@ -276,7 +286,7 @@ export async function patchMerchantInquiry(
     const reviewed = input.status === 'SPAM' && prevStatus === 'SPAM' && held !== (input.quarantine === true)
 
     if (target !== null && (target !== prevStatus || reviewed)) {
-      // reopening to QUOTED or NEGOTIATING is two moves of the state machine, written as one change
+      // reopening to anything past IN_PROGRESS is two moves of the state machine, written as one change
       const via = input.reopen && target !== 'IN_PROGRESS' ? 'IN_PROGRESS' : prevStatus
       if (
         !reviewed &&
@@ -381,13 +391,39 @@ export async function patchMerchantInquiry(
       )
     }
 
+    // nobody else would see it: a reopened inquiry of someone since removed goes to whoever reopens it
+    let assigneeId = cur.assignee_id
+    if (input.reopen && assigneeId !== null) {
+      const taken = await tx.query(
+        `UPDATE inquiry SET assignee_id = app_user_id()
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+            AND NOT EXISTS (SELECT 1 FROM membership m
+                             WHERE m.tenant_id = inquiry.tenant_id AND m.user_id = inquiry.assignee_id AND m.status = 'ACTIVE')
+          RETURNING id`,
+        [inquiryId],
+      )
+      if (taken.rows.length > 0) {
+        assigneeId = session.userId
+        await tx.query(
+          `INSERT INTO inquiry_event (tenant_id, inquiry_id, actor_type, actor_id, type, payload)
+           VALUES (app_tenant_id(), $1::uuid, 'USER', app_user_id(), 'ASSIGN', jsonb_build_object('assigneeId', $2::text))`,
+          [inquiryId, session.userId],
+        )
+        await tx.query(
+          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+           VALUES (app_tenant_id(), 'USER', app_user_id(), 'inquiry.assign', 'INQUIRY', $1::uuid, jsonb_build_object('assigneeId', $2::text))`,
+          [inquiryId, session.userId],
+        )
+      }
+    }
+
     const notes = await readInquiryNotesInTx(tx, inquiryId, ctx.piiRedacted)
     const openQuotes =
       statusEventId !== null && nextStatus === 'LOST'
         ? (
             await tx.query<{ id: string; number: string }>(
               `SELECT id, number FROM quote
-                WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status IN ('SENT', 'VIEWED')
+                WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND status IN ('SENT', 'VIEWED') AND public_token_hash IS NOT NULL
                   AND (valid_until IS NULL OR valid_until > now())
                 ORDER BY sent_at DESC, id`,
               [inquiryId],
@@ -401,7 +437,7 @@ export async function patchMerchantInquiry(
         id: inquiryId,
         status: nextStatus,
         previousStatus: prevStatus,
-        assigneeId: cur.assignee_id,
+        assigneeId,
         internalNote: notes[0]?.body ?? null,
         notes,
         updatedAtIso,

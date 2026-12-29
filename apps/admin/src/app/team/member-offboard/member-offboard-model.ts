@@ -411,6 +411,8 @@ export interface NormalizedOffboardReceipt {
   /** The removed member's open quotes and waiting approvals; `id` is the quote's, a draft has no number yet. */
   readonly openQuotes: readonly OffboardQuoteRef[]
   readonly waitingApprovals: readonly OffboardQuoteRef[]
+  /** The workspace's reply address when it is the removed member's own. */
+  readonly replyToAddress: string | null
   readonly allDeadlinesPreserved: boolean
   readonly transferredItems: readonly VerifiedTransferredDeadlineItem[]
 }
@@ -485,6 +487,7 @@ export function normalizeOffboardReceipt(params: {
     revokedSessionCount,
     openQuotes: quoteRefs(raw.openQuotes),
     waitingApprovals: quoteRefs(raw.waitingApprovals),
+    replyToAddress: typeof raw.replyToAddress === 'string' ? raw.replyToAddress : null,
     allDeadlinesPreserved: transferredItems.every((item) => item.deadlinePreservedExact),
     transferredItems,
   }
