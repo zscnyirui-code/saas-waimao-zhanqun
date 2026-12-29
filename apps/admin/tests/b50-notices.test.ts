@@ -11,6 +11,7 @@ import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { ApprovalQueueSection } from '../src/app/automation/approvals/approval-queue-section'
 import { ApprovalQuoteFacts } from '../src/app/automation/approvals/approval-quote-facts'
+import { AutomationApprovalsWorkbench } from '../src/app/automation/approvals/automation-approvals-workbench'
 import approvalsEn from '../src/app/automation/approvals/messages.en.json'
 import { PROMPT_EVENTS, sendDueNotificationMails } from '../src/server/notification-sweep.ts'
 
@@ -83,6 +84,25 @@ describe('the mail about a buyer message', () => {
     expect(text).toContain('2 messages, the newest: Please change the port to Rotterdam and make it 500 pcs \u{1F468}\u200d\u{1F527}')
     expect(text).not.toMatch(/[\u202e\u2066\u200b]/)
   })
+
+  it('never joins two buyers, and draws no line for text with nothing visible in it', async () => {
+    const other = '50000000-0000-4000-8000-000000000008'
+    const bob = '50000000-0000-4000-8000-000000000009'
+    const third = '50000000-0000-4000-8000-000000000010'
+    await sql(`INSERT INTO contact (id, tenant_id, name, email) VALUES ('${bob}', '${tenant}', 'Bob', 'bob@b50.test')`)
+    await sql(`INSERT INTO inquiry (id, tenant_id, channel, buyer_name, buyer_company, buyer_email, message, idempotency_key)
+      VALUES ('${other}', '${tenant}', 'EMAIL', 'Ann', 'Ann Co', 'ann2@b50.test', 'hello', 'b50-idem-inquiry-00000002')`)
+    await sql(
+      `INSERT INTO quote (id, tenant_id, kind, currency, contact_id, inquiry_id) VALUES ('${third}', '${tenant}', 'PROFORMA', 'USD', '${bob}', '${other}')`,
+    )
+    await sql(`INSERT INTO quote_comment (tenant_id, quote_id, body) VALUES ('${tenant}', '${third}', E'\u200b\u202e\u200d')`)
+    await sql("SELECT a6_queue_mail(id) FROM notification WHERE event_type = 'quote.buyer_message'")
+    expect(await sendDueNotificationMails(createEntryDb(tdb.appDriver, 'worker'), PROMPT_EVENTS)).toMatchObject({ sent: 1 })
+    const text = mails.at(-1)?.text ?? ''
+    expect(text).toContain('Buyer: Bob\n')
+    expect(text).not.toContain('Ann')
+    expect(text).not.toContain('Message:')
+  })
 })
 
 it('the approve dialog repeats freight and payment terms', () => {
@@ -153,6 +173,39 @@ it('the decision receipt shows the time in the reader zone', async () => {
   } finally {
     await act(async () => root.unmount())
     host.remove()
+    process.env.TZ = zone
+  }
+})
+
+it('the receipt has the time of the decision, and the countdown moves each minute', async () => {
+  const zone = process.env.TZ
+  process.env.TZ = 'Asia/Shanghai'
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(new Date('2026-12-30T01:00:00Z'))
+  const item = { id: 'a1', title: 'Quote approval', category: 'QUOTE_FOLLOW_UP', riskTier: 'MEDIUM', status: 'PENDING', expiresAt: '2026-12-30T06:00:00Z' }
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') return Response.json({ status: 'APPROVED' })
+    return Response.json(url.includes('/workflows/runs') ? { approvals: [item] } : { grants: [] })
+  })
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  try {
+    await act(async () => root.render(h(AutomationApprovalsWorkbench, { locale: 'en' })))
+    const card = () => host.querySelector('[data-approval-card]')?.textContent ?? ''
+    const before = card()
+    expect(before).not.toBe('')
+    await act(async () => vi.advanceTimersByTimeAsync(60_000))
+    expect(card()).not.toBe(before)
+    vi.setSystemTime(new Date('2026-12-30T04:30:00Z'))
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-approval-action="open-approve"]')?.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-approval-dialog-action="confirm"]')?.click())
+    expect(host.textContent).toContain('2026-12-30 12:30 GMT+8')
+  } finally {
+    await act(async () => root.unmount())
+    host.remove()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
     process.env.TZ = zone
   }
 })

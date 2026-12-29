@@ -62,13 +62,14 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
   const targetIdMapRef = useRef<Readonly<Record<string, string>>>(initialParsed ? initialParsed.targetIdByRef : fallbackWorkspace.targetIdByRef)
   const requestSeqRef = useRef(0)
 
-  const referenceNowMs = useMemo(() => {
-    if (referenceNowIso) {
-      const parsed = Date.parse(referenceNowIso)
-      if (!Number.isNaN(parsed)) return parsed
-    }
-    return Date.now()
-  }, [referenceNowIso])
+  // the countdowns' clock: fixed by referenceNowIso, otherwise the browser's, moved on each minute
+  const fixedNowMs = referenceNowIso ? Date.parse(referenceNowIso) : Number.NaN
+  const [clockMs, setClockMs] = useState(() => Date.now())
+  const referenceNowMs = Number.isNaN(fixedNowMs) ? clockMs : fixedNowMs
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockMs(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const loadWorkspace = useCallback(async () => {
     const seq = ++requestSeqRef.current
@@ -201,7 +202,8 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
 
       const nextStatus = payload.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED'
       const safeReason = payload.decision === 'REJECT' ? scrubUuidText(payload.reason) : null
-      const nowUtc = formatUtcTimestamp(new Date(referenceNowMs).toISOString()) ?? 'UTC'
+      // the server's answer carries no decision time
+      const nowUtc = formatUtcTimestamp(new Date(Number.isNaN(fixedNowMs) ? Date.now() : fixedNowMs).toISOString()) ?? 'UTC'
 
       setSnapshot((prev) => ({
         ...prev,
