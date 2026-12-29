@@ -99,6 +99,8 @@
   "ticketOutcome": { "RESOLVED": "您的工单已标记为已解决", "CLOSED": "您的工单已关闭" },
   "quoteBuyer": "买家：{name}",
   "quoteMessage": "留言：{text}",
+  "quoteMessagesNewest": "共 {count} 条留言，最新一条：{text}",
+  "quoteMessageLater": "一小时内的后续留言不再发邮件，只能在报价页查看。",
   "events": {
     "security.alert": "安全提醒",
     "kyb.decided": "企业验证结果",

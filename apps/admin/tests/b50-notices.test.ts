@@ -1,12 +1,15 @@
+// @vitest-environment happy-dom
 // Batch 50: the mail about a buyer's message names the quote, the buyer and what was written; the approve dialog repeats
 // freight and payment terms; no label above a time in the reader's zone says UTC.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createElement as h } from 'react'
+import { act, createElement as h } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+import { ApprovalQueueSection } from '../src/app/automation/approvals/approval-queue-section'
 import { ApprovalQuoteFacts } from '../src/app/automation/approvals/approval-quote-facts'
 import approvalsEn from '../src/app/automation/approvals/messages.en.json'
 import { PROMPT_EVENTS, sendDueNotificationMails } from '../src/server/notification-sweep.ts'
@@ -56,11 +59,29 @@ describe('the mail about a buyer message', () => {
     const worker = createEntryDb(tdb.appDriver, 'worker')
     expect(await sendDueNotificationMails(worker, PROMPT_EVENTS)).toMatchObject({ sent: 1 })
     const text = mails[0]?.text ?? ''
+    expect(text).toContain('Further messages within the hour are not e-mailed')
+    expect(text).not.toContain('the newest')
     expect(text).toContain('Buyer: Ann <Lee>, Roy Imports')
     expect(text).toContain('Message: Please change the port to Hamburg. xxx')
     expect(text).toContain('…')
     expect(text).not.toContain('x'.repeat(200))
     expect(text).toContain(`https://app.example.test/quotes/editor/${quote}`)
+  })
+
+  it('quotes the newest message and says how many, for a buyer known from the inquiry only, without format characters', async () => {
+    const inquiry = '50000000-0000-4000-8000-000000000006'
+    const second = '50000000-0000-4000-8000-000000000007'
+    await sql(`INSERT INTO inquiry (id, tenant_id, channel, buyer_name, buyer_company, buyer_email, message, idempotency_key)
+      VALUES ('${inquiry}', '${tenant}', 'EMAIL', 'Bo\u202e Chen', 'Chen\u2066 Trading', 'bo@b50.test', 'hello', 'b50-idem-inquiry-00000001')`)
+    await sql(`INSERT INTO quote (id, tenant_id, kind, currency, inquiry_id) VALUES ('${second}', '${tenant}', 'PROFORMA', 'USD', '${inquiry}')`)
+    for (const body of ['Hi', 'Please change the port to \u202eRotterdam\u200b and make it 500 pcs \u{1F468}\u200d\u{1F527}'])
+      await sql(`INSERT INTO quote_comment (tenant_id, quote_id, body) VALUES ('${tenant}', '${second}', '${body}')`)
+    await sql("SELECT a6_queue_mail(id) FROM notification WHERE event_type = 'quote.buyer_message'")
+    expect(await sendDueNotificationMails(createEntryDb(tdb.appDriver, 'worker'), PROMPT_EVENTS)).toMatchObject({ sent: 1 })
+    const text = mails.at(-1)?.text ?? ''
+    expect(text).toContain('Buyer: Bo Chen, Chen Trading')
+    expect(text).toContain('2 messages, the newest: Please change the port to Rotterdam and make it 500 pcs \u{1F468}\u200d\u{1F527}')
+    expect(text).not.toMatch(/[\u202e\u2066\u200b]/)
   })
 })
 
@@ -96,4 +117,42 @@ it('labels above times in the reader zone do not say UTC', () => {
       for (const key of keys) for (const value of text.match(new RegExp(`"${key}": ?"[^"]*"`, 'g')) ?? []) expect(value).not.toContain('UTC')
   }
   expect(read('components/desktop/assigned-inquiries.tsx')).not.toContain('(UTC)')
+})
+
+it('the decision receipt shows the time in the reader zone', async () => {
+  const zone = process.env.TZ
+  process.env.TZ = 'Asia/Shanghai'
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const receipt = { refCode: 'APV-1', decision: 'APPROVED', title: 'Quote', reason: null, persisted: true, decidedAtUtc: '2026-12-30 05:06 UTC' }
+  const noop = () => {}
+  try {
+    await act(async () =>
+      root.render(
+        h(ApprovalQueueSection, {
+          copy: approvalsEn,
+          queueState: 'ready',
+          visibleApprovals: [],
+          totalPendingCount: 0,
+          riskFilter: 'ALL',
+          categoryFilter: 'ALL',
+          referenceNowMs: 0,
+          runs: [],
+          receipts: [receipt],
+          onRiskFilterChange: noop,
+          onCategoryFilterChange: noop,
+          onResetFilters: noop,
+          onRetryLoad: noop,
+          onOpenApprove: noop,
+          onOpenReject: noop,
+        } as never),
+      ),
+    )
+    expect(host.textContent).toContain('2026-12-30 13:06 GMT+8')
+  } finally {
+    await act(async () => root.unmount())
+    host.remove()
+    process.env.TZ = zone
+  }
 })

@@ -442,7 +442,9 @@ export function ApprovalQueueSection({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <span>{receipt.persisted ? copy.receipts.persistedNote : copy.receipts.standbyNote}</span>
-                  <span className="font-mono">{receipt.decidedAtUtc}</span>
+                  <span className="font-mono">
+                    <ReaderTime value={receipt.decidedAtUtc} />
+                  </span>
                 </div>
               </li>
             ))}
