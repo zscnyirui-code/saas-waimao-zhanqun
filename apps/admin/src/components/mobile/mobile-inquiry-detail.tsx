@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import type { MeteredTextStatus } from '@/lib/ai-types'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
 import type { InquiryThreadEntry } from '@/lib/inquiry-thread-entry'
@@ -58,6 +59,7 @@ interface InquiryDetailPayload {
     readonly receivedAtIso: string
     readonly piiRedacted: boolean
     readonly buyerErased?: boolean
+    readonly sellerNameMissing?: boolean
   }
   readonly draft: {
     readonly id: string
@@ -1182,6 +1184,8 @@ export function MobileInquiryDetail({
                   setInvalidField(null)
                 }}
               />
+
+              {detail.inquiry.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
 
               {/* the server read no AI status before the claim: the box reads it itself, and what was typed stays */}
               {(ai || claimFirst) && canMutate && detail ? (

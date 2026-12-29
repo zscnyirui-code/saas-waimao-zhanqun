@@ -24,6 +24,7 @@ import {
 } from '@/components/inbox-search'
 import { InquiryInsightPanel } from '@/components/inquiry-insight/inquiry-insight-panel'
 import { LIST_PAGE_SIZE } from '@/components/list-cap'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -151,6 +152,7 @@ export interface LiveInquiryListItem {
   readonly hasCustomer?: boolean
   readonly insight?: InquiryInsight
   readonly newBuyerMessage?: boolean
+  readonly sellerNameMissing?: boolean
 }
 
 export interface InitialSalesInboxPayload {
@@ -184,6 +186,7 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     company: item.buyerCompany ?? '—',
     country: item.buyerCountry ?? '—',
     ...(item.buyerErased ? { buyerErased: true } : {}),
+    ...(item.sellerNameMissing ? { sellerNameMissing: true } : {}),
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
     phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
     channel: item.channel,
@@ -1582,6 +1585,7 @@ export function SalesInquiriesDesktop({
                   ) : null}
                   {mayWrite ? (
                     <>
+                      {selected.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
                       <AiReplyBox
                         key={selected.id}
                         locale={locale}

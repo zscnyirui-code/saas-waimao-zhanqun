@@ -55,7 +55,7 @@
     "phases": {
       "NOT_SUBMITTED": {
         "label": "Not Submitted",
-        "summary": "No verification dossier submitted yet. Complete the preflight checklist below to prepare your application."
+        "summary": "No verification dossier submitted yet. Use “Submit for manual review” on this page to start."
       },
       "IN_REVIEW": {
         "label": "In Review",

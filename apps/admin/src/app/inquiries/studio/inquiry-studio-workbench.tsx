@@ -21,6 +21,7 @@ import {
   seenHeader,
   seenReply,
 } from '@/components/inquiries/saved-reply'
+import { SellerNameNotice } from '@/components/seller-name-notice'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
@@ -1816,6 +1817,8 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   )}
                 </div>
               </div>
+
+              {canMutateSelected && !isReadonlyNonAssignee && !buyerErased && selectedInquiry.sellerNameMissing ? <SellerNameNotice locale={locale} /> : null}
 
               {canMutateSelected && !isReadonlyNonAssignee && !buyerErased ? (
                 <AiReplyBox
