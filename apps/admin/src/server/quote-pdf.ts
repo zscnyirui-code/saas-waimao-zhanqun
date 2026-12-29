@@ -1,10 +1,11 @@
-// 已存报价的 PDF（仓库没有 PDF 库）：A4、Helvetica 排西文与数字，中文用 PDF 阅读器内置的 STSong-Light（Adobe-GB1）。
+// 已存报价的 PDF：A4、Helvetica 排西文与数字；中文等其他文字把用到的字形嵌进文件（见 pdf-fonts.ts）。
 // 只画库里已保存的内容；已发出的单据内容由数据库冻结。
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { sellerNameInTx } from '@/server/buyer-seller-name'
 import { readMerchantQuoteDetail } from '@/server/merchant-quotes-payments'
+import { drawText, embeddedFontObjects, printable, textWidth, type UsedChars, usedChars } from '@/server/pdf-fonts'
 import { quoteShownStatusSql, trimQuantity } from '@/server/quote-editor-server'
 import type { AdminSession } from '@/server/session'
 
@@ -67,52 +68,17 @@ const LABELS = {
   },
 } as const
 
-// Helvetica 标准字宽（AFM，0x20–0x7E）
-const HELVETICA = (
-  '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 ' +
-  '1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 ' +
-  '333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'
-)
-  .split(' ')
-  .map(Number)
-
-const isLatin = (code: number) => (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)
-const charWidth = (ch: string) => {
-  const code = ch.codePointAt(0) ?? 0
-  return isLatin(code) ? (HELVETICA[code - 0x20] ?? 556) : 1000
-}
-const textWidth = (text: string, size: number) => (Array.from(text).reduce((sum, ch) => sum + charWidth(ch), 0) * size) / 1000
-
-function utf16Hex(text: string): string {
-  let hex = ''
-  for (let i = 0; i < text.length; i++) hex += text.charCodeAt(i).toString(16).padStart(4, '0')
-  return hex.toUpperCase()
-}
-
-/** 一段文字按字体分段画出 */
-function drawText(x: number, y: number, size: number, text: string): string {
-  const runs: { latin: boolean; text: string }[] = []
-  for (const ch of text) {
-    const latin = isLatin(ch.codePointAt(0) ?? 0)
-    const last = runs.at(-1)
-    if (last && last.latin === latin) last.text += ch
-    else runs.push({ latin, text: ch })
-  }
-  const shows = runs.map((r) => (r.latin ? `/F1 ${size} Tf (${r.text.replace(/[\\()]/g, '\\$&')}) Tj` : `/F2 ${size} Tf <${utf16Hex(r.text)}> Tj`))
-  return `BT ${x.toFixed(2)} ${y.toFixed(2)} Td ${shows.join(' ')} ET`
-}
-
 /** 按宽度折行：西文尽量在空格处断开，中文可在任意字后断开 */
 function wrap(text: string, size: number, width: number): string[] {
   const out: string[] = []
-  for (const paragraph of text.split(/\r?\n/)) {
+  for (const paragraph of printable(text).split(/\r?\n/)) {
     let line = ''
     for (const ch of paragraph.replace(/\t/g, ' ')) {
       if (textWidth(line + ch, size) <= width) {
         line += ch
         continue
       }
-      const space = isLatin(ch.codePointAt(0) ?? 0) ? line.lastIndexOf(' ') : -1
+      const space = /[\p{Script=Han}\u3000-\uffef]/u.test(ch) ? -1 : line.lastIndexOf(' ')
       out.push(space > 0 ? line.slice(0, space) : line)
       line = (space > 0 ? line.slice(space + 1) : '') + ch
     }
@@ -121,18 +87,26 @@ function wrap(text: string, size: number, width: number): string[] {
   return out
 }
 
-function buildPdf(pages: readonly string[]): Uint8Array {
-  // 1 目录，2 页面树，3–6 字体，之后每页两个对象
+function buildPdf(pages: readonly string[], used: UsedChars): Uint8Array {
+  // 1 目录，2 页面树，3 Helvetica，之后是用到的嵌入字体（每个 6 个对象），再之后每页两个对象
+  const fonts: string[] = []
+  const names = ['/F1 3 0 R']
+  for (const id of ['F2', 'F3'] as const) {
+    if (used[id].size === 0) continue
+    names.push(`/${id} ${4 + fonts.length} 0 R`)
+    fonts.push(...embeddedFontObjects(id, used[id], 4 + fonts.length))
+  }
+  const firstPage = 4 + fonts.length
   const objects: string[] = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${7 + i * 2} 0 R`).join(' ')}] >>`,
+    `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${firstPage + i * 2} 0 R`).join(' ')}] >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-    '<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UTF16-H /DescendantFonts [5 0 R] >>',
-    '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor 6 0 R /DW 1000 >>',
-    '<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 /FontBBox [-25 -254 1000 880] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 880 /StemV 93 >>',
+    ...fonts,
   ]
   pages.forEach((content, i) => {
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${8 + i * 2} 0 R >>`)
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << ${names.join(' ')} >> >> /Contents ${firstPage + 1 + i * 2} 0 R >>`,
+    )
     objects.push(`<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`)
   })
   let out = '%PDF-1.7\n'
@@ -150,6 +124,7 @@ function buildPdf(pages: readonly string[]): Uint8Array {
 /** One-column document for other stored records (refund confirmations). */
 export function renderTextPdf(lines: readonly { readonly text: string; readonly size?: number }[]): Uint8Array {
   const pages: string[][] = [[]]
+  const used = usedChars()
   let y = 790
   for (const { text, size = 10 } of lines) {
     for (const line of wrap(text, size, 495)) {
@@ -157,11 +132,14 @@ export function renderTextPdf(lines: readonly { readonly text: string; readonly 
         pages.push([])
         y = 790
       }
-      pages.at(-1)?.push(drawText(50, y, size, line))
+      pages.at(-1)?.push(drawText(used, 50, y, size, line))
       y -= size * 1.5
     }
   }
-  return buildPdf(pages.map((commands) => commands.join('\n')))
+  return buildPdf(
+    pages.map((commands) => commands.join('\n')),
+    used,
+  )
 }
 
 export async function renderMerchantQuotePdf(
@@ -197,6 +175,7 @@ export async function renderMerchantQuotePdf(
   const t = LABELS[extra.locale.startsWith('zh') ? 'zh' : 'en']
   const money = (minor: string) => formatMinorMoney(BigInt(minor), quote.currency, 'en')
   const pages: string[][] = [[]]
+  const used = usedChars()
   let y = 790
   const push = (command: string) => pages.at(-1)?.push(command)
   const space = (height: number) => {
@@ -208,11 +187,11 @@ export async function renderMerchantQuotePdf(
   const text = (value: string, size = 10, x = 50, width = 495) => {
     for (const line of wrap(value, size, width)) {
       space(size * 1.5)
-      push(drawText(x, y, size, line))
+      push(drawText(used, x, y, size, line))
       y -= size * 1.5
     }
   }
-  const right = (value: string, edge: number, size = 10) => push(drawText(edge - textWidth(value, size), y, size, value))
+  const right = (value: string, edge: number, size = 10) => push(drawText(used, edge - textWidth(value, size), y, size, value))
   const rule = () => {
     push(`0.5 w 50 ${(y + 9).toFixed(2)} m 545 ${(y + 9).toFixed(2)} l S`)
     y -= 8
@@ -224,8 +203,7 @@ export async function renderMerchantQuotePdf(
   else if (extra.shown_status === 'WITHDRAWN') text(t.withdrawn, 11)
   else if (extra.shown_status === 'EXPIRED') text(t.expired, 11)
   else if (quote.status === 'REVISED') text(t.revised, 11)
-  // The Chinese font is not embedded: a reader without it would print "Northgate Lighting ()".
-  text(`${t.seller}: ${extra.locale.startsWith('zh') ? extra.seller : extra.seller.replace(/^(\P{Script=Han}+?) \(.*\p{Script=Han}.*\)$/u, '$1')}`)
+  text(`${t.seller}: ${extra.seller}`)
   if (quote.number) text(`${t.number}: ${quote.number}    ${t.version}: ${extra.revision}`)
   text(`${t.date}: ${(extra.issued_at ?? extra.created_at).toISOString().slice(0, 10)}`)
   if (quote.validUntilIso) text(`${t.validUntil}: ${quote.validUntilIso.slice(0, 10)}`)
@@ -234,7 +212,7 @@ export async function renderMerchantQuotePdf(
   y -= 8
 
   const header = () => {
-    push(drawText(50, y, 10, t.description))
+    push(drawText(used, 50, y, 10, t.description))
     right(t.quantity, 340)
     right(t.unitPrice, 445)
     right(t.amount, 545)
@@ -251,7 +229,7 @@ export async function renderMerchantQuotePdf(
     right(line.unitPriceMinor === null ? t.tbc : money(line.unitPriceMinor), 445)
     right(line.amountMinor === null ? t.tbc : money(line.amountMinor), 545)
     for (const part of description) {
-      push(drawText(50, y, 10, part))
+      push(drawText(used, 50, y, 10, part))
       y -= 15
     }
     y -= 3
@@ -276,6 +254,9 @@ export async function renderMerchantQuotePdf(
   const stem = quote.number ?? `draft-${quote.id.slice(0, 8)}`
   return {
     fileName: `${stem}-${kind === 'pi' ? 'proforma' : 'quotation'}.pdf`,
-    bytes: buildPdf(pages.map((commands) => commands.join('\n'))),
+    bytes: buildPdf(
+      pages.map((commands) => commands.join('\n')),
+      used,
+    ),
   }
 }
