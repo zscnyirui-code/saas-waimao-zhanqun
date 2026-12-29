@@ -36,7 +36,8 @@
     "seatCapTitle": "已达当前工作区在任成员席位上限",
     "seatCapBodyPrefix": "当前在任成员席位已用满（",
     "seatCapBodyMiddle": " / ",
-    "seatCapBodySuffix": "），新增邀请已暂停。原有有效期内待接受邀请仍予以保留，释放名额后受邀人可继续使用原邀请链接加入。",
+    "seatCapInvitesBody": "{limit} 个席位已全部占用：在任成员 {active} 人，待接受邀请 {open} 个。请撤销不再需要的邀请，或联系客服提高上限。",
+    "seatCapBodySuffix": "），新增邀请已暂停。原有有效期内待接受邀请仍予以保留，释放名额后受邀人可继续使用原邀请链接加入。如需更多席位，请联系客服提高上限。",
     "mailSentTitle": "邀请已创建并提交邮件发送",
     "mailSentBody": "受邀人可在 7 天有效期内通过邮件中的专属链接确认加入当前工作区。",
     "mailNotSentTitle": "邮件未发送，请复制下方邀请链接手动发送",
@@ -110,7 +111,7 @@
     "submittingButton": "正在创建邀请…",
     "conflictError": "该邮箱已属于现有成员或存在未结清的待处理邀请。",
     "forbiddenError": "当前账号无权签发该角色邀请。",
-    "seatCapError": "当前工作区在任成员席位已达上限，暂无法新增邀请。",
+    "seatCapError": "本工作区的席位已被在任成员和待接受邀请占满。请撤销不再需要的邀请，或联系客服提高上限。",
     "submitError": "创建成员邀请失败，请稍后重试。"
   },
   "salesVisibility": {

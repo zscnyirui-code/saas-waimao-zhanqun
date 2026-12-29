@@ -739,6 +739,19 @@ export type CreateInvitationOutcome =
     }
   | { readonly ok: false; readonly status: 400 | 403 | 409; readonly code: string }
 
+/**
+ * R-061: members plus open invitations may not exceed the workspace's seats, else the last invited person is turned away.
+ * The tenant row lock makes two invitations sent at once take turns.
+ */
+async function seatsAreTaken(tx: Tx): Promise<boolean> {
+  const tenant = await tx.query<{ free_limit_members: number | null }>('SELECT free_limit_members FROM tenant WHERE id = app_tenant_id() FOR UPDATE')
+  const taken = await tx.query<{ occupied: number }>(
+    `SELECT ((SELECT count(*) FROM membership WHERE tenant_id = app_tenant_id() AND status = 'ACTIVE')
+             + (SELECT count(*) FROM member_invite WHERE tenant_id = app_tenant_id() AND status = 'PENDING' AND expires_at > now()))::int AS occupied`,
+  )
+  return (taken.rows[0]?.occupied ?? 0) >= (tenant.rows[0]?.free_limit_members ?? DEFAULT_FREE_LIMIT_MEMBERS)
+}
+
 export async function createTeamInvitationInDb(db: Db, session: AdminSession, body: Record<string, unknown>): Promise<CreateInvitationOutcome> {
   const rawEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   if (!rawEmail || rawEmail.length > 254 || !STRICT_EMAIL_RE.test(rawEmail)) {
@@ -796,18 +809,7 @@ export async function createTeamInvitationInDb(db: Db, session: AdminSession, bo
       return { ok: false, status: 409, code: 'DUPLICATE_PENDING_INVITE' }
     }
 
-    const seatCheck = await tx.query<{ limit_val: number; occupied: number }>(
-      `SELECT COALESCE((SELECT free_limit_members FROM tenant WHERE id = app_tenant_id()), $1)::int AS limit_val,
-              (
-                (SELECT count(*)::int FROM membership WHERE tenant_id = app_tenant_id() AND status = 'ACTIVE')
-                +
-                (SELECT count(*)::int FROM member_invite WHERE tenant_id = app_tenant_id() AND status = 'PENDING' AND expires_at > now())
-              )::int AS occupied`,
-      [DEFAULT_FREE_LIMIT_MEMBERS],
-    )
-    const limitVal = seatCheck.rows[0]?.limit_val ?? DEFAULT_FREE_LIMIT_MEMBERS
-    const occupied = seatCheck.rows[0]?.occupied ?? 0
-    if (occupied >= limitVal) {
+    if (await seatsAreTaken(tx)) {
       return { ok: false, status: 409, code: 'SEAT_LIMIT_REACHED' }
     }
 
@@ -878,8 +880,9 @@ export async function resendTeamInvitationInDb(
       email: string
       role: AssignableInviteRole
       status: string
+      is_expired: boolean
     }>(
-      `SELECT id::text AS id, email, role, status
+      `SELECT id::text AS id, email, role, status, (expires_at <= now()) AS is_expired
          FROM member_invite
         WHERE tenant_id = app_tenant_id()
           AND id = $1::uuid
@@ -895,6 +898,11 @@ export async function resendTeamInvitationInDb(
     }
     if (!canAssignRole({ role: caller.role }, null, oldInvite.role)) {
       return { ok: false, status: 403, code: 'forbidden' }
+    }
+
+    // renewing an expired invitation takes a seat again
+    if (oldInvite.is_expired && (await seatsAreTaken(tx))) {
+      return { ok: false, status: 409, code: 'SEAT_LIMIT_REACHED' }
     }
 
     // trg_member_invite_guard 要求内容不可原地篡改，必须先撤销旧 PENDING 记录再签发新一次性令牌哈希

@@ -36,7 +36,8 @@
     "seatCapTitle": "Workspace active member seat limit reached",
     "seatCapBodyPrefix": "Active member seats are at full capacity (",
     "seatCapBodyMiddle": " / ",
-    "seatCapBodySuffix": "), so new invitations are paused. Existing pending invitations remain preserved until expiry and can join once a seat becomes available.",
+    "seatCapInvitesBody": "All {limit} seats are taken: {active} active members and {open} open invitations. Revoke an invitation you no longer need, or ask support for a higher limit.",
+    "seatCapBodySuffix": "), so new invitations are paused. Existing pending invitations remain preserved until expiry and can join once a seat becomes available. If you need more seats, ask support for a higher limit.",
     "mailSentTitle": "Invitation created and queued for email delivery",
     "mailSentBody": "The invitee can join this workspace within 7 days using the link delivered to their inbox.",
     "mailNotSentTitle": "Email was not sent. Please copy the invitation link below and share it manually",
@@ -110,7 +111,7 @@
     "submittingButton": "Creating invitation…",
     "conflictError": "This email already belongs to a workspace member or has a conflicting pending invitation.",
     "forbiddenError": "Your account is not authorized to issue an invitation for this role.",
-    "seatCapError": "Active member seats have reached the workspace limit. New invitations are paused.",
+    "seatCapError": "All seats of this workspace are taken by members and open invitations. Revoke an invitation you no longer need, or ask support for a higher limit.",
     "submitError": "Failed to create member invitation. Try again shortly."
   },
   "salesVisibility": {

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { DEFAULT_FREE_LIMIT_MEMBERS } from '@platform/db-repositories'
 import { isSafeInviteToken } from '@/app/invite/[token]/invite-accept-model'
 import { hasConfiguredDatabaseUrl, jsonFailure, mapRouteError, NO_STORE_HEADERS } from '@/server/api-http'
 import { getDb } from '@/server/db'
@@ -67,7 +68,7 @@ export async function GET(_request: Request, context: { readonly params: Promise
     }
 
     const activeSeats = typeof inspected.activeSeats === 'number' ? inspected.activeSeats : 0
-    const seatLimit = typeof inspected.seatLimit === 'number' && inspected.seatLimit > 0 ? inspected.seatLimit : 5
+    const seatLimit = typeof inspected.seatLimit === 'number' && inspected.seatLimit > 0 ? inspected.seatLimit : DEFAULT_FREE_LIMIT_MEMBERS
     if (activeSeats >= seatLimit) {
       return Response.json({ ...shared, state: 'seat_full', code: 'seat_full' }, { status: 412, headers: NO_STORE_HEADERS })
     }

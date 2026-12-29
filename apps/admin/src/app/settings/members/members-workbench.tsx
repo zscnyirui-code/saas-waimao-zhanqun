@@ -177,7 +177,9 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
 
   const canManage = canActorManageMembers(snapshot.actorRole, snapshot.permissionDenied)
   const assignableRoles = resolveAssignableInviteRoles(snapshot.actorRole, snapshot.serverAssignableRoles)
-  const seatCapReached = isSeatCapReached(snapshot.activeSeats, snapshot.seatLimit)
+  // an open invitation holds a seat until it is accepted, revoked or expired
+  const openInvites = snapshot.pendingInvites.filter((invite) => invite.status === 'PENDING').length
+  const seatCapReached = isSeatCapReached(snapshot.activeSeats + openInvites, snapshot.seatLimit)
   const showPermissionBoundary = snapshot.backendConnected && (snapshot.permissionDenied || (snapshot.actorRole !== null && !canManage))
 
   const handleCreateInvite = useCallback(
@@ -203,7 +205,7 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
           return { ok: false, errorMessage: copy.dialog.conflictError }
         }
         if (res.status === 412) {
-          setSnapshot((prev) => ({ ...prev, activeSeats: Math.max(prev.activeSeats, prev.seatLimit) }))
+          void loadDirectory()
           return { ok: false, errorMessage: copy.dialog.seatCapError }
         }
         if (!res.ok) {
@@ -236,6 +238,7 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
       copy.dialog.forbiddenError,
       copy.dialog.seatCapError,
       copy.dialog.submitError,
+      loadDirectory,
       pushToast,
       resetCopyFeedback,
     ],
@@ -261,7 +264,8 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
           return
         }
         if (!res.ok) {
-          setActionError(copy.pendingInvites.actionFailedError)
+          const refused = (await res.json().catch(() => null)) as { readonly code?: unknown } | null
+          setActionError(refused?.code === 'SEAT_LIMIT_REACHED' ? copy.dialog.seatCapError : copy.pendingInvites.actionFailedError)
           return
         }
 
@@ -293,7 +297,7 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
         setResendingCode(null)
       }
     },
-    [copy.pendingInvites.actionFailedError, copy.pendingInvites.resendReceipt, pushToast, resetCopyFeedback],
+    [copy.dialog.seatCapError, copy.pendingInvites.actionFailedError, copy.pendingInvites.resendReceipt, pushToast, resetCopyFeedback],
   )
 
   const handleRevokeInvite = useCallback(
@@ -464,11 +468,12 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
         >
           <p className="font-medium text-warn">{copy.banners.seatCapTitle}</p>
           <p className="mt-1 text-xs leading-5 text-ink-muted">
-            {copy.banners.seatCapBodyPrefix}
-            {snapshot.activeSeats}
-            {copy.banners.seatCapBodyMiddle}
-            {snapshot.seatLimit}
-            {copy.banners.seatCapBodySuffix}
+            {snapshot.activeSeats >= snapshot.seatLimit
+              ? `${copy.banners.seatCapBodyPrefix}${snapshot.activeSeats}${copy.banners.seatCapBodyMiddle}${snapshot.seatLimit}${copy.banners.seatCapBodySuffix}`
+              : copy.banners.seatCapInvitesBody
+                  .replace('{limit}', String(snapshot.seatLimit))
+                  .replace('{active}', String(snapshot.activeSeats))
+                  .replace('{open}', String(openInvites))}
           </p>
         </div>
       ) : null}
