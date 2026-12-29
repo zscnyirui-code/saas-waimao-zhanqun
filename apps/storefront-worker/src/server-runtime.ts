@@ -29,7 +29,8 @@ import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { inquiryUploadRateLimit } from './api.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
-import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS, withPreservedRedirectHeaders } from './http.ts'
+import { addChatwootWidget, CHATWOOT_BOOTSTRAP_PATH, CHATWOOT_BOOTSTRAP_SCRIPT, chatwootOrigin, lookupChatwootWebsiteToken } from './chatwoot-widget.ts'
+import { cspWithChatwoot, DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS, withPreservedRedirectHeaders } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import { MAX_INQUIRY_FORM_BYTES } from './inquiry-attachments.ts'
 import {
@@ -640,6 +641,43 @@ async function withHumanCheck(request: Request, response: Response, siteKey: str
   return new Response(addHumanCheck(await response.text(), siteKey), { status: response.status, headers })
 }
 
+// Chatwoot widget injection, per tenant at page-out time (no republish). Token lookups are cached briefly
+// per tenant, including misses, so ordinary page views do not each hit the database.
+const chatwootTokenCache = new Map<string, { token: string | null; expiresAt: number }>()
+
+async function withChatwootWidget(
+  request: Request,
+  response: Response,
+  opts: {
+    baseUrl: string | undefined
+    resolveTenantId: (host: string) => Promise<string | null>
+    lookupToken: (tenantId: string) => Promise<string | null>
+  },
+): Promise<Response> {
+  const origin = chatwootOrigin(opts.baseUrl)
+  if (!origin || request.method !== 'GET' || response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+    return response
+  }
+  const host = normalizeHostname(request.headers.get('host'))
+  if (!host) return response
+  const tenantId = await opts.resolveTenantId(host).catch(() => null)
+  if (!tenantId) return response
+  const cached = chatwootTokenCache.get(tenantId)
+  let token: string | null
+  if (cached && cached.expiresAt > Date.now()) {
+    token = cached.token
+  } else {
+    token = await opts.lookupToken(tenantId).catch(() => null)
+    chatwootTokenCache.set(tenantId, { token, expiresAt: Date.now() + 30_000 })
+  }
+  if (!token) return response
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  headers.delete('etag')
+  headers.set('content-security-policy', cspWithChatwoot(headers.get('content-security-policy') ?? SECURITY_HEADERS['content-security-policy'] ?? '', origin))
+  return new Response(addChatwootWidget(await response.text(), origin, token), { status: response.status, headers })
+}
+
 function writeEarlyError(res: ServerResponse, status: number, message: string): void {
   if (!res.headersSent) {
     res.statusCode = status
@@ -834,6 +872,11 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
         if (pgEdge && (pathname === SITE_EVENTS_PATH || pathname === SITE_EVENTS_SCRIPT_PATH)) {
           return handleSiteEvents(request, dailyVisitorSeed(req))
         }
+        if (pathname === CHATWOOT_BOOTSTRAP_PATH && chatwootOrigin(env.CHATWOOT_BASE_URL)) {
+          return new Response(CHATWOOT_BOOTSTRAP_SCRIPT, {
+            headers: { ...SECURITY_HEADERS, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+          })
+        }
         if (pathname === '/_api/health') {
           const reqHost = normalizeHostname(request.headers.get('host'))
           if (reqHost && reqHost === normalizeHostname(adminControlPlaneDomain)) {
@@ -928,6 +971,16 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
         const siteKey = env.TURNSTILE_SITE_KEY?.trim()
         return withBasketAdd(liveReq as Request, response)
           .then((page) => withHumanCheck(liveReq as Request, page, siteKey))
+          .then((page) =>
+            pgEdge
+              ? withChatwootWidget(liveReq as Request, page, {
+                  baseUrl: env.CHATWOOT_BASE_URL,
+                  resolveTenantId: async (host) =>
+                    host === normalizeHostname(adminControlPlaneDomain) ? null : ((await runtime.adapters.edgeKv.resolveHost(host))?.tenantId ?? null),
+                  lookupToken: (tenantId) => lookupChatwootWebsiteToken(pgEdge.edgeDb, tenantId),
+                })
+              : page,
+          )
           .then((out) => writeNodeResponse(res, out))
       })
       .catch((err: unknown) => {

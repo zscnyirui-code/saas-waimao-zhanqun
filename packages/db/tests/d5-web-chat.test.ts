@@ -82,3 +82,52 @@ it('stores nothing until the merchant turns chat on, then keeps it inside that t
   await toggle(owners[0], true)
   expect(await say(tenants[0], createHash('sha256').update('visitor-two').digest('hex'))).toBe('AI')
 })
+
+it('Chatwoot-provisioned row: the merchant switch flips web_chat_enabled and never disconnects the inbox', async () => {
+  const tenant = tenants[1]
+  const owner = owners[1]
+  // Platform provisions the tenant like the single-tenant rollout: PENDING row, then ACTIVE with the real
+  // Chatwoot inbox id and website token (public identifier, test value only).
+  const rows = await as<{ id: string }>(
+    'app_platform',
+    tenant,
+    null,
+    `INSERT INTO channel_account (tenant_id, channel, label) VALUES ($1, 'WEB_CHAT', 'Website chat') RETURNING id`,
+    [tenant],
+  )
+  await as(
+    'app_platform',
+    tenant,
+    null,
+    `UPDATE channel_account SET hub_inbox_id = '1', chatwoot_website_token = 'test-website-token', status = 'ACTIVE' WHERE id = $1`,
+    [rows[0]?.id],
+  )
+  const state = async () =>
+    (
+      await as<{ status: string; hub_inbox_id: string; web_chat_enabled: boolean }>(
+        'app_platform',
+        tenant,
+        null,
+        `SELECT status, hub_inbox_id, web_chat_enabled FROM channel_account WHERE tenant_id = $1 AND channel = 'WEB_CHAT'`,
+        [tenant],
+      )
+    )[0]
+
+  // Buyer edge reads only its own tenant token row.
+  const edgeRows = await as<{ chatwoot_website_token: string }>(
+    'app_public',
+    tenant,
+    null,
+    `SELECT chatwoot_website_token FROM channel_account WHERE tenant_id = $1 AND channel = 'WEB_CHAT' AND status = 'ACTIVE' AND web_chat_enabled`,
+    [tenant],
+  )
+  expect(edgeRows).toEqual([{ chatwoot_website_token: 'test-website-token' }])
+  expect(await as('app_public', tenants[0], null, `SELECT chatwoot_website_token FROM channel_account WHERE tenant_id = $1`, [tenant])).toEqual([])
+
+  await as('app_user', tenant, owner, 'SELECT d5_set_web_chat($1)', [false])
+  expect(await state()).toEqual({ status: 'ACTIVE', hub_inbox_id: '1', web_chat_enabled: false })
+  expect(await say(tenant, createHash('sha256').update('visitor-chatwoot').digest('hex'))).toBe('OFF')
+
+  await as('app_user', tenant, owner, 'SELECT d5_set_web_chat($1)', [true])
+  expect(await state()).toEqual({ status: 'ACTIVE', hub_inbox_id: '1', web_chat_enabled: true })
+})

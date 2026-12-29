@@ -72,26 +72,37 @@ export async function loadLiveChat(db: Db, session: AdminSession) {
   return db.asTenant({ ...memberCtx(session), readOnly: true }, async (tx) => {
     const can = await access(tx, session)
     if (!can.view) return null
-    const channel = await tx.query<{ hub_inbox_id: string | null }>(
-      `SELECT hub_inbox_id FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`,
+    const channel = await tx.query<{ hub_inbox_id: string | null; web_chat_enabled: boolean }>(
+      `SELECT hub_inbox_id, web_chat_enabled FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`,
       [session.tenantId],
     )
-    let hasChatwootExtMap = false
+    let chatwootAccountId: string | null = null
     await tx.query('SAVEPOINT chatwoot_map_check')
     try {
-      const extMap = await tx.query(`SELECT 1 FROM ext_tenant_map WHERE tenant_id = $1::uuid AND system = 'chatwoot' AND status = 'ACTIVE' LIMIT 1`, [
-        session.tenantId,
-      ])
-      hasChatwootExtMap = extMap.rows.length > 0
+      const extMap = await tx.query<{ external_id: string }>(
+        `SELECT external_id FROM ext_tenant_map WHERE tenant_id = $1::uuid AND system = 'chatwoot' AND status = 'ACTIVE' LIMIT 1`,
+        [session.tenantId],
+      )
+      chatwootAccountId = extMap.rows[0]?.external_id ?? null
       await tx.query('RELEASE SAVEPOINT chatwoot_map_check')
     } catch {
       await tx.query('ROLLBACK TO SAVEPOINT chatwoot_map_check')
     }
-    const hasChatwootInbox = channel.rows.some((r) => Boolean(r.hub_inbox_id) && !String(r.hub_inbox_id).startsWith('builtin:'))
-    const chatwootBaseConfigured = Boolean(process.env.CHATWOOT_BASE_URL?.trim())
-    const chatwootConnected = chatwootBaseConfigured && (hasChatwootInbox || hasChatwootExtMap)
+    const chatwootInboxId = channel.rows.find((r) => Boolean(r.hub_inbox_id) && !String(r.hub_inbox_id).startsWith('builtin:'))?.hub_inbox_id ?? null
+    const chatwootBase = process.env.CHATWOOT_BASE_URL?.trim().replace(/\/+$/, '')
+    const chatwootConnected = Boolean(chatwootBase) && (chatwootInboxId !== null || chatwootAccountId !== null)
+    // Link out to the Chatwoot inbox (no iframe: Chatwoot sends frame-blocking headers). Null until connected.
+    const chatwootInboxUrl =
+      chatwootConnected && chatwootBase && chatwootAccountId
+        ? chatwootInboxId
+          ? `${chatwootBase}/app/accounts/${encodeURIComponent(chatwootAccountId)}/inbox/${encodeURIComponent(chatwootInboxId)}`
+          : `${chatwootBase}/app/accounts/${encodeURIComponent(chatwootAccountId)}/conversations`
+        : null
+    // Admin never holds the Turnstile secret; TURNSTILE_GATE_READY=1 (set by app-env when the pair is complete
+    // in secrets.json) is the honest signal that the storefront can verify visitors.
     const visitorGateReady = Boolean(
-      (process.env.TURNSTILE_SITE_KEY?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) && process.env.TURNSTILE_SECRET_KEY?.trim(),
+      (process.env.TURNSTILE_SITE_KEY?.trim() || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) &&
+        (process.env.TURNSTILE_SECRET_KEY?.trim() || process.env.TURNSTILE_GATE_READY === '1'),
     )
 
     const rows = await tx.query<{
@@ -132,8 +143,9 @@ export async function loadLiveChat(db: Db, session: AdminSession) {
       inquiryId: r.inquiry_id,
     }))
     return {
-      enabled: channel.rows.length > 0,
+      enabled: channel.rows.some((r) => r.web_chat_enabled !== false),
       chatwootConnected,
+      chatwootInboxUrl,
       visitorGateReady,
       canReply: can.reply,
       canManage: can.manage,
