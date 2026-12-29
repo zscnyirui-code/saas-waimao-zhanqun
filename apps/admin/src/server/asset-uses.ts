@@ -142,12 +142,12 @@ export async function findAssetUses(tx: Queryable, target: UseTarget): Promise<A
   // a stored release can be restored, so its pages and settings are uses too
   await add(
     'published_version',
-    `SELECT DISTINCT rp.route AS label, NULL AS ref FROM release_page rp
-       JOIN site_release r ON r.tenant_id = rp.tenant_id AND r.id = rp.release_id
-       JOIN page_version v ON v.tenant_id = rp.tenant_id AND v.id = rp.page_version_id
-      WHERE ${RELEASES} AND v.data::text ILIKE ANY($1::text[])
-     UNION SELECT NULL, NULL FROM site_release r LEFT JOIN site_spec_version s ON s.tenant_id = r.tenant_id AND s.id = r.spec_version_id
-      WHERE ${RELEASES} AND (r.settings_snapshot::text ILIKE ANY($1::text[]) OR s.spec::text ILIKE ANY($1::text[]))`,
+    `SELECT DISTINCT 'v' || coalesce(s.version, 1) AS label, NULL AS ref FROM site_release r
+       LEFT JOIN site_spec_version s ON s.tenant_id = r.tenant_id AND s.id = r.spec_version_id
+      WHERE ${RELEASES} AND (r.settings_snapshot::text ILIKE ANY($1::text[]) OR s.spec::text ILIKE ANY($1::text[])
+        OR EXISTS (SELECT 1 FROM release_page rp JOIN page_version v ON v.tenant_id = rp.tenant_id AND v.id = rp.page_version_id
+                    WHERE rp.tenant_id = r.tenant_id AND rp.release_id = r.id AND v.data::text ILIKE ANY($1::text[])))
+      ORDER BY label`,
     [marks],
     at('/site/releases'),
   )

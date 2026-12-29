@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { AssetUse } from '@/server/asset-uses'
 import type { MissingEvidenceFact, OriginalFile } from '@/server/source-originals'
-import { AssetUsesList } from '../asset-uses-list'
+import { AssetUsesList, keptForVersions } from '../asset-uses-list'
 import { originalUrl } from '../file-urls'
 import type en from './messages.en.json'
 
@@ -41,7 +41,7 @@ export function OriginalsList({
     setBusy(true)
     const res = await fetch(endpoint(file), { mode: 'same-origin', cache: 'no-store' }).catch(() => null)
     setBusy(false)
-    if (!res?.ok) return setError(copy.failed)
+    if (!res?.ok) return setError(res?.status === 403 ? copy.readOnly : copy.failed)
     setPending({ file, affected: ((await res.json()) as { affected: MissingEvidenceFact[] }).affected })
     dialog.current?.showModal()
   }
@@ -61,9 +61,9 @@ export function OriginalsList({
       const body = (await res.json().catch(() => null)) as { reason?: string; uses?: AssetUse[] } | null
       setUses(body?.uses ?? [])
       const refused = body?.reason === 'refused_logo_in_use'
-      return setError(refused ? copy.refusedLogoInUse : copy.inUse)
+      return setError(keptForVersions(body?.uses ?? [], locale) ?? (refused ? copy.refusedLogoInUse : copy.inUse))
     }
-    if (!res?.ok) return setError(copy.failed)
+    if (!res?.ok) return setError(res?.status === 403 ? copy.readOnly : copy.failed)
     router.refresh()
   }
 

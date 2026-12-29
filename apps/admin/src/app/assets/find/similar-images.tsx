@@ -34,7 +34,7 @@ async function hashOf(url: string): Promise<boolean[]> {
   return differenceHash(context.getImageData(0, 0, 9, 8).data)
 }
 
-export function SimilarImages(props: { copy: typeof en; originalsCopy: typeof originals; images: readonly Image[]; canDelete: boolean }) {
+export function SimilarImages(props: { copy: typeof en; originalsCopy: typeof originals; images: readonly Image[]; canDelete: boolean; locale: string }) {
   const { copy, images } = props
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ hashes: ReadonlyMap<string, boolean[]>; skipped: number } | null>(null)
@@ -87,7 +87,7 @@ export function SimilarImages(props: { copy: typeof en; originalsCopy: typeof or
           </ul>
         </div>
       ))}
-      {files.length > 0 ? <OriginalsList copy={props.originalsCopy} files={files} canDelete={props.canDelete} /> : null}
+      {files.length > 0 ? <OriginalsList locale={props.locale} copy={props.originalsCopy} files={files} canDelete={props.canDelete} /> : null}
     </section>
   )
 }
