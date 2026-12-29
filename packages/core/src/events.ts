@@ -57,7 +57,7 @@ export const EVENTS = {
   'wallet.auto_topup_failed': def('自动充值失败', o({ reason: z.string().max(300) }), true),
   'budget.reached': def('某项预算用尽，该项自动化暂停', o({ scope: z.string(), period: z.string() }), true),
   'usage.charged': def('记了一笔消耗', o({ charge_id: id, task_key: z.string(), amount_micros: z.number().int(), currency })),
-  'refund_request.decided': def('钱包退款申请有了结果', o({ request_id: id, result: z.enum(['APPROVED', 'REJECTED']) }), true),
+  'refund_request.decided': def('钱包退款申请有了结果', o({ request_id: id, result: z.enum(['APPROVED', 'REJECTED', 'FAILED']) }), true),
 
   // ---- 企业数字资产
   'source_file.uploaded': def('上传了资料', o({ source_file_id: id, kind: z.string(), data_level: z.string() })),
@@ -166,3 +166,10 @@ export function parseEvent(input: unknown): DomainEvent {
   if (!payload.success) throw new AppError('validation_failed', `invalid payload for ${env.data.type}`, { issues: payload.error.issues })
   return { ...env.data, type: env.data.type, payload: payload.data } as DomainEvent
 }
+
+/**
+ * What a member can switch in the notification matrix: the notification-centre events and the buyer's bank slip,
+ * which the database notifies and mails on its own (migration 1430) without being a domain event.
+ */
+export const PREFERENCE_EVENTS = [...NOTIFIABLE_EVENTS, 'payment.slip_uploaded' as const]
+export type PreferenceEventType = (typeof PREFERENCE_EVENTS)[number]

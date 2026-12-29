@@ -7,6 +7,7 @@ import { coreRegistry, normalizeStoredPage, type PageData } from '@platform/site
 import { toPuckData } from '@/editor/puck-data'
 import { visibleInquirySql } from '@/server/own-inquiry-sql'
 import { publishBlockedParams } from '../app/marketing/publish-blocked-params'
+import { sellerNameInTx } from './buyer-seller-name'
 import { isCardImage, isGoogleVisionConfigured, readCardLinesWithVision } from './card-ocr'
 import { cardWasRead, parseCard, toE164 } from './card-ocr-parse'
 import { getDb } from './db'
@@ -14,7 +15,9 @@ import { createSitePageInTx, replaceSitePageDraftInTx } from './editor-lifecycle
 import { runPublishRelease } from './editor-publish'
 import { markLiveArticlesPublished } from './marketing-evidence'
 import { FOOTER_WORDS } from './outreach-footer-text'
+import { splitSubject } from './outreach-subject'
 import { displayFactValue } from './pages'
+import { replySenderInTx } from './reply-dispatch'
 import type { AdminSession } from './session'
 import { fireAndForgetTenantWebhookEvent } from './tenant-webhooks'
 import { isUnsubscribeLanguage, type UnsubscribeLanguage } from './unsubscribe-page-text'
@@ -1471,6 +1474,11 @@ function mailLanguage(text: string): UnsubscribeLanguage | undefined {
   return isUnsubscribeLanguage(detected) ? detected : undefined
 }
 
+/** The language an outreach mail is named in: the draft's, English when it cannot be told */
+export function outreachLocale(draft: string | null | undefined): string {
+  return mailLanguage(splitSubject(draft).body) ?? 'en'
+}
+
 const UUID_CHECK_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SIMPLE_EMAIL_CHECK_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -1647,7 +1655,8 @@ export function buildRecipientCompliantOutreachEmail(input: {
   const hasOptIn = input.hasExplicitOptIn ?? true
   const verdict = evaluateCountryOutreachRule(input.recipientCountryCode, hasOptIn, input.countryVerified ?? true)
   const hasValidPostalAddress = isRealPhysicalPostalAddress(input.tenantAddressOrCountry)
-  const body = input.draftText.trim() || '(Draft body pending human authoring)'
+  // the subject line at the head of a draft is not part of the body
+  const body = splitSubject(input.draftText).body || '(Draft body pending human authoring)'
   const cleanUrl = input.unsubscribeUrl.trim()
   const statutoryDisclosure = verdict.requiredDeclaration
   const cleanProvenance = (input.contactProvenance ?? '').trim()
@@ -1972,9 +1981,11 @@ export async function recordOutreachBatchInTx(
 
 export async function dispatchOutreachBatchViaResend(params: {
   readonly sequenceId: string
-  readonly sequenceName: string
   readonly tenantId: string
   readonly tenantLegalName: string
+  /** the company's name in the mail's language, shown as the sender */
+  readonly senderName?: string
+  readonly replyTo?: string | null
   readonly tenantAddressOrCountry: string
   readonly draftText: string
   readonly recipients: readonly EligibleOutreachRecipient[]
@@ -2010,7 +2021,10 @@ export async function dispatchOutreachBatchViaResend(params: {
   const from = env.RESEND_FROM_EMAIL?.trim() || env.MAIL_FROM?.trim() || 'no-reply@residential-agent.com'
   const fetchImpl = params.fetchImpl ?? globalThis.fetch
 
-  const language = mailLanguage(params.draftText)
+  const { subject, body } = splitSubject(params.draftText)
+  const language = mailLanguage(body)
+  const senderName = (params.senderName || params.tenantLegalName).replace(/["<>\\\r\n]/g, '').trim()
+  const fromAddress = from.match(/<([^>]+)>/)?.[1] ?? from
   const batch = params.recipients.slice(0, Math.max(1, params.effectiveDailyCap))
   const cappedCount = Math.max(0, params.recipients.length - batch.length)
   const deliveredEmails: string[] = []
@@ -2046,9 +2060,11 @@ export async function dispatchOutreachBatchViaResend(params: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from,
+          from: `"${senderName}" <${fromAddress}>`,
           to: [recipient.email],
-          subject: `${params.tenantLegalName} — ${params.sequenceName}`.slice(0, 180),
+          ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+          // the sequence's own name is the merchant's note to themselves and never goes out
+          subject: subject || senderName,
           text: built.textBody,
           headers: built.headers,
         }),
@@ -2402,6 +2418,12 @@ export interface F7SequenceWorkspaceItem {
   readonly unsubscribedCount: number
   readonly protectionPausedReason: string | null
   readonly firstMessageDraft: string | null
+  /** what the next send shows the buyer, for the merchant to read before sending */
+  readonly buyerSubject: string
+  readonly writtenSubject: string
+  readonly draftBody: string
+  readonly senderName: string
+  readonly replyTo: string | null
   readonly firstMessageApprovedAt: string | null
   readonly firstEmailPreviewWithFooter: string
   readonly previewRecipientCountry: string
@@ -2530,6 +2552,7 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
       )
 
       const sequences: F7SequenceWorkspaceItem[] = []
+      const replyTo = (await replySenderInTx(tx as Tx, '')).replyToEmail
       for (const r of seqRes.rows) {
         const seqId = String(r.id)
         const audienceSource = String(r.audience_source)
@@ -2562,6 +2585,8 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
         const dailyCap = Number(r.daily_send_cap ?? 40)
         const warmupStage = Number(r.warmup_stage ?? 1)
         const draft = typeof r.first_message_draft === 'string' ? r.first_message_draft : null
+        const { subject, body } = splitSubject(draft)
+        const senderName = (await sellerNameInTx(tx, outreachLocale(draft))).name || senderIdentity.legalName
         const preview = buildRecipientCompliantOutreachEmail({
           recipientCountryCode: previewCountry,
           hasExplicitOptIn: previewHasOptIn,
@@ -2595,6 +2620,11 @@ export async function loadF7CompliantOutreachWorkspace(session: AdminSession, pu
           unsubscribedCount: Number(r.unsubscribed_count ?? 0),
           protectionPausedReason: typeof r.protection_paused_reason === 'string' ? r.protection_paused_reason : null,
           firstMessageDraft: draft,
+          buyerSubject: subject || senderName,
+          writtenSubject: subject,
+          draftBody: body,
+          senderName,
+          replyTo,
           firstMessageApprovedAt:
             r.first_message_approved_at instanceof Date
               ? r.first_message_approved_at.toISOString()

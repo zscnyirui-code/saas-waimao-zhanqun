@@ -1,6 +1,6 @@
 'use client'
 
-// The bank account merchants send their top-up transfers to. Shown to platform administrators only.
+// The bank account merchants send their top-up transfers to. Only platform administrators see or change it; others are told so.
 import { type FormEvent, useCallback, useEffect, useId, useState } from 'react'
 import { postOpsJson } from '@/components/ops-post'
 
@@ -9,6 +9,7 @@ const COPY = {
     title: 'Platform receiving account',
     subtitle: 'Merchants see this account in full on the bank transfer form. Until it is saved they are told it is not set up.',
     unset: 'No account is saved yet.',
+    adminOnly: 'Only a platform administrator sees or changes the account merchants send transfers to.',
     loadFailed: 'Could not load the account.',
     accountName: 'Account name',
     bankName: 'Bank name',
@@ -28,6 +29,7 @@ const COPY = {
     title: '平台收款账户',
     subtitle: '商户在对公转账表单上看到这个账户的完整信息。保存之前，商户看到的是尚未设置。',
     unset: '还没有保存收款账户。',
+    adminOnly: '商户转账用的收款账户只有平台管理员可以查看和修改。',
     loadFailed: '收款账户读取失败。',
     accountName: '户名',
     bankName: '开户银行',
@@ -51,10 +53,10 @@ type Account = Record<Exclude<(typeof FIELDS)[number], 'reason' | 'totpCode'>, s
 const INPUT_NAME = { totpCode: 'accountTotpCode' } as const
 const FIELD = 'ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink'
 
-export function ReceivingAccountPanel({ locale }: { readonly locale: string }) {
+export function ReceivingAccountPanel({ locale, canManage = true }: { readonly locale: string; readonly canManage?: boolean }) {
   const copy = locale === 'en' ? COPY.en : COPY['zh-CN']
   const id = useId()
-  const [account, setAccount] = useState<Account | null | 'loading' | 'error' | 'hidden'>('loading')
+  const [account, setAccount] = useState<Account | null | 'loading' | 'error' | 'hidden'>(canManage ? 'loading' : 'hidden')
   const [result, setResult] = useState<'saved' | 'failed' | 'changed' | 'totp' | 'locked' | null>(null)
   const [version, setVersion] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -72,8 +74,8 @@ export function ReceivingAccountPanel({ locale }: { readonly locale: string }) {
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (canManage) void load()
+  }, [canManage, load])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -96,7 +98,15 @@ export function ReceivingAccountPanel({ locale }: { readonly locale: string }) {
     setSaving(false)
   }
 
-  if (account === 'loading' || account === 'hidden') return null
+  if (account === 'loading') return null
+  if (account === 'hidden') {
+    return (
+      <section data-receiving-account-panel="" className="min-w-0 space-y-1 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <h2 className="type-h2 text-ink">{copy.title}</h2>
+        <p className="type-body text-ink-muted [overflow-wrap:anywhere]">{copy.adminOnly}</p>
+      </section>
+    )
+  }
   return (
     <section
       data-receiving-account-panel=""

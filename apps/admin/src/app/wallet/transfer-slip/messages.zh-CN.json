@@ -27,6 +27,7 @@
     "updatedAtLabel": "账本更新时间",
     "unconnectedPlaceholder": "—",
     "unconnectedCardHint": "待连接账本后展示",
+    "noWalletCardHint": "开户后显示",
     "cards": {
       "available": {
         "title": "可用余额",
@@ -42,6 +43,7 @@
       }
     },
     "unconnectedReasons": {
+      "NO_WALLET": "本工作区还没有钱包。提交第一张转账凭证时开户，经财务核对入账后这里显示金额。",
       "NOT_CONNECTED": "钱包账本数据源尚未连接，当前不渲染任何默认余额，待账本服务就绪后自动展示真实金额。",
       "HTTP_404": "钱包概览接口尚未挂载，当前不渲染任何默认余额，待接口上线后展示真实金额。",
       "HTTP_501": "钱包实时账本查询尚未启用，请先通过右侧对公转账凭证通道提交汇款回单。",
@@ -177,6 +179,8 @@
       "unitPrice": "单价",
       "effectiveFrom": "生效时间"
     },
+    "noPriceList": "平台尚未公布价目表。",
+    "priceListElsewhere": "本页不列价目表；已公布的价目表见“预算与发票”页。",
     "unconnectedNotice": "版本化价目表服务暂未连接，待费率配置同步后在此展示生效单价明细。",
     "errorNotice": "价目表加载失败，请点击上方刷新按钮重试。"
   }

@@ -8,8 +8,9 @@
     "openTransfer": "Transfers & Budget"
   },
   "notices": {
-    "pspUnconnectedTitle": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
-    "pspUnconnectedBody": "Automated original-route refund settlement is currently not connected to an external payment institution, so the automatic refund trigger is hidden. You can still reconcile ledger items, manage overage holds, or file a manual finance ticket.",
+    "pspUnconnectedTitle": "No payment institution connected: finance reviews refund requests and transfers by hand",
+    "pspUnconnectedBody": "There is no automatic refund through a payment institution here, so that button is hidden. You can still ask for your unused paid balance back: send a refund request, our finance staff review it and transfer the money by hand.",
+    "pspUnconnectedRefundCta": "Request a Balance Refund",
     "pspUnconnectedBillingCta": "Open Ledger Statements",
     "pspUnconnectedTicketCta": "File Manual Support Ticket",
     "refreshStatusCta": "Refresh Connection Status",
@@ -37,16 +38,16 @@
     "refundableCapHint": "Excludes pending arrivals, frozen holds, and promo grants"
   },
   "refundSection": {
-    "title": "Original-Route Unused Balance Refund",
-    "subtitle": "Only settled, unfrozen paid balance can be returned to the original payment method, gated by 6-digit authenticator verification.",
+    "title": "Unused Balance Refund",
+    "subtitle": "Only settled, unfrozen paid balance can be refunded. Our finance staff check each request and transfer the money by hand.",
     "openRefundBtn": "Request Original-Route Refund",
     "noRefundableHint": "Current refundable ceiling is 0. Pending arrivals and frozen holds cannot be refunded.",
-    "pspUnconnectedInline": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+    "pspUnconnectedInline": "No automatic refund here: send a refund request and finance transfers it by hand",
     "submitErrorBanner": "Refund verification was rejected by the server. Please check your authenticator code and try again.",
     "stepUpActionTitle": "Authorize Original-Route Wallet Balance Refund",
     "stepUpRiskPrefix": "Submitting unused wallet balance refund to original payment channel: ",
-    "routesHeading": "Registered Original Payment Return Channels",
-    "routesEmpty": "No eligible original payment return channels recorded yet.",
+    "routesHeading": "How a Refund Is Returned",
+    "routesEmpty": "Finance staff decide the account when they check your request.",
     "routeCapPrefix": "Channel return ceiling: "
   },
   "refundOverlay": {

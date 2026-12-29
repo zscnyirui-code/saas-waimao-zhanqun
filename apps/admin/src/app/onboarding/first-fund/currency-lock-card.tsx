@@ -137,9 +137,11 @@ export function CurrencyLockCard({
           <div className="min-w-0 space-y-1">
             <p className="type-body-strong text-warn">{copy.currencyCard.lockWarningTitle}</p>
             <p className="type-caption text-ink-muted">{copy.currencyCard.lockWarningBody}</p>
-            <p className="type-caption text-ink-muted">
-              {copy.currencyCard.minTopupLabel}: <span className="font-mono font-medium text-ink">{minTopupDisplay}</span>
-            </p>
+            {undecided ? null : (
+              <p className="type-caption text-ink-muted">
+                {copy.currencyCard.minTopupLabel}: <span className="font-mono font-medium text-ink">{minTopupDisplay}</span>
+              </p>
+            )}
           </div>
           <Button
             ref={lockTriggerRef}

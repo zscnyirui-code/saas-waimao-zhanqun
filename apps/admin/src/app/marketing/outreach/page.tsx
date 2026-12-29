@@ -290,10 +290,36 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                       ) : null}
 
                       <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
+                        <dl data-buyer-head className="space-y-1 text-xs text-ink [overflow-wrap:anywhere]">
+                          <div>
+                            <dt className="inline text-ink-muted">{isEn ? 'Subject the buyer sees: ' : '买家看到的主题：'}</dt>
+                            <dd className="inline font-medium">{seq.buyerSubject}</dd>
+                          </div>
+                          <div>
+                            <dt className="inline text-ink-muted">{isEn ? 'From: ' : '发件人：'}</dt>
+                            <dd className="inline font-medium">{seq.senderName}</dd>
+                          </div>
+                          {seq.replyTo ? (
+                            <div>
+                              <dt className="inline text-ink-muted">{isEn ? 'Replies go to: ' : '回复发往：'}</dt>
+                              <dd className="inline font-medium">{seq.replyTo}</dd>
+                            </div>
+                          ) : null}
+                        </dl>
                         <ActionForm method="POST" action="/api/r3r4/d6-f7" className="space-y-2">
                           <input type="hidden" name="action" value="approve_sequence_first_message" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
+                          <label className="block w-full text-xs font-medium text-ink">
+                            {isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
+                            <input
+                              name="subject"
+                              maxLength={180}
+                              defaultValue={seq.writtenSubject}
+                              placeholder={isEn ? `Empty: ${seq.senderName}` : `不填则为 ${seq.senderName}`}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                            />
+                          </label>
                           <label className="block text-xs font-medium text-ink">
                             {isEn
                               ? 'First Email Body (Human Confirmation Required; Editing Clears Existing Approval)'
@@ -301,7 +327,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             <textarea
                               name="firstMessageDraft"
                               rows={2}
-                              defaultValue={seq.firstMessageDraft ?? ''}
+                              defaultValue={seq.draftBody}
                               placeholder={
                                 isEn
                                   ? 'Enter factual first-message copy (country statutory disclosure & signed 1-click unsubscribe URL are appended automatically)...'
@@ -343,12 +369,24 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             <input type="hidden" name="action" value="update_first_message_draft" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                            <input
+                            <label className="block w-full text-xs font-medium text-ink">
+                              {isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
+                              <input
+                                name="subject"
+                                maxLength={180}
+                                defaultValue={seq.writtenSubject}
+                                placeholder={isEn ? `Empty: ${seq.senderName}` : `不填则为 ${seq.senderName}`}
+                                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                              />
+                            </label>
+                            <textarea
                               name="firstMessageDraft"
                               required
                               minLength={10}
-                              defaultValue={seq.firstMessageDraft ?? ''}
-                              className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                              rows={2}
+                              defaultValue={seq.draftBody}
+                              aria-label={isEn ? 'First email body' : '首封邮件正文'}
+                              className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs text-ink"
                             />
                             <button
                               type="submit"
@@ -614,7 +652,7 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                 <input
                   name="sequenceName"
                   required
-                  placeholder={isEn ? 'Sequence name' : '序列名称'}
+                  placeholder={isEn ? 'Sequence name (only you see it)' : '序列名称（仅自己可见）'}
                   className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
                 />
                 <select
@@ -651,6 +689,15 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                     </select>
                   </label>
                 </div>
+                <label className="block w-full text-xs font-medium text-ink">
+                  {isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
+                  <input
+                    name="subject"
+                    maxLength={180}
+                    placeholder={isEn ? 'Empty: your company name' : '不填则为公司名称'}
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
                 <textarea
                   name="firstMessageDraft"
                   rows={3}

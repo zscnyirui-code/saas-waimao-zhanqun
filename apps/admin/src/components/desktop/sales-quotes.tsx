@@ -388,7 +388,7 @@ const LIVE_QUOTES_COPY = {
     validationErrors: {
       missing_description: '请填写货品名称与规格说明。',
       invalid_quantity: '请填写大于 0 的有效数量（不会默认回退为 1）。',
-      invalid_price: '单价须为非负整数最小货币单位，或留空以保留空价草稿。',
+      invalid_price: '单价只填数字，不带小数点：{example}。也可以留空，存为未定价草稿。',
       invalid_currency: '请选择有效的 3 位币种代码。',
       invalid_incoterm: '请选择有效的国际贸易术语。',
     } satisfies Record<QuoteValidationReason, string>,
@@ -567,7 +567,7 @@ const LIVE_QUOTES_COPY = {
     validationErrors: {
       missing_description: 'Enter a line item description and specifications.',
       invalid_quantity: 'Enter a valid quantity greater than 0 (never silently defaults to 1).',
-      invalid_price: 'Unit price must be a non-negative minor-unit integer, or left blank for a blank-price draft.',
+      invalid_price: 'Type the unit price as digits without a decimal point: {example}. Or leave it blank to save an unpriced draft.',
       invalid_currency: 'Select a valid 3-letter currency code.',
       invalid_incoterm: 'Select a valid Incoterm.',
     } satisfies Record<QuoteValidationReason, string>,
@@ -1082,7 +1082,7 @@ export function SalesQuotesDesktop({
     )
     if (!validation.ok) {
       setFieldError({ field: validation.field, reason: validation.reason })
-      setLiveError(lt.validationErrors[validation.reason])
+      setLiveError(lt.validationErrors[validation.reason].replace('{example}', minorUnitExample(locale, quoteCurrency)))
       focusInvalidField(validation.field)
       return
     }

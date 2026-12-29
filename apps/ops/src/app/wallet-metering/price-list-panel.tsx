@@ -66,6 +66,7 @@ const COPY = {
     ratesHint: 'A wallet in another currency cannot be charged without a rate. A recorded rate cannot be changed.',
     noRates: 'No rate recorded yet.',
     adminPublishes: 'A platform administrator publishes this draft.',
+    whoEdits: 'Your role reads this. A platform administrator or Operations edits price lists and exchange rates; a platform administrator publishes.',
     currency: 'Currency',
     rateDate: 'Effective date',
     rate: 'Rate: 1 USD equals',
@@ -140,6 +141,7 @@ const COPY = {
     ratesHint: '其他币种的钱包没有汇率就无法扣费。汇率记下后不能修改。',
     noRates: '还没有记录汇率。',
     adminPublishes: '这份草稿由平台管理员发布。',
+    whoEdits: '您的岗位只能查看。价目表和汇率由平台管理员或运营编辑，价目表由平台管理员发布。',
     currency: '币种',
     rateDate: '生效日期',
     rate: '汇率：1 美元等于',
@@ -600,6 +602,11 @@ export function PriceListPanel({ locale }: { readonly locale: string }) {
         <>
           {data.lists.length === 0 ? <p className="text-xs text-ink-muted">{copy.empty}</p> : null}
           {data.lists.length > 0 && !data.lists.some((l) => l.inEffect) ? <p className="text-xs font-medium text-warn">{copy.none}</p> : null}
+          {data.canWrite ? null : (
+            <p data-price-who-edits="" className="text-xs text-ink-muted">
+              {copy.whoEdits}
+            </p>
+          )}
           {data.canWrite ? (
             <ChangeForm
               copy={copy}

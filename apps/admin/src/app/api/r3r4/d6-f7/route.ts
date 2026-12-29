@@ -1,5 +1,6 @@
 import { publicUrl } from '@platform/access-gate'
 import { NextResponse } from 'next/server'
+import { sellerNameInTx } from '@/server/buyer-seller-name'
 import {
   buildBoothLandingUrl,
   buildCheckinSlug,
@@ -15,6 +16,7 @@ import {
   isValidIsoCalendarDate,
   listEligibleOutreachRecipientsInTx,
   loadTenantSenderIdentityInTx,
+  outreachLocale,
   parseBatchBusinessCards,
   planOutreachBatchInTx,
   publishSyncedShowToLiveStorefront,
@@ -29,6 +31,8 @@ import {
   upsertTradeShowCrmContactInTx,
 } from '@/server/d6-f7-operations-pg'
 import { getDb } from '@/server/db'
+import { joinSubject, splitSubject } from '@/server/outreach-subject'
+import { replySenderInTx } from '@/server/reply-dispatch'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -179,13 +183,14 @@ interface PendingShowPublish {
 
 interface PendingOutreachDispatch {
   readonly sequenceId: string
-  readonly sequenceName: string
   readonly draftText: string
   readonly recipients: readonly EligibleOutreachRecipient[]
   readonly effectiveDailyCap: number
   readonly eligibleCount: number
   readonly prevSentCount: number
   readonly tenantLegalName: string
+  readonly senderName: string
+  readonly replyTo: string | null
   readonly tenantAddressOrCountry: string
 }
 
@@ -769,7 +774,8 @@ export async function POST(request: Request): Promise<Response> {
         .toUpperCase()
       const dailyCap = Number(String(form.get('dailySendCap') ?? '40').trim())
       const warmupStage = Number(String(form.get('warmupStage') ?? '1').trim())
-      const firstMessageDraft = String(form.get('firstMessageDraft') ?? '').trim() || null
+      const typedBody = String(form.get('firstMessageDraft') ?? '').trim()
+      const firstMessageDraft = joinSubject(String(form.get('subject') ?? ''), typedBody) || null
 
       if (sequenceName.length < 2 || sequenceName.length > 160) {
         errorResp = { status: 400, body: { code: 'invalid_sequence_name' } }
@@ -787,7 +793,7 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 400, body: { code: 'invalid_warmup_stage' } }
         return
       }
-      if (firstMessageDraft && firstMessageDraft.length > 5000) {
+      if (typedBody.length > 5000) {
         errorResp = { status: 400, body: { code: 'invalid_first_message_draft' } }
         return
       }
@@ -837,8 +843,13 @@ export async function POST(request: Request): Promise<Response> {
         errorResp = { status: 404, body: { code: 'sequence_not_found' } }
         return
       }
-      const effectiveDraft = draftBody || (seq.first_message_draft ?? '').trim()
-      if (effectiveDraft.length < 10 || effectiveDraft.length > 5000) {
+      const stored = splitSubject(seq.first_message_draft)
+      // a form without the subject field keeps what is stored
+      const effectiveDraft = form.has('subject')
+        ? joinSubject(String(form.get('subject') ?? ''), draftBody || stored.body)
+        : draftBody || (seq.first_message_draft ?? '')
+      const approvedBody = splitSubject(effectiveDraft).body
+      if (approvedBody.length < 10 || approvedBody.length > 5000) {
         errorResp = { status: 400, body: { code: 'first_message_draft_required' } }
         return
       }
@@ -854,13 +865,15 @@ export async function POST(request: Request): Promise<Response> {
       successPayload = { ok: true, action, sequenceId, approved: true }
     } else if (action === 'update_first_message_draft') {
       const sequenceId = String(form.get('sequenceId') ?? '').trim()
-      const nextDraft = String(form.get('firstMessageDraft') ?? '').trim()
+      const typedBody = String(form.get('firstMessageDraft') ?? '').trim()
+      const nextDraft = form.has('subject') ? joinSubject(String(form.get('subject') ?? ''), typedBody) : typedBody
 
       if (!UUID_RE.test(sequenceId)) {
         errorResp = { status: 400, body: { code: 'invalid_sequence_id' } }
         return
       }
-      if (nextDraft.length < 10 || nextDraft.length > 5000) {
+      const nextBody = splitSubject(nextDraft).body
+      if (nextBody.length < 10 || nextBody.length > 5000) {
         errorResp = { status: 400, body: { code: 'invalid_first_message_draft' } }
         return
       }
@@ -969,7 +982,8 @@ export async function POST(request: Request): Promise<Response> {
           return
         }
         const draftText = (seq.first_message_draft ?? '').trim()
-        if (!seq.first_message_approved_at || !draftText) {
+        // an approval from before the subject had its own field may cover a draft without a real body
+        if (!seq.first_message_approved_at || splitSubject(seq.first_message_draft).body.length < 10) {
           await tx.query(
             `UPDATE outreach_sequence
                 SET eligible_contacts_count = $3, enrolled_count = 0, queued_dispatch_count = 0
@@ -1077,8 +1091,9 @@ export async function POST(request: Request): Promise<Response> {
 
         pendingOutreachDispatch = {
           sequenceId,
-          sequenceName: seq.sequence_name,
           draftText,
+          senderName: (await sellerNameInTx(tx, outreachLocale(draftText))).name,
+          replyTo: (await replySenderInTx(tx, '')).replyToEmail,
           recipients: plan.batch,
           effectiveDailyCap: computeEffectiveDailyCap(Number(seq.daily_send_cap), Number(seq.warmup_stage)),
           eligibleCount: eligibleContacts,
@@ -1318,9 +1333,10 @@ export async function POST(request: Request): Promise<Response> {
     const dispReq: PendingOutreachDispatch = pendingOutreachDispatch
     const dispatchRes = await dispatchOutreachBatchViaResend({
       sequenceId: dispReq.sequenceId,
-      sequenceName: dispReq.sequenceName,
       tenantId: session.tenantId,
       tenantLegalName: dispReq.tenantLegalName,
+      senderName: dispReq.senderName,
+      replyTo: dispReq.replyTo,
       tenantAddressOrCountry: dispReq.tenantAddressOrCountry,
       draftText: dispReq.draftText,
       recipients: dispReq.recipients,

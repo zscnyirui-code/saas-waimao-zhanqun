@@ -32,7 +32,7 @@ const config: NextConfig = {
     '@platform/industry-packs',
   ],
   // 数据库驱动只在服务端用，不打进包里
-  serverExternalPackages: ['tesseract.js', 'pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
+  serverExternalPackages: ['tesseract.js', 'fontkit', 'pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
   // 部署时建到 .next.build（infra/deploy/deploy.sh），运行中的旧版仍读 .next
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,

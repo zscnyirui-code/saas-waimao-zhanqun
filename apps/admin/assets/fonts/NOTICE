@@ -1,0 +1,7 @@
+DroidSansFallbackFull.ttf (Droid Sans Fallback), Copyright 2006-2010 Google Corp. Droid is a trademark of Google Corp.
+Licensed under the Apache License 2.0 (LICENSE-Apache-2.0.txt). Unchanged copy from the Ubuntu package
+fonts-droid-fallback 1:6.0.1r16-1.1build1, upstream android.googlesource.com/platform/frameworks/base.
+src/server/quote-pdf.ts embeds a subset of it, with the characters used, in PDF documents.
+
+Roboto-Regular.ttf, Copyright 2015 Google Inc. Apache License 2.0. Unchanged copy from the Ubuntu package
+fonts-roboto-unhinted, upstream github.com/google/roboto. Used for Latin, Greek and Cyrillic outside Helvetica.

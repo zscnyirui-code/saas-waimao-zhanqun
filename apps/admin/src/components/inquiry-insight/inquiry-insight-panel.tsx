@@ -1,5 +1,6 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import en from './en.json'
+import regionNames from './region-names.json'
 import zhCN from './zh-CN.json'
 
 const TIER_CLASS = {
@@ -8,9 +9,15 @@ const TIER_CLASS = {
   SUSPICIOUS: 'border-warn bg-warn-soft text-warn',
 } as const
 
-function displayName(locale: string, type: 'region' | 'language', code: string): string {
+// Server and browser carry different ICU data, so a region is named from one list (CLDR long names) on both sides.
+function regionName(locale: string, code: string): string {
+  const names: Readonly<Record<string, string>> = regionNames[locale === 'en' ? 'en' : 'zh-CN']
+  return names[code] ?? code
+}
+
+function languageName(locale: string, code: string): string {
   try {
-    return new Intl.DisplayNames([locale], { type }).of(code) ?? code
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
   } catch {
     return code
   }
@@ -21,8 +28,8 @@ export function InquiryInsightPanel({ insight, locale }: { insight: InquiryInsig
   const copy = locale === 'en' ? en : zhCN
   const rows: ReadonlyArray<readonly [string, string]> = [
     [copy.website, insight.companyWebsite ?? copy.none],
-    [copy.country, insight.country ? displayName(locale, 'region', insight.country) : copy.none],
-    [copy.language, insight.language ? displayName(locale, 'language', insight.language) : copy.none],
+    [copy.country, insight.country ? regionName(locale, insight.country) : copy.none],
+    [copy.language, insight.language ? languageName(locale, insight.language) : copy.none],
     [copy.timeZone, insight.timeZone ?? (insight.severalTimeZones ? copy.severalZones : copy.none)],
   ]
   return (
@@ -36,7 +43,7 @@ export function InquiryInsightPanel({ insight, locale }: { insight: InquiryInsig
           {insight.reasons.map((reason) => (
             <li key={reason.code} className="break-words">
               {copy.reasons[reason.code]}
-              {reason.value ? `${copy.separator}${reason.code === 'target_market' ? displayName(locale, 'region', reason.value) : reason.value}` : ''}
+              {reason.value ? `${copy.separator}${reason.code === 'target_market' ? regionName(locale, reason.value) : reason.value}` : ''}
             </li>
           ))}
         </ul>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard, SkeletonLine } from '@/components/ui/skeleton'
+import { certificateStatement } from '@/lib/certificate-service'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
 import {
@@ -39,6 +40,8 @@ export interface VerificationWorkbenchProps {
   readonly serverContext?: VerificationServerContextInput | null
   readonly needsTopup?: boolean
   readonly draftKey?: string
+  /** certificateServiceConnected() of the server */
+  readonly certificateService?: boolean
 }
 
 type LoadState =
@@ -92,6 +95,13 @@ function buildKeyedStrings(items: readonly string[]): ReadonlyArray<{ readonly k
   return out
 }
 
+/** The custom-domain cell ends with what the certificate setting of this server allows */
+export function tiersWithCertificate(tiers: VerificationMessages['tiers'], connected: boolean, locale: 'zh-CN' | 'en') {
+  const row = tiers.rows.customDomain
+  const T1 = `${row.T1}${locale === 'en' ? ' ' : ''}${certificateStatement(connected, locale)}`
+  return { ...tiers, rows: { ...tiers.rows, customDomain: { ...row, T1 } } }
+}
+
 export function VerificationWorkbench({
   locale,
   initialContext,
@@ -100,6 +110,7 @@ export function VerificationWorkbench({
   serverContext = null,
   needsTopup = false,
   draftKey,
+  certificateService = false,
 }: VerificationWorkbenchProps) {
   const copy: VerificationMessages = locale === 'en' ? enMessages : zhMessages
   const context = initialContext ?? buildDefaultVerificationContext()
@@ -851,7 +862,7 @@ export function VerificationWorkbench({
       </section>
 
       {/* T0 / T1 / T2 信任等级能力对照表（Access/tiers） */}
-      <VerificationTiersTable copy={copy.tiers} currentTier={effectiveTrustTier} />
+      <VerificationTiersTable copy={tiersWithCertificate(copy.tiers, certificateService, locale)} currentTier={effectiveTrustTier} />
 
       {/* 企业主体与最终受益人材料提交表单（在 kyb / kybmore 或主动展开的 recheck 阶段挂载） */}
       {showSubmissionPanel ? (

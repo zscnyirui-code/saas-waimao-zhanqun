@@ -132,7 +132,7 @@
       "REASON_TOO_SHORT": "Operation or review reason must contain at least 4 characters.",
       "REASON_TOO_LONG": "Operation or review reason cannot exceed 500 characters.",
       "RAW_UUID_FORBIDDEN": "Do not paste raw 36-character internal identifiers in notes; use short entity references instead.",
-      "FORBIDDEN_READONLY_ROLE": "Your current staff role is read-only and cannot submit or approve ledger mutations.",
+      "FORBIDDEN_READONLY_ROLE": "Your current staff role cannot submit or approve wallet balance adjustments (manual credit, reversal, compensation or free quota cap).",
       "SELF_REVIEW_FORBIDDEN": "Initiators cannot review their own financial adjustments. A second authorized reviewer is required.",
       "INVALID_TOTP_FORMAT": "Enter a complete 6-digit numeric one-time passcode.",
       "TOTP_MISMATCH": "One-time passcode verification failed. Zero write requests were sent; check your authenticator and retry.",

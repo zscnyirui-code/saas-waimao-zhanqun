@@ -230,6 +230,7 @@ export interface NormalizedOwnRequest {
   readonly amountDisplay: string | null
   readonly detail: string | null
   readonly status: string
+  readonly decided?: { readonly fee: string; readonly transfer: string }
 }
 
 export interface ServerWorkbenchSnapshotInput {

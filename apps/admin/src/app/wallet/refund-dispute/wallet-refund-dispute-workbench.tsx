@@ -574,6 +574,11 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button asChild variant="outline" size="sm" className="min-h-11">
+                <Link href="/wallet/refund-invoice-sample" className="min-h-11">
+                  {copy.notices.pspUnconnectedRefundCta}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="min-h-11">
                 <Link href="/wallet/billing" className="min-h-11">
                   {copy.notices.pspUnconnectedBillingCta}
                 </Link>

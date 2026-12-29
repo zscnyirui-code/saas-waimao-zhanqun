@@ -230,6 +230,7 @@ export interface InquiryStudioItemInput {
   readonly receivedAtIso?: string | null
   readonly piiRedacted?: boolean
   readonly buyerErased?: boolean
+  readonly sellerNameMissing?: boolean
   readonly subState?: InquiryStudioState | null
   readonly linkedQuoteId?: string | null
   readonly internalNote?: string | null
@@ -256,6 +257,7 @@ export interface NormalizedInquiryStudioItem {
   readonly receivedAtIso: string
   readonly piiRedacted: boolean
   readonly buyerErased?: boolean
+  readonly sellerNameMissing?: boolean
   readonly subState: InquiryStudioState | null
   readonly linkedQuoteId: string | null
   readonly linkedQuoteShortRef: string | null
@@ -462,6 +464,7 @@ export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index 
     receivedAtIso: redactRawUuids(String(input.receivedAtIso ?? '').trim(), 'INQ'),
     piiRedacted: Boolean(input.piiRedacted),
     ...(input.buyerErased ? { buyerErased: true } : {}),
+    ...(input.sellerNameMissing ? { sellerNameMissing: true } : {}),
     subState: rawSubState,
     linkedQuoteId,
     linkedQuoteShortRef: linkedQuoteId ? toShortInquiryRef(linkedQuoteId, 'QTE') : null,

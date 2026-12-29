@@ -1,6 +1,6 @@
 {
   "pageTitle": "Unused Balance Refunds, Billing Disputes & Sample Statements",
-  "pageSubtitle": "Review server-certified refundable balances and non-refundable credits, file single-charge billing disputes, register invoice requests, and verify issued sample statements.",
+  "pageSubtitle": "Review refundable balances and non-refundable credits, file single-charge billing disputes, register invoice requests, and verify issued sample statements.",
   "nav": {
     "backToWallet": "Back to Wallet",
     "openBilling": "Monthly Statements",
@@ -19,39 +19,39 @@
     "placeholderDash": "—"
   },
   "refund": {
-    "sectionTitle": "Unused Balance Refund to Original Payment Method",
-    "sectionSubtitle": "All refund figures below are returned verbatim by the authoritative billing ledger. Operational compensations and promotional grants are non-refundable.",
+    "sectionTitle": "Unused Balance Refund",
+    "sectionSubtitle": "Our finance staff check each request and transfer the money by hand. What is refunded depends on your unused paid balance when they decide. Compensation and promotional credit are never refunded.",
     "refundableTopupLabel": "Refundable Top-up Principal",
     "channelFeeLabel": "Payment Channel Fee Deduction",
     "nonRefundableGrantLabel": "Non-refundable Operational & Promotional Credits",
-    "estimatedNetLabel": "Server-Certified Estimated Net Refund",
-    "originalChannelLabel": "Original Return Account",
-    "originalChannelFallback": "Returned via original funding channel",
+    "estimatedNetLabel": "Unused Paid Balance Now, Before Any Payment Fee",
+    "originalChannelLabel": "How It Is Returned",
+    "originalChannelFallback": "Transferred by hand by our finance staff",
     "feeBreakdownHeading": "Channel Fee Deduction Breakdown",
-    "feeBreakdownEmpty": "No payment channel fee deductions apply.",
+    "feeBreakdownEmpty": "Finance sets any payment fee of the original top-up when they decide.",
     "grantBreakdownHeading": "Non-refundable Operational & Promotional Credit Details",
     "grantBreakdownEmpty": "No operational compensation or promotional credit items.",
     "refundNoteLabel": "Additional Refund Note (Optional)",
     "refundNotePlaceholder": "Optional accounting reference or project closure remark",
     "openConfirmBtn": "Review & Request Unused Balance Refund",
-    "unavailableNotice": "No refundable top-up principal is available or self-service channel return is currently disabled.",
+    "unavailableNotice": "There is no unused paid balance to request right now.",
     "submitFailedError": "Refund submission did not complete. Your note draft is preserved; please retry shortly.",
     "wrongCodeError": "That authenticator code was not accepted. Nothing was submitted; use a new code and try again.",
     "codeLockedError": "Too many wrong codes. Nothing was submitted; wait a few minutes and try again.",
     "pendingTitle": "Refund Request Pending Processing",
-    "pendingSubtitle": "Your unused balance refund request is queued for finance settlement and will return via the original funding route at the certified net amount.",
+    "pendingSubtitle": "Our finance staff review your request. If they approve it, the amount is taken from your wallet and they transfer it to you by hand, less the payment fee of that top-up. The status is shown under your requests.",
     "applicationNoLabel": "Refund Application Number",
     "submittedAtLabel": "Submitted At",
-    "returnRouteGuide": "Original route policy: corporate bank transfers and payment channels return funds to the originating account once settlement verification completes."
+    "returnRouteGuide": "The amount stays usable in your wallet until finance decides. After approval they transfer it by hand."
   },
   "dialog": {
     "title": "Confirm Unused Balance Refund Request",
-    "description": "Please verify the server-certified net refund figure and original return route below before locking this refund request.",
+    "description": "Finance staff check the request and transfer the money by hand. The amount stays usable until they decide, and what is refunded depends on your unused paid balance then.",
     "closeLabel": "Close confirmation modal",
     "cancelBtn": "Go Back",
     "confirmBtn": "Confirm & Submit Refund",
     "submittingBtn": "Submitting Refund Request…",
-    "notice": "Operational compensations and promotional credits are excluded from net refunds. Duplicate submissions for the same balance are prevented."
+    "notice": "Compensation and promotional credits are never refunded. Requests still waiting count against what you can ask for."
   },
   "dispute": {
     "sectionTitle": "Single Metered Usage Billing Dispute",
@@ -159,6 +159,15 @@
       "REFUND": "Refund request",
       "DISPUTE": "Charge dispute",
       "INVOICE": "Invoice application"
+    },
+    "decidedApproved": "Taken from your wallet: {taken}. Payment fee kept: {fee}. To be transferred to you: {transfer}.",
+    "decidedPaid": "Taken from your wallet: {taken}. Payment fee kept: {fee}. Transferred to you: {transfer}.",
+    "refundNext": {
+      "REQUESTED": "Our finance staff decide this. Nothing has left your wallet yet.",
+      "APPROVED": "The amount has been taken from your wallet. Our finance staff will transfer it to you by hand, less any top-up payment fee.",
+      "REJECTED": "Nothing was taken from your wallet. You can send a new request.",
+      "PAID": "Our finance staff recorded the transfer. It can take a few working days to arrive.",
+      "FAILED": "The transfer did not go through and the amount is back in your wallet. You can send a new request."
     },
     "statuses": {
       "REQUESTED": "Waiting for review",

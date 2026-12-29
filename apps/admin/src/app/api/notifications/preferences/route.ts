@@ -1,5 +1,5 @@
 // A6-04: batch read and persist the signed-in member's personal notification preferences and user_account.time_zone.
-import { type EventType, NOTIFIABLE_EVENTS } from '@platform/core'
+import { PREFERENCE_EVENTS, type PreferenceEventType } from '@platform/core'
 import { createNotificationPreferenceRepository, type StoredNotificationChannel } from '@platform/db-repositories/notification-preference'
 import { z } from 'zod'
 import { hasConfiguredDatabaseUrl, jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutationSession } from '@/server/api-http'
@@ -22,7 +22,7 @@ function isValidTimeZone(tz: string): boolean {
 }
 
 const preferenceItemSchema = z.strictObject({
-  eventType: z.string().refine((ev): ev is EventType => (NOTIFIABLE_EVENTS as readonly string[]).includes(ev)),
+  eventType: z.string().refine((ev): ev is PreferenceEventType => (PREFERENCE_EVENTS as readonly string[]).includes(ev)),
   channels: z.array(z.enum(INPUT_CHANNELS)).max(16).nullable(),
   digest: z.boolean().nullable().optional(),
 })
@@ -45,7 +45,7 @@ export async function GET(): Promise<Response> {
     const repo = createNotificationPreferenceRepository(db)
     const preferences: Record<string, unknown> = {}
     let timeZone: string | null = null
-    for (const eventType of NOTIFIABLE_EVENTS) {
+    for (const eventType of PREFERENCE_EVENTS) {
       const eff = await repo.readEffective(session, eventType)
       preferences[eventType] = eff
       if (timeZone === null && eff.timeZone) {

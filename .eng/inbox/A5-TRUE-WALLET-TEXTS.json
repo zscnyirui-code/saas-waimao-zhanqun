@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-TRUE-WALLET-TEXTS",
+      "title": "Wallet, certificate and schedule texts say what is true",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "No currency sign before a currency is chosen; certificates are promised only when the server issues them"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-TRUE-WALLET-TEXTS",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "A5-TRUE-WALLET-TEXTS",
+      "title": "Wallet, certificate and schedule texts say what is true",
+      "summary": "Texts on wallet, verification and scheduled publishing corrected."
+    }
+  ]
+}

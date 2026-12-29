@@ -12,7 +12,11 @@ import { FULL_BLOCK_REGISTRY } from '../../renderer/src/extended-blocks.ts'
 const el = document.createElement('div')
 document.body.append(el)
 const root = createRoot(el)
-afterAll(() => act(() => root.unmount()))
+afterAll(async () => {
+  // Puck starts a 500 ms timer on mount and never clears it: let it fire while the page still exists
+  await act(() => new Promise((done) => setTimeout(done, 600)))
+  await act(() => root.unmount())
+})
 
 const marked = async (blocks: [type: string, extra?: Record<string, unknown>][]) => {
   const config = buildPuckConfig(FULL_BLOCK_REGISTRY, { locale: 'en', requiredBlockIds: [] })

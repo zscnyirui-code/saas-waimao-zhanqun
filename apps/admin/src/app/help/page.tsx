@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
+import { certificateServiceConnected } from '@/app/api/site/domains/public-domain'
 import { AppShell } from '@/components/app-shell'
 import { WorkspaceCode } from '@/components/workspace-code'
 import { getDb } from '@/server/db'
@@ -35,7 +36,13 @@ export default async function HelpCenterPage() {
       <div className="space-y-6">
         <WorkspaceCode tenantId={session.tenantId} locale={uiLocale} />
         <TaskGuides locale={uiLocale} copy={copy.taskGuides} />
-        <HelpChangelogSupportWorkbench key={scopeKey} locale={uiLocale} summaries={summaries} useBuiltinGuidesWhenEmpty={true} />
+        <HelpChangelogSupportWorkbench
+          key={scopeKey}
+          locale={uiLocale}
+          summaries={summaries}
+          useBuiltinGuidesWhenEmpty={true}
+          certificateService={certificateServiceConnected()}
+        />
       </div>
     </AppShell>
   )

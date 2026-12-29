@@ -23,6 +23,7 @@
   "markOneReadAria": "标为已读：{title}",
   "readBadge": "已读",
   "unreadBadge": "未读",
+  "refundFailed": { "title": "退款转账失败", "body": "退款转账没有成功，金额已退回钱包，您可以重新提交退款申请。" },
   "fallbackEventTitle": "系统通知",
   "approvalsDestinationLabel": "打开审批",
   "topupCreditedTitle": "充值已到账：{amount}，当前余额 {balance}",
@@ -65,6 +66,7 @@
     "/settings/verification": "查看企业验证",
     "/settings/tickets": "打开工单",
     "/wallet/refund-dispute": "查看扣费争议",
+    "/wallet/refund-invoice-sample": "退款申请",
     "/customers": "查看客户",
     "/settings/privacy-dsar": "打开数据请求",
     "/settings/enforcement": "查看处置与申诉"

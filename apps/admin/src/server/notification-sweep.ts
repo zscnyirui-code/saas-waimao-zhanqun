@@ -22,7 +22,10 @@ interface Due {
   readonly email: string
   readonly locale: string
   readonly event_type: string
+  readonly created_at: Date | string
+  readonly time_zone: string
   readonly payload: {
+    event?: string
     inquiryId?: string
     country?: string
     product?: string
@@ -52,6 +55,46 @@ function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
   return /^https?:\/\/[^\s/]+/i.exec(configured)?.[0] ?? ''
 }
 
+// Security notices say what happened, when (workspace time) and what to do. No address or device is named: the app does
+// not show the member one for these events.
+const SECURITY_EVENTS: Record<string, { zh: string; en: string }> = {
+  new_device: { zh: '你的账号在一台新设备或新浏览器上登录', en: 'Your account was signed in on a new device or browser' },
+  'sign_in_method.added': {
+    zh: '你的账号新增了一种登录验证方式（验证器或通行密钥）',
+    en: 'A sign-in method (authenticator or passkey) was added to your account',
+  },
+  'sign_in_method.removed': {
+    zh: '你的账号移除了一种登录验证方式（验证器或通行密钥）',
+    en: 'A sign-in method (authenticator or passkey) was removed from your account',
+  },
+  'ownership_transfer.PENDING': { zh: '有人发起了工作区所有权转让', en: 'A transfer of workspace ownership was started' },
+  'ownership_transfer.COOLING_OFF': { zh: '工作区所有权转让已被接受，进入冷静期', en: 'A transfer of workspace ownership was accepted and is cooling off' },
+  'ownership_transfer.COMPLETED': { zh: '工作区所有权转让已完成', en: 'The transfer of workspace ownership is complete' },
+  'ownership_transfer.CANCELLED': { zh: '工作区所有权转让已取消', en: 'The transfer of workspace ownership was cancelled' },
+}
+
+function securityNotice(mail: Due): { subject: string; line: string } | null {
+  const event = mail.event_type === 'security.alert' ? SECURITY_EVENTS[[mail.payload.kind, mail.payload.event].filter(Boolean).join('.')] : undefined
+  if (!event) return null
+  const zhCN = mail.locale.startsWith('zh')
+  const what = zhCN ? event.zh : event.en
+  const ownership = mail.payload.kind === 'ownership_transfer'
+  const at = new Intl.DateTimeFormat('sv-SE', { timeZone: mail.time_zone, dateStyle: 'short', timeStyle: 'short' }).format(new Date(mail.created_at))
+  const advice = ownership
+    ? zhCN
+      ? '如果不是你本人或你们团队发起的：请立即打开下面的页面核对，并联系工作区所有者和平台客服。'
+      : 'If neither you nor your team did this: open the page below now, check it, and contact the workspace owner and platform support.'
+    : zhCN
+      ? '如果不是你本人操作：请立即打开下面的页面，退出其他设备、删除不认识的通行密钥，检查两步验证，并告知工作区所有者。'
+      : 'If this was not you: open the page below now, sign out your other devices, remove passkeys you do not know, check two-step verification and tell the workspace owner.'
+  const origin = adminOrigin()
+  const link = origin ? `${origin}${ownership ? '/settings/ownership' : '/settings/devices'}` : undefined
+  return {
+    subject: zhCN ? `安全提醒：${what}` : `Security notice: ${what}`,
+    line: [what, zhCN ? `时间：${at}（${mail.time_zone}）` : `Time: ${at} (${mail.time_zone})`, advice, link].filter(Boolean).join('\n'),
+  }
+}
+
 const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment.balance_due'])
 
 /** The quote or payment request an e-mail is about: its quote number and its page in the admin. */
@@ -62,6 +105,7 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
   if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
+  if (row.event_type === 'refund_request.decided') return { number: null, path: '/wallet/refund-invoice-sample' }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -99,6 +143,8 @@ function shortTitle(mail: Due): string | null {
   return copy.certificateExpiredSubject.replace('{name}', () => (mail.payload as { name?: string }).name ?? '')
 }
 
+const isFailedRefund = (mail: Due) => mail.event_type === 'refund_request.decided' && mail.payload.result === 'FAILED'
+
 function title(mail: Due): string {
   if (mail.event_type === 'inquiry.received') return inquiryAlertTitle(mail.locale, mail.payload)
   const copy = mail.locale.startsWith('zh') ? zh : en
@@ -119,6 +165,7 @@ function title(mail: Due): string {
     const reason = (mail.payload.reason ?? '').replace(/\s+/g, ' ').trim()
     if (outcome) return reason ? outcome.replace('{reason}', () => reason) : outcome.replace(/(: |：)\{reason\}/, '')
   }
+  if (isFailedRefund(mail)) return copy.refundFailed.title
   if (mail.payload.kind === 'handover') return copy.handoverAssigned.replace('{count}', String(mail.payload.count))
   const { currency, amountMicros, balanceMicros } = mail.payload
   if (mail.event_type === 'wallet.topped_up' && currency && amountMicros && balanceMicros) {
@@ -161,6 +208,28 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
 /** What a buyer did and the merchant is waiting for: the per-minute job sends these, not only the hourly one. */
 export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_message', 'payment.slip_uploaded']
 
+/**
+ * Everything the per-minute job sends. A security alert is in it and waits for neither quiet hours nor the daily digest:
+ * news of a foreign sign-in is worthless hours later. The person's e-mail switch still decides whether it is sent.
+ */
+export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert']
+
+// Some security alerts are written in-app only (new device, account recovery, payout account); give them their mail now
+// rather than at the next hourly a6_scan. a6_queue_mail honours the e-mail switch and never queues one twice.
+const QUEUE_ALERTS_SQL = `
+  SELECT a6_queue_mail(n.id) FROM notification n
+   WHERE n.event_type = 'security.alert' AND n.created_at > greatest(now() - interval '2 days', a6_activated_at())
+     AND NOT EXISTS (SELECT 1 FROM notification_delivery d WHERE d.tenant_id = n.tenant_id AND d.notification_id = n.id AND d.channel = 'EMAIL')`
+
+// A new-device notice carries the switch as it stood at the sign-in, so whoever signed in cannot turn the mail off first.
+const QUEUE_NEW_DEVICE_SQL = `
+  INSERT INTO notification_delivery (tenant_id, notification_id, channel, idempotency_key, digest, not_before)
+  SELECT n.tenant_id, n.id, 'EMAIL', n.id || ':EMAIL', false, now()
+    FROM notification n JOIN user_account u ON u.id = n.user_id AND u.email IS NOT NULL
+   WHERE n.event_type = 'security.alert' AND n.payload ->> 'kind' = 'new_device' AND n.payload ->> 'mail' = 'true'
+     AND n.created_at > greatest(now() - interval '2 days', a6_activated_at())
+  ON CONFLICT (tenant_id, idempotency_key) DO NOTHING`
+
 // A temporary failure releases the row for a later try; the same idempotency key keeps the provider from sending twice.
 const MAX_ATTEMPTS = 4
 const RETRY_MINUTES = [2, 10, 60]
@@ -173,10 +242,10 @@ const DUE_WHERE = `
        d.channel = 'EMAIL' AND d.status = 'QUEUED' AND d.provider_message_id IS NULL
    AND (d.provider IS NULL OR (d.provider = 'resend_sweep' AND d.updated_at < now() - interval '10 minutes'
                                AND d.updated_at > now() - interval '23 hours'))
-   AND d.not_before <= now() AND d.not_before > now() - interval '2 days'
+   AND (d.not_before <= now() OR (n.event_type = 'security.alert' AND d.attempts = 0)) AND d.not_before > now() - interval '2 days'
    AND n.tenant_id = d.tenant_id AND n.id = d.notification_id AND u.id = n.user_id
    AND n.created_at > a6_activated_at()
-   AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND NOT d.digest))
+   AND ($1::text[] IS NULL OR (n.event_type = ANY($1::text[]) AND (NOT d.digest OR n.event_type = 'security.alert')))
    AND NOT EXISTS (SELECT 1 FROM notification_delivery f WHERE f.tenant_id = d.tenant_id AND f.fallback_of_id = d.id)
    AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.tenant_id = n.tenant_id AND s.email = lower(u.email))
    AND EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.status = 'ACTIVE')`
@@ -188,10 +257,14 @@ const DUE_WHERE = `
 export async function sendDueNotificationMails(db: Db, events: readonly string[] | null = null): Promise<{ sent: number; failed: number; mail: boolean }> {
   const config = resendConfig()
   if (!config) return { sent: 0, failed: 0, mail: false }
+  if (!events || events.includes('security.alert')) {
+    await db.asSystem(CTX, (tx) => tx.query(QUEUE_NEW_DEVICE_SQL))
+    await db.asSystem(CTX, (tx) => tx.query(QUEUE_ALERTS_SQL))
+  }
 
   const waiting = await db.asSystem(CTX, async (tx) => {
     const res = await tx.query<{ id: string; tenant_id: string; user_id: string; digest: boolean; attempts: number }>(
-      `SELECT d.id, d.tenant_id, n.user_id, d.digest, d.attempts FROM notification_delivery d, ${DUE_FROM} WHERE ${DUE_WHERE} ORDER BY d.id`,
+      `SELECT d.id, d.tenant_id, n.user_id, d.digest AND n.event_type <> 'security.alert' AS digest, d.attempts FROM notification_delivery d, ${DUE_FROM} WHERE ${DUE_WHERE} ORDER BY d.id`,
       [events],
     )
     return res.rows
@@ -210,7 +283,8 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         `UPDATE notification_delivery d SET provider = 'resend_sweep', attempts = d.attempts + 1
            FROM ${DUE_FROM}
           WHERE ${DUE_WHERE} AND d.id = ANY($2::uuid[])
-         RETURNING d.id, d.tenant_id, n.user_id, d.digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload`,
+         RETURNING d.id, d.tenant_id, n.user_id, d.digest AND n.event_type <> 'security.alert' AS digest, d.attempts, u.email, u.preferred_locale AS locale, n.event_type, n.payload, n.created_at,
+                   (SELECT time_zone FROM tenant t WHERE t.id = d.tenant_id) AS time_zone`,
         [events, ids],
       )
       return res.rows.sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -222,12 +296,14 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
     const origin = adminOrigin()
     const items = await Promise.all(
       rows.map(async (row) => {
+        const security = securityNotice(row)
+        if (security) return { name: security.subject, subject: security.subject, line: security.line }
         // a lookup that fails must not hold back a mail already claimed
         const record = await recordOf(db, row).catch(() => null)
         const subject = title(await withReason(db, row).catch(() => row))
         const name = record?.number ? `${subject} · ${record.number}` : subject
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
-        const note = row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
+        const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
         const link = record && origin ? `${origin}${record.path}` : undefined
         return { name, subject: shortTitle(row) ?? name, line: [name, note, link].filter(Boolean).join('\n') }
       }),
