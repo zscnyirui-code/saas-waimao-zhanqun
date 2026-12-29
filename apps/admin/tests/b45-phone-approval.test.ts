@@ -338,3 +338,58 @@ describe('what the phone writes into the notes the buyer reads', () => {
     expect($('[data-quotes-count]')?.textContent).toBe(drafts > 0 ? `${drafts} pending` : 'Approval queue')
   })
 })
+
+const elsewhere = 'Saved in the other window'
+const stale = '[data-note-stored]'
+const openNotes = async (screen: 'quotes' | 'home') => {
+  const id = await open(false)
+  await note(id, 'Pack in cartons')
+  if (screen === 'home') await phoneHome()
+  else {
+    await act(async () => root.unmount())
+    await act(async () => {
+      root = createRoot(host)
+      root.render(h(MobileQuotesView, { locale: 'en', autoLoad: true, canCreate: true, canApprove: true } as never))
+    })
+    await settle()
+    if ($(`[data-quote-select="${id}"]`)) await press(`[data-quote-select="${id}"]`)
+  }
+  await press(screen === 'home' ? onCard(id, 'reject') : '[data-quotes-action="reject"]')
+  return id
+}
+const screens = {
+  quotes: { box: '[data-quotes-field="revision-notes"]', save: '[data-quotes-revision-action="save"]' },
+  home: { box: '[data-quote-reject-note]', save: '[data-quote-reject-submit]' },
+} as const
+
+describe('a buyer note saved meanwhile elsewhere', () => {
+  for (const screen of ['quotes', 'home'] as const) {
+    const { box, save } = screens[screen]
+    it(`${screen}: is not replaced silently; the stored note is shown and the next press decides`, async () => {
+      const id = await openNotes(screen)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      await note(id, elsewhere)
+      await type(box, 'My own text')
+      await press(save)
+      expect((await stored(id)).quote?.notes).toBe(elsewhere)
+      expect($(stale)?.textContent).toContain(elsewhere)
+      expect($<HTMLTextAreaElement>(box)?.value).toBe('My own text')
+      expect(document.body.textContent).toContain('Not saved: this quote was changed')
+      expect(document.body.textContent).not.toContain('Not issued')
+      await press(save)
+      expect((await stored(id)).quote?.notes).toBe('My own text')
+    })
+
+    it(`${screen}: nothing is saved when the quote cannot be read`, async () => {
+      const id = await openNotes(screen)
+      await note(id, elsewhere)
+      await type(box, 'My own text')
+      vi.stubGlobal('fetch', async (input: unknown, init?: RequestInit) =>
+        String(input).includes(`/api/merchant/quotes/${id}`) && (init?.method ?? 'GET') === 'GET' ? Response.json({}, { status: 500 }) : route(input, init),
+      )
+      await press(save)
+      expect((await stored(id)).quote?.notes).toBe(elsewhere)
+      expect($<HTMLTextAreaElement>(box)?.value).toBe('My own text')
+    })
+  }
+})
