@@ -13,6 +13,9 @@ const COPY = {
     approved: 'Approved and issued. The buyer link is below.',
     sentBack: 'Sent back to the author.',
     failed: 'Not done. Reload the page and check that the quote is still waiting.',
+    unsaved:
+      'Save or discard your changes first (reload the page to discard them). Saving withdraws the request, so you then send the quote yourself as usual. Sending back does not include unsaved changes.',
+    notSent: 'Your unsaved changes were not sent with it. They are still in the form.',
   },
   'zh-CN': {
     waiting: '{name} 提交的这份报价正在等待你审批。批准后报价即签发。',
@@ -23,6 +26,8 @@ const COPY = {
     approved: '已批准并签发。买家链接见下方。',
     sentBack: '已退回给提交人。',
     failed: '操作没有完成。请刷新页面，确认这份报价仍在等待审批。',
+    unsaved: '请先保存或放弃你的修改（刷新页面即放弃）。保存会撤回这次审批请求，之后由你照常发送报价。退回时不会带上未保存的修改。',
+    notSent: '你未保存的修改没有一起发出，仍保留在表单里。',
   },
 } as const
 
@@ -31,11 +36,13 @@ export interface QuoteDecisionProps {
   readonly quoteId: string
   readonly approvalId: string
   readonly requestedBy: string
+  /** The form holds changes that are not saved: approving would issue the saved version instead */
+  readonly dirty: boolean
   readonly onApproved: () => void
 }
 
 /** Approve or send back a submitted quote from its own editor, through the approvals endpoint. */
-export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onApproved }: QuoteDecisionProps) {
+export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, dirty, onApproved }: QuoteDecisionProps) {
   const t = COPY[locale === 'en' ? 'en' : 'zh-CN']
   const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
@@ -75,6 +82,7 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onAppr
     return (
       <section data-quote-decided="" role="status" className="space-y-2 rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink">
         <p className="type-body">{done.approved ? t.approved : t.sentBack}</p>
+        {!done.approved && dirty ? <p className="type-body">{t.notSent}</p> : null}
         {done.url ? (
           <>
             <a href={done.url} target="_blank" rel="noreferrer" className="type-caption block font-mono underline [overflow-wrap:anywhere]">
@@ -120,11 +128,17 @@ export function QuoteDecision({ locale, quoteId, approvalId, requestedBy, onAppr
           </p>
         </div>
       ) : null}
+      {dirty ? (
+        <p id={`${id}-unsaved`} className="text-sm text-ink [text-wrap:pretty]">
+          {t.unsaved}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           data-quote-decide="approve"
-          disabled={busy}
+          disabled={busy || dirty}
+          aria-describedby={dirty ? `${id}-unsaved` : undefined}
           onClick={() => void decide({ decision: 'APPROVE' })}
           className={`${button} bg-brand text-on-brand hover:bg-brand-strong`}
         >

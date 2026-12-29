@@ -88,6 +88,63 @@ describe('the editor of a waiting quote', () => {
   })
 })
 
+describe('an approver with unsaved edits', () => {
+  const edit = async (host: HTMLElement, value: string) => {
+    const price = [...host.querySelectorAll('input')].find((input) => input.value === '1000')
+    expect(price).toBeDefined()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(price, value)
+      price?.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  const editor = () => mount(h(QuoteEditorWorkbench, { quoteId: QUOTE, locale: 'en', autoFetch: false, initialSnapshot: snapshot(waiting) } as never))
+
+  it('cannot approve them away, and is told what to do', async () => {
+    const posts: unknown[] = []
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') posts.push(JSON.parse(String(init.body)))
+      return Response.json({ status: 'REJECTED' })
+    })
+    const host = await editor()
+    await edit(host, '2500')
+    const approve = host.querySelector<HTMLButtonElement>('[data-quote-decide="approve"]')
+    expect(approve?.disabled).toBe(true)
+    const why = document.getElementById(approve?.getAttribute('aria-describedby') ?? '')?.textContent ?? ''
+    expect(why).toContain('Save or discard your changes first')
+    expect(why).toContain('Saving withdraws the request')
+    await press('[data-quote-decide="approve"]')
+    expect(posts).toEqual([])
+
+    // sending back stays possible, says the edits are not part of it, and keeps them
+    await press('[data-quote-decide="send-back"]')
+    const reason = host.querySelector<HTMLTextAreaElement>('[data-quote-decision] textarea')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(reason, 'price too low')
+      reason?.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await press('[data-quote-decide="send-back"]')
+    expect(posts).toEqual([{ decision: 'REJECT', reason: 'price too low' }])
+    expect(host.querySelector('[data-quote-decided]')?.textContent).toContain('Your unsaved changes were not sent')
+    expect([...host.querySelectorAll('input')].some((input) => input.value === '2500')).toBe(true)
+  })
+
+  it('sees the issued version after approving, with the buyer link kept', async () => {
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return Response.json({ status: 'APPROVED', buyerViewUrl: 'https://b.example/q/1' })
+      const issued = snapshot({ canSubmit: false, state: null, reason: null })
+      return Response.json({
+        ...issued,
+        quote: { ...issued.quote, status: 'SENT', version: 2 },
+        lines: [{ ...issued.lines[0], unitPriceMinor: '3000' }],
+      })
+    })
+    const host = await editor()
+    await press('[data-quote-decide="approve"]')
+    expect([...host.querySelectorAll('input')].some((input) => input.value === '3000')).toBe(true)
+    expect(host.querySelector('[data-quote-decided]')?.textContent).toContain('https://b.example/q/1')
+  })
+})
+
 describe('the quote list filter', () => {
   const row = (id: string, number: string, awaitingApproval: boolean) => ({
     id,

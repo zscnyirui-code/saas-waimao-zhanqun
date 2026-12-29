@@ -533,6 +533,18 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     }
   }
 
+  /** The form shows what was issued; the request stays in state so that the buyer link, given once, stays on screen */
+  const handleApproved = async () => {
+    setStatus('SENT')
+    setDirty(false)
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, { mode: 'same-origin', cache: 'no-store' })
+      if (response.ok) hydrateFromNormalized({ ...normalizeQuoteSnapshot((await response.json()) as QuoteEditorSnapshotInput, quoteId), approval })
+    } catch {
+      // the status above already says it was issued; a reload of the page reads the rest
+    }
+  }
+
   const handleConfirmSend = async () => {
     if (!permissions.canSendDirectly || sendingQuote) return
     setSendingQuote(true)
@@ -940,7 +952,8 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
           quoteId={quoteId}
           approvalId={approval.approvalId}
           requestedBy={approval.requestedBy ?? ''}
-          onApproved={() => setStatus('SENT')}
+          dirty={dirty}
+          onApproved={() => void handleApproved()}
         />
       ) : null}
 
