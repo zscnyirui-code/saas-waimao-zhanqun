@@ -77,7 +77,7 @@
   },
   "callouts": {
     "approvedTitle": "Business Verification Approved (T1 Unlocked)",
-    "approvedDesc": "Your legal entity credentials are verified. You can now bind your custom brand domain and provision TLS certificates.",
+    "approvedDesc": "Your legal entity credentials are verified. You can now bind your custom brand domain.",
     "goCustomDomainsCta": "Go to Custom Domains",
     "inReviewTitle": "Your verification dossier is under review",
     "inReviewDesc": "Do not submit duplicate applications while review is active. You may expand the preflight form below to prepare updates.",
