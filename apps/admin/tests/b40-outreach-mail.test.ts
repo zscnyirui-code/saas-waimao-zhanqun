@@ -149,6 +149,21 @@ describe('b40: the outreach mail', () => {
     expect((await send(who, id)).subject).toBe('Northgate Lighting')
   }, 60_000)
 
+  it('sends an old one-line draft that starts with "Subject:" whole, and never a placeholder', async () => {
+    const who = await northgate()
+    const id = await create(who)
+    await approve(who, id)
+    const old = 'Subject: New LED panels Hello Jo, we would like to show you our new products for 2027.'
+    const set = (draft: string) => sql('UPDATE outreach_sequence SET first_message_draft = $2 WHERE id = $1::uuid', [id, draft])
+    await set('Subject: Only a subject\n\n')
+    const res = await post(who, { action: 'toggle_sequence', sequenceId: id, status: 'ACTIVE' })
+    expect([res.status, res.body.code]).toEqual([409, 'first_message_approval_required'])
+    await set(old)
+    const mail = await send(who, id)
+    expect(mail.text.startsWith(old)).toBe(true)
+    expect(mail.subject).toBe('Northgate Lighting')
+  }, 60_000)
+
   it('does not approve a subject with no body', async () => {
     const who = await northgate()
     const id = await create(who, { subject: 'A subject long enough', firstMessageDraft: '' })

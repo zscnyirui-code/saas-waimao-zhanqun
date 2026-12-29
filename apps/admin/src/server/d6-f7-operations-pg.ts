@@ -2023,7 +2023,7 @@ export async function dispatchOutreachBatchViaResend(params: {
 
   const { subject, body } = splitSubject(params.draftText)
   const language = mailLanguage(body)
-  const senderName = (params.senderName || params.tenantLegalName).replace(/["<>\r\n]/g, '').trim()
+  const senderName = (params.senderName || params.tenantLegalName).replace(/["<>\\\r\n]/g, '').trim()
   const fromAddress = from.match(/<([^>]+)>/)?.[1] ?? from
   const batch = params.recipients.slice(0, Math.max(1, params.effectiveDailyCap))
   const cappedCount = Math.max(0, params.recipients.length - batch.length)

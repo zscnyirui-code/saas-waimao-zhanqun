@@ -5,7 +5,8 @@ import type { Db } from '@platform/db'
 import { readMerchantSessionInDb } from '@platform/db-repositories/merchant-auth-pg'
 
 /** The browser and system without version numbers, so an update is not a new device. */
-const device = (userAgent: string) => userAgent.replace(/\d+(?:[._]\d+)*/g, '')
+// A sign-in that names no browser is a device of its own, or leaving out the header would hide it.
+const device = (userAgent: string | null) => (userAgent?.trim() || 'unknown').replace(/\d+(?:[._]\d+)*/g, '')
 
 export async function noticeNewDevice(db: Db, token: string): Promise<void> {
   try {
@@ -22,12 +23,12 @@ export async function noticeNewDevice(db: Db, token: string): Promise<void> {
       )
       return res.rows
     })
-    const userAgent = sessions.find((s) => s.id === sessionId)?.user_agent
-    if (!userAgent) return
+    const own = sessions.find((s) => s.id === sessionId)
+    if (!own) return
     await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
-      const events = await tx.query<{ session_id: string | null; user_agent: string }>(
+      const events = await tx.query<{ session_id: string | null; user_agent: string | null }>(
         `SELECT session_id::text AS session_id, user_agent FROM login_event
-          WHERE user_id = app_user_id() AND app = 'ADMIN' AND event = 'LOGIN' AND user_agent IS NOT NULL
+          WHERE user_id = app_user_id() AND app = 'ADMIN' AND event = 'LOGIN'
           ORDER BY created_at DESC LIMIT 200`,
       )
       // a device the person removed from their account does not count as theirs
@@ -36,13 +37,21 @@ export async function noticeNewDevice(db: Db, token: string): Promise<void> {
         [
           ...events.rows.filter((e) => e.session_id !== sessionId && !removed.has(e.session_id ?? '')).map((e) => e.user_agent),
           ...sessions.filter((s) => s.id !== sessionId && s.signed_in && !s.kicked).map((s) => s.user_agent),
-        ].flatMap((ua) => (ua ? [device(ua)] : [])),
+        ].map(device),
       )
       // a first sign-in has nothing to compare with
-      if (known.size === 0 || known.has(device(userAgent))) return
+      if (known.size === 0 || known.has(device(own.user_agent))) return
+      // The e-mail switch as it stood at this moment goes with the notice: the new session may turn it off before the mail job runs.
       await tx.query(
         `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status, event_type)
-         VALUES (app_tenant_id(), app_user_id(), 'IN_APP', 'security.alert', '{"kind":"new_device"}'::jsonb, $1, 'DELIVERED', 'security.alert')
+         SELECT app_tenant_id(), app_user_id(), 'IN_APP', 'security.alert',
+                jsonb_build_object('kind', 'new_device', 'mail', 'EMAIL' = ANY (coalesce(
+                  (SELECT channels FROM notification_pref WHERE tenant_id = app_tenant_id() AND user_id = app_user_id() AND event_type = 'security.alert'),
+                  (SELECT channels FROM notification_pref WHERE tenant_id = app_tenant_id() AND user_id = app_user_id() AND event_type = '*'),
+                  (SELECT channels FROM notification_pref WHERE tenant_id = app_tenant_id() AND user_id IS NULL AND event_type = 'security.alert'),
+                  (SELECT channels FROM notification_pref WHERE tenant_id = app_tenant_id() AND user_id IS NULL AND event_type = '*'),
+                  ARRAY['EMAIL']))),
+                $1, 'DELIVERED', 'security.alert'
          ON CONFLICT (tenant_id, user_id, dedupe_key) DO NOTHING`,
         [`new_device:${sessionId}`],
       )

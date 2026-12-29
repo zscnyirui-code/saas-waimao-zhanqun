@@ -8,7 +8,7 @@
     "openTransfer": "Transfers & Budget"
   },
   "notices": {
-    "pspUnconnectedTitle": "Payment institution not connected (ledger reconciliation and manual support tickets only)",
+    "pspUnconnectedTitle": "No payment institution connected: finance reviews refund requests and transfers by hand",
     "pspUnconnectedBody": "There is no automatic refund through a payment institution here, so that button is hidden. You can still ask for your unused paid balance back: send a refund request, our finance staff review it and transfer the money by hand.",
     "pspUnconnectedRefundCta": "Request a Balance Refund",
     "pspUnconnectedBillingCta": "Open Ledger Statements",
