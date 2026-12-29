@@ -2,7 +2,7 @@
 
 import { can, canAssignRole, isRole, type Role } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { localTime } from '@/lib/local-time'
+import { localTime } from '../../../lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type MembersInviteMessages = typeof zhMessages

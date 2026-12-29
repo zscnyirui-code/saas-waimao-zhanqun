@@ -1,7 +1,7 @@
 // 纯同构数据主体请求（查阅 / 可携带导出 / 资料更正 / 账户与工作区删除）领域模型。
 // 严禁声明客户端指令或引入 Node 专属模块，确保前后端与测试环境行为一致。
 
-import { localTime } from '@/lib/local-time'
+import { localTime } from '../../../lib/local-time'
 export type DsarLocale = 'zh-CN' | 'en'
 
 export type DsarRequestKind = 'lookup' | 'portability' | 'rectification' | 'erasure'
