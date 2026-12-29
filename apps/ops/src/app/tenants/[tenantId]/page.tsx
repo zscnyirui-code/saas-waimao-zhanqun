@@ -7,7 +7,9 @@ import zhCN from '@/components/messages/zh-CN.json'
 import { OpsShell } from '@/components/ops-shell'
 import { parseJitState } from '@/components/workbench/detail-state'
 import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
+import { TenantLimits } from '@/components/workbench/tenant-limits'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
+import { MEMBER_LIMIT_ROLES, readOpsTenantLimits } from '@/server/ops-tenant-limits'
 import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import { loadOpsLiveTenantDetailData } from '@/server/ops-workbench-loader'
 
@@ -57,6 +59,9 @@ export default async function OpsTenantDetailPage({
         )
       : undefined
 
+  const limits =
+    liveDetail.connected && liveDetail.staff && resolvedUuid ? await readOpsTenantLimits(await getOpsDb(), liveDetail.staff.staffId, resolvedUuid) : null
+
   const safeDisplayId = maskTenantDisplayId(resolvedUuid ?? decodedTenantId)
 
   return (
@@ -79,7 +84,17 @@ export default async function OpsTenantDetailPage({
           </a>
         </p>
       ) : (
-        <TenantDetailWorkbench tenantId={safeDisplayId} locale={locale} initialJitState={initialJitState} liveDetail={liveDetail} wallet={wallet} />
+        <>
+          <TenantDetailWorkbench tenantId={safeDisplayId} locale={locale} initialJitState={initialJitState} liveDetail={liveDetail} wallet={wallet} />
+          {limits && resolvedUuid ? (
+            <TenantLimits
+              tenantId={resolvedUuid}
+              locale={locale}
+              limits={limits}
+              canChange={(MEMBER_LIMIT_ROLES as readonly string[]).includes(liveDetail.staff?.staffRole ?? '')}
+            />
+          ) : null}
+        </>
       )}
     </OpsShell>
   )

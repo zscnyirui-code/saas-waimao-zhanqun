@@ -1,6 +1,8 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
+import { toShortOffboardRef } from '@/app/team/member-offboard/member-offboard-model'
 import { Button } from '@/components/ui/button'
 import {
   type AssignableInviteRole,
@@ -145,6 +147,17 @@ export function MembersDirectoryPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="[overflow-wrap:anywhere]">{displayName}</span>
                         <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-normal text-ink-muted">{member.code}</span>
+                        {canManage && !member.isCurrentUser && !isSuspended && member.role !== 'OWNER' ? (
+                          <Link
+                            // the short reference the removal page lists; the address carries no internal id
+                            href={`/team/member-offboard?member=${toShortOffboardRef(member.targetId, 'MBR')}`}
+                            data-action="remove-member-link"
+                            aria-label={`${d.removeLink} ${displayName} (${member.email})`}
+                            className="inline-flex min-h-11 items-center text-sm font-normal text-danger underline underline-offset-2"
+                          >
+                            {d.removeLink}
+                          </Link>
+                        ) : null}
                         {member.isCurrentUser ? (
                           <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-brand/25 bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
                             {d.currentUserBadge}

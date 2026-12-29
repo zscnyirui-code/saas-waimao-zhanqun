@@ -89,7 +89,7 @@ export function MemberSessionRevocationPanel({
             <h2 className="type-h2 text-ink">{t.heading}</h2>
             {backendConnected && canManage ? (
               <span className="inline-flex items-center rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-ink-muted">
-                {t.activeCountBadge}: {members.length}
+                {t.activeCountBadge}: {members.filter((member) => member.status !== 'SUSPENDED').length}
               </span>
             ) : null}
           </div>
@@ -235,7 +235,11 @@ export function MemberSessionRevocationPanel({
 
                       <td className="flex flex-wrap items-center justify-between gap-2 pt-2 md:table-cell md:px-4 md:py-3.5 md:text-right">
                         <span className="text-xs font-medium text-ink-muted md:hidden">{t.colAction}</span>
-                        {guard.allowed ? (
+                        {isSuspended ? (
+                          <span aria-hidden="true" className="text-ink-muted">
+                            —
+                          </span>
+                        ) : guard.allowed ? (
                           <Button
                             type="button"
                             variant="outline"

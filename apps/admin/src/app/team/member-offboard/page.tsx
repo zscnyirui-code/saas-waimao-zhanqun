@@ -17,7 +17,8 @@ import zhMessages from './messages.zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
-export default async function MemberOffboardPage() {
+export default async function MemberOffboardPage({ searchParams }: { searchParams?: Promise<{ member?: string | string[] }> } = {}) {
+  const picked = (await searchParams)?.member
   const session = await requireSession()
   const [rawLocale, unprovisionedDemo] = await Promise.all([getLocale(), isUnprovisionedLocalDemoSession(session)])
   const locale: EnabledAdminLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
@@ -68,7 +69,13 @@ export default async function MemberOffboardPage() {
         {unprovisionedDemo ? (
           <LocalDemoNotice locale={locale} />
         ) : (
-          <MemberOffboardWorkbench key={scopeKey} locale={locale} initialSnapshot={initialSnapshot} stepUpRequired={stepUpRequired} />
+          <MemberOffboardWorkbench
+            key={scopeKey}
+            locale={locale}
+            initialSnapshot={initialSnapshot}
+            stepUpRequired={stepUpRequired}
+            {...(typeof picked === 'string' ? { initialMemberId: picked } : {})}
+          />
         )}
       </div>
     ),

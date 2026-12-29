@@ -20,7 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: copy.pageTitle }
 }
 
-export default async function HelpCenterPage() {
+export default async function HelpCenterPage({ searchParams }: { searchParams?: Promise<{ topic?: string | string[] }> } = {}) {
+  // only known topics: the address never writes its own text into the form
+  const limitRequest = (await searchParams)?.topic === 'member-limit'
   const session = await requireSession()
   const rawLocale = await getLocale()
   const uiLocale: HelpWorkbenchLocale = rawLocale === 'en' ? 'en' : 'zh-CN'
@@ -42,6 +44,7 @@ export default async function HelpCenterPage() {
           summaries={summaries}
           useBuiltinGuidesWhenEmpty={true}
           certificateService={certificateServiceConnected()}
+          {...(limitRequest ? { initialTicketSubject: copy.memberLimitSubject } : {})}
         />
       </div>
     </AppShell>
