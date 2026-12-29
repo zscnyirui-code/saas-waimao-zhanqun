@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { storageFullFrom, storageFullText } from '@/lib/storage-full'
@@ -97,6 +98,9 @@ export function BrandArchiveCard({
   const [selectedFontFile, setSelectedFontFile] = useState<File | null>(null)
   const [uploadingFont, setUploadingFont] = useState(false)
   const [fontUploadError, setFontUploadError] = useState<string | null>(null)
+
+  // the site refused a pair this page has no field for
+  const [refusedElsewhere, setRefusedElsewhere] = useState(false)
 
   const contrastGate = evaluateBrandContrastGate({
     primaryColor: draft.primaryColor,
@@ -388,6 +392,7 @@ export function BrandArchiveCard({
       const names = t.feedback.pairs as Record<string, string>
       const notice = pairs.length ? t.feedback.colorsNotSaved.replace('{pairs}', pairs.map((pair) => names[pair] ?? pair).join(t.feedback.pairSeparator)) : null
       setColorsNotSaved(notice)
+      setRefusedElsewhere(pairs.some((pair) => pair !== 'onPrimary/primary' && pair !== 'text/background'))
       // colours the site refused stay a change still to be made
       shown.current = notice ? { ...shown.current, headingFont: draft.headingFont, bodyFont: draft.bodyFont } : draft
       const contrastOutcome = await refreshServerContrast()
@@ -541,7 +546,7 @@ export function BrandArchiveCard({
             </div>
           </div>
 
-          {contrastGate.passesAa ? (
+          {contrastGate.passesAa && colorsNotSaved ? null : contrastGate.passesAa ? (
             <div
               id={contrastGateId}
               role="status"
@@ -751,6 +756,15 @@ export function BrandArchiveCard({
         {colorsNotSaved ? (
           <p role="alert" data-colors-not-saved className="rounded-[var(--radius-control)] border border-warn/35 bg-warn-soft px-4 py-3 type-body text-warn">
             {colorsNotSaved}
+            {refusedElsewhere ? (
+              <>
+                {' '}
+                {t.feedback.elsewhere}{' '}
+                <Link href="/site/theme" className="underline">
+                  {t.feedback.elsewhereLink}
+                </Link>
+              </>
+            ) : null}
           </p>
         ) : saveState === 'saved' ? (
           <p role="status" data-brand-receipt="saved" className="rounded-[var(--radius-control)] border border-ok/30 bg-ok-soft px-4 py-3 type-body text-ok">

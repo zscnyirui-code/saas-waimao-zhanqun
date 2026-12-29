@@ -135,7 +135,7 @@
       "gateBlockedRatioLine": "当前最低实测对比度为 {measured}（最低要求 {required}:1）。",
       "gateBlockedInvalidHex": "存在格式无效的十六进制色值，请输入完整的井号加 6 位十六进制颜色代码（最低要求 {required}:1）。",
       "gateBlockedReason": "不达标原因：前景文字与背景色反差不足会导致买家在强光或弱视场景下无法辨识关键按钮与正文，请调深深色端或提亮浅色端直至达到 4.5:1 以上。",
-      "gatePassTitle": "全部品牌色对均已满足 4.5:1 无障碍对比度门禁",
+      "gatePassTitle": "本页的按钮文字与正文颜色已达到 4.5:1 对比度要求",
       "gatePassSummary": "主色文字对比度 {onPrimary} · 正文背景对比度 {textBg}（门禁阈值 {required}:1）"
     },
     "bannedTerms": {
@@ -191,6 +191,8 @@
     "feedback": {
       "savedStatus": "品牌档案已保存生效，且已通过配色对比度复核。",
       "colorsNotSaved": "其他内容已保存，颜色没有保存：在这个网站上，{pairs}会看不清。请调整颜色后再保存。",
+      "elsewhere": "强调色、卡片底色和次要文字颜色不在本页。",
+      "elsewhereLink": "到“网站 > 主题”修改",
       "pairSeparator": "、",
       "pairs": {
         "text/background": "背景上的正文",
