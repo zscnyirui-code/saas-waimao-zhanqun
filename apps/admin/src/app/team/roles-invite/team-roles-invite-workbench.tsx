@@ -693,6 +693,10 @@ export function TeamRolesInviteWorkbench({
           setCooldownSeconds(parseRetryAfterSeconds(res, payload))
           return
         }
+        if (res.status === 409 && payload?.code === 'SEAT_LIMIT_REACHED') {
+          setFeedback({ kind: 'conflict-409', message: copy.feedback.conflict409SeatLimit, showReload: false })
+          return
+        }
         if (!res.ok) {
           retryTaskRef.current = async () => {
             await handleResendInvitation(invitation)
