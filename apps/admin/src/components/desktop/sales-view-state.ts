@@ -8,7 +8,7 @@ export type DesktopViewState = 'loading' | 'empty' | 'error'
 export type InquiryStatus = 'new' | 'processing' | 'quoted' | 'negotiating' | 'won' | 'spam'
 export type InquiryStatusFilter = 'all' | InquiryStatus
 
-export type CustomerStage = 'active' | 'newLead' | 'won' | 'dormant' | 'blocked'
+export type CustomerStage = 'active' | 'newLead' | 'won' | 'lost' | 'dormant' | 'blocked'
 export type CustomerStageFilter = 'all' | CustomerStage
 export type CustomerSortKey = 'company' | 'contact' | 'country' | 'inquiries' | 'revenue' | 'lastInteraction'
 
@@ -65,6 +65,10 @@ export interface DesktopCustomerRow {
   inquiriesCount: number
   revenueAmount: number
   revenueDisplay: string
+  /** quote numbers accepted out of those sent; null when there are none or the member may not read quotes */
+  acceptance?: { accepted: number; sent: number } | null
+  /** other records that may be the same customer, to compare before merging */
+  duplicates?: readonly { id: string; contactName: string; company: string; email: string }[]
   lastInteraction: string
   stage: CustomerStage
   tag: string

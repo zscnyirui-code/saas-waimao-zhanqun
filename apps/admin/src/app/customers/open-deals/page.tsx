@@ -12,7 +12,8 @@ import zhCN from './zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
-export default async function OpenDealsPage() {
+export default async function OpenDealsPage({ searchParams }: { searchParams?: Promise<{ contact?: string | string[] }> } = {}) {
+  const contact = (await searchParams)?.contact
   const workspace = await loadDealWorkspace(await requireSession())
   const t = (await getLocale()) === 'en' ? en : zhCN
   return (
@@ -24,7 +25,7 @@ export default async function OpenDealsPage() {
           </Link>
         </Button>
         <h1 className="type-h2 text-ink">{t.title}</h1>
-        {workspace && <NewDeal t={t.create} contacts={workspace.contacts} />}
+        {workspace && <NewDeal t={t.create} contacts={workspace.contacts} contactId={typeof contact === 'string' ? contact : undefined} />}
         {/* 服务端重建视图后，当前批次和游标不能沿用。 */}
         <OpenDeals key={randomUUID()} t={t} labels={workspace?.labels} details={workspace?.details} />
       </div>

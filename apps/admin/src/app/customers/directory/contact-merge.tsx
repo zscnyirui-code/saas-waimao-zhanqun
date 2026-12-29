@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { CRM_DIRECTORY_ENDPOINTS, type NormalizedDirectoryContact } from './contacts-directory-model'
+import { CRM_DIRECTORY_ENDPOINTS } from './contacts-directory-model'
 import type messages from './messages.en.json'
 
 type Copy = (typeof messages)['merge']
@@ -18,14 +18,17 @@ export function ContactMerge({
   locale,
   copy,
   onMerged,
+  suggested,
 }: {
-  readonly contact: NormalizedDirectoryContact
+  readonly contact: Candidate
+  /** records already known to match; they are listed before any search */
+  readonly suggested?: readonly Candidate[]
   readonly locale: string
   readonly copy: Copy
   readonly onMerged: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<readonly Candidate[] | null>(null)
+  const [found, setFound] = useState<readonly Candidate[] | null>(suggested ?? null)
   const [chosen, setChosen] = useState<Candidate | null>(null)
   const [status, setStatus] = useState<'merged' | 'searchFailed' | null>(null)
 
