@@ -46,6 +46,8 @@ type InboxRow = {
   } | null
   refund_currency: string | null
   refund_approved: string | null
+  refund_fee: string | null
+  refund_payout: string | null
   refund_note: string | null
 }
 
@@ -62,7 +64,14 @@ function eventNotice(row: InboxRow): { notice?: { title: Record<string, string>;
   if (row.payload?.result === 'FAILED') {
     return { notice: { title: both(en.refundFailed.title, zh.refundFailed.title), body: both(en.refundFailed.body, zh.refundFailed.body) } }
   }
-  const decided = { result: row.payload?.result ?? '', currency: row.refund_currency, approvedMicros: row.refund_approved, note: row.refund_note }
+  const decided = {
+    result: row.payload?.result ?? '',
+    currency: row.refund_currency,
+    approvedMicros: row.refund_approved,
+    feeMinor: row.refund_fee,
+    payoutMinor: row.refund_payout,
+    note: row.refund_note,
+  }
   const english = refundDecisionText(en, decided)
   const chinese = refundDecisionText(zh, decided)
   return english && chinese ? { notice: { title: both(english.title, chinese.title), body: both(english.body, chinese.body) } } : {}
@@ -81,7 +90,7 @@ export async function GET(): Promise<Response> {
     const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
       tx.query<InboxRow>(
         `SELECT n.id, n.event_type, n.created_at, n.read_at, n.payload,
-                r.currency AS refund_currency, r.approved_micros::text AS refund_approved, r.decision_note AS refund_note
+                r.currency AS refund_currency, r.approved_micros::text AS refund_approved, r.fee_minor::text AS refund_fee, r.payout_minor::text AS refund_payout, r.decision_note AS refund_note
            FROM notification n
            LEFT JOIN refund_request r
              ON n.event_type = 'refund_request.decided' AND r.tenant_id = n.tenant_id AND r.id::text = n.payload ->> 'request_id'

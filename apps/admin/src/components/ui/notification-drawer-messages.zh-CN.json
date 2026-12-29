@@ -24,7 +24,11 @@
   "readBadge": "已读",
   "unreadBadge": "未读",
   "refundFailed": { "title": "退款转账失败", "body": "退款转账没有成功，金额已退回钱包，您可以重新提交退款申请。" },
-  "refundApproved": { "title": "退款申请已通过", "body": "通过金额：{amount}。平台财务会人工转账给您。" },
+  "refundApproved": {
+    "title": "退款申请已通过",
+    "body": "通过金额：{amount}。平台财务会人工转账给您。",
+    "bodyWithFee": "通过金额：{amount}。扣除手续费 {fee}，平台财务会人工转账 {payout} 给您。"
+  },
   "refundRefused": { "title": "退款申请未通过", "body": "钱包余额没有扣减。" },
   "fallbackEventTitle": "系统通知",
   "approvalsDestinationLabel": "打开审批",

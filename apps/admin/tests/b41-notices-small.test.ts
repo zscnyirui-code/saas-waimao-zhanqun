@@ -164,4 +164,27 @@ describe('batch 41 small points', () => {
     const overview = await loadWalletOverview(owner as never)
     expect(overview?.entries.map((e) => e.kind)).toEqual(['REFUND_RETURNED', 'REFUND', 'TOPUP'])
   })
+
+  it('names the transferred amount and the fee when a fee was kept', async () => {
+    const id = randomUUID()
+    await sql(`INSERT INTO refund_request (id, tenant_id, currency, requested_micros, requested_by) VALUES ($1, $2, 'USD', 80000000, $3)`, [
+      id,
+      owner.tenantId,
+      owner.userId,
+    ])
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(`SELECT set_config('app.staff_id', $1, true)`, [staff])
+      await tx.query(
+        `UPDATE refund_request SET status = 'APPROVED', route = 'SAME_NAME_BANK_ACCOUNT', approved_micros = 70000000, fee_minor = 250, payout_minor = 6750, decided_by = $2, decided_at = now() WHERE id = $1`,
+        [id, staff],
+      )
+    })
+    await emit('refund_request.decided', 'b41:fee', { request_id: id, result: 'APPROVED' })
+
+    const en = (await notices('en')).map((n) => n.body ?? '')
+    expect(en).toContain('Approved: USD 70.00. Fee kept: USD 2.50. Our finance staff will transfer USD 67.50 to you by hand.')
+    const zh = (await notices('zh-CN')).map((n) => n.body ?? '')
+    expect(zh.some((b) => b.includes('手续费 USD 2.50') && b.includes('USD 67.50'))).toBe(true)
+  })
 })

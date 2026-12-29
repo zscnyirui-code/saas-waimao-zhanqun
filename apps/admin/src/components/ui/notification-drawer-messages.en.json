@@ -29,7 +29,8 @@
   },
   "refundApproved": {
     "title": "Refund request approved",
-    "body": "Approved: {amount}. Our finance staff will transfer it to you by hand."
+    "body": "Approved: {amount}. Our finance staff will transfer it to you by hand.",
+    "bodyWithFee": "Approved: {amount}. Fee kept: {fee}. Our finance staff will transfer {payout} to you by hand."
   },
   "refundRefused": { "title": "Refund request refused", "body": "Nothing was taken from your wallet." },
   "fallbackEventTitle": "System notification",
