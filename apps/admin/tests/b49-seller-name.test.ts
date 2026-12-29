@@ -62,7 +62,7 @@ describe('batch 49: the "Chinese only" notice', () => {
     expect(await said(hidden)).toEqual([CN, CN, CN, CN])
     const notice = renderToStaticMarkup(h(SellerNameNotice, { locale: 'en', name: CN }))
     expect(notice).toContain(CN)
-    expect(notice).toContain('Display name')
+    expect(notice).toContain('English company name')
     expect(renderToStaticMarkup(h(SellerNameNotice, { locale: 'zh-CN', name: CN }))).toContain(`「${CN}」`)
   }, 60_000)
 

@@ -289,8 +289,6 @@ export function MobileInquiryDetail({
         setDraftId(null)
         setDraftStatus(null)
         setReplyLang(replyLanguageFor(data.inquiry.message, data.inquiry.insight?.language))
-        // a first reply starts with a subject; after a sent one the box is empty
-        if (data.draft) seedSubject.current = ''
         setDraftSubject(seedSubject.current)
         setDraftBody('')
         setDraftTranslation('')
@@ -629,7 +627,7 @@ export function MobileInquiryDetail({
         setDraftStatus(saved.draft.status)
         if (saved.draft.tone) setTone(normalizeTone(saved.draft.tone))
         if (saved.draft.language) setReplyLang(saved.draft.language)
-        setDraftSubject(saved.draft.subject ?? '')
+        setDraftSubject(saved.draft.subject || seedSubject.current)
         setDraftBody(saved.draft.body ?? '')
         setDraftTranslation(saved.draft.translation ?? '')
         setDraftTranslationLocale(
@@ -815,8 +813,7 @@ export function MobileInquiryDetail({
         } else {
           setDraftId(null)
           seen.current = null
-          seedSubject.current = ''
-          setDraftSubject('')
+          setDraftSubject(seedSubject.current)
           setDraftBody('')
           setDraftTranslation('')
           setLinkMissingFor(null)
