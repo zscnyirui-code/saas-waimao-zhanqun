@@ -20,6 +20,8 @@ const LABELS = {
     waiting:
       'We received your bank slip on {date}. The seller is checking it against their bank account; this page shows the result once they have. There is no need to pay or send it again.',
     another: 'Send another file',
+    received: 'We received your bank slip on {date} and the seller is checking it.',
+    restDue: 'You need not send that slip again; the rest of the amount is still due.',
   },
   'zh-CN': {
     heading: '已经付款？请上传转账凭证',
@@ -37,6 +39,8 @@ const LABELS = {
     waitingState: '凭证已收到，核对中',
     waiting: '我们已于 {date} 收到您的转账凭证。卖家正在与银行账户核对，核对后本页会显示结果。无需重复付款或再次发送。',
     another: '再发送一个文件',
+    received: '我们已于 {date} 收到您的转账凭证，卖家正在核对。',
+    restDue: '该凭证无需再次发送；其余款项仍需支付。',
   },
   'zh-TW': {
     heading: '已經付款？請上傳匯款憑證',
@@ -54,6 +58,8 @@ const LABELS = {
     waitingState: '憑證已收到，核對中',
     waiting: '我們已於 {date} 收到您的匯款憑證。賣家正在與銀行帳戶核對，核對後本頁會顯示結果。無需重複付款或再次傳送。',
     another: '再傳送一個檔案',
+    received: '我們已於 {date} 收到您的匯款憑證，賣家正在核對。',
+    restDue: '該憑證無需再次傳送；其餘款項仍需支付。',
   },
   ar: {
     heading: 'هل دفعت؟ ارفع إيصال التحويل',
@@ -72,6 +78,8 @@ const LABELS = {
     waiting:
       'استلمنا إيصال التحويل بتاريخ {date}. يتحقق البائع منه في حسابه المصرفي، وستظهر النتيجة في هذه الصفحة بعد ذلك. لا حاجة إلى الدفع أو الإرسال مرة أخرى.',
     another: 'إرسال ملف آخر',
+    received: 'استلمنا إيصال التحويل بتاريخ {date} ويتحقق البائع منه.',
+    restDue: 'لا حاجة إلى إرسال ذلك الإيصال مرة أخرى؛ لا يزال باقي المبلغ مستحقًا.',
   },
 } as const
 
@@ -155,12 +163,14 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
         if (res.status === 202) {
           form.textContent = '';
           form.appendChild(heading);
-          say(t.done);
+          // with a slip already waiting only the server knows the sum
+          const covers = pr.slipSentAtIso ? pr.slipCoversDue === true : BigInt(minor) >= BigInt(pr.stillDueMinor || pr.amountMinor);
+          say(covers ? t.done : t.done + ' ' + t.restDue);
           form.appendChild(message);
           message.focus();
           const refused = card.querySelector('[data-slip-rejected]');
           if (refused) refused.remove();
-          markWaiting();
+          if (covers) markWaiting();
           return;
         }
         send.disabled = false;
@@ -178,11 +188,13 @@ export function buildSlipUploadScript(locale: SiteLocale): string {
     if (late) late.remove();
   }
   if (pr.slipSentAtIso) {
-    // the server has a slip that waits: say so, and make a second file a step of its own
-    markWaiting();
+    // the server has a slip that waits: say so, and make a second file a step of its own.
+    // Only one that covers what is due ends the call to pay; no slip is ever shown as money received.
+    if (pr.slipCoversDue === true) markWaiting();
     const waiting = document.createElement('p');
     waiting.setAttribute('data-slip-waiting', '');
-    waiting.textContent = t.waiting.replace('{date}', String(pr.slipSentAtIso).slice(0, 10));
+    const text = pr.slipCoversDue === true ? t.waiting : t.received + ' ' + t.restDue;
+    waiting.textContent = text.replace('{date}', String(pr.slipSentAtIso).slice(0, 10));
     const another = document.createElement('button');
     another.type = 'button';
     another.className = 'bt-btn bt-btn-secondary';

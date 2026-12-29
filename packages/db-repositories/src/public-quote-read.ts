@@ -53,6 +53,8 @@ export interface PublicQuotePaymentRequestView {
   readonly slipRejected: boolean
   /** When the buyer's newest slip still waiting for the seller was sent; absent when none waits. Nothing else of the slip. */
   readonly slipSentAtIso?: string
+  /** With a slip waiting: whether the stated amounts of the waiting slips reach what is still due. Yes or no only. */
+  readonly slipCoversDue?: boolean
   /** PENDING past its due date; only a bank transfer is still shown then */
   readonly overdue: boolean
   /** Only on an unpaid BANK_TRANSFER request whose account is active */
@@ -126,6 +128,7 @@ interface PaymentRequestRow {
   readonly returned_minor: string
   readonly slip_rejected: boolean
   readonly slip_sent_at: Date | string | null
+  readonly slip_waiting_minor: string
   readonly overdue: boolean
 }
 
@@ -372,7 +375,9 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
                                          AND (n.status = 'SUBMITTED' OR (n.created_at > x.created_at
                                               AND (n.status = 'ACCEPTED' OR n.source = 'BUYER')))))) AS slip_rejected,
                 (SELECT max(w.created_at) FROM public.e3_buyer_slip_outcomes() w
-                  WHERE r.status = 'PENDING' AND w.payment_request_id = r.id AND w.source = 'BUYER' AND w.status = 'SUBMITTED') AS slip_sent_at
+                  WHERE r.status = 'PENDING' AND w.payment_request_id = r.id AND w.source = 'BUYER' AND w.status = 'SUBMITTED') AS slip_sent_at,
+                (SELECT coalesce(sum(w.amount_minor), 0)::text FROM public.e3_buyer_slip_outcomes() w
+                  WHERE w.payment_request_id = r.id AND w.source = 'BUYER' AND w.status = 'SUBMITTED') AS slip_waiting_minor
            FROM public.payment_request r
            LEFT JOIN public.payment_link l ON l.tenant_id = r.tenant_id AND l.id = r.payment_link_id
           WHERE r.tenant_id = $1::uuid
@@ -420,7 +425,9 @@ export async function readPublicQuoteByTokenInDb(db: Db, target: PublicQuoteRead
         lines: frozen.lines,
         paymentRequests: prRes.rows.map((pr) => ({
           slipRejected: pr.slip_rejected === true,
-          ...(pr.slip_sent_at ? { slipSentAtIso: toIsoTimestamp(pr.slip_sent_at) ?? '' } : {}),
+          ...(pr.slip_sent_at
+            ? { slipSentAtIso: toIsoTimestamp(pr.slip_sent_at) ?? '', slipCoversDue: BigInt(pr.slip_waiting_minor) >= BigInt(moneyState(pr).stillDueMinor) }
+            : {}),
           overdue: pr.overdue === true,
           id: pr.id,
           milestoneSeq: Number(pr.milestone_seq),
