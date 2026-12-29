@@ -10,7 +10,8 @@ const card = 'min-w-0 rounded-[var(--radius-card)] border border-line bg-surface
 
 const SITE_BLOCK_HREF: Readonly<Record<Exclude<SiteIndexingStatus, 'open'>, string>> = {
   unpublished: '/site/releases',
-  subdomain_noindex: '/site/domains',
+  subdomain_noindex: '/settings/verification',
+  republish_needed: '/site/releases',
   frozen: '/site',
   site_noindex: '/seo/page-meta',
 }

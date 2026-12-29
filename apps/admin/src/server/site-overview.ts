@@ -3,6 +3,7 @@ import type { Db } from '@platform/db'
 import { PAGE_TEMPLATE_VERSION } from '@platform/renderer'
 import { resolveEffectiveStorefrontPublishTarget } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { liveNoindexSinceVerification } from '@/server/site-noindex'
 
 export interface SiteOverview {
   readonly hostname: string | null
@@ -12,6 +13,8 @@ export interface SiteOverview {
   readonly changedSincePublish: number
   /** The live pages were published with older page templates and need publishing again */
   readonly outdatedTemplates: boolean
+  /** Verified since the live version was published: it still tells search engines not to list it */
+  readonly noindexSinceVerification: boolean
   /** The platform has the public site frozen or offline */
   readonly offline: boolean
 }
@@ -43,7 +46,7 @@ export async function loadSiteOverview(db: Db, session: AdminSession): Promise<S
          LEFT JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
         WHERE s.tenant_id = app_tenant_id()`,
     )
-    return res.rows[0]
+    return res.rows[0] ? { ...res.rows[0], noindex_stale: await liveNoindexSinceVerification(tx) } : undefined
   })
   if (!row) return null
 
@@ -58,6 +61,7 @@ export async function loadSiteOverview(db: Db, session: AdminSession): Promise<S
     pageCount: row.page_count,
     changedSincePublish: row.changed_count,
     offline: row.offline,
+    noindexSinceVerification: row.noindex_stale && !row.offline,
     outdatedTemplates: Boolean(row.published_at) && Number(row.page_templates ?? 0) < PAGE_TEMPLATE_VERSION,
   }
 }

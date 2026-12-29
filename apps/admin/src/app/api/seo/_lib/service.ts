@@ -2,9 +2,10 @@
 // 全部查询与写入均通过 db.asTenant({ ...session, actor: 'MEMBER' }) 执行，严格遵循 RLS 租户隔离与成员权限。
 import { randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import { normalizeStoredDocument, normalizeStoredPage, pageRootSchema } from '@platform/sitespec'
 import type { AdminSession } from '@/server/session'
+import { liveNoindexSinceVerification } from '@/server/site-noindex'
 import {
   detectRedirectCycleOrDuplicate,
   isUuid,
@@ -26,7 +27,7 @@ interface LocalizedMetaEntry {
   readonly noindex: boolean
 }
 
-export type SiteIndexingStatus = 'open' | 'unpublished' | 'subdomain_noindex' | 'frozen' | 'site_noindex'
+export type SiteIndexingStatus = 'open' | 'unpublished' | 'subdomain_noindex' | 'republish_needed' | 'frozen' | 'site_noindex'
 
 interface SiteRow {
   id: string
@@ -291,8 +292,12 @@ async function resolveSiteIndexingStatus(
   if (isSiteLevelNoindex(site.settings)) {
     return 'site_noindex'
   }
-  if (member.trustLevel === 'T0' || member.tenantSiteStatus === 'SUBDOMAIN_ONLY') {
+  // the compiler goes by the trust level alone (site.indexable); the stored site status stays SUBDOMAIN_ONLY after verification
+  if (member.trustLevel === 'T0') {
     return 'subdomain_noindex'
+  }
+  if (await liveNoindexSinceVerification(tx as Tx)) {
+    return 'republish_needed'
   }
   return 'open'
 }
