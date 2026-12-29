@@ -16,7 +16,7 @@ vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
 import { POST as sendQuote } from '@/app/api/merchant/quotes/[quoteId]/send/route'
-import { POST as createQuote } from '@/app/api/merchant/quotes/route'
+import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quotes/route'
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
 import { POST as createRequest } from '@/app/api/payment-requests/route'
@@ -117,6 +117,11 @@ describe('b48 a bank account added after the buyer accepted', () => {
     return { status: res.status, reason: answer.reason ?? answer.code, id: answer.paymentRequest?.id ?? '', mail: answer.buyerMail }
   }
 
+  const listed = async (who: Session, quoteId: string) => {
+    ctx.session = who
+    const body = (await (await listQuotes(request('/api/merchant/quotes', 'GET'))).json()) as { quotes: Json[] }
+    return body.quotes.find((q) => q.id === quoteId)
+  }
   const accountOf = async (quoteId: string) =>
     (await sql<{ payout_account_id: string | null }>('SELECT payout_account_id FROM quote WHERE id = $1', [quoteId]))[0]?.payout_account_id
   const audits = (quoteId: string) =>
@@ -278,6 +283,22 @@ describe('b48 a bank account added after the buyer accepted', () => {
     ])
     expect(await sql('SELECT status FROM inquiry WHERE id = $1', [quote.inquiry])).toEqual([{ status: 'WON' }])
     expect(await audits(quote.id)).toHaveLength(1)
+    // batch 49: both instalments are in, so this quote is no longer offered and a request named by hand says why
+    expect(await listed(owner, quote.id)).toMatchObject({ paidInFull: true })
+    expect(await ask(owner, quote.id, { milestoneSeq: 2 })).toMatchObject({ status: 409, reason: 'quote_paid_in_full' })
+  }, 120_000)
+
+  it('b49: a cancelled or unpaid request does not make a quote count as paid in full', async () => {
+    const owner = await workspace()
+    const account = await bankAccount(owner)
+    const quote = await sentWithoutAccount(owner)
+    const made = await ask(owner, quote.id, { payoutAccountId: account })
+    expect(await listed(owner, quote.id)).not.toHaveProperty('paidInFull')
+    await cancelRequest(request(`/api/payment-requests/${made.id}/cancel`, 'POST', { reason: 'wrong date' }, { 'x-step-up-code': '123456' }), {
+      params: Promise.resolve({ requestId: made.id }),
+    })
+    expect(await listed(owner, quote.id)).not.toHaveProperty('paidInFull')
+    expect(await ask(owner, quote.id)).toMatchObject({ status: 201 })
   }, 120_000)
 
   it('is not fooled by temporary tables with the names the guard reads and writes', async () => {

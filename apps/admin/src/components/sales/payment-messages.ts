@@ -191,6 +191,7 @@ export interface PaymentCopy {
     readonly submitFailedQuoteWithdrawn: string
     readonly submitFailedPspNotConnected: string
     readonly submitFailedPayoutMissing: string
+    readonly submitFailedPaidInFull: string
     readonly noAccountToAdd: string
     readonly accountAddedNotice: string
     readonly submitFailedPayoutInactive: string
@@ -391,6 +392,7 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
       submitFailedPspNotConnected: '当前工作区未连接具备收款能力的有效支付机构账户，请先连接支付机构或改选线下银行电汇。',
       noAccountToAdd: '这份报价买家已接受，但还没有挂收款账户。请先在“设置 > 收款”启用一个 {currency} 账户（新账户添加 24 小时后才能启用），再来这里发起收款。',
       accountAddedNotice: '这份报价发出时没有收款账户。创建收款请求后，买家会看到上面这个账户的收款信息；之后不能更换。',
+      submitFailedPaidInFull: '这份报价已经全额收款，没有可再发起的收款。（已退款的款项也不能再次发起，需要时请出一份新报价。）',
       submitFailedPayoutMissing:
         '这份报价发出时没有收款账户。买家已接受的，在发起收款时选择账户即可（没有可选账户时先到“设置 > 收款”启用一个同币种账户）；买家还没接受的：启用一个同币种账户后出一个新版本（链接不变），或复制报价并发出新的一份。',
       submitFailedPayoutInactive: '报价单上的收款账户已停用。买家还没接受时，出一个新版本（链接不变）；已接受的请复制报价并发出新的一份。',
@@ -596,6 +598,8 @@ export const PAYMENT_MESSAGES: Record<PaymentLocale, PaymentCopy> = {
         'The buyer has accepted this quote and it has no bank account yet. Turn on a {currency} account under Settings > Payments (a new one can be turned on 24 hours after you add it), then request payment here.',
       accountAddedNotice:
         'This quote was sent without a bank account. When you create the request, the buyer will see these bank details. They cannot be changed afterwards.',
+      submitFailedPaidInFull:
+        'This quote is already paid in full; there is nothing left to request. (A refunded payment cannot be requested again; send a new quote for it.)',
       submitFailedPayoutMissing:
         'This quote was sent without a bank account. If the buyer has accepted it, choose the account when you request payment (turn one on in that currency under Settings > Payments if none is listed). If not accepted yet, keep one account in that currency active, then issue a new version under the same link, or duplicate the quote and send the new one.',
       submitFailedPayoutInactive:
