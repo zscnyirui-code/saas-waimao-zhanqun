@@ -51,6 +51,8 @@ export interface PaymentQuoteSummaryItem {
   readonly payoutAccountId?: string | null
   /** Accepted without a bank account: one may be added with the request, once */
   readonly payoutAddable?: boolean
+  /** Every instalment has its money: there is nothing left to request */
+  readonly paidInFull?: boolean
 }
 
 export interface PaymentChannelsSnapshot {

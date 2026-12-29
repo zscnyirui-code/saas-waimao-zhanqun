@@ -323,6 +323,7 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: '到收款请求页添加收款链接',
     noChannelNoLinks: '尚未启用支付机构，收款链接暂未开放，请使用银行电汇。',
     useBankTransfer: '到收款请求页创建电汇收款请求',
+    paidInFull: '这份报价的款项已经全部收到，没有可再发起的收款。',
     requestExists: '这份报价已经有收款请求。',
     paymentWords: {
       PENDING: '待买家付款',
@@ -507,6 +508,7 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: 'Add a payment link on Payment requests',
     noChannelNoLinks: 'No payment provider is connected, and payment links are not available yet. Use bank transfer.',
     useBankTransfer: 'Create a bank transfer request on Payment requests',
+    paidInFull: 'Every payment of this quote has already been made; there is nothing left to request.',
     requestExists: 'A payment request already exists for this quote.',
     paymentWords: {
       PENDING: 'Awaiting payment',
@@ -642,6 +644,7 @@ export function missingChannelNotice(locale: string, channels: MerchantQuotesSna
 /** What to say when the server refuses a new payment request. */
 export function paymentRequestFailure(locale: string, body: { readonly reason?: string }) {
   const lt = LIVE_QUOTES_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  if (body.reason === 'quote_paid_in_full') return { text: lt.paidInFull, action: lt.openPayments }
   return body.reason === 'payment_request_exists' ? { text: lt.requestExists, action: lt.openPayments } : { text: lt.errorGeneric, action: null }
 }
 

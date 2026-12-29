@@ -162,6 +162,7 @@ interface QuoteSqlRow {
   milestone_count: number
   payout_account_id?: string | null
   paid_minor?: string
+  paid_in_full?: boolean
   lines?: QuoteSummaryLineSqlRow[] | null
 }
 
@@ -198,6 +199,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     ...(row.sent_back && row.sent_back_reason ? { sentBackReason: row.sent_back_reason } : {}),
     ...(row.notes ? { notes: row.notes } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
+    ...(row.paid_in_full ? { paidInFull: true } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
       position: Number(line.position ?? index),
@@ -265,6 +267,14 @@ const SENT_BACK = `(q.status = 'DRAFT' AND (SELECT a.status FROM approval_reques
 const WAITING_FOR_APPROVAL = `(q.status = 'DRAFT' AND EXISTS (SELECT 1 FROM approval_request a
   WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE' AND a.subject_id = q.id AND a.status = 'PENDING' AND a.expires_at > now()))`
 
+/** Every instalment of quote `q` has its money (a refunded or disputed one cannot be requested again either) */
+const NOTHING_LEFT_TO_REQUEST = `EXISTS (SELECT 1 FROM payment_plan p
+   WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE'
+     AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p.milestones) m
+                      WHERE NOT EXISTS (SELECT 1 FROM payment_request r
+                                         WHERE r.tenant_id = p.tenant_id AND r.plan_id = p.id AND r.milestone_seq = (m->>'seq')::int
+                                           AND r.status IN ('SUCCEEDED', 'DISPUTED'))))`
+
 const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
@@ -282,6 +292,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.notes,
          q.payout_account_id,
          q.inquiry_id,
+         ${NOTHING_LEFT_TO_REQUEST} AS paid_in_full,
          ${WAITING_FOR_APPROVAL} AS awaiting_approval,
          ${SENT_BACK} AS sent_back,
          (SELECT a.decision_note FROM approval_request a
@@ -1009,6 +1020,7 @@ export async function createMerchantPaymentRequest(
       payout_account_id: string | null
       valid_until: Date | null
       has_public_token: boolean
+      paid_in_full: boolean
     }>(
       `SELECT id,
               status,
@@ -1017,8 +1029,9 @@ export async function createMerchantPaymentRequest(
               inquiry_id,
               payout_account_id,
               valid_until,
-              public_token_hash IS NOT NULL AS has_public_token
-         FROM quote
+              public_token_hash IS NOT NULL AS has_public_token,
+              ${NOTHING_LEFT_TO_REQUEST} AS paid_in_full
+         FROM quote q
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid
         FOR UPDATE`,
       [input.quoteId],
@@ -1037,6 +1050,7 @@ export async function createMerchantPaymentRequest(
     if (!['SENT', 'VIEWED', 'ACCEPTED'].includes(quote.status)) {
       throw new AppError('conflict', 'payment requests can only be created from issued active quotes', { reason: 'quote_not_active' })
     }
+    if (quote.paid_in_full) throw new AppError('conflict', 'this quote is already paid in full', { reason: 'quote_paid_in_full' })
     const quoteTotal = BigInt(quote.total_minor)
     if (quoteTotal <= 0n) {
       throw new AppError('conflict', 'quote total must be greater than zero', { reason: 'zero_quote_total' })
