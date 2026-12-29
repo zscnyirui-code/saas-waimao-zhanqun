@@ -1,3 +1,4 @@
+import type { StorageFull } from '@/lib/storage-full'
 import { makeShortCode } from '../../settings/verification/verification-model'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -61,6 +62,7 @@ export interface UploadQueueEntry {
   readonly progress: number
   readonly errorCode?: UploadQueueErrorCode
   readonly errorDetail?: string | null
+  readonly storageFull?: StorageFull | null
   readonly matchedAsset?: CatalogAssetRecord | null
   readonly uploadedAssetRef?: string | null
 }

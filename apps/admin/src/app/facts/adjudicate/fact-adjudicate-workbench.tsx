@@ -825,6 +825,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
 
         <div className="xl:col-span-8">
           <SourceComparisonPanel
+            locale={locale}
             canWrite={canWrite}
             group={activeGroup}
             attributeName={activeGroup ? attributeName(activeGroup.attributeKey) : ''}

@@ -574,6 +574,7 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
         seatLimit={snapshot.seatLimit}
         backendConnected={snapshot.backendConnected}
         canManage={canManage}
+        actorRole={snapshot.actorRole}
         seatCapReached={seatCapReached}
         loading={loading}
         assignableRoles={assignableRoles}

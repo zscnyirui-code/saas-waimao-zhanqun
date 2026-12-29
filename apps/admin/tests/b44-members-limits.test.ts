@@ -69,6 +69,53 @@ describe('b44 members and limits', () => {
     expect(host.querySelector('[data-slot="seat-cap-banner"] a')?.getAttribute('href')).toBe('/help?topic=member-limit#help-support-tickets')
   })
 
+  it('sends an admin to the removal they are allowed to use, with that person selected', async () => {
+    const members = [member(1, 'OWNER', 'ACTIVE'), member(2, 'SALES', 'ACTIVE'), member(4, 'ADMIN', 'ACTIVE', true)]
+    vi.stubGlobal('fetch', async () => Response.json({ actorRole: 'ADMIN', seatLimit: 5, activeSeats: 3, members, invites: [] }))
+    await mount(h(MembersWorkbench, { locale: 'en' }))
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      expect(host.querySelectorAll('[data-slot="member-row"]')).toHaveLength(3)
+    })
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a[data-action="remove-member-link"]')]
+    // never the owner, never oneself
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([`/settings/security?member=${toShortOffboardRef(id(2), 'MBR')}`])
+    expect(host.innerHTML).not.toContain(id(2))
+  })
+
+  it('selects that person in the removal panel', async () => {
+    history.replaceState(null, '', `/settings/security?member=${toShortOffboardRef(id(2), 'MBR')}`)
+    const row = (n: number) => ({
+      code: `MBR-00000${n}`,
+      targetId: id(n),
+      name: `M${n}`,
+      email: `m${n}@x.example`,
+      role: 'SALES' as const,
+      status: 'ACTIVE' as const,
+      lastLoginAt: null,
+      isCurrentUser: false,
+    })
+    await mount(
+      h(MemberSessionRevocationPanel, {
+        locale: 'en',
+        copy: securityEn as never,
+        backendConnected: true,
+        permissionDenied: false,
+        actorRole: 'ADMIN',
+        members: [row(5), row(2)],
+        loading: false,
+        loadError: false,
+        removedReceipt: null,
+        onDismissReceipt: () => {},
+        onRetry: () => {},
+        onRemoveMember: async () => {},
+      }),
+    )
+    expect(document.activeElement?.textContent).toBe(`${securityEn.memberRevocation.removeMemberButton} M2`)
+    expect(host.querySelector('[data-selected="true"]')?.getAttribute('data-member-code')).toBe('MBR-000002')
+    history.replaceState(null, '', '/')
+  })
+
   it('offers no removal for a member already removed', async () => {
     const row = (n: number, status: 'ACTIVE' | 'SUSPENDED') => ({
       code: `MBR-00000${n}`,

@@ -2,6 +2,7 @@ import { FONT_FAMILIES } from '@platform/sitespec'
 import Link from 'next/link'
 import { LIVE_ASSETS_COPY } from '@/app/assets/assets-live-model'
 import { Button } from '@/components/ui/button'
+import { storageFullFrom, storageFullText } from '@/lib/storage-full'
 import type { loadSiteStyle } from '@/server/site-style'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
@@ -24,14 +25,18 @@ export function SiteStyleForm({
   locale,
   saved,
   error,
+  detail,
 }: {
   style: Awaited<ReturnType<typeof loadSiteStyle>>
   locale: 'en' | 'zh-CN'
   saved: boolean
   error: string | undefined
+  detail?: string | undefined
 }) {
   const t = (locale === 'en' ? en : zhCN).theme.style
   const errors: Readonly<Record<string, string>> = t.errors
+  const [usedBytes, limitBytes] = error === 'storage_full' ? (detail ?? '').split('-') : []
+  const full = storageFullFrom({ reason: 'storage_full', usedBytes, limitBytes })
 
   return (
     <section
@@ -54,7 +59,7 @@ export function SiteStyleForm({
       ) : null}
       {error ? (
         <p role="alert" className="text-sm font-medium text-danger">
-          {errors[error] ?? t.errors.failed}
+          {full ? storageFullText(locale, full) : (errors[error] ?? t.errors.failed)}
         </p>
       ) : null}
 

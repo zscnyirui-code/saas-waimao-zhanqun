@@ -2,8 +2,8 @@
 
 import type { Role } from '@platform/core'
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { useRef, useState } from 'react'
-import { validateSixDigitDynamicCode } from '@/app/team/member-offboard/member-offboard-model'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toShortOffboardRef, validateSixDigitDynamicCode } from '@/app/team/member-offboard/member-offboard-model'
 import { StepUpCodeField } from '@/components/step-up-code-field'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog, type ConfirmSummaryItem } from '@/components/ui/confirm-dialog'
@@ -52,6 +52,10 @@ export function MemberSessionRevocationPanel({
   const activeTriggerRef = useRef<HTMLElement | null>(null)
   const [pendingMember, setPendingMember] = useState<RemovableMemberRecord | null>(null)
   const [stepUpCode, setStepUpCode] = useState('')
+  // the person picked on the members page (?member=MBR-…)
+  const [picked, setPicked] = useState<string | null>(null)
+  useEffect(() => setPicked(new URLSearchParams(window.location.search).get('member')), [])
+  const focusPicked = useCallback((button: HTMLButtonElement | null) => button?.focus(), [])
 
   const canManage = canActorManageMembers(actorRole, permissionDenied)
   const showForbidden = permissionDenied || (backendConnected && !canManage)
@@ -185,13 +189,15 @@ export function MemberSessionRevocationPanel({
                   const lastLoginText = formatSecurityTimestamp(member.lastLoginAt, locale, t.neverLoggedIn)
                   const isSuspended = member.status === 'SUSPENDED'
                   const guard = canActorRemoveTargetMember(actorRole, member, permissionDenied)
+                  const selected = picked !== null && toShortOffboardRef(member.targetId, 'MBR') === picked
 
                   return (
                     <tr
                       key={member.code}
                       data-slot="removable-member-row"
                       data-member-code={member.code}
-                      className="block rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                      data-selected={selected || undefined}
+                      className="block rounded-[var(--radius-control)] border border-line bg-canvas p-3.5 data-selected:bg-brand-soft md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
                     >
                       <th scope="row" className="block pb-2 font-medium text-ink md:table-cell md:px-4 md:py-3.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -244,6 +250,7 @@ export function MemberSessionRevocationPanel({
                             type="button"
                             variant="outline"
                             data-action="remove-member"
+                            ref={selected ? focusPicked : undefined}
                             disabled={loading}
                             onClick={(event) => {
                               activeTriggerRef.current = event.currentTarget

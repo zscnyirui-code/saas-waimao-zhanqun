@@ -156,6 +156,7 @@ export function SourceComparisonPanel({
   onRequestReject,
   onDefer,
   canWrite = true,
+  locale = 'zh-CN',
 }: {
   group: AdjudicationConflictGroup | null
   attributeName: string
@@ -178,6 +179,7 @@ export function SourceComparisonPanel({
   onRequestReject: () => void
   onDefer: () => void
   canWrite?: boolean
+  readonly locale?: string
 }) {
   const evidenceInputId = useId()
   const evidenceErrorId = useId()
@@ -311,7 +313,13 @@ export function SourceComparisonPanel({
                     {copy.evidence.errorMissingFile}
                   </p>
                 ) : null}
-                <EvidenceUpload key={group.groupKey} copy={copy} disabled={submitting} onUploaded={(fileId) => onUploaded(group.groupKey, fileId)} />
+                <EvidenceUpload
+                  key={group.groupKey}
+                  locale={locale}
+                  copy={copy}
+                  disabled={submitting}
+                  onUploaded={(fileId) => onUploaded(group.groupKey, fileId)}
+                />
               </div>
             ) : null}
             {certificateFields}

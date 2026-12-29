@@ -1,9 +1,11 @@
 // B3-01/03/05/07: the brand profile (/content/brand) and brand archive (/settings/profile-brand). Names and addresses
 // live in company_profile, contacts keep their per-item public flag (other fields use field_visibility), colors and fonts in brand.design_tokens.
+
 import { createHash } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { createPgBrandVoiceRepository } from '@platform/db-repositories/brand-voice-repo'
+import { assertStorageRoom } from '@platform/db-repositories/storage-quota'
 import { contrastRatio, FONT_FAMILIES } from '@platform/sitespec'
 import { z } from 'zod'
 import { loadCompanyNames, refreshCompanyNameInDrafts } from './company-names'
@@ -314,6 +316,7 @@ export async function uploadSelfHostedBrandWoff2(db: Db, session: AdminSession, 
     )
     let assetId = existingAsset.rows[0]?.id ?? ''
     if (!assetId) {
+      await assertStorageRoom(tx, { storageKey, bytes: bytes.byteLength })
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO asset (
            tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, provenance, is_factual_depiction, tags

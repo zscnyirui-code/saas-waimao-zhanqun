@@ -21,6 +21,7 @@ export interface MembersDirectoryPanelProps {
   readonly seatLimit: number
   readonly backendConnected: boolean
   readonly canManage: boolean
+  readonly actorRole: MemberRole | null
   readonly seatCapReached: boolean
   readonly loading: boolean
   readonly assignableRoles: readonly AssignableInviteRole[]
@@ -40,6 +41,7 @@ export function MembersDirectoryPanel({
   seatLimit,
   backendConnected,
   canManage,
+  actorRole,
   seatCapReached,
   loading,
   assignableRoles,
@@ -149,8 +151,9 @@ export function MembersDirectoryPanel({
                         <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-normal text-ink-muted">{member.code}</span>
                         {canManage && !member.isCurrentUser && !isSuspended && member.role !== 'OWNER' ? (
                           <Link
-                            // the short reference the removal page lists; the address carries no internal id
-                            href={`/team/member-offboard?member=${toShortOffboardRef(member.targetId, 'MBR')}`}
+                            // the offboarding page is the owner's; an admin removes on the security page.
+                            // A short reference, so the address carries no internal id.
+                            href={`${actorRole === 'OWNER' ? '/team/member-offboard' : '/settings/security'}?member=${toShortOffboardRef(member.targetId, 'MBR')}`}
                             data-action="remove-member-link"
                             aria-label={`${d.removeLink} ${displayName} (${member.email})`}
                             className="inline-flex min-h-11 items-center text-sm font-normal text-danger underline underline-offset-2"

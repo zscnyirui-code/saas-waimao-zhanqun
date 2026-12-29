@@ -1,3 +1,4 @@
+import { readStorageUse } from '@platform/db-repositories/storage-quota'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
@@ -5,6 +6,7 @@ import { CATALOG_COPY, parseCatalogViewState } from '@/components/desktop/catalo
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
+import { formatStorage } from '@/lib/storage-full'
 import { isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
@@ -42,6 +44,12 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
     : []
 
   const canUpload = await memberMay(session, 'product.manage')
+  // A5-15: what counts against the limit, next to the library's own totals
+  const quota = liveStorage
+    ? await getDb()
+        .then((db) => db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, readStorageUse))
+        .catch(() => null)
+    : null
 
   return (
     <AppShell current="/assets" title={title}>
@@ -60,6 +68,13 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
       <Link href="/assets/originals" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand underline">
         {(locale === 'en' ? originalsEn : originalsZhCN).title}
       </Link>
+      {quota ? (
+        <p data-storage-quota="" className="mb-3 text-sm tabular-nums text-ink-muted [overflow-wrap:anywhere]">
+          {locale === 'en'
+            ? `Storage: ${formatStorage(quota.usedBytes)} of ${formatStorage(quota.limitBytes)} used (includes original files).`
+            : `存储额度：已用 ${formatStorage(quota.usedBytes)}，上限 ${formatStorage(quota.limitBytes)}（含原件）。`}
+        </p>
+      ) : null}
       <div className="md:hidden">
         {canUpload && stored.length > 0 ? (
           <Button asChild className="mb-3 min-h-11 w-full">

@@ -1,7 +1,9 @@
 // #7 素材直传：先登记（校验元数据），再把原始字节 PUT 回同一路由。没有预签名对象存储，字节经后台落到已配置的存储。
+
 import { createHash } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { assertStorageRoom } from '@platform/db-repositories/storage-quota'
 import { z } from 'zod'
 import {
   DEFAULT_DIRECT_UPLOAD_MAX_BYTES,
@@ -124,12 +126,12 @@ export async function storeUpload(
   const scan = await screenUpload(bytes, meta.fileName)
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const key = `assets/${session.tenantId}/${sha256}.${file.ext}`
-  // 直接落盘：适配器的 putObject 会把每个对象永久留在进程内存里
-  await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key, body: bytes, contentType: meta.mimeType })
-
   return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     if (!(await canWrite(tx))) throw new AppError('forbidden', 'insufficient permission to upload assets')
     await tx.query(CONTENT_LOCK_SQL, [sha256])
+    await assertStorageRoom(tx, { storageKey: key, bytes: bytes.byteLength })
+    // 直接落盘：适配器的 putObject 会把每个对象永久留在进程内存里
+    await writeStorefrontObjectToDisk(root, { tenantId: session.tenantId, path: key, body: bytes, contentType: meta.mimeType })
     const fileKind = meta.mimeType === 'application/pdf' ? 'PDF' : 'IMAGE'
     // a name that still does not fit the bytes would only leave the file waiting for ever
     if (!contentRefusal(Buffer.from(bytes), meta.fileName)) await reopenRefused(tx, sha256, meta, fileKind)

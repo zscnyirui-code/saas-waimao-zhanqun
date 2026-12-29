@@ -1,12 +1,13 @@
 'use client'
 
-// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:4]：L09（53:119）→ L04（13:112）→ L12（53:207）→ L10（53:141）→ L05（13:170）→ L11（53:168）。
-// 复用 Stepper / StepperItem / UploadDropzone / Button，全部交互按钮 >= 44px（min-h-11），双视口 1440px / 390px 零横向溢出。
 import Link from 'next/link'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Stepper, StepperItem, type StepperItemState } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+// Figma 7mr9fvY1SlHWP3QUu2ndvK [2:4]：L09（53:119）→ L04（13:112）→ L12（53:207）→ L10（53:141）→ L05（13:170）→ L11（53:168）。
+// 复用 Stepper / StepperItem / UploadDropzone / Button，全部交互按钮 >= 44px（min-h-11），双视口 1440px / 390px 零横向溢出。
+import { storageFullText } from '@/lib/storage-full'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -515,7 +516,7 @@ export function OnboardingWizard({
             <div className="space-y-2 border-t border-line pt-4">
               {saved ? (
                 <>
-                  <SavedSources locale={uiLanguage} sources={store.sources} busy={store.busy} failed={store.uploadFailed} />
+                  <SavedSources locale={uiLanguage} sources={store.sources} busy={store.busy} failed={store.uploadFailed} full={store.storageFull} />
                   <MissingMaterials locale={uiLanguage} materials={saved.materials} />
                 </>
               ) : (
@@ -592,7 +593,7 @@ export function OnboardingWizard({
               <>
                 {store.uploadFailed ? (
                   <p role="alert" className="text-sm text-danger">
-                    {copy.saved.uploadError}
+                    {store.storageFull ? storageFullText(uiLanguage, store.storageFull) : copy.saved.uploadError}
                   </p>
                 ) : null}
                 <p data-onboarding-saved-facts="" className="text-sm text-ink">

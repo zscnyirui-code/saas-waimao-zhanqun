@@ -1,8 +1,10 @@
 // 商户后台同源 HTTP JSON 路由公共守卫：
 // 统一执行 Cache-Control: private, no-store、会话认证、同源 Origin 校验、application/json 检查、
 // 有界 UTF-8 请求体读取、原型污染防护与 AppError 错误码映射，杜绝客户端传入 tenantId/userId。
+
 import { publicUrl } from '@platform/access-gate'
 import { ERROR_CODES, type ErrorCode, isAppError } from '@platform/core'
+import { storageFullOf } from '@platform/db-repositories/storage-quota'
 import { type AdminSession, currentSession } from '@/server/session'
 import { InfectedUpload } from '@/server/virus-scan'
 
@@ -67,6 +69,8 @@ const CLIENT_REASONS: ReadonlySet<unknown> = new Set([
 export function mapRouteError(error: unknown): Response {
   if (error instanceof InfectedUpload) return jsonFailure('validation_failed', 422, { reason: error.code })
   if (isAppError(error) && isHandledCode(error.code)) {
+    const full = storageFullOf(error)
+    if (full) return jsonFailure(error.code, undefined, { reason: 'storage_full', ...full })
     const reason = (error.details as { reason?: unknown } | undefined)?.reason
     return jsonFailure(error.code, undefined, CLIENT_REASONS.has(reason) ? { reason } : undefined)
   }

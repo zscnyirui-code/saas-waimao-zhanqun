@@ -13,7 +13,7 @@ import { ThemeCatalog } from './theme-catalog'
 
 export const dynamic = 'force-dynamic'
 
-export default async function SiteThemePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function SiteThemePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; detail?: string }> }) {
   const session = await requireSession()
   const blocked = await roleGate(session, 'website', '/site/theme')
   if (blocked) return blocked
@@ -41,7 +41,7 @@ export default async function SiteThemePage({ searchParams }: { searchParams: Pr
           </div>
         </header>
 
-        <SiteStyleForm style={style} locale={uiLocale} saved={params.saved === '1'} error={params.error} />
+        <SiteStyleForm style={style} locale={uiLocale} saved={params.saved === '1'} error={params.error} detail={params.detail} />
 
         <ThemeCatalog locale={uiLocale} openEditorLabel={copy.openEditor} />
 

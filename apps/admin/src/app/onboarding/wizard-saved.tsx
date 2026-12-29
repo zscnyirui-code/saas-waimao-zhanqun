@@ -1,9 +1,10 @@
 'use client'
 
-// ADMIN #66: the parts of the wizard that read and write the workspace's stored data.
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+// ADMIN #66: the parts of the wizard that read and write the workspace's stored data.
+import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -20,10 +21,13 @@ export type StepKey = (typeof STEP_ORDER)[number]
 const MAX_FILE_BYTES = 7 * 1024 * 1024
 const copyFor = (locale: Locale) => (locale === 'en' ? en : zhCN)
 
-async function post(url: string, body: unknown): Promise<Response | null> {
+async function post(url: string, body: unknown, onFull?: (full: StorageFull) => void): Promise<Response | null> {
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    return res.ok ? res : null
+    if (res.ok) return res
+    const full = onFull ? storageFullFrom(await res.json().catch(() => null)) : null
+    if (full) onFull?.(full)
+    return null
   } catch {
     return null
   }
@@ -39,7 +43,7 @@ function toBase64(file: File): Promise<string> {
 }
 
 /** Scan, type and size checks and publication approval are those of any other upload */
-async function toAsset(file: File): Promise<boolean> {
+async function toAsset(file: File, onFull: (full: StorageFull) => void): Promise<boolean> {
   const first = await post('/api/merchant/assets/uploads', {
     fileName: file.name,
     mimeType: file.type,
@@ -50,6 +54,10 @@ async function toAsset(file: File): Promise<boolean> {
   if (!first) return false
   const target = (await first.json()) as { uploadUrl: string; uploadHeaders: Record<string, string> }
   const second = await fetch(target.uploadUrl, { method: 'PUT', mode: 'same-origin', headers: target.uploadHeaders, body: file }).catch(() => null)
+  if (second?.ok === false) {
+    const full = storageFullFrom(await second.json().catch(() => null))
+    if (full) onFull(full)
+  }
   return second?.ok === true
 }
 
@@ -61,12 +69,13 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   const [generated, setGenerated] = useState(saved?.session?.completedSteps.includes('PREVIEW') ?? false)
   const [busy, setBusy] = useState(false)
   const [uploadFailed, setUploadFailed] = useState(false)
+  const [storageFull, setStorageFull] = useState<StorageFull | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
 
   const [facts, setFacts] = useState({ confirmed: saved?.confirmedFacts ?? 0, pending: saved?.pendingFacts ?? 0 })
 
   async function addSource(body: unknown): Promise<boolean> {
-    const res = await post('/api/onboarding/sources', body)
+    const res = await post('/api/onboarding/sources', body, setStorageFull)
     if (!res) return false
     const { source, facts: counts } = (await res.json()) as { source: Source; facts?: { confirmed: number; pending: number } }
     if (counts) setFacts(counts)
@@ -107,6 +116,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     done,
     busy,
     uploadFailed,
+    storageFull,
     saveFailed,
     initialStep,
     async chooseTheme(next: NonNullable<SavedWizardState['theme']>) {
@@ -117,6 +127,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     async addFiles(files: readonly File[], { photos = false } = {}) {
       setBusy(true)
       setUploadFailed(false)
+      setStorageFull(null)
       for (const file of files) {
         const ok =
           file.size > 0 &&
@@ -128,7 +139,8 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
             mimeType: file.type || 'application/octet-stream',
             contentBase64: await toBase64(file),
           }))
-        if (!ok || (photos && /^image\/(jpeg|png|webp)$/.test(file.type) && !(await toAsset(file)))) setUploadFailed(true)
+        if (!ok || (photos && /^image\/(jpeg|png|webp)$/.test(file.type) && !(await toAsset(file, (full) => setStorageFull({ ...full, keptAsSource: true })))))
+          setUploadFailed(true)
       }
       setBusy(false)
     },
@@ -253,8 +265,10 @@ export function SavedSources({
   sources,
   busy,
   failed,
+  full = null,
 }: {
   readonly locale: Locale
+  readonly full?: StorageFull | null
   readonly sources: readonly Source[]
   readonly busy: boolean
   readonly failed: boolean
@@ -282,7 +296,7 @@ export function SavedSources({
       ) : null}
       {failed ? (
         <p role="alert" className="text-sm text-danger">
-          {t.uploadError}
+          {full ? storageFullText(locale, full) : t.uploadError}
         </p>
       ) : null}
     </div>

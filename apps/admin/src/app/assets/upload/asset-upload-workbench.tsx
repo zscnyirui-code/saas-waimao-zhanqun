@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
+import { storageFullFrom, storageFullText } from '@/lib/storage-full'
 import { cn } from '@/lib/utils'
 import { AssetDetailDrawer } from './asset-detail-drawer'
 import {
@@ -254,6 +255,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
         status: 'uploading',
         progress: 25,
         errorCode: undefined,
+        storageFull: null,
         errorDetail: null,
       }))
 
@@ -295,6 +297,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
             status: 'pending_storage',
             progress: 0,
             errorCode: undefined,
+            storageFull: null,
             errorDetail: null,
           }))
           return
@@ -364,6 +367,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
               progress: 0,
               errorCode: refused?.reason === 'virus_found' ? 'VIRUS_FOUND' : 'TRANSFER_FAILED',
               errorDetail: null,
+              storageFull: storageFullFrom(refused),
             }))
             return
           }
@@ -380,6 +384,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
           progress: 100,
           uploadedAssetRef: stored.assetRef,
           errorCode: undefined,
+          storageFull: null,
           errorDetail: null,
         }))
       } catch {
@@ -521,6 +526,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
           progress: 0,
           matchedAsset: duplicateNow,
           errorCode: undefined,
+          storageFull: null,
           errorDetail: null,
         }))
         return
@@ -871,7 +877,7 @@ export function AssetUploadWorkbench({ locale, initialContext, maxFileSizeBytes 
           <ul data-upload-queue-list="" className="min-w-0 space-y-3">
             {queue.map((entry) => {
               const matched = entry.matchedAsset
-              const errMsg = entry.errorCode ? copy.queue.errors[entry.errorCode] : null
+              const errMsg = entry.storageFull ? storageFullText(locale, entry.storageFull) : entry.errorCode ? copy.queue.errors[entry.errorCode] : null
               return (
                 <li
                   key={entry.queueId}
