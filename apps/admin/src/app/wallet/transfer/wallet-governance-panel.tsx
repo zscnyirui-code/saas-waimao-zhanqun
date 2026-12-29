@@ -513,7 +513,13 @@ export function WalletGovernancePanel({
           {copy.readOnlyNotice}
         </p>
       ) : null}
-      {storedCurrency === null && !readOnly ? (
+      {/* a first slip is in: the currency is fixed now, and finance has to confirm the transfer */}
+      {storedCurrency === null && latestReceiptState ? (
+        <p role="status" className="type-body rounded-[var(--radius-card)] border border-line bg-surface-muted px-4 py-3 text-ink">
+          {copy.currencyChoice.checking}
+        </p>
+      ) : null}
+      {storedCurrency === null && !readOnly && !latestReceiptState ? (
         <div className="space-y-1.5 rounded-[var(--radius-card)] border border-warn/30 bg-warn-soft px-4 py-3">
           <label htmlFor={`${baseId}-currency`} className="type-body-strong block text-ink">
             {copy.currencyChoice.label}

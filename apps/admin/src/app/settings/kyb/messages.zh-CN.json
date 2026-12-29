@@ -95,10 +95,10 @@
     "toggleFormClose": "收起材料预检表单"
   },
   "supplementItemLabels": {
-    "BUSINESS_REGISTRATION_PROOF": "最新加盖公章的企业注册登记证明",
-    "BENEFICIAL_OWNER_DECLARATION": "经签署的最终受益人股权声明",
-    "ADDRESS_UTILITY_STATEMENT": "近 3 个月内的实际办公地址账单或租赁凭证",
-    "AUTHORIZED_SIGNATORY_LETTER": "授权经办人委任授权书"
+    "BUSINESS_REGISTRATION_PROOF": "最新企业注册登记证明核验件",
+    "BENEFICIAL_OWNER_DECLARATION": "最终受益所有人签章穿透声明",
+    "ADDRESS_UTILITY_STATEMENT": "近三个月实际经营场所水电或物业账单",
+    "AUTHORIZED_SIGNATORY_LETTER": "授权签署人授权委托书或其他文件"
   },
   "comparison": {
     "title": "已提交项与当前预检草稿对照",

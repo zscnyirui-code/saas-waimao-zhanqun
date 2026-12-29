@@ -132,10 +132,10 @@ export async function submitKybDossier(db: Db, session: AdminSession, input: Kyb
  */
 /** What each kind of document answers, as written into the note to the reviewers */
 const REQUESTED_ITEM: Readonly<Record<KybDocType, string>> = {
-  REGISTRATION_CERT: '营业登记证明 Business registration proof',
-  OWNERSHIP_PROOF: '受益所有人声明 Beneficial owner declaration',
-  ADDRESS_PROOF: '经营场所证明 Proof of business address',
-  OTHER: '授权委托书或其他 Authorisation letter or other',
+  REGISTRATION_CERT: '最新企业注册登记证明核验件 Certified business registration extract',
+  OWNERSHIP_PROOF: '最终受益所有人签章穿透声明 Signed ultimate beneficial owner declaration',
+  ADDRESS_PROOF: '近三个月实际经营场所水电或物业账单 Operating address utility or lease statement within last 3 months',
+  OTHER: '授权签署人授权委托书或其他文件 Authorized signatory appointment letter or other document',
 }
 
 export async function submitKybDocuments(
@@ -172,6 +172,7 @@ export async function submitKybDocuments(
       if (kybCase?.status !== 'NEEDS_INFO') throw new AppError('conflict', 'not_submittable')
 
       const stored: { fileName: string; docType: string; uploadedOn: string }[] = []
+      const known: string[] = []
       for (const file of documents) {
         await writeStorefrontObjectToDisk(root, {
           tenantId: session.tenantId,
@@ -188,9 +189,14 @@ export async function submitKybDocuments(
         )
         // the same file again answers nothing
         const day = inserted.rows[0]?.day
-        if (!day) throw new AppError('conflict', 'same_file')
+        if (!day) {
+          known.push(file.name)
+          continue
+        }
         stored.push({ fileName: file.name, docType: file.docType, uploadedOn: day })
       }
+      // nothing of this request is kept: the transaction rolls back and every new object is removed below
+      if (known.length) throw new AppError('conflict', 'same_file', { files: known })
       const done = await tx.query<{ submitted_at: Date }>(`UPDATE kyb_case SET status = 'IN_REVIEW' WHERE tenant_id = $1 AND id = $2 RETURNING submitted_at`, [
         session.tenantId,
         kybCase.id,

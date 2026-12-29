@@ -40,8 +40,8 @@ export default async function SettingsVerificationPage() {
   const filed = serverContext
     ? await getDb()
         .then((db) => readKybFiled(db, session))
-        .catch(() => null)
-    : null
+        .catch(() => undefined)
+    : undefined
 
   // R-063: filing needs one credited top-up; said before anything is typed
   const needsTopup = serverContext
@@ -80,7 +80,7 @@ export default async function SettingsVerificationPage() {
             initialContext={initialContext}
             merchantRequest={serverContext?.merchantRequest ?? null}
             serverContext={serverContext}
-            filed={filed}
+            {...(filed === undefined ? {} : { filed })}
             needsTopup={needsTopup}
             certificateService={certificateServiceConnected()}
             draftKey={kybDraftKey(initialContext.workspaceRef, initialContext.accountRef)}

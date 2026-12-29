@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from './button'
 import { OneTimeCodeInput } from './one-time-code-input'
 import { validateStepUpTotpCode } from './toast-store'
@@ -46,6 +46,16 @@ export function StepUpDialog({
   const codeId = useId()
   const hintId = useId()
 
+  // whoever had the focus gets it back, also when the parent takes the dialog away without closing it (mwg: dialog)
+  const openerRef = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const dlg = dialogRef.current
+    return () => {
+      if (dlg?.open) dlg.close()
+      if (openerRef.current?.isConnected) openerRef.current.focus()
+    }
+  }, [])
+
   useEffect(() => {
     const dlg = dialogRef.current
     if (!dlg) return
@@ -53,10 +63,13 @@ export function StepUpDialog({
       setCode('')
       setError(null)
       if (!dlg.open && typeof dlg.showModal === 'function') {
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
         dlg.showModal()
+        dlg.querySelector('input')?.focus()
       }
     } else if (dlg.open) {
       dlg.close()
+      openerRef.current?.focus()
     }
   }, [open])
 

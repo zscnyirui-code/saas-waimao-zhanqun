@@ -81,7 +81,7 @@
         "BUSINESS_REGISTRATION_PROOF": "Certified business registration extract",
         "BENEFICIAL_OWNER_DECLARATION": "Signed ultimate beneficial owner declaration",
         "ADDRESS_UTILITY_STATEMENT": "Operating address utility or lease statement within last 3 months",
-        "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter"
+        "AUTHORIZED_SIGNATORY_LETTER": "Authorized signatory appointment letter or other document"
       },
       "defaultItem": "Verify that your latest stamped registration scan, registered address, and beneficial owner equity proof are complete and legible.",
       "reviewerNoteLabel": "Reviewer instructions"
@@ -159,9 +159,9 @@
   },
   "materials": {
     "sectionTitle": "Verification Material Record Checklist",
-    "sectionSubtitle": "Displays strictly server-reported per-document statuses; when the status endpoint omits per-document outcomes, items remain marked as individual status unavailable without client-side guessing.",
+    "sectionSubtitle": "The state of each item cannot be shown here. The workspace owner can see it; you can also refresh the page.",
     "statusLabels": {
-      "UNKNOWN": "Individual status unavailable",
+      "UNKNOWN": "Not available",
       "PENDING": "Pending manual check",
       "ACCEPTED": "Item verified",
       "REJECTED": "Item requires update"
@@ -182,6 +182,23 @@
       "CONTROL_PROOF": {
         "title": "Corporate Domain or Business Email Control Proof",
         "note": "Every read access is recorded in the compliance audit log"
+      }
+    },
+    "record": {
+      "subtitle": "What you have sent for this verification, item by item. An item reads Accepted only when a reviewer has marked it.",
+      "states": {
+        "NOT_SENT": "Not sent",
+        "SENT": "Sent",
+        "ASKED": "Asked for",
+        "ASKED_AGAIN": "Asked for again",
+        "ACCEPTED": "Accepted"
+      },
+      "rows": {
+        "REGISTRATION_CERT": "Certified business registration extract",
+        "LEGAL_REP_ID": "Legal representative's name",
+        "UBO_DECLARATION": "Beneficial owners and controllers",
+        "ADDRESS_PROOF": "Operating address utility or lease statement within last 3 months",
+        "OTHER_DOCUMENT": "Authorized signatory appointment letter or other document"
       }
     }
   },
@@ -333,10 +350,10 @@
       "subtitle": "The company and beneficial owner details you filed stay as they are; upload the file the reviewers asked for. To change company details, use the filled-in full form below instead.",
       "typeLabel": "This file is",
       "types": {
-        "REGISTRATION_CERT": "Business registration certificate",
-        "ADDRESS_PROOF": "Utility or lease statement for the business premises",
-        "OWNERSHIP_PROOF": "Beneficial owner declaration",
-        "OTHER": "Authorisation letter or another document"
+        "REGISTRATION_CERT": "Certified business registration extract",
+        "ADDRESS_PROOF": "Operating address utility or lease statement within last 3 months",
+        "OWNERSHIP_PROOF": "Signed ultimate beneficial owner declaration",
+        "OTHER": "Authorized signatory appointment letter or other document"
       },
       "fileLabel": "File to send",
       "fileHint": "At least one file for each item; choose several for front and back. PDF, JPG or PNG, up to 10MB each, 15MB together, 8 files at most.",
@@ -344,7 +361,7 @@
       "submit": "Send these documents",
       "submitting": "Sending…",
       "fileRequired": "Choose a file for each item: PDF, JPG or PNG, up to 10MB each, 15MB together, 8 files at most.",
-      "sameFile": "One of these files was already uploaded, so nothing was sent. Choose the new files the reviewers asked for.",
+      "sameFile": "{files} was already uploaded, so nothing was sent. Choose the new file the reviewers asked for.",
       "failed": "It was not sent. Please try again later.",
       "editCompany": "Need to change company details? Open the full form",
       "uploadedTitle": "Uploaded files",
