@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-CLAIM-AND-QUOTE",
+      "title": "A quote can be created from a free inquiry in one step",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "D2",
+      "deps": [],
+      "accept": "Claims through the existing endpoint; a colleague's inquiry stays with the colleague; team mail is labelled"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-CLAIM-AND-QUOTE",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "D2-CLAIM-AND-QUOTE",
+      "title": "A quote can be created from a free inquiry in one step",
+      "summary": "Creating a quote claims a free inquiry."
+    }
+  ]
+}
