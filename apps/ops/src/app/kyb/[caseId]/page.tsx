@@ -4,7 +4,9 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { OpsShell } from '@/components/ops-shell'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { REQUIRED_SCREENING_LISTS, readKybScreeningInDb, SCREENING_LISTS } from '@/server/ops-kyb-manual-screening'
-import { listRedactedOpsKybCasesFromDb, readOpsKybAppealTicket, readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
+import { listRedactedOpsKybCasesFromDb, readOpsKybAppealTicket, readOpsKybNoteTickets, readPendingOpsKybReview } from '@/server/ops-kyb-processing-api'
+import { listKybCasesAwaitingSecond } from '@/server/ops-kyb-waiting'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 import { containsRawUuid, parseExplicitKybViewState, parseKybQueueStatusFilter, scrubRawUuids, toShortKybRef } from '../kyb-review-model'
 import { KybReviewWorkbench } from '../kyb-review-workbench'
 import enCopy from '../messages.en.json'
@@ -84,6 +86,20 @@ export default async function OpsKybCaseReviewPage({
           .catch(() => null)
       : null
 
+  const waitingCaseIds =
+    hasConfiguredOpsDatabase() && !session.qaTenantIds
+      ? await getOpsDb()
+          .then((db) => listKybCasesAwaitingSecond(db, session.staffId))
+          .catch(() => [])
+      : []
+
+  const noteTickets =
+    hasConfiguredOpsDatabase() && !session.qaTenantIds && decodedCaseId.trim().length > 0
+      ? await getOpsDb()
+          .then((db) => readOpsKybNoteTickets(db, { staffId: session.staffId, caseId: decodedCaseId }))
+          .catch(() => [])
+      : []
+
   // 只有能作判定的员工读得到受益人姓名与筛查记录；其他角色在读取处被拒，页面不显示这一块
   const screening =
     hasConfiguredOpsDatabase() && !session.qaTenantIds && decodedCaseId.trim().length > 0
@@ -138,10 +154,20 @@ export default async function OpsKybCaseReviewPage({
           </a>
         </p>
       ) : null}
+      {noteTickets.map((note) => (
+        <p key={note.ticketId} data-kyb-note-ticket={note.status} className="mb-6 text-sm text-ink">
+          <a href={`/tickets/${note.ticketId}?tenantId=${note.tenantId}`} className="inline-flex min-h-11 items-center underline">
+            {locale === 'en'
+              ? `The merchant wrote a note with their documents, ${formatOpsMalaysiaDateTime(note.createdAtIso)}: open it`
+              : `商户随资料写了说明（${formatOpsMalaysiaDateTime(note.createdAtIso)}）：查看`}
+          </a>
+        </p>
+      ))}
       {pending ? <KybPendingReview locale={locale} {...pending} /> : null}
       <KybReviewWorkbench
         locale={locale}
         activeCaseParam={decodedCaseId}
+        waitingCaseIds={waitingCaseIds}
         currentStaffId={session.staffId}
         currentStaffRole={session.role}
         viewState={explicitState}

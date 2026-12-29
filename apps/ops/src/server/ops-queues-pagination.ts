@@ -7,6 +7,7 @@ import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
 import { currentOpsCookieSession } from '@/server/ops-api-http'
 import { isValidOpsUuid, verifyOpsPlatformStaffInDb } from '../../../../packages/db-repositories/src/ops-platform-wiring.ts'
 import { OPEN_DSAR_SQL } from './open-dsar-sql'
+import { kybAwaitingSecondSql } from './ops-kyb-waiting'
 
 type OpsDb = Awaited<ReturnType<typeof getOpsDb>>
 
@@ -217,7 +218,8 @@ export async function queryOpsQueuePageFromDb(
         `SELECT id::text AS id,
                 coalesce(legal_name, registration_no, 'KYB Case') AS subj,
                 status,
-                coalesce(submitted_at, created_at) AS ts
+                coalesce(submitted_at, created_at) AS ts,
+                ${kybAwaitingSecondSql('kyb_case')} AS waiting
            FROM kyb_case
           WHERE status IN ('IN_REVIEW', 'NEEDS_INFO')${tenantFilter}${cursorFilter}
           ORDER BY coalesce(submitted_at, created_at) ASC, id ASC
@@ -234,6 +236,7 @@ export async function queryOpsQueuePageFromDb(
           oldestIso: toIso(r.ts),
           ownerLabel: null,
           statusCode: String(r.status ?? ''),
+          awaitingSecond: r.waiting === true,
         }
       })
     } else if (input.queue === 'trust-safety') {

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { withItemLabels } from './item-labels'
 import {
   applyCommittedKybDecision,
   buildKybCaseDecisionEndpoint,
@@ -55,6 +56,8 @@ export interface KybReviewWorkbenchProps {
   readonly initialFilters?: Partial<KybQueueFilterParams>
   readonly autoFetchOnMount?: boolean
   readonly serverMode?: boolean
+  /** cases whose decision waits for a second staff member: no other decision is offered for them */
+  readonly waitingCaseIds?: readonly string[]
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
   readonly nowProvider?: () => number
 }
@@ -75,6 +78,7 @@ export function KybReviewWorkbench({
   initialFilters,
   autoFetchOnMount = false,
   serverMode = false,
+  waitingCaseIds = [],
   viewportMode = 'auto',
   nowProvider,
 }: KybReviewWorkbenchProps) {
@@ -765,6 +769,11 @@ export function KybReviewWorkbench({
                           </span>
                         </div>
                         <p className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">{item.entitySummary.legalEntityName}</p>
+                        {waitingCaseIds.includes(item.apiCaseId ?? '') ? (
+                          <p data-kyb-queue-waiting="" className="mt-1 text-xs font-semibold text-warn">
+                            {locale === 'en' ? 'Waiting for a second staff member' : '等待第二人复核'}
+                          </p>
+                        ) : null}
                         <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                           <span>{`${copy.queue.versionBadgePrefix}${item.version}`}</span>
                           <span>{copy.lifecycleStatuses[item.lifecycleStatus]}</span>
@@ -907,7 +916,7 @@ export function KybReviewWorkbench({
             <div className="flex flex-wrap gap-4 border-t border-line pt-3 text-xs text-ink-muted">
               <span>{`${copy.detail.updatedAtPrefix}${loadedCase.updatedAtUtc8}`}</span>
               <span>{`${copy.detail.lastReviewerPrefix}${loadedCase.lastReviewerLabel}`}</span>
-              <span className="[overflow-wrap:anywhere]">{`${copy.detail.lastReasonPrefix}${loadedCase.lastDecisionReason}`}</span>
+              <span className="[overflow-wrap:anywhere]">{`${copy.detail.lastReasonPrefix}${withItemLabels(loadedCase.lastDecisionReason, locale)}`}</span>
             </div>
           </section>
 
@@ -958,166 +967,177 @@ export function KybReviewWorkbench({
               <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.decisions.formSubtitle}</p>
             </div>
 
-            <form
-              method="POST"
-              action={buildKybCaseDecisionEndpoint(loadedCase.caseSafeKey)}
-              data-kyb-decision-form=""
-              aria-labelledby={decisionHeadingId}
-              onSubmit={handleDecisionSubmit}
-              className="space-y-4"
-            >
-              <fieldset className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line p-3">
-                <legend className="px-1 text-xs font-semibold text-ink">{copy.decisions.decisionLegend}</legend>
-                <div className="space-y-2">
-                  {KYB_REVIEW_DECISIONS.map((decisionOption: KybReviewDecisionType) => {
-                    const radioId = `${radioIdPrefix}-${decisionOption}`
-                    const isOptionDisabled = !canMutateCase || (decisionOption === 'APPROVE' && highRiskApproveBlocked)
-                    return (
-                      <div key={decisionOption} className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] px-2 hover:bg-surface-hover">
-                        <input
-                          id={radioId}
-                          type="radio"
-                          name="decision"
-                          value={decisionOption}
-                          checked={localDraft.decision === decisionOption}
-                          disabled={isOptionDisabled}
-                          aria-describedby={decisionOption === 'APPROVE' && highRiskApproveBlocked ? highRiskBlockId : undefined}
-                          onChange={() => {
-                            setLocalDraft((prev) => ({ ...prev, decision: decisionOption }))
-                            if (validationError?.field === 'decision' || validationError?.field === 'supplementItems') {
-                              setValidationError(null)
-                            }
-                          }}
-                          className="h-4 w-4 accent-brand"
-                        />
-                        <label htmlFor={radioId} className="flex min-h-11 flex-1 cursor-pointer items-center text-sm text-ink [overflow-wrap:anywhere]">
-                          {copy.decisions.options[decisionOption]}
-                        </label>
-                      </div>
-                    )
-                  })}
-                </div>
-              </fieldset>
-
-              {highRiskApproveBlocked ? (
-                <p
-                  id={highRiskBlockId}
-                  data-kyb-high-risk-block-reason=""
-                  className="rounded-[var(--radius-control)] border border-warn bg-warn-soft px-3 py-2 text-xs font-medium text-warn [overflow-wrap:anywhere]"
-                >
-                  {serverMode && roleCanDecide && loadedCase.apiRiskKnown !== true
-                    ? locale === 'en'
-                      ? 'Not assessed yet. Approval needs a risk level set by staff and two-person sanctions screening, both in the screening section above.'
-                      : '尚未评定。通过需要员工填写风险等级并完成两人制裁筛查，均在上方的筛查区操作。'
-                    : copy.decisions.highRiskApproveBlockedReason}
-                </p>
-              ) : null}
-
-              {localDraft.decision !== 'APPROVE' ? (
-                <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
-                  <p data-kyb-merchant-visible="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
-                    {copy.decisions.merchantVisibleHint}
-                  </p>
-                  {localDraft.decision === 'REQUEST_MORE_INFO' ? (
-                    <fieldset className="min-w-0 space-y-2">
-                      <legend className="text-xs font-semibold text-ink">{copy.decisions.supplementLegend}</legend>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {KYB_SUPPLEMENT_CHECKLIST_CODES.map((code) => {
-                          const checkboxId = `${supplementIdPrefix}-${code}`
-                          const checked = localDraft.supplementItems.includes(code)
-                          return (
-                            <div key={code} className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3">
-                              <input
-                                id={checkboxId}
-                                type="checkbox"
-                                name="supplementItems"
-                                value={code}
-                                checked={checked}
-                                disabled={!canMutateCase}
-                                onChange={() => handleToggleSupplement(code)}
-                                className="h-4 w-4 accent-brand"
-                              />
-                              <label
-                                htmlFor={checkboxId}
-                                className="flex min-h-11 flex-1 cursor-pointer items-center text-xs text-ink [overflow-wrap:anywhere]"
-                              >
-                                {copy.decisions.supplementItems[code]}
-                              </label>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </fieldset>
-                  ) : null}
-
-                  <div className="min-w-0 space-y-1">
-                    <label htmlFor={guidanceInputId} className="block text-xs font-medium text-ink">
-                      {localDraft.decision === 'REJECT' ? copy.decisions.merchantRejectionLabel : copy.decisions.merchantGuidanceLabel}
-                    </label>
-                    <input
-                      id={guidanceInputId}
-                      name="merchantGuidanceNote"
-                      type="text"
-                      value={localDraft.merchantGuidanceNote}
-                      disabled={!canMutateCase}
-                      placeholder={copy.decisions.merchantGuidancePlaceholder}
-                      onChange={(e) => setLocalDraft((prev) => ({ ...prev, merchantGuidanceNote: e.target.value }))}
-                      className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
-                    />
+            {waitingCaseIds.includes(loadedCase.apiCaseId ?? '') ? (
+              <p data-kyb-awaiting-second="" className="rounded-[var(--radius-control)] border border-warn bg-warn-soft px-3 py-2 text-sm text-ink">
+                {locale === 'en'
+                  ? 'A decision on this case is waiting for a second staff member. No other decision can be proposed until it is confirmed, withdrawn or sent back.'
+                  : '本案有一项判定正在等待第二人复核。在它被确认、撤回或退回之前，不能再提交判定。'}{' '}
+                <a href={`/kyb/${encodeURIComponent(loadedCase.apiCaseId ?? '')}`} className="inline-flex min-h-11 items-center underline">
+                  {locale === 'en' ? 'Open this case page to see the proposal' : '打开本案页面查看该提议'}
+                </a>
+              </p>
+            ) : (
+              <form
+                method="POST"
+                action={buildKybCaseDecisionEndpoint(loadedCase.caseSafeKey)}
+                data-kyb-decision-form=""
+                aria-labelledby={decisionHeadingId}
+                onSubmit={handleDecisionSubmit}
+                className="space-y-4"
+              >
+                <fieldset className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line p-3">
+                  <legend className="px-1 text-xs font-semibold text-ink">{copy.decisions.decisionLegend}</legend>
+                  <div className="space-y-2">
+                    {KYB_REVIEW_DECISIONS.map((decisionOption: KybReviewDecisionType) => {
+                      const radioId = `${radioIdPrefix}-${decisionOption}`
+                      const isOptionDisabled = !canMutateCase || (decisionOption === 'APPROVE' && highRiskApproveBlocked)
+                      return (
+                        <div key={decisionOption} className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] px-2 hover:bg-surface-hover">
+                          <input
+                            id={radioId}
+                            type="radio"
+                            name="decision"
+                            value={decisionOption}
+                            checked={localDraft.decision === decisionOption}
+                            disabled={isOptionDisabled}
+                            aria-describedby={decisionOption === 'APPROVE' && highRiskApproveBlocked ? highRiskBlockId : undefined}
+                            onChange={() => {
+                              setLocalDraft((prev) => ({ ...prev, decision: decisionOption }))
+                              if (validationError?.field === 'decision' || validationError?.field === 'supplementItems') {
+                                setValidationError(null)
+                              }
+                            }}
+                            className="h-4 w-4 accent-brand"
+                          />
+                          <label htmlFor={radioId} className="flex min-h-11 flex-1 cursor-pointer items-center text-sm text-ink [overflow-wrap:anywhere]">
+                            {copy.decisions.options[decisionOption]}
+                          </label>
+                        </div>
+                      )
+                    })}
                   </div>
+                </fieldset>
+
+                {highRiskApproveBlocked ? (
+                  <p
+                    id={highRiskBlockId}
+                    data-kyb-high-risk-block-reason=""
+                    className="rounded-[var(--radius-control)] border border-warn bg-warn-soft px-3 py-2 text-xs font-medium text-warn [overflow-wrap:anywhere]"
+                  >
+                    {serverMode && roleCanDecide && loadedCase.apiRiskKnown !== true
+                      ? locale === 'en'
+                        ? 'Not assessed yet. Approval needs a risk level set by staff and two-person sanctions screening, both in the screening section above.'
+                        : '尚未评定。通过需要员工填写风险等级并完成两人制裁筛查，均在上方的筛查区操作。'
+                      : copy.decisions.highRiskApproveBlockedReason}
+                  </p>
+                ) : null}
+
+                {localDraft.decision !== 'APPROVE' ? (
+                  <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
+                    <p data-kyb-merchant-visible="" className="text-xs text-ink-muted [overflow-wrap:anywhere]">
+                      {copy.decisions.merchantVisibleHint}
+                    </p>
+                    {localDraft.decision === 'REQUEST_MORE_INFO' ? (
+                      <fieldset className="min-w-0 space-y-2">
+                        <legend className="text-xs font-semibold text-ink">{copy.decisions.supplementLegend}</legend>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {KYB_SUPPLEMENT_CHECKLIST_CODES.map((code) => {
+                            const checkboxId = `${supplementIdPrefix}-${code}`
+                            const checked = localDraft.supplementItems.includes(code)
+                            return (
+                              <div key={code} className="flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3">
+                                <input
+                                  id={checkboxId}
+                                  type="checkbox"
+                                  name="supplementItems"
+                                  value={code}
+                                  checked={checked}
+                                  disabled={!canMutateCase}
+                                  onChange={() => handleToggleSupplement(code)}
+                                  className="h-4 w-4 accent-brand"
+                                />
+                                <label
+                                  htmlFor={checkboxId}
+                                  className="flex min-h-11 flex-1 cursor-pointer items-center text-xs text-ink [overflow-wrap:anywhere]"
+                                >
+                                  {copy.decisions.supplementItems[code]}
+                                </label>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </fieldset>
+                    ) : null}
+
+                    <div className="min-w-0 space-y-1">
+                      <label htmlFor={guidanceInputId} className="block text-xs font-medium text-ink">
+                        {localDraft.decision === 'REJECT' ? copy.decisions.merchantRejectionLabel : copy.decisions.merchantGuidanceLabel}
+                      </label>
+                      <input
+                        id={guidanceInputId}
+                        name="merchantGuidanceNote"
+                        type="text"
+                        value={localDraft.merchantGuidanceNote}
+                        disabled={!canMutateCase}
+                        placeholder={copy.decisions.merchantGuidancePlaceholder}
+                        onChange={(e) => setLocalDraft((prev) => ({ ...prev, merchantGuidanceNote: e.target.value }))}
+                        className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="min-w-0 space-y-1">
+                  <label htmlFor={reasonInputId} className="block text-xs font-medium text-ink">
+                    {copy.decisions.reasonLabel}
+                  </label>
+                  <textarea
+                    id={reasonInputId}
+                    ref={reasonTextareaRef}
+                    name="reason"
+                    rows={4}
+                    minLength={MIN_KYB_REVIEW_REASON_LENGTH}
+                    maxLength={MAX_KYB_REVIEW_REASON_LENGTH}
+                    value={localDraft.reason}
+                    disabled={!canMutateCase}
+                    placeholder={copy.decisions.reasonPlaceholder}
+                    aria-invalid={reasonInvalid ? 'true' : 'false'}
+                    aria-describedby={reasonInvalid ? validationErrorId : undefined}
+                    onChange={(e) => {
+                      const nextReason = e.target.value
+                      setLocalDraft((prev) => ({ ...prev, reason: nextReason }))
+                      if (validationError?.field === 'reason' && nextReason.trim().length >= MIN_KYB_REVIEW_REASON_LENGTH) {
+                        setValidationError(null)
+                      }
+                    }}
+                    className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                  />
                 </div>
-              ) : null}
 
-              <div className="min-w-0 space-y-1">
-                <label htmlFor={reasonInputId} className="block text-xs font-medium text-ink">
-                  {copy.decisions.reasonLabel}
-                </label>
-                <textarea
-                  id={reasonInputId}
-                  ref={reasonTextareaRef}
-                  name="reason"
-                  rows={4}
-                  minLength={MIN_KYB_REVIEW_REASON_LENGTH}
-                  maxLength={MAX_KYB_REVIEW_REASON_LENGTH}
-                  value={localDraft.reason}
-                  disabled={!canMutateCase}
-                  placeholder={copy.decisions.reasonPlaceholder}
-                  aria-invalid={reasonInvalid ? 'true' : 'false'}
-                  aria-describedby={reasonInvalid ? validationErrorId : undefined}
-                  onChange={(e) => {
-                    const nextReason = e.target.value
-                    setLocalDraft((prev) => ({ ...prev, reason: nextReason }))
-                    if (validationError?.field === 'reason' && nextReason.trim().length >= MIN_KYB_REVIEW_REASON_LENGTH) {
-                      setValidationError(null)
-                    }
-                  }}
-                  className="ui-interactive min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
-                />
-              </div>
+                {validationError ? (
+                  <div
+                    id={validationErrorId}
+                    role="alert"
+                    data-kyb-validation-error={validationError.errorCode}
+                    className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger [overflow-wrap:anywhere]"
+                  >
+                    {copy.decisions.errors[validationError.errorCode]}
+                  </div>
+                ) : null}
 
-              {validationError ? (
-                <div
-                  id={validationErrorId}
-                  role="alert"
-                  data-kyb-validation-error={validationError.errorCode}
-                  className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger [overflow-wrap:anywhere]"
-                >
-                  {copy.decisions.errors[validationError.errorCode]}
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <button
+                    type="submit"
+                    data-kyb-action="submit-decision"
+                    aria-describedby={highRiskApproveBlocked && localDraft.decision === 'APPROVE' ? highRiskBlockId : undefined}
+                    disabled={!canMutateCase || submitting || (highRiskApproveBlocked && localDraft.decision === 'APPROVE')}
+                    className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:pointer-events-none disabled:opacity-45"
+                  >
+                    {copy.decisions.submitButtons[localDraft.decision]}
+                  </button>
                 </div>
-              ) : null}
-
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <button
-                  type="submit"
-                  data-kyb-action="submit-decision"
-                  aria-describedby={highRiskApproveBlocked && localDraft.decision === 'APPROVE' ? highRiskBlockId : undefined}
-                  disabled={!canMutateCase || submitting || (highRiskApproveBlocked && localDraft.decision === 'APPROVE')}
-                  className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:pointer-events-none disabled:opacity-45"
-                >
-                  {copy.decisions.submitButtons[localDraft.decision]}
-                </button>
-              </div>
-            </form>
+              </form>
+            )}
           </section>
 
           {serverReceipt ? (

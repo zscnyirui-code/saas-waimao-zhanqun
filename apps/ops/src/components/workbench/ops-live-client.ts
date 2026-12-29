@@ -39,6 +39,8 @@ export interface OpsOverviewQueueRow {
   readonly jurisdiction?: string | null
   readonly statusCode?: string | null
   readonly dueIso?: string | null
+  /** a KYB decision waits for a second staff member */
+  readonly awaitingSecond?: boolean
 }
 
 export interface OpsQueuePagePayload {
