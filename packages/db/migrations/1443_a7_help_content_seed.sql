@@ -1,5 +1,6 @@
 -- A7 help guides + changelog seed (content reviewed before landing).
 -- Idempotent upsert keyed by UNIQUE(slug, locale); safe to re-run.
+SET LOCAL ROLE app_platform;
 INSERT INTO help_article (slug, locale, kind, title, body_md, context_keys, status, published_at)
 VALUES
   ('run-your-day-from-home', 'en', 'GUIDE', 'Run your day from Home', '1. Open **Home** and start with **Needs your attention**. It lists unanswered inquiries, facts to confirm and failed quality checks.
@@ -192,3 +193,4 @@ VALUES
 ON CONFLICT (slug, locale) DO UPDATE SET
   kind = EXCLUDED.kind, title = EXCLUDED.title, body_md = EXCLUDED.body_md,
   context_keys = EXCLUDED.context_keys, status = 'PUBLISHED', published_at = EXCLUDED.published_at;
+RESET ROLE;
