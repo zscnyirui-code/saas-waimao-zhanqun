@@ -36,11 +36,12 @@ const companyValue = (text: string) => {
 
 // "Item No." is often only the row counter, so it names a product only when there is no model column
 const isItemHeader = (header: string) => /^\s*item[\s_-]*no\.?\s*([（(].*)?$/i.test(header)
-const BARE_NUMBER = /^\d+[.)]?$/
-/** The numbers in the column run 1, 2, 3 … */
+const SHORT_NUMBER = /^\d{1,3}[.)]?$/
+/** Positions in a list, not product codes: nothing but short numbers, or numbers running 1, 2, 3 … among headings */
 const countsRows = (values: readonly string[]) => {
-  const numbers = values.map((v) => v.trim()).filter((v) => BARE_NUMBER.test(v))
-  return numbers.length > 0 && numbers.every((v, i) => Number.parseInt(v, 10) === i + 1)
+  const filled = values.map((v) => v.trim()).filter(Boolean)
+  const numbers = filled.filter((v) => /^\d+[.)]?$/.test(v))
+  return filled.every((v) => SHORT_NUMBER.test(v)) || (numbers.length > 0 && numbers.every((v, i) => Number.parseInt(v, 10) === i + 1))
 }
 
 interface Candidate {
@@ -175,7 +176,9 @@ function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof
       const { category, mapping } = map([label])
       const key = mapping[label]
       if (key === 'model_number') {
-        if (!isItemHeader(label) || (!namesModel && !BARE_NUMBER.test(value.trim()))) model = value.trim()
+        // a short item number names nothing, and what follows it is not the earlier product's either
+        if (!isItemHeader(label)) model = value.trim()
+        else if (!namesModel) model = SHORT_NUMBER.test(value.trim()) ? null : value.trim()
       } else if (!key || !model) {
         result.skipped.push(label)
       } else {
