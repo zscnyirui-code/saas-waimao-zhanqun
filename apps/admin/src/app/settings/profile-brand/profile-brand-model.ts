@@ -34,6 +34,7 @@ export const PROFILE_NOTIFY_EVENTS = [
   'inquiry.received',
   'inquiry.unattended',
   'quote.accepted',
+  'payment.slip_uploaded',
   'site.published',
   'site.publish_failed',
   'wallet.low_balance',

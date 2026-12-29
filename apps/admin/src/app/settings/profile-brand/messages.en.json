@@ -80,7 +80,8 @@
       "events": {
         "inquiry.received": "New buyer inquiry received",
         "inquiry.unattended": "High-priority inquiry unattended",
-        "quote.accepted": "Buyer accepted quotation",
+        "quote.accepted": "Buyer accepted quotation (also covers e-mail for buyer messages on a quote)",
+        "payment.slip_uploaded": "Buyer sent a bank slip",
         "site.published": "Storefront release published",
         "site.publish_failed": "Storefront publish quality check failed",
         "wallet.low_balance": "Wallet balance below threshold",

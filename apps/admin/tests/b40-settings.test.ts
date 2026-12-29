@@ -1,7 +1,11 @@
 // Batch 40: the company card saves an address alone; a filled number is still checked.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GET, PUT } from '@/app/api/company/profile/route'
-import { validateCompanyProfileDraft } from '@/app/settings/profile-brand/profile-brand-model'
+import { GET as effective } from '@/app/api/notifications/preferences/effective/route'
+import { PUT as savePrefs } from '@/app/api/notifications/preferences/route'
+import en from '@/app/settings/profile-brand/messages.en.json'
+import zh from '@/app/settings/profile-brand/messages.zh-CN.json'
+import { PROFILE_NOTIFY_EVENTS, validateCompanyProfileDraft } from '@/app/settings/profile-brand/profile-brand-model'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 
@@ -73,4 +77,26 @@ describe('b40: saving the address alone', () => {
     expect(read).toContain('"employeeCount":40')
     expect((await put({ employeeCount: 0, foundedYear: null })).status).toBe(400)
   }, 60_000)
+
+  it('stores the bank slip switch', async () => {
+    const res = await savePrefs(
+      new Request(`${ORIGIN}/api/notifications/preferences`, {
+        method: 'PUT',
+        headers: { origin: ORIGIN, 'content-type': 'application/json' },
+        body: JSON.stringify({ preferences: [{ eventType: 'payment.slip_uploaded', channels: ['IN_APP'], digest: false }] }),
+      }),
+    )
+    expect(res.status).toBe(200)
+    const read = await effective(new Request(`${ORIGIN}/api/notifications/preferences/effective?eventType=payment.slip_uploaded`))
+    expect((await read.json()).preference.channels).toEqual([])
+  }, 60_000)
+})
+
+describe('b40: the notification matrix', () => {
+  it('has a row for the bank slip and says the accept switch covers buyer messages', () => {
+    expect(PROFILE_NOTIFY_EVENTS).toContain('payment.slip_uploaded')
+    expect(zh.notifications.matrix.events['payment.slip_uploaded']).toBe('买家上传了转账凭证')
+    expect(zh.notifications.matrix.events['quote.accepted']).toContain('留言')
+    expect(en.notifications.matrix.events['quote.accepted']).toContain('buyer messages')
+  })
 })

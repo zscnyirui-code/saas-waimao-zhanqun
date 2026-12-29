@@ -80,7 +80,8 @@
       "events": {
         "inquiry.received": "收到新买家询盘",
         "inquiry.unattended": "高优询盘超时未跟进",
-        "quote.accepted": "买家确认接受报价单",
+        "quote.accepted": "买家确认接受报价单（此开关也管买家在报价页的留言邮件）",
+        "payment.slip_uploaded": "买家上传了转账凭证",
         "site.published": "独立站版本发布成功",
         "site.publish_failed": "独立站发布质检未通过",
         "wallet.low_balance": "账户额度低于预警线",
