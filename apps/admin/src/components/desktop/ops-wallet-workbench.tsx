@@ -48,6 +48,9 @@ const COPY = {
     closeDrawer: '关闭抽屉',
     kpiBalance: '当前余额',
     kpiBalanceHint: '零余额不影响建站与收询盘',
+    lowLineAt: '低余额提醒线：',
+    lowLineNone: '仅在余额为零时提醒',
+    lowLineChange: '修改提醒线',
     kpiUsed: '本月已用',
     kpiUsedHint: '尚未设置月度预算上限',
     kpiUsedCapPrefix: '月度预算上限：',
@@ -150,6 +153,9 @@ const COPY = {
     closeDrawer: 'Close drawer',
     kpiBalance: 'Current Balance',
     kpiBalanceHint: 'Zero balance never blocks site or inquiries',
+    lowLineAt: 'Low-balance reminder at ',
+    lowLineNone: 'Reminder only at zero balance',
+    lowLineChange: 'Change the reminder',
     kpiUsed: 'Used This Month',
     kpiUsedHint: 'Monthly budget cap not configured',
     kpiUsedCapPrefix: 'Monthly cap: ',
@@ -289,6 +295,8 @@ export interface WalletOverview {
   readonly spentMicros: string
   readonly monthlyCapMicros?: string | null
   readonly canExecuteUsage?: boolean
+  readonly lowBalanceLineMicros?: string | null
+  readonly canManageWallet?: boolean
   /** The published text price every AI task is charged by; null while none is published */
   /** each metered task with the price of the model that would answer it now */
   readonly taskPrices?: readonly {
@@ -538,6 +546,18 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                 <span className="type-body text-ink-muted">{kpi.label}</span>
                 <p className="type-metric text-ink">{kpi.value}</p>
                 <p className="type-caption text-ink-muted">{kpi.hint}</p>
+                {kpi.id === 'balance' && activeOverview?.lowBalanceLineMicros !== undefined ? (
+                  <p data-low-balance-line="" className="type-caption text-ink [overflow-wrap:anywhere]">
+                    {activeOverview.lowBalanceLineMicros === null
+                      ? t.lowLineNone
+                      : `${t.lowLineAt}${formatMicros(activeOverview.lowBalanceLineMicros, shownCurrency, locale)}`}
+                    {activeOverview.canManageWallet ? (
+                      <Link href="/wallet/budget-invoice?open=budget" className="flex min-h-11 items-center text-brand underline">
+                        {t.lowLineChange}
+                      </Link>
+                    ) : null}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>

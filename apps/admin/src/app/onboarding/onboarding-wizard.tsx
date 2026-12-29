@@ -34,6 +34,7 @@ export function OnboardingWizard({
   saved,
   step,
   contentPolicy,
+  industryChangeable,
   canSaveContentPolicy,
 }: {
   locale: string
@@ -46,6 +47,7 @@ export function OnboardingWizard({
   /** the stored publishing policy, if any */
   contentPolicy?: StoredContentPolicy | null
   canSaveContentPolicy?: boolean
+  industryChangeable?: boolean
 }) {
   // held here so a save survives leaving the step, which unmounts the card
   const [storedPolicy, setStoredPolicy] = useState(contentPolicy)
@@ -310,6 +312,7 @@ export function OnboardingWizard({
                   }}
                   missing={modelMissing && needsModel}
                   onAdopted={setAdoptedModel}
+                  industryChangeable={industryChangeable ?? false}
                 />
                 {directory}
               </>

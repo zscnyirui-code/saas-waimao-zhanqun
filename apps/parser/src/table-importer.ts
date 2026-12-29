@@ -44,7 +44,7 @@ const KNOWN_UNITS: readonly string[] = [
 const CANONICAL_UNIT_MAP = new Map<string, string>(KNOWN_UNITS.map((u) => [u.toLowerCase(), u]))
 
 const HEADER_ALIASES: Record<string, readonly string[]> = {
-  model_number: ['model', 'model number', 'sku', 'item no', 'part number', '型号', '产品型号'],
+  model_number: ['model', 'model number', 'model no', 'model no.', 'sku', 'item no', 'item no.', 'part number', '型号', '产品型号'],
   wattage: ['wattage', 'power', 'rated power', 'rated wattage', '功率', '额定功率'],
   luminous_flux: ['luminous flux', 'flux', 'lumen', 'lumens', '光通量'],
   luminous_efficacy: ['luminous efficacy', 'efficacy', '光效'],

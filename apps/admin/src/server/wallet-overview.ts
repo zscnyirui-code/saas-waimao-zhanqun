@@ -2,6 +2,7 @@
 
 import type { Tx } from '@platform/db'
 import {
+  canWriteWalletFinance,
   readWalletFinancialSnapshotInTx,
   requireActiveWalletMemberRole,
   toBigIntSafe,
@@ -181,7 +182,14 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
 
     const capMicros = toBigIntSafe(budgetRes.rows[0]?.limit_micros)
 
+    const line = await tx.query<{ micros: string }>('SELECT low_balance_threshold_micros::text AS micros FROM wallet WHERE tenant_id = $1::uuid', [
+      session.tenantId,
+    ])
+
     return {
+      // null: no wallet or no line set, so the reminder comes at zero balance only
+      lowBalanceLineMicros: toBigIntSafe(line.rows[0]?.micros) > 0n ? String(line.rows[0]?.micros) : null,
+      canManageWallet: canWriteWalletFinance(role),
       currency: wallet.currency ?? 'USD',
       // no wallet row yet: the zeros are shown without a currency sign
       unopened: wallet.currency === null || wallet.currency === undefined,

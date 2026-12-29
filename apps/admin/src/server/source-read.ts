@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { AppError, assertCan, isRole } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { registryPackCode } from '@/server/industry-pack-choice'
 import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
 import { readPdf, readXlsx, type SheetRows, UnreadableSource, withinTime, zipNames } from '@/server/source-text'
@@ -33,6 +34,16 @@ const companyValue = (text: string) => {
   return n ? { t: 'number', n: Number(n.replaceAll(',', '')) } : { t: 'text', text }
 }
 
+// "Item No." is often only the row counter, so it names a product only when there is no model column
+const isItemHeader = (header: string) => /^\s*item[\s_-]*no\.?\s*([（(].*)?$/i.test(header)
+const SHORT_NUMBER = /^\d{1,3}[.)]?$/
+/** Positions in a list, not product codes: nothing but short numbers, or numbers running 1, 2, 3 … among headings */
+const countsRows = (values: readonly string[]) => {
+  const filled = values.map((v) => v.trim()).filter(Boolean)
+  const numbers = filled.filter((v) => /^\d+[.)]?$/.test(v))
+  return filled.every((v) => SHORT_NUMBER.test(v)) || (numbers.length > 0 && numbers.every((v, i) => Number.parseInt(v, 10) === i + 1))
+}
+
 interface Candidate {
   readonly model: string | null
   readonly attributeKey: string
@@ -54,13 +65,15 @@ interface ReadResult {
 /** The mapper for the tenant's industry: the subcategory that recognises the most of the given labels. */
 function labelMapper(pack: string | null) {
   const registry = createDefaultIndustryRegistry()
-  const found = registry.list().find((p) => p.code === pack)
+  // no industry yet reads as lighting, the sign-up default; an industry without a dictionary maps nothing
+  const found = registry.list().find((p) => p.code === registryPackCode(pack ?? 'lighting'))
   const chosen = found ?? registry.list()[0]
   if (!chosen) throw new AppError('internal', 'no industry dictionary')
   return (headers: readonly string[]) => {
     const options = chosen.subcategories.map((sub) => {
       const category = { registry, packCode: chosen.code, subcategoryCode: sub.code }
-      return { category, mapped: suggestTableColumnMappings({ ...category, headers }).filter((m) => m.suggestedAttributeKey && m.confidence >= 0.9) }
+      const suggested = found ? suggestTableColumnMappings({ ...category, headers }) : []
+      return { category, mapped: suggested.filter((m) => m.suggestedAttributeKey && m.confidence >= 0.9) }
     })
     const best = options.reduce((a, b) => (b.mapped.length > a.mapped.length ? b : a))
     return { category: best.category, mapping: Object.fromEntries(best.mapped.map((m) => [m.headerName, m.suggestedAttributeKey as string])) }
@@ -71,7 +84,10 @@ function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMa
   const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: sheets.length }
   for (const { sheet, headers, rows } of sheets) {
     const { category, mapping } = map(headers)
-    const modelColumn = Object.keys(mapping).find((h) => mapping[h] === 'model_number')
+    const modelColumns = Object.keys(mapping).filter((h) => mapping[h] === 'model_number')
+    const modelColumn = modelColumns.find((h) => !isItemHeader(h)) ?? modelColumns.find((h) => !countsRows(rows.map(({ row }) => row[h] ?? '')))
+    // the other numbering columns are neither the product nor one of its specifications
+    for (const header of modelColumns) if (header !== modelColumn && isItemHeader(header)) delete mapping[header]
     const nameColumn = headers.find((h) => NAME_HEADERS.includes(h.trim().toLowerCase()))
     result.skipped.push(...headers.filter((h) => !mapping[h] && h !== nameColumn))
     Object.assign(result.mapping, mapping)
@@ -98,11 +114,52 @@ function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMa
   return result
 }
 
+/** The words before a colon that could be a label of their own: the last few words, or the last few Chinese characters. */
+function labelEndings(before: string): string[] {
+  const endings: string[] = []
+  for (let i = Math.max(0, before.length - 40); i < before.length; i += 1) {
+    const startsWord = !/[\p{L}\p{N}]/u.test(before[i - 1] ?? '') || /\p{Script=Han}/u.test(before[i] as string)
+    if (startsWord && /\p{L}/u.test(before[i] as string)) endings.push(before.slice(i).trim())
+  }
+  return endings
+}
+
 function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof labelMapper>, fileId: string, tenantId: string): ReadResult {
   const result: ReadResult = { candidates: [], names: new Map(), mapping: {}, skipped: [], pages: pages.length }
   let model: string | null = null
+  const namesModel = pages.some((lines) =>
+    lines.some((line) => {
+      const label = /^\s*([^:：]{1,60}?)\s*[:：]/.exec(line)?.[1]
+      return label !== undefined && !isItemHeader(label) && map([label]).mapping[label] === 'model_number'
+    }),
+  )
+  const recognised = new Map<string, string | null>()
+  const keyOf = (label: string) => {
+    let key = recognised.get(label)
+    if (key === undefined) {
+      key = COMPANY_LABELS[label.toLowerCase()] ?? map([label]).mapping[label] ?? null
+      recognised.set(label, key)
+    }
+    return key
+  }
+  /** The keys of the further "label:" parts after a line's first colon. */
+  const joinedKeys = (line: string) =>
+    line
+      .split(/[:：]/)
+      .slice(1, -1)
+      .flatMap((before) => labelEndings(before.trimEnd()).find(keyOf) ?? [])
+      .map(keyOf)
   pages.forEach((lines, pageIndex) => {
     lines.forEach((line, lineIndex) => {
+      // Some files put separate blocks on one line. Where a value would swallow the next label, nothing on the
+      // line is taken, and after a joined model label no later line is guessed to belong to the earlier product.
+      const joined = joinedKeys(line)
+      if (joined.length > 0) {
+        const first = /^\s*([^:：]{1,60}?)\s*[:：]/.exec(line)?.[1]
+        if (joined.includes('model_number') || (first && keyOf(first) === 'model_number')) model = null
+        result.skipped.unshift(`page ${pageIndex + 1} line ${lineIndex + 1} (several values on one line)`)
+        return
+      }
       const match = /^\s*([^:：]{1,60}?)\s*[:：]\s*(.{1,300})$/.exec(line)
       if (!match) return
       const [, label = '', value = ''] = match
@@ -119,7 +176,9 @@ function readLines(pages: readonly (readonly string[])[], map: ReturnType<typeof
       const { category, mapping } = map([label])
       const key = mapping[label]
       if (key === 'model_number') {
-        model = value.trim()
+        // a short item number names nothing, and what follows it is not the earlier product's either
+        if (!isItemHeader(label)) model = value.trim()
+        else if (!namesModel) model = SHORT_NUMBER.test(value.trim()) ? null : value.trim()
       } else if (!key || !model) {
         result.skipped.push(label)
       } else {

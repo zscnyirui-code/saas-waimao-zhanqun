@@ -158,12 +158,15 @@ export function SavedChoices({
   saved,
   missing,
   onAdopted,
+  industryChangeable = false,
 }: {
   readonly locale: Locale
   readonly saved: SavedWizardState
   /** Next or a save was pressed while no business type is chosen */
   readonly missing: boolean
   readonly onAdopted: (businessType: string) => void
+  /** this member can still change the industry: the owner, with no product, confirmed fact or release yet */
+  readonly industryChangeable?: boolean
 }) {
   const [failed, setFailed] = useState(false)
   const fieldset = useRef<HTMLFieldSetElement>(null)
@@ -205,7 +208,9 @@ export function SavedChoices({
       )}
       {saved.industryCode && !saved.industrySaved ? (
         <fieldset ref={fieldset} className="mt-2 space-y-2">
-          <legend className="text-ink-muted">{t.chooseModel}</legend>
+          <legend className="text-ink-muted">
+            {(industryChangeable ? t.chooseModelChangeable : t.chooseModel).replace('{industry}', saved.industryName?.[locale] ?? saved.industryCode)}
+          </legend>
           <div className="flex flex-wrap gap-2">
             {(['oem', 'hybrid', 'brand'] as const).map((key) => (
               <Button
@@ -256,6 +261,14 @@ function SourceResult({ locale, source }: { readonly locale: Locale; readonly so
         <Link href="/facts" className="inline-flex min-h-11 items-center text-brand underline">
           {t.openFacts}
         </Link>
+      ) : null}
+      {failed ? (
+        <>
+          <Link href="/products/new-sku" className="ml-4 inline-flex min-h-11 items-center text-brand underline">
+            {t.addByHand}
+          </Link>
+          <p className="text-ink-muted">{t.nextWithoutFile}</p>
+        </>
       ) : null}
     </div>
   )

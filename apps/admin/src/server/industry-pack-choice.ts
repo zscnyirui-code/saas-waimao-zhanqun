@@ -7,6 +7,9 @@ import type { AdminSession } from '@/server/session'
 /** The packs that have templates and wording of their own. Sign-up (migration 1220) accepts the same two. */
 export const OFFERED_INDUSTRY_PACKS = ['lighting', 'small_appliance'] as const
 
+/** The code of a workspace's industry in `@platform/industry-packs`; the two differ for small appliances. */
+export const registryPackCode = (industryPack: string) => (industryPack === 'small_appliance' ? 'appliance' : industryPack)
+
 export type IndustryBlocker = 'product' | 'fact' | 'site'
 
 export interface IndustryPackChoiceState {
