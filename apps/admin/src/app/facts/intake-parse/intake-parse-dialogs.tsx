@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react'
 import { Button } from '@/components/ui/button'
+import { shownFactValue } from '@/lib/fact-value-text'
 import { type IntakeCandidateFact, type SoleEvidenceImpactReport, scrubUuidText } from './intake-parse-model'
 import type zhCN from './messages.zh-CN.json'
 
@@ -13,6 +14,7 @@ export interface DowngradeUnverifiedDialogProps {
   readonly impact: SoleEvidenceImpactReport | null
   readonly submitting: boolean
   readonly copy: IntakeMessages
+  readonly locale?: string
   readonly onClose: () => void
   readonly onConfirmDowngrade: () => void
 }
@@ -20,7 +22,16 @@ export interface DowngradeUnverifiedDialogProps {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function DowngradeUnverifiedDialog({ open, targetFact, impact, submitting, copy, onClose, onConfirmDowngrade }: DowngradeUnverifiedDialogProps) {
+export function DowngradeUnverifiedDialog({
+  open,
+  targetFact,
+  impact,
+  submitting,
+  copy,
+  locale = 'zh-CN',
+  onClose,
+  onConfirmDowngrade,
+}: DowngradeUnverifiedDialogProps) {
   const titleId = useId()
   const descId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -159,7 +170,7 @@ export function DowngradeUnverifiedDialog({ open, targetFact, impact, submitting
               <p className="font-medium text-ink [overflow-wrap:anywhere]">
                 <span className="font-mono text-xs text-brand">{scrubUuidText(targetFact.attributeKey)}</span>
                 {' · '}
-                {scrubUuidText(targetFact.valueDisplay)}
+                {shownFactValue(scrubUuidText(targetFact.valueDisplay), locale)}
               </p>
             </div>
             <p className="border-t border-line pt-2 text-xs text-warn">{impactLine}</p>

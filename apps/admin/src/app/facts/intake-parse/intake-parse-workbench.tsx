@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { evidenceHref } from '@/lib/fact-evidence-rule'
+import { shownFactValue } from '@/lib/fact-value-text'
 import { DowngradeUnverifiedDialog } from './intake-parse-dialogs'
 import {
   ALL_STANDARD_FACT_FIELDS,
@@ -1174,7 +1175,7 @@ export function IntakeParseWorkbench({
                       <td className="px-3.5 py-3 align-top [overflow-wrap:anywhere]">
                         <p className="font-mono text-xs text-ink-subtle">{factRef}</p>
                         <p className="font-mono text-xs font-semibold text-brand">{cleanAttr}</p>
-                        <p className="mt-0.5 font-medium text-ink">{scrubUuidText(fact.valueDisplay)}</p>
+                        <p className="mt-0.5 font-medium text-ink">{shownFactValue(scrubUuidText(fact.valueDisplay), locale)}</p>
                         {fact.subjectLabel ? <p className="mt-0.5 text-xs text-ink-muted">{scrubUuidText(fact.subjectLabel)}</p> : null}
                       </td>
 
@@ -1308,7 +1309,7 @@ export function IntakeParseWorkbench({
                       {' · '}
                       <span className="font-mono text-xs font-semibold text-brand">{scrubUuidText(fact.attributeKey)}</span>
                       {' · '}
-                      <span className="text-sm font-medium text-ink">{scrubUuidText(fact.valueDisplay)}</span>
+                      <span className="text-sm font-medium text-ink">{shownFactValue(scrubUuidText(fact.valueDisplay), locale)}</span>
                     </div>
                     {fact.evidenceDocumentRef && !fact.evidenceMissing ? (
                       <span className="font-mono text-xs font-medium text-ok">
@@ -1447,6 +1448,7 @@ export function IntakeParseWorkbench({
       ) : null}
 
       <DowngradeUnverifiedDialog
+        locale={locale}
         open={downgradeTargetId !== null}
         targetFact={downgradeTargetFact}
         impact={downgradeTargetImpact}

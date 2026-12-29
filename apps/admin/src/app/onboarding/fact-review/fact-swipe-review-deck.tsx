@@ -385,7 +385,7 @@ export function FactSwipeReviewDeck({
               <div className="rounded-[var(--radius-control)] border border-line bg-surface p-3.5">
                 <dt className="text-xs font-medium text-ink-muted">{d.extractedUnitLabel}</dt>
                 <dd data-fact-unit="" className="mt-1 text-base font-medium text-ink [overflow-wrap:anywhere]">
-                  {(activeCard.unitText === 'pcs' ? d.pcsUnit : activeCard.unitText) ?? d.noUnitLabel}
+                  {activeCard.unitText ?? d.noUnitLabel}
                 </dd>
               </div>
             </dl>

@@ -151,7 +151,7 @@
     },
     "table": {
       "caption": "Workspace security and permission audit log records",
-      "colTime": "Recorded Time (UTC)",
+      "colTime": "Recorded Time",
       "colCategory": "Category",
       "colAction": "Action & Redacted Target",
       "colActor": "Operator",

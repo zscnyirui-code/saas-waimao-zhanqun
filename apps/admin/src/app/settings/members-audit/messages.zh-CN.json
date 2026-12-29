@@ -151,7 +151,7 @@
     },
     "table": {
       "caption": "工作区安全与权限审计日志列表",
-      "colTime": "记录时间 (UTC)",
+      "colTime": "记录时间",
       "colCategory": "操作类别",
       "colAction": "操作详情与脱敏对象",
       "colActor": "操作者",

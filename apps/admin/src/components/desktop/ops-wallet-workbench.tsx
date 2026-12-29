@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { walletTaskName } from '@/app/wallet/task-name'
 import { formatCnyAmount, pickText, WALLET_BILLING_PRINCIPLES, WALLET_USAGE_CATEGORIES, type WalletTab } from '@/components/desktop/ops-model'
-import { ReaderTime } from '@/components/local-time'
+import { ReaderTime, useReaderTime } from '@/components/local-time'
 import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -404,6 +404,8 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const [tab, setTab] = useState<WalletTab>(defaultTab)
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('all')
   const [ledgerDate, setLedgerDate] = useState<string>('')
+  // the picked day is compared in the zone the rows are shown in
+  const readerTime = useReaderTime()
   const invoiceSort = useTableSort({ columns: INVOICE_SORT_KEYS })
   const [drawer, setDrawer] = useState<WalletDrawerKind>(null)
   const [mobileTopupOpen, setMobileTopupOpen] = useState(false)
@@ -431,7 +433,9 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const ledgerCut = activeOverview?.ledgerCut?.[ledgerFilter] === true
   const ledgerEntries = (serverRows ?? activeOverview?.entries ?? [])
     .filter(
-      (e) => (ledgerFilter === 'all' || (ledgerFilter === 'topup' ? e.kind === 'TOPUP' : e.kind === 'USAGE')) && (!ledgerDate || e.at.startsWith(ledgerDate)),
+      (e) =>
+        (ledgerFilter === 'all' || (ledgerFilter === 'topup' ? e.kind === 'TOPUP' : e.kind === 'USAGE')) &&
+        (!ledgerDate || readerTime(e.at).startsWith(ledgerDate)),
     )
     .map((e) => ({
       ...e,
