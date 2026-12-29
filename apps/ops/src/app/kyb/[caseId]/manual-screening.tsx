@@ -4,6 +4,7 @@
 
 import { type FormEvent, useId, useRef, useState } from 'react'
 import type { KybScreeningView } from '@/server/ops-kyb-manual-screening'
+import { formatOpsMalaysiaDateTime } from '@/server/staff-session'
 
 const COPY = {
   en: {
@@ -200,7 +201,7 @@ export function KybManualScreening({
             {view.documents.map((d) => (
               <li key={d.id}>
                 <a href={`/api/ops/kyb/cases/${view.caseId}/documents/${d.id}`} download className={BUTTON}>
-                  {c.download}: {c.docTypes[d.docType] ?? c.docTypes.OTHER}
+                  {c.download}: {c.docTypes[d.docType] ?? c.docTypes.OTHER} · {formatOpsMalaysiaDateTime(d.createdAtIso)}
                 </a>
               </li>
             ))}
