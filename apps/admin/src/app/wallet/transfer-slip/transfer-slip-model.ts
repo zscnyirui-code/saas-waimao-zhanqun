@@ -20,7 +20,7 @@ export const TRANSFER_SLIP_MAX_FILE_BYTES = 10 * 1024 * 1024
 export const TRANSFER_SLIP_ALLOWED_MIME_TYPES = ['application/pdf', 'image/png', 'image/jpeg'] as const
 export const TRANSFER_SLIP_ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg'] as const
 
-export type UnconnectedReasonCode = 'NOT_CONNECTED' | 'HTTP_404' | 'HTTP_501' | 'HTTP_503'
+export type UnconnectedReasonCode = 'NO_WALLET' | 'NOT_CONNECTED' | 'HTTP_404' | 'HTTP_501' | 'HTTP_503'
 export type WalletRefPrefix = 'ORG' | 'ACT' | 'SLP' | 'LED' | 'RAT' | 'REF'
 export type TransferSlipFieldKey = 'amountMajor' | 'payerAccountName' | 'slipReferenceNo' | 'voucherFile'
 
@@ -453,6 +453,10 @@ export function resolveWalletSummaryFromHttp(httpStatus: number, payload: unknow
 
   if (!rec || rec.connected === false || rec.unconnected === true || rec.status === 'unconnected') {
     return { status: 'unconnected', reasonCode: 'NOT_CONNECTED', actorRole: resolvedRole }
+  }
+
+  if (rec.walletOpened === false) {
+    return { status: 'unconnected', reasonCode: 'NO_WALLET', actorRole: resolvedRole }
   }
 
   // 严禁把缺失字段回退为 0n：任意一张卡片金额未就绪即诚实归为 unconnected。

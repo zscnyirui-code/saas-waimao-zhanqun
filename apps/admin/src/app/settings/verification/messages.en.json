@@ -205,7 +205,7 @@
       "customDomain": {
         "label": "Custom Domain Binding",
         "T0": "Locked (platform preview subdomain only, served with search engine noindex directive)",
-        "T1": "Unlocked (bind custom brand domains, automated TLS certificates, search engine indexing enabled)",
+        "T1": "Unlocked (bind custom brand domains; search engine indexing enabled).",
         "T2": "Unlocked (custom brand domains plus verified payment checkout domain alignment)"
       },
       "socialAutoPost": {

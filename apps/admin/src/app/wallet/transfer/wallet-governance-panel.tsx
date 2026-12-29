@@ -1,6 +1,7 @@
 'use client'
 
 import { BankBlockedNotice, currencyOptionLabel, NoUsableCurrencyNotice } from '@/components/wallet-currency-choice'
+import { certificateStatement } from '@/lib/certificate-service'
 import { bankBlockedReason, serverBankRefusal } from '@/lib/wallet-currency-choice'
 import type { WalletCurrencyOption } from '@/server/wallet-currency'
 // 钱包转账水单凭证预检、月度预算冻结阈值与单次超额授权面板（MWG: dialog, forms, accessibility）。
@@ -69,6 +70,8 @@ export interface WalletGovernancePanelProps {
   readonly beneficiaryAccount?: PlatformBeneficiaryAccount | null
   /** before the wallet exists: which currencies can be paid and used */
   readonly currencyOptions?: readonly WalletCurrencyOption[]
+  /** certificateServiceConnected() of the server */
+  readonly certificateService?: boolean
   readonly onSubmitTransferSlip?: (receipt: TransferSlipReceipt) => void | Promise<void>
   readonly onSaveBudget?: (config: {
     readonly monthlyCapCents: number
@@ -132,6 +135,7 @@ export function WalletGovernancePanel({
   pricesPublished = false,
   beneficiaryAccount = null,
   currencyOptions,
+  certificateService = false,
   onSubmitTransferSlip,
   onSaveBudget,
   onAuthorizeOverrun,
@@ -1074,7 +1078,9 @@ export function WalletGovernancePanel({
                 <li key={id} className="flex flex-wrap items-start justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="type-body-strong text-ink [overflow-wrap:anywhere]">{copy.pricing.freeItems[id].name}</p>
-                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">{copy.pricing.freeItems[id].desc}</p>
+                    <p className="type-caption text-ink-muted [overflow-wrap:anywhere]">
+                      {id === 'ssl' ? certificateStatement(certificateService, locale) : copy.pricing.freeItems[id].desc}
+                    </p>
                   </div>
                   <span className="shrink-0 rounded-[var(--radius-pill)] bg-surface px-2.5 py-0.5 type-caption font-medium text-ok">
                     {copy.pricing.freeRateText}

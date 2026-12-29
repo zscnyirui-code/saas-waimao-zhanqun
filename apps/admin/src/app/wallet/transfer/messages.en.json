@@ -172,7 +172,7 @@
         "desc": "Buyer storefront hosting, static asset distribution, and continuous online availability."
       },
       "ssl": {
-        "name": "Automatic SSL Certificate Provisioning & Renewal",
+        "name": "SSL certificates for custom domains",
         "desc": "Managed HTTPS encryption certificates for preview subdomains and verified custom domains."
       },
       "inquiries": {

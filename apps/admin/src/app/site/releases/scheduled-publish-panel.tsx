@@ -3,7 +3,7 @@
 import Link from 'next/link'
 // C6-10: the real schedule. The server stores it; the runner publishes it (see server/scheduled-publish*.ts).
 import type { ReactNode } from 'react'
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatScheduledDisplay } from './release-schedule'
 import type { ScheduledPublishItem, ScheduledPublishView } from './scheduled-publish-view'
@@ -21,6 +21,7 @@ const COPY = {
     ownerOnly: '只有所有者和管理员可以排期。',
     date: '发布日期',
     time: '发布时间',
+    lead: '发布时间至少比现在晚 5 分钟，最多 30 天以内。',
     note: '备注（选填）',
     submit: '确认排期',
     move: '改期',
@@ -73,6 +74,7 @@ const COPY = {
     ownerOnly: 'Only an owner or admin can schedule a publish.',
     date: 'Publish date',
     time: 'Publish time',
+    lead: 'The time has to be at least 5 minutes from now and no more than 30 days ahead.',
     note: 'Note (optional)',
     submit: 'Schedule publish',
     move: 'Change time',
@@ -151,6 +153,12 @@ export function ScheduledPublishPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const headingId = useId()
   const canBook = view.canManage && view.runnerAlive
+  // set after mounting (the server's clock and zone rendering would differ): ten minutes ahead, on a five-minute step
+  const [first, setFirst] = useState<{ date: string; time: string }>()
+  useEffect(() => {
+    const step = 5 * 60 * 1000
+    setFirst(wallClock(new Date(Math.ceil((Date.now() + 2 * step) / step) * step).toISOString(), view.timeZone))
+  }, [view.timeZone])
 
   async function refresh(): Promise<void> {
     const res = await fetch('/api/releases/schedule', { cache: 'no-store' }).catch(() => null)
@@ -315,7 +323,10 @@ export function ScheduledPublishPanel({
             submit(event, (data) => ({ action: 'create', date: data.get('date'), time: data.get('time'), locale: lang, note: String(data.get('note') ?? '') }))
           }
         >
-          {timeFields()}
+          <div key={first ? 'set' : 'unset'} className="contents">
+            {timeFields(first)}
+          </div>
+          <p className="type-caption text-ink-muted md:col-span-2">{s.lead}</p>
           <label className="block min-w-0 space-y-1.5 text-sm font-medium text-ink md:col-span-2">
             <span className="block">{s.note}</span>
             <input type="text" name="note" maxLength={200} className={INPUT} />
