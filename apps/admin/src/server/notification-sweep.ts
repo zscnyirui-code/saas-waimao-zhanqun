@@ -58,6 +58,7 @@ function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
 // Security notices say what happened, when (workspace time) and what to do. No address or device is named: the app does
 // not show the member one for these events.
 const SECURITY_EVENTS: Record<string, { zh: string; en: string }> = {
+  new_device: { zh: '你的账号在一台新设备或新浏览器上登录', en: 'Your account was signed in on a new device or browser' },
   'sign_in_method.added': {
     zh: '你的账号新增了一种登录验证方式（验证器或通行密钥）',
     en: 'A sign-in method (authenticator or passkey) was added to your account',
@@ -73,7 +74,7 @@ const SECURITY_EVENTS: Record<string, { zh: string; en: string }> = {
 }
 
 function securityNotice(mail: Due): { subject: string; line: string } | null {
-  const event = mail.event_type === 'security.alert' ? SECURITY_EVENTS[`${mail.payload.kind}.${mail.payload.event}`] : undefined
+  const event = mail.event_type === 'security.alert' ? SECURITY_EVENTS[[mail.payload.kind, mail.payload.event].filter(Boolean).join('.')] : undefined
   if (!event) return null
   const zhCN = mail.locale.startsWith('zh')
   const what = zhCN ? event.zh : event.en

@@ -22,6 +22,7 @@ import {
 } from '@platform/db-repositories/merchant-auth-pg'
 import { getDb } from './db'
 import { joinInvitedWorkspace } from './invite-join'
+import { noticeNewDevice } from './new-device-notice'
 import { mayShowCodeOnPage } from './on-page-code'
 import { isLocalProfile } from './profile'
 import { sendVerificationEmail } from './verification-mail'
@@ -368,6 +369,7 @@ export async function completeEmailLogin(
       userAgent: client.userAgent ?? null,
       ip: client.ip ?? null,
     })
+    await noticeNewDevice(pgBackend.db, created.token)
 
     return created.requiresMfa
       ? {
@@ -448,6 +450,7 @@ export async function completeAdminSecondFactor(input: {
       env: pgBackend.env ?? totpEnv(),
     })
     if (res.verified) {
+      await noticeNewDevice(pgBackend.db, input.token)
       return { ok: true, tenantId: pending.tenantId, userId: pending.userId }
     }
     if (res.reason === 'locked') {
@@ -463,6 +466,7 @@ export async function completeAdminSecondFactor(input: {
     ...(input.timestampMs !== undefined ? { now: input.timestampMs } : {}),
   })
   if (consumed.verified) {
+    await noticeNewDevice(pgBackend.db, input.token)
     return {
       ok: true,
       tenantId: pending.tenantId,
