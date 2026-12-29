@@ -105,7 +105,7 @@ describe('the AI draft in the desktop reply boxes', () => {
     expect(box()?.value).toBe('My saved text')
     expect(calls.some((c) => c.url.includes('/ai-status'))).toBe(false)
     await press('[data-action="ai-price"]')
-    expect(document.body.textContent).toContain('Up to USD 0.0050 per request')
+    expect(document.body.textContent).toContain('Up to USD 0.005 per request')
     await press('[data-action="ai-run"]')
     expect(box()?.value).toBe('My saved text')
     await press('[data-action="ai-use"]')

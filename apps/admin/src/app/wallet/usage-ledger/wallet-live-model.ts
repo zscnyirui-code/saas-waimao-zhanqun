@@ -351,7 +351,7 @@ export function formatWalletLedgerAmount(
   const grouped = (locale === 'en' ? enGroupingFormatter : zhGroupingFormatter).format(whole)
   const fraction = String(rem).padStart(6, '0').replace(/0+$/, '').padEnd(currencyExponent(currency), '0')
   const currencyPrefix = currency === 'CNY' && locale !== 'en' ? '¥ ' : `${currency} `
-  return `${currencyPrefix}${negative ? '-' : ''}${grouped}${fraction.length ? `.${fraction}` : ''}`
+  return `${negative ? '-' : ''}${currencyPrefix}${grouped}${fraction.length ? `.${fraction}` : ''}`
 }
 
 export function formatTokenCount(count: number | bigint | null | undefined, locale: EnabledAdminLocale = 'zh-CN'): string {

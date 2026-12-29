@@ -457,8 +457,8 @@ describe('ADM-DRAFT-QUOTE-VALIDITY-BUDGET · D-52, D-30, D-31, D-32, D-13 real P
 
     // Find the row for our issued EUR quote and click its View button
     const rows = Array.from(host.querySelectorAll<HTMLTableRowElement>('tbody tr'))
-    const targetRow = rows.find((r) => (r.textContent ?? '').includes('EUR 8600.00'))
-    if (!targetRow) throw new Error('Expected issued EUR 8600.00 quote row in table')
+    const targetRow = rows.find((r) => (r.textContent ?? '').includes('EUR 8,600.00'))
+    if (!targetRow) throw new Error('Expected issued EUR 8,600.00 quote row in table')
     const viewBtn = Array.from(targetRow.querySelectorAll<HTMLButtonElement>('button')).find((b) => /^view$/i.test((b.textContent ?? '').trim()))
     if (!viewBtn) throw new Error('Expected View button on SENT quote row')
 
@@ -474,9 +474,9 @@ describe('ADM-DRAFT-QUOTE-VALIDITY-BUDGET · D-52, D-30, D-31, D-32, D-13 real P
     expect(sheetText).toContain('Galvanized Mounting Bracket Arm')
     expect(sheetText).toContain('80')
     expect(sheetText).toContain('EUR 95.00')
-    expect(sheetText).toContain('EUR 7600.00')
+    expect(sheetText).toContain('EUR 7,600.00')
     expect(sheetText).toContain('EUR 12.50')
-    expect(sheetText).toContain('EUR 1000.00')
+    expect(sheetText).toContain('EUR 1,000.00')
     expect(sheet.querySelector('[data-quote-line-field="description"]')).toBeNull()
   })
 

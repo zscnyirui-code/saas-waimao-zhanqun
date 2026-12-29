@@ -52,7 +52,7 @@ describe('b39 quote amounts and words', () => {
   it.each([
     ['KWD', '18.500'],
     ['USD', '185.00'],
-    ['JPY', '18500'],
+    ['JPY', '18,500'],
   ])('%s shows the stored minor units with its own number of decimals', async (currency, shown) => {
     window.history.replaceState(null, '', '/quotes')
     const snapshot = {

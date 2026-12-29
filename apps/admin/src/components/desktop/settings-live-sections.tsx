@@ -10,6 +10,7 @@ export const LIVE_COPY = {
   'zh-CN': {
     notSet: '未设置',
     hiddenFromRole: '你的角色看不到',
+    companyHidden: '公司资料由工作区的所有者、管理员和编辑负责，你的角色看不到。需要改动请联系他们。',
     open: {
       company: '编辑资料',
       members: '管理成员与邀请',
@@ -32,6 +33,8 @@ export const LIVE_COPY = {
   en: {
     notSet: 'Not set',
     hiddenFromRole: 'Not visible to your role',
+    companyHidden:
+      'The company profile is handled by workspace owners, admins and editors; your role cannot see it. Ask one of them if something needs to change.',
     open: {
       company: 'Edit Profile',
       members: 'Manage members and invites',

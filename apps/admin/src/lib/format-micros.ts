@@ -25,7 +25,10 @@ export function topupCreditedText(copy: { readonly topupCreditedTitle: string; r
 
 /** The low-balance notice with what is left, in the drawer and in the e-mail */
 export function lowBalanceText(copy: { readonly lowBalanceTitle: string }, low: { readonly currency: string; readonly availableMicros: string }): string {
-  return copy.lowBalanceTitle.replace('{balance}', `${low.currency} ${plainAmountFromMicros(low.availableMicros, low.currency)}`)
+  const left = plainAmountFromMicros(low.availableMicros, low.currency)
+  // an overdrawn wallet reads -CNY 1.872, the minus first as on the wallet page
+  const balance = left.startsWith('-') ? `-${low.currency} ${left.slice(1)}` : `${low.currency} ${left}`
+  return copy.lowBalanceTitle.replace('{balance}', balance)
 }
 
 /** What the merchant is told about a decided refund request, in the bell and in the e-mail alike */

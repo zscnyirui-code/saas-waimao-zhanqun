@@ -130,7 +130,7 @@ describe('D4-03 timeline and D4-05 groups', () => {
     expect(body.inquiries).toHaveLength(1)
     expect(body.replies).toEqual([expect.objectContaining({ subject: 'Re: panels', summary: 'We can ship in 4 weeks', sentVia: 'COPY' })])
     expect(body.quotes).toHaveLength(1)
-    expect(body.payments).toEqual([expect.objectContaining({ label: 'Deposit', amountDisplay: 'USD 1200.00', status: 'PENDING' })])
+    expect(body.payments).toEqual([expect.objectContaining({ label: 'Deposit', amountDisplay: 'USD 1,200.00', status: 'PENDING' })])
     expect(body.notes).toEqual([expect.objectContaining({ summary: 'Called her; sample on Friday' })])
 
     expect((await detail(b)).status).toBe(404)

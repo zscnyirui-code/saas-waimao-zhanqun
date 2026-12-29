@@ -6,6 +6,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useState } from 'react'
+import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { walletTaskName } from '@/app/wallet/task-name'
 import { formatCnyAmount, pickText, WALLET_BILLING_PRINCIPLES, WALLET_USAGE_CATEGORIES, type WalletTab } from '@/components/desktop/ops-model'
 import { MobileTopupActionSheet } from '@/components/mobile/mobile-action-sheets'
@@ -338,14 +339,6 @@ const LEDGER_KIND_LABEL: Record<string, readonly [en: string, zh: string]> = {
   REFUND_RETURNED: ['Refund returned', '退款退回'],
 }
 
-/** Single charges can be below one cent, so up to four decimals are shown */
-function formatMicros(micros: string, currency: string, locale: EnabledAdminLocale): string {
-  // Every stored digit: rounding could show more money than there is
-  const digits = { minimumFractionDigits: currency === 'VND' ? 0 : 2, maximumFractionDigits: 6 }
-  const value = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', digits).format(Number(micros) / 1_000_000)
-  return currency ? `${currency} ${value}` : value
-}
-
 /** A member's name may hold commas or start like a spreadsheet formula */
 const csvCell = (value: string) => {
   const safe = /^[=+\-@\t\r]/.test(value) && !/^-?\d+(\.\d+)?$/.test(value) ? `'${value}` : value
@@ -416,16 +409,16 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
   const [selectedTopupMinor, setSelectedTopupMinor] = useState<number | null>(null)
   const activeOverview = overview
   const shownCurrency = activeOverview?.unopened ? '' : (activeOverview?.currency ?? '')
-  const zeroMoney = activeOverview ? formatMicros('0', shownCurrency, locale) : formatCnyAmount(0)
-  const balanceText = activeOverview ? formatMicros(activeOverview.availableMicros, shownCurrency, locale) : zeroMoney
-  const spentText = activeOverview ? formatMicros(activeOverview.spentMicros, shownCurrency, locale) : zeroMoney
+  const zeroMoney = activeOverview ? formatExactMicros('0', locale, shownCurrency) : formatCnyAmount(0)
+  const balanceText = activeOverview ? formatExactMicros(activeOverview.availableMicros, locale, shownCurrency) : zeroMoney
+  const spentText = activeOverview ? formatExactMicros(activeOverview.spentMicros, locale, shownCurrency) : zeroMoney
   const usedHintText =
     activeOverview?.monthlyCapMicros && Number(activeOverview.monthlyCapMicros) > 0
-      ? `${t.kpiUsedCapPrefix}${formatMicros(activeOverview.monthlyCapMicros, shownCurrency, locale)}`
+      ? `${t.kpiUsedCapPrefix}${formatExactMicros(activeOverview.monthlyCapMicros, locale, shownCurrency)}`
       : t.kpiUsedHint
   const balanceHint =
     activeOverview && Number(activeOverview.sandboxMicros ?? 0) > 0
-      ? `${t.sandboxBalanceHint}${formatMicros(activeOverview.sandboxMicros ?? '0', shownCurrency, locale)}`
+      ? `${t.sandboxBalanceHint}${formatExactMicros(activeOverview.sandboxMicros ?? '0', locale, shownCurrency)}`
       : t.kpiBalanceHint
   const invoiceCount = activeOverview?.invoiceCountThisMonth ?? 0
 
@@ -550,7 +543,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   <p data-low-balance-line="" className="type-caption text-ink [overflow-wrap:anywhere]">
                     {activeOverview.lowBalanceLineMicros === null
                       ? t.lowLineNone
-                      : `${t.lowLineAt}${formatMicros(activeOverview.lowBalanceLineMicros, shownCurrency, locale)}`}
+                      : `${t.lowLineAt}${formatExactMicros(activeOverview.lowBalanceLineMicros, locale, shownCurrency)}`}
                     {activeOverview.canManageWallet ? (
                       <Link href="/wallet/budget-invoice?open=budget" className="flex min-h-11 items-center text-brand underline">
                         {t.lowLineChange}
@@ -588,7 +581,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                     const note = pickText(cat.note, locale)
                     const catId = cat.id as WalletUsageCategoryId
                     const catMicros = activeOverview?.categoryMicros?.[catId] ?? '0'
-                    const catValueText = activeOverview ? formatMicros(catMicros, shownCurrency, locale) : zeroMoney
+                    const catValueText = activeOverview ? formatExactMicros(catMicros, locale, shownCurrency) : zeroMoney
                     const catNum = Math.max(0, Number(catMicros))
                     const pct = totalSpentNum > 0 && catNum > 0 ? Math.min(100, Math.max(4, Math.round((catNum / totalSpentNum) * 100))) : 0
 
@@ -620,7 +613,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                   <ul className="divide-y divide-line">
                     {(activeOverview.taskPrices ?? []).map((task) => {
                       const price = task.price
-                      const money = (micros: number) => formatMicros(String(micros), 'USD', locale)
+                      const money = (micros: number) => formatExactMicros(String(micros), locale, 'USD')
                       return (
                         <li key={task.key} data-task-price={task.key} className="flex flex-wrap items-center justify-between gap-x-3">
                           <div className="min-w-0 flex-1 py-2">
@@ -647,7 +640,7 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                       <h3 className="type-body-strong text-ink">{t.publishedTitle}</h3>
                       <ul className="divide-y divide-line">
                         {activeOverview.publishedPrices.map((item) => {
-                          const money = (micros: string | null) => (micros === null ? '' : formatMicros(micros, 'USD', locale))
+                          const money = (micros: string | null) => (micros === null ? '' : formatExactMicros(micros, locale, 'USD'))
                           return (
                             <li key={item.code} data-published-price={item.code} className="py-2">
                               <p className="type-body text-ink [overflow-wrap:anywhere]">
@@ -754,8 +747,12 @@ export function OpsWalletWorkbench({ locale, defaultTab = 'overview', overview =
                           <td className="px-4 py-3 type-caption text-ink-muted tabular-nums">{e.at.slice(0, 16).replace('T', ' ')} UTC</td>
                           <td className="px-4 py-3 type-body text-ink">{e.type}</td>
                           <td className="px-4 py-3 type-body text-ink [overflow-wrap:anywhere]">{e.description}</td>
-                          <td className="px-4 py-3 type-body text-ink tabular-nums">{formatMicros(e.amountMicros, activeOverview?.currency ?? '', locale)}</td>
-                          <td className="px-4 py-3 type-body text-ink tabular-nums">{formatMicros(e.balanceMicros, activeOverview?.currency ?? '', locale)}</td>
+                          <td className="px-4 py-3 type-body text-ink tabular-nums">
+                            {formatExactMicros(e.amountMicros, locale, activeOverview?.currency ?? '')}
+                          </td>
+                          <td className="px-4 py-3 type-body text-ink tabular-nums">
+                            {formatExactMicros(e.balanceMicros, locale, activeOverview?.currency ?? '')}
+                          </td>
                         </tr>
                       ))
                     )}

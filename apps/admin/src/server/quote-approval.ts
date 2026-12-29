@@ -1,8 +1,10 @@
 // E1-04 / H2-06: a member who may not send a quote submits it; a member who may approves (issues it) or rejects.
 // State lives in approval_request + workflow_run; trigger_info records who asked and which version of the draft they asked about.
-import { AppError, money, toMajorString } from '@platform/core'
+
+import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { createExtendedPgRepositories } from '@platform/db-repositories'
+import { merchantMoney } from '@/lib/money'
 import { approveAndSendMerchantQuote } from './merchant-quotes-payments'
 import type { AdminSession } from './session'
 
@@ -245,7 +247,6 @@ export async function submitQuoteForApproval(db: Db, session: AdminSession, quot
       idempotencyKey: `quote-approval:${quoteId}:${prior.length}`,
       triggerInfo: { quoteId, quoteUpdatedAt: quote.updated_at.toISOString(), requestedBy: session.userId },
     })
-    const amount = toMajorString(money(quote.total_minor ?? '0', quote.currency))
     const { approvalId } = await h2.recordWorkflowStepAndApprovalInDb({
       tenantId: session.tenantId,
       runId: run.id,
@@ -257,7 +258,7 @@ export async function submitQuoteForApproval(db: Db, session: AdminSession, quot
         subjectId: quoteId,
         requestedFromUserId: owner.user_id,
         channel: 'IN_APP',
-        summaryZh: `报价审批：${quote.currency} ${amount}`,
+        summaryZh: `报价审批：${merchantMoney(quote.total_minor ?? '0', quote.currency)}`,
         expiresAtIso: new Date(Date.now() + EXPIRES_MS).toISOString(),
       },
     })
