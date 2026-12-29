@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
+import { readKybFiled } from '@/server/kyb-filed'
 import { readMerchantKybServerContext } from '@/server/merchant-kyb-context'
 import { requireSession } from '@/server/session'
 import { kybDraftKey } from './kyb-draft'
@@ -35,6 +36,12 @@ export default async function SettingsVerificationPage() {
     !unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)
       ? await readMerchantKybServerContext(await getDb(), session).catch(() => null)
       : null
+
+  const filed = serverContext
+    ? await getDb()
+        .then((db) => readKybFiled(db, session))
+        .catch(() => null)
+    : null
 
   // R-063: filing needs one credited top-up; said before anything is typed
   const needsTopup = serverContext
@@ -73,6 +80,7 @@ export default async function SettingsVerificationPage() {
             initialContext={initialContext}
             merchantRequest={serverContext?.merchantRequest ?? null}
             serverContext={serverContext}
+            filed={filed}
             needsTopup={needsTopup}
             certificateService={certificateServiceConnected()}
             draftKey={kybDraftKey(initialContext.workspaceRef, initialContext.accountRef)}

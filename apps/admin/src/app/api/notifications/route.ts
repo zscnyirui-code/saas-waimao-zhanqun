@@ -132,6 +132,10 @@ export async function GET(): Promise<Response> {
           }
         : {}),
       // A5-06: why staff refused a bank transfer, as they wrote it for the merchant; the title is the event's own name.
+      // an approval changes nothing on a site that is already live until it is published again
+      ...(row.event_type === 'kyb.decided' && row.payload?.result === 'APPROVED'
+        ? { notice: { title: {}, body: { en: en.kybNext.APPROVED, 'zh-CN': zh.kybNext.APPROVED } } }
+        : {}),
       ...(row.event_type === 'wallet.topup_refused' && row.payload?.note
         ? { notice: { title: {}, body: { en: row.payload.note, 'zh-CN': row.payload.note } } }
         : {}),

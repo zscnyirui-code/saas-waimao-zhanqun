@@ -64,7 +64,7 @@
     "kybpending": {
       "badge": "Under Compliance Review",
       "title": "Your business verification dossier is in the compliance review queue",
-      "desc": "Corporate details and beneficial owner records are locked while under review. Watch in-app notifications for decision updates.",
+      "desc": "Corporate details and beneficial owner records are locked while under review. A decision is announced by in-app notice and e-mail within a few minutes of being made.",
       "reviewRoundLabel": "Current review round",
       "reviewRoundUnit": "Round {round}",
       "reviewRoundFallback": "Round 1",
@@ -327,6 +327,28 @@
       "submitBtn": "Submit Verification Dossier",
       "submitSupplementBtn": "Submit Supplemental Dossier",
       "submittingBtn": "Submitting to review queue…"
+    },
+    "documentOnly": {
+      "title": "Send the document only",
+      "subtitle": "The company and beneficial owner details you filed stay as they are; upload the file the reviewers asked for. To change company details, use the filled-in full form below instead.",
+      "typeLabel": "This file is",
+      "types": {
+        "REGISTRATION_CERT": "Business registration certificate",
+        "ADDRESS_PROOF": "Utility or lease statement for the business premises",
+        "OWNERSHIP_PROOF": "Beneficial owner declaration",
+        "OTHER": "Authorisation letter or another document"
+      },
+      "fileLabel": "File to send",
+      "fileHint": "PDF, JPG or PNG, up to 10MB.",
+      "remarkLabel": "Note to the reviewers (optional)",
+      "submit": "Send this document",
+      "submitting": "Sending…",
+      "fileRequired": "Choose a PDF, JPG or PNG file of at most 10MB.",
+      "sameFile": "This file was already uploaded. Choose the new file the reviewers asked for.",
+      "failed": "It was not sent. Please try again later.",
+      "editCompany": "Need to change company details? Open the full form",
+      "uploadedTitle": "Uploaded files",
+      "uploadedOn": "uploaded"
     },
     "receipts": {
       "manualQueueTitle": "Verification dossier queued for manual compliance review",
