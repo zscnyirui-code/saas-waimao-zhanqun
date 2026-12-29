@@ -310,14 +310,16 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                           <input type="hidden" name="action" value="approve_sequence_first_message" />
                           <input type="hidden" name="sequenceId" value={seq.id} />
                           <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                          <input
-                            name="subject"
-                            maxLength={180}
-                            defaultValue={seq.writtenSubject}
-                            aria-label={isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
-                            placeholder={isEn ? `Subject (empty: ${seq.senderName})` : `邮件主题（不填则为 ${seq.senderName}）`}
-                            className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
-                          />
+                          <label className="block w-full text-xs font-medium text-ink">
+                            {isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
+                            <input
+                              name="subject"
+                              maxLength={180}
+                              defaultValue={seq.writtenSubject}
+                              placeholder={isEn ? `Empty: ${seq.senderName}` : `不填则为 ${seq.senderName}`}
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                            />
+                          </label>
                           <label className="block text-xs font-medium text-ink">
                             {isEn
                               ? 'First Email Body (Human Confirmation Required; Editing Clears Existing Approval)'
@@ -367,14 +369,16 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                             <input type="hidden" name="action" value="update_first_message_draft" />
                             <input type="hidden" name="sequenceId" value={seq.id} />
                             <input type="hidden" name="returnTo" value="/marketing/outreach" />
-                            <input
-                              name="subject"
-                              maxLength={180}
-                              defaultValue={seq.writtenSubject}
-                              aria-label={isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
-                              placeholder={isEn ? `Subject (empty: ${seq.senderName})` : `邮件主题（不填则为 ${seq.senderName}）`}
-                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
-                            />
+                            <label className="block w-full text-xs font-medium text-ink">
+                              {isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
+                              <input
+                                name="subject"
+                                maxLength={180}
+                                defaultValue={seq.writtenSubject}
+                                placeholder={isEn ? `Empty: ${seq.senderName}` : `不填则为 ${seq.senderName}`}
+                                className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs text-ink"
+                              />
+                            </label>
                             <textarea
                               name="firstMessageDraft"
                               required
@@ -685,13 +689,15 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                     </select>
                   </label>
                 </div>
-                <input
-                  name="subject"
-                  maxLength={180}
-                  aria-label={isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
-                  placeholder={isEn ? 'Subject the buyer sees (empty: your company name)' : '买家看到的邮件主题（不填则为公司名称）'}
-                  className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
-                />
+                <label className="block w-full text-xs font-medium text-ink">
+                  {isEn ? 'Subject the buyer sees' : '买家看到的邮件主题'}
+                  <input
+                    name="subject"
+                    maxLength={180}
+                    placeholder={isEn ? 'Empty: your company name' : '不填则为公司名称'}
+                    className="block min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  />
+                </label>
                 <textarea
                   name="firstMessageDraft"
                   rows={3}
