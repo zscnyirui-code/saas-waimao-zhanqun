@@ -1,4 +1,5 @@
 // #124 公开的限时预览：无需登录。令牌决定看哪个租户的哪一版，请求里没有租户编号。
+import { PREVIEW_SANDBOX } from '@/lib/preview-sandbox'
 import { getDb } from '@/server/db'
 import { openPreviewWithBrandAssets } from '@/server/preview-site-bundle'
 import { type PreviewFile, previewHtml } from '@/server/site-preview-links'
@@ -9,8 +10,8 @@ const HEADERS = {
   'Cache-Control': 'private, no-store',
   'X-Robots-Tag': 'noindex, nofollow',
   // Merchant content on the admin origin: an opaque sandbox keeps its scripts away from the console and its forms inert.
-  // allow-downloads: the Download buttons of a site are links with the download attribute, which Chrome blocks without it.
-  'Content-Security-Policy': "sandbox allow-scripts allow-downloads; frame-ancestors 'none'",
+  // What Next sends is the policy in next.config.ts, which starts with the same sandbox.
+  'Content-Security-Policy': `${PREVIEW_SANDBOX}; frame-ancestors 'none'`,
   'Access-Control-Allow-Origin': '*',
 }
 
