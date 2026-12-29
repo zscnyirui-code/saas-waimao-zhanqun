@@ -462,7 +462,7 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
     await saveTokens(tx, session.tenantId, { primary: profile.primaryColor, onPrimary: profile.onPrimaryColor }, profile.fonts)
     await audit(tx, session)
     const namesAfter = await loadCompanyNames(tx)
-    const updatedDraftTexts = namesBefore && namesAfter ? await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter) : 0
+    const drafts = namesBefore && namesAfter ? await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter) : undefined
     // waiting: a story meant for buyers that nobody has confirmed, whether or not this save changed it
     const after = await tx.query<{ revision: string; waiting: boolean }>(
       `SELECT story_revision AS revision, coalesce(story, '{}'::jsonb) <> '{}'::jsonb AND story_confirmed_at IS NULL
@@ -471,7 +471,13 @@ export async function saveBrandProfile(db: Db, session: AdminSession, input: z.i
       [session.tenantId],
     )
     const storyWaiting = after.rows[0]?.waiting === true
-    return { status: 'brand_saved' as const, storyRevision: after.rows[0]?.revision, updatedDraftTexts, ...(storyWaiting ? { storyWaiting } : {}) }
+    return {
+      status: 'brand_saved' as const,
+      storyRevision: after.rows[0]?.revision,
+      updatedDraftTexts: drafts?.count ?? 0,
+      ...(drafts?.lockedPages.length ? { lockedPages: drafts.lockedPages } : {}),
+      ...(storyWaiting ? { storyWaiting } : {}),
+    }
   })
 }
 

@@ -294,6 +294,7 @@ export function ProfileBrandWorkbench({
         <>
           {canEditCompany ? (
             <CompanyProfileCard
+              locale={locale}
               copy={copy}
               draft={companyDraft}
               addressCopied={copiedAddress !== '' && companyDraft.registeredAddress === copiedAddress}

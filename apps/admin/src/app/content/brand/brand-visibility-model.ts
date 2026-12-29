@@ -4,6 +4,7 @@
 
 import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { contrastRatio, type FONT_FAMILIES } from '@platform/sitespec'
+import { type LockedPage, readLockedPages } from '@/lib/locked-pages'
 
 export type BrandFieldVisibility = 'public' | 'private'
 
@@ -325,7 +326,13 @@ export type BrandReviewState =
   | { readonly status: 'idle' }
   | { readonly status: 'submitting' }
   | { readonly status: 'review_pending'; readonly submissionId?: string }
-  | { readonly status: 'brand_saved'; readonly receiptId?: string; readonly updatedDraftTexts?: number; readonly storyWaiting?: boolean }
+  | {
+      readonly status: 'brand_saved'
+      readonly receiptId?: string
+      readonly updatedDraftTexts?: number
+      readonly lockedPages?: readonly LockedPage[]
+      readonly storyWaiting?: boolean
+    }
   | { readonly status: 'brand_denied'; readonly reason: string }
   | { readonly status: 'write_unconnected'; readonly httpStatus: number }
   | { readonly status: 'submit_failed'; readonly errorKind: 'login' | 'forbidden' | 'invalid' | 'conflict' | 'unavailable' }
@@ -355,7 +362,14 @@ export function resolveBrandReviewFromPatch(httpStatus: number, payload: unknown
   if (httpStatus >= 200 && httpStatus < 300) {
     const receiptId = typeof obj?.receiptId === 'string' && obj.receiptId.trim().length > 0 ? obj.receiptId.trim() : undefined
     const updatedDraftTexts = typeof obj?.updatedDraftTexts === 'number' && obj.updatedDraftTexts > 0 ? obj.updatedDraftTexts : undefined
-    return { status: 'brand_saved', receiptId, updatedDraftTexts, ...(obj?.storyWaiting === true ? { storyWaiting: true } : {}) }
+    const lockedPages = readLockedPages(obj?.lockedPages)
+    return {
+      status: 'brand_saved',
+      receiptId,
+      updatedDraftTexts,
+      ...(lockedPages.length ? { lockedPages } : {}),
+      ...(obj?.storyWaiting === true ? { storyWaiting: true } : {}),
+    }
   }
 
   if (httpStatus === 400) {

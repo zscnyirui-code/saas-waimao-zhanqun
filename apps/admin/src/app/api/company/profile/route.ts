@@ -170,7 +170,7 @@ export async function PUT(request: Request): Promise<Response> {
 
       // generated headings and titles of the draft follow, as on a save of /content/brand
       const namesAfter = await loadCompanyNames(tx)
-      if (namesBefore && namesAfter) await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter)
+      const drafts = namesBefore && namesAfter ? await refreshCompanyNameInDrafts(tx, session, namesBefore, namesAfter) : undefined
 
       const upsertConfirmedNumericFact = async (attributeKey: 'employee_count' | 'founded_year', numericValue: number) => {
         const currentConfirmed = await tx.query<{ id: string; value: unknown }>(
@@ -248,6 +248,7 @@ export async function PUT(request: Request): Promise<Response> {
           foundedYear: recorded('founded_year'),
         },
         receiptId: auditRes.rows[0]?.id ?? session.tenantId,
+        ...(drafts?.lockedPages.length ? { lockedPages: drafts.lockedPages } : {}),
         updatedAt: new Date(upserted.rows[0]?.updated_at ?? Date.now()).toISOString(),
       }
     })
