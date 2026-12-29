@@ -863,6 +863,7 @@ export function FactAdjudicateWorkbench({ locale, initialSnapshot, canWrite = tr
       </div>
 
       <ConfirmAdjudicationDialog
+        locale={locale}
         open={pendingConfirmOutcome !== null}
         outcome={pendingConfirmOutcome}
         group={activeGroup}

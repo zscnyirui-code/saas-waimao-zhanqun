@@ -83,7 +83,7 @@
       "attachmentNotStored": "未存储（未上传文件）",
       "attachmentReferenceRecorded": "已随本次转账上传",
       "attachmentLabel": "水单附件",
-      "submittedAtLabel": "提报时间（UTC）"
+      "submittedAtLabel": "提报时间"
     }
   },
   "budget": {

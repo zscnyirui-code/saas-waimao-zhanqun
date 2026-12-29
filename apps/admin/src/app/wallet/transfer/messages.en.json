@@ -83,7 +83,7 @@
       "attachmentNotStored": "Not stored (no file uploaded)",
       "attachmentReferenceRecorded": "Uploaded with this transfer",
       "attachmentLabel": "Attached Slip",
-      "submittedAtLabel": "Submitted at (UTC)"
+      "submittedAtLabel": "Submitted at"
     }
   },
   "budget": {

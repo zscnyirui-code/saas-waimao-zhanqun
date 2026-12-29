@@ -6,7 +6,7 @@
   "toolbar": {
     "heading": "Audit Trail & Compliance Export",
     "workspaceRefLabel": "Workspace ref",
-    "utcNotice": "All timestamps recorded in UTC",
+    "utcNotice": "Times are shown in your device time zone; the date filter counts UTC days",
     "matchedCountLabel": "Visible records",
     "refreshButton": "Refresh log",
     "refreshingButton": "Refreshing…",
@@ -50,7 +50,7 @@
     "colActor": "Member",
     "colAction": "Action",
     "colTarget": "Target object",
-    "colTimeUtc": "Timestamp (UTC)",
+    "colTimeUtc": "Timestamp",
     "colSourceIp": "Source IP",
     "unknownActor": "Workspace member",
     "unknownTarget": "Workspace resource",
@@ -72,7 +72,7 @@
     "emptyFilteredBody": "Broaden the member keyword, switch action categories, or expand the UTC date range, or clear all filters in one click.",
     "clearFiltersButton": "Clear all filters",
     "emptyInitialTitle": "No audit events recorded for this workspace yet",
-    "emptyInitialBody": "Once team members perform authentication updates, role changes, site releases, or compliance exports, entries will appear here in UTC order."
+    "emptyInitialBody": "Once team members perform authentication updates, role changes, site releases, or compliance exports, entries will appear here in time order."
   },
   "exportFlow": {
     "stepUpTitle": "Export Workspace Audit Log",
@@ -85,7 +85,7 @@
     "receiptScopeLabel": "Filter scope",
     "receiptAllActors": "All members",
     "receiptAllDates": "All dates",
-    "receiptRequestedAtLabel": "Accepted at (UTC)",
+    "receiptRequestedAtLabel": "Accepted at",
     "receiptRecordCountLabel": "Included records",
     "receiptToastSuccess": "Step-up verification passed and audit export request submitted.",
     "pendingTitle": "Audit log export service pending connection",

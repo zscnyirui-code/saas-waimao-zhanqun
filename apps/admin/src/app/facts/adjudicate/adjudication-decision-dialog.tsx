@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { shownFactValue } from '@/lib/fact-value-text'
 import { type AdjudicationConflictGroup, type ConfirmableOutcome, scrubUuidText } from './fact-adjudicate-model'
 import type zhCN from './messages.zh-CN.json'
 
@@ -106,6 +107,7 @@ export function ConfirmAdjudicationDialog({
   evidenceFileName,
   submitting,
   copy,
+  locale = 'zh-CN',
   onClose,
   onConfirm,
 }: {
@@ -116,6 +118,7 @@ export function ConfirmAdjudicationDialog({
   evidenceFileName: string | null
   submitting: boolean
   copy: AdjudicateMessages
+  readonly locale?: string
   onClose: () => void
   onConfirm: () => void
 }) {
@@ -137,12 +140,13 @@ export function ConfirmAdjudicationDialog({
           ? copy.confirmDialog.adoptASubtitle
           : copy.confirmDialog.confirmSubtitle
 
-  const targetValue =
+  const storedValue =
     outcome === 'adopt-b'
       ? scrubUuidText(group?.sourceB?.valueDisplay)
       : outcome === 'keep-both'
-        ? `${scrubUuidText(group?.sourceA?.valueDisplay)} + ${scrubUuidText(group?.sourceB?.valueDisplay)}`
+        ? `${shownFactValue(scrubUuidText(group?.sourceA?.valueDisplay), locale)} + ${shownFactValue(scrubUuidText(group?.sourceB?.valueDisplay), locale)}`
         : scrubUuidText(group?.sourceA?.valueDisplay)
+  const targetValue = shownFactValue(storedValue, locale)
 
   const cleanEvidence = [scrubUuidText(evidenceRef, ''), scrubUuidText(evidenceFileName, '')].filter(Boolean).join(' · ')
 

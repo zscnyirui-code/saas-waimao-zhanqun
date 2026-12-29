@@ -1,5 +1,6 @@
 'use client'
 
+import { LocalTime } from '@/components/local-time'
 import { BankBlockedNotice, currencyOptionLabel, NoUsableCurrencyNotice } from '@/components/wallet-currency-choice'
 import { certificateStatement } from '@/lib/certificate-service'
 import { bankBlockedReason, serverBankRefusal } from '@/lib/wallet-currency-choice'
@@ -812,7 +813,7 @@ export function WalletGovernancePanel({
               <div className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface p-3">
                 <DataRow label={copy.transfer.receipt.receiptIdLabel} value={latestReceiptState.receipt.receiptId} />
                 {latestReceiptState.receipt.attachmentState ? (
-                  <DataRow label={copy.transfer.receipt.submittedAtLabel} value={latestReceiptState.receipt.submittedAt} />
+                  <DataRow label={copy.transfer.receipt.submittedAtLabel} value={<LocalTime iso={latestReceiptState.receipt.submittedAt} />} />
                 ) : null}
                 <DataRow
                   label={copy.transfer.receipt.remittanceRefLabel}

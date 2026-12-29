@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { evidenceHref } from '@/lib/fact-evidence-rule'
+import { shownFactValue } from '@/lib/fact-value-text'
 import type enMessages from './messages.en.json'
 import type { GroupedCandidateFacts, PanelPhase, SafeCandidateFactItem } from './plan-estimate-model'
 
@@ -18,6 +19,7 @@ export interface FactConfirmErrorState {
 
 export interface FactRiskReviewPanelProps {
   readonly copy: Messages
+  readonly locale?: string
   readonly phase: PanelPhase
   readonly grouped: GroupedCandidateFacts
   readonly initialHighRiskTotal: number
@@ -30,6 +32,7 @@ export interface FactRiskReviewPanelProps {
 
 export function FactRiskReviewPanel({
   copy,
+  locale = 'zh-CN',
   phase,
   grouped,
   initialHighRiskTotal,
@@ -166,7 +169,7 @@ export function FactRiskReviewPanel({
                           {fact.subjectLabel ? <span className="text-xs font-medium text-ink">{fact.subjectLabel}</span> : null}
                         </div>
                         <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
-                          {fact.attributeLabel}: <span className="font-normal text-ink">{fact.valueDisplay}</span>
+                          {fact.attributeLabel}: <span className="font-normal text-ink">{shownFactValue(fact.valueDisplay, locale)}</span>
                         </p>
                         {fact.validUntil ? (
                           <p className="text-xs text-ink-muted">
@@ -219,7 +222,7 @@ export function FactRiskReviewPanel({
                         {fact.subjectLabel ? <span className="text-xs font-medium text-ink">{fact.subjectLabel}</span> : null}
                       </div>
                       <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
-                        {fact.attributeLabel}: <span className="font-normal text-ink">{fact.valueDisplay}</span>
+                        {fact.attributeLabel}: <span className="font-normal text-ink">{shownFactValue(fact.valueDisplay, locale)}</span>
                       </p>
                     </div>
                     <Button asChild variant="outline" className="min-h-11 shrink-0">
@@ -258,7 +261,7 @@ export function FactRiskReviewPanel({
                           {fact.subjectLabel ? <span className="text-xs font-medium text-ink">{fact.subjectLabel}</span> : null}
                         </div>
                         <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">
-                          {fact.attributeLabel}: <span className="font-normal text-ink">{fact.valueDisplay}</span>
+                          {fact.attributeLabel}: <span className="font-normal text-ink">{shownFactValue(fact.valueDisplay, locale)}</span>
                         </p>
                       </div>
 
