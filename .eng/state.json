@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0e5b8218abb359d47c04f689a283775fbe79ee251f93417ef9b4565b16bcdab9",
+  "head": "62931a4f96e1f28a0db109ed60dfecfb4a8817704903f0dc740e3d2efae24fe6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13414,
+  "seq": 13416,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -79347,6 +79347,28 @@
       "status_reason": "主线已合入交付（commit 1d9f54eb2）",
       "title": "锁定商户后台健康探针在本地数据库恢复后恢复服务",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "J4-ADMIN-PUBLIC-ADDRESS": {
+      "accept": "The admin process starts with ADMIN_PUBLIC_ORIGIN set to its public address unless another one is configured; links in mails do not depend on request headers.",
+      "attempts": 0,
+      "created_at": "2026-12-29T13:30:20.326Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-ADMIN-PUBLIC-ADDRESS",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T13:30:20.705Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The merchant admin knows its own public address on the test server",
+      "updated_at": "2026-12-29T13:30:20.705Z"
     },
     "J4-ADMIN-STAGED-ARTIFACT-BUILD": {
       "accept": "为现有后台部署补一个离线可调用的候选构建工具或等价增量：候选与上次成功产物使用互不覆盖的隔离路径。构建失败、未产生有效产物或进程被打断时不得替换、清理或误报上次成功产物；成功只报告本次候选的版本与产物位置，不激活。独立先锁验收再实现；隔离环境使用两个构建版本，迫使候选失败，随后实际启动旧版并回读相同构建编号；验证成功时旧版也不被覆盖，不用只比较标记冒充可启动。复用已有清单职责但不重复 #354，不改现网 deploy 工作流、进程、数据库、凭据或发布标记，不声称生产回滚。",
