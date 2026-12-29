@@ -1,6 +1,6 @@
 {
   "pageTitle": "收款渠道接入与正式环境切换",
-  "pageSubtitle": "配置跨境在线收款渠道或线下对公电汇凭据，执行沙箱回调完整性诊断，并在通过企业信任等级、沙箱回执与合规签署三项门禁后经动态口令切换正式清算环境。",
+  "pageSubtitle": "在这里设置买家怎么付款给您。银行电汇：在下面填收款银行账户，新账户保存 24 小时后可以启用。在线收款：填支付机构给您的账号和两个密钥；保存后还要通过测试和企业认证才能正式收款。货款直接到您的账户，平台不经手。",
   "nav": {
     "backToSettings": "返回系统设置",
     "openVerification": "企业认证与信任等级",
@@ -47,25 +47,25 @@
     }
   },
   "formSection": {
-    "heading": "收款渠道与只写掩码凭据",
-    "description": "所有接口密钥与银行账号均采用只写不读机制：提交保存后立即清空输入框，界面仅展示末尾四位掩码摘要。",
+    "heading": "在线收款：支付机构账号与密钥",
+    "description": "在支付机构（目前只支持 Airwallex）的开发者后台复制下面几项填进来。保存后密钥加密存放，页面不再显示原文。",
     "connectionRefLabel": "渠道连接编号",
     "environmentLabel": "当前运行环境",
     "providerLegend": "选择收款结算渠道",
-    "clientIdLabel": "商户客户端或公钥标识",
+    "clientIdLabel": "客户端 ID（Client ID）",
     "clientIdPlaceholder": "例如：awx_client_global_01 或 acct_merchant_01",
-    "clientIdHint": "用于标识当前商户收款应用账户，不包含敏感签名私钥。更换客户端标识时，两个密钥都需要重新输入。",
-    "apiSecretFieldLabel": "接口访问私钥（只写不读）",
-    "apiSecretFieldPlaceholder": "输入支付机构签发的接口访问私钥",
+    "clientIdHint": "支付机构后台里用来认出您账户的编号，不是密码。改了它，两个密钥都要重新填。",
+    "apiSecretFieldLabel": "API 密钥",
+    "apiSecretFieldPlaceholder": "粘贴支付机构给您的 API 密钥",
     "apiSecretRotatePlaceholder": "已保存掩码凭据；如需轮换请重新输入新私钥，留空则保持原凭据",
-    "apiSecretFieldHint": "保存后立即清除输入明文，服务端与前端均绝不回显原始私钥。",
-    "webhookSecretFieldLabel": "异步回调验签密钥（只写不读）",
-    "webhookSecretFieldPlaceholder": "输入 Webhook 异步通知签名校验密钥",
+    "apiSecretFieldHint": "平台用它替您向支付机构发起收款。保存后不再显示原文。",
+    "webhookSecretFieldLabel": "Webhook 签名密钥",
+    "webhookSecretFieldPlaceholder": "粘贴支付机构给您的 Webhook 签名密钥",
     "webhookSecretRotatePlaceholder": "已保存掩码验签密钥；如需轮换请重新输入，留空则保持不变",
-    "webhookSecretFieldHint": "用于校验收款成功、退款与拒付争议回调请求的数字签名完整性。",
+    "webhookSecretFieldHint": "平台用它确认“已付款、已退款”的通知确实来自支付机构。",
     "savedMaskPrefix": "当前已存掩码：",
     "unconfiguredMaskText": "尚未保存掩码凭据",
-    "writeOnlySecurityNote": "安全保护：敏感凭据输入框已关闭浏览器自动填充，提交后仅保留脱敏掩码。",
+    "writeOnlySecurityNote": "浏览器不会记住这些密钥；保存后只显示末尾几位。",
     "bankNameLabel": "收款开户银行名称",
     "bankNamePlaceholder": "例如：HSBC Hong Kong Commercial Banking",
     "accountHolderLabel": "对公受益人户名",
@@ -115,8 +115,8 @@
     "twoFactorLink": "前往开启两步验证"
   },
   "sandboxSection": {
-    "heading": "沙箱测试收款与异步回调完整性诊断",
-    "description": "在正式收单前模拟一笔沙箱收款并核验必选异步通知事件，防止线上掉单、退款失步或拒付漏报。",
+    "heading": "试收一笔（不花真钱）",
+    "description": "正式收款前先用测试环境走一遍，确认付款、失败、退款等通知都能收到。需要平台先开通测试通道，开通时间尚未确定。",
     "runTestBtn": "发起沙箱测试收款",
     "testingBtn": "正在核验沙箱回调…",
     "pendingPlatformBtn": "待平台开通",
@@ -149,8 +149,8 @@
     "testErrorNotice": "沙箱测试请求暂时未能完成，请检查网络或渠道配置后重试。"
   },
   "goLiveSection": {
-    "heading": "切换正式环境门禁清单",
-    "description": "切换至真实资金清算环境前，必须同时满足企业信任等级、沙箱全绿回执与收款合规协议签署三项门禁条件。",
+    "heading": "开始正式收款前要完成的三件事",
+    "description": "企业认证通过、测试收款通过、签署收款条款，三项都完成后才能开始收真钱。",
     "gates": {
       "kybTitle": "企业主体认证与信任等级达标",
       "kybTierPrefix": "当前等级：",
