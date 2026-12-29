@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2315 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2320 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 512 |
+| 就绪（ready） | 517 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 512
+## 就绪（ready）· 517
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | A2-TEAM-DELETE-MEMBER-STEP-UP | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | fix | P0 |  | A2 |  |  |  |
 | A3-FIRST-SITE-WITHOUT-DEAD-ENDS | A new merchant publishes a first site without dead ends | feature | P0 |  | A3 |  |  |  |
 | A3-SETUP-TO-PUBLISHED-SITE | Setup leads to a published website | feature | P0 |  | A3 |  |  |  |
+| A4-EVERY-DECISION-ANNOUNCED | Merchants hear about every verification decision | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-ONE-FORM | One company verification form, with drafts kept and the top-up rule stated first | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-RESUBMIT-AND-REOPEN | Business verification can be sent again and reopened | feature | P0 |  | A4 |  |  |  |
@@ -59,6 +60,7 @@
 | A5-WALLET-CURRENCY-CHOICE | The wallet currency is chosen knowingly and the minimum top-up is enforced | feature | P0 |  | A5 |  |  |  |
 | A6-ASSIGNEE-AND-UNREAD-NOTICES | Assignment notices, honest reminders and home count | feature | P0 |  | A6 |  |  |  |
 | A6-CATALOGUE-EVENT-NOTICES | Notices for the remaining catalogue events | feature | P0 |  | A6-03 |  |  |  |
+| A6-NOTICES-SAY-WHAT-HAPPENED | Notices say what happened | feature | P0 |  | A6 |  |  |  |
 | A7-HELP-TICKETS-ONE-REFERENCE | One ticket reference everywhere and readable help articles | feature | P0 |  | A7 |  |  |  |
 | ADM-ACCOUNT-RECOVERY-REAL | Account recovery request reaches support and alerts the workspace | feature | P0 |  | A1 |  |  |  |
 | ADM-AGENCY-NO-WALLET | An agency or editor cannot see the client's wallet anywhere | feature | P0 |  | I8 |  |  |  |
@@ -269,6 +271,7 @@
 | C1-EDITOR-ALL-BLOCKS | The home editor handles every block type | feature | P0 |  | C1 |  |  |  |
 | C1-HOME-PRODUCTS-LOGO-LABELS | Home page shows products, a sensible logo size and readable specs | feature | P0 |  | C1 |  |  |  |
 | C1-QUOTE-LANGUAGE-KEEPS-LINK | Buyer keeps the quote when changing language; Arabic wording; articles listed | feature | P0 |  | C1 |  |  |  |
+| C1-REPUBLISH-AFTER-APPROVAL | The merchant learns that an approved site must be published again | feature | P0 |  | C1 |  |  |  |
 | C1-SAMPLE-HEADER-COMPANY-NAME | The public sample site shows its company name in the header | feature | P0 |  | C1 |  |  |  |
 | C1-TEMPLATE-TRUE-PAGES | Template examples, menu links and site search lead to real pages | feature | P0 |  | C1 |  |  |  |
 | C2-MATERIAL-GAPS | The home editor reports missing material | feature | P0 |  | C1 |  |  |  |
@@ -294,6 +297,7 @@
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
 | D100-CAP-KEEPS-DRAFTS | Reaching the monthly article cap keeps other drafts and their translations | feature | P0 |  | F7 |  |  |  |
 | D2-CUSTOMER-TIMELINE-AND-LOST | Customer timeline, not spam, mark lost, search in the thread | feature | P0 |  | D2 |  |  |  |
+| D2-DIFFERENT-SENDER-NOTICE | Mail from another address than the inquiry is marked | feature | P0 |  | D2 |  |  |  |
 | D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS | Reply drafts quote only the products the buyer named, and the first inbox view is complete | feature | P0 |  | D2 |  |  |  |
 | D2-INBOX-PHONE-AND-ERASED | Inbox loads on the phone, erased buyers get no reply controls | feature | P0 |  | D2 |  |  |  |
 | D2-INBOX-SAYS-WHAT-IS-STORED | Inbox, studio and recovery show stored states and respect inquiry access | feature | P0 |  | D2 |  |  |  |
@@ -323,6 +327,7 @@
 | E2-PAYMENT-LINK-REFUSAL-SAYS-WHY | Payment link refusal says why; phone inquiry sources in words; cost-cap wording | feature | P0 |  | E2 |  |  |  |
 | E3-BUYER-BANK-SLIP-UPLOAD | Buyers upload a bank transfer slip | feature | P0 |  | E3 |  |  |  |
 | E3-BUYER-OPENS-STORED-PAYMENT-LINK | Buyers can open the merchant's stored payment link, and quotes move their inquiry to Quoted | feature | P0 |  | E3 |  |  |  |
+| E3-OVERDUE-TRANSFER-PAYABLE | A late buyer can still see and pay a bank transfer | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-RECEIVED-NOTICE-AND-LINKS | Payment received: notice, buyer receipt and links to the payment record | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REMINDER-REALLY-SENT | Payment reminders are really e-mailed and an edited request opens | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REQUEST-MAIL | The buyer gets the payment request by mail | feature | P0 |  | E3 |  |  |  |
