@@ -16,6 +16,8 @@ export interface EditorMediaAsset {
   readonly thumbnailUrl?: string
   /** false: buyers cannot see this photo yet (not confirmed as public, or still waiting for the virus scan) */
   readonly publicReady?: boolean
+  /** whether this member may approve photos for the website (same permission as the photo page's button) */
+  readonly canApprove?: boolean
 }
 
 export interface FactualPhotoGuardCopy {
@@ -117,6 +119,24 @@ export function getFactualPhotoGuardCopy(locale: GuardLocale, surface: GuardSurf
     nonFactualDetail: '非实拍或商业图库素材不可用于产品或工厂实拍位。',
   }
 }
+
+/** What the pickers say about a picture the published site would leave out (`publicReady === false`). */
+export const NOT_APPROVED_COPY = {
+  en: {
+    badge: 'Not approved',
+    label: 'Not approved for the website yet',
+    detail: 'This picture is not approved for the website yet, or is still waiting for the virus scan. The published site leaves it out until then.',
+    approve: 'Approve it on its picture page →',
+    ask: 'Ask someone who manages products to approve it.',
+  },
+  'zh-CN': {
+    badge: '未批准',
+    label: '还没有批准用于网站',
+    detail: '这张图片还没有批准用于网站，或还在等病毒扫描。发布后网站会先略去它。',
+    approve: '到图片页批准 →',
+    ask: '请让能管理产品的同事批准它。',
+  },
+} as const satisfies Record<GuardLocale, Record<string, string>>
 
 export function isAiOrigin(origin: AssetOriginKind): boolean {
   return origin === 'AI_GENERATED' || origin === 'AI_EDITED'

@@ -391,11 +391,13 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
       leftOutLanguages.filter((l) => l.locale !== replaced),
       uiLocale,
     )
-    const notices = publishNotices(claims, assembled.omittedArticles ?? [], uiLocale, [
-      ...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []),
-      ...languages,
-      ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale),
-    ])
+    const notices = publishNotices(
+      claims,
+      assembled.omittedArticles ?? [],
+      uiLocale,
+      [...(replaced ? [englishInsteadNotice(replaced, uiLocale, true)] : []), ...languages, ...exampleBlockNotices(assembled.authoredSpecPages, uiLocale)],
+      assembled.omittedPhotos,
+    )
     return { ok: true, release: toReleaseRowView(row), ...(notices.length ? { notices } : {}) }
   } catch (err) {
     await restoreRoute(undoRoute)

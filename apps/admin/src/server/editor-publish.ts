@@ -1307,10 +1307,13 @@ export async function runPublishRelease(data: unknown, localeInput: unknown, opt
 
     // a page published on top of the live site leaves its languages as they are
     const languages = live ? [] : (await checkSiteTranslations(db, session, siteId, defaultLocale)).leftOut.filter((l) => !publishLocales.includes(l.locale))
-    const notices = publishNotices(claims, assembled.omittedArticles ?? [], ui, [
-      ...leftOutLanguageNotices(languages, ui),
-      ...exampleBlockNotices(assembled.authoredSpecPages, ui),
-    ])
+    const notices = publishNotices(
+      claims,
+      assembled.omittedArticles ?? [],
+      ui,
+      [...leftOutLanguageNotices(languages, ui), ...exampleBlockNotices(assembled.authoredSpecPages, ui)],
+      assembled.omittedPhotos,
+    )
 
     return {
       ok: true,

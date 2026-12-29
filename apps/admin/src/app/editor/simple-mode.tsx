@@ -6,7 +6,7 @@ import type { PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { EXAMPLE_NOTE, exampleMarkOf } from '@/editor/example-note'
-import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin } from '@/editor/factual-photo-guard'
+import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin, NOT_APPROVED_COPY } from '@/editor/factual-photo-guard'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
 import {
   applyBlockImageEdit,
@@ -178,6 +178,9 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
               : []
           const photoField = block ? factualPhotoFieldOf(block) : null
           const blockGuardError = photoGuardErrors[row.id]
+          const media = block && photoField ? (block.props[photoField] as { assetId?: string; image?: { assetId?: string } } | undefined) : undefined
+          const chosenId = media?.image?.assetId ?? media?.assetId
+          const unapproved = mediaAssets?.find((asset) => asset.assetId === chosenId && asset.publicReady === false)
           const expanded = open === row.id
           const example = block ? exampleMarkOf(block.type, block.props, contentLocale) : undefined
           return (
@@ -263,12 +266,32 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                         <h3 className="text-sm font-semibold text-ink">{mobGuardCopy.title}</h3>
                         <p className="text-xs text-ink-muted">{mobGuardCopy.description}</p>
                       </div>
+                      {unapproved ? (
+                        <p role="status" data-photo-not-public="true" className="rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-ink">
+                          {NOT_APPROVED_COPY[locale].detail}{' '}
+                          {unapproved.canApprove === false ? (
+                            NOT_APPROVED_COPY[locale].ask
+                          ) : (
+                            <a
+                              href={`/assets/photo/${unapproved.assetId.replaceAll('-', '')}`}
+                              className="inline-flex min-h-11 items-center font-medium text-brand underline"
+                            >
+                              {NOT_APPROVED_COPY[locale].approve}
+                            </a>
+                          )}
+                        </p>
+                      ) : null}
                       <div className="space-y-2">
                         {mediaAssets.map((asset) => {
                           const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset, locale, surface: 'mobile' })
                           const blocked = !decision.allowed
-                          const badge = blocked ? mobGuardCopy.blockedBadge : mobGuardCopy.allowedBadge
-                          const label = isAiOrigin(asset.origin) ? mobGuardCopy.blockedLabel : mobGuardCopy.allowedLabel
+                          const notPublic = !blocked && asset.publicReady === false
+                          const badge = blocked ? mobGuardCopy.blockedBadge : notPublic ? NOT_APPROVED_COPY[locale].badge : mobGuardCopy.allowedBadge
+                          const label = notPublic
+                            ? NOT_APPROVED_COPY[locale].label
+                            : isAiOrigin(asset.origin)
+                              ? mobGuardCopy.blockedLabel
+                              : mobGuardCopy.allowedLabel
                           return (
                             <button
                               key={asset.assetId}
@@ -286,7 +309,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                               </span>
                               <span
                                 className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
-                                  blocked ? 'bg-danger-soft text-danger' : 'bg-ok-soft text-ink'
+                                  blocked ? 'bg-danger-soft text-danger' : notPublic ? 'bg-warn-soft text-warn' : 'bg-ok-soft text-ink'
                                 }`}
                               >
                                 {badge}

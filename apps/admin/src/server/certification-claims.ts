@@ -608,9 +608,17 @@ export function publishNotices(
   omitted: readonly ArticleNeedingCertificate[],
   ui: 'en' | 'zh-CN',
   also: readonly PublishNotice[] = [],
+  photos: readonly { readonly id: string; readonly name: string }[] = [],
 ): PublishNotice[] {
   return [
     ...also,
+    ...photos.map((photo) => ({
+      text:
+        ui === 'en'
+          ? `The picture "${photo.name}" will not appear on the website: it is not approved for the website, or has not passed the virus scan. Approve it on its picture page, then publish again.`
+          : `图片「${photo.name}」不会出现在网站上：它还没有批准用于网站，或还没通过病毒扫描。请到图片页批准，再发布一次。`,
+      href: `/assets/photo/${photo.id.replaceAll('-', '')}`,
+    })),
     ...claims.map((claim) => ({ text: claim.message, href: claim.fixUrl })),
     ...omitted.map((article) => ({ text: leftOutArticleNotice(article, ui), href: '/marketing/content-hub' })),
   ]

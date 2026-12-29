@@ -53,6 +53,7 @@ import type { AdminSession } from '@/server/session'
 import { ownTextTranslation, withOwnNameTranslation } from '@/server/site-own-texts'
 import { knownSpecName, PACK_ENUM_LABELS } from '@/server/spec-names'
 import { NUMERIC_FACT_KEYS } from '../app/content/brand/brand-visibility-model.ts'
+import { shownNameSql } from './asset-name.ts'
 import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
@@ -655,6 +656,8 @@ export interface AssembledMerchantSitePayload {
   readonly articles?: readonly PublishedArticle[]
   /** Articles kept off this release because a certification they name has no checked certificate */
   readonly omittedArticles?: readonly ArticleNeedingCertificate[]
+  /** pictures of this publish that visitors will not see (B5-07: not approved for the website, or not cleared by the scan) */
+  readonly omittedPhotos?: readonly OmittedPhoto[]
   /** The merchant's own specification names, translated where they were translated. */
   readonly ownSpecNames?: OwnSpecNames
   /** Sign-up labels and names no longer in use: never a heading on the published site. */
@@ -1288,6 +1291,11 @@ const PRICE_FACT_SHOWN_SQL = `NOT (f.attribute_key = 'public_price' AND (
 ))`
 
 const ASSET_ID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
+export interface OmittedPhoto {
+  readonly id: string
+  readonly name: string
+}
 
 /** The library photos a page document places: every `assetId` in it. */
 function imageAssetIds(docs: readonly unknown[]): string[] {
@@ -2416,8 +2424,23 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       [session.tenantId],
     )
 
+    // names of the pictures that pages place or active products show, to tell the publisher which of them stay behind
+    const wantedPhotos = await tx.query<{ id: string; name: string; of_product: boolean }>(
+      `SELECT * FROM (
+         SELECT a.id::text AS id, ${shownNameSql('a')} AS name, a.created_at, a.id = ANY($3::uuid[]) AS on_pages,
+                EXISTS (SELECT 1 FROM product_asset pa
+                        WHERE pa.tenant_id = a.tenant_id AND pa.asset_id = a.id AND pa.product_id = ANY($2::uuid[])
+                          AND pa.variant_id IS NULL AND pa.role IN ('MAIN', 'GALLERY') AND pa.confirmed_by IS NOT NULL) AS of_product
+           FROM asset a LEFT JOIN source_file s ON s.tenant_id = a.tenant_id AND s.id = a.source_file_id
+          WHERE a.tenant_id = $1::uuid AND a.kind = 'IMAGE') wanted
+        WHERE on_pages OR of_product
+        ORDER BY created_at, id`,
+      [session.tenantId, productIds, pagePhotoIds],
+    )
+
     const siteRow = siteRes.rows[0] ?? null
     return {
+      wantedPhotos: wantedPhotos.rows,
       articles: shownArticles,
       omittedArticles: omittedArticles.filter((article) => articleRows.rows.some((row) => row.pageId === article.pageId)),
       ownSpecNames: ownNameRows.rows,
@@ -3583,6 +3606,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         tone: null,
       }
 
+  const publishedPages = withoutHiddenFields(pages, snapshot.site?.settings)
+  const placedOnPages = new Set(imageAssetIds(publishedPages))
   return {
     defaultLocale,
     locales,
@@ -3597,7 +3622,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       },
       brand: effectiveVisualSnapshot?.brand ?? currentBrandSnapshot,
     },
-    siteSpec: { settings, pages: withoutHiddenFields(pages, snapshot.site?.settings) },
+    siteSpec: { settings, pages: publishedPages },
     authoredSpecPages,
     generatedCatalogPages,
     assets,
@@ -3617,6 +3642,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     internalFactIds: snapshot.internalFactIds,
     articles: snapshot.articles,
     omittedArticles: snapshot.omittedArticles,
+    // pictures of the pages as published (hidden blocks are gone) and of products that have no file in this release
+    omittedPhotos: snapshot.wantedPhotos
+      .filter((photo) => !assets.has(photo.id) && (photo.of_product || placedOnPages.has(photo.id)))
+      .map((photo) => ({ id: photo.id, name: photo.name ?? '' })),
     ownSpecNames: new Map(
       snapshot.ownSpecNames.map((row) => [
         row.key,
