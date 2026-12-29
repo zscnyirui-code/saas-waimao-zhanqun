@@ -27,7 +27,7 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const auth = await requireJsonMutationSession(request)
+    const auth = await requireJsonMutationSession(request, { maxBytes: 524_288 }) // 50 lines of 2000 characters
     if (auth instanceof Response) return auth
     const parsed = createQuoteDraftSchema.safeParse(auth.body)
     if (!parsed.success) {

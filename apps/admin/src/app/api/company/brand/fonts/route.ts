@@ -7,6 +7,7 @@ import { jsonFailure, jsonOk, mapRouteError, requireApiSession, requireJsonMutat
 import {
   brandArchiveSchema,
   INVALID_WOFF2_FILE,
+  MAX_SELF_HOSTED_WOFF2_BYTES,
   readStoredBrandFonts,
   saveBrandArchive,
   uploadBrandWoff2Schema,
@@ -21,6 +22,9 @@ const fonts = z.strictObject({ heading: family, body: family })
 const expected = fonts.partial().refine((f) => f.heading !== undefined || f.body !== undefined)
 const change = z.strictObject({ expectedFonts: expected.nullable(), fonts })
 const limit = 4096
+// "Maximum 5 MB" is the file's size; as base64 in JSON it is a third longer, plus the other fields
+const MAX_UPLOAD_BODY_BYTES = Math.ceil(MAX_SELF_HOSTED_WOFF2_BYTES / 3) * 4 + 16_384
+const tooLargeFont = () => jsonFailure('invalid_input', 413, { reason: 'font_too_large', maxBytes: MAX_SELF_HOSTED_WOFF2_BYTES })
 
 function failure(
   code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'conflict' | 'not_found' | 'external_unavailable',
@@ -123,13 +127,14 @@ export async function PUT(request: Request): Promise<Response> {
 /** The profile page's brand archive save and self-hosted .woff2 upload. Bare metadata-only upload_woff2 without file bytes returns 501. */
 export async function POST(request: Request): Promise<Response> {
   try {
-    const gated = await requireJsonMutationSession(request)
-    if (gated instanceof Response) return gated
+    const gated = await requireJsonMutationSession(request, { maxBytes: MAX_UPLOAD_BODY_BYTES })
+    if (gated instanceof Response) return gated.status === 413 ? tooLargeFont() : gated
     const rawBody = gated.body as { action?: unknown; contentBase64?: unknown }
     if (rawBody.action === 'upload_woff2') {
       if (typeof rawBody.contentBase64 !== 'string' || rawBody.contentBase64.trim().length === 0) {
         return jsonFailure('external_unavailable', 501)
       }
+      if (Buffer.byteLength(rawBody.contentBase64, 'base64') > MAX_SELF_HOSTED_WOFF2_BYTES) return tooLargeFont()
       const parsedUpload = uploadBrandWoff2Schema.safeParse(gated.body)
       if (!parsedUpload.success) return jsonFailure('invalid_input')
       try {
@@ -139,6 +144,8 @@ export async function POST(request: Request): Promise<Response> {
         throw error
       }
     }
+    // only the font upload carries a file: the other saves keep the small limit
+    if (Buffer.byteLength(JSON.stringify(gated.body)) > 32_768) return jsonFailure('invalid_input', 413)
     const parsed = brandArchiveSchema.safeParse(gated.body)
     if (!parsed.success) return jsonFailure('invalid_input')
     return jsonOk(await saveBrandArchive(await getDb(), gated.session, parsed.data))

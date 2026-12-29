@@ -15,7 +15,8 @@ import { currentSession } from '@/server/session'
 export const dynamic = 'force-dynamic'
 
 const headers = { 'Cache-Control': 'private, no-store' }
-const maxBytes = 16384
+// 8000 characters of body and 200 of subject, up to three bytes each
+const maxBytes = 65_536
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const schema = z.strictObject({

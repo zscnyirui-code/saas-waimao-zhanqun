@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ quo
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ quoteId: string }> }): Promise<Response> {
   try {
-    const auth = await requireJsonMutationSession(request)
+    const auth = await requireJsonMutationSession(request, { maxBytes: 524_288 }) // 50 lines of 2000 characters
     if (auth instanceof Response) return auth
     const { quoteId } = await params
     if (!isValidUuid(quoteId)) return jsonFailure('not_found')
