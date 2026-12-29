@@ -46,6 +46,7 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { type SiteFonts, siteFonts } from './site-fonts.ts'
 import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
 import { localizeSystemLabels } from './system-labels.ts'
 import type {
@@ -3862,6 +3863,32 @@ export function appendBuyerPagesToRelease(
   })
 }
 
+/**
+ * The files of the fonts the merchant chose, linked from every page. A stylesheet of its own, so that a site without a
+ * choice publishes exactly what it did before; its addresses are relative, so a preview serves them too.
+ */
+function addChosenFonts(
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+  theme: Theme,
+  settings: SiteSettings,
+): SiteFonts['binaryFiles'] | null {
+  const chosen = settings.theme.overrides?.font
+  if (!chosen) return null
+  const fonts = siteFonts(chosen, applyOverrides(theme.tokens, settings.theme.overrides).font.headingWeight, settings.locales)
+  if (!fonts) return null
+  for (const [name, page] of Object.entries(files)) {
+    if (!name.endsWith('.html')) continue
+    const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? settings.defaultLocale
+    const links = [
+      ...fonts.preload(locale).map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`),
+      `<link rel="stylesheet" href="/${fonts.cssPath}">`,
+    ].join('\n')
+    files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
+  }
+  Object.assign(files, fonts.files)
+  return fonts.binaryFiles
+}
+
 export function compileStaticSiteRelease(source: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
   const input = withSearchPage(withoutEmptyProductPage(source))
   const plan = prepareCompilePlan(input, registry)
@@ -3913,7 +3940,10 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
+  const binaryFiles = addChosenFonts(files, input.theme, plan.validatedSettings)
+
   return {
+    ...(binaryFiles ? { binaryFiles } : {}),
     files,
     hashedCssPath: plan.hashedCssPath,
     hashedInteractiveJsPath: plan.hashedInteractiveJsPath,

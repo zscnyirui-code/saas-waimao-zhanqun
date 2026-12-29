@@ -151,7 +151,7 @@ export async function writeCompiledReleaseToStaticRoot(input: WriteCompiledRelea
   const nowIso = (input.now ?? (() => new Date()))().toISOString()
 
   const storagePrefix = `releases/${tenantId}/${releaseId}`
-  const sortedEntries = Object.entries(artifact.files)
+  const sortedEntries = Object.entries<{ readonly content: string | Uint8Array; readonly contentType: string }>({ ...artifact.files, ...artifact.binaryFiles })
     .map(([rawRel, file]) => [normalizeArtifactRelPath(rawRel), file] as const)
     .sort(([a], [b]) => a.localeCompare(b))
 
@@ -163,7 +163,7 @@ export async function writeCompiledReleaseToStaticRoot(input: WriteCompiledRelea
     const objectKey = `${storagePrefix}/${relPath}`
     const objectFile = path.resolve(root, 'objects', ...objectKey.split('/'))
     const metaFile = `${objectFile}.__meta__.json`
-    const bytes = Buffer.from(file.content, 'utf8')
+    const bytes = typeof file.content === 'string' ? Buffer.from(file.content, 'utf8') : Buffer.from(file.content)
     const sha256 = createHash('sha256').update(bytes).digest('hex')
     const meta = {
       path: objectKey,

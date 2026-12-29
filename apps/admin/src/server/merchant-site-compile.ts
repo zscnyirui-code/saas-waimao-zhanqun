@@ -3771,6 +3771,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
 
   const releaseFiles: Record<string, { readonly content: string | Uint8Array; readonly contentType: string }> = {
     ...withSiteEventsScript(artifact.files),
+    ...artifact.binaryFiles,
     ...(assembled.binaryFiles ?? {}),
   }
 
