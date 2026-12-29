@@ -9,6 +9,7 @@ import {
   getDefaultStorefrontPublishBundle,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
+import { sanitizeSiteSpecForPreview } from '@/server/preview-spec-sanitize'
 import type { AdminSession } from '@/server/session'
 
 export type PreviewScope = 'draft' | 'published'
@@ -142,7 +143,9 @@ async function compileDraftFiles(db: Db, session: AdminSession, siteId: string) 
     activeLocale: await defaultLocaleOf(db, session, siteId),
     storefrontTarget: target,
   })
-  await compileAndCutoverStorefrontRelease({ target, repos: createPgDatabaseRepositories(db), session, releaseId: randomUUID(), assembled })
+  // Preview only: one broken draft page or a link to a deleted page must not 503 the whole preview.
+  const previewAssembled = { ...assembled, siteSpec: sanitizeSiteSpecForPreview(assembled.siteSpec) }
+  await compileAndCutoverStorefrontRelease({ target, repos: createPgDatabaseRepositories(db), session, releaseId: randomUUID(), assembled: previewAssembled })
   return files
 }
 

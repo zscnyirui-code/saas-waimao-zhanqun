@@ -17,6 +17,7 @@ import {
   BUDGET_CATEGORY_KEYS,
   type BudgetCategoryKey,
   type BudgetFormFieldKey,
+  budgetCategoriesExceedTotal,
   budgetsSnapshotToDraftForm,
   buildPresetTaskEstimateView,
   clearBudgetDraftFromSession,
@@ -574,6 +575,15 @@ export function WalletBudgetOverrunWorkbench({
               {budgetSaving ? copy.budgets.savingBtn : copy.budgets.saveBtn}
             </Button>
           </div>
+          {budgetCategoriesExceedTotal(budgetForm, currency) ? (
+            <p
+              role="status"
+              data-budget-warning="categories-exceed-total"
+              className="rounded-[var(--radius-control)] border border-warn/30 bg-warn-soft p-3 type-caption text-warn [overflow-wrap:anywhere]"
+            >
+              {copy.budgets.categoriesExceedTotalWarning}
+            </p>
+          ) : null}
         </form>
 
         {budgetSaveStatus === 'saved' ? (

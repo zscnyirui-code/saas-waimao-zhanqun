@@ -154,7 +154,7 @@ function isSiteLevelNoindex(settings: Record<string, unknown> | null): boolean {
   return robots?.disallowAll === true || robots?.noindex === true
 }
 
-function extractSiteSeoConfig(site: SiteRow, indexingStatus: SiteIndexingStatus = 'open') {
+function extractSiteSeoConfig(site: SiteRow, indexingStatus: SiteIndexingStatus = 'open', siteDomain = '') {
   const settings = isRecord(site.settings) ? site.settings : {}
   const seo = isRecord(settings.seo) ? settings.seo : {}
   const rawTpl = isRecord(seo.titleTemplate) ? seo.titleTemplate : {}
@@ -181,7 +181,7 @@ function extractSiteSeoConfig(site: SiteRow, indexingStatus: SiteIndexingStatus 
     siteId: site.id,
     defaultLocale: site.default_locale,
     locales: site.locales,
-    siteDomain: typeof settings.domain === 'string' && settings.domain.trim() ? settings.domain.trim() : 'merchant-site.example',
+    siteDomain,
     siteNames,
     titleTemplates,
     defaultDescriptions,
@@ -302,6 +302,28 @@ async function resolveSiteIndexingStatus(
   return 'open'
 }
 
+/**
+ * The domain buyers actually reach this site on: a verified custom domain (site_domain
+ * ACTIVE, primary first) when there is one, otherwise the tenant's assigned platform
+ * subdomain (<slug>.<PLATFORM_SITE_ROOT_DOMAIN>, the same host publishing routes to).
+ */
+async function resolveSiteDomain(tx: { query: <T>(sql: string, params?: readonly unknown[]) => Promise<{ rows: T[] }> }, tenantId: string): Promise<string> {
+  const { rows } = await tx.query<{ hostname: string | null; slug: string | null }>(
+    `SELECT (SELECT d.hostname FROM site_domain d
+              WHERE d.tenant_id = t.id AND d.status = 'ACTIVE'
+              ORDER BY d.is_primary DESC, d.created_at ASC LIMIT 1) AS hostname,
+            t.slug
+       FROM tenant t WHERE t.id = $1`,
+    [tenantId],
+  )
+  const custom = rows[0]?.hostname?.trim().toLowerCase()
+  if (custom) return custom
+  const slug = rows[0]?.slug?.trim().toLowerCase()
+  if (!slug) return ''
+  const rootDomain = (process.env.PLATFORM_SITE_ROOT_DOMAIN ?? '').trim().toLowerCase() || 'residential-agent.com'
+  return `${slug}.${rootDomain}`
+}
+
 export async function listSeoPagesMeta(db: Db, session: AdminSession, siteIdOrCurrent?: string) {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const member = await resolveMemberAccess(tx, session, 'read')
@@ -342,7 +364,7 @@ export async function listSeoPagesMeta(db: Db, session: AdminSession, siteIdOrCu
 
     return {
       actorRole: toActorRole(member.role),
-      site: extractSiteSeoConfig(site, indexingStatus),
+      site: extractSiteSeoConfig(site, indexingStatus, await resolveSiteDomain(tx, session.tenantId)),
       pages,
       confirmedFacts: [] as string[],
     }
@@ -451,7 +473,7 @@ export async function getSiteSeoSettings(db: Db, session: AdminSession, siteIdOr
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     await resolveMemberAccess(tx, session, 'read')
     const site = await resolveTenantSite(tx, session.tenantId, siteIdOrCurrent)
-    return extractSiteSeoConfig(site)
+    return extractSiteSeoConfig(site, 'open', await resolveSiteDomain(tx, session.tenantId))
   })
 }
 
@@ -492,7 +514,7 @@ export async function updateSiteSeoSettings(
     await tx.query('UPDATE site SET settings = $3::jsonb WHERE tenant_id = $1 AND id = $2', [session.tenantId, site.id, JSON.stringify(nextSettings)])
 
     const revisionId = randomUUID()
-    const nextConfig = extractSiteSeoConfig({ ...site, settings: nextSettings })
+    const nextConfig = extractSiteSeoConfig({ ...site, settings: nextSettings }, 'open', await resolveSiteDomain(tx, session.tenantId))
 
     return {
       ok: true,

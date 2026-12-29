@@ -48,7 +48,8 @@
       "NEGATIVE": "预算金额不能为负数。",
       "NON_POSITIVE": "金额必须大于 0。",
       "OUT_OF_RANGE": "预算金额超出单月安全上限，请核对后重新输入。"
-    }
+    },
+    "categoriesExceedTotalWarning": "四项分项预算合计已超过月度总预算。仍可保存，实际支出以月度总预算为上限。"
   },
   "holds": {
     "title": "1.5 倍超额停顿任务与续跑决断",

@@ -1187,7 +1187,7 @@ export function MetaPersistWorkbench({ locale, workspaceSummary, initialSnapshot
                   <div className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
                     <p className="text-xs font-medium text-ink-muted">{copy.preview.snippetUrlLabel}</p>
                     <p className="font-mono text-xs text-ink-subtle [overflow-wrap:anywhere]">
-                      https://{site?.siteDomain ?? 'merchant-site.example'}
+                      https://{site?.siteDomain ?? ''}
                       {editLocale === site?.defaultLocale ? '' : `/${editLocale}`}
                       {selectedPage.slugPath === '/' && editLocale !== site?.defaultLocale ? '' : selectedPage.slugPath}
                     </p>

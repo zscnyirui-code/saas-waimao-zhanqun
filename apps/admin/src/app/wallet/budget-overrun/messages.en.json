@@ -48,7 +48,8 @@
       "NEGATIVE": "Budget amount cannot be negative.",
       "NON_POSITIVE": "Amount must be greater than zero.",
       "OUT_OF_RANGE": "Budget amount exceeds the monthly safety ceiling. Check and re-enter."
-    }
+    },
+    "categoriesExceedTotalWarning": "The four category budgets add up to more than the monthly total. You can still save; spending stays capped by the monthly total."
   },
   "holds": {
     "title": "1.5x Overrun Paused Tasks & Continuation Decisions",

@@ -301,7 +301,7 @@ function createEmptySiteConfig(): MerchantSiteSeoConfig {
   return {
     siteId: 'site-default',
     siteDisplayRef: 'SITE-DEFAULT',
-    siteDomain: 'merchant-site.example',
+    siteDomain: '',
     siteNames: {
       en: 'Merchant Official Site',
       'zh-CN': '商户官方站点',
