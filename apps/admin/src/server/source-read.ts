@@ -85,7 +85,9 @@ function readSheets(sheets: readonly SheetRows[], map: ReturnType<typeof labelMa
   for (const { sheet, headers, rows } of sheets) {
     const { category, mapping } = map(headers)
     const modelColumns = Object.keys(mapping).filter((h) => mapping[h] === 'model_number')
-    const modelColumn = modelColumns.find((h) => !isItemHeader(h)) ?? modelColumns.find((h) => !countsRows(rows.map(({ row }) => row[h] ?? '')))
+    // a heading row holds only its title in the item column: it says nothing about how the items are numbered
+    const itemValues = (h: string) => rows.filter(({ row }) => Object.entries(row).some(([k, v]) => k !== h && v.trim())).map(({ row }) => row[h] ?? '')
+    const modelColumn = modelColumns.find((h) => !isItemHeader(h)) ?? modelColumns.find((h) => !countsRows(itemValues(h)))
     // the other numbering columns are neither the product nor one of its specifications
     for (const header of modelColumns) if (header !== modelColumn && isItemHeader(header)) delete mapping[header]
     const nameColumn = headers.find((h) => NAME_HEADERS.includes(h.trim().toLowerCase()))

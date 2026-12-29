@@ -178,11 +178,18 @@ describe('batch 48: reading an uploaded file', () => {
     ['restarting.csv', 'Item No.,Wattage\n1,36W\n2,18W\n1,9W\n2,5W\n'],
     ['gaps.csv', 'Item No.,Wattage\n1,36W\n2,18W\n4,9W\n'],
     ['heading.csv', 'Item No.,Wattage\n1,36W\nOutdoor,\n2,18W\n'],
+    ['headings-restart.csv', 'Item No.,Name,Wattage\nIndoor,,\n1,Lamp,36W\n2,Spot,18W\nOutdoor,,\n1,Tube,9W\n2,Bulb,7W\n'],
+    ['heading-above.csv', 'Item No.,Name,Wattage\nOutdoor,,\n11,Tube,9W\n12,Panel,40W\n'],
   ])('%s: short numbers without a model column name no product, and the message says to add one', async (name, csv) => {
     expect(await upload('lamps', name, csv)).toMatchObject({ status: 'FAILED', readCode: 'NO_MODEL_COLUMN', factsProposed: 0 })
     expect(await stored(name)).toEqual([])
     expect(resumeEn.sources.queue.readCodes.NO_MODEL_COLUMN).toContain('Add a column named Model')
     expect(resumeZh.sources.queue.readCodes.NO_MODEL_COLUMN).toContain('请添加名为“型号”')
+  })
+
+  it('reads real codes under headings, long and short ones mixed', async () => {
+    await upload('lamps', 'heading-codes.csv', 'Item No.,Name,Wattage\nIndoor,,\n1001,Lamp,36W\nX-9,Spot,18W\n')
+    expect(await stored('heading-codes.csv')).toEqual(['lamps: 1001 wattage', 'lamps: X-9 wattage'])
   })
 
   it('does not carry facts on to the earlier product after a short item number line', async () => {
