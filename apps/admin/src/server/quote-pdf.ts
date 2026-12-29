@@ -68,19 +68,30 @@ const LABELS = {
   },
 } as const
 
+// More characters than any line of visible text holds: zero-width marks alone would never fill one.
+const MAX_LINE_CHARS = 400
+
 /** 按宽度折行：西文尽量在空格处断开，中文可在任意字后断开 */
 function wrap(text: string, size: number, width: number): string[] {
   const out: string[] = []
   for (const paragraph of printable(text).split(/\r?\n/)) {
     let line = ''
+    // the width so far in thousandths of the size, so each character is measured once
+    let units = 0
+    let chars = 0
     for (const ch of paragraph.replace(/\t/g, ' ')) {
-      if (textWidth(line + ch, size) <= width) {
+      const own = textWidth(ch, 1000)
+      if (((units + own) * size) / 1000 <= width && chars < MAX_LINE_CHARS) {
         line += ch
+        units += own
+        chars++
         continue
       }
       const space = /[\p{Script=Han}\u3000-\uffef]/u.test(ch) ? -1 : line.lastIndexOf(' ')
       out.push(space > 0 ? line.slice(0, space) : line)
       line = (space > 0 ? line.slice(space + 1) : '') + ch
+      units = textWidth(line, 1000)
+      chars = Array.from(line).length
     }
     out.push(line)
   }
@@ -222,17 +233,27 @@ export async function renderMerchantQuotePdf(
   header()
   for (const line of lines) {
     const description = wrap(line.description, 10, 210)
+    // the quantity column is 75 points wide: a long unit goes under the number
+    const count = trimQuantity(line.quantity)
+    const full = `${count} ${line.unit ?? ''}`.trim()
+    const quantity = textWidth(full, 10) <= 75 ? [full] : [count, ...wrap(line.unit ?? '', 10, 75)]
+    const rows = Math.max(description.length, quantity.length)
     const before = pages.length
-    space(description.length * 15 + 6)
+    space(rows * 15 + 6)
     if (pages.length > before) header()
-    right(`${trimQuantity(line.quantity)} ${line.unit ?? ''}`.trim(), 340)
+    const top = y
+    for (const part of quantity) {
+      right(part, 340)
+      y -= 15
+    }
+    y = top
     right(line.unitPriceMinor === null ? t.tbc : money(line.unitPriceMinor), 445)
     right(line.amountMinor === null ? t.tbc : money(line.amountMinor), 545)
     for (const part of description) {
       push(drawText(used, 50, y, 10, part))
       y -= 15
     }
-    y -= 3
+    y = top - rows * 15 - 3
   }
   space(30)
   rule()
