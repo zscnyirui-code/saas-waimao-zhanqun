@@ -264,7 +264,7 @@ describe('a low-balance warning without any wallet setting', () => {
           }),
         ),
     }
-    vi.stubEnv('RESEND_API_KEY', 're_test_key_1234')
+    vi.stubEnv('RESEND_API_KEY', 'x'.repeat(16))
     vi.stubEnv('RESEND_FROM', 'no-reply@platform.test')
     await expect(sendDueNotificationMails(broken, [])).resolves.toMatchObject({ mail: true })
     expect(log.mock.calls).toEqual([['default low-balance line failed', 'XX000']])
