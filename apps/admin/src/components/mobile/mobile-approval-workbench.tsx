@@ -627,7 +627,8 @@ export function MobileApprovalWorkbench({
       setQuoteRejectTargetId(null)
       setQuoteRejectReason(null)
       setQuoteRejectNote('')
-      setQuoteRejectedReceipt(copy.quotes.rejectedReceipt)
+      setQuoteErrors(({ [targetId]: _done, ...rest }) => rest)
+      setQuoteRejectedReceipt(approvalId ? copy.quotes.sentBackReceipt : copy.quotes.rejectedReceipt)
       // the saved note or the decision changed what the card stands for
       await loadQuotes()
     } catch {

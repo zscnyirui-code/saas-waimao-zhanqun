@@ -59,6 +59,7 @@
     "rejectAction": "Return for revision",
     "approvedReceiptPrefix": "Quote approved and issued as ",
     "rejectedReceipt": "Revision notes were saved to the quote draft. The quote remains in DRAFT and was not sent.",
+    "sentBackReceipt": "The quote was sent back to its author with your reason. It was not sent to the buyer.",
     "actionError": "Could not complete quote action. Verify line prices and permissions, then try again.",
     "rejectSheet": {
       "title": "Return quote draft for revision",

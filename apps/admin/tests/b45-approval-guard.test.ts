@@ -229,6 +229,8 @@ describe('/mobile and /mobile/approvals', () => {
     const [request] = await requests(id)
     expect(request?.status).toBe('REJECTED')
     expect(request?.decision_note).toContain('too cheap')
+    expect(document.body.textContent).toContain('sent back to its author')
+    expect(document.body.textContent).not.toContain('were saved to the quote draft')
   })
 })
 

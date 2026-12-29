@@ -59,6 +59,7 @@
     "rejectAction": "退回调整",
     "approvedReceiptPrefix": "已完成报价批准签发，正式单号：",
     "rejectedReceipt": "退回调整意见已写入报价草稿备注，该单保持草稿状态，不会对外发送。",
+    "sentBackReceipt": "报价已连同原因退回给提交人，不会发送给买家。",
     "actionError": "报价审批操作未完成，请核对行项目单价或账号权限后重试。",
     "rejectSheet": {
       "title": "退回报价草稿调整",
