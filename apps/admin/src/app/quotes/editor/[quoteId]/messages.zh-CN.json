@@ -122,6 +122,7 @@
     "approvalUnavailableNotice": "尚未提交任何审批：本系统没有在线审批队列。请保存草稿后通知所有者或管理员发送。",
     "saveBeforeSend": "有未保存的修改。发送和 PDF 使用已保存的内容，请先保存草稿。",
     "sendFailedNotice": "发送失败，报价未签发。请检查每行单价和有效期（须晚于今天）后重试。",
+    "amountTooLargeNotice": "金额超出上限，请减小数量或单价。",
     "expiredValidityNotice": "报价单有效期已过期，请先选择晚于当前时刻的未来有效截止日期后再保存或签发。",
     "approvalHint": "提交已保存的草稿，由有发送权限的成员批准或驳回。",
     "approvalPending": "等待审批中。保存任何修改都会撤回本次申请。",

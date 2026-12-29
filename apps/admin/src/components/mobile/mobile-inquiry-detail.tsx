@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { REPLY_LANGUAGES, replyLanguageFor } from '@/app/inquiries/reply-language'
 import { placeTemplate, TemplatePicker } from '@/app/inquiries/studio/template-picker'
 import { AiCheckTick } from '@/components/ai/ai-check-tick'
+import { regionName } from '@/components/inquiry-insight/region-name'
 import { SellerNameNotice } from '@/components/seller-name-notice'
 import type { MeteredTextStatus } from '@/lib/ai-types'
 import { inquiryChannelLabel } from '@/lib/inquiry-channel-label'
@@ -1028,7 +1029,9 @@ export function MobileInquiryDetail({
               </div>
               <div className="flex flex-wrap justify-between gap-2 py-2">
                 <dt className="text-ink-muted">{copy.fields.country}</dt>
-                <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.buyerCountry ?? '—'}</dd>
+                <dd className="min-w-0 break-words font-medium text-ink">
+                  {detail.inquiry.buyerCountry ? regionName(locale ?? 'zh-CN', detail.inquiry.buyerCountry) : '—'}
+                </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-2 py-2">
                 <dt className="text-ink-muted">{copy.fields.email}</dt>

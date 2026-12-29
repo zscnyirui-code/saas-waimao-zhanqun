@@ -124,7 +124,7 @@ export async function readOpsWalletMeteringSnapshotPayload(
       ROWS,
     )
     const entryType = `CASE WHEN wl.reverses_entry_id IS NOT NULL THEN 'REVERSAL' WHEN wl.kind = 'USAGE' THEN 'USAGE_DEBIT'
-              WHEN wl.kind = 'COMPENSATION' THEN 'COMPENSATION_GRANT' WHEN wl.amount_micros < 0 THEN 'REVERSAL' ELSE 'MANUAL_CREDIT' END`
+              WHEN wl.kind = 'COMPENSATION' THEN 'COMPENSATION_GRANT' WHEN wl.kind = 'REFUND' THEN 'REFUND_DEBIT' WHEN wl.amount_micros < 0 THEN 'REVERSAL' ELSE 'MANUAL_CREDIT' END`
 
     const ledgerRes = await tx.query<{
       entry_id: string
@@ -330,9 +330,11 @@ export async function readOpsWalletMeteringSnapshotPayload(
           ? 'USAGE_DEBIT'
           : r.kind === 'COMPENSATION'
             ? 'COMPENSATION_GRANT'
-            : micros < 0n
-              ? 'REVERSAL'
-              : 'MANUAL_CREDIT'
+            : r.kind === 'REFUND'
+              ? 'REFUND_DEBIT'
+              : micros < 0n
+                ? 'REVERSAL'
+                : 'MANUAL_CREDIT'
       const reversible = entryType !== 'REVERSAL' && !r.reversed
       return {
         entryId: r.entry_id,

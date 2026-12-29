@@ -75,6 +75,7 @@
       "MANUAL_CREDIT": "人工入账",
       "USAGE_DEBIT": "用量扣费",
       "COMPENSATION_GRANT": "补偿发放",
+      "REFUND_DEBIT": "退款",
       "REVERSAL": "冲正扣回"
     },
     "pendingHeading": "待第二人动态口令复核队列",

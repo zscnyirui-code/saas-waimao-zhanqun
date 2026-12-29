@@ -91,7 +91,8 @@ export async function GET(): Promise<Response> {
                 channelFeeDeductionDisplay: '—',
                 nonRefundableGrantDisplay: display(nonRefundableGrantMicros ?? 0n, currency),
                 estimatedNetRefundDisplay: display(refundableMicros, currency),
-                originalChannelDisplay: '—',
+                // empty: the page then says how it is returned (a transfer by hand)
+                originalChannelDisplay: '',
                 canSubmitRefund: canManageWallet && refundableMicros > 0n,
                 nonRefundableItems: grants.rows.map((row) => ({
                   id: row.id,

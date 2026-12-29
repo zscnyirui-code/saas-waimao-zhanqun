@@ -27,6 +27,11 @@
     "title": "Refund transfer failed",
     "body": "The refund transfer did not go through. The amount is back in your wallet and you can send a new refund request."
   },
+  "refundApproved": {
+    "title": "Refund request approved",
+    "body": "Approved: {amount}. Our finance staff will transfer it to you by hand."
+  },
+  "refundRefused": { "title": "Refund request refused", "body": "Nothing was taken from your wallet." },
   "fallbackEventTitle": "System notification",
   "approvalsDestinationLabel": "Open approvals",
   "topupCreditedTitle": "Top-up received: {amount}. New balance: {balance}",

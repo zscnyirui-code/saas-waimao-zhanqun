@@ -383,10 +383,10 @@ export default async function CompliantOutreachPage(props?: { readonly searchPar
                               name="firstMessageDraft"
                               required
                               minLength={10}
-                              rows={2}
+                              rows={4}
                               defaultValue={seq.draftBody}
                               aria-label={isEn ? 'First email body' : '首封邮件正文'}
-                              className="min-h-11 flex-1 rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs text-ink"
+                              className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-2 text-xs text-ink"
                             />
                             <button
                               type="submit"

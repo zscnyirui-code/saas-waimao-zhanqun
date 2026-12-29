@@ -361,11 +361,11 @@ export function NotificationPrefsCard({
             <caption className="sr-only">{t.matrix.caption}</caption>
             <thead>
               <tr className="border-b border-line type-caption text-ink-muted">
-                <th scope="col" className="py-2.5 pr-3 font-medium">
+                <th scope="col" className="break-keep py-2.5 pr-3 font-medium">
                   {t.matrix.eventColumn}
                 </th>
                 {PROFILE_NOTIFY_CHANNELS.map((channel) => (
-                  <th key={channel} scope="col" className="px-2 py-2.5 font-medium">
+                  <th key={channel} scope="col" className="break-keep px-1 py-2.5 font-medium sm:px-2">
                     {t.matrix.channels[channel]}
                   </th>
                 ))}
@@ -374,7 +374,7 @@ export function NotificationPrefsCard({
             <tbody className="divide-y divide-line">
               {rows.map((row) => (
                 <tr key={row.eventType} className="align-middle">
-                  <th scope="row" className="py-2.5 pr-3 type-body-strong text-ink [overflow-wrap:anywhere]">
+                  <th scope="row" className="py-2.5 pr-3 type-body-strong text-ink [overflow-wrap:break-word]">
                     {t.matrix.events[row.eventType]}
                   </th>
                   {PROFILE_NOTIFY_CHANNELS.map((channel) => {
@@ -382,8 +382,8 @@ export function NotificationPrefsCard({
                     // In-app delivery is always on and is not a stored choice.
                     const checked = channel === 'IN_APP' ? true : channel === 'WEB_PUSH' ? row.webPush : row.email
                     return (
-                      <td key={channel} className="px-2 py-1.5">
-                        <div className="inline-flex min-h-11 items-center gap-2">
+                      <td key={channel} className="px-1 py-1.5 sm:px-2">
+                        <div className="inline-flex min-h-11 items-center gap-1 sm:gap-2">
                           <input
                             id={boxId}
                             name={`${row.eventType}:${channel}`}
@@ -394,8 +394,8 @@ export function NotificationPrefsCard({
                             onChange={() => handleToggleChannel(row.eventType, channel)}
                             className="size-4 shrink-0 rounded border-line-strong"
                           />
-                          <label htmlFor={boxId} className="inline-flex min-h-11 cursor-pointer items-center type-caption text-ink">
-                            {t.matrix.channels[channel]}
+                          <label htmlFor={boxId} className="inline-flex min-h-11 min-w-6 cursor-pointer items-center type-caption text-ink">
+                            <span className="max-sm:sr-only">{t.matrix.channels[channel]}</span>
                           </label>
                         </div>
                       </td>
