@@ -70,6 +70,8 @@ export function ProfileBrandWorkbench({
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
 
+  // the address copied into an empty registered address, so the card can say where it came from
+  const [copiedAddress, setCopiedAddress] = useState('')
   const userEditedCompanyRef = useRef(Boolean(initialCompanyDraft))
   const userEditedNotifyRef = useRef(Boolean(initialNotifyRows || initialQuietHours))
   const shownBrandRef = useRef(brandDraft)
@@ -162,10 +164,12 @@ export function ProfileBrandWorkbench({
             const regAddr = typeof prof.registeredAddress === 'string' ? redactRawUuids(prof.registeredAddress.trim(), 'PRF') : ''
             const empNum = typeof prof.employeeCount === 'number' && Number.isFinite(prof.employeeCount) ? String(Math.trunc(prof.employeeCount)) : ''
             const yearNum = typeof prof.foundedYear === 'number' && Number.isFinite(prof.foundedYear) ? String(Math.trunc(prof.foundedYear)) : ''
+            const copied = !regAddr && typeof prof.factoryAddress === 'string' ? redactRawUuids(prof.factoryAddress.trim(), 'PRF') : ''
+            setCopiedAddress(copied)
             setCompanyDraft((prev) => ({
               ...prev,
               companyName: prev.companyName || cName,
-              registeredAddress: prev.registeredAddress || regAddr,
+              registeredAddress: prev.registeredAddress || regAddr || copied,
               employeeCount: prev.employeeCount || empNum,
               foundedYear: prev.foundedYear || yearNum,
             }))
@@ -290,6 +294,7 @@ export function ProfileBrandWorkbench({
             <CompanyProfileCard
               copy={copy}
               draft={companyDraft}
+              addressCopied={copiedAddress !== '' && companyDraft.registeredAddress === copiedAddress}
               onDraftChange={(next) => {
                 userEditedCompanyRef.current = true
                 setHasUnsavedEdits(true)

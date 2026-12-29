@@ -53,6 +53,7 @@ export async function GET(): Promise<Response> {
         legal_names: unknown
         short_names: unknown
         registered_address: string | null
+        factory_address: string | null
         updated_at: Date | string | null
       }>(
         `SELECT t.legal_name,
@@ -60,6 +61,7 @@ export async function GET(): Promise<Response> {
                 p.legal_names,
                 p.short_names,
                 p.registered_address,
+                p.factory_address,
                 coalesce(p.updated_at, t.updated_at) AS updated_at
            FROM tenant t
            LEFT JOIN company_profile p ON p.tenant_id = t.id
@@ -96,6 +98,8 @@ export async function GET(): Promise<Response> {
       return {
         companyName: pickLocalizedCompanyName(row.legal_names, row.short_names, row.display_name_zh, row.legal_name),
         registeredAddress: row.registered_address ?? '',
+        // offered as a starting value on the screen only; the public one, kept apart from the registered one
+        factoryAddress: row.factory_address ?? '',
         employeeCount,
         foundedYear,
         updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,

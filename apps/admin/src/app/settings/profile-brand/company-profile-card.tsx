@@ -16,6 +16,7 @@ import {
 export interface CompanyProfileCardProps {
   readonly copy: ProfileBrandMessages
   readonly draft: CompanyProfileDraft
+  readonly addressCopied?: boolean
   readonly onDraftChange: (next: CompanyProfileDraft) => void
   readonly onForbiddenDetected: () => void
   readonly onAnnounce: (text: string) => void
@@ -24,7 +25,7 @@ export interface CompanyProfileCardProps {
 const INPUT_CLASS =
   'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2.5 type-body text-ink placeholder:text-ink-subtle disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted'
 
-export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDetected, onAnnounce }: CompanyProfileCardProps) {
+export function CompanyProfileCard({ copy, draft, addressCopied = false, onDraftChange, onForbiddenDetected, onAnnounce }: CompanyProfileCardProps) {
   const t = copy.company
   const uid = useId()
 
@@ -35,6 +36,7 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
   const addrId = `${uid}-company-address`
   const addrHintId = `${uid}-company-address-hint`
   const addrErrId = `${uid}-company-address-err`
+  const addrCopiedId = `${uid}-company-address-copied`
   const empId = `${uid}-company-employees`
   const empHintId = `${uid}-company-employees-hint`
   const empErrId = `${uid}-company-employees-err`
@@ -258,7 +260,7 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
               value={draft.registeredAddress}
               placeholder={t.fields.registeredAddressPlaceholder}
               aria-invalid={addrErrorText ? 'true' : 'false'}
-              aria-describedby={addrErrorText ? `${addrHintId} ${addrErrId}` : addrHintId}
+              aria-describedby={[addrHintId, addressCopied ? addrCopiedId : null, addrErrorText ? addrErrId : null].filter(Boolean).join(' ')}
               onChange={(event) => handleFieldInput('registeredAddress', event.target.value)}
               onBlur={() => handleFieldBlur('registeredAddress')}
               className={INPUT_CLASS}
@@ -266,6 +268,11 @@ export function CompanyProfileCard({ copy, draft, onDraftChange, onForbiddenDete
             <p id={addrHintId} className="type-caption text-ink-muted">
               {t.fields.registeredAddressHint}
             </p>
+            {addressCopied ? (
+              <p id={addrCopiedId} data-address-copied="" className="type-caption text-ink">
+                {t.fields.registeredAddressCopied}
+              </p>
+            ) : null}
             {addrErrorText ? (
               <p id={addrErrId} role="alert" className="type-caption font-medium text-danger">
                 {addrErrorText}
