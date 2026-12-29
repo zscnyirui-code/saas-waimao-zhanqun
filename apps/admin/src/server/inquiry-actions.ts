@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { AppError, type inquiryMachine, type Role } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
-import { dispatchQueuedAlert, dispatchQueuedReply } from '@/server/reply-dispatch'
+import { dispatchQueuedAlert, dispatchQueuedReply, MAYBE_ACCEPTED, replyKeyInTx } from '@/server/reply-dispatch'
 import type { AdminSession } from '@/server/session'
 import { resendConfig } from '@/server/verification-mail'
 import { recordReplyDiscard } from './ai-confirmation'
@@ -453,8 +453,17 @@ function queued(id: string, status: string, email: string | null, at: Date): Req
 
 async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallbackEmail: string | null): Promise<Requeue | null> {
   const failed = (
-    await tx.query<{ kind: string; status: string; to_email: string; reply_draft_id: string | null; stuck: boolean; created_at: Date }>(
-      `SELECT kind, status, to_email, reply_draft_id, created_at, ${STUCK} AS stuck FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND id = $2::uuid`,
+    await tx.query<{
+      kind: string
+      status: string
+      to_email: string
+      reply_draft_id: string | null
+      provider: string | null
+      failure_reason: string | null
+      stuck: boolean
+      created_at: Date
+    }>(
+      `SELECT kind, status, to_email, reply_draft_id, provider, failure_reason, created_at, ${STUCK} AS stuck FROM outbound_message WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid AND id = $2::uuid`,
       [inquiryId, deliveryId],
     )
   ).rows[0]
@@ -464,8 +473,8 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   // One resend per failed message: a second press finds the first one (the inquiry row lock orders them).
   const key = `resend:${deliveryId}`
   const existing = (
-    await tx.query<{ id: string; status: string; to_email: string; created_at: Date }>(
-      'SELECT id, status, to_email, created_at FROM outbound_message WHERE tenant_id = app_tenant_id() AND idempotency_key = $1',
+    await tx.query<{ id: string; status: string; to_email: string; stuck: boolean; created_at: Date }>(
+      `SELECT id, status, to_email, created_at, ${STUCK} AS stuck FROM outbound_message WHERE tenant_id = app_tenant_id() AND idempotency_key = $1`,
       [key],
     )
   ).rows[0]
@@ -496,6 +505,8 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
     return replies.some((r) => mayHaveArrived({ ...r, failureReason: r.failure_reason }) && order(r.id) > order(copy))
   }
   if (existing) {
+    // a copy that has been waiting is judged as itself, so one for a removed member is replaced (below)
+    if (existing.stuck && resendConfig() !== null) return requeueMail(tx, inquiryId, existing.id, null)
     if (await replaced(existing.id)) return { refused: 'newer_reply_sent' }
     return queued(existing.id, existing.status, existing.to_email, existing.created_at)
   }
@@ -511,7 +522,27 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
   if (blocked.rows.length) return { refused: 'suppressed' }
   const paused = await tx.query('SELECT 1 FROM inquiry_setting WHERE tenant_id = app_tenant_id() AND sending_paused_at IS NOT NULL')
   if (paused.rows.length) return { refused: 'sending_paused' }
-  if (unsent) return queued(deliveryId, 'QUEUED', failed.to_email, failed.created_at)
+  // the buyer was told to answer a person who has been removed since; an address the owner set stays
+  const gone =
+    (
+      await tx.query(
+        `SELECT 1 FROM outbound_message o JOIN user_account u ON lower(u.email) = o.reply_to_email
+           JOIN membership m ON m.tenant_id = o.tenant_id AND m.user_id = u.id AND m.status <> 'ACTIVE'
+          WHERE o.tenant_id = app_tenant_id() AND o.id = $1::uuid
+            AND o.reply_to_email IS DISTINCT FROM (SELECT s.reply_to_email FROM inquiry_setting s WHERE s.tenant_id = o.tenant_id)`,
+        [deliveryId],
+      )
+    ).rows.length > 0
+  if (unsent) {
+    // Never handed to the provider, under this key or an earlier one: close it and send a new one. Its addresses cannot be
+    // edited. Claiming first lets only one press do this.
+    const closable = gone && failed.provider === null && (await replyKeyInTx(tx, deliveryId)) === deliveryId
+    const claim = closable ? await tx.query(`SELECT id FROM d3_claim_outbound_reply($1::uuid, 'resend')`, [deliveryId]) : null
+    if (!claim?.rows.length) return queued(deliveryId, 'QUEUED', failed.to_email, failed.created_at)
+    await tx.query(`SELECT d3_record_outbound_result($1::uuid, NULL, 'reply_to_removed')`, [deliveryId])
+  }
+  // what the provider may have accepted is resent as it was: it goes under the same key, which only takes the same mail
+  const asItWas = target === failed.to_email && new RegExp(MAYBE_ACCEPTED).test(failed.failure_reason ?? '')
 
   // a draft is sent only once, so the resend carries a copy of it
   const draft = (
@@ -528,15 +559,11 @@ async function requeueMail(tx: Tx, inquiryId: string, deliveryId: string, fallba
       `INSERT INTO outbound_message (tenant_id, inquiry_id, conversation_id, reply_draft_id, kind, from_email, from_name, to_email, reply_to_email,
                                      subject, body_text, body_html, attachments, idempotency_key, approved_by, approved_at)
        SELECT tenant_id, inquiry_id, conversation_id, $2::uuid, 'REPLY', from_email, from_name, $3,
-              -- the buyer is not told to answer a person who has been removed since; an address the owner set stays
-              CASE WHEN reply_to_email IS DISTINCT FROM (SELECT s.reply_to_email FROM inquiry_setting s WHERE s.tenant_id = app_tenant_id())
-                    AND EXISTS (SELECT 1 FROM membership m JOIN user_account u ON u.id = m.user_id
-                                 WHERE m.tenant_id = app_tenant_id() AND lower(u.email) = o.reply_to_email AND m.status <> 'ACTIVE')
-                   THEN (SELECT lower(email) FROM user_account WHERE id = app_user_id()) ELSE reply_to_email END,
+              CASE WHEN $5 THEN (SELECT lower(email) FROM user_account WHERE id = app_user_id()) ELSE reply_to_email END,
               subject, body_text, body_html, attachments, $4, app_user_id(), now()
-         FROM outbound_message o WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+         FROM outbound_message WHERE tenant_id = app_tenant_id() AND id = $1::uuid
        RETURNING id, created_at`,
-      [deliveryId, draft?.id, target, key],
+      [deliveryId, draft?.id, target, key, gone && !asItWas],
     )
   ).rows[0]
   if (!sent) throw new AppError('conflict', 'the reply could not be queued')
