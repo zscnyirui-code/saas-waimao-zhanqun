@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2323 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2327 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 520 |
+| 就绪（ready） | 524 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 520
+## 就绪（ready）· 524
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -37,8 +37,10 @@
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | Last Sign-in counts only sign-ins during this membership | feature | P0 |  | A2 |  |  |  |
 | A2-REMOVE-MEMBER-WITH-CODE | An owner with two-factor sign-in can remove a member from every team page | feature | P0 |  | A2 |  |  |  |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | fix | P0 |  | A2 |  |  |  |
+| A2-TEN-MEMBER-SEATS | Ten members can really join a workspace | feature | P0 |  | A2 |  |  |  |
 | A3-FIRST-SITE-WITHOUT-DEAD-ENDS | A new merchant publishes a first site without dead ends | feature | P0 |  | A3 |  |  |  |
 | A3-SETUP-TO-PUBLISHED-SITE | Setup leads to a published website | feature | P0 |  | A3 |  |  |  |
+| A4-DOCUMENT-CHECKLIST-STATUS | The document checklist shows the stored status per item | feature | P0 |  | A4 |  |  |  |
 | A4-EVERY-DECISION-ANNOUNCED | Merchants hear about every verification decision | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-ONE-FORM | One company verification form, with drafts kept and the top-up rule stated first | feature | P0 |  | A4 |  |  |  |
@@ -282,6 +284,7 @@
 | C5-AI-PRODUCT-TRANSLATION | AI translation of product text | feature | P0 |  | C5 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
 | C5-TRADITIONAL-CHINESE-BUILT-INS | Traditional Chinese sites show Traditional built-in texts | feature | P0 |  | C5 |  |  |  |
+| C6-HONEST-PUBLISH-CHECK | The publish check tells the truth about contacts and the inquiry form | feature | P0 |  | C6 |  |  |  |
 | C6-PUBLISH-NOTICES | Publish warnings appear where people publish | feature | P0 |  | C6 |  |  |  |
 | C6-PUBLISH-REASON-AND-DRAFTS | Publishing an article or trade show names the missing translations | feature | P0 |  | C6 |  |  |  |
 | C6-REPUBLISH-ON-PG16 | A second publish works on PostgreSQL 16 and 17 | feature | P0 |  | C6 |  |  |  |
@@ -298,6 +301,7 @@
 | D1-REPLY-SENDER-NAME-CONSISTENT | Replies use the sender name the buyer already saw | feature | P0 |  | D3 |  |  |  |
 | D1-WHATSAPP-CLICK-RECORDED | WhatsApp button clicks are recorded and shown in the inbox | feature | P0 |  | D1 |  |  |  |
 | D100-CAP-KEEPS-DRAFTS | Reaching the monthly article cap keeps other drafts and their translations | feature | P0 |  | F7 |  |  |  |
+| D2-CLAIM-AND-QUOTE | A quote can be created from a free inquiry in one step | feature | P0 |  | D2 |  |  |  |
 | D2-CUSTOMER-TIMELINE-AND-LOST | Customer timeline, not spam, mark lost, search in the thread | feature | P0 |  | D2 |  |  |  |
 | D2-DIFFERENT-SENDER-NOTICE | Mail from another address than the inquiry is marked | feature | P0 |  | D2 |  |  |  |
 | D2-DRAFT-NAMES-ONLY-ASKED-PRODUCTS | Reply drafts quote only the products the buyer named, and the first inbox view is complete | feature | P0 |  | D2 |  |  |  |

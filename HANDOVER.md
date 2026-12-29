@@ -132,7 +132,7 @@
 | A2-LAST-SIGNIN-OWN-MEMBERSHIP | P0 | Last Sign-in counts only sign-ins during this membership | ADMIN members page: a person who worked elsewhere before joining does not show an earlier sign-in here; the phone header fits 390 px |
 | A2-REMOVE-MEMBER-WITH-CODE | P0 | An owner with two-factor sign-in can remove a member from every team page | Both pages ask for the code; a wrong code changes nothing; Editor and Finance can be invited and are stored as chosen |
 | A2-TEAM-DELETE-MEMBER-STEP-UP | P0 | Require TOTP step-up verification on DELETE /api/team/members/[memberId] and reject wrong or missing codes | DELETE /api/team/members/{id} rejects wrong, reused, expired, and missing step-up codes without touching the member or revoking their session, and succeeds with a valid TOTP code |
-| A3-FIRST-SITE-WITHOUT-DEAD-ENDS | P0 | A new merchant publishes a first site without dead ends | A new merchant publishes without opening the form designer; an unreadable catalogue shows its result; an outdated live site asks to be republished |
+| A2-TEN-MEMBER-SEATS | P0 | Ten members can really join a workspace | The accept functions use the decided default of ten; an own limit wins; open invitations count on the members page |
 
 ### 恢复指令
 
