@@ -231,6 +231,7 @@
         "errorTitle": "Failed to send payment reminder",
         "errorDailyLimit": "Three reminders for this request have gone out, or may have, in the last 24 hours. Send the next one later.",
         "errorExpired": "The due date has passed, so the buyer can no longer pay this link. Issue the request again with a new due date.",
+        "errorNoAccount": "No reminder was sent: the bank account of this request is not active, so the buyer cannot see it. Cancel this request and ask again with an active account.",
         "errorDefault": "Outbound email gateway is unconnected or delivery failed. Verify email settings and retry."
       },
       "edit": {

@@ -593,7 +593,9 @@ export function PaymentRequestDetailWorkbench({
               ? copy.actions.items.remind.errorDailyLimit
               : action === 'remind' && refusal?.reason === 'request_expired'
                 ? copy.actions.items.remind.errorExpired
-                : copy.actions.items[action].errorDefault,
+                : action === 'remind' && refusal?.reason === 'account_unavailable'
+                  ? copy.actions.items.remind.errorNoAccount
+                  : copy.actions.items[action].errorDefault,
         )
         setActiveState('error')
         return
