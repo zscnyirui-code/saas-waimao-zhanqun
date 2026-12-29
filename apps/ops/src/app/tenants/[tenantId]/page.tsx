@@ -9,7 +9,7 @@ import { parseJitState } from '@/components/workbench/detail-state'
 import { TenantDetailWorkbench } from '@/components/workbench/tenant-detail'
 import { TenantLimits } from '@/components/workbench/tenant-limits'
 import { getOpsDb, hasConfiguredOpsDatabase } from '@/server/db'
-import { MEMBER_LIMIT_ROLES, readOpsTenantLimits } from '@/server/ops-tenant-limits'
+import { MEMBER_LIMIT_ROLES, readOpsTenantLimits, readOpsTenantStorageUsed } from '@/server/ops-tenant-limits'
 import { loadOpsTenantWallets } from '@/server/ops-tenant-wallets'
 import { loadOpsLiveTenantDetailData } from '@/server/ops-workbench-loader'
 
@@ -62,6 +62,9 @@ export default async function OpsTenantDetailPage({
   const limits =
     liveDetail.connected && liveDetail.staff && resolvedUuid ? await readOpsTenantLimits(await getOpsDb(), liveDetail.staff.staffId, resolvedUuid) : null
 
+  const storageUsed =
+    limits && liveDetail.staff && resolvedUuid ? await readOpsTenantStorageUsed(await getOpsDb(), liveDetail.staff.staffId, resolvedUuid) : null
+
   const safeDisplayId = maskTenantDisplayId(resolvedUuid ?? decodedTenantId)
 
   return (
@@ -91,6 +94,7 @@ export default async function OpsTenantDetailPage({
               tenantId={resolvedUuid}
               locale={locale}
               limits={limits}
+              {...(storageUsed === null ? {} : { storageUsedBytes: storageUsed })}
               canChange={(MEMBER_LIMIT_ROLES as readonly string[]).includes(liveDetail.staff?.staffRole ?? '')}
             />
           ) : null}

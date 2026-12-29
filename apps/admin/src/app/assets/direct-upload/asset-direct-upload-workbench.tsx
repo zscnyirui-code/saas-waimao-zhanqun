@@ -8,6 +8,7 @@ import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import { cn } from '@/lib/utils'
 import { AssetAltEditDialog } from './asset-alt-edit-dialog'
 import {
@@ -829,6 +830,7 @@ export function AssetDirectUploadWorkbench({
                                   : entry.inUseConflict
                                     ? copy.queue.inUseConflict
                                     : copy.queue.failedReason}
+                              {entry.storageFull ? <StorageSupportLink message={storageFullText(locale, entry.storageFull)} locale={locale} /> : null}
                             </p>
                           ) : null}
 

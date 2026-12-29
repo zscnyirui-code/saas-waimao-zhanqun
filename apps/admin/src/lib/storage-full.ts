@@ -17,6 +17,12 @@ export function formatStorage(value: string | bigint): string {
   return `${Number(hundredths) / 100} ${units[step]}`
 }
 
+const FULL_HEAD = { en: 'Storage is full: ', zh: '存储空间不足：' } as const
+
+/** Whether a message shown to the merchant is the storage refusal below; the screens then offer the support link. */
+export const isStorageFullText = (message: string | null | undefined): boolean =>
+  !!message && (message.startsWith(FULL_HEAD.en) || message.startsWith(FULL_HEAD.zh))
+
 export function storageFullText(locale: string, full: StorageFull): string {
   const used = formatStorage(full.usedBytes)
   const limit = formatStorage(full.limitBytes)
@@ -24,10 +30,10 @@ export function storageFullText(locale: string, full: StorageFull): string {
     const what = full.keptAsSource
       ? 'The photo is in your source list, but no library copy was made, so it cannot be used on the website yet.'
       : 'Nothing was stored.'
-    return `Storage is full: ${used} of ${limit} used. ${what} You can delete unused files under Assets > Search and clean up, or ask support for more space.`
+    return `${FULL_HEAD.en}${used} of ${limit} used. ${what} You can delete unused files under Assets > Search and clean up, or ask support for more space.`
   }
   const what = full.keptAsSource ? '照片已在资料列表中，但没有生成素材库副本，暂时不能用在网站上。' : '本次未保存任何内容。'
-  return `存储空间不足：已用 ${used}，上限 ${limit}。${what}可到“素材库 > 查找与清理”删除不再使用的文件，或联系客服增加空间。`
+  return `${FULL_HEAD.zh}已用 ${used}，上限 ${limit}。${what}可到“素材库 > 查找与清理”删除不再使用的文件，或联系客服增加空间。`
 }
 
 const isBytes = (value: unknown): value is string => typeof value === 'string' && /^\d{1,19}$/.test(value)

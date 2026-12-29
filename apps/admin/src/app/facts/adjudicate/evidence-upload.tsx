@@ -3,6 +3,7 @@
 import { type ChangeEvent, useId, useState } from 'react'
 import { MAX_IMPORT_FILE_BYTES } from '@/app/onboarding/resume-import/resume-import-model'
 import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
+import { StorageSupportLink } from '@/lib/storage-support-link'
 import type zhCN from './messages.zh-CN.json'
 
 type Copy = (typeof zhCN)['evidence']
@@ -106,6 +107,7 @@ export function EvidenceUpload({
       {error ? (
         <p id={errorId} role="alert" data-evidence-upload-error="" className="text-xs font-medium text-danger">
           {error}
+          <StorageSupportLink message={error} locale={locale} />
         </p>
       ) : null}
     </div>
