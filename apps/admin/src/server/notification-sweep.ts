@@ -7,7 +7,7 @@ import type { Db } from '@platform/db'
 import en from '../components/ui/notification-drawer-messages.en.json' with { type: 'json' }
 import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with { type: 'json' }
 import { certificateCheckText, certificateExpiredText } from '../lib/certificate-form.ts'
-import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
+import { lowBalanceText, refundDecisionText, topupCreditedText } from '../lib/format-micros.ts'
 import { announceExpiredCertificates } from './certificate-expiry-notice.ts'
 import { SECURITY_EVENTS } from './security-event-words.ts'
 import { resendConfig } from './verification-mail.ts'
@@ -45,6 +45,7 @@ interface Due {
     count?: number
     quote_id?: string
     payment_request_id?: string
+    request_id?: string
     note?: string
   }
 }
@@ -120,6 +121,21 @@ async function withReason(db: Db, row: Due): Promise<Due> {
     ]),
   )
   return { ...row, payload: { ...row.payload, reason: found.rows[0]?.reason ?? '' } }
+}
+
+/** The bell's words for a decided refund request, with the approved amount or the note staff wrote for the merchant */
+async function refundNotice(db: Db, row: Due): Promise<{ title: string; body: string } | null> {
+  if (row.event_type !== 'refund_request.decided' || !row.payload.request_id) return null
+  const found = await db.asSystem(CTX, (tx) =>
+    tx.query<{ currency: string; approved: string | null; note: string | null }>(
+      'SELECT currency, approved_micros::text AS approved, decision_note AS note FROM refund_request WHERE tenant_id = $1 AND id = $2',
+      [row.tenant_id, row.payload.request_id],
+    ),
+  )
+  const request = found.rows[0]
+  if (!request) return null
+  const copy = row.locale.startsWith('zh') ? zh : en
+  return refundDecisionText(copy, { result: row.payload.result ?? '', currency: request.currency, approvedMicros: request.approved, note: request.note })
 }
 
 /** What a verification decision means for the merchant now: where to appeal, or that the site must be published again. */
@@ -297,10 +313,11 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         if (security) return { name: security.subject, subject: security.subject, line: security.line }
         // a lookup that fails must not hold back a mail already claimed
         const record = await recordOf(db, row).catch(() => null)
-        const subject = title(await withReason(db, row).catch(() => row))
+        const refund = await refundNotice(db, row).catch(() => null)
+        const subject = refund?.title ?? title(await withReason(db, row).catch(() => row))
         const name = record?.number ? `${subject} · ${record.number}` : subject
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
-        const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : undefined
+        const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : refund?.body
         const link = record && origin ? `${origin}${record.path}` : undefined
         return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(row), link].filter(Boolean).join('\n') }
       }),

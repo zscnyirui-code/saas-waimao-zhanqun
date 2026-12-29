@@ -109,9 +109,9 @@ describe('buyer quote page: view and accept', () => {
   })
 
   it.each([
-    ['zh-TW', '銀行匯款', '待付款', '已接受'],
-    ['ar', 'تحويل بنكي', 'بانتظار الدفع', 'مقبول'],
-  ])('%s: payment request without stored codes, merchant text isolated, accept works', async (locale, method, pending, accepted) => {
+    ['zh-TW', '銀行匯款', '待付款', '已接受', '30% 訂金'],
+    ['ar', 'تحويل بنكي', 'بانتظار الدفع', 'مقبول', '30% دفعة مقدمة'],
+  ])('%s: payment request without stored codes, merchant text isolated, accept works', async (locale, method, pending, accepted, stage) => {
     const body = {
       ...quote('SENT'),
       paymentTerms: '30% deposit, balance before shipment.',
@@ -126,12 +126,12 @@ describe('buyer quote page: view and accept', () => {
     const card = page.one('#bt-live-milestones').textContent ?? ''
     expect(card).toContain(`${method} · ${pending}`)
     expect(card).not.toMatch(/BANK_TRANSFER|PENDING/)
-    expect(card).toContain('#1 30% deposit · USD 2280.00')
+    expect(card).toContain(`#1 ${stage} · USD 2280.00`)
 
     // Left-to-right merchant text must keep its own direction inside a right-to-left page
     const isolated = [...page.doc.querySelectorAll('#bt-live-quote-content bdi')].map((el) => el.textContent)
     expect(isolated).toEqual(
-      expect.arrayContaining(['Respond Export Ltd.', '30% deposit, balance before shipment.', 'LED panel (IP65).', '100 pcs', '#1 30% deposit', 'USD 2280.00']),
+      expect.arrayContaining(['Respond Export Ltd.', '30% deposit, balance before shipment.', 'LED panel (IP65).', '100 pcs', `#1 ${stage}`, 'USD 2280.00']),
     )
     expect(page.one('input[name="acceptedByName"]').getAttribute('dir')).toBe('auto')
 
@@ -292,7 +292,7 @@ describe('buyer quote page: an overdue bank transfer', () => {
 
   it.each([
     ['quote/index.html', 'You can still pay by bank transfer'],
-    ['zh-TW/quote/index.html', '您仍可透過銀行轉帳付款'],
+    ['zh-TW/quote/index.html', '您仍可透過銀行匯款付款'],
     ['ar/quote/index.html', 'لا يزال بإمكانك الدفع'],
   ])('%s says so on the overdue request only', async (file, words) => {
     const cards = await cardsOf(file, [
@@ -304,7 +304,7 @@ describe('buyer quote page: an overdue bank transfer', () => {
 
   it.each([
     ['quote/index.html', 'Contact the seller for the account', 'You can still pay'],
-    ['zh-TW/quote/index.html', '請聯絡賣家取得收款帳戶', '您仍可透過銀行轉帳付款'],
+    ['zh-TW/quote/index.html', '請聯絡賣家取得收款帳戶', '您仍可透過銀行匯款付款'],
     ['ar/quote/index.html', 'تواصل مع البائع للحصول على بيانات الحساب', 'لا يزال بإمكانك الدفع'],
   ])('%s asks the buyer to contact the seller when no account can be shown', async (file, words, never) => {
     const cards = await cardsOf(file, [{ ...late, bankAccount: null }])
@@ -326,5 +326,51 @@ describe('buyer quote page: a shipped order', () => {
     const page = await openPage({ file, read: { status: 200, body } })
     const meta = page.one('#bt-live-meta-grid').textContent ?? ''
     for (const part of [label, 'DHL JD0140001', '2026-03-01']) expect(meta).toContain(part)
+  })
+})
+
+describe('buyer quote page: our own stage labels in every language', () => {
+  const request = {
+    milestoneKind: 'DEPOSIT',
+    method: 'BANK_TRANSFER',
+    currency: 'USD',
+    amountMinor: '100',
+    status: 'SUCCEEDED',
+    expiresAtIso: '2099-01-01T00:00:00.000Z',
+  }
+  it.each([
+    ['zh-TW/quote/index.html', ['30% 訂金', '70% 尾款', '訂單全款']],
+    ['ar/quote/index.html', ['30% دفعة مقدمة', '70% الرصيد', 'كامل قيمة الطلب']],
+  ])('%s translates them and leaves what the seller typed', async (file, words) => {
+    const body = {
+      ...quote('SENT'),
+      paymentRequests: [
+        { ...request, milestoneSeq: 1, label: '30% deposit' },
+        { ...request, milestoneSeq: 2, milestoneKind: 'BALANCE', label: '70% balance' },
+        { ...request, milestoneSeq: 3, milestoneKind: 'CUSTOM', label: '100% Order Settlement' },
+        { ...request, milestoneSeq: 4, label: 'Deposit for tooling' },
+      ],
+    }
+    const page = await openPage({ file, read: { status: 200, body } })
+    const cards = page.one('#bt-live-milestones').textContent ?? ''
+    for (const part of [...words, 'Deposit for tooling']) expect(cards).toContain(part)
+    expect(cards).not.toMatch(/30% deposit|70% balance/)
+  })
+
+  it('uses one word for a bank transfer in traditional Chinese', async () => {
+    const body = { ...quote('SENT'), paymentRequests: [{ ...request, milestoneSeq: 1, label: 'x', status: 'PENDING', overdue: true, bankAccount: null }] }
+    const withAccount = {
+      ...body,
+      paymentRequests: [
+        {
+          ...body.paymentRequests[0],
+          bankAccount: { holderName: 'a', bankName: 'b', bankCountry: 'CN', swiftBic: null, currency: 'USD', accountNumber: '0000' },
+        },
+      ],
+    }
+    const page = await openPage({ file: 'zh-TW/quote/index.html', read: { status: 200, body: withAccount } })
+    const cards = page.one('#bt-live-milestones').textContent ?? ''
+    expect(cards).toContain('銀行匯款')
+    expect(cards).not.toContain('銀行轉帳')
   })
 })

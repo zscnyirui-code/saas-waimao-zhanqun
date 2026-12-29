@@ -26,7 +26,8 @@ const COPY = {
     sending: 'Sending…',
     error: 'That did not work. Reload and try again.',
     not_pending: 'No mail can be sent: this request is no longer waiting for payment.',
-    request_expired: 'No mail can be sent: the due date of this request has passed.',
+    request_expired:
+      'The due date of this request has passed, so this mail cannot be sent again. For a bank transfer, use Remind; for a payment link or card, use Edit to set a new due date.',
     quote_not_open: 'No mail can be sent: the quote has expired or was withdrawn, so the buyer could not open it.',
     link_withdrawn:
       'No mail can be sent: the quote was withdrawn and its buyer link no longer opens. To ask for payment again, cancel this request, then make a new version of the quote or copy it, send that, and create a new payment request.',
@@ -53,7 +54,7 @@ const COPY = {
     sending: '发送中…',
     error: '操作没有成功，请刷新后重试。',
     not_pending: '无法发送：这笔收款请求已不在待付款状态。',
-    request_expired: '无法发送：这笔收款请求的付款期限已过。',
+    request_expired: '付款期限已过，这封收款请求邮件不能再发。银行转账请用“提醒”催付；付款链接或在线支付请用“编辑”设置新的到期时间。',
     quote_not_open: '无法发送：报价单已过期或已撤回，买家打不开。',
     link_withdrawn: '无法发送：报价单已撤回，买家链接打不开了。如需继续收款，请先取消这笔收款请求，再为报价单出新版本或复制一份并发送，然后新建收款请求。',
     daily_limit: '已达上限：24 小时内这笔收款请求已有 3 封邮件已发出、可能已发出或在等待发送。请稍后再发新邮件。',

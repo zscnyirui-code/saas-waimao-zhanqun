@@ -502,4 +502,17 @@ describe('the editor AI and the wallet', () => {
     expect(done).toMatchObject({ ok: true, mode: 'gateway', chargeCapped: true })
     expect(before - (await balance('boss'))).toBeLessThanOrEqual(Number(asked.confirm?.amountMicros))
   })
+
+  it('names what the next request needs when the credits are too low for it', async () => {
+    await sql(
+      `INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+       VALUES ('empty-wallet', 'e', 'e', 'MY', 'lighting', '1.0', 'ACTIVE')`,
+    )
+    const tenantId = (await sql<{ id: string }>("SELECT id::text AS id FROM tenant WHERE slug = 'empty-wallet'"))[0]?.id ?? ''
+    await sql(`INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1::uuid, $2::uuid, 'OWNER', 'ACTIVE')`, [tenantId, people.boss?.userId])
+    await sql("INSERT INTO wallet (tenant_id, currency) VALUES ($1::uuid, 'USD')", [tenantId])
+    const session = { tenantId, userId: people.boss?.userId ?? '' }
+    const status = await readEditorAiStatus(await who.getDb(), session as never, demoHomePage('en'))
+    expect(status).toMatchObject({ short: 'credits', needed: { currency: 'USD', amountMicros: expect.stringMatching(/^[1-9]\d*$/) } })
+  })
 })
