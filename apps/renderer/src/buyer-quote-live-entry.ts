@@ -739,7 +739,7 @@ function buildLiveQuoteEntryScript(locale: SiteLocale): string {
   function stageName(pr) {
     const label = String(pr.label || pr.milestoneKind);
     const stages = JSON.parse(root.getAttribute('data-default-stages') || 'null');
-    if (!stages) return label;
+    if (!stages) return label === '100% Order Settlement' ? 'Full payment' : label;
     if (label === '100% Order Settlement') return stages.full;
     const match = /^([1-9]\\d?)% (deposit|balance)$/.exec(label);
     return match && match[2].toUpperCase() === pr.milestoneKind ? match[1] + '% ' + stages[pr.milestoneKind] : label;

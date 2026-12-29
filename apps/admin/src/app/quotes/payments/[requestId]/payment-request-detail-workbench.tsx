@@ -9,6 +9,7 @@ import { getPaymentCopy } from '@/components/sales/payment-messages'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
+import { FULL_PAYMENT_LABEL, shownPaymentLabel } from '@/lib/payment-label'
 import { cn } from '@/lib/utils'
 import { BANK_RETURN_RECORDED } from './bank-return-panel'
 import { BANK_SLIPS_CHANGED } from './bank-slip-panel'
@@ -974,9 +975,12 @@ export function PaymentRequestDetailWorkbench({
   }
 
   const seqText = copy.milestones.seqTemplate.replace('{seq}', String(pr.milestoneSeq))
-  const milestoneText = pr.labelDisplay
-    ? `${seqText} · ${copy.milestones[pr.milestoneKind]} · ${pr.labelDisplay}`
-    : `${seqText} · ${copy.milestones[pr.milestoneKind]}`
+  const milestoneText =
+    pr.labelDisplay === FULL_PAYMENT_LABEL
+      ? `${seqText} · ${shownPaymentLabel(pr.labelDisplay, locale)}`
+      : pr.labelDisplay
+        ? `${seqText} · ${copy.milestones[pr.milestoneKind]} · ${pr.labelDisplay}`
+        : `${seqText} · ${copy.milestones[pr.milestoneKind]}`
 
   const activeActionCopy = activeAction ? copy.actions.items[activeAction] : null
   const ox01InputId = `${baseId}-ox01-input`

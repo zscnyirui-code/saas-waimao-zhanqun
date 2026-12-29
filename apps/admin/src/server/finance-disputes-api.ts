@@ -1,12 +1,14 @@
 // Server side of /finance/disputes and /quotes/reconcile-dispute: the reads and writes the two workbenches ask for.
 // Every query runs as the signed-in member (RLS). Nothing here talks to a payment provider: refunds and dispute
 // evidence are recorded and wait for it.
+
 import { AppError } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { z } from 'zod'
 import { toShortFinanceRef } from '@/app/finance/disputes/dispute-bankslip-model'
 import { formatMinorMoney } from '@/app/quotes/editor/[quoteId]/quote-editor-model'
 import { normalizeMemoToken, type ReconcileDisputeSnapshotInput, toShortEntityRef } from '@/app/quotes/reconcile-dispute/reconcile-dispute-model'
+import { shownPaymentLabel } from '@/lib/payment-label'
 import {
   assertTenantPermission,
   createMerchantPaymentRequestRefund,
@@ -233,7 +235,7 @@ export async function listFinanceRefunds(db: Db, session: AdminSession) {
     hasMore: rows.length > REFUNDABLE_LIST_LIMIT,
     items: rows.slice(0, REFUNDABLE_LIST_LIMIT).map((row) => ({
       id: row.id,
-      orderTitle: [row.quote_number, row.label].filter(Boolean).join(' · '),
+      orderTitle: [row.quote_number, shownPaymentLabel(row.label, 'en')].filter(Boolean).join(' · '),
       buyerLabel: row.buyer,
       currency: row.currency,
       capturedMinor: row.amount_minor,

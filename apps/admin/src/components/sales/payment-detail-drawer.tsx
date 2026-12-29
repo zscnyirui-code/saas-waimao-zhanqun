@@ -1,6 +1,5 @@
 'use client'
 
-// 收款请求无障碍详情抽屉（基于 Radix DialogPrimitive：提供 role="dialog"、焦点围栏、Esc 退出与关闭精准归焦，全部交互目标 >= 44px）。
 import Link from 'next/link'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
@@ -8,6 +7,8 @@ import { Icon } from '@/components/icons'
 import { BuyerPaymentMail } from '@/components/sales/buyer-payment-mail'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
+// 收款请求无障碍详情抽屉（基于 Radix DialogPrimitive：提供 role="dialog"、焦点围栏、Esc 退出与关闭精准归焦，全部交互目标 >= 44px）。
+import { FULL_PAYMENT_LABEL, shownPaymentLabel } from '@/lib/payment-label'
 import { cn } from '@/lib/utils'
 import type { PaymentCopy } from './payment-messages'
 import { formatExactMinorAmount, formatUtcTimestamp, type PaymentRequestViewItem, resolveSettlementEnvironment, shownPaymentStatus } from './payment-model'
@@ -185,7 +186,11 @@ export function PaymentDetailDrawer({ item, copy, locale = 'zh-CN', onOpenChange
                   />
                   <DataRow
                     label={copy.drawer.fields.milestone}
-                    value={`#${item.milestoneSeq} · ${resolveMilestoneKindLabel(item.milestoneKind, copy)} · ${item.label}`}
+                    value={
+                      item.label === FULL_PAYMENT_LABEL
+                        ? `#${item.milestoneSeq} · ${shownPaymentLabel(item.label, locale)}`
+                        : `#${item.milestoneSeq} · ${resolveMilestoneKindLabel(item.milestoneKind, copy)} · ${item.label}`
+                    }
                   />
                   <DataRow label={copy.drawer.fields.method} value={resolveMethodLabel(item.method, item.provider, copy)} />
                   <DataRow
