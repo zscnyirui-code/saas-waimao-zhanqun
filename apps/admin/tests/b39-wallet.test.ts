@@ -167,4 +167,25 @@ describe('batch 39 wallet', () => {
     expect((await post(transferPost, '/api/wallet/transfers', { currency: 'CNY', amountMinor: 7250, remittanceRef: 'REF-3' })).status).toBe(201)
     expect(minimumTopupText('CNY', 'zh-CN')).toContain('72.50')
   })
+
+  it('still takes a small transfer that is already pending, and opens nothing new below the minimum', async () => {
+    const { tenantId, userId } = as('rich')
+    for (const note of ['OLD-1', 'OLD-2'])
+      await sql(
+        `INSERT INTO topup (tenant_id, currency, method, status, amount_minor, note, created_by)
+         VALUES ($1::uuid, 'CNY', 'MANUAL', 'PENDING', 5000, $2, $3::uuid)`,
+        [tenantId, note, userId],
+      )
+    const count = async () => (await sql('SELECT 1 FROM topup WHERE tenant_id = $1::uuid', [tenantId])).length
+
+    const before = await count()
+
+    const transfer = await post(transferPost, '/api/wallet/transfers', { currency: 'CNY', amountMinor: 5000, remittanceRef: 'OLD-1' })
+    expect(transfer.status).toBe(200)
+    expect(await transfer.json()).toMatchObject({ deduplicated: true })
+    const slip = await post(slipPost, '/api/wallet/transfer-slips', { currency: 'CNY', amountMinor: 5000, slipReferenceNo: 'OLD-2' })
+    expect(slip.status).toBe(200)
+    expect(await slip.json()).toMatchObject({ status: 'duplicate' })
+    expect(await count()).toBe(before)
+  })
 })

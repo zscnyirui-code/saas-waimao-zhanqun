@@ -177,7 +177,8 @@ export async function POST(request: Request): Promise<Response> {
     const scanStatus = upload ? await screenSlip(db, session, upload.bytes, upload.fileName) : 'PENDING'
     const receipt = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
-      if (isBelowMinimumTopup(amountMinorBig, requestedCurrency)) return null
+      // the minimum applies to a new top-up only: one already pending still takes its slip and answers as duplicate
+      const belowMinimum = isBelowMinimumTopup(amountMinorBig, requestedCurrency)
 
       let walletRes = await tx.query<{ currency: SupportedWalletCurrency; remittance_code: string }>(
         `SELECT currency, remittance_code
@@ -188,6 +189,7 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       if (!walletRes.rows[0]) {
+        if (belowMinimum) return null
         walletRes = await tx.query<{ currency: SupportedWalletCurrency; remittance_code: string }>(
           `INSERT INTO wallet (tenant_id, currency, created_by)
            VALUES ($1::uuid, $2, $3::uuid)
@@ -249,6 +251,8 @@ export async function POST(request: Request): Promise<Response> {
           }
         }
       }
+
+      if (belowMinimum) return null
 
       let storedObject: StoredTransferSlipObject | null = null
       if (submission.rawUpload) {

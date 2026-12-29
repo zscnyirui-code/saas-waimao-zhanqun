@@ -70,7 +70,8 @@ export async function POST(request: Request): Promise<Response> {
     const scanStatus = slipBytes ? await screenSlip(db, session, slipBytes, parsed.data.slipFileName ?? '') : 'PENDING'
     const outcome = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       await requireActiveWalletMemberRole(tx, session, { requireFinanceWrite: true })
-      if (isBelowMinimumTopup(amountMinorBig, requestedCurrency)) return null
+      // the minimum applies to a new top-up only: one already pending still takes its slip and answers as duplicate
+      const belowMinimum = isBelowMinimumTopup(amountMinorBig, requestedCurrency)
 
       let walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
         `SELECT currency
@@ -81,6 +82,7 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       if (!walletRes.rows[0]) {
+        if (belowMinimum) return null
         walletRes = await tx.query<{ currency: SupportedWalletCurrency }>(
           `INSERT INTO wallet (tenant_id, currency, created_by)
            VALUES ($1::uuid, $2, $3::uuid)
@@ -124,6 +126,7 @@ export async function POST(request: Request): Promise<Response> {
 
       let record = existingRes.rows[0]
       let deduplicated = Boolean(record)
+      if (!record && belowMinimum) return null
 
       let stored: StoredTransferSlipObject | null = null
       // a row that has its slip keeps it, so nothing more is written to disk
