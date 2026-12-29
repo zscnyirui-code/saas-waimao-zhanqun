@@ -2,7 +2,9 @@
 import { ERROR_CODES } from '@platform/core'
 import en from '@/components/ui/notification-drawer-messages.en.json'
 import zh from '@/components/ui/notification-drawer-messages.zh-CN.json'
+import { plainAmountFromMicros } from '@/lib/format-micros'
 import { getDb } from '@/server/db'
+import { securityEventWords } from '@/server/security-event-words'
 import { currentSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -23,6 +25,7 @@ type InboxRow = {
     product?: string
     quantity?: number
     kind?: string
+    request_id?: string
     name?: string
     result?: string
     amountMicros?: string
@@ -41,6 +44,44 @@ type InboxRow = {
     checked?: boolean
     body?: Record<string, string>
   } | null
+  refund_currency: string | null
+  refund_approved: string | null
+  refund_note: string | null
+}
+
+const both = (en: string, zh: string) => ({ en, 'zh-CN': zh })
+
+/** What happened, for the events whose own name does not say it */
+function eventNotice(row: InboxRow): { notice?: { title: Record<string, string>; body: Record<string, string> } } {
+  if (row.event_type === 'security.alert') {
+    const words = securityEventWords(row.payload?.kind, row.payload?.event)
+    return words ? { notice: { title: {}, body: both(words.en, words.zh) } } : {}
+  }
+  if (row.event_type !== 'refund_request.decided') return {}
+  // A5-17: a refund whose transfer failed says so
+  if (row.payload?.result === 'FAILED') {
+    return { notice: { title: both(en.refundFailed.title, zh.refundFailed.title), body: both(en.refundFailed.body, zh.refundFailed.body) } }
+  }
+  if (row.payload?.result === 'APPROVED' && row.refund_currency && row.refund_approved) {
+    const amount = `${row.refund_currency} ${plainAmountFromMicros(row.refund_approved, row.refund_currency)}`
+    return {
+      notice: {
+        title: both(en.refundApproved.title, zh.refundApproved.title),
+        body: both(en.refundApproved.body.replace('{amount}', amount), zh.refundApproved.body.replace('{amount}', amount)),
+      },
+    }
+  }
+  if (row.payload?.result === 'REJECTED') {
+    // what staff wrote for the merchant comes first
+    const note = row.refund_note ? `${row.refund_note} ` : ''
+    return {
+      notice: {
+        title: both(en.refundRefused.title, zh.refundRefused.title),
+        body: both(note + en.refundRefused.body, note + zh.refundRefused.body),
+      },
+    }
+  }
+  return {}
 }
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable'): Response {
@@ -55,10 +96,13 @@ export async function GET(): Promise<Response> {
     const db = await getDb()
     const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
       tx.query<InboxRow>(
-        `SELECT id, event_type, created_at, read_at, payload
-           FROM notification
-          WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND channel = 'IN_APP'
-          ORDER BY created_at DESC, id DESC
+        `SELECT n.id, n.event_type, n.created_at, n.read_at, n.payload,
+                r.currency AS refund_currency, r.approved_micros::text AS refund_approved, r.decision_note AS refund_note
+           FROM notification n
+           LEFT JOIN refund_request r
+             ON n.event_type = 'refund_request.decided' AND r.tenant_id = n.tenant_id AND r.id::text = n.payload ->> 'request_id'
+          WHERE n.tenant_id = $1::uuid AND n.user_id = $2::uuid AND n.channel = 'IN_APP'
+          ORDER BY n.created_at DESC, n.id DESC
           LIMIT 50`,
         [session.tenantId, session.userId],
       ),
@@ -139,15 +183,7 @@ export async function GET(): Promise<Response> {
       ...(row.event_type === 'wallet.topup_refused' && row.payload?.note
         ? { notice: { title: {}, body: { en: row.payload.note, 'zh-CN': row.payload.note } } }
         : {}),
-      // A5-17: a refund whose transfer failed says so; the event's own name only says a request was decided.
-      ...(row.event_type === 'refund_request.decided' && row.payload?.result === 'FAILED'
-        ? {
-            notice: {
-              title: { en: en.refundFailed.title, 'zh-CN': zh.refundFailed.title },
-              body: { en: en.refundFailed.body, 'zh-CN': zh.refundFailed.body },
-            },
-          }
-        : {}),
+      ...eventNotice(row),
       // I1-07: a platform notice carries its own wording, per language.
       ...(row.event_type === 'announcement.published' && row.payload?.title && row.payload.body
         ? { notice: { title: row.payload.title, body: row.payload.body } }

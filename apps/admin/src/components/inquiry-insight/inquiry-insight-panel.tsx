@@ -1,6 +1,6 @@
 import type { InquiryInsight } from '@platform/crm-inquiries/inquiry-insight'
 import en from './en.json'
-import regionNames from './region-names.json'
+import { regionName } from './region-name'
 import zhCN from './zh-CN.json'
 
 const TIER_CLASS = {
@@ -8,12 +8,6 @@ const TIER_CLASS = {
   NORMAL: 'border-line bg-canvas text-ink-muted',
   SUSPICIOUS: 'border-warn bg-warn-soft text-warn',
 } as const
-
-// Server and browser carry different ICU data, so a region is named from one list (CLDR long names) on both sides.
-function regionName(locale: string, code: string): string {
-  const names: Readonly<Record<string, string>> = regionNames[locale === 'en' ? 'en' : 'zh-CN']
-  return names[code] ?? code
-}
 
 function languageName(locale: string, code: string): string {
   try {

@@ -9,6 +9,7 @@ import zh from '../components/ui/notification-drawer-messages.zh-CN.json' with {
 import { certificateCheckText, certificateExpiredText } from '../lib/certificate-form.ts'
 import { lowBalanceText, topupCreditedText } from '../lib/format-micros.ts'
 import { announceExpiredCertificates } from './certificate-expiry-notice.ts'
+import { SECURITY_EVENTS } from './security-event-words.ts'
 import { resendConfig } from './verification-mail.ts'
 
 const CTX = { workflowKey: 'a6.notification_sweep', runId: 'sweep' }
@@ -57,22 +58,6 @@ function adminOrigin(env: NodeJS.ProcessEnv = process.env): string {
 
 // Security notices say what happened, when (workspace time) and what to do. No address or device is named: the app does
 // not show the member one for these events.
-const SECURITY_EVENTS: Record<string, { zh: string; en: string }> = {
-  new_device: { zh: '你的账号在一台新设备或新浏览器上登录', en: 'Your account was signed in on a new device or browser' },
-  'sign_in_method.added': {
-    zh: '你的账号新增了一种登录验证方式（验证器或通行密钥）',
-    en: 'A sign-in method (authenticator or passkey) was added to your account',
-  },
-  'sign_in_method.removed': {
-    zh: '你的账号移除了一种登录验证方式（验证器或通行密钥）',
-    en: 'A sign-in method (authenticator or passkey) was removed from your account',
-  },
-  'ownership_transfer.PENDING': { zh: '有人发起了工作区所有权转让', en: 'A transfer of workspace ownership was started' },
-  'ownership_transfer.COOLING_OFF': { zh: '工作区所有权转让已被接受，进入冷静期', en: 'A transfer of workspace ownership was accepted and is cooling off' },
-  'ownership_transfer.COMPLETED': { zh: '工作区所有权转让已完成', en: 'The transfer of workspace ownership is complete' },
-  'ownership_transfer.CANCELLED': { zh: '工作区所有权转让已取消', en: 'The transfer of workspace ownership was cancelled' },
-}
-
 function securityNotice(mail: Due): { subject: string; line: string } | null {
   const event = mail.event_type === 'security.alert' ? SECURITY_EVENTS[[mail.payload.kind, mail.payload.event].filter(Boolean).join('.')] : undefined
   if (!event) return null

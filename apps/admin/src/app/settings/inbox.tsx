@@ -3,6 +3,7 @@ import { type Ref, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { ListItem } from '@/components/ui/data-row'
+import { pickNoticeText } from '@/components/ui/notification-drawer-model'
 import en from './inbox.en.json'
 import zhCN from './inbox.zh-CN.json'
 
@@ -13,6 +14,8 @@ const message = z.object({
   createdAt: instant,
   readAt: instant.nullable(),
   topup: z.object({ sandbox: z.boolean().optional() }).optional(),
+  // what happened, in words the server wrote for this event
+  notice: z.object({ title: z.record(z.string(), z.string()), body: z.record(z.string(), z.string()) }).optional(),
 })
 const response = z.object({
   items: z
@@ -21,10 +24,10 @@ const response = z.object({
     .refine((items) => new Set(items.map(({ id }) => id.toLowerCase())).size === items.length),
 })
 
-type Row = { position: number; title: string; createdAt: string; read: boolean }
+type Row = { position: number; title: string; body: string | undefined; createdAt: string; read: boolean }
 type Result = Row[] | 'closed' | 'loading' | 'login' | 'forbidden' | 'unavailable'
 
-export async function readInbox(t: typeof en, signal: AbortSignal): Promise<Result> {
+export async function readInbox(t: typeof en, signal: AbortSignal, locale = 'zh-CN'): Promise<Result> {
   const res = await fetch('/api/notifications', { mode: 'same-origin', cache: 'no-store', redirect: 'error', signal })
   if (res.status === 401) return 'login'
   if (res.status === 403) return 'forbidden'
@@ -33,10 +36,11 @@ export async function readInbox(t: typeof en, signal: AbortSignal): Promise<Resu
   if (!parsed.success) return 'unavailable'
   // #120 返回一个有序快照，不拼页。只有 迁移 0154 所指的可通知事件使用本地标题；不保留原始类型、编号或载荷。
   const titles = new Map(Object.entries(t.events))
-  return parsed.data.items.map(({ eventType, createdAt, readAt, topup }, position) => ({
+  return parsed.data.items.map(({ eventType, createdAt, readAt, topup, notice }, position) => ({
     position,
     // A sandbox credit is play money, so it never takes the "top-up received" title
-    title: topup?.sandbox ? t.sandboxTopup : ((eventType !== null ? titles.get(eventType) : undefined) ?? t.other),
+    title: topup?.sandbox ? t.sandboxTopup : (pickNoticeText(notice?.title, locale) ?? (eventType !== null ? titles.get(eventType) : undefined) ?? t.other),
+    body: pickNoticeText(notice?.body, locale),
     createdAt,
     read: readAt !== null,
   }))
@@ -62,7 +66,7 @@ export function Inbox({ locale, ref }: { locale: EnabledAdminLocale; ref: Ref<HT
       setResult('unavailable')
     }, 30_000)
     signal.addEventListener('abort', () => window.clearTimeout(timeout), { once: true })
-    const next = await readInbox(t, signal).catch(() => 'unavailable' as const)
+    const next = await readInbox(t, signal, locale).catch(() => 'unavailable' as const)
     if (signal.aborted) return
     window.clearTimeout(timeout)
     pending.current = null
@@ -108,14 +112,17 @@ export function Inbox({ locale, ref }: { locale: EnabledAdminLocale; ref: Ref<HT
             </p>
             {Array.isArray(result) && result.length > 0 && (
               <ul aria-label={t.heading} className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface [overflow-wrap:anywhere]">
-                {result.map(({ position, title, createdAt, read }) => (
+                {result.map(({ position, title, body, createdAt, read }) => (
                   <li key={position}>
                     <ListItem
                       title={title}
                       description={
-                        <time dateTime={createdAt} className="tabular-nums">
-                          {createdAt.slice(0, 19).replace('T', ' ')} UTC
-                        </time>
+                        <>
+                          {body && <span className="block">{body}</span>}
+                          <time dateTime={createdAt} className="tabular-nums">
+                            {createdAt.slice(0, 19).replace('T', ' ')} UTC
+                          </time>
+                        </>
                       }
                       trailing={<span className={read ? 'text-ink-muted' : 'font-semibold text-brand'}>{read ? t.read : t.unread}</span>}
                     />

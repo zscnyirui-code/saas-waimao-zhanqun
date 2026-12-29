@@ -51,6 +51,9 @@ export const quoteLineInputSchema = z.strictObject({
   priceTierId: z.string().refine(isValidUuid).nullable().optional(),
 })
 
+/** Goods are counted in pieces unless another unit is named; a freight line is counted in nothing */
+const lineUnit = (line: z.infer<typeof quoteLineInputSchema>) => line.unit ?? (line.kind === 'SHIPPING' ? null : 'pcs')
+
 export const createQuoteDraftSchema = z.strictObject({
   kind: z.enum(['QUOTE', 'PROFORMA', 'SAMPLE']).optional(),
   currency: z.string().refine(isCurrencyCode),
@@ -570,7 +573,7 @@ export async function createMerchantQuoteDraft(
          ) VALUES (
            app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
          )`,
-        [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
+        [quoteId, idx, kind, productId, line.description, line.quantity, lineUnit(line), unitPrice, ...source],
       )
     }
 
@@ -653,7 +656,7 @@ export async function updateMerchantQuoteDraft(
            ) VALUES (
              app_tenant_id(), $1::uuid, $2::smallint, $3, $4::uuid, $5, $6::numeric, $7, $8::bigint, $9, $10::uuid, $11::jsonb
            )`,
-          [quoteId, idx, kind, productId, line.description, line.quantity, line.unit ?? 'pcs', unitPrice, ...source],
+          [quoteId, idx, kind, productId, line.description, line.quantity, lineUnit(line), unitPrice, ...source],
         )
       }
     }

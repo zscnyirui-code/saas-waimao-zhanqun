@@ -98,7 +98,10 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
         task_key: string | null
         provider: string | null
       }>(
-        `SELECT l.id::text AS id, l.created_at, l.kind, l.amount_micros::text AS amount, l.balance_after_micros::text AS balance, u.task_key, t.provider
+        `SELECT l.id::text AS id, l.created_at, l.amount_micros::text AS amount,
+                -- money back after a failed refund transfer is named as that, not as an adjustment
+                CASE WHEN EXISTS (SELECT 1 FROM wallet_ledger o WHERE o.tenant_id = l.tenant_id AND o.id = l.reverses_entry_id AND o.kind = 'REFUND')
+                     THEN 'REFUND_RETURNED' ELSE l.kind END AS kind, l.balance_after_micros::text AS balance, u.task_key, t.provider
            FROM wallet_ledger l
            LEFT JOIN LATERAL (SELECT * FROM usage_charge x WHERE x.tenant_id = l.tenant_id AND (x.id = l.usage_charge_id OR x.hold_id = l.hold_id) LIMIT 1) u ON true
            LEFT JOIN topup t ON t.tenant_id = l.tenant_id AND t.id = l.topup_id
