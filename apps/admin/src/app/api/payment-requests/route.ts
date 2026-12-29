@@ -33,7 +33,8 @@ export async function GET(request: Request): Promise<Response> {
     const asked: [string?, number?, string?] = q || status || page > 1 ? [q, page, status] : []
     const snapshot = await listMerchantQuotesAndPayments(await getDb(), session, ...asked)
     const { quotes, paymentRequests, channels, paymentRequestTotal, paymentStatusCounts } = snapshot
-    return jsonOk({ quotes, paymentRequests, channels, paymentRequestTotal, paymentStatusCounts })
+    // the list shows no quote text, and 200 quotes with their lines are over a megabyte
+    return jsonOk({ quotes: quotes.map(({ lines, notes, ...quote }) => quote), paymentRequests, channels, paymentRequestTotal, paymentStatusCounts })
   } catch (error) {
     return mapRouteError(error)
   }

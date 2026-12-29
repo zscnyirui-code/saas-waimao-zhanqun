@@ -3,6 +3,7 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
 import { PaymentCreateDialog } from '@/components/sales/payment-create-dialog'
 import { getPaymentCopy } from '@/components/sales/payment-messages'
 
@@ -106,5 +107,68 @@ describe('b50 payment request dialog', () => {
     document.body.innerHTML = ''
     await open([quote(1, { status: 'SENT', notRequestable: true })])
     expect(document.querySelector('form')?.textContent).toContain('No quote can take a payment request now')
+  })
+})
+
+describe('b50 the quote screen names what it will request', () => {
+  let root: Root
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+  const button = () => document.querySelector<HTMLButtonElement>('[data-quote-live-action="create-payment-request"]') as HTMLButtonElement
+  const beside = () => button().parentElement?.textContent ?? ''
+
+  async function view(locale: 'en' | 'zh-CN', first: string, second: string) {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const snapshot = {
+      quotes: [{ ...quote(1, plan(first, second)), kind: 'QUOTE', displayStatus: 'accepted', updatedAtIso: '2026-12-20T00:00:00.000Z' }],
+      paymentRequests: [],
+      channels: { pspConnections: [psp], payoutAccounts: [], paymentLinks: [], enabledLinkDomains: [] },
+    } as unknown as MerchantQuotesSnapshotView
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit = {}) =>
+      init.method === 'POST'
+        ? Response.json(
+            {
+              paymentRequest: {
+                id: 'p1',
+                quoteId: uuid(1),
+                milestoneSeq: 2,
+                currency: 'USD',
+                amountMinor: '168000',
+                status: 'PENDING',
+                label: 'Balance',
+                expiresAtIso: '2027-01-01T00:00:00.000Z',
+              },
+            },
+            { status: 201 },
+          )
+        : Response.json(snapshot),
+    )
+    root = createRoot(document.body.appendChild(document.createElement('div')))
+    await act(async () => root.render(createElement(SalesQuotesDesktop, { locale, liveEnabled: true, canCreate: true, initialSnapshot: snapshot })))
+    const open = [...document.querySelectorAll('button')].find((b) => b.textContent === (locale === 'en' ? 'View' : '查看'))
+    await act(async () => open?.click())
+  }
+
+  it.each([
+    ['en', 'Request instalment 2 of 2 · USD 1,680.00', 'Requested instalment 2 of 2 · USD 1,680.00'],
+    ['zh-CN', '发起第 2/2 期收款 · USD 1,680.00', '已发起第 2/2 期收款 · USD 1,680.00'],
+  ] as const)('names the instalment and amount before and after (%s)', async (locale, before, after) => {
+    await view(locale, 'paid', 'open')
+    expect(button().textContent).toBe(before)
+    expect(button().disabled).toBe(false)
+    await act(async () => button().click())
+    expect(beside()).toContain(after)
+    // nothing is left to ask for from here
+    expect(button().disabled).toBe(true)
+  })
+
+  it('is disabled with the reason while the earlier instalment is requested and not paid', async () => {
+    await view('en', 'requested', 'open')
+    expect(button().textContent).toBe('Request instalment 1 of 2 · USD 720.00')
+    expect(button().disabled).toBe(true)
+    expect(beside()).toContain('Instalment 1 is requested and not paid yet')
   })
 })
