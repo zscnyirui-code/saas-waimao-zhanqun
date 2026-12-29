@@ -192,7 +192,7 @@ describe('batch 29 asking again after a full return', () => {
     sessionRef.current = A
     const again = await ask(paid.part.quoteId, 'part-again')
     expect(again.status).toBe(409)
-    expect(await again.json()).toMatchObject({ reason: 'payment_request_exists' })
+    expect(await again.json()).toMatchObject({ reason: 'quote_paid_in_full' })
   })
 
   it('once everything was returned the payment can be asked for and paid again, and counts once', async () => {
