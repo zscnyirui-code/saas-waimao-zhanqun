@@ -35,6 +35,8 @@ export interface HelpChangelogSupportWorkbenchProps {
   readonly useBuiltinGuidesWhenEmpty?: boolean
   /** Whether this platform can issue certificates; the built-in domain guide says which */
   readonly certificateService?: boolean
+  /** The subject a link from another page fills in; the reader can change it */
+  readonly initialTicketSubject?: string
 }
 
 function generateIdempotencyKey(): string {
@@ -49,6 +51,7 @@ export function HelpChangelogSupportWorkbench({
   summaries,
   useBuiltinGuidesWhenEmpty = false,
   certificateService = false,
+  initialTicketSubject = '',
 }: HelpChangelogSupportWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
@@ -69,7 +72,7 @@ export function HelpChangelogSupportWorkbench({
   const [trackedTickets, setTrackedTickets] = useState<readonly TrackedSupportTicketItem[]>([])
   const [ticketCategory, setTicketCategory] = useState<SupportTicketCategory>('GENERAL')
   const [ticketPriority, setTicketPriority] = useState<SupportTicketPriority>('NORMAL')
-  const [ticketSubject, setTicketSubject] = useState<string>('')
+  const [ticketSubject, setTicketSubject] = useState<string>(initialTicketSubject)
   const [ticketBody, setTicketBody] = useState<string>('')
   const [redactSensitive, setRedactSensitive] = useState<boolean>(true)
   const [submitState, setSubmitState] = useState<TicketSubmitFeedbackState>({ status: 'idle' })

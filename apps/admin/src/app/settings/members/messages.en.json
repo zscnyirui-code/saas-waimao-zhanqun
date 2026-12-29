@@ -19,7 +19,7 @@
   },
   "memberStatuses": {
     "ACTIVE": "Active",
-    "SUSPENDED": "Suspended"
+    "SUSPENDED": "Removed"
   },
   "inviteStatuses": {
     "PENDING": "Pending",
@@ -36,6 +36,7 @@
     "seatCapTitle": "Workspace active member seat limit reached",
     "seatCapBodyPrefix": "Active member seats are at full capacity (",
     "seatCapBodyMiddle": " / ",
+    "askSupport": "Ask support for more seats",
     "seatCapInvitesBody": "All {limit} seats are taken: {active} active members and {open} open invitations. Revoke an invitation you no longer need, or ask support for a higher limit.",
     "seatCapBodySuffix": "), so new invitations are paused. Existing pending invitations remain preserved until expiry and can join once a seat becomes available. If you need more seats, ask support for a higher limit.",
     "mailSentTitle": "Invitation created and queued for email delivery",
@@ -54,6 +55,7 @@
     "description": "Displays assigned roles, recent sign-in timestamps, and membership status for this workspace.",
     "seatUsageLabel": "Active seats",
     "inviteButton": "Invite Member",
+    "removeLink": "Remove member",
     "tableCaption": "Current workspace member directory",
     "colName": "Name",
     "colEmail": "Email",

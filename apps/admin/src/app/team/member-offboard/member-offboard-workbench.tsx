@@ -39,6 +39,8 @@ export interface MemberOffboardWorkbenchProps {
   readonly nowMs?: number
   /** False for an account without two-factor: there is no code it could enter */
   readonly stepUpRequired?: boolean
+  /** The member picked on the members page; the flow opens on them */
+  readonly initialMemberId?: string
 }
 
 function formatTemplate(template: string, vars: Readonly<Record<string, string | number>>): string {
@@ -97,6 +99,7 @@ function roleBadgeClass(role: OffboardMemberRole): string {
 }
 
 export function MemberOffboardWorkbench({
+  initialMemberId,
   locale,
   initialSnapshot,
   autoFetch,
@@ -303,6 +306,15 @@ export function MemberOffboardWorkbench({
     },
     [canOffboard, fetchOpenWorkForMember],
   )
+
+  const preselectedRef = useRef(false)
+  useEffect(() => {
+    if (preselectedRef.current || !initialMemberId) return
+    const picked = members.find((member) => member.shortRef === initialMemberId)
+    if (!picked) return
+    preselectedRef.current = true
+    handleSelectDeparting(picked)
+  }, [handleSelectDeparting, initialMemberId, members])
 
   const handleViewArchived = useCallback(
     (member: NormalizedOffboardMember) => {

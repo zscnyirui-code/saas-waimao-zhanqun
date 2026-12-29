@@ -19,7 +19,7 @@
   },
   "memberStatuses": {
     "ACTIVE": "在任",
-    "SUSPENDED": "已停用"
+    "SUSPENDED": "已移除"
   },
   "inviteStatuses": {
     "PENDING": "待接受",
@@ -36,6 +36,7 @@
     "seatCapTitle": "已达当前工作区在任成员席位上限",
     "seatCapBodyPrefix": "当前在任成员席位已用满（",
     "seatCapBodyMiddle": " / ",
+    "askSupport": "联系客服增加席位",
     "seatCapInvitesBody": "{limit} 个席位已全部占用：在任成员 {active} 人，待接受邀请 {open} 个。请撤销不再需要的邀请，或联系客服提高上限。",
     "seatCapBodySuffix": "），新增邀请已暂停。原有有效期内待接受邀请仍予以保留，释放名额后受邀人可继续使用原邀请链接加入。如需更多席位，请联系客服提高上限。",
     "mailSentTitle": "邀请已创建并提交邮件发送",
@@ -54,6 +55,7 @@
     "description": "实时展示当前工作区成员的岗位角色、最近登录时间与在任状态。",
     "seatUsageLabel": "在任席位",
     "inviteButton": "邀请新成员",
+    "removeLink": "移除成员",
     "tableCaption": "当前工作区成员名录",
     "colName": "姓名",
     "colEmail": "邮箱",

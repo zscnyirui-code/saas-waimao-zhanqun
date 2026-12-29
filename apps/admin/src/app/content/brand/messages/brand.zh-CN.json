@@ -1,6 +1,6 @@
 {
   "title": "企业与品牌档案",
-  "subtitle": "按字段设置买家站公开范围，实时核对关于我们页与页脚公开呈现，并在提交变更前校验品牌色对比度与企业已确认事实。",
+  "subtitle": "按字段设置买家站公开范围，实时核对关于我们页与页脚公开呈现，并在保存前校验品牌色对比度与企业已确认事实。",
   "backToContent": "返回内容工作台",
   "openFactsLink": "管理企业事实账本",
   "openThemeLink": "查看站点主题目录",
@@ -25,8 +25,8 @@
     "primaryColorHint": "用于买家站主按钮与品牌强调块背景，须与按钮文字色保持至少 4.5:1 对比度。",
     "onPrimaryColorLabel": "主色前景文字色（六位十六进制色值）",
     "onPrimaryColorHint": "压在品牌主色按钮上的文字颜色，通常为纯白或深墨色。",
-    "submitAction": "提交品牌变更复核",
-    "submittingAction": "正在提交变更…"
+    "submitAction": "保存品牌档案",
+    "submittingAction": "正在保存…"
   },
   "visibility": {
     "publicOption": "公开展示于买家站",
@@ -56,11 +56,11 @@
   "contrast": {
     "heading": "品牌主色无障碍对比度校验",
     "passTitle": "对比度已达无障碍标准",
-    "failTitle": "品牌主色对比度未达无障碍标准，暂不可提交",
+    "failTitle": "品牌主色对比度未达无障碍标准，暂不可保存",
     "invalidHex": "请输入有效的六位十六进制色值，并满足最低对比度要求 ",
     "measuredPrefix": "当前文字与主色对比度比值为 ",
     "requiredPrefix": "，最低无障碍对比度要求为 ",
-    "fixAdvice": "请调深品牌主色或调整主色前景文字色，达标后即可提交复核。",
+    "fixAdvice": "请调深品牌主色或调整主色前景文字色，达标后即可保存。",
     "apiEmpty": "服务端暂未保存独立品牌色覆盖记录，当前按上方表单色值实时核算。",
     "apiDegraded": "服务端品牌色对比度接口暂时无法读取，当前已启用本地实时对比度守卫。"
   },
@@ -159,9 +159,9 @@
     }
   },
   "review": {
-    "heading": "品牌变更复核状态",
-    "idleTitle": "待提交变更",
-    "idleBody": "核对各字段公开范围与右侧买家站预览后提交复核；未提交前不会影响线上站点。",
+    "heading": "保存状态",
+    "idleTitle": "尚未保存",
+    "idleBody": "核对各字段公开范围与右侧买家站预览后保存；未保存的改动不会影响线上站点。",
     "pendingTitle": "已提交品牌变更复核",
     "pendingBody": "您的企业与品牌档案变更已进入复核队列，审核通过后将在下次站点发布时同步生效。",
     "submissionIdPrefix": "复核单号：",
@@ -176,7 +176,7 @@
     "editAfterDenialAction": "回到表单继续修改",
     "unconnectedTitle": "品牌公开范围持久化接口待接入",
     "unconnectedBody": "企业档案与字段公开范围写入服务尚未连接，本次操作未写入服务器；您当前填写的全部品牌资料与公开范围设置已完整保留在页面中。",
-    "failedLogin": "登录状态已失效，请重新登录后再提交品牌变更。",
+    "failedLogin": "登录状态已失效，请重新登录后再保存。",
     "failedForbidden": "当前账号缺少企业与品牌档案写入权限，请联系企业所有者或管理员。",
     "failedUnavailable": "品牌档案服务暂时不可用，已保留您当前的全部输入，请稍后重试。",
     "failedInvalid": "未保存。请检查联系电话（国际格式，例如 +8657488997766）和邮箱地址。",

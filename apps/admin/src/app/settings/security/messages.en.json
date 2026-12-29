@@ -97,7 +97,7 @@
     "colLastLogin": "Last Sign-in",
     "colAction": "Security Action",
     "statusActive": "Active",
-    "statusSuspended": "Suspended",
+    "statusSuspended": "Removed",
     "currentUserBadge": "You",
     "unnamedMember": "Unnamed member",
     "neverLoggedIn": "Never signed in",

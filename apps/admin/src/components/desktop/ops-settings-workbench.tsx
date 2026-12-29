@@ -4,6 +4,7 @@
 // 严格保留既有 <Changelog>（内含 <InquiryPreferences>）与 <LogoPreflight> 契约，不触碰其源码，空库诚实空态。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
@@ -64,6 +65,7 @@ const COPY = {
     fieldAddress: '工厂地址',
     fieldContact: '对外联络',
     fieldPhone: '对外电话',
+    editContactLink: '到「内容 > 品牌」修改对外联络与电话',
     fieldTimezone: '时区',
     marketCardTitle: '主营与市场',
     fieldMainProducts: '主营产品',
@@ -252,6 +254,7 @@ const COPY = {
     fieldAddress: 'Factory Address',
     fieldContact: 'Public Contact',
     fieldPhone: 'Business Phone',
+    editContactLink: 'Edit contact and phone in Content > Brand',
     fieldTimezone: 'Time Zone',
     marketCardTitle: 'Products & Markets',
     fieldMainProducts: 'Main Products',
@@ -574,6 +577,15 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
                       <DataRow label={t.fieldContact} value={stored(company?.email)} />
                       <DataRow label={t.fieldFounded} value={stored(company?.founded)} />
                       <DataRow label={t.fieldPhone} value={stored(company?.phone)} />
+                      {company ? (
+                        <Link
+                          href="/content/brand"
+                          data-action="edit-public-contact"
+                          className="inline-flex min-h-11 items-center underline underline-offset-2"
+                        >
+                          {t.editContactLink}
+                        </Link>
+                      ) : null}
                       <CompanyEmployeeCountRow key={`${verificationScope}:${locale}`} locale={locale} />
                       <DataRow label={t.fieldTimezone} value={stored(company?.timeZone)} />
                     </div>
