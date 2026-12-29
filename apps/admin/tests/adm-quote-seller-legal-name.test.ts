@@ -108,7 +108,7 @@ describe('seller legal name on quotes', () => {
     expect(await pdf(b, id)).toContain('Cong ty Den Bien')
   })
 
-  it('writes an English document without the Chinese name a reader may show as an empty bracket', async () => {
+  it('writes the registered Chinese name into an English document, with its letters inside the file', async () => {
     await tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
       await tx.query(`UPDATE company_profile SET legal_names = '{"en":"Northgate Lighting","zh-CN":"北门(深圳)灯饰有限公司"}'::jsonb WHERE tenant_id = $1`, [
@@ -116,11 +116,12 @@ describe('seller legal name on quotes', () => {
       ])
     })
     const id = await draft(b)
+    const name = Buffer.from('北', 'utf16le').swap16().toString('hex').toUpperCase()
     const file = await pdf(b, id)
-    expect(file).toContain('(Seller: Northgate Lighting)')
-    expect(file).not.toContain('/F2 10 Tf')
-    // The page the buyer opens still names the registered company.
+    expect(file).toContain('(Seller: Northgate Lighting \\()')
+    expect(file).toContain(`<${name}`)
+    expect(file).toContain('/FontFile2')
     expect(await buyerSees(b, await send(b, id))).toBe('Northgate Lighting (北门(深圳)灯饰有限公司)')
-    expect(await pdf(b, id)).toContain('(Seller: Northgate Lighting)')
+    expect(await pdf(b, id)).toContain(`<${name}`)
   })
 })
