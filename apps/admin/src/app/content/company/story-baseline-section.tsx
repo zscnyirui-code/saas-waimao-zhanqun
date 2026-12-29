@@ -96,6 +96,7 @@ export function StoryBaselineSection({
 
   return (
     <section
+      id="company-story"
       data-section="story-baseline"
       aria-labelledby={headingId}
       className="min-w-0 space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"

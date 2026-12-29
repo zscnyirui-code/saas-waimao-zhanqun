@@ -37,7 +37,7 @@ import zhCN from './messages/brand.zh-CN.json'
 
 export type BrandWorkbenchLocale = 'zh-CN' | 'en'
 
-// Choices are all stored; the published site does not print the company story yet, whatever the choice.
+// Choices are all stored; the company story also needs confirming and publishing before the site prints it.
 const NOT_ON_SITE_YET: readonly BrandProfileFieldKey[] = ['companyStory']
 
 export interface BrandProfileWorkbenchProps {
@@ -577,6 +577,14 @@ export function BrandProfileWorkbench({
           >
             <p className="font-semibold text-ok">{copy.review.savedTitle}</p>
             <p className="text-ink-muted">{copy.review.savedBody}</p>
+            {reviewState.storyWaiting ? (
+              <p data-story-waiting="">
+                {copy.review.storyWaiting}{' '}
+                <Link href="/content/company#company-story" className="inline-flex min-h-11 items-center text-brand underline">
+                  {copy.review.storyWaitingLink}
+                </Link>
+              </p>
+            ) : null}
             {reviewState.updatedDraftTexts ? (
               <p data-draft-names-updated="">{copy.review.draftNamesUpdated.replace('{n}', String(reviewState.updatedDraftTexts))}</p>
             ) : null}

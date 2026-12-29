@@ -51,7 +51,7 @@
       "factoryAddress": "Factory & office address",
       "brandIdentity": "Brand logo & primary color"
     },
-    "previewOnly": "Your choice is saved. The published site does not show this item yet."
+    "previewOnly": "The story appears on your website after you confirm it under Content > Company and publish again."
   },
   "contrast": {
     "heading": "Brand Color Accessibility Contrast Check",
@@ -167,7 +167,9 @@
     "submissionIdPrefix": "Submission ID: ",
     "savedTitle": "Brand profile saved",
     "draftNamesUpdated": "Headings and titles in your site draft updated to the new company name: {n}. They go public at your next publish.",
-    "savedBody": "Saved to your company profile. A changed company story stays an unconfirmed draft until you confirm it under Content > Company. Saving does not change your published site.",
+    "savedBody": "Saved to your company profile. Saving does not change your published site.",
+    "storyWaiting": "Your company story is waiting for confirmation. Once you confirm it, your next publish puts it on the website.",
+    "storyWaitingLink": "Confirm the company story",
     "receiptIdPrefix": "Receipt ID: ",
     "deniedTitle": "Brand change review declined",
     "deniedReasonPrefix": "Reason: ",
