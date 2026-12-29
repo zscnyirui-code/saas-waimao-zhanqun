@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2304 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2310 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 501 |
+| 就绪（ready） | 507 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 501
+## 就绪（ready）· 507
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | A3-FIRST-SITE-WITHOUT-DEAD-ENDS | A new merchant publishes a first site without dead ends | feature | P0 |  | A3 |  |  |  |
 | A3-SETUP-TO-PUBLISHED-SITE | Setup leads to a published website | feature | P0 |  | A3 |  |  |  |
 | A4-KYB-LICENCE-STORED-AND-DECIDED | Business licence stored encrypted and decided by two staff members in Ops (items 96, 115) | feature | P0 |  | A4 |  |  |  |
+| A4-KYB-ONE-FORM | One company verification form, with drafts kept and the top-up rule stated first | feature | P0 |  | A4 |  |  |  |
 | A4-KYB-RESUBMIT-AND-REOPEN | Business verification can be sent again and reopened | feature | P0 |  | A4 |  |  |  |
 | A5-AI-CREDITS-REAL-USE | Credits are reserved, charged for actual use and released on failure | feature | P0 |  | A5 |  |  |  |
 | A5-CREDITS-TRUE-BEFORE-AND-AFTER | AI price shown before the first click, equal amounts on every page | feature | P0 |  | A5 |  |  |  |
@@ -52,6 +53,7 @@
 | A5-TOPUP-SLIP-KEPT | The bank slip a merchant sends is stored on every top-up page | feature | P0 |  | A5 |  |  |  |
 | A5-USAGE-CHARGE-OWN-PRICE-AND-ROLE | 用量扣费只按本项价格，核验免费不扣费 | feature | P0 |  | A5 |  |  |  |
 | A5-WALLET-AND-SLIP-FACTS-SHOWN | The wallet shows the real receiving account and warning line, and Ops can open the transfer slip | feature | P0 |  | A5 |  |  |  |
+| A5-WALLET-CURRENCY-CHOICE | The wallet currency is chosen knowingly and the minimum top-up is enforced | feature | P0 |  | A5 |  |  |  |
 | A6-ASSIGNEE-AND-UNREAD-NOTICES | Assignment notices, honest reminders and home count | feature | P0 |  | A6 |  |  |  |
 | A6-CATALOGUE-EVENT-NOTICES | Notices for the remaining catalogue events | feature | P0 |  | A6-03 |  |  |  |
 | A7-HELP-TICKETS-ONE-REFERENCE | One ticket reference everywhere and readable help articles | feature | P0 |  | A7 |  |  |  |
@@ -259,6 +261,7 @@
 | B5-ASSET-LIMITS-AND-FOLDER-FILTER | Asset library shows its limits and filters by folder | feature | P0 |  | B5 |  |  |  |
 | B5-PAGE-PHOTO-PICK-AND-PUBLISH | Uploaded photos can be chosen in the page editor and are served on the site | feature | P0 |  | B5 |  |  |  |
 | C1-BUYER-PAGES-ONLY-REAL-CONTENT | Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send | feature | P0 |  | C1 |  |  |  |
+| C1-CATALOG-PHOTO-CHINESE-NAMES | Normal photo size in the product list and chosen Chinese product names | feature | P0 |  | C1 |  |  |  |
 | C1-COMPANY-NAME-FOLLOWS-BRAND | The company's brand name reaches headings, titles and buyer mails | feature | P0 |  | C1 |  |  |  |
 | C1-EDITOR-ALL-BLOCKS | The home editor handles every block type | feature | P0 |  | C1 |  |  |  |
 | C1-HOME-PRODUCTS-LOGO-LABELS | Home page shows products, a sensible logo size and readable specs | feature | P0 |  | C1 |  |  |  |
@@ -272,6 +275,7 @@
 | C5-AI-PRODUCT-TRANSLATION | AI translation of product text | feature | P0 |  | C5 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
 | C5-TRADITIONAL-CHINESE-BUILT-INS | Traditional Chinese sites show Traditional built-in texts | feature | P0 |  | C5 |  |  |  |
+| C6-PUBLISH-NOTICES | Publish warnings appear where people publish | feature | P0 |  | C6 |  |  |  |
 | C6-PUBLISH-REASON-AND-DRAFTS | Publishing an article or trade show names the missing translations | feature | P0 |  | C6 |  |  |  |
 | C7-TAKEDOWN-TAKES-SITE-DOWN | Freeze, suspension and takedown take the public site down at once | feature | P0 |  | C7 |  |  |  |
 | C8-DOMAIN-PAGE-BY-ROLE | Domains page follows the role of the member | feature | P0 |  | C8-06 |  |  |  |
@@ -308,6 +312,7 @@
 | E1-QUOTE-AND-PAYMENT-STATES-TRUE | Quote and payment lists show the real state | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-BUYER-LANGUAGE-AND-LINK | Quotes in the buyer's language, a bank account warning and a new buyer link | feature | P0 |  | E1 |  |  |  |
 | E1-QUOTE-LEGAL-SELLER-NAME | Quotes show the saved company legal name as seller | feature | P0 |  | E1 |  |  |  |
+| E1-QUOTE-PRICE-WORDS | Quote prices are read back in words before they are sent | feature | P0 |  | E1 |  |  |  |
 | E1-REVISE-SENT-QUOTE | Revise a sent quote under the same buyer link, with buyer messages | feature | P0 |  | E1 |  |  |  |
 | E2-BUYER-SEES-RECEIVED-AND-REJECTED | Buyer quote page shows money received, still due and a rejected slip | feature | P0 |  | E2 |  |  |  |
 | E2-MERCHANT-PAYOUT-ACCOUNT | Merchant bank account for bank transfer payments | feature | P0 |  | E2 |  |  |  |
@@ -318,6 +323,7 @@
 | E3-PAYMENT-REMINDER-REALLY-SENT | Payment reminders are really e-mailed and an edited request opens | feature | P0 |  | E3 |  |  |  |
 | E3-PAYMENT-REQUEST-MAIL | The buyer gets the payment request by mail | feature | P0 |  | E3 |  |  |  |
 | E3-QUOTE-TO-PAYMENT-WALK | From quote to bank payment without a dead end | feature | P0 |  | E3 |  |  |  |
+| E3-SELLER-NAME-RULE | One seller name for quotes, payment mails and the inquiry receipt | feature | P0 |  | E3 |  |  |  |
 | E4-REQUEST-AGAIN-AFTER-RETURN | A payment returned in full can be requested again | feature | P0 |  | E4 |  |  |  |
 | E4-RETURNED-MONEY-NOT-PAID | Money sent back no longer counts as paid | feature | P0 |  | E3 |  |  |  |
 | F1-FIRST-REPLY-STATE-AND-PAUSED-SENDING | True buyer-receipt state on the grants workbench; paused sending named on reply send | feature | P0 |  | D3 |  |  |  |

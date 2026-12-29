@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "2a25adbac2972b850f3723881212237eef83a282e812fb5cb8a4e473b15f8a2c",
+  "head": "85d7e562290288190b6d7069b3bac4c3e2dc3cbb4d4db115de7409e61d37ad7e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13336,
+  "seq": 13348,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24812,6 +24812,28 @@
       "title": "Business licence stored encrypted and decided by two staff members in Ops (items 96, 115)",
       "updated_at": "2026-12-26T10:12:48.031Z"
     },
+    "A4-KYB-ONE-FORM": {
+      "accept": "Verification exists once; an interrupted form is restored; personal data leaves the browser with the session",
+      "attempts": 0,
+      "created_at": "2026-12-29T01:27:36.928Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-KYB-ONE-FORM",
+      "kind": "feature",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T01:27:37.294Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One company verification form, with drafts kept and the top-up rule stated first",
+      "updated_at": "2026-12-29T01:27:37.294Z"
+    },
     "A4-KYB-RESUBMIT-AND-REOPEN": {
       "accept": "A rejected merchant can send the request again; the second approver reads the merchant message before confirming; legal hold keeps the files",
       "attempts": 0,
@@ -25628,6 +25650,28 @@
       "status": "ready",
       "title": "The wallet shows the real receiving account and warning line, and Ops can open the transfer slip",
       "updated_at": "2026-12-27T15:02:08.277Z"
+    },
+    "A5-WALLET-CURRENCY-CHOICE": {
+      "accept": "Only a currency with an account and a price is preselected; amounts below the minimum are refused by the server",
+      "attempts": 0,
+      "created_at": "2026-12-29T01:27:42.692Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-WALLET-CURRENCY-CHOICE",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T01:27:43.041Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The wallet currency is chosen knowingly and the minimum top-up is enforced",
+      "updated_at": "2026-12-29T01:27:43.041Z"
     },
     "A5-ZERO-INBOX-RPC-DOT5": {
       "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
@@ -50481,6 +50525,28 @@
       "title": "补齐买家站繁体中文（zh-TW）文案覆盖",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C1-CATALOG-PHOTO-CHINESE-NAMES": {
+      "accept": "One product no longer fills the screen; only ticked products get a zh-CN title",
+      "attempts": 0,
+      "created_at": "2026-12-29T01:27:48.379Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-CATALOG-PHOTO-CHINESE-NAMES",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T01:27:48.734Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Normal photo size in the product list and chosen Chinese product names",
+      "updated_at": "2026-12-29T01:27:48.734Z"
+    },
     "C1-CATALOG-RESET-DETAIL-QA-DOT5": {
       "accept": "C1-01/03/04、C5-09：合成商户确认两款规格，显式配置双语筛选侧栏、目录与详情，真实本地编译发布。Worker 从实际 Reset 链接清空查询回同语目录，英简行序相反仍逐条按详情链接抵达对应型号、规格与语言。不宣称动态过滤、分页或真实站点。",
       "attempts": 0,
@@ -55157,6 +55223,28 @@
       "status_reason": "主线代码、锁测或评审产物已核实落盘，总控台账一次性平账归档",
       "title": "让数据库发布质检与编辑器使用同一 UTC 事实到期规则",
       "updated_at": "2026-12-21T19:42:16.554Z"
+    },
+    "C6-PUBLISH-NOTICES": {
+      "accept": "The same notices show on the releases page, the schedule form and the phone sheet without blocking",
+      "attempts": 0,
+      "created_at": "2026-12-29T01:27:54.055Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PUBLISH-NOTICES",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T01:27:54.420Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Publish warnings appear where people publish",
+      "updated_at": "2026-12-29T01:27:54.420Z"
     },
     "C6-PUBLISH-REASON-AND-DRAFTS": {
       "accept": "A publish refused for missing translations names language and pages with a link, the page stays for translation, a refused draft can be edited or deleted",
@@ -66689,6 +66777,28 @@
       "title": "核对未发报价草稿能否保留贸易术语指定地点",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "E1-QUOTE-PRICE-WORDS": {
+      "accept": "The editor and the review say the amount in the currency; stored values are unchanged",
+      "attempts": 0,
+      "created_at": "2026-12-29T01:27:59.750Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-PRICE-WORDS",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T01:28:00.112Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Quote prices are read back in words before they are sent",
+      "updated_at": "2026-12-29T01:28:00.112Z"
+    },
     "E1-QUOTE-REVISION-LIMIT": {
       "accept": "仅修正 Dot3 所有的 trade-payments 已有 reviseQuote 数字上限，按 0610:74/190 约束修订号不超过 999。保留原租户、权限、状态与行项目校验优先级。合成草稿从 v1 正常修订，998→999 同单号且旧版作废；合法输入请求第 1000 版及重试均在任何变更前返回 invalid_state，不新增报价、不作废最新版本、不改金额、不写成功审计。不改现有状态机、迁移、签名或发送流程，不触发真实链接、客户、收付款、HTTP 或 UI。",
       "attempts": 0,
@@ -67301,6 +67411,28 @@
       "status": "ready",
       "title": "From quote to bank payment without a dead end",
       "updated_at": "2026-12-28T08:15:12.665Z"
+    },
+    "E3-SELLER-NAME-RULE": {
+      "accept": "The name follows the buyer's language from saved names only; function and TypeScript rule agree",
+      "attempts": 0,
+      "created_at": "2026-12-29T01:28:05.449Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E3-SELLER-NAME-RULE",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T01:28:05.802Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One seller name for quotes, payment mails and the inquiry receipt",
+      "updated_at": "2026-12-29T01:28:05.802Z"
     },
     "E4-DISPUTE-EVIDENCE-QUEUE": {
       "attempts": 0,
