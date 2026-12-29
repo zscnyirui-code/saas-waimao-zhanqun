@@ -3873,8 +3873,10 @@ export function appendBuyerPagesToRelease(
 }
 
 /**
- * The files the stylesheet's font rules need, and an early fetch of at most two of them on every page. Pages kept from
- * the last release already have theirs: a different choice changes the stylesheet's name, which rebuilds every page.
+ * The files the stylesheet's font rules need, and an early fetch of at most two of them on every page. Pages with styles
+ * of their own (catalog, quote and legal centre) link no site stylesheet, so they get the font rules as one of their own.
+ * Pages kept from the last release already have all this: a different choice changes the site stylesheet's name, which
+ * rebuilds every page.
  */
 export function addFontFiles(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
@@ -3882,12 +3884,17 @@ export function addFontFiles(
 ): SiteFonts['binaryFiles'] | null {
   const { fonts, validatedSettings } = plan
   if (!fonts) return null
+  const fontCssPath = `assets/fonts.${sha256Short(fonts.css)}.css`
   for (const [name, page] of Object.entries(files)) {
-    if (!name.endsWith('.html') || page.content.includes('<link rel="preload" as="font"')) continue
+    if (!name.endsWith('.html')) continue
+    const ownStyles = !page.content.includes(`href="/${plan.hashedCssPath}"`)
+    if (ownStyles) files[fontCssPath] = { content: fonts.css, contentType: 'text/css; charset=utf-8' }
+    if (page.content.includes('<link rel="preload" as="font"')) continue
     const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? validatedSettings.defaultLocale
     const links = fonts
       .preload(locale)
       .map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`)
+      .concat(ownStyles ? [`<link rel="stylesheet" href="/${fontCssPath}">`] : [])
       .join('\n')
     files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
   }

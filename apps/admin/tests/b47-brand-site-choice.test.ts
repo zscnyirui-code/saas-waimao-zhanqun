@@ -137,6 +137,15 @@ describe('one choice of colours and fonts for the site', () => {
     expect(site).toMatch(/@@\S+\/assets\/fonts\/noto-serif-latin-wght-normal\.[a-f0-9]{12}\.woff2/)
   })
 
+  // the catalog and legal-centre pages carry their own inline styles and link no site stylesheet
+  it('every published page that fetches a font also loads a stylesheet that declares it', async () => {
+    const pages = (await publishedFiles()).split('\n@@').filter((part) => part.split('\n')[0]?.endsWith('.html') && part.includes('rel="preload" as="font"'))
+    expect(pages.some((page) => page.split('\n')[0]?.endsWith('/products/index.html'))).toBe(true)
+    expect(
+      pages.filter((page) => !/<link rel="stylesheet" href="\/assets\/(site|fonts)\.[a-f0-9]+\.css">/.test(page)).map((page) => page.split('\n')[0]),
+    ).toEqual([])
+  })
+
   it('a preview of the draft serves the chosen font files too', async () => {
     vi.stubEnv('ADMIN_SESSION_SECRET', 'test-only-not-a-secret')
     as(a)
