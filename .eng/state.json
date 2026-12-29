@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "172e76e390bc8aa128490f08df03d4d9febcfb229d2a00956688ebd3ee61f828",
+  "head": "2a25adbac2972b850f3723881212237eef83a282e812fb5cb8a4e473b15f8a2c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13330,
+  "seq": 13336,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25406,6 +25406,28 @@
       "status": "ready",
       "title": "Renumber the budget warning migration so deployments run again",
       "updated_at": "2026-12-27T12:35:09.727Z"
+    },
+    "A5-MONEY-DUTY-ROLES": {
+      "accept": "Price list publishing: platform administrator only; bank transfers, manual credits and reversals: administrator or finance; compensation also operations; enforced by route and database.",
+      "attempts": 0,
+      "created_at": "2026-12-29T00:20:36.324Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-MONEY-DUTY-ROLES",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T00:20:36.698Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Money duties in Ops follow the staff roles of decision R-046",
+      "updated_at": "2026-12-29T00:20:36.698Z"
     },
     "A5-MONEY-PAGES-TRUE": {
       "accept": "Prices shown equal the price charged, only existing AI tasks are listed, a missing model is stated before a transfer, the statement ties to the ledger",
@@ -43731,6 +43753,28 @@
       "status": "ready",
       "title": "Certificates go public only after a staff check",
       "updated_at": "2026-12-28T16:49:41.651Z"
+    },
+    "B2-CERTIFICATE-EMPTY-PAGE": {
+      "accept": "Once all certificates of such a page are over, menu, footer and sitemap drop it and it answers 404; other pages unchanged.",
+      "attempts": 0,
+      "created_at": "2026-12-29T00:20:42.147Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-CERTIFICATE-EMPTY-PAGE",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T00:20:42.528Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A factory page that held only ended certificates leaves the menu",
+      "updated_at": "2026-12-29T00:20:42.528Z"
     },
     "B2-CERTIFICATE-EXPIRY": {
       "accept": "From its expiry date no published page shows the certificate, without a new publish; the owner is told; a suspended workspace runs and pays no AI",
@@ -62135,6 +62179,28 @@
       "status_reason": "主线已合入交付（commit 07c04b6e9）",
       "title": "双语回复草稿的繁中买家正文与选定语言一致",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "D3-BUYER-MAIL-LANGUAGE": {
+      "accept": "The page, footer and payment mails use the language of the mail or quote; an unknown link reveals nothing.",
+      "attempts": 0,
+      "created_at": "2026-12-29T00:20:47.958Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-BUYER-MAIL-LANGUAGE",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T00:20:48.326Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Unsubscribe page, outreach footer and payment mails in the buyer's language",
+      "updated_at": "2026-12-29T00:20:48.326Z"
     },
     "D3-DAY14-FOLLOWUP": {
       "accept": "dot3 先锁测：公开 CRM 跟进草稿入口在 14 天前 1 毫秒仍为 7 天阶段，满 14 天时未读或已读未回均有独立阶段和对应非空草稿，每份输入仅一条；已回复始终退出，保留 3 天未读与 7 天未回分支。不实际发送或调度。",
