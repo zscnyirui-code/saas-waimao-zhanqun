@@ -8,6 +8,7 @@ import { getDefaultStorefrontPublishBundle } from '@/server/merchant-site-compil
 import type { AdminSession } from '@/server/session'
 import { stripLocation } from '@/server/strip-location'
 import { CONTENT_LOCK_SQL, InfectedUpload, screenUpload, VIRUS_REASON } from '@/server/virus-scan'
+import { keptFileName } from './asset-name.ts'
 import { namesDeletedPicture } from './asset-uses.ts'
 
 export const BRAND_TONES = ['TECHNICAL', 'INDUSTRIAL', 'PREMIUM', 'FRIENDLY'] as const
@@ -203,7 +204,13 @@ export async function readAssetImage(db: Db, session: AdminSession, assetId: str
  * Records the logo and returns its asset id. A caller that still has to save the row using it passes `defer` and runs
  * the write after that row, in the same transaction: a refused save then leaves no file behind.
  */
-export async function storeLogo(tx: Queryable, session: AdminSession, upload: Uint8Array, defer?: (write: () => Promise<unknown>) => void): Promise<string> {
+export async function storeLogo(
+  tx: Queryable,
+  session: AdminSession,
+  upload: Uint8Array,
+  defer?: (write: () => Promise<unknown>) => void,
+  sentName = '',
+): Promise<string> {
   // B1-03: the logo is published as stored
   const file = stripLocation(upload)
   const image = file.byteLength <= MAX_LOGO_BYTES ? readLogoImage(file) : null
@@ -227,9 +234,18 @@ export async function storeLogo(tx: Queryable, session: AdminSession, upload: Ui
     throw full ? new BrandFailure('storage_full', `${full.usedBytes}-${full.limitBytes}`) : error
   })
   const res = await tx.query<{ id: string }>(
-    `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height)
-     VALUES ($1::uuid, 'IMAGE', 'UPLOADED', $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [session.tenantId, key, image.mime, file.byteLength, sha256, image.width, image.height],
+    `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height, provenance)
+     VALUES ($1::uuid, 'IMAGE', 'UPLOADED', $2, $3, $4, $5, $6, $7, $8::jsonb) RETURNING id`,
+    [
+      session.tenantId,
+      key,
+      image.mime,
+      file.byteLength,
+      sha256,
+      image.width,
+      image.height,
+      keptFileName(sentName) ? JSON.stringify({ fileName: keptFileName(sentName) }) : null,
+    ],
   )
   const write = () => bundle.storage.putObject({ tenantId: session.tenantId, path: key, body: file, contentType: image.mime })
   if (defer) defer(write)
@@ -246,6 +262,7 @@ export interface BrandInput {
   readonly accentColor: string
   readonly logoAssetId: string
   readonly logoFile: Uint8Array | null
+  readonly logoFileName?: string
 }
 
 /** Create or update one brand. */
@@ -276,9 +293,15 @@ export async function saveBrand(db: Db, session: AdminSession, input: BrandInput
       let logoAssetId: string | null = previous?.logoAssetId ?? null
       let writeLogo: (() => Promise<unknown>) | undefined
       if (input.logoFile) {
-        logoAssetId = await storeLogo(tx, session, input.logoFile, (write) => {
-          writeLogo = write
-        })
+        logoAssetId = await storeLogo(
+          tx,
+          session,
+          input.logoFile,
+          (write) => {
+            writeLogo = write
+          },
+          input.logoFileName,
+        )
       } else if (input.logoAssetId) {
         if (UUID_RE.test(input.logoAssetId) && (await namesDeletedPicture(tx, session.tenantId, [input.logoAssetId]))) {
           throw new BrandFailure('logo_deleted')

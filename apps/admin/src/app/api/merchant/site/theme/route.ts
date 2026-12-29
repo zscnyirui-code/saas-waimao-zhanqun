@@ -34,6 +34,7 @@ export async function POST(request: Request): Promise<Response> {
     const file = form.get('logoFile')
     await saveSiteStyle(await getDb(), session, parsed.data, {
       file: file instanceof File && file.size > 0 ? new Uint8Array(await file.arrayBuffer()) : null,
+      name: file instanceof File ? file.name : '',
       remove: form.get('removeLogo') === 'on',
     })
   } catch (error) {
