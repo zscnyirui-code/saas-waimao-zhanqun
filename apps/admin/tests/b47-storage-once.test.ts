@@ -3,12 +3,16 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
 import { readStorageUse } from '../../../packages/db-repositories/src/storage-quota.ts'
 
 const ctx = vi.hoisted(() => ({ session: null as unknown, getDb: vi.fn() }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
+vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
+vi.mock('next/navigation', async (original) => ({ ...(await original()), useRouter: () => ({ refresh: () => {} }) }))
 vi.mock('@/server/db', () => ({ getDb: ctx.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => ctx.session, requireSession: async () => ctx.session }))
 
@@ -135,3 +139,30 @@ describe('10 GB default', () => {
     expect((await upload(photo, 'site.jpg', 'image/jpeg')).status).toBeLessThan(300)
   })
 })
+
+it('shows the same used figure on the library and the find page', async () => {
+  await fill(10 * GB - 300 * 1024 ** 2)
+  // a library photo that is also the logo, and material the merchant handed over that is not in the library
+  const [logo] = await platform<{ id: string }>(
+    `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256)
+     VALUES ($1, 'IMAGE', 'UPLOADED', 'assets/logo.png', 'image/png', $2, repeat('b', 64)) RETURNING id`,
+    [A, 100 * 1024 ** 2],
+  )
+  await platform(
+    `INSERT INTO asset_rendition (tenant_id, asset_id, purpose, format, storage_key, mime_type, size_bytes)
+     VALUES ($1, $2, 'LOGO_LIGHT', 'PNG', 'assets/logo.png', 'image/png', $3)`,
+    [A, logo?.id, 100 * 1024 ** 2],
+  )
+  await platform(
+    `INSERT INTO source_file (tenant_id, kind, storage_key, sha256, mime_type, size_bytes, file_name)
+     VALUES ($1, 'PDF', 'intake/catalog.pdf', repeat('c', 64), 'application/pdf', $2, 'catalog.pdf')`,
+    [A, 20 * 1024 ** 2],
+  )
+  const html = async (page: Promise<unknown>) => renderToStaticMarkup((await page) as never)
+  const { default: Library } = await import('@/app/assets/page')
+  const { default: Find } = await import('@/app/assets/find/page')
+  const figure = /Storage: [^<]*used \(includes original files\)\./
+  const library = (await html(Library({ searchParams: Promise.resolve({}) } as never))).match(figure)?.[0]
+  expect(library).toContain('of 10 GB used')
+  expect((await html(Find({ searchParams: Promise.resolve({}) }))).match(figure)?.[0]).toBe(library)
+}, 60_000)

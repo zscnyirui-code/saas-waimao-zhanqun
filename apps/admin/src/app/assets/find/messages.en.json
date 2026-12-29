@@ -1,7 +1,6 @@
 {
   "title": "Search and clean up",
   "back": "Back to asset library",
-  "storage": "Storage used: {total} (originals {originals}, derived files {derived})",
   "searchLegend": "Search assets",
   "name": "File name",
   "type": "Type",
