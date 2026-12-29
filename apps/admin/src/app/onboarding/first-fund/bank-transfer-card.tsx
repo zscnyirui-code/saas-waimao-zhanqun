@@ -100,7 +100,11 @@ export function BankTransferCard({
   const minTopupMinor = getMinimumTopupMinorBigInt(activeCurrency)
   const minTopupDisplay = formatMinorBigInt(minTopupMinor, activeCurrency, locale)
 
-  const amountHint = copy.transferCard.amountHintTemplate.replace('{currency}', activeCurrency).replace('{minAmount}', minTopupDisplay)
+  const amountHint = currencyUndecided
+    ? locale === 'en'
+      ? 'Choose the wallet currency first.'
+      : '请先选择结算币种。'
+    : copy.transferCard.amountHintTemplate.replace('{currency}', activeCurrency).replace('{minAmount}', minTopupDisplay)
 
   const amountErrorText = (() => {
     switch (fieldErrors.amount) {
@@ -243,7 +247,13 @@ export function BankTransferCard({
             />
             <DataRow
               label={copy.transferCard.creditedReceipt.updatedBalanceLabel}
-              value={<span className="font-mono">{formatMinorBigInt(availableBalanceMinor, activeCurrency, locale)}</span>}
+              value={
+                <span className="font-mono">
+                  {isCurrencyLocked
+                    ? formatMinorBigInt(availableBalanceMinor, activeCurrency, locale)
+                    : formatMinorToPlainMajorInput(availableBalanceMinor, activeCurrency)}
+                </span>
+              }
             />
             <DataRow label={copy.transferCard.creditedReceipt.lockedCurrencyLabel} value={<span className="font-mono">{activeTransferRecord.currency}</span>} />
             <DataRow
@@ -318,7 +328,7 @@ export function BankTransferCard({
             {copy.transferCard.formTitle}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            {recommendedTopupMinor !== null ? (
+            {recommendedTopupMinor !== null && !currencyUndecided ? (
               <Button
                 type="button"
                 variant="outline"
@@ -372,7 +382,7 @@ export function BankTransferCard({
             spellCheck={false}
             required
             data-transfer-input="amount"
-            label={`${copy.transferCard.amountLabel} (${activeCurrency})`}
+            label={currencyUndecided ? copy.transferCard.amountLabel : `${copy.transferCard.amountLabel} (${activeCurrency})`}
             hint={amountHint}
             error={amountErrorText}
             placeholder={copy.transferCard.amountPlaceholder}
@@ -453,7 +463,7 @@ export function BankTransferCard({
           </div>
         </div>
 
-        {!isCurrencyLocked ? (
+        {!isCurrencyLocked && !currencyUndecided ? (
           <div className="space-y-1.5 rounded-[var(--radius-control)] border border-line bg-canvas p-3">
             <div className="flex min-w-0 items-start gap-2.5">
               <input

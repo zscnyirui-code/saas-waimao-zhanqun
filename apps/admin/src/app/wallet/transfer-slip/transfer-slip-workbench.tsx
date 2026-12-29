@@ -44,6 +44,7 @@ export interface TransferSlipWorkbenchProps {
   readonly initialSummary?: WalletSummarySnapshot | null
   readonly initialRates?: WalletRatesSnapshot | null
   readonly initialRecordedSlips?: readonly RecordedSlipItem[]
+  readonly priceListPublished?: boolean | undefined
   readonly autoFetch?: boolean
   readonly viewportMode?: 'auto' | 'desktop' | 'mobile'
 }
@@ -73,6 +74,7 @@ export function TransferSlipWorkbench({
   initialSummary = null,
   initialRates = null,
   initialRecordedSlips = [],
+  priceListPublished,
   autoFetch = true,
   viewportMode = 'auto',
 }: TransferSlipWorkbenchProps) {
@@ -399,6 +401,10 @@ export function TransferSlipWorkbench({
             }
           : null
 
+  const missingHint = summary.status === 'unconnected' && summary.reasonCode === 'NO_WALLET' ? copy.summary.noWalletCardHint : copy.summary.unconnectedCardHint
+  // the page never lists prices itself (its rates call answers exchange rates), so it says where they are
+  const noRates = priceListPublished === false ? copy.rates.noPriceList : priceListPublished ? copy.rates.priceListElsewhere : copy.rates.unconnectedNotice
+
   const summaryCards = [
     {
       key: 'available' as const,
@@ -409,13 +415,13 @@ export function TransferSlipWorkbench({
           : summary.availableMicros
             ? formatExactMicros(summary.availableMicros, locale, summary.currency)
             : formatMinorUnitsBigInt(summary.availableMinor, summary.currency, locale),
-      hint: summary.status === 'ready' ? copy.summary.cards.available.connectedHint : copy.summary.unconnectedCardHint,
+      hint: summary.status === 'ready' ? copy.summary.cards.available.connectedHint : missingHint,
     },
     {
       key: 'frozen' as const,
       title: copy.summary.cards.frozen.title,
       value: summary.status === 'ready' ? formatMinorUnitsBigInt(summary.frozenMinor, summary.currency, locale) : copy.summary.unconnectedPlaceholder,
-      hint: summary.status === 'ready' ? copy.summary.cards.frozen.connectedHint : copy.summary.unconnectedCardHint,
+      hint: summary.status === 'ready' ? copy.summary.cards.frozen.connectedHint : missingHint,
     },
     {
       key: 'monthly-used' as const,
@@ -426,7 +432,7 @@ export function TransferSlipWorkbench({
           : summary.monthlyUsedMicros
             ? formatExactMicros(summary.monthlyUsedMicros, locale, summary.currency)
             : formatMinorUnitsBigInt(summary.monthlyUsedMinor, summary.currency, locale),
-      hint: summary.status === 'ready' ? copy.summary.cards.monthlyUsed.connectedHint : copy.summary.unconnectedCardHint,
+      hint: summary.status === 'ready' ? copy.summary.cards.monthlyUsed.connectedHint : missingHint,
     },
   ]
 
@@ -602,7 +608,7 @@ export function TransferSlipWorkbench({
                 data-rates-unconnected=""
                 className="rounded-[var(--radius-control)] border border-line bg-canvas px-4 py-3 type-body text-ink-muted [overflow-wrap:anywhere]"
               >
-                {copy.rates.unconnectedNotice}
+                {noRates}
               </div>
             )}
           </section>

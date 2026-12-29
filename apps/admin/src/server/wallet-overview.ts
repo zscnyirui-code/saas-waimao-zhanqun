@@ -180,6 +180,8 @@ export async function loadWalletOverview(session: AdminSession): Promise<WalletO
 
     return {
       currency: wallet.currency ?? 'USD',
+      // no wallet row yet: the zeros are shown without a currency sign
+      unopened: wallet.currency === null || wallet.currency === undefined,
       availableMicros: String(wallet.availableMicros ?? 0n),
       spentMicros: String(wallet.monthlySpendMicros ?? 0n),
       monthlyCapMicros: capMicros > 0n ? String(capMicros) : null,
