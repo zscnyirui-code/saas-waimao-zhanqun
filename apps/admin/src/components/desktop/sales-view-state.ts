@@ -78,6 +78,8 @@ export interface DesktopQuoteRow {
   amountDisplay: string
   validUntil: string
   status: QuoteStatus
+  /** A draft waiting for someone to approve it */
+  awaitingApproval?: boolean
   paymentStatus: string
   tab: QuoteTabKey
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import type { EnabledAdminLocale } from '@platform/i18n'
+import Link from 'next/link'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -473,7 +474,10 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
               : copy.banners.seatCapInvitesBody
                   .replace('{limit}', String(snapshot.seatLimit))
                   .replace('{active}', String(snapshot.activeSeats))
-                  .replace('{open}', String(openInvites))}
+                  .replace('{open}', String(openInvites))}{' '}
+            <Link href="/help?topic=member-limit#help-support-tickets" className="inline-flex min-h-11 items-center underline underline-offset-2">
+              {copy.banners.askSupport}
+            </Link>
           </p>
         </div>
       ) : null}
@@ -570,6 +574,7 @@ export function MembersWorkbench({ locale, initialSnapshot, autoFetch = true, co
         seatLimit={snapshot.seatLimit}
         backendConnected={snapshot.backendConnected}
         canManage={canManage}
+        actorRole={snapshot.actorRole}
         seatCapReached={seatCapReached}
         loading={loading}
         assignableRoles={assignableRoles}

@@ -139,6 +139,7 @@ interface QuoteSummaryLineSqlRow {
 
 interface QuoteSqlRow {
   seller_name_missing?: boolean
+  awaiting_approval?: boolean
   inquiry_id: string | null
   id: string
   kind: string
@@ -185,6 +186,7 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     payoutAccountId: row.payout_account_id,
     ...(row.inquiry_id ? { inquiryId: row.inquiry_id } : {}),
     ...(row.seller_name_missing ? { sellerNameMissing: true } : {}),
+    ...(row.awaiting_approval ? { awaitingApproval: true } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
@@ -245,6 +247,10 @@ function toPaymentRequestSummaryView(row: PaymentRequestSqlRow): MerchantPayment
   }
 }
 
+/** A draft somebody submitted and nobody has decided yet; the list, its filter and its count all read this */
+const WAITING_FOR_APPROVAL = `(q.status = 'DRAFT' AND EXISTS (SELECT 1 FROM approval_request a
+  WHERE a.tenant_id = q.tenant_id AND a.subject_type = 'QUOTE' AND a.subject_id = q.id AND a.status = 'PENDING' AND a.expires_at > now()))`
+
 const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
@@ -261,6 +267,7 @@ const QUOTE_SUMMARY_QUERY = `
          q.payout_account_id,
          q.inquiry_id,
          ${SELLER_NAME_MISSING_SQL} AS seller_name_missing,
+         ${WAITING_FOR_APPROVAL} AS awaiting_approval,
          ${PAID}::text AS paid_minor,
          coalesce((SELECT count(*)::int FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id), 0) AS line_count,
          EXISTS (SELECT 1 FROM quote_version v WHERE v.tenant_id = q.tenant_id AND v.quote_id = q.id) AS has_issued_version,
@@ -330,6 +337,8 @@ export async function listMerchantQuotesAndPayments(
   search?: string,
   page = 1,
   paymentStatus?: string,
+  /** Only the quotes waiting for approval, and their count as `quoteTotal` */
+  waitingOnly = false,
 ): Promise<MerchantQuotesSnapshotView> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'quote.create', 'read') AS allowed`)
@@ -339,17 +348,19 @@ export async function listMerchantQuotesAndPayments(
       `${QUOTE_SUMMARY_QUERY}
        WHERE q.tenant_id = app_tenant_id()
          AND ${QUOTE_MATCHES}
+         AND (NOT $4::boolean OR ${WAITING_FOR_APPROVAL})
        ORDER BY q.updated_at DESC, q.created_at DESC, q.id
        LIMIT $2 OFFSET $3`,
-      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE],
+      [likeTerm(search), LIST_PAGE_SIZE, (page - 1) * LIST_PAGE_SIZE, waitingOnly],
     )
 
     // Counted in the database, so the figures stay true when the list holds only the newest quotes
-    const totalsRes = await tx.query<{ total: number; awaiting: number }>(
-      `SELECT (count(*) FILTER (WHERE ${QUOTE_MATCHES}))::int AS total,
+    const totalsRes = await tx.query<{ total: number; awaiting: number; waiting: number }>(
+      `SELECT (count(*) FILTER (WHERE ${QUOTE_MATCHES} AND (NOT $2::boolean OR ${WAITING_FOR_APPROVAL})))::int AS total,
+              (count(*) FILTER (WHERE ${WAITING_FOR_APPROVAL}))::int AS waiting,
               (count(*) FILTER (WHERE q.status = 'SENT' AND q.public_token_hash IS NOT NULL AND q.valid_until > now()))::int AS awaiting
          FROM quote q WHERE q.tenant_id = app_tenant_id()`,
-      [likeTerm(search)],
+      [likeTerm(search), waitingOnly],
     )
 
     const prsRes = await tx.query<PaymentRequestSqlRow>(
@@ -420,6 +431,7 @@ export async function listMerchantQuotesAndPayments(
       quotes: quotesRes.rows.map(toQuoteSummaryView),
       quoteTotal: totalsRes.rows[0]?.total ?? 0,
       awaitingTotal: totalsRes.rows[0]?.awaiting ?? 0,
+      awaitingApprovalTotal: totalsRes.rows[0]?.waiting ?? 0,
       paymentRequests: prsRes.rows.map(toPaymentRequestSummaryView),
       receivedThisMonth: receivedRes.rows.map((r) => ({ currency: r.currency, amountMinor: r.amount })),
       paymentRequestTotal: prCounts.rows.reduce((sum, r) => sum + r.n, 0),

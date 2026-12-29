@@ -223,6 +223,29 @@ describe('AI reply draft', () => {
     expect(result.draft.pendingFields.map((p) => p.kind)).toEqual(expect.arrayContaining(['PRICE', 'LEAD_TIME', 'CERTIFICATION']))
   })
 
+  it('calls nothing when the request costs more than the figure the screen showed, then runs on the second click', async () => {
+    const before = await balance()
+    const post = async (extra: Record<string, string>) => {
+      who.session = people.boss
+      const res = await POST(
+        new Request('https://admin.test/api', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: 'https://admin.test' },
+          body: JSON.stringify({ requestKey: crypto.randomUUID(), language: 'en', tone: 'DETAILED', uiLocale: 'zh-CN', ...extra }),
+        }),
+        { params: Promise.resolve({ inquiryId: INQUIRY }) },
+      )
+      return (await res.json()) as { status: string; reason?: string; confirm?: { amountMicros: string } }
+    }
+    const refused = await post({ statedMicros: '1' })
+    expect(refused).toMatchObject({ status: 'refused', reason: 'estimate_raised' })
+    expect(sent).toHaveLength(0)
+    expect(await balance()).toBe(before)
+    expect(await post({ statedMicros: '1', confirmedMicros: refused.confirm?.amountMicros as string })).toMatchObject({ status: 'ok' })
+    const shown = (await readAiReplyStatus(await who.getDb(), people.boss as never, INQUIRY, 'zh-CN')).upTo?.amountMicros as string
+    expect(await post({ statedMicros: shown })).toMatchObject({ status: 'ok' })
+  })
+
   it('keeps the wallet when the model fails', async () => {
     const before = await balance()
     answer = () => new Response('no', { status: 500 })

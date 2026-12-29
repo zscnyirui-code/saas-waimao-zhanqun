@@ -94,6 +94,9 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
   if (row.event_type === 'wallet.topup_refused') return { number: null, path: '/wallet/transfer' }
   if (row.event_type === 'kyb.decided') return { number: null, path: '/settings/verification' }
   if (row.event_type === 'refund_request.decided') return { number: null, path: '/wallet/refund-invoice-sample' }
+  // the approval notices carry `quoteId`; the page they ask the reader to act on is the quote itself
+  if (row.event_type.startsWith('quote.approval_') && (row.payload as { quoteId?: string }).quoteId)
+    return { number: null, path: `/quotes/editor/${(row.payload as { quoteId: string }).quoteId}` }
   if (!requestId && !quoteId) return null
   const found = await db.asSystem(CTX, (tx) =>
     tx.query<{ number: string | null }>(
@@ -226,11 +229,14 @@ export async function sweepNotifications(db: Db): Promise<{ sent: number; failed
 /** What a buyer did and the merchant is waiting for: the per-minute job sends these, not only the hourly one. */
 export const PROMPT_EVENTS: readonly string[] = ['quote.accepted', 'quote.buyer_message', 'payment.slip_uploaded']
 
+/** A colleague is blocked until the other one reads it: a quote to approve, and the decision. */
+const APPROVAL_EVENTS = ['quote.approval_requested', 'quote.approval_approved', 'quote.approval_rejected']
+
 /**
  * Everything the per-minute job sends. A security alert is in it and waits for neither quiet hours nor the daily digest:
  * news of a foreign sign-in is worthless hours later. The person's e-mail switch still decides whether it is sent.
  */
-export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, 'security.alert', 'kyb.decided']
+export const MINUTE_EVENTS: readonly string[] = [...PROMPT_EVENTS, ...APPROVAL_EVENTS, 'security.alert', 'kyb.decided']
 
 // Some security alerts are written in-app only (new device, account recovery, payout account); give them their mail now
 // rather than at the next hourly a6_scan. a6_queue_mail honours the e-mail switch and never queues one twice.

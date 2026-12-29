@@ -2,7 +2,14 @@
 // import from @/server/*.
 
 /** Why a model was not called for money or permission */
-export type ModelCallRefusal = 'read_only' | 'insufficient_balance' | 'price_unavailable' | 'duplicate_request' | 'confirm_required' | 'workspace_suspended'
+export type ModelCallRefusal =
+  | 'read_only'
+  | 'insufficient_balance'
+  | 'price_unavailable'
+  | 'duplicate_request'
+  | 'confirm_required'
+  | 'estimate_raised'
+  | 'workspace_suspended'
 
 export type AiFallbackReason = 'no_credentials' | 'gateway_error' | 'output_rejected' | 'model_not_allowed' | ModelCallRefusal
 

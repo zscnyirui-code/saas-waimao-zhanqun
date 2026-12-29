@@ -98,12 +98,18 @@ export async function saveSiteStyle(
       [row.id, session.tenantId, JSON.stringify({ id: theme.id, ...(Object.keys(overrides).length ? { overrides } : {}) })],
     )
     if (logo.file || logo.remove) {
-      const assetId = logo.file ? await storeLogo(tx, session, logo.file) : null
+      let writeLogo: (() => Promise<unknown>) | undefined
+      const assetId = logo.file
+        ? await storeLogo(tx, session, logo.file, (write) => {
+            writeLogo = write
+          })
+        : null
       await tx.query(
         `INSERT INTO brand (tenant_id, logo_asset_id) VALUES ($1, $2)
          ON CONFLICT (tenant_id) DO UPDATE SET logo_asset_id = EXCLUDED.logo_asset_id, updated_at = now()`,
         [session.tenantId, assetId],
       )
+      await writeLogo?.()
     }
     await tx.query(
       `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id)

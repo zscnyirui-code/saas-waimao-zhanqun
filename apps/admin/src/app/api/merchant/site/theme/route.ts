@@ -37,6 +37,7 @@ export async function POST(request: Request): Promise<Response> {
       remove: form.get('removeLogo') === 'on',
     })
   } catch (error) {
+    if (error instanceof BrandFailure && error.code === 'storage_full') return back(`error=storage_full&detail=${error.detail}`)
     if (error instanceof AppError || error instanceof BrandFailure) return back(`error=${error.code}`)
     console.error('[site-theme] save failed:', error instanceof Error ? error.message : error)
     return back('error=failed')

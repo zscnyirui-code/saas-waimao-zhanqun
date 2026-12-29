@@ -7,6 +7,7 @@ import { useDropzone } from 'react-dropzone'
 import { Icon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard } from '@/components/ui/skeleton'
+import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
 import { cn } from '@/lib/utils'
 import { AssetAltEditDialog } from './asset-alt-edit-dialog'
 import {
@@ -67,6 +68,7 @@ interface DirectUploadQueueItem {
   readonly duplicate?: 'kept' | 'marked_ai'
   readonly inUseConflict?: boolean
   readonly virusFound?: boolean
+  readonly storageFull?: StorageFull | null
 }
 
 type SlotGuardBannerState =
@@ -284,7 +286,7 @@ export function AssetDirectUploadWorkbench({
         return false
       }
 
-      updateQueueItem(item.queueId, { status: 'uploading', progress: 25, duplicate: undefined, inUseConflict: false, virusFound: false })
+      updateQueueItem(item.queueId, { status: 'uploading', progress: 25, duplicate: undefined, inUseConflict: false, virusFound: false, storageFull: null })
       let duplicate: DirectUploadQueueItem['duplicate']
       let storedId: string | undefined
 
@@ -344,6 +346,7 @@ export function AssetDirectUploadWorkbench({
               progress: 0,
               inUseConflict: putRes.status === 409,
               virusFound: refused?.reason === 'virus_found',
+              storageFull: storageFullFrom(refused),
             })
             return false
           }
@@ -819,7 +822,13 @@ export function AssetDirectUploadWorkbench({
 
                           {entry.status === 'failed' ? (
                             <p className="text-xs text-danger">
-                              {entry.virusFound ? copy.queue.virusFound : entry.inUseConflict ? copy.queue.inUseConflict : copy.queue.failedReason}
+                              {entry.storageFull
+                                ? storageFullText(locale, entry.storageFull)
+                                : entry.virusFound
+                                  ? copy.queue.virusFound
+                                  : entry.inUseConflict
+                                    ? copy.queue.inUseConflict
+                                    : copy.queue.failedReason}
                             </p>
                           ) : null}
 

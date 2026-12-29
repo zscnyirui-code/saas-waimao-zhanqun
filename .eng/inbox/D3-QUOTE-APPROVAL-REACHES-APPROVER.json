@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-QUOTE-APPROVAL-REACHES-APPROVER",
+      "title": "Quote approval reaches whoever may approve",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "E1",
+      "deps": [],
+      "accept": "Approver sees waiting quotes on home, list and editor and decides there; a decision never uses unsaved edits; one mail each"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-QUOTE-APPROVAL-REACHES-APPROVER",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "D3-QUOTE-APPROVAL-REACHES-APPROVER",
+      "title": "Quote approval reaches whoever may approve",
+      "summary": "Waiting quotes are visible, decided and announced."
+    }
+  ]
+}

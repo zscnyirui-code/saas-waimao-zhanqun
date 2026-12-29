@@ -97,7 +97,7 @@
     "colLastLogin": "最近登录",
     "colAction": "安全操作",
     "statusActive": "正常",
-    "statusSuspended": "已停用",
+    "statusSuspended": "已移除",
     "currentUserBadge": "当前本人",
     "unnamedMember": "未命名成员",
     "neverLoggedIn": "尚无登录记录",

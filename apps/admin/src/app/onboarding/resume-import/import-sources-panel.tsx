@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type ChangeEvent, type FormEvent, type RefObject, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { type StorageFull, storageFullFrom, storageFullText } from '@/lib/storage-full'
 import type enMessages from './messages.en.json'
 import {
   buildFileDedupeKey,
@@ -32,6 +33,7 @@ export type SubmitErrorReason = 'login' | 'forbidden' | 'failed' | 'virus' | 'ma
 
 export interface ImportSourcesPanelProps {
   readonly copy: ResumeImportCopy
+  readonly locale?: string
   readonly headingRef: RefObject<HTMLHeadingElement | null>
   readonly queueItems: readonly ImportSourceQueueItem[]
   readonly loadingQueue: boolean
@@ -54,6 +56,7 @@ const STATUS_BADGE_CLASS: Readonly<Record<ImportSourceStatus, string>> = {
 
 export function ImportSourcesPanel({
   copy,
+  locale = 'zh-CN',
   headingRef,
   queueItems,
   loadingQueue,
@@ -72,6 +75,7 @@ export function ImportSourcesPanel({
   const [marketplaceUrlDraft, setMarketplaceUrlDraft] = useState('')
   const [fieldValidationError, setFieldValidationError] = useState<string | null>(null)
   const [submitApiError, setSubmitApiError] = useState<SubmitErrorReason | null>(null)
+  const [storageFull, setStorageFull] = useState<StorageFull | null>(null)
   const [dedupeNotice, setDedupeNotice] = useState<string | null>(null)
   const [statusNotice, setStatusNotice] = useState<string | null>(null)
   const [retryingRef, setRetryingRef] = useState<string | null>(null)
@@ -92,6 +96,7 @@ export function ImportSourcesPanel({
     setActiveKind(nextKind)
     setFieldValidationError(null)
     setSubmitApiError(null)
+    setStorageFull(null)
   }
 
   function findExistingByDedupeKey(dedupeKey: string): ImportSourceQueueItem | undefined {
@@ -107,6 +112,7 @@ export function ImportSourcesPanel({
   }) {
     setSubmitting(true)
     setSubmitApiError(null)
+    setStorageFull(null)
     setDedupeNotice(null)
     setRetryError(null)
 
@@ -148,6 +154,11 @@ export function ImportSourcesPanel({
       }
 
       const payload = await res.json().catch(() => null)
+      const full = storageFullFrom(payload)
+      if (full) {
+        setStorageFull(full)
+        return
+      }
       if (res.status === 422 && (payload as { reason?: unknown } | null)?.reason === 'virus_found') {
         setSubmitApiError('virus')
         return
@@ -189,6 +200,7 @@ export function ImportSourcesPanel({
 
     setFieldValidationError(null)
     setSubmitApiError(null)
+    setStorageFull(null)
 
     const file = files[0]
     if (!file) return
@@ -346,6 +358,7 @@ export function ImportSourcesPanel({
     const meta = getSourceAnomalyMeta(code)
     setFieldValidationError(null)
     setSubmitApiError(null)
+    setStorageFull(null)
 
     if (meta.recovery.type === 'public_only_continue') {
       switchKindTab('website_url')
@@ -673,13 +686,13 @@ export function ImportSourcesPanel({
         </p>
       ) : null}
 
-      {submitApiError ? (
+      {submitApiError || storageFull ? (
         <p
           role="alert"
           data-source-submit-alert=""
           className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-4 py-3 text-xs font-medium text-danger"
         >
-          {t.submitError[submitApiError]}
+          {storageFull ? storageFullText(locale, storageFull) : submitApiError ? t.submitError[submitApiError] : null}
         </p>
       ) : null}
 

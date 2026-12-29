@@ -13,6 +13,7 @@ import { SkeletonCard, SkeletonLine, SkeletonTable } from '@/components/ui/skele
 import { cn } from '@/lib/utils'
 import enMessages from './messages.en.json'
 import zhMessages from './messages.zh-CN.json'
+import { QuoteDecision } from './quote-decision'
 import {
   calculateQuoteTotals,
   evaluateQuotePermissions,
@@ -532,6 +533,18 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
     }
   }
 
+  /** The form shows what was issued; the request stays in state so that the buyer link, given once, stays on screen */
+  const handleApproved = async () => {
+    setStatus('SENT')
+    setDirty(false)
+    try {
+      const response = await fetch(`/api/merchant/quotes/${encodeURIComponent(quoteId)}`, { mode: 'same-origin', cache: 'no-store' })
+      if (response.ok) hydrateFromNormalized({ ...normalizeQuoteSnapshot((await response.json()) as QuoteEditorSnapshotInput, quoteId), approval })
+    } catch {
+      // the status above already says it was issued; a reload of the page reads the rest
+    }
+  }
+
   const handleConfirmSend = async () => {
     if (!permissions.canSendDirectly || sendingQuote) return
     setSendingQuote(true)
@@ -930,6 +943,18 @@ export function QuoteEditorWorkbench({ quoteId, locale, initialSnapshot, autoFet
         <section data-send-receipt="link-kept" role="status" className="rounded-[var(--radius-card)] border border-ok/30 bg-ok-soft p-4 text-ink">
           <p className="type-body [overflow-wrap:anywhere]">{copy.revise.linkKept}</p>
         </section>
+      ) : null}
+
+      {approval?.state === 'PENDING' && approval.canDecide && approval.approvalId ? (
+        <QuoteDecision
+          key={approval.approvalId}
+          locale={locale}
+          quoteId={quoteId}
+          approvalId={approval.approvalId}
+          requestedBy={approval.requestedBy ?? ''}
+          dirty={dirty}
+          onApproved={() => void handleApproved()}
+        />
       ) : null}
 
       {/* 超出销售限额 / 折扣阈值 / 角色审批门禁提示 */}

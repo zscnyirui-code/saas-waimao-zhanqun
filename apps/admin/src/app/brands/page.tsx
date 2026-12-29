@@ -1,5 +1,6 @@
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { storageFullFrom, storageFullText } from '@/lib/storage-full'
 import { BRAND_TONES, type BrandError, type BrandRecord, brandSiteHost, listBrands, TONE_PRESETS } from '@/server/brand-store'
 import { getDb } from '@/server/db'
 import { memberMay } from '@/server/member-may'
@@ -21,6 +22,8 @@ const ERRORS: Readonly<Record<BrandError, readonly [en: string, zh: string]>> = 
   invalid_colour: ['Choose a valid colour.', '请选择有效的颜色。'],
   invalid_logo: ['The logo must be a PNG, JPEG or WebP image of at most 1 MB.', '标志需为不超过 1 MB 的 PNG、JPEG 或 WebP 图片。'],
   virus_found: ['The logo was refused: the virus scanner found malware in it. Choose another logo.', '标志已拒收：病毒扫描发现恶意内容。请选择其他标志。'],
+  // the figures arrive in `detail`; the page words them
+  storage_full: ['Storage is full.', '存储空间不足。'],
   storage_unavailable: ['Site file storage is not configured on this server.', '本服务器尚未配置站点文件存储。'],
   logo_required: ['Add a logo (with a readable image file) before publishing.', '发布前请先添加可读取的标志图片。'],
   address_required: ['Set a site address first.', '请先填写站点地址。'],
@@ -152,6 +155,8 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
   // 与 /api/brands 的守卫一致：保存要 page.edit；发布、下线以及改动已上线的品牌站还要 site.publish
   const [mayEdit, mayPublish] = await Promise.all([memberMay(session, 'page.edit'), memberMay(session, 'site.publish')])
   const error = query.error ? ERRORS[query.error as BrandError] : undefined
+  const [usedBytes, limitBytes] = query.error === 'storage_full' ? (query.detail ?? '').split('-') : []
+  const full = storageFullFrom({ reason: 'storage_full', usedBytes, limitBytes })
   const done = query.done ? DONE[query.done] : undefined
 
   return (
@@ -168,7 +173,7 @@ export default async function BrandsPage({ searchParams }: { searchParams: Promi
         </header>
         {error ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
-            {error[isEn ? 0 : 1]}
+            {full ? storageFullText(locale, full) : error[isEn ? 0 : 1]}
             {query.error === 'unchecked_claim' && query.detail ? <span className="mt-1 block [overflow-wrap:anywhere]">{query.detail}</span> : null}
           </p>
         ) : null}

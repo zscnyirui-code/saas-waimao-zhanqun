@@ -17,13 +17,18 @@ import zhCN from './messages/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
+const STATUS_FILTERS = ['waiting', 'draft', 'sent', 'viewed', 'accepted', 'expired', 'superseded', 'withdrawn'] as const
+
 /** 报价与收款主页面：直接承载完整交互桌面工作台，并在下方原样挂载既有 DisputeEvidence 只读争议举证队列 */
-export default async function QuotesPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string }> } = {}) {
+export default async function QuotesPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[]; page?: string; status?: string }> } = {}) {
   const session = await requireSession()
   const params = await searchParams
   const rawQuery = params?.q
   const page = pageNumber(params?.page)
   const query = typeof rawQuery === 'string' ? rawQuery.trim() : ''
+  // only "waiting" narrows the read; the other statuses are the list's own filter over the page it holds
+  const status = STATUS_FILTERS.find((known) => known === params?.status) ?? ''
+  const waiting = status === 'waiting'
   const [locale, t] = await Promise.all([getLocale(), getTranslations()])
   const title = t('nav.quotes')
 
@@ -33,7 +38,11 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
   let failed = false
   if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
-      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(await getDb(), session, ...listArgs(query, page))
+      initialSnapshot = await listMerchantQuotesAndPaymentsWithCustomers(
+        await getDb(),
+        session,
+        ...((waiting ? [query, page, true] : listArgs(query, page)) as [string?, number?, boolean?]),
+      )
     } catch (error) {
       // A refused or failed read is never shown as an empty list
       refused = isAppError(error) && error.code === 'forbidden'
@@ -79,11 +88,13 @@ export default async function QuotesPage({ searchParams }: { searchParams?: Prom
               page={page}
               query={query}
               action="/quotes"
+              keep={waiting ? { status } : {}}
             />
           </div>
         ) : null}
         <SalesQuotesDesktop
-          key={`${page}:${query}`}
+          key={`${page}:${query}:${status}`}
+          initialStatus={status}
           locale={locale}
           title={title}
           showBreadcrumb={false}

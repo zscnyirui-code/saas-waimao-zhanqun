@@ -25,8 +25,8 @@
     "primaryColorHint": "Applied to buyer storefront primary buttons and accents; must maintain at least 4.5:1 contrast with button text.",
     "onPrimaryColorLabel": "On-Primary Text Color (6-digit hex)",
     "onPrimaryColorHint": "Foreground text color placed over primary brand buttons.",
-    "submitAction": "Submit Brand Changes for Review",
-    "submittingAction": "Submitting changes…"
+    "submitAction": "Save Brand Profile",
+    "submittingAction": "Saving…"
   },
   "visibility": {
     "publicOption": "Public on buyer storefront",
@@ -159,9 +159,9 @@
     }
   },
   "review": {
-    "heading": "Brand Change Review Status",
-    "idleTitle": "Ready for review submission",
-    "idleBody": "Verify field visibility toggles and the live buyer preview on the right before submitting. Unsubmitted edits do not affect your live site.",
+    "heading": "Save Status",
+    "idleTitle": "Not saved yet",
+    "idleBody": "Verify field visibility toggles and the live buyer preview on the right before saving. Unsaved edits do not affect your live site.",
     "pendingTitle": "Brand changes pending review",
     "pendingBody": "Your company and brand visibility updates are queued for review and will apply on the next storefront release once approved.",
     "submissionIdPrefix": "Submission ID: ",
@@ -176,7 +176,7 @@
     "editAfterDenialAction": "Return to form to revise",
     "unconnectedTitle": "Brand visibility persistence endpoint not connected",
     "unconnectedBody": "The company profile and field visibility write service is not connected yet, so no changes were written to the server. All of your current form inputs and visibility selections remain intact.",
-    "failedLogin": "Your session has expired. Sign in again before submitting brand changes.",
+    "failedLogin": "Your session has expired. Sign in again before saving.",
     "failedForbidden": "Your account lacks permission to update the company brand profile. Contact an Owner or Admin.",
     "failedUnavailable": "The brand profile service is temporarily unavailable. Your inputs are preserved; try again shortly.",
     "failedInvalid": "Not saved. Check the phone number (international format, for example +8657488997766) and the email address.",

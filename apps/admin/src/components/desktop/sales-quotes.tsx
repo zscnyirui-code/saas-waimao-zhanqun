@@ -66,6 +66,8 @@ export interface MerchantQuoteLineSummaryView {
 
 export interface MerchantQuoteSummaryView {
   readonly sellerNameMissing?: boolean
+  /** A draft somebody submitted and nobody has decided yet */
+  readonly awaitingApproval?: boolean
   readonly id: string
   readonly kind: string
   readonly status: string
@@ -124,6 +126,8 @@ export interface MerchantQuotesSnapshotView {
   /** All quotes matching the list's search (all of them without one); `quotes` holds the newest of them */
   readonly quoteTotal?: number
   readonly awaitingTotal?: number
+  /** Drafts waiting for someone to approve them, over all pages */
+  readonly awaitingApprovalTotal?: number
   readonly paymentRequestTotal?: number
   /** money confirmed as received this calendar month (UTC), per currency; test payments left out */
   readonly receivedThisMonth?: readonly { readonly currency: string; readonly amountMinor: string }[]
@@ -170,6 +174,8 @@ export interface SalesQuotesDesktopProps {
   workspaceIncoterms?: readonly string[]
   /** Set when the quote is started from a customer: the saved draft stays linked to this contact. */
   buyer?: QuoteBuyer | null
+  /** The status filter the address asks for; "waiting" means the snapshot holds only those */
+  initialStatus?: string
 }
 
 function getCurrencyMinorScale(currency: string): { readonly digits: number; readonly divisor: number } {
@@ -235,6 +241,8 @@ const LIVE_QUOTES_COPY = {
     searchLabel: '搜索编号、客户或金额',
     statusFilterLabel: '状态',
     statusAll: '全部状态',
+    waitingForApproval: '等待审批',
+    decideApproval: '批准或退回',
     statusNames: { draft: '草稿', sent: '已发送', viewed: '已查看', accepted: '已接受', expired: '已过期', superseded: '已被新版替代', withdrawn: '已撤回' },
     noCustomer: '未关联客户',
     noMatchTitle: '没有符合条件的报价单',
@@ -400,6 +408,8 @@ const LIVE_QUOTES_COPY = {
     searchLabel: 'Search number, customer or amount',
     statusFilterLabel: 'Status',
     statusAll: 'All statuses',
+    waitingForApproval: 'Waiting for approval',
+    decideApproval: 'Approve or send back',
     statusNames: {
       draft: 'Draft',
       sent: 'Sent',
@@ -637,6 +647,7 @@ export function SalesQuotesDesktop({
   canCreate = true,
   canManagePayments = true,
   canSend = true,
+  initialStatus = '',
 }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
@@ -656,7 +667,7 @@ export function SalesQuotesDesktop({
   const [draftLocale, setDraftLocale] = useState<string>('')
   const [submittedQuoteId, setSubmittedQuoteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState(initialStatus)
   const [pendingWithdraw, setPendingWithdraw] = useState<MerchantQuoteSummaryView | null>(null)
   const [listError, setListError] = useState<string | null>(null)
   // Arriving from a customer opens the new quote straight away
@@ -800,6 +811,7 @@ export function SalesQuotesDesktop({
         status: (q.displayStatus as DesktopQuoteRow['status'] | undefined) ?? mapQuoteStatus(q.status),
         paymentStatus: paymentLabel,
         paymentRequestId: pr?.id,
+        ...(q.awaitingApproval ? { awaitingApproval: true } : {}),
       }
     })
     const paymentRows: DesktopQuoteRow[] = snapshot.paymentRequests.map((pr) => ({
@@ -821,14 +833,23 @@ export function SalesQuotesDesktop({
     return mergedRows.filter((row) => {
       if (row.tab !== activeTab) return false
       if (validFilterDate && row.validUntil < validFilterDate) return false
-      if (statusFilter && row.status !== statusFilter) return false
+      // a waiting draft is shown, filtered and counted as waiting, not as a draft
+      if (statusFilter === 'waiting' && !row.awaitingApproval) return false
+      if (statusFilter && statusFilter !== 'waiting' && (row.status !== statusFilter || row.awaitingApproval)) return false
       const needle = search.trim().toLowerCase()
       return !needle || `${row.code} ${row.buyer} ${row.amountDisplay}`.toLowerCase().includes(needle)
     })
   }, [mergedRows, activeTab, validFilterDate, statusFilter, search])
-  const hiddenByFilters = filtered.length === 0 && mergedRows.some((row) => row.tab === activeTab)
+  const hiddenByFilters = filtered.length === 0 && (mergedRows.some((row) => row.tab === activeTab) || (statusFilter === 'waiting' && activeTab === 'quotes'))
+
+  /** "Waiting" is read from the server, which holds more than one page; entering or leaving it loads the list again */
+  function chooseStatus(next: string) {
+    if (liveEnabled && (next === 'waiting' || initialStatus === 'waiting')) window.location.assign(next ? `/quotes?status=${next}` : '/quotes')
+    else setStatusFilter(next)
+  }
 
   function clearFilters() {
+    if (initialStatus === 'waiting') return chooseStatus('')
     setSearch('')
     setStatusFilter('')
     setValidFilterDate('')
@@ -889,7 +910,7 @@ export function SalesQuotesDesktop({
           ? lt.severalBankAccounts
           : null
       : null
-  const awaitingApproval = activeQuote !== null && submittedQuoteId === activeQuote.id
+  const awaitingApproval = activeQuote !== null && (submittedQuoteId === activeQuote.id || activeQuote.awaitingApproval === true)
 
   function focusInvalidField(field: QuoteValidationField) {
     if (field === 'description') descRef.current?.focus()
@@ -1595,10 +1616,14 @@ export function SalesQuotesDesktop({
                 <select
                   data-quote-filter="status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => chooseStatus(e.target.value)}
                   className="min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
                 >
                   <option value="">{lt.statusAll}</option>
+                  <option value="waiting">
+                    {lt.waitingForApproval}
+                    {snapshot?.awaitingApprovalTotal ? ` (${snapshot.awaitingApprovalTotal})` : ''}
+                  </option>
                   {Object.entries(lt.statusNames).map(([key, name]) => (
                     <option key={key} value={key}>
                       {name}
@@ -1720,7 +1745,7 @@ export function SalesQuotesDesktop({
                           <td className="type-body px-3 py-3 tabular-nums text-ink-muted">{row.validUntil}</td>
                           <td className="px-3 py-3">
                             <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">
-                              {lt.statusNames[row.status]}
+                              {row.awaitingApproval ? lt.waitingForApproval : lt.statusNames[row.status]}
                             </span>
                           </td>
                           <td className="type-body px-3 py-3 text-ink-muted">
@@ -1889,6 +1914,12 @@ export function SalesQuotesDesktop({
                 {lt.setUpBankAccount}
               </Link>
             </p>
+          ) : null}
+
+          {canSend && awaitingApproval && liveEnabled && activeQuote ? (
+            <Link href={`/quotes/editor/${activeQuote.id}`} data-quote-decide-link className="inline-flex min-h-11 items-center text-sm text-brand underline">
+              {lt.waitingForApproval} · {lt.decideApproval}
+            </Link>
           ) : null}
 
           {canSend && lineFormShown && liveEnabled ? (

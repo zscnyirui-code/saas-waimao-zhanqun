@@ -321,6 +321,7 @@ export function ProfileBrandWorkbench({
 
           {canEditBrand ? (
             <BrandArchiveCard
+              locale={locale}
               copy={copy}
               draft={brandDraft}
               storedContrastPairs={storedContrastPairs}

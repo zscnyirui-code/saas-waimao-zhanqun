@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-AI-STATED-MAXIMUM",
+      "title": "The up-to price of an AI request is a maximum",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "A5",
+      "deps": [],
+      "accept": "No model call and no charge above the figure shown; failures say nothing was charged"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-AI-STATED-MAXIMUM",
+      "text": "Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "A5-AI-STATED-MAXIMUM",
+      "title": "The up-to price of an AI request is a maximum",
+      "summary": "All four AI actions."
+    }
+  ]
+}

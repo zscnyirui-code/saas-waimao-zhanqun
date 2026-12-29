@@ -192,6 +192,7 @@ export function OnboardingResumeImportWorkbench({ locale, savedLanguages = null 
       />
 
       <ImportSourcesPanel
+        locale={locale}
         copy={copy}
         headingRef={sourcesHeadingRef}
         queueItems={queueItems}
