@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "374814895c6fd890920f5ff3983183f3d802b494d2e460a85db53ba78267edba",
+  "head": "4c32b3907c5f7173585996313031142e57c071beb15546c99b8bf51fa0be1c88",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13402,
+  "seq": 13410,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -48484,6 +48484,28 @@
       "title": "Delete unused library files, refuse files in use",
       "updated_at": "2026-12-29T09:46:22.866Z"
     },
+    "B5-LIBRARY-HONEST-NAMES": {
+      "accept": "A file in a published version names that version; a lowered role is told so; fonts are not photos; logos keep their file name; a file name never becomes a public picture description.",
+      "attempts": 0,
+      "created_at": "2026-12-29T11:41:22.557Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B5-LIBRARY-HONEST-NAMES",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T11:41:23.045Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "File library says why a file is kept and shows real names",
+      "updated_at": "2026-12-29T11:41:23.045Z"
+    },
     "B5-MERCHANT-IMAGE-ALT-READ-PG": {
       "accept": "按认证会话和产品与素材读取权限在有效租户中查本租户 IMAGE 的单一已开放语种，返回原样替代文本或 null，不回退、不返回其他语种和素材元数据。外租、缺失或非图片统一不可见。只读，不生成、确认、发布、加载文件或改动界面。",
       "attempts": 0,
@@ -54578,6 +54600,28 @@
       "status_reason": "主线已合入交付（lock .eng/test-locks/locks-c5-renderer-terms-link-locale-tests.json）",
       "title": "静态买家站页脚条款入口使用当前语言（PR #292 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C5-RTL-MIXED-TEXT": {
+      "accept": "Company names, phone numbers, units and full stops read in the right order on all Arabic pages, buyer mails and chat; left-to-right pages are byte-identical.",
+      "attempts": 0,
+      "created_at": "2026-12-29T11:41:28.140Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-RTL-MIXED-TEXT",
+      "kind": "feature",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T11:41:28.514Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "English text, numbers and punctuation in order on Arabic pages",
+      "updated_at": "2026-12-29T11:41:28.514Z"
     },
     "C5-SOURCE-EDIT-STALE": {
       "attempts": 0,
@@ -66216,6 +66260,28 @@
       "status": "ready",
       "title": "No internal remark in the buyer's quote, and no lost text in its PDF",
       "updated_at": "2026-12-29T10:35:21.059Z"
+    },
+    "E1-BUYER-NOTE-VERSION": {
+      "accept": "Saving on the phone from an older reading is refused and shows the stored note; nothing is saved when the quote could not be read.",
+      "attempts": 0,
+      "created_at": "2026-12-29T11:41:33.871Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-BUYER-NOTE-VERSION",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T11:41:34.251Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "An older buyer note no longer replaces a newer one",
+      "updated_at": "2026-12-29T11:41:34.251Z"
     },
     "E1-D1-RELIST-SNAPSHOT-DOT5": {
       "accept": "全迁移 PGlite 实仓登记两款合成商品和一笔买家询盘，按两条询盘条目显式保存未填价报价草稿。仅在隔离夹具中移除一款商品并按同一 slug 创建新型号，目录读到新 ID，原询盘和报价对应行只断开旧关联，不自动挂到新商品；名称、数量、单位、来源、另一商品关联及草稿未发状态保留。",
@@ -80182,6 +80248,28 @@
       "status": "ready",
       "title": "Staff can do the first-day setup and daily work in Ops",
       "updated_at": "2026-12-28T16:49:58.328Z"
+    },
+    "J4-OPS-STORAGE-LIMIT": {
+      "accept": "Setting, clearing and changing the limit needs a reason, warns when it is below what is used, and shows old value, new value and reason to staff; personal data in the reason is hidden.",
+      "attempts": 0,
+      "created_at": "2026-12-29T11:41:39.850Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-OPS-STORAGE-LIMIT",
+      "kind": "feature",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-29T11:41:40.251Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Staff can set a merchant's storage limit and see limit history",
+      "updated_at": "2026-12-29T11:41:40.251Z"
     },
     "J4-OVERRIDE-AUDIT-RETRY-DOT5": {
       "accept": "隔离全迁移 PGlite，真实运营单租户灰度覆盖与后台读取。仅注入本地审计拒写，新增及改写都不得留下生效变化或部分记录。恢复后各重新提交一次，核对同一目标标识、每次只有一条运营变更且另一合成租户不变。无真实投放。",
