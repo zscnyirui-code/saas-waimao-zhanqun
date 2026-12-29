@@ -254,8 +254,6 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
         </p>
       ) : null}
 
-      <AutonomyGrantsSummarySection copy={copy} autonomy={snapshot.autonomy} grants={snapshot.grants} />
-
       <ApprovalQueueSection
         copy={copy}
         queueState={queueState}
@@ -278,6 +276,8 @@ export function AutomationApprovalsWorkbench({ locale, referenceNowIso, initialS
         onOpenApprove={(item) => handleOpenDialog('APPROVE', item)}
         onOpenReject={(item) => handleOpenDialog('REJECT', item)}
       />
+
+      <AutonomyGrantsSummarySection copy={copy} autonomy={snapshot.autonomy} grants={snapshot.grants} />
 
       <ApprovalDecisionDialog
         copy={copy}

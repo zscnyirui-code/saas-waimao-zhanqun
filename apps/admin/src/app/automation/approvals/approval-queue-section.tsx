@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard } from '@/components/ui/skeleton'
+import { ApprovalQuoteFacts } from './approval-quote-facts'
 import {
   APPROVAL_CATEGORIES,
   APPROVAL_RISK_TIERS,
@@ -276,10 +277,14 @@ export function ApprovalQueueSection({
                     <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{item.title}</h3>
 
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <div data-approval-preview="" className="rounded-[var(--radius-control)] border border-line bg-surface p-3">
-                        <p className="type-caption font-medium text-ink-muted">{copy.queue.fields.proposedAction}</p>
-                        <p className="mt-1 type-body text-ink [overflow-wrap:anywhere]">{item.proposedAction}</p>
-                      </div>
+                      {item.quote ? (
+                        <ApprovalQuoteFacts copy={copy} quote={item.quote} />
+                      ) : (
+                        <div data-approval-preview="" className="rounded-[var(--radius-control)] border border-line bg-surface p-3">
+                          <p className="type-caption font-medium text-ink-muted">{copy.queue.fields.proposedAction}</p>
+                          <p className="mt-1 type-body text-ink [overflow-wrap:anywhere]">{item.proposedAction}</p>
+                        </div>
+                      )}
 
                       <div data-approval-impact="" className="rounded-[var(--radius-control)] border border-line bg-surface p-3">
                         <p className="type-caption font-medium text-ink-muted">{copy.queue.fields.impactScope}</p>
@@ -297,7 +302,7 @@ export function ApprovalQueueSection({
                     <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
                       {item.requestedByLabel ? (
                         <span>
-                          {copy.queue.fields.requestedBy}: {item.requestedByLabel}
+                          {item.quote ? copy.queue.quote.submittedBy : copy.queue.fields.requestedBy}: {item.requestedByLabel}
                         </span>
                       ) : null}
                       {item.createdAtUtc ? (

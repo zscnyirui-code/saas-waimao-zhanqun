@@ -18,6 +18,7 @@
     "cta": "Open Automation Kill Switch"
   },
   "autonomy": {
+    "levelsSummary": "How the L0–L3 levels work",
     "heading": "Autonomy Tiers (L0–L3) & Upgrade Evidence",
     "subtitle": "Execution boundaries are governed by signed tenant grants and consecutive clean QA runs. Actions above your active tier always enter the human approval queue below.",
     "currentBadgeLabel": "Active Tier",
@@ -90,6 +91,22 @@
     }
   },
   "queue": {
+    "quote": {
+      "submittedBy": "Submitted by",
+      "buyer": "Buyer",
+      "number": "Quote number",
+      "draftNumber": "Assigned when issued",
+      "items": "Items",
+      "itemCount": "{count} items",
+      "more": "{count} more not shown",
+      "total": "Total",
+      "term": "Trade term",
+      "validity": "Valid until",
+      "validityDefault": "14 days from approval",
+      "payment": "Payment terms",
+      "notSet": "Not set",
+      "open": "Open the quote"
+    },
     "heading": "Pending Human Approval Queue",
     "subtitle": "Inspect the proposed action preview, impact scope, and expiry countdown before approving or rejecting with an audit reason.",
     "pendingCountSuffix": "pending",
