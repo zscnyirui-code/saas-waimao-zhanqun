@@ -131,8 +131,11 @@ export function PaymentCreateDialog({
 
   // the stored plan's instalments; before there is one, the whole amount or the two halves being typed
   const instalments = selectedQuote?.milestones
-  const firstOpen = instalments?.find((m) => m.state === 'open')?.seq
-  const seqValue = instalments ? String(instalments.find((m) => m.state === 'open' && String(m.seq) === milestoneSeq)?.seq ?? firstOpen ?? '') : milestoneSeq
+  // the same default as the server's: the lowest instalment not yet paid, even while its request waits
+  const seqValue = instalments
+    ? String(instalments.find((m) => m.state === 'open' && String(m.seq) === milestoneSeq)?.seq ?? instalments.find((m) => m.state !== 'paid')?.seq ?? '')
+    : milestoneSeq
+  const seqTaken = instalments !== undefined && instalments.find((m) => String(m.seq) === seqValue)?.state !== 'open'
   const seqOptions = instalments
     ? instalments.map((m) => ({
         ...m,
@@ -141,12 +144,13 @@ export function PaymentCreateDialog({
     : Array.from({ length: selectedQuote?.milestoneCount ?? 1 }, (_, i) => ({ seq: i + 1, state: 'open', label: `#${i + 1}` }))
 
   // shown beside the submit button, which stays on screen while the form scrolls
-  const blockedReason =
-    instalments && firstOpen === undefined
-      ? copy.createDialog.noOpenInstalment
-      : method === 'BANK_TRANSFER'
-        ? (accountProblem ?? (channels.payoutAccounts.length === 0 ? copy.createDialog.noPayoutHint : null))
-        : null
+  const blockedReason = seqTaken
+    ? instalments?.some((m) => m.state === 'open')
+      ? copy.createDialog.instalmentRequested
+      : copy.createDialog.noOpenInstalment
+    : method === 'BANK_TRANSFER'
+      ? (accountProblem ?? (channels.payoutAccounts.length === 0 ? copy.createDialog.noPayoutHint : null))
+      : null
   const blockedId = `${formUid}-blocked`
   const errorRef = useRef<HTMLParagraphElement>(null)
   useEffect(() => {

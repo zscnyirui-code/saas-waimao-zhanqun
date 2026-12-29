@@ -1133,14 +1133,14 @@ export async function createMerchantPaymentRequest(
       planId = insPlan.rows[0]?.id ?? ''
     }
 
-    // the quote screen names none: the first instalment no request holds
+    // none named: the lowest instalment not yet paid. A live request on it refuses the insert below, so only a named one goes ahead
     const milestoneSeq =
       input.milestoneSeq ??
       (
         await tx.query<{ seq: number | null }>(
           `SELECT min((m->>'seq')::int) AS seq FROM payment_plan p, jsonb_array_elements(p.milestones) m
             WHERE p.tenant_id = app_tenant_id() AND p.id = $1::uuid
-              AND NOT ${holdsInstalment("'SUCCEEDED', 'DISPUTED', 'PENDING', 'PROCESSING'")}`,
+              AND NOT ${holdsInstalment("'SUCCEEDED', 'DISPUTED'")}`,
           [planId],
         )
       ).rows[0]?.seq ??

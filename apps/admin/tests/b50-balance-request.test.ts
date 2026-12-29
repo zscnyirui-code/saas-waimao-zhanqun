@@ -82,6 +82,22 @@ describe('b50 payment request dialog', () => {
     expect(document.querySelector('[data-payment-footer]')?.textContent).toContain('Every instalment of this quote already has a payment request')
   })
 
+  it('preselects a requested deposit, not the balance, which can still be chosen', async () => {
+    await open([quote(1, plan('requested', 'open'))])
+    expect([...seq().options].map((o) => o.textContent)).toEqual(['#1 · USD 720.00 · Requested, not paid yet', '#2 · USD 1,680.00 · Open'])
+    expect([...seq().options].map((o) => o.disabled)).toEqual([true, false])
+    expect(seq().value).toBe('1')
+    expect(button().disabled).toBe(true)
+    expect(document.querySelector('[data-payment-footer]')?.textContent).toContain('Choose a later one to request it ahead')
+    await act(async () => {
+      seq().value = '2'
+      seq().dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(button().disabled).toBe(false)
+    await submit()
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body)).milestoneSeq).toBe(2)
+  })
+
   it('leaves out a withdrawn or lapsed quote and says when none is left', async () => {
     await open([quote(1, { status: 'SENT', notRequestable: true }), quote(2)])
     const options = [...(document.querySelector<HTMLSelectElement>('select[name="quoteId"]')?.options ?? [])]

@@ -368,6 +368,24 @@ describe('b48 a bank account added after the buyer accepted', () => {
     ])
   }, 120_000)
 
+  it('b50: a second unnamed request never asks for the balance; only a named one is requested ahead', async () => {
+    const owner = await workspace()
+    const account = await bankAccount(owner)
+    const quote = await sentWithoutAccount(owner)
+    const planMilestones = [
+      { seq: 1, kind: 'DEPOSIT', label: '30% deposit', amountMinor: '72000' },
+      { seq: 2, kind: 'BALANCE', label: '70% balance', amountMinor: '168000' },
+    ]
+    mails.length = 0
+    expect(await ask(owner, quote.id, { payoutAccountId: account, planMilestones })).toMatchObject({ status: 201, mail: 'sent' })
+    expect(await ask(owner, quote.id)).toMatchObject({ status: 409, reason: 'payment_request_exists' })
+    const rows = () => sql('SELECT milestone_seq FROM payment_request WHERE quote_id = $1 ORDER BY milestone_seq', [quote.id])
+    expect(await rows()).toEqual([{ milestone_seq: 1 }])
+    expect(mails).toHaveLength(1)
+    expect(await ask(owner, quote.id, { milestoneSeq: 2 })).toMatchObject({ status: 201 })
+    expect(await rows()).toEqual([{ milestone_seq: 1 }, { milestone_seq: 2 }])
+  }, 120_000)
+
   it('b50: marks a withdrawn or lapsed offer as taking no request, but not an accepted quote past its date', async () => {
     const owner = await workspace()
     const account = await bankAccount(owner)
