@@ -19,24 +19,35 @@ const input = {
   note: undefined,
 }
 
+const sends = {
+  reminder: () => paymentReminderMail({ ...input, locale: 'ar' }),
+  cancelled: () => paymentCancelledMail({ ...input, locale: 'ar' }),
+}
+
 describe('Arabic payment mails', () => {
-  it('isolate the parts that are not Arabic', () => {
-    const mail = paymentReminderMail({ ...input, locale: 'ar' })
+  it('isolate the names, never what a buyer copies', () => {
+    const mail = sends.reminder()
     expect(mail.subject).toContain(iso(SELLER))
-    expect(mail.subject).toContain(iso('QT-2026-0007'))
+    expect(mail.text).toContain(iso(SELLER))
     expect(mail.text).toContain(iso('30% deposit.'))
-    expect(mail.text).toContain(iso('2099-01-05'))
-    expect(mail.text).toMatch(/\u2068[^\u2069]*360\.00[^\u2069]*\u2069/)
-    expect(mail.text).toContain(`${input.viewUrl}`)
-    expect(
-      mail.text
-        .split('\n')
-        .filter((line) => line.includes(input.viewUrl) || line.includes(' / 1'))
-        .join(''),
-    ).not.toMatch(/[\u2068\u2069]/)
-    // on a line of its own, so it reads left to right and is copied clean
-    expect(mail.text.split('\n')).toContain('QT-2026-0007 / 1')
-    expect(paymentCancelledMail({ ...input, locale: 'ar' }).text).toContain(iso(SELLER))
+  })
+
+  it('give the quote number, the amount, the date and the bank reference a clean line of their own', () => {
+    for (const [name, send] of Object.entries(sends)) {
+      const mail = send()
+      expect(mail.subject, name).toContain('QT-2026-0007')
+      expect(mail.subject, name).not.toContain('\u2068QT')
+      const lines = mail.text.split('\n')
+      expect(lines, name).toContain('QT-2026-0007')
+      expect(
+        lines.some((line) => /^[^\u0600-\u06ff\u2068\u2069]*360\.00[^\u0600-\u06ff\u2068\u2069]*$/.test(line)),
+        name,
+      ).toBe(true)
+    }
+    const lines = sends.reminder().text.split('\n')
+    expect(lines).toContain('2099-01-05')
+    expect(lines).toContain('QT-2026-0007 / 1')
+    expect(lines.find((line) => line.includes(input.viewUrl))).not.toMatch(/[\u2068\u2069]/)
   })
 
   it('leave the other languages as they were', () => {

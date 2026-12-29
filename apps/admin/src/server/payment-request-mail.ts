@@ -160,7 +160,7 @@ function mailWords(locale: string) {
   return { words: MAIL_WORDS[language], amountLocale: language.startsWith('zh') ? ('zh-CN' as const) : ('en' as const) }
 }
 
-/** U+2068 … U+2069: in an Arabic sentence, a Latin name, a reference, an amount or a date keeps its own order */
+/** U+2068 … U+2069: in an Arabic sentence, a Latin name keeps its own order */
 const iso = (value: string) => `\u2068${value}\u2069`
 
 /** The code in brackets, unless the formatted amount already carries it */
@@ -219,23 +219,24 @@ const MAIL_WORDS = {
     payLink: '付款連結：',
     transferRef: '銀行匯款附言：',
   },
+  // What a buyer may copy (quote number, amount, date, bank reference) stands on a line of its own with nothing added:
+  // there it reads in order without the invisible isolates, which would be copied along. Names keep theirs.
   ar: {
     noNumber: '(انظر الرابط)',
-    subject: (ref: string, seller: string) => `طلب دفع: عرض السعر ${iso(ref)} من ${iso(seller)}`,
-    sent: (ref: string, seller: string) => `أرسل إليك ${iso(seller)} طلب دفع لعرض السعر ${iso(ref)}.`,
-    amount: (amount: string, currency: string) => `المبلغ: ${iso(withCode(amount, currency))}`,
-    due: (date: string) => `تاريخ الاستحقاق: ${iso(date)}`,
+    subject: (ref: string, seller: string) => `طلب دفع: عرض السعر ${ref} من ${iso(seller)}`,
+    sent: (ref: string, seller: string) => `أرسل إليك ${iso(seller)} طلب دفع لعرض السعر:\n${ref}`,
+    amount: (amount: string, currency: string) => `المبلغ:\n${withCode(amount, currency)}`,
+    due: (date: string) => `تاريخ الاستحقاق:\n${date}`,
     view: 'اعرض عرض السعر وطرق الدفع: ',
-    reminderSubject: (ref: string, seller: string) => `تذكير بالدفع: ${iso(ref)} من ${iso(seller)}`,
-    reminder: (ref: string, seller: string, label: string) => `هذا تذكير من ${iso(seller)} بخصوص ${iso(ref)} (${iso(label)}).`,
-    amountDue: (amount: string, currency: string) => `المبلغ المستحق: ${iso(withCode(amount, currency))}`,
-    dueBy: (date: string) => `يُرجى الدفع قبل ${iso(date)}.`,
-    overdue: (date: string) => `هذه الدفعة متأخرة: كان تاريخ استحقاقها ${iso(date)}.`,
-    cancelledSubject: (ref: string, seller: string) => `تم إلغاء طلب الدفع: عرض السعر ${iso(ref)} من ${iso(seller)}`,
+    reminderSubject: (ref: string, seller: string) => `تذكير بالدفع: ${ref} من ${iso(seller)}`,
+    reminder: (ref: string, seller: string, label: string) => `هذا تذكير من ${iso(seller)} بخصوص دفعة (${iso(label)}) لعرض السعر:\n${ref}`,
+    amountDue: (amount: string, currency: string) => `المبلغ المستحق:\n${withCode(amount, currency)}`,
+    dueBy: (date: string) => `يُرجى الدفع قبل:\n${date}`,
+    overdue: (date: string) => `هذه الدفعة متأخرة، وكان تاريخ استحقاقها:\n${date}`,
+    cancelledSubject: (ref: string, seller: string) => `تم إلغاء طلب الدفع: عرض السعر ${ref} من ${iso(seller)}`,
     cancelled: (ref: string, seller: string) =>
-      `ألغى ${iso(seller)} طلب دفع لعرض السعر ${iso(ref)}. لا ترسل أي مبلغ مقابله. إذا كنت قد دفعت بالفعل، فتواصل مع البائع.`,
+      `ألغى ${iso(seller)} طلب دفع. لا ترسل أي مبلغ مقابله. إذا كنت قد دفعت بالفعل، فتواصل مع البائع. عرض السعر:\n${ref}`,
     payLink: 'رابط الدفع: ',
-    // the reference gets a line of its own: the buyer copies it into a bank form, so nothing invisible is added to it
     transferRef: 'بيان التحويل المصرفي:\n',
   },
 } as const
