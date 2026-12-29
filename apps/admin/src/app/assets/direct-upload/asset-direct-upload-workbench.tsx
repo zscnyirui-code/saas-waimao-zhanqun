@@ -1182,7 +1182,7 @@ export function AssetDirectUploadWorkbench({
                         <a href={`/assets/photo/${asset.id.replaceAll('-', '')}`}>{copy.catalog.publicUseAction}</a>
                       </Button>
                     ) : null}
-                    {access.canEditAlt ? (
+                    {access.canEditAlt && !isFont(asset) ? (
                       <Button
                         type="button"
                         variant="outline"

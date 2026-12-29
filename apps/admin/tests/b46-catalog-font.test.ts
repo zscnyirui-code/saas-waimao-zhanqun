@@ -36,6 +36,7 @@ it.each([
   expect(font.textContent).toContain(label)
   expect(font.textContent).not.toContain(photo)
   expect(font.querySelector('[data-asset-action="bind-slot"]')).toBeNull()
+  expect(font.querySelector('[data-asset-action="edit-alt"]')).toBeNull()
   expect(card('lamp.png').textContent).toContain(photo)
   expect(card('lamp.png').querySelector('[data-asset-action="bind-slot"]')).not.toBeNull()
   await act(async () => root.unmount())
