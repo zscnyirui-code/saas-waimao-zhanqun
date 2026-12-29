@@ -257,6 +257,14 @@ function SourceResult({ locale, source }: { readonly locale: Locale; readonly so
           {t.openFacts}
         </Link>
       ) : null}
+      {failed ? (
+        <>
+          <Link href="/products/new-sku" className="ml-4 inline-flex min-h-11 items-center text-brand underline">
+            {t.addByHand}
+          </Link>
+          <p className="text-ink-muted">{t.nextWithoutFile}</p>
+        </>
+      ) : null}
     </div>
   )
 }

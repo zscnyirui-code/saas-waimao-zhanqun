@@ -278,6 +278,8 @@
     "missingContact": "一个公开的联系邮箱或电话",
     "sourceFound": "读出的待确认事实条数：",
     "sourceFailed": "这个文件读不出来。请上传修正后的副本，或手工添加事实。",
+    "addByHand": "手工添加产品",
+    "nextWithoutFile": "没有文件也可以直接点“下一步”。",
     "sourceUnread": "已保存，尚未从中读取任何内容。",
     "openFacts": "打开事实库"
   },

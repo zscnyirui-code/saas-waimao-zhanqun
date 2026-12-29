@@ -170,6 +170,32 @@ interface PdfObject {
   readonly stream?: string
 }
 
+/** ReportLab's default wrapping of a compressed stream. */
+function ascii85(data: Buffer): Buffer {
+  const out: number[] = []
+  let value = 0
+  let count = 0
+  const flush = (bytes: number) => {
+    for (let i = 0; i < bytes; i += 1) out.push(Math.floor(value / 256 ** (3 - i)) % 256)
+    value = 0
+    count = 0
+  }
+  for (const ch of data.toString('latin1').replace(/^\s*<~/, '')) {
+    if (ch === '~') break
+    if (ch === 'z' && count === 0) out.push(0, 0, 0, 0)
+    else if (ch >= '!' && ch <= 'u') {
+      value = value * 85 + ch.charCodeAt(0) - 33
+      if (++count === 5) flush(4)
+    }
+  }
+  if (count > 1) {
+    const bytes = count - 1
+    for (let i = count; i < 5; i += 1) value = value * 85 + 84
+    flush(bytes)
+  }
+  return Buffer.from(out)
+}
+
 function pdfObjects(bytes: Buffer): Map<number, PdfObject> {
   const text = bytes.toString('latin1')
   if (!text.startsWith('%PDF-')) throw broken('PDF')
@@ -190,8 +216,14 @@ function pdfObjects(bytes: Buffer): Map<number, PdfObject> {
     if (close < 0) throw broken('PDF')
     const body = text.slice(starts.lastIndex, s.index)
     let stream: string | undefined
+    const a85 = /\/ASCII85Decode/.test(body)
     if (/\/FlateDecode/.test(body)) {
-      const out = inflateSync(bytes.subarray(open.lastIndex, close), { maxOutputLength: budget, finishFlush: 2 })
+      const raw = bytes.subarray(open.lastIndex, close)
+      const out = inflateSync(a85 ? ascii85(raw) : raw, { maxOutputLength: budget, finishFlush: 2 })
+      budget -= out.length
+      stream = out.toString('latin1')
+    } else if (a85) {
+      const out = ascii85(bytes.subarray(open.lastIndex, close))
       budget -= out.length
       stream = out.toString('latin1')
     } else if (!/\/Filter/.test(body)) stream = text.slice(open.lastIndex, close)
@@ -232,13 +264,63 @@ function dictAt(objects: Map<number, PdfObject>, dict: string, key: string): str
 interface PdfFont {
   readonly width: number
   readonly map: Map<number, string> | null
+  /** glyph advance in thousandths of the font size */
+  readonly advance: (code: number) => number
+}
+
+/** A font that states no widths (the 14 standard ones) is taken to be half a font size per character. */
+const plainFont: PdfFont = { width: 1, map: null, advance: () => 500 }
+
+/** The array under /key, whether written inline or as a reference; nested arrays included. */
+function arrayAt(objects: Map<number, PdfObject>, dict: string, key: string): string {
+  const m = new RegExp(`/${key}\\s*(?:(\\d+)\\s+\\d+\\s+R|\\[)`).exec(dict)
+  if (!m) return ''
+  if (m[1]) return objects.get(Number(m[1]))?.body ?? ''
+  const start = m.index + m[0].length - 1
+  const marks = /\[|\]/g
+  marks.lastIndex = start
+  let depth = 0
+  for (let t = marks.exec(dict); t; t = marks.exec(dict)) {
+    depth += t[0] === '[' ? 1 : -1
+    if (depth === 0) return dict.slice(start, marks.lastIndex)
+  }
+  return ''
+}
+
+function advancesOf(objects: Map<number, PdfObject>, body: string): (code: number) => number {
+  const widths = new Map<number, number>()
+  if (!/\/Subtype\s*\/Type0/.test(body)) {
+    const first = Number(/\/FirstChar\s+(\d+)/.exec(body)?.[1] ?? 0)
+    for (const [i, w] of (arrayAt(objects, body, 'Widths').match(/[\d.]+/g) ?? []).entries()) widths.set(first + i, Number(w))
+    return (code) => widths.get(code) || 500
+  }
+  const child = objects.get(Number(/(\d+)\s+\d+\s+R/.exec(arrayAt(objects, body, 'DescendantFonts'))?.[1]))?.body ?? ''
+  const fallback = Number(/\/DW\s+([\d.]+)/.exec(child)?.[1] ?? 1000)
+  // /W is "first [w w w]" or "first last w"
+  const tokens =
+    arrayAt(objects, child, 'W')
+      .slice(1, -1)
+      .match(/\[|\]|[\d.]+/g) ?? []
+  for (let i = 0; i + 1 < tokens.length; ) {
+    const from = Number(tokens[i])
+    if (tokens[i + 1] === '[') {
+      let code = from
+      for (i += 2; i < tokens.length && tokens[i] !== ']'; i += 1) widths.set(code++, Number(tokens[i]))
+      i += 1
+    } else {
+      for (let code = from; code <= Math.min(Number(tokens[i + 1]), from + 65535); code += 1) widths.set(code, Number(tokens[i + 2]))
+      i += 3
+    }
+  }
+  return (code) => widths.get(code) ?? fallback
 }
 
 const utf16 = (hex: string) => String.fromCharCode(...(hex.match(/.{4}/g) ?? []).map((h) => Number.parseInt(h, 16)))
 
 function fontOf(objects: Map<number, PdfObject>, body: string): PdfFont | null {
   const cmap = objects.get(Number(/\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(body)?.[1]))?.stream
-  if (!cmap) return /\/Subtype\s*\/Type0/.test(body) ? null : { width: 1, map: null }
+  const advance = advancesOf(objects, body)
+  if (!cmap) return /\/Subtype\s*\/Type0/.test(body) ? null : { width: 1, map: null, advance }
   const map = new Map<number, string>()
   let width = /\/Subtype\s*\/Type0/.test(body) ? 2 : 1
   for (const block of cmap.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
@@ -257,7 +339,7 @@ function fontOf(objects: Map<number, PdfObject>, body: string): PdfFont | null {
       }
     }
   }
-  return { width, map }
+  return { width, map, advance }
 }
 
 const TOKEN = /\((?:\\[\s\S]|[^\\()]|\((?:\\[\s\S]|[^\\()])*\))*\)|<<|>>|<[0-9a-fA-F\s]*>|\[|\]|\/[^\s/<>[\]()]*|[+-]?(?:\d+\.?\d*|\.\d+)|[A-Za-z'"*]+/g
@@ -274,34 +356,101 @@ function pdfString(token: string): string {
   })
 }
 
-function pageLines(content: string, fonts: Map<string, PdfFont | null>): string[] {
-  const lines: string[] = []
+/** A piece of a line that stands apart from its neighbours, with where it starts and ends across the page. */
+export interface PdfCell {
+  readonly x: number
+  readonly end: number
+  readonly text: string
+}
+
+export interface PdfLine {
+  readonly text: string
+  readonly y: number
+  /** the font size on the page */
+  readonly em: number
+  readonly cells: readonly PdfCell[]
+}
+
+interface Run extends PdfCell {
+  readonly em: number
+}
+
+/** Runs closer than a wide space belong to one cell. */
+function cellsOf(runs: readonly Run[]): PdfCell[] {
+  const cells: { x: number; end: number; text: string }[] = []
+  for (const run of [...runs].sort((a, b) => a.x - b.x)) {
+    const last = cells.at(-1)
+    if (last && run.x - last.end <= run.em * 0.35) {
+      last.text += `${run.x - last.end > run.em * 0.2 ? ' ' : ''}${run.text}`
+      last.end = Math.max(last.end, run.end)
+    } else cells.push({ x: run.x, end: run.end, text: run.text })
+  }
+  return cells.map((c) => ({ ...c, text: c.text.replace(/\s+/g, ' ').trim() })).filter((c) => c.text)
+}
+
+function pageLines(content: string, fonts: Map<string, PdfFont | null>): PdfLine[] {
+  const lines: PdfLine[] = []
   let line = ''
+  let runs: Run[] = []
   let lineY: number | null = null
   let y = 0
   let scale = 1
   let leading = 0
   let moved = false
-  let font: PdfFont | null = { width: 1, map: null }
+  let font: PdfFont | null = plainFont
+  let size = 1
+  // across the page: only the scale and shift of the matrices matter, not rotation
+  let ctm = { a: 1, e: 0 }
+  const saved: (typeof ctm)[] = []
+  let a = 1
+  let lineX = 0
+  let x = 0
   let stack: string[] = []
+  const endLine = () => {
+    const text = line.replace(/\s+/g, ' ').trim()
+    if (text) lines.push({ text, y: lineY ?? 0, em: Math.max(0, ...runs.map((r) => r.em)), cells: cellsOf(runs) })
+    line = ''
+    runs = []
+  }
   const show = (parts: readonly string[]) => {
     let text = ''
+    const shown: Run[] = []
+    let run = ''
+    let from = x
+    const em = () => Math.abs(size * a * ctm.a)
+    const endRun = () => {
+      if (run) shown.push({ x: ctm.e + ctm.a * from, end: ctm.e + ctm.a * x, em: em(), text: run })
+      run = ''
+    }
     for (const part of parts) {
       if (part.startsWith('(') || part.startsWith('<')) {
         if (!font) continue
         const raw = pdfString(part)
         for (let i = 0; i < raw.length; i += font.width) {
           const code = font.width === 2 ? raw.charCodeAt(i) * 256 + raw.charCodeAt(i + 1) : raw.charCodeAt(i)
-          text += font.map ? (font.map.get(code) ?? '') : raw[i]
+          const ch = (font.map ? font.map.get(code) : raw[i]) ?? ''
+          if (!run) from = x
+          text += ch
+          run += ch
+          x += (font.advance(code) / 1000) * size * a
         }
-      } else if (Number(part) < -200) text += ' '
+      } else if (part !== '[' && part !== ']') {
+        const kern = Number(part)
+        if (kern < -200) {
+          text += ' '
+          run += ' '
+        }
+        // a jump this wide is a gap between cells, not a space
+        if (kern < -350) endRun()
+        x -= (kern / 1000) * size * a
+      }
     }
+    endRun()
     if (!text) return
-    if (lineY !== null && Math.abs(y - lineY) > 2) {
-      lines.push(line)
-      line = ''
-    } else if (moved && line) line += ' '
+    if (lineY !== null && Math.abs(y - lineY) > 2) endLine()
+    else if (moved && line) line += ' '
     line += text
+    runs.push(...shown.filter((r) => r.text.trim()))
     lineY = y
     moved = false
   }
@@ -311,33 +460,49 @@ function pageLines(content: string, fonts: Map<string, PdfFont | null>): string[
       continue
     }
     const nums = stack.map(Number)
-    if (token === 'BT') {
+    if (token === 'q') saved.push(ctm)
+    else if (token === 'Q') ctm = saved.pop() ?? ctm
+    else if (token === 'cm') ctm = { a: (nums.at(-6) ?? 1) * ctm.a, e: (nums.at(-2) ?? 0) * ctm.a + ctm.e }
+    else if (token === 'BT') {
       y = 0
       scale = 1
+      a = 1
+      lineX = 0
+      x = 0
       moved = true
-    } else if (token === 'Tf') font = fonts.has((stack.at(-2) ?? '').slice(1)) ? (fonts.get((stack.at(-2) ?? '').slice(1)) ?? null) : { width: 1, map: null }
-    else if (token === 'TL') leading = nums.at(-1) ?? 0
+    } else if (token === 'Tf') {
+      font = fonts.has((stack.at(-2) ?? '').slice(1)) ? (fonts.get((stack.at(-2) ?? '').slice(1)) ?? null) : plainFont
+      size = nums.at(-1) ?? 1
+    } else if (token === 'TL') leading = nums.at(-1) ?? 0
     else if (token === 'Td' || token === 'TD') {
       y += (nums.at(-1) ?? 0) * scale
+      lineX += (nums.at(-2) ?? 0) * a
+      x = lineX
       if (token === 'TD') leading = -(nums.at(-1) ?? 0)
     } else if (token === 'Tm') {
       scale = Math.abs(nums.at(-3) ?? 1) || 1
       y = nums.at(-1) ?? 0
+      a = Math.abs(nums.at(-6) ?? 1) || 1
+      lineX = nums.at(-2) ?? 0
+      x = lineX
       moved = true
-    } else if (token === 'T*') y -= leading * scale
-    else if (token === 'Tj' || token === 'TJ') show(stack)
+    } else if (token === 'T*') {
+      y -= leading * scale
+      x = lineX
+    } else if (token === 'Tj' || token === 'TJ') show(stack)
     else if (token === "'" || token === '"') {
       y -= leading * scale
+      x = lineX
       show(stack.slice(-1))
     }
     stack = []
   }
-  lines.push(line)
-  return lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  endLine()
+  return lines
 }
 
 /** Text of each page, as lines. */
-export function readPdf(bytes: Buffer): string[][] {
+export function readPdf(bytes: Buffer): PdfLine[][] {
   let objects: Map<number, PdfObject>
   try {
     objects = pdfObjects(bytes)

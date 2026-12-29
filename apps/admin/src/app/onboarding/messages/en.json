@@ -298,6 +298,8 @@
     "missingContact": "A public contact email or phone",
     "sourceFound": "Facts found, waiting for your confirmation:",
     "sourceFailed": "This file could not be read. Upload a corrected copy or add the facts by hand.",
+    "addByHand": "Add a product by hand",
+    "nextWithoutFile": "You can also press Next without a file.",
     "sourceUnread": "Stored; nothing has been read from it.",
     "openFacts": "Open facts"
   },
