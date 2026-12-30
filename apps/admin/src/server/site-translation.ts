@@ -9,7 +9,7 @@ import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TY
 import { fromPuckData } from '@/editor/puck-data'
 import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 import { formLabelsWithoutTraditional, ownFormTexts } from './inquiry-form-compile.ts'
-import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
+import { buildDefaultCompliancePage, storedFooterColumns } from './merchant-site-compile.ts'
 import { insertVersion, type PageSession, TRACKED_TRANSLATION_LOCALES } from './pages.ts'
 import { ownTextTranslation } from './site-own-texts.ts'
 
@@ -288,6 +288,12 @@ async function ownTexts(tx: Tx, tenantId: string, settings: unknown, defaultLoca
     const key = label?.en ?? label?.['zh-CN']
     // the built-in menu has its own wording in every language
     if (key && !label?.[second] && !BUILTIN_MENU.has(key)) found.set(key, label?.[defaultLocale] ?? key)
+  }
+  for (const column of storedFooterColumns(settings)) {
+    for (const text of [column.title, ...column.links.map((item) => item.label)]) {
+      const key = text.en ?? text['zh-CN']
+      if (key && !text[second]) found.set(key, text[defaultLocale] ?? key)
+    }
   }
   const specs = await tx.query<{ key: string; names: Partial<Record<string, string>>; buyer_visible: boolean | null }>(
     'SELECT key, names, buyer_visible FROM custom_attribute_def WHERE tenant_id = $1 ORDER BY key',
