@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "be40c48b55df228a299b5136e20552106db934508333ac6db3778f8dab5b184c",
+  "head": "0349e050b526731f43bca7ff1bea1eceab2288091d97ee7f2504c9d975939b82",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13452,
+  "seq": 13450,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52836,24 +52836,6 @@
       "status_reason": "主线已合入交付（commit ecc556628）",
       "title": "验收撤下英文活动专区后询价入口与双语目录摘要",
       "updated_at": "2026-12-21T22:12:43.075Z"
-    },
-    "C3-COLUMN-WIDTHS": {
-      "accept": "Merchants drag the edge between two columns on the canvas; the width is saved and the published page uses it; pages saved with the old ratios keep them.",
-      "attempts": 1,
-      "claimed_by": "claude.editor-columns",
-      "created_at": "2026-12-30T03:27:39.742Z",
-      "deps": [],
-      "evidence": [],
-      "fps": [],
-      "id": "C3-COLUMN-WIDTHS",
-      "in_progress_since": "2026-12-30T03:27:44.210Z",
-      "kind": "feature",
-      "module": "M-C3",
-      "notes": [],
-      "priority": "P0",
-      "status": "in_progress",
-      "title": "Draggable column widths in the storefront editor",
-      "updated_at": "2026-12-30T03:27:44.210Z"
     },
     "C3-COMMAND-LOCALE-STALENESS": {
       "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。",
