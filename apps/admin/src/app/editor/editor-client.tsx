@@ -52,6 +52,7 @@ import {
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
 import { pageTypeName } from './page-type-names'
+import { PreviewFrame, type PreviewSource, previewCopy } from './preview-frame'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
 import { waitForRelease } from './publish-check'
 import publishEn from './publish-messages/en.json'
@@ -110,8 +111,13 @@ type PreviewRequest = {
   locale: EditorLocale
   edit: number
   overrides: ThemeOverrides
-  result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
+  result?: PreviewShown
+  /** stays on screen while it is made again */
+  previous?: PreviewShown
 }
+type PreviewShown =
+  | { kind: 'preview'; html: string; source: PreviewSource; made: number; edit: number; overrides: ThemeOverrides }
+  | { kind: 'previewError'; message: string }
 type PublishFeedback =
   | {
       kind: 'ok'
@@ -235,7 +241,9 @@ export function EditorClient({
   const setBaseThemeId = useCallback((id: string) => setChosenTheme({ over: openedThemeId, id }), [openedThemeId])
   const [puckKey, setPuckKey] = useState(0)
   const [activePanel, setPanel] = useState<Panel>(null)
-  const panel = activePanel?.kind === 'previewRequest' ? activePanel.result : activePanel
+  const panel = activePanel?.kind === 'previewRequest' ? (activePanel.result ?? activePanel.previous) : activePanel
+  // said once instead of a preview that belongs to the page or language left behind
+  const [previewLeft, setPreviewLeft] = useState(false)
   const [busy, setBusy] = useState(false)
   const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'checking' | 'save'>('preview')
   // what the easy editor keeps saying about the last publish
@@ -281,6 +289,8 @@ export function EditorClient({
   // what the server holds: it judges the next save against this
   const savedDataRef = useRef<Data>(data)
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
+  const savingForPreviewRef = useRef(false)
+  const previewsMadeRef = useRef(0)
   const editRef = useRef(edit)
   editRef.current = edit
   const heldByMeRef = useRef(false)
@@ -342,12 +352,11 @@ export function EditorClient({
     }
   }, [persistedPageId, locale])
 
-  // 预览只属于发起它的这次输入；切走即丢弃，切回也不接收旧回包。等值的主题重载不算更改。
-  if (
-    activePanel?.kind === 'previewRequest' &&
-    (activePanel.pageId !== persistedPageId || activePanel.locale !== locale || activePanel.edit !== edit || !deepEqual(activePanel.overrides, overrides))
-  )
+  // 预览只属于发起它的页面和语言；切走即停止并说明，切回也不接收旧回包。内容或样式之后又改了，仍显示所保存的那一版并提示可更新。
+  if (activePanel?.kind === 'previewRequest' && (activePanel.pageId !== persistedPageId || activePanel.locale !== locale)) {
+    if (!activePanel.result) setPreviewLeft(true)
     setPanel(null)
+  }
 
   // 当前路由不是站点清单。新页面、语言或服务端预载到达时，旧读取不再属于这个视图。
   if (pageList.pageId !== persistedPageId || pageList.locale !== locale || pageList.initialPages !== initialPages) {
@@ -421,7 +430,9 @@ export function EditorClient({
           }
         }
         const editAtSaveStart = editRef.current
-        const r = await saveDraftAction(persistedPageId, locale, baseVersion, payload)
+        const r = await (savingForPreviewRef.current
+          ? saveDraftAction(persistedPageId, locale, baseVersion, payload, true)
+          : saveDraftAction(persistedPageId, locale, baseVersion, payload))
         if (r.ok) {
           savedDataRef.current = payload
           setVersion(r.draftVersion)
@@ -576,18 +587,36 @@ export function EditorClient({
     setPuckKey((k) => k + 1)
   }
 
-  const doPreview = async (d: Data): Promise<void> => {
-    const request: PreviewRequest = { kind: 'previewRequest', pageId: persistedPageId, locale, edit, overrides }
+  /** Saves first, then shows the page as that saved version has it. On the practice page nothing is saved. */
+  const doPreview = async (previous?: PreviewShown): Promise<void> => {
+    const request: PreviewRequest = {
+      kind: 'previewRequest',
+      pageId: persistedPageId,
+      locale,
+      edit: editRef.current,
+      overrides,
+      ...(previous ? { previous } : {}),
+    }
+    const finish = (result: PreviewShown): void => {
+      setBusy(false)
+      setPanel((current) => (current === request ? { ...request, result } : current))
+    }
+    setPreviewLeft(false)
     setPanel(request)
     setBusyKind('preview')
     setBusy(true)
-    const r = await (persisted?.openedById && persistedPageId
-      ? previewAction(d, locale, overrides, persistedPageId)
-      : previewAction(d, locale, overrides)
-    ).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
-    setBusy(false)
-    const result: PreviewRequest['result'] = r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message }
-    setPanel((current) => (current === request ? { ...request, result } : current))
+    const d = lastValidDataRef.current
+    if (persistedPageId && !isReadOnlyRef.current) {
+      const refused = await saveForPreview()
+      if (refused) return finish({ kind: 'previewError', message: refused })
+    }
+    const stored = persistedPageId ? (autosaveRef.current?.getVersion() ?? version) : 0
+    const r = await (persistedPageId && stored > 0 ? previewAction(d, locale, overrides, persistedPageId, stored) : previewAction(d, locale, overrides)).catch(
+      (e: unknown) => ({ ok: false as const, message: String(e) }),
+    )
+    if (!r.ok) return finish({ kind: 'previewError', message: t('previewFailed', { message: r.message }) })
+    const source = persistedPageId && stored > 0 ? { pageId: persistedPageId, version: stored, locale, overrides } : null
+    finish({ kind: 'preview', html: r.html, source, made: ++previewsMadeRef.current, edit: request.edit, overrides })
   }
 
   const acceptData = (next: Data): void => {
@@ -753,6 +782,20 @@ export function EditorClient({
     if (kind !== 'saved' && kind !== 'idle') return false
     setManualConflict(null)
     return true
+  }
+
+  /** Stores what is not stored yet, as a version that is cleared again after a while; why not, when that fails. */
+  const saveForPreview = async (): Promise<string | null> => {
+    const controller = autosaveRef.current
+    if (!controller) return null
+    savingForPreviewRef.current = true
+    await controller.flush().finally(() => {
+      savingForPreviewRef.current = false
+    })
+    // typing on while it is saved is fine: the preview shows what was stored and says so
+    const state = controller.getState()
+    if (state.kind === 'conflict') return previewCopy(zh).conflict
+    return state.kind === 'error' ? previewCopy(zh).notSaved.replace('{reason}', () => state.message) : null
   }
 
   /** The easy editor has no separate step for saving: publishing stores the page first. */
@@ -1061,7 +1104,7 @@ export function EditorClient({
           {t('saveDraft')}
         </Button>
       ) : null}
-      <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={() => void doPreview(d)}>
+      <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={() => void doPreview()}>
         {t('preview')}
       </Button>
       <Button
@@ -1132,6 +1175,11 @@ export function EditorClient({
       ) : null}
     </>
   )
+  const previewLine = previewLeft ? (
+    <p role="status" data-preview-left="" className="text-sm font-medium text-info">
+      {previewCopy(zh).left}
+    </p>
+  ) : null
   const guardLine = guardNote ? (
     <p role="alert" className="text-xs font-medium text-danger">
       {guardNote}
@@ -1157,7 +1205,8 @@ export function EditorClient({
       <dialog
         ref={dialogRef}
         aria-labelledby="editor-dialog-title"
-        onClose={() => setPanel(null)}
+        // closed while a preview is being made: that one still opens when it is ready
+        onClose={() => setPanel((current) => (current?.kind === 'previewRequest' && !current.result && !current.previous ? current : null))}
         className="m-auto h-[85dvh] w-[min(1100px,96vw)] overscroll-contain rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-floating)] backdrop:bg-scrim"
       >
         <div className="flex h-full flex-col gap-3">
@@ -1170,17 +1219,22 @@ export function EditorClient({
             </Button>
           </div>
           {panel?.kind === 'preview' ? (
-            // 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储
-            <iframe
+            <PreviewFrame
+              // a new preview starts at its first page again
+              key={panel.made}
+              zh={zh}
               title={t('previewTitle')}
-              sandbox="allow-scripts"
-              srcDoc={panel.html}
-              className="min-h-0 w-full flex-1 rounded-[var(--radius-control)] border border-line bg-white"
+              html={panel.html}
+              source={panel.source}
+              stale={panel.edit !== edit || !deepEqual(panel.overrides, overrides)}
+              refreshing={busy && busyKind === 'preview'}
+              onRefresh={() => void doPreview(panel)}
+              onClose={() => setPanel(null)}
             />
           ) : null}
           {panel?.kind === 'previewError' ? (
             <p role="alert" className="text-sm text-danger">
-              {t('previewFailed', { message: panel.message })}
+              {panel.message}
             </p>
           ) : null}
           {panel?.kind === 'publish' ? (
@@ -1417,6 +1471,7 @@ export function EditorClient({
           notices={
             <>
               {standing}
+              {previewLine}
               {guardLine}
               {lifecycleNotice?.kind === 'error' ? (
                 <p role="alert" className="text-sm font-medium text-danger">
@@ -1443,7 +1498,7 @@ export function EditorClient({
           canSave={persisted !== undefined && !isReadOnly}
           canPublish={!isReadOnly && canPublish}
           onSave={saveNow}
-          onPreview={() => void doPreview(lastValidDataRef.current)}
+          onPreview={() => void doPreview()}
           onPublish={() => void saveAndPublish()}
           onClose={() => leaveGuard.requestNavigation('/site')}
           onAdvanced={() => frame.setView('advanced')}
@@ -1653,6 +1708,7 @@ export function EditorClient({
           </p>
         ) : null}
 
+        {previewLine}
         {guardLine}
 
         {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (

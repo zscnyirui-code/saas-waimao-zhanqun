@@ -1,0 +1,18 @@
+{
+  "version": "This is your saved draft, version {version}. Buyers don't see it until you publish.",
+  "practice": "This is the practice page. Nothing here is saved.",
+  "changed": "You changed the page after this preview was made. It shows saved version {version}.",
+  "changedPractice": "You changed the page after this preview was made.",
+  "refresh": "Update the preview",
+  "refreshing": "Updating the preview…",
+  "back": "Back",
+  "opening": "Opening the page…",
+  "outside": "This link leads outside your site, so the preview doesn't open it. It works on your published site.",
+  "form": "Forms can't be sent from the preview. They work on your published site.",
+  "noPage": "Your site has no page at this address yet.",
+  "linkFailed": "That page could not be opened. Try again.",
+  "practiceLink": "The practice page has no other pages to open.",
+  "left": "The preview was stopped because you opened another page or language. Press Preview to see this one.",
+  "notSaved": "Your last changes could not be saved, so there is no preview of them yet: {reason}",
+  "conflict": "Someone else saved this page. Open it again to see their version, then press Preview."
+}

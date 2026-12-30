@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 // C3-09：挂载真实 EditorClient、SimpleMode 和 ThemePanel。只给合成页面及离线动作，
 // 验收显式预览与当前输入的对应关系，不加载真实站点，也不检查或改动预览文档内部。
+// The owner's rule of Dec 30, 2026: Preview saves first and shows that saved version; a change made meanwhile is said
+// plainly beside it, and a preview left behind by a change of page or language is said too. Nothing is dropped silently.
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
@@ -10,6 +12,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PreviewResult, previewAction, themeEditAction } from '@/app/editor/actions'
 import { EditorClient } from '@/app/editor/editor-client'
+import { previewCopy } from '@/app/editor/preview-frame'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 
 const { actions, lifecycle } = vi.hoisted(() => ({
@@ -24,6 +27,7 @@ const { actions, lifecycle } = vi.hoisted(() => ({
   lifecycle: { acquireLockAction: vi.fn(), releaseLockAction: vi.fn(), listPagesAction: vi.fn(), versionHistoryAction: vi.fn() },
 }))
 vi.mock('@/app/editor/actions', () => actions)
+vi.mock('@/app/editor/preview-actions', () => ({ previewLinkAction: vi.fn() }))
 vi.mock('@/app/editor/lifecycle-actions', () => lifecycle)
 vi.mock('@/app/editor/lifecycle-panel', () => ({ LifecyclePanel: () => null }))
 vi.mock('@/app/editor/ai-panel', () => ({ AiPanel: () => null }))
@@ -191,35 +195,61 @@ function idle(t: Words) {
 const outcomes = ['success', 'error', 'rejected'] as const
 for (const locale of ['zh-CN', 'en'] as const) {
   for (const change of ['text', 'page', 'locale', 'theme'] as const) {
-    it.each(outcomes)(locale + ' / ' + change + '：预览期间切换输入，旧 %s 不弹出，下一次只在明示操作后显示', async (outcome) => {
+    it.each(outcomes)(locale + ' / ' + change + '：预览期间切换输入，%s 不静默丢弃：说明原因，下一次先保存再显示所存版本', async (outcome) => {
       const initial = await render(locale)
+      const copy = previewCopy(locale === 'zh-CN')
       expect(preview).not.toHaveBeenCalled()
       if (change === 'text') await click(initial('editText'))
       const finish = await begin(initial)
-      expect(preview.mock.calls).toEqual([[page('Original'), locale, {}]])
+      expect(preview.mock.calls).toEqual([[page('Original'), locale, {}, first, 5]])
       const nextLocale = change === 'locale' ? (locale === 'en' ? 'zh-CN' : 'en') : locale
+      const nextPage = change === 'page' ? second : first
       let current = initial
-      if (change === 'page' || change === 'locale') current = await render(nextLocale, change === 'page' ? second : first)
+      if (change === 'page' || change === 'locale') current = await render(nextLocale, nextPage)
       else if (change === 'text') await type(host.querySelector('#f-inquiry-title'), 'Revised')
       else await applyColor()
       expect(preview).toHaveBeenCalledTimes(1)
       await finish(outcome)
       idle(current)
-      expect(dialog().open).toBe(false)
-      expect(host.textContent).not.toContain('Synthetic preview failure')
-      expect(host.textContent).not.toContain('Synthetic delayed rejection')
+      const failure = outcome === 'error' ? 'Synthetic preview failure' : 'Synthetic delayed rejection'
+      const left = () => host.querySelector('[data-preview-left]')?.textContent
+      const stale = () => dialog().querySelector('[data-preview-stale]')?.textContent ?? ''
+      if (change === 'page' || change === 'locale') {
+        // it belongs to a page or language that is no longer open: not shown, and said
+        expect(dialog().open).toBe(false)
+        expect(left()).toBe(previewCopy(nextLocale === 'zh-CN').left)
+        expect(host.textContent).not.toContain('Synthetic')
+      } else {
+        expect(dialog().open).toBe(true)
+        expect(left()).toBeUndefined()
+        if (outcome === 'success') {
+          expect(dialog().querySelector('[data-preview-version]')?.textContent).toBe(copy.version.replace('{version}', '5'))
+          expect(stale()).toContain(copy.changed.replace('{version}', '5'))
+        } else expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(failure)
+      }
       expect(preview).toHaveBeenCalledTimes(1)
+      // nothing was changed before the first preview, so it stored no version of its own
+      expect(actions.saveDraftAction).not.toHaveBeenCalled()
+
+      actions.saveDraftAction.mockResolvedValueOnce({ ok: true, draftVersion: 6 })
       preview.mockResolvedValueOnce({ ok: true, html: '<p>Current</p>' })
-      await click(current('preview'))
+      await click(stale() ? copy.refresh : current('preview'))
+      if (change === 'text') expect(actions.saveDraftAction.mock.calls).toEqual([[first, locale, 5, page('Revised'), true]])
+      else expect(actions.saveDraftAction).not.toHaveBeenCalled()
       expect(preview.mock.calls[1]).toEqual([
         page(change === 'text' ? 'Revised' : 'Original'),
         nextLocale,
         change === 'theme' ? { color: { primary: color } } : {},
+        nextPage,
+        change === 'text' ? 6 : 5,
       ])
       expect(preview).toHaveBeenCalledTimes(2)
       expect(dialog().open).toBe(true)
+      expect(dialog().querySelector('iframe')?.getAttribute('srcdoc')).toContain('<p>Current</p>')
+      expect(dialog().querySelector('[data-preview-version]')?.getAttribute('data-preview-version')).toBe(change === 'text' ? '6' : '5')
+      expect(dialog().querySelector('[data-preview-stale]')).toBeNull()
       expect(dialog().querySelector('[role="alert"]')).toBeNull()
-      expect(actions.saveDraftAction).not.toHaveBeenCalled()
+      expect(left()).toBeUndefined()
     })
   }
   it.each(outcomes)(locale + '：同上下文重绘不影响当前预览 %s，保留保存提示', async (outcome) => {
@@ -241,5 +271,17 @@ for (const locale of ['zh-CN', 'en'] as const) {
     expect(host.textContent).toContain('Separate save notice')
     expect(preview).toHaveBeenCalledTimes(1)
     expect(actions.saveDraftAction).toHaveBeenCalledTimes(1)
+  })
+  it(locale + '：保存不成功时不显示旧内容，说明原因', async () => {
+    const t = await render(locale)
+    await click(t('editText'))
+    await type(host.querySelector('#f-inquiry-title'), 'Revised')
+    actions.saveDraftAction.mockResolvedValueOnce({ ok: false, issues: ['Synthetic refusal'] })
+    await click(t('preview'))
+    expect(preview).not.toHaveBeenCalled()
+    expect(dialog().open).toBe(true)
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toBe(previewCopy(locale === 'zh-CN').notSaved.replace('{reason}', 'Synthetic refusal'))
+    expect(dialog().querySelector('iframe')).toBeNull()
+    idle(t)
   })
 }

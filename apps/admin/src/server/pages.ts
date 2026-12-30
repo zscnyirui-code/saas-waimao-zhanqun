@@ -42,6 +42,8 @@ export type SaveDraftInput = {
   data: unknown
   requiredBlockIds: readonly string[]
   uiLocale?: EnabledAdminLocale
+  /** Stored because Preview was pressed: such versions are cleared again (migration 1450) */
+  forPreview?: boolean
 }
 // 自定义页的必需区块只从事务内锁定的旧稿提取；不采用请求内容或首页的区块清单。
 type CustomDraftInput = Omit<SaveDraftInput, 'requiredBlockIds'> & {
@@ -199,10 +201,11 @@ export async function loadPageDraft(
   })
 }
 
-export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
+export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc, forPreview = false): Promise<void> {
   const saved = await tx.query<{ id: string }>(
-    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
-    [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id, for_preview)
+     VALUES ($1, $2, $3, $4::jsonb, 'USER', $5, $6) RETURNING id`,
+    [session.tenantId, pageId, version, JSON.stringify(doc), session.userId, forPreview],
   )
   // B3-01 待同步的依据：只登记本租户企业档案的五项数字，不替其他域重建引用。
   // 每个新版本都是独立、不可变的一份完整文档；多语言位置相对于这份文档的根，不覆盖旧版本。
@@ -373,8 +376,9 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         input.pageId,
         session.tenantId,
       ])
-      await insertVersion(tx, session, input.pageId, next, doc)
+      await insertVersion(tx, session, input.pageId, next, doc, input.forPreview)
       await markTranslationsStale(tx, session.tenantId, input.pageId, input.locale, old, parsed.page)
+      await tx.query('SELECT c3_clear_preview_versions()')
       return { ok: true, draftVersion: next }
     })
   } catch (e) {

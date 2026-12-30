@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-SAVED-PREVIEW",
+      "title": "Preview from a saved version, with links that work and a notice after a change",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "Preview saves first and shows that stored version by its number; links open their page inside the preview with a way back; a change made while the preview is built is said beside it instead of dropping the preview; versions stored for a preview are cleared: the newest five of a page stay, for seven days."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-SAVED-PREVIEW",
+      "text": "Reused: the editor's own autosave for saving, page_version for the version, the publish compiler for every page. Migration 1450 marks versions stored for a preview and adds c3_clear_preview_versions, called with every save. It never clears the current draft, a version that was the draft while a release was made, one a translation was made from, or an ordinary save. The owner approved on Dec 30, 2026 to change the locked test adm-editor-stale-preview, which demanded that a preview is dropped silently. Checked in Chromium against the real admin app on PGlite with made-up data."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-SAVED-PREVIEW",
+      "title": "Preview shows your saved draft",
+      "summary": "Preview now saves the page first and tells you which saved version you see. Links inside it open the other pages, with a Back button. If you change the page meanwhile, the preview says so and can be updated with one click."
+    }
+  ]
+}
