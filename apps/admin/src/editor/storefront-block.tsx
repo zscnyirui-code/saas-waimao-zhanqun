@@ -2,12 +2,15 @@
 // The editor canvas draws every block with the storefront's own markup (renderBlock) and stylesheet, so what a merchant
 // edits is what buyers get. This file supplies what a block shows of the rest of the site: products, certificates,
 // contact details and the platform's wording in the page's language.
-import { type AttachmentFieldCopy, type BlockRenderContext, type ResolvedPublicProductCard, renderBlock } from '@platform/renderer/block-html'
+import { type AttachmentFieldCopy, type BlockRenderContext, escapeHtml, type ResolvedPublicProductCard, renderBlock } from '@platform/renderer/block-html'
 import { localizeSystemLabels } from '@platform/renderer/system-labels'
 import { localizeDefaultWording } from '@platform/renderer/unfilled-examples'
 import type { BlockDefinition, PageData, Theme } from '@platform/sitespec'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { CanvasHtml } from './canvas-html.tsx'
+import type { DrawWith } from './canvas-targets.ts'
 import type { EditorLocale } from './fields.tsx'
+import { type EditableValue, editableValues, valueAt, withValueAt } from './inline-edit.ts'
 
 type SpecRows = readonly { readonly label: string; readonly value: string }[]
 
@@ -69,6 +72,12 @@ export function useCanvasSiteRequest(): void {
   useEffect(() => request?.(), [request])
 }
 
+/** The live products of the site, which are the ones a product section can show, with the address of each one's picture */
+export function useCanvasProducts(): readonly { id: string; name: string; picture: string | null }[] {
+  const products = useContext(CanvasSiteContext).site?.records?.products
+  return useMemo(() => (products ?? []).map(({ id, name, image }) => ({ id, name, picture: image && pictureUrl(image.assetId) })), [products])
+}
+
 const NO_FILES_COPY: AttachmentFieldCopy = {
   basketAttachmentsTitle: 'Attachments',
   basketAttachmentsHint: '',
@@ -99,14 +108,15 @@ function localized(type: string, props: Record<string, unknown>, locale: EditorL
   return (block?.props ?? props) as Record<string, unknown>
 }
 
-function blockHtml(
-  def: BlockDefinition,
-  props: Record<string, unknown>,
-  theme: Theme,
-  factValues: Readonly<Record<string, string>>,
-  uiLocale: EditorLocale,
-  state: CanvasSiteState,
-): string {
+type Props = Record<string, unknown>
+
+/** Only what the page stores: the canvas adds helpers of its own to the props it draws with */
+function storedProps(def: BlockDefinition, props: Props): Props {
+  const fields = (def.props as { shape?: object }).shape ?? {}
+  return Object.fromEntries(Object.entries(props).filter(([key]) => key === 'id' || key.startsWith('_') || Object.hasOwn(fields, key)))
+}
+
+function blockHtml(def: BlockDefinition, props: Props, theme: Theme, state: CanvasSiteState): string {
   const locale = state.locale ?? 'en'
   const { site } = state
   const records = site?.records
@@ -130,11 +140,7 @@ function blockHtml(
     ...(records?.inquiryForm ? { inquiryForm: records.inquiryForm } : {}),
     lcpAssigned: false,
   }
-  // only what the page stores: the canvas adds helpers of its own to the props it draws with
-  const fields = (def.props as { shape?: object }).shape ?? {}
-  const stored = Object.fromEntries(Object.entries(props).filter(([key]) => key === 'id' || key.startsWith('_') || Object.hasOwn(fields, key)))
-  const block = { type: def.type, props: withFactValues(localized(def.type, stored, locale), factValues, uiLocale) }
-  return renderBlock(block as Parameters<typeof renderBlock>[0], ctx)
+  return renderBlock({ type: def.type, props } as Parameters<typeof renderBlock>[0], ctx)
 }
 
 /** Whether a buyer would see anything at all: a word, a picture, a field or a line */
@@ -150,6 +156,25 @@ const EMPTY_NOTE = {
   products: { 'zh-CN': '还没有符合条件的已上架产品，网站上这里是空的。', en: 'No published product matches yet, so this is empty on the website.' },
 } as const
 
+/** The heading that a grid draws around its live drop zone */
+export function GridHeading({ def, props }: { def: BlockDefinition; props: Props }): ReactNode {
+  // a container's drop zones are functions on the canvas; they play no part in its heading
+  const stored: Props = { ...storedProps(def, props), ...Object.fromEntries((def.slots ?? []).map((slot) => [slot, []])) }
+  const title = String(props.title ?? '')
+  if (!title) return null
+  return (
+    <CanvasHtml
+      as="h2"
+      className="ec-html"
+      html={escapeHtml(title)}
+      block={{ def, id: String(props.id ?? ''), props: stored }}
+      values={() => editableValues(def, stored)}
+      draw={(replacements) => escapeHtml(replacements[0]?.as ?? title)}
+      shown={(value) => value.value}
+    />
+  )
+}
+
 export function StorefrontBlock({
   def,
   props,
@@ -160,7 +185,7 @@ export function StorefrontBlock({
   fallback,
 }: {
   def: BlockDefinition
-  props: Record<string, unknown>
+  props: Props
   theme: Theme
   factValues: Readonly<Record<string, string>>
   /** Language of the editor's own notes */
@@ -170,21 +195,35 @@ export function StorefrontBlock({
   fallback: ReactNode
 }): ReactNode {
   const state = useContext(CanvasSiteContext)
-  let html: string | null
+  const stored = storedProps(def, props)
+  let drawn: Props
+  let html: string
   try {
-    html = blockHtml(def, props, theme, factValues, locale, state)
+    drawn = withFactValues(localized(def.type, stored, state.locale ?? 'en'), factValues, locale) as Props
+    html = blockHtml(def, drawn, theme, state)
   } catch {
-    html = null
+    return fallback
   }
-  // the same words keep the same nodes: pictures are not loaded again on every keystroke
-  const inner = useMemo(() => ({ __html: html ?? '' }), [html])
-  if (html === null) return fallback
+  const shown = (value: EditableValue): string => String(valueAt(drawn, value.path) ?? '')
+  const draw: DrawWith = (replacements) =>
+    blockHtml(
+      def,
+      replacements.reduce((next, { value, as }) => withValueAt(next, value.kind === 'picture' ? [...value.path, 'assetId'] : value.path, as), drawn),
+      theme,
+      state,
+    )
   const noProducts = def.type === 'ProductGrid' && state.site?.records && !html.includes('<article')
   const empty = noProducts ? 'products' : showsSomething(html) ? null : 'block'
   return (
     <>
-      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: renderBlock escapes every value, and the published page is this same markup */}
-      <div className={topLevel ? 'ec-html site-main' : 'ec-html'} onClickCapture={(event) => event.preventDefault()} dangerouslySetInnerHTML={inner} />
+      <CanvasHtml
+        className={topLevel ? 'ec-html site-main' : 'ec-html'}
+        html={html}
+        block={{ def, id: String(props.id ?? ''), props: stored }}
+        values={() => editableValues(def, stored)}
+        draw={draw}
+        shown={shown}
+      />
       {empty ? (
         <p className="ec-empty" data-block-empty={empty}>
           <strong>{def.label[locale]}</strong> {EMPTY_NOTE[empty][locale]}

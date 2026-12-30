@@ -3,7 +3,7 @@
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
-import { AutoField, type CustomField, type Field } from '@puckeditor/core'
+import { AutoField, type CustomField, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { MultiSelect } from '@/components/ui/multi-select'
@@ -1672,12 +1672,15 @@ function CatalogEditor({ value, onChange, readOnly, locale, kinds, limits }: Edi
   return (
     <>
       {kinds ? (
-        <AutoField
-          field={{ type: 'select', label: t.sourceKind, options: kinds.map((kind) => ({ label: t.sources[kind] ?? kind, value: kind })) }}
-          value={draft.kind}
-          onChange={(kind: string) => change({ ...draft, kind, id: kind === draft.kind ? draft.id : '' })}
-          readOnly={readOnly}
-        />
+        // Puck's public AutoField leaves the label out, so it is put around the field here
+        <FieldLabel label={t.sourceKind}>
+          <AutoField
+            field={{ type: 'select', label: t.sourceKind, options: kinds.map((kind) => ({ label: t.sources[kind] ?? kind, value: kind })) }}
+            value={draft.kind}
+            onChange={(kind: string) => change({ ...draft, kind, id: kind === draft.kind ? draft.id : '' })}
+            readOnly={readOnly}
+          />
+        </FieldLabel>
       ) : null}
       {draft.kind === 'category' ? one(categories, t.pickCategory) : null}
       {draft.kind === 'product' ? one(products, t.pickProduct) : null}

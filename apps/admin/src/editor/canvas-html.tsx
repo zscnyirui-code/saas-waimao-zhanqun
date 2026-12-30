@@ -1,0 +1,355 @@
+'use client'
+// Storefront markup on the canvas, and what a click on it does while click editing is on: words are typed over in place, a
+// picture or a product asks for another one. Without a CanvasEditContext the markup only looks like the website.
+import type { BlockDefinition } from '@platform/sitespec'
+import {
+  createContext,
+  type PointerEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+} from 'react'
+import { type CanvasTarget, canvasTargets, type DrawWith } from './canvas-targets.ts'
+import type { EditorLocale } from './fields.tsx'
+import { type EditableValue, type PropPath, textLimit } from './inline-edit.ts'
+
+/** A block on the canvas and the properties the page stores for it */
+export interface CanvasBlock {
+  readonly def: BlockDefinition
+  readonly id: string
+  readonly props: Record<string, unknown>
+}
+
+export interface CanvasEdit {
+  readonly locale: EditorLocale
+  /** the new words of one text; empty when they were all deleted */
+  readonly changeText: (block: CanvasBlock, path: PropPath, words: string) => void
+  readonly choosePicture: (block: CanvasBlock, path: PropPath) => void
+  /** `shown`: the products the block shows now, in order; `index`: the one that was clicked */
+  readonly chooseProduct: (block: CanvasBlock, shown: readonly string[], index: number) => void
+  /** the click was on a confirmed fact, which is changed in the fact ledger only */
+  readonly explainFact: () => void
+}
+
+/** Set by CanvasClickEdit around the canvas; null everywhere else (advanced editor, thumbnails, a page that may not be edited) */
+export const CanvasEditContext = createContext<CanvasEdit | null>(null)
+
+const LABEL: Record<EditorLocale, string> = { en: 'Edit this text', 'zh-CN': '修改这段文字' }
+
+type TextTarget = Extract<CanvasTarget, { node: Text }>
+type Spot =
+  | { kind: 'text'; element: Element; target: TextTarget }
+  | { kind: 'picture'; element: Element; path: PropPath }
+  | { kind: 'product'; element: Element }
+interface Typing {
+  finish: (save: boolean) => void
+}
+
+/** Where in the text a click landed */
+function caretAt(doc: Document, x: number, y: number): { node: Node; offset: number } | null {
+  if (typeof doc.caretPositionFromPoint === 'function') {
+    const caret = doc.caretPositionFromPoint(x, y)
+    return caret && { node: caret.offsetNode, offset: caret.offset }
+  }
+  const range = typeof doc.caretRangeFromPoint === 'function' ? doc.caretRangeFromPoint(x, y) : null
+  return range && { node: range.startContainer, offset: range.startOffset }
+}
+
+/** Lets the merchant type over one text where it stands. The markup is put back as it was before `done` gets the new words. */
+function startTyping({
+  target: { node, start, end },
+  root,
+  limit,
+  label,
+  offset,
+  done,
+}: {
+  target: TextTarget
+  root: Element
+  limit: number
+  label: string
+  /** where the cursor goes, counted from the start of the text */
+  offset: number
+  done: (words: string | null) => void
+}): Typing {
+  const doc = root.ownerDocument
+  const words = node.data.slice(start, end)
+  const parent = node.parentElement as HTMLElement
+  // a button or a fold-out heading acts on the space key itself, so there the words get an element of their own
+  const pressable = parent.closest('button, summary')
+  let host = parent
+  if (parent === root || pressable || parent.childNodes.length > 1 || words !== node.data) {
+    const piece = start > 0 ? node.splitText(start) : node
+    if (piece.length > words.length) piece.splitText(words.length)
+    host = doc.createElement('span')
+    piece.replaceWith(host)
+    host.append(piece)
+  }
+
+  const typed = (): string => host.textContent ?? ''
+  const selected = (): string => doc.getSelection()?.toString() ?? ''
+  const insert = (text: string): void => {
+    const room = limit - (typed().length - selected().length)
+    // the browser's own undo keeps working with this one, and nothing has replaced it
+    if (room > 0) doc.execCommand('insertText', false, text.slice(0, room))
+  }
+  const putCaret = (at: number): void => {
+    const text = host.firstChild
+    if (text) doc.getSelection()?.collapse(text, Math.min(Math.max(at, 0), text.nodeValue?.length ?? 0))
+  }
+
+  const listeners: { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void } = {
+    keydown: (event) => {
+      // Puck's shortcuts would delete or move the block
+      event.stopPropagation()
+      // the Enter that picks a word in a Chinese keyboard is not the end of typing (229: Safari)
+      if (event.isComposing || event.keyCode === 229) return
+      if (event.key === 'Enter' || event.key === 'Escape') {
+        event.preventDefault()
+        finish(event.key === 'Enter')
+      } else if (event.key === ' ' && pressable) {
+        event.preventDefault()
+        insert(' ')
+      }
+    },
+    beforeinput: (event) => {
+      const tooLong = !event.isComposing && event.data !== null && typed().length - selected().length + event.data.length > limit
+      if (tooLong || /^(?:format|insertParagraph|insertLineBreak)/.test(event.inputType)) event.preventDefault()
+    },
+    compositionend: () => {
+      if (typed().length <= limit) return
+      host.textContent = typed().slice(0, limit)
+      putCaret(limit)
+    },
+    paste: (event) => {
+      event.preventDefault()
+      insert((event.clipboardData?.getData('text/plain') ?? '').replace(/\s+/g, ' '))
+    },
+    drop: (event) => event.preventDefault(),
+    // selecting words with the mouse must not drag the block away. (Puck's registerOverlayPortal would do this too, but
+    // then a click on the words also reaches the page behind them and closes the block's settings.)
+    pointerdown: (event) => event.stopPropagation(),
+    blur: () => finish(true),
+  }
+  const each = (act: 'addEventListener' | 'removeEventListener'): void => {
+    for (const [name, listener] of Object.entries(listeners)) host[act](name, listener as EventListener)
+  }
+
+  let finished = false
+  function finish(save: boolean): void {
+    if (finished) return
+    finished = true
+    each('removeEventListener')
+    const next = typed().replaceAll('\u00a0', ' ')
+    if (host === parent) {
+      for (const name of ['contenteditable', 'role', 'aria-label', 'data-ec-typing']) host.removeAttribute(name)
+      host.replaceChildren(words)
+    } else {
+      host.replaceWith(words)
+      parent.normalize()
+    }
+    done(save && next !== words ? (next.trim() === '' ? '' : next) : null)
+  }
+
+  host.setAttribute('contenteditable', 'plaintext-only')
+  if (host.contentEditable !== 'plaintext-only') host.setAttribute('contenteditable', 'true')
+  host.setAttribute('role', 'textbox')
+  host.setAttribute('aria-label', label)
+  host.setAttribute('data-ec-typing', '')
+  each('addEventListener')
+  host.focus({ preventScroll: true })
+  putCaret(offset)
+  return { finish }
+}
+
+/** What the merchant unfolded or slid to on the canvas, which new markup would put back */
+interface View {
+  open: Set<number>
+  slides: Map<number, number>
+}
+
+function showView(root: Element, { open, slides }: View): void {
+  root.querySelectorAll('details').forEach((details, n) => {
+    if (open.has(n)) details.open = true
+  })
+  root.querySelectorAll('[data-carousel]').forEach((carousel, n) => {
+    const at = slides.get(n)
+    if (at === undefined) return
+    carousel.querySelectorAll('.carousel-slide').forEach((slide, i) => {
+      slide.classList.toggle('is-active', i === at)
+    })
+  })
+}
+
+/** Fold-outs and slides move on the canvas as they do for a buyer, so what is inside them can be clicked too */
+function changeView(root: Element, view: View, clicked: Element, unfoldOnly: boolean): boolean {
+  const details = clicked.closest('summary')?.parentElement as HTMLDetailsElement | null | undefined
+  if (details) {
+    const n = [...root.querySelectorAll('details')].indexOf(details)
+    details.open = unfoldOnly || !details.open
+    view.open[details.open ? 'add' : 'delete'](n)
+    return true
+  }
+  const step = clicked.closest('.carousel-next') ? 1 : clicked.closest('.carousel-prev') ? -1 : 0
+  const carousel = clicked.closest('[data-carousel]')
+  const slides = carousel ? [...carousel.querySelectorAll('.carousel-slide')] : []
+  if (!carousel || step === 0 || slides.length === 0) return false
+  const at = slides.findIndex((slide) => slide.classList.contains('is-active'))
+  view.slides.set([...root.querySelectorAll('[data-carousel]')].indexOf(carousel), (at + step + slides.length) % slides.length)
+  showView(root, view)
+  return true
+}
+
+export function CanvasHtml({
+  as: Tag = 'div',
+  className,
+  html,
+  block,
+  values,
+  draw,
+  shown,
+}: {
+  as?: 'div' | 'h2'
+  className: string
+  html: string
+  block: CanvasBlock
+  /** the block's words and pictures; asked for only once the pointer is over the block */
+  values: () => readonly EditableValue[]
+  draw: DrawWith
+  /** the words a value shows on the page */
+  shown: (value: EditableValue) => string
+}): ReactNode {
+  const edit = useContext(CanvasEditContext)
+  const root = useRef<HTMLElement | null>(null)
+  const typing = useRef<Typing | null>(null)
+  const view = useRef<View>({ open: new Set(), slides: new Map() })
+  const found = useRef<{ html: string; targets: CanvasTarget[] } | null>(null)
+  const hovered = useRef<Element | null>(null)
+  const pressed = useRef<{ x: number; y: number } | null>(null)
+  const [, drawAgain] = useReducer((n: number) => n + 1, 0)
+  // new markup would throw away the words being typed, so it waits until they are done
+  const onScreen = useRef(html)
+  if (!typing.current) onScreen.current = html
+  const current = onScreen.current
+  // the same words keep the same nodes: pictures are not loaded again on every keystroke
+  const inner = useMemo(() => ({ __html: current }), [current])
+
+  const editing = edit !== null
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new markup is what puts the view back
+  useLayoutEffect(() => {
+    hovered.current = null
+    if (editing && root.current) showView(root.current, view.current)
+  }, [editing, current])
+  useLayoutEffect(() => () => typing.current?.finish(true), [])
+
+  const targets = (): CanvasTarget[] => {
+    if (!root.current) return []
+    if (found.current?.html !== current) found.current = { html: current, targets: canvasTargets(root.current, current, values(), shown, draw) }
+    return found.current.targets
+  }
+
+  /** What is under the pointer: words first, then a product, then a picture, also one that lies behind other things */
+  const spotAt = (event: { clientX: number; clientY: number; target: EventTarget }): Spot | null => {
+    const home = root.current
+    if (!home) return null
+    const doc = home.ownerDocument
+    const under =
+      typeof doc.elementsFromPoint === 'function' ? doc.elementsFromPoint(event.clientX, event.clientY).filter((element) => home.contains(element)) : []
+    const stack = under.length > 0 ? under : [event.target as Element]
+    const top = stack[0] as Element
+    const texts = targets().filter((target): target is TextTarget => target.value.kind !== 'picture' && target.node.parentNode === top)
+    if (texts[0]) {
+      const caret = texts.length > 1 ? caretAt(doc, event.clientX, event.clientY) : null
+      const exact = caret && texts.find(({ node, start, end }) => node === caret.node && start <= caret.offset && caret.offset <= end)
+      return { kind: 'text', element: top, target: exact ?? texts[0] }
+    }
+    const product = top.closest('[data-product-id]')
+    if (product && home.contains(product)) return { kind: 'product', element: product }
+    for (const element of stack) {
+      const picture = targets().find((target) => target.node === element)
+      if (picture) return { kind: 'picture', element, path: picture.value.path }
+    }
+    return null
+  }
+
+  const type = (target: TextTarget, event: ReactMouseEvent): void => {
+    const home = root.current
+    if (!edit || !home) return
+    const caret = caretAt(home.ownerDocument, event.clientX, event.clientY)
+    const { path } = target.value
+    typing.current = startTyping({
+      target,
+      root: home,
+      limit: textLimit(block.def, block.props, path) ?? Number.POSITIVE_INFINITY,
+      label: LABEL[edit.locale],
+      offset: caret?.node === target.node ? caret.offset - target.start : target.end,
+      done: (words) => {
+        typing.current = null
+        found.current = null
+        if (words !== null) edit.changeText(block, path, words)
+        drawAgain()
+      },
+    })
+  }
+
+  const point = (spot: Spot | null): void => {
+    hovered.current?.removeAttribute('data-ec-edit')
+    hovered.current = spot?.element ?? null
+    if (!spot) root.current?.removeAttribute('data-ec-at')
+    else {
+      const kind = spot.kind === 'text' ? spot.target.value.kind : spot.kind
+      spot.element.setAttribute('data-ec-edit', kind)
+      root.current?.setAttribute('data-ec-at', kind)
+    }
+  }
+
+  const onClick = (event: ReactMouseEvent): void => {
+    // the words being typed get their own clicks, to move the cursor
+    if ((event.target as Element).closest('[data-ec-typing]')) return
+    event.preventDefault()
+    const home = root.current
+    if (!edit || !home) return
+    // letting go at the end of a drag is not a click on what lies there
+    const from = pressed.current
+    pressed.current = null
+    if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) > 5) return
+    typing.current?.finish(true)
+    const spot = spotAt(event)
+    const moved = changeView(home, view.current, event.target as Element, spot?.kind === 'text')
+    if (!spot || (moved && spot.kind !== 'text')) return
+    point(null)
+    if (spot.kind === 'picture') edit.choosePicture(block, spot.path)
+    else if (spot.kind === 'product') {
+      const cards = [...home.querySelectorAll('[data-product-id]')]
+      edit.chooseProduct(
+        block,
+        cards.map((card) => card.getAttribute('data-product-id') ?? ''),
+        cards.indexOf(spot.element),
+      )
+    } else if (spot.target.value.kind === 'fact') edit.explainFact()
+    else type(spot.target, event)
+  }
+
+  return (
+    <Tag
+      ref={root as never}
+      className={className}
+      onClickCapture={onClick}
+      {...(editing
+        ? {
+            onPointerOverCapture: (event: PointerEvent) => !typing.current && point(spotAt(event)),
+            onPointerLeave: () => point(null),
+            onPointerDownCapture: ({ clientX, clientY }: PointerEvent) => {
+              pressed.current = { x: clientX, y: clientY }
+            },
+          }
+        : {})}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: renderBlock escapes every value, and the published page is this same markup
+      dangerouslySetInnerHTML={inner}
+    />
+  )
+}
