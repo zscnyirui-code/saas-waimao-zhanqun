@@ -6,7 +6,7 @@ import type { PageData } from '@platform/sitespec'
 import { NextIntlClientProvider } from 'next-intl'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { EditorClient } from '@/app/editor/editor-client'
 import { EditorFrame, EditorTools } from '@/app/editor/editor-frame'
 import { ToastProvider } from '@/components/ui/toast-viewport'
@@ -94,6 +94,10 @@ async function open(view: 'easy' | 'advanced' = 'easy', width = 1440) {
   await settle()
 }
 
+// the window is a file of its own, loaded when the easy editor opens
+beforeAll(async () => {
+  await import('@/app/editor/editor-window')
+})
 beforeEach(() => {
   save.mockReset().mockResolvedValue({ ok: true, draftVersion: 8 })
   publish.mockReset().mockResolvedValue(LIVE)

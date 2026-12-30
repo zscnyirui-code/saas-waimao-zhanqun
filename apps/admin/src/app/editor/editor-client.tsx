@@ -8,7 +8,7 @@ import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
 import { EditConflictCard } from './edit-conflict-card'
 import { useEditorFrame } from './editor-frame'
-import { EditorWindow, type PublishLine } from './editor-window'
+import type { PublishLine } from './editor-window'
 import {
   acquireLockAction,
   createPageAction,
@@ -60,6 +60,9 @@ import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 import windowEn from './window-messages/en.json'
 import windowZhCN from './window-messages/zh-CN.json'
+
+// loaded only by who opens the easy editor: its library, tools and pictures are of no use to the advanced one or a phone
+const EditorWindow = lazy(() => import('./editor-window').then((part) => ({ default: part.EditorWindow })))
 
 const LOCK_HEARTBEAT_MS = 45_000
 const RESULT_TOAST_MS = 8_000
@@ -1380,63 +1383,65 @@ export function EditorClient({
   if (easy && frame)
     return (
       <>
-        <EditorWindow
-          place={place}
-          registry={FULL_BLOCK_REGISTRY}
-          depthByBlockId={depthByBlockId}
-          canvasKey={puckKey}
-          config={config}
-          data={data}
-          onChange={handleCanvasChange}
-          plugins={editorPlugins}
-          permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-          dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-          stylePanel={<ThemePanel overrides={overrides} onChange={setOverrides} siteRevision={siteRevision} />}
-          pages={pages}
-          onSelectPage={handleSelectPage}
-          notices={
-            <>
-              {standing}
-              {guardLine}
-              {lifecycleNotice?.kind === 'error' ? (
-                <p role="alert" className="text-sm font-medium text-danger">
-                  {lifecycleNotice.text}
-                </p>
-              ) : null}
-              {conflictCard}
-            </>
-          }
-          draft={{
-            kind: !persisted
-              ? 'offline'
-              : conflict
-                ? 'conflict'
-                : autosaveState.kind === 'saving'
-                  ? 'saving'
-                  : autosaveState.kind === 'dirty'
-                    ? 'unsaved'
-                    : autosaveState.kind === 'error'
-                      ? 'problem'
-                      : 'saved',
-          }}
-          busy={busy ? busyKind : null}
-          canSave={persisted !== undefined && !isReadOnly}
-          canPublish={!isReadOnly && canPublish}
-          onSave={saveNow}
-          onPreview={() => void doPreview(lastValidDataRef.current)}
-          onPublish={() => void saveAndPublish()}
-          onClose={() => leaveGuard.requestNavigation('/site')}
-          onAdvanced={() => frame.setView('advanced')}
-          publishLine={publishLine}
-          onHidePublishLine={() => setPublishLine(null)}
-          onShowPublishDetails={() => {
-            if (publishResult) setPanel({ kind: 'publish', result: publishResult })
-          }}
-          onCheckAgain={() => void showWhatIsLive([])}
-          onApplied={() => window.location.reload()}
-          onSiteChange={setSiteRevision}
-          notify={notify}
-        />
+        <Suspense fallback={<div aria-busy="true" className="fixed inset-0 z-40 bg-canvas" />}>
+          <EditorWindow
+            place={place}
+            registry={FULL_BLOCK_REGISTRY}
+            depthByBlockId={depthByBlockId}
+            canvasKey={puckKey}
+            config={config}
+            data={data}
+            onChange={handleCanvasChange}
+            plugins={editorPlugins}
+            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+            stylePanel={<ThemePanel overrides={overrides} onChange={setOverrides} siteRevision={siteRevision} />}
+            pages={pages}
+            onSelectPage={handleSelectPage}
+            notices={
+              <>
+                {standing}
+                {guardLine}
+                {lifecycleNotice?.kind === 'error' ? (
+                  <p role="alert" className="text-sm font-medium text-danger">
+                    {lifecycleNotice.text}
+                  </p>
+                ) : null}
+                {conflictCard}
+              </>
+            }
+            draft={{
+              kind: !persisted
+                ? 'offline'
+                : conflict
+                  ? 'conflict'
+                  : autosaveState.kind === 'saving'
+                    ? 'saving'
+                    : autosaveState.kind === 'dirty'
+                      ? 'unsaved'
+                      : autosaveState.kind === 'error'
+                        ? 'problem'
+                        : 'saved',
+            }}
+            busy={busy ? busyKind : null}
+            canSave={persisted !== undefined && !isReadOnly}
+            canPublish={!isReadOnly && canPublish}
+            onSave={saveNow}
+            onPreview={() => void doPreview(lastValidDataRef.current)}
+            onPublish={() => void saveAndPublish()}
+            onClose={() => leaveGuard.requestNavigation('/site')}
+            onAdvanced={() => frame.setView('advanced')}
+            publishLine={publishLine}
+            onHidePublishLine={() => setPublishLine(null)}
+            onShowPublishDetails={() => {
+              if (publishResult) setPanel({ kind: 'publish', result: publishResult })
+            }}
+            onCheckAgain={() => void showWhatIsLive([])}
+            onApplied={() => window.location.reload()}
+            onSiteChange={setSiteRevision}
+            notify={notify}
+          />
+        </Suspense>
         {dialogs}
       </>
     )
