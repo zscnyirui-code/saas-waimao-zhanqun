@@ -13,6 +13,10 @@
     {
       "path": "apps/admin/tests/adm-editor-motion-panel.test.ts",
       "sha256": "971001dbcecc1262008dcb08118f42326f2a158e76fcb1a4499acbf5ce11d0ae"
+    },
+    {
+      "path": "apps/admin/tests/c3-example-products-real-flow.test.ts",
+      "sha256": "066ccda384df42f92be7b1fe07631bec354a4c3e7e8fa70141306dd5c0376b6a"
     }
   ]
 }

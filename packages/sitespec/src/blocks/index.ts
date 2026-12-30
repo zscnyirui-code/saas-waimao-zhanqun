@@ -131,6 +131,8 @@ export const ProductGrid = defineBlock({
     limit: z.number().int().min(1).max(48),
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]),
     showInquiryButton: z.boolean(),
+    /** Added from the library: plainly marked example cards stand in until a product is on sale */
+    examples: z.boolean().optional(),
   }),
   defaults: { source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: true },
   requires: ['products'],
