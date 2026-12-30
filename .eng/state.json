@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "a21e54f014ed14ddd003011961136f25951deeca39233e862cac3a34ddd0beaf",
+  "head": "043e9c0c95bca80a1de0716cecbab030aa6701fdf4ace426ca4f296a5855f333",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13460,
+  "seq": 13462,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -53186,6 +53186,28 @@
       "status": "ready",
       "title": "Fix block duplicate persistence in storefront editor",
       "updated_at": "2026-12-30T02:24:21.948Z"
+    },
+    "C3-EDITOR-FIELD-ID": {
+      "accept": "In the page editor each field of the selected block, the headline included, is in the document once: in the right side bar on a wide screen, in the fields tab on a phone.",
+      "attempts": 0,
+      "created_at": "2026-12-30T06:35:30.950Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-FIELD-ID",
+      "kind": "fix",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Root cause: Puck 0.24 mounts its Fields panel in the right side bar and again in a phone tab that CSS hides, so every field id was in the document twice. Reproduced with the real EditorClient and Puck in happy-dom. Fixed through Puck's plugins option with its own fieldsPlugin; no package added. Not run in a real browser.",
+          "ts": "2026-12-30T06:35:31.294Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "One input per id in the page editor's side panel",
+      "updated_at": "2026-12-30T06:35:31.294Z"
     },
     "C3-EDITOR-HANDOFF-DOT5": {
       "accept": "全迁移 PGlite 合成店主和编辑，店主走实际 Server Actions 持锁改首页主标题并释放，编辑读新版本仅改询价标题再释放。店主回读两处文案、三份版本和对应逐版差异，历史 GET 不增版本。仅模拟会话和数据库入口，不发布或外联。",
