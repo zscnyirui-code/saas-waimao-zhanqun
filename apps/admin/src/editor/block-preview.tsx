@@ -130,6 +130,9 @@ export function buildCanvasStylesheet(): string {
 ${COLUMN_EDGE_CSS}
 
 /* click to edit: what the pointer is on, and the words being typed */
+/* Puck takes the pointer away from everything inside a section; click editing has to know what is under it */
+.ec-html[data-ec-on], .ec-html[data-ec-on] :not(input, select, textarea, iframe, video) { pointer-events: auto; -webkit-user-drag: none; }
+[data-puck-dragging] .ec-html[data-ec-on], [data-puck-dragging] .ec-html[data-ec-on] * { pointer-events: none; }
 .ec-html[data-ec-at] * { cursor: pointer; }
 .ec-html[data-ec-at="text"] *, h2.ec-html[data-ec-at="text"] { cursor: text; }
 .ec-html[data-ec-at="fact"] * { cursor: not-allowed; }

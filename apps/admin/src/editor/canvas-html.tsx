@@ -341,6 +341,7 @@ export function CanvasHtml({
       onClickCapture={onClick}
       {...(editing
         ? {
+            'data-ec-on': '',
             onPointerOverCapture: (event: PointerEvent) => !typing.current && point(spotAt(event)),
             onPointerLeave: () => point(null),
             onPointerDownCapture: ({ clientX, clientY }: PointerEvent) => {
