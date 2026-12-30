@@ -905,7 +905,8 @@ test.describe('publish', () => {
         pictures: shown.length + [...e.querySelectorAll('svg')].filter((x) => x.getBoundingClientRect().width > 0).length,
         broken: shown.filter((x) => x instanceof HTMLImageElement && x.complete && x.naturalWidth === 0).length,
         height: Math.round(corner.height),
-        tallest: Math.round(Math.max(0, ...shown.map((x) => x.getBoundingClientRect().height))),
+        // a banner shows only the part of its picture that fits
+        tallest: Math.round(Math.min(corner.height, Math.max(0, ...shown.map((x) => x.getBoundingClientRect().height)))),
         note: [...(block?.querySelectorAll('.ec-empty, [data-example-mark]') ?? [])].map((x) => x.textContent).join(' '),
       }
     })
