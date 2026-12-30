@@ -3,7 +3,7 @@
 import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import { type Config, createUsePuck, type Field } from '@puckeditor/core'
-import { createElement, Fragment, type ReactNode } from 'react'
+import { createElement, Fragment, type ReactNode, useState } from 'react'
 import { loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
 import { CanvasRootRender, defaultBaseTheme, renderBlockPreview } from './block-preview.tsx'
@@ -325,8 +325,6 @@ async function fromTheShop(type: string, props: Record<string, unknown>, content
   return items.length > 0 ? { title: props.title || categoriesTitle(contentLocale), items } : {}
 }
 
-const usePuck = createUsePuck()
-
 /**
  * Puck draws a section with the config's starting content behind whatever the section does not hold. Samples are for a
  * section that is being added, not for one on the page: there, a field the merchant left empty is empty, as it is for buyers.
@@ -340,6 +338,7 @@ function AsStored({
   draw: (props: Record<string, unknown>) => ReactNode
   drawn: Record<string, unknown>
 }): ReactNode {
+  const [usePuck] = useState(() => createUsePuck())
   const id = String(drawn.id)
   const stored = usePuck((s) => (s.getSelectorForId(id) ? s.getItemById(id)?.props : undefined))
   if (!stored) return draw(drawn)
