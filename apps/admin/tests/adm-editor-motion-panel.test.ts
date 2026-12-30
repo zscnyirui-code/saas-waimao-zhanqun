@@ -116,13 +116,13 @@ describe('editor motion panel', () => {
   beforeAll(async () => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     tdb = await createTestDb()
-    db = createEntryDb(tdb.admin, 'admin')
+    db = createEntryDb(tdb.appDriver, 'admin')
     ctx.getDb.mockResolvedValue(db)
     Element.prototype.animate = function (this: Element, _frames, timing) {
       played.push({ el: this, duration: (timing as KeyframeAnimationOptions).duration })
       return { cancel() {}, onfinish: null } as unknown as Animation
     }
-  })
+  }, 120_000)
   afterEach(async () => {
     await act(async () => root?.unmount())
     root = null
