@@ -946,9 +946,9 @@ test.describe('publish', () => {
       if (extra.length > 0) wrong.push(`only buyers see: ${extra.join(' | ')}`)
       if (got.height === 0) wrong.push('it takes no room on the buyer page')
       if (got.pictures !== canvas.pictures) wrong.push(`${canvas.pictures} pictures in the editor, ${got.pictures} for buyers`)
-      // one picture may fill a screen; several in a row or a grid are small, and a customer's logo is smaller still
+      // one picture may fill a screen (in a shop with photos it is the shop's own); several in a row or a grid are small, and a customer's logo is smaller still
       const logos = await theirs.evaluate((e) => e.matches('.showcase-logo-marquee, .block-customer-logos'))
-      const most = logos ? 160 : got.pictures > 1 ? 480 : 700
+      const most = logos ? 160 : got.pictures > 1 ? 480 : 900
       if (got.tallest > most) wrong.push(`oddly large: ${got.pictures} pictures, up to ${got.tallest} px high, on ${got.height} px`)
       if (got.broken > 0) wrong.push(`${got.broken} broken pictures for buyers`)
       if (!runs && Math.abs(got.height - canvas.height) > 4) wrong.push(`${canvas.height} px high in the editor, ${got.height} px for buyers`)
