@@ -310,7 +310,7 @@ export default async function EditorPage(props?: EditorPageProps) {
           ) : null}
           {!lockedType && loaded?.status === 'ok' && loaded.page ? <MenuPanel key={loaded.siteId} locale={uiLocale} /> : null}
         </EditorTools>
-        <CanvasSiteProvider locale={locale} load={canvasSiteAction}>
+        <CanvasSiteProvider locale={locale} {...(loaded?.status === 'ok' ? { route: loaded.route } : {})} load={canvasSiteAction}>
           {body}
         </CanvasSiteProvider>
       </EditorFrame>
