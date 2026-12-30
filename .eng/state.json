@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "a2521af026d917e2b2b55f6fb5cb688251f12024f8bb5c270d4173b0045fea04",
+  "head": "56c1dc788c2297753471c2e139fe6e52e855b29e74f0eb06b5bf8a6f00ba40c4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13438,
+  "seq": 13440,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52944,6 +52944,28 @@
       "status_reason": "主线已合入交付（commit 2f2aa43cc）",
       "title": "C3-06/08 版本摘要和自动保存冲突不再误报仅对象键顺序变化",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C3-EDITOR-DUPLICATE-PERSIST": {
+      "accept": "Duplicating a block in the Puck storefront editor persists through 2s autosave, manual Save draft, and DB reload; true circular references remain rejected.",
+      "attempts": 0,
+      "created_at": "2026-12-30T02:24:21.463Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-DUPLICATE-PERSIST",
+      "kind": "fix",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "MWG guide consulted: forms. Root cause: @puckeditor/core duplicateAction shallow-spreads item.props so nested object/array props are shared between original and copy; React Flight preserves shared references across Server Actions; fromPuckData structuralIssues treated any shared non-cyclic reference as a circular reference before structuredClone. Verified in PGlite (not verified on production PostgreSQL).",
+          "ts": "2026-12-30T02:24:21.948Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Fix block duplicate persistence in storefront editor",
+      "updated_at": "2026-12-30T02:24:21.948Z"
     },
     "C3-EDITOR-HANDOFF-DOT5": {
       "accept": "全迁移 PGlite 合成店主和编辑，店主走实际 Server Actions 持锁改首页主标题并释放，编辑读新版本仅改询价标题再释放。店主回读两处文案、三份版本和对应逐版差异，历史 GET 不增版本。仅模拟会话和数据库入口，不发布或外联。",
