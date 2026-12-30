@@ -281,6 +281,16 @@ export const SAMPLE_QUESTIONS = {
       { question: '这里没有的产品可以问吗？', answer: '可以。请在询盘表单里描述它，或附上图片链接。' },
     ],
   },
+  'zh-TW': {
+    list: [
+      { question: '怎麼索取報價？', answer: '在詢價表單裡填寫產品、數量和目的地。' },
+      { question: '有圖面或照片怎麼辦？', answer: '請在詢價裡說明，並簡單描述。' },
+    ],
+    foldOut: [
+      { question: '需要告訴你們什麼？', answer: '產品、數量和要送達的國家。' },
+      { question: '這裡沒有的產品可以問嗎？', answer: '可以。請在詢價表單裡描述它，或附上圖片連結。' },
+    ],
+  },
 } as const
 const SAMPLES = Object.values(SAMPLE_QUESTIONS).flatMap(({ list: asked, foldOut }) => [...asked, ...foldOut])
 

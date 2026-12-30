@@ -21,12 +21,15 @@ import {
   sectionNeeds,
   startingPictures,
 } from '@/editor/section-catalog'
+import { TRADITIONAL } from '@/editor/section-catalog-tw'
+import { thumbnailHtml } from '@/editor/section-thumbnail'
 
 type Props = Record<string, unknown>
-const LOCALES = ['en', 'zh-CN'] as const
+const LOCALES = ['en', 'zh-CN', 'zh-TW'] as const
+type Locale = (typeof LOCALES)[number]
 const PICTURES: SectionPicture[] = [1, 2, 3].map((n) => ({ assetId: `0000000${n}-0000-4000-8000-000000000000`, alt: '' }))
 const defs = FULL_BLOCK_REGISTRY.list()
-const sample = (type: string, locale: 'en' | 'zh-CN' = 'en', pictures: SectionPicture[] = []) => {
+const sample = (type: string, locale: Locale = 'en', pictures: SectionPicture[] = []) => {
   const def = FULL_BLOCK_REGISTRY.get(type)
   if (!def) throw new Error(type)
   return sampleProps(def, locale, pictures)
@@ -45,9 +48,11 @@ function placed(type: string, props: Props, id = type): { type: string; props: P
 const page = (...content: unknown[]) => ({ root: { props: { title: 'Home' } }, content }) as unknown as PageData
 // how a section looks or behaves: nobody reads these
 const SETTINGS =
-  /^(kind|type|icon|_variant|level|assetId|ratio|stackOrder|size|style|align|background|width|padding|spacing|gap|aspect|layout|layoutStyle|scope|tone|position|status|networks|extraFields)$/
+  /^(kind|type|icon|_variant|level|assetId|ratio|stackOrder|size|style|align|background|width|padding|spacing|gap|aspect|layout|layoutStyle|scope|tone|position|status|network|networks|extraFields|fileType)$/
+// ids, addresses and keys
+const NOT_WORDS = /^(?:https:\/\/example\.com\/[a-z-]+|example|color|color-[abc]|00000000-0000-4000-8000-[0-9a-f]{12})$/
 const texts = (value: unknown): string[] => {
-  if (typeof value === 'string') return [value]
+  if (typeof value === 'string') return NOT_WORDS.test(value) ? [] : [value]
   if (value === null || typeof value !== 'object') return []
   return Object.entries(value).flatMap(([key, item]) => (SETTINGS.test(key) ? [] : texts(item)))
 }
@@ -62,7 +67,7 @@ describe('names', () => {
 
   it('uses no word a beginner would have to look up, and no name twice', () => {
     const jargon = /component|container|variant|block|slot|hero|\bcta\b|\bfaq\b|\boem\b|widget|组件|容器|变体|区块|插槽|原子/i
-    for (const locale of LOCALES) {
+    for (const locale of ['en', 'zh-CN'] as const) {
       const names = SECTION_TYPES.map((type) => sectionName(type, locale))
       expect(new Set(names).size).toBe(names.length)
       const categories = SECTION_CATEGORIES.map(([, en, zh]) => (locale === 'en' ? en : zh))
@@ -72,8 +77,8 @@ describe('names', () => {
   })
 })
 
-/** Sections that cannot start with true content: what they show is a fact about the merchant, or a record only they have */
-const NEEDS_THE_MERCHANT = [
+/** Sections about what only the merchant has: their samples say what goes there, and must read as nothing but examples */
+const ABOUT_THE_MERCHANT = [
   'ArticleList',
   'CaseStudies',
   'Catalog',
@@ -108,11 +113,11 @@ describe('sample content', () => {
     visit(placed(type, sample(type, locale, [...pictures])))
   })
 
-  it('says which sections wait for the merchant', () => {
-    expect(SECTION_TYPES.filter((type) => sectionNeeds(type) === 'own').sort()).toEqual(NEEDS_THE_MERCHANT)
+  it('says which sections come with examples to replace', () => {
+    expect(SECTION_TYPES.filter((type) => sectionNeeds(type) === 'own').sort()).toEqual(ABOUT_THE_MERCHANT)
   })
 
-  it.each(all.filter(([type]) => !NEEDS_THE_MERCHANT.includes(type)))('%s in %s publishes exactly as inserted', (type, locale, pictures) => {
+  it.each(all)('%s in %s publishes exactly as inserted', (type, locale, pictures) => {
     const data = page(placed(type, sample(type, locale, [...pictures])))
     expect(withoutUnfilledExamples(data, locale).content).toEqual(data.content)
     expect(exampleMarks(data, locale)).toEqual([])
@@ -120,19 +125,62 @@ describe('sample content', () => {
 
   it('states no figure, certificate, customer, price or promise', () => {
     const claim =
-      /\d|%|certif|\biso\b|\bce\b|warrant|guarant|quality control|on-time|within|hours|days|free|best|leading|largest|years|since|trusted|award|factory|manufactur|证书|认证|质保|保修|保证|免费|领先|最好|最大|多年|工厂|厂家|小时|天内|品质|准时/i
+      /\d|%|certif|\biso\b|\bce\b|warrant|guarant|quality control|on-time|within|hours|days|free|best|leading|largest|years|since|trusted|award|factory|manufactur|证书|认证|质保|保修|保证|免费|领先|最好|最大|多年|工厂|厂家|小时|天内|品质|准时|證書|認證|保固|保證|免費|領先|工廠|廠商|小時|天內|品質|準時/i
+    // these name what goes there, and are true of nobody
+    const names = new Set(['Our certificates', '我们的证书', '我們的證書', 'Our factory', '我们的工厂', '我們的工廠', 'Name of the award'])
     for (const [type, locale, pictures] of all) {
-      if (NEEDS_THE_MERCHANT.includes(type)) continue
-      for (const text of texts(sample(type, locale, [...pictures]))) expect(`${type}: ${text}`).not.toMatch(claim)
+      for (const text of texts(sample(type, locale, [...pictures]))) if (!names.has(text)) expect(text, type).not.toMatch(claim)
+    }
+  })
+
+  it('leads to no real page of anybody, and marks nothing as checked', () => {
+    for (const [type, locale, pictures] of all) {
+      const text = JSON.stringify(sample(type, locale, [...pictures]))
+      for (const [, host] of text.matchAll(/https?:\/\/([^/"]+)/g)) expect(`${type}: ${host}`).toBe(`${type}: example.com`)
+      for (const [, ref] of text.matchAll(/"(?:evidenceRef|consentRef)":"([^"]+)"/g)) expect(`${type}: ${ref}`).toBe(`${type}: example`)
+      expect(text, type).not.toContain('$fact')
+    }
+  })
+
+  it('fills every look of a section, so that another look never leaves it empty', () => {
+    for (const locale of ['en', 'zh-CN'] as const) {
+      for (const def of defs) {
+        for (const look of def.variants ?? []) {
+          const html = thumbnailHtml([placed(def.type, { ...sample(def.type, locale), _variant: look })], locale)
+          const inside = html.replace(/<h[12][\s\S]*?<\/h[12]>/, '')
+          const words = inside
+            .replace(/<button[\s\S]*?<\/button>/g, '')
+            .replace(/<[^>]+>/g, '')
+            .trim()
+          expect(words.length > 0 || /<(?:img|input|button)/.test(inside), `${def.type} ${look}`).toBe(true)
+          expect(inside, `${def.type} ${look}`).not.toMatch(/<(?:ul|ol|dl)[^>]*><\/(?:ul|ol|dl)>|class="[^"]*(?:grid|list)[^"]*"><\/div>/)
+        }
+      }
     }
   })
 
   it('is in the language of the page', () => {
     for (const type of SECTION_TYPES) {
-      if (NEEDS_THE_MERCHANT.includes(type)) continue
       for (const text of texts(sample(type, 'zh-CN'))) {
         expect(`${type}: ${text}`).toMatch(/[\u4e00-\u9fff]/)
       }
+    }
+  })
+
+  it('has a wording of its own in Traditional Chinese for every sample', () => {
+    // characters that only Simplified Chinese writes this way, from the samples themselves
+    const simplified = new Set(
+      [...Object.entries(TRADITIONAL)].flatMap(([cn, tw]) => [...cn].filter((c) => !Object.values(TRADITIONAL).join('').includes(c) && !tw.includes(c))),
+    )
+    expect(simplified.size).toBeGreaterThan(80)
+    for (const type of SECTION_TYPES) {
+      const [cn, tw] = [texts(sample(type, 'zh-CN')), texts(sample(type, 'zh-TW'))]
+      expect(tw).toHaveLength(cn.length)
+      for (const text of tw)
+        expect(
+          [...text].filter((c) => simplified.has(c)),
+          `${type}: ${text}`,
+        ).toEqual([])
     }
   })
 })
@@ -161,7 +209,10 @@ describe('pictures a section may start with', () => {
   it('make the first picture a carousel when there are two', () => {
     expect((sample('Hero', 'en', PICTURES).media as Props).kind).toBe('carousel')
     expect((sample('Hero', 'en', PICTURES.slice(0, 1)).media as Props).kind).toBe('image')
-    expect((sample('Hero', 'en').media as Props).kind).toBe('none')
+    // and the example drawings stand in for a shop without any
+    for (const type of ['Hero', 'PageHeader', 'Image', 'ProductGallery'])
+      expect(texts(sample(type)).filter((text) => text === 'Example picture')).not.toEqual([])
+    expect(JSON.stringify(sample('ProductGallery', 'en', PICTURES))).not.toContain('Example picture')
   })
 })
 
@@ -184,7 +235,7 @@ describe('the editor’s config', () => {
   })
 })
 
-it.each(['en', 'zh-CN'] as const)('%s: the questions in fold-out text make no downloads page either', (locale) => {
+it.each(LOCALES)('%s: the questions in fold-out text make no downloads page either', (locale) => {
   const { list, foldOut } = SAMPLE_QUESTIONS[locale]
   expect(statedDownloadsFaq({ faqs: [...list, ...foldOut], downloads: [] })).toBeUndefined()
   const answered = { question: list[0].question, answer: 'Write to sales.' }
