@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "3c63d9874b3d9b888b8c28863fbb6133070ecfba36e87dd7ceb53bdf8d5d8868",
+  "head": "1ec9389850e0fa37b049f1e5c58c32d03b032c1e929fdf205ada72627c64f1ee",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13470,
+  "seq": 13485,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52684,6 +52684,28 @@
       "title": "C3-06/08 相同内容的自动保存保留上次真实编辑的撤销与重做",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C3-BEGINNER-TEMPLATE-START": {
+      "accept": "In the editor a shop owner picks an industry by its picture, sees what stays and what changes, and gets the whole site as a draft with nothing of their own removed; one click changes colors and fonts, with a way back.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:53:45.443Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-BEGINNER-TEMPLATE-START",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: accessibility, html, form-factor-adaptation, interest-triggered-action-previews. Reuses templates T01 to T10, the 14 themes, the existing theme endpoints and conflict stamp, the canvas drawing and the library samples; no package, table, migration or route added. The preview and the save share one plan, tested on PGlite through all ten templates one after another. Not run in a real browser, on the test server or on a real PostgreSQL.",
+          "ts": "2026-12-30T20:53:45.903Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Start a shop from an industry picture and change its look in one click",
+      "updated_at": "2026-12-30T20:53:45.903Z"
+    },
     "C3-BLOCK-FIELD-VALUE-INPUT": {
       "accept": "editor.applyCommand 在商户区块编辑时只接收布尔型隐藏开关和字符串型文字。对有效目标传入错误类型、缺失或 null 应返回 invalid_input，不改草稿、版本、翻译、审计及撤销重做。保留合法 false、空字符串、同值语义和原有权限、锁、绑定事实及目标不存在的拒绝顺序。不改应用、RPC、发布或渲染。",
       "attempts": 0,
@@ -53145,6 +53167,50 @@
       "title": "C3-05 避免复制嵌套区块时重复子区块编号",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C3-EDITOR-BEGINNER-E2E": {
+      "accept": "A Playwright run in a real browser drags from the library, reorders, copies, deletes, edits text, pictures and products by clicking, changes look, columns, space, colors and motion, uses a template, publishes, reads the buyer page, and puts the demo data back. Each change is read again after a reload.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:53:50.526Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-BEGINNER-E2E",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "apps/admin/e2e/editor-beginner.spec.ts. It uses the @playwright/test dependency and the environment names of the editor drag gate (#2268) and changes none of its files. Without the environment every test is skipped. Not part of any CI job yet: the workflow is the owner's.",
+          "ts": "2026-12-30T20:53:50.869Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Browser acceptance of the easy editor: drag, copy, edit, publish, buyer page, demo data restored",
+      "updated_at": "2026-12-30T20:53:50.869Z"
+    },
+    "C3-EDITOR-CLICK-TO-EDIT": {
+      "accept": "In the full-window editor a click on words types over them, a click on a picture or a product swaps it, confirmed facts stay locked, and the published markup is unchanged; the choice of products has a visible label.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:53:55.477Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-CLICK-TO-EDIT",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: ime-safe-enter-submit, accessibility. The canvas keeps the markup of renderBlock untouched: a second, unseen drawing with marks around each value tells which property a spot shows, so no renderer file changes. Works for every block and look in the registry. Inert until the full window mounts CanvasClickEdit; the advanced editor behaves as before. Values under a property that holds a confirmed fact stay locked, as saving requires. Also fixes retest defect 1 (the choice of products had no visible label). No new package. Verified with the real Puck and its canvas frame in happy-dom, not in a real browser.",
+          "ts": "2026-12-30T20:53:55.810Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Edit words, pictures and products of the page by clicking them",
+      "updated_at": "2026-12-30T20:53:55.810Z"
+    },
     "C3-EDITOR-COMBINATIONS": {
       "accept": "In the page editor a merchant names a group of blocks and saves it, adds it to any page of the same site as a copy, and deletes it from the list; a role that cannot edit pages can only look at the list, and the published site shows nothing of it.",
       "attempts": 0,
@@ -53234,6 +53300,33 @@
       "status": "ready",
       "title": "Fix block duplicate persistence in storefront editor",
       "updated_at": "2026-12-30T02:24:21.948Z"
+    },
+    "C3-EDITOR-EASY-WINDOW": {
+      "accept": "The page editor opens in a window of its own with save, preview, publish and a phone or computer view; settings show only for a selected section; every publish ends with a true result even when the answer is lost; today's editor stays behind Advanced.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:54:00.927Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-EASY-WINDOW",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: toolbar, persistent-toast-notifications, content-first-noise-reduction. Puck's own layout, canvas, drag and drop and undo steps are used through its overrides and plugins; no package added. Places for the other lanes are in window-parts.tsx. Checked in Chromium 158 against the real admin app on PGlite with made-up data: drag from the library, phone width, ten publishes, one with the answer cut off after the site went live, one without a connection. Not checked against the test server or a real PostgreSQL.",
+          "ts": "2026-12-30T20:54:01.707Z"
+        },
+        {
+          "actor": "claude",
+          "text": "Found by the browser acceptance run and fixed here: after an inquiry form was added, stored and taken back, the server refused every save. One of several forms may now go or be hidden while another that was already stored stays visible on every device; the last one still may not, a new form cannot replace it in the same save, and a form may not go for an inquiry strip. The canvas checks each change against the stored page, as the server does. A refused save now leaves a line that says why nothing was published. A page stored without any form keeps the first one it gets: tests/fu-c3-puck-b-locale.test.ts holds that rule.",
+          "ts": "2026-12-30T20:54:02.561Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Easy page editor in a window of its own, with a true publish result",
+      "updated_at": "2026-12-30T20:54:02.561Z"
     },
     "C3-EDITOR-FIELD-EDITORS": {
       "accept": "In the page editor a merchant searches and picks the products or the category a block shows and orders the products, sets the number of columns, and edits lists of words, table rows, price plans without prices, and a video from its link; a value that shows confirmed facts stays locked, and an unfinished choice is not saved.",
@@ -53411,6 +53504,28 @@
       "title": "统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C3-EDITOR-MOTION": {
+      "accept": "Every section that shows something comes in with an animation of its own, carousels slide, cards zoom their picture under the pointer, figures count up and announcements scroll with a pause button. In the editor a merchant picks Quiet, Lively or Premium for the whole site in one click, switches animation on or off and picks one of three speeds; the choice reaches buyers with the next publish. Visitors who asked their device for less motion get none.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:54:07.174Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-MOTION",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: motion, scroll-entry-exit-effects, carousel. The choice is site.settings.motion, an optional key, without a migration; a site without it is set as Quiet at normal speed. Extends the eight effects of motion-layer.ts and the site's carousel script; the editor's player (motion-play.ts) uses the browser's Web Animations with the same keyframes and paces. No new package. The visual baselines were written again with updateVisualBaselines because the stylesheet changed. Verified with compiled pages and the emitted script in happy-dom, with lightningcss for the stylesheet, and with PGlite; not in a real browser. The motion panel is not placed in the editor here: the full-window editor (lane 1) places it. A products section added from the library (its optional `examples` mark) is published while nothing is on sale; one that was there before still waits for a product. A numbers section on the company page that still holds its examples is published with the shop's confirmed company figures. readCanvasSite now gives the editor what publishing fills in (live products of the list at /products, company figures, certificate records), from the same functions; drawing them on the canvas is lane 2's.",
+          "ts": "2026-12-30T20:54:07.527Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Built-in animation for every section and three motion themes for the whole site",
+      "updated_at": "2026-12-30T20:54:07.527Z"
+    },
     "C3-EDITOR-OPENS-SITE-LANGUAGE": {
       "accept": "Text typed for an English-default site is published in English on the front page under a Chinese console.",
       "attempts": 0,
@@ -53454,6 +53569,50 @@
       "status": "ready",
       "title": "Every page the editor opens can be saved and published; unfinished languages and example texts never reach the public site",
       "updated_at": "2026-12-28T16:49:52.807Z"
+    },
+    "C3-EDITOR-SECTION-LIBRARY": {
+      "accept": "In the page editor every section is shown as it will look, in plain categories, and its thumbnail plays the section's animation on hover or keyboard focus. A press or a drag puts it on the page with sample content that states no fact about the shop and publishes exactly as inserted. A saved combination keeps exactly the sections that are ticked, and the stored count is checked and shown.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:54:12.168Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-SECTION-LIBRARY",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Thumbnails reuse the renderer (renderBlock, buildCanvasCss, motion sheet) and the shop's theme; dragging and adding reuse Puck's drawer and insert. Registry defaults are unchanged because they are how untouched examples on existing pages are recognised, so those stay off the site. A section already on a page is drawn from what it stores, never with samples in its empty fields. The sample questions make no /downloads page. listEditorPhotos names the live product a photo shows, so new sections can start with the shop's own product photos. The editor page must pass sampleContent: true to buildPuckConfig. By the owner's decision all 67 sections publish exactly as inserted. Samples about what only the merchant has read plainly as examples (Certificate name, Your number, Your customer's review goes here) and carry simple drawings of our own under reserved ids; fields that take only a confirmed fact stay strict, and an optional examples mark has the block draw fixed words until there is a fact, product or certificate. MWG guide: interest-triggered-action-previews. No package added. Not run in a real browser.",
+          "ts": "2026-12-30T20:54:12.506Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Choose a section by its real look, add it with one press, and publish it as it is",
+      "updated_at": "2026-12-30T20:54:12.506Z"
+    },
+    "C3-EDITOR-SECTION-TOOLBAR": {
+      "accept": "In the full-window editor a selected section has buttons to drag it, move it up or down, copy it with everything in it and delete it; its looks are pictures of the section itself and change with one press; columns and the space above and below change in steps with big buttons and never ask for a number; the choices are saved and reach the published page; the advanced editor stays as it is.",
+      "attempts": 0,
+      "created_at": "2026-12-30T20:54:17.183Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-SECTION-TOOLBAR",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: toolbar, viewport-aware-dropdowns. Puck's ActionBar, drag handle and actions (reorder, duplicate, remove, replace) are used; no package added, no migration, no stylesheet change. Stands on claude/editor-r2-library (thumbnails) and claude/editor-r1-window (window context). Not run in a real browser; that is the acceptance lane's test.",
+          "ts": "2026-12-30T20:54:17.539Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Big buttons on a selected section: move, copy, delete, looks, columns and space",
+      "updated_at": "2026-12-30T20:54:17.539Z"
     },
     "C3-EDITOR-SITE-MENUS": {
       "accept": "In the page editor a merchant can add, rename, reorder (mouse and keyboard) and remove header links and footer columns with links, in every website language. Preview and the next publish show the saved menus, Products is not added back to a saved header, and links to missing pages are refused.",
