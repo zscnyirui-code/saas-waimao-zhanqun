@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-ATOMIC-BLOCKS",
+      "title": "Heading, button, icon and text row blocks in the storefront editor",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "Merchants can insert Heading, Button, Icon and TextRow and combine them in Section, Columns and Grid; the published page renders them; untouched example text is not published."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-ATOMIC-BLOCKS",
+      "text": "MWG guides consulted: icons. Icon drawings are Lucide 1.96.0 path data (ISC, two icons MIT) inlined with their notices, no new dependency. visual-baselines.json regenerated because the site stylesheet gained rules. Not checked in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-ATOMIC-BLOCKS",
+      "title": "Heading, button, icon and text row blocks",
+      "summary": "Four single-item blocks in the Content group of the editor. They can be mixed in any order inside Section, Columns and Grid, and the published page renders them."
+    }
+  ]
+}

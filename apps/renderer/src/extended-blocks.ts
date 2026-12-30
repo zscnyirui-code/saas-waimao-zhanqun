@@ -1109,6 +1109,64 @@ export const ChatLauncher = defineBlock({
 })
 
 // Unused exports check: keep icon/button/factOnly/embedSchema cleanly available if needed
+// ---------------------------------------------------------------- 原子组件 (content: +4)：单件内容，可在 Section / Columns / Grid 里自由组合
+
+const atomAlign = z.enum(['start', 'center', 'end'])
+
+export const Heading = defineBlock({
+  type: 'Heading',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '标题', en: 'Heading' },
+  props: z.strictObject({
+    text: plainText(120, 1),
+    /** 一级标题留给主视觉和页面标题 */
+    level: z.enum(['h2', 'h3', 'h4']),
+    align: atomAlign,
+  }),
+  defaults: { text: 'Heading', level: 'h2', align: 'start' },
+})
+
+export const Button = defineBlock({
+  type: 'Button',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '按钮', en: 'Button' },
+  props: z.strictObject({
+    action: button,
+    style: z.enum(['primary', 'secondary', 'accent']),
+    align: atomAlign,
+  }),
+  defaults: { action: { label: 'Contact us', link: { kind: 'inquiry' } }, style: 'primary', align: 'start' },
+})
+
+export const Icon = defineBlock({
+  type: 'Icon',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '图标', en: 'Icon' },
+  props: z.strictObject({
+    icon,
+    size: z.enum(['sm', 'md', 'lg']),
+    align: atomAlign,
+  }),
+  defaults: { icon: 'badge-check', size: 'md', align: 'start' },
+})
+
+export const TextRow = defineBlock({
+  type: 'TextRow',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '文本行', en: 'Text row' },
+  props: z.strictObject({
+    text: textOrFact(300, 1),
+    /** 文字前面的图标 */
+    icon: z.enum(['none', ...ICONS]),
+    align: atomAlign,
+  }),
+  defaults: { text: 'Text', icon: 'none', align: 'start' },
+})
+
 export type ExtendedBlockPrimitives = {
   icon: z.infer<typeof icon>
   button: z.infer<typeof button>
@@ -1164,6 +1222,10 @@ export const EXTENDED_BLOCKS: readonly BlockDefinition[] = [
   OverlayPanel,
   Showcase,
   ChatLauncher,
+  Heading,
+  Button,
+  Icon,
+  TextRow,
 ] as unknown as readonly BlockDefinition[]
 
 export const ALL_BLOCKS: readonly BlockDefinition[] = [...CORE_BLOCKS, ...EXTENDED_BLOCKS]
