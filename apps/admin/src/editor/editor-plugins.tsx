@@ -109,6 +109,8 @@ export interface CombinationsOptions {
   canEdit: boolean
   registry: BlockRegistry
   requiredBlockIds: readonly string[]
+  /** told the site's stamp before and after a save or delete here */
+  onSiteChange: (revision: NonNullable<Extract<CombinationsResult, { ok: true }>['revision']>) => void
 }
 
 /** The same blocks with new ids, inside containers too, so a page can hold one combination twice. */
@@ -121,7 +123,7 @@ export function withNewIds(blocks: readonly ComponentData[], config: Config): Co
 const holds = (block: ComponentData, id: string) => findBlockById({ content: [block] } as unknown as PageData, id) !== undefined
 const textOf = (block: ComponentData) => [block.props.headline, block.props.title].find((text) => typeof text === 'string' && text.trim() !== '')
 
-function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds }: CombinationsOptions & { locale: EditorLocale }) {
+function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds, onSiteChange }: CombinationsOptions & { locale: EditorLocale }) {
   const c = COPY[locale]
   const [usePuck] = useState(() => createUsePuck())
   const open = usePuck((s) => s.appState.ui.plugin?.current === 'combinations')
@@ -139,11 +141,13 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
 
   const take = useCallback(
     (result: CombinationsResult): boolean => {
-      if (result.ok) setSaved(result.combinations)
-      else setNotice({ bad: true, text: c[result.reason] })
+      if (result.ok) {
+        setSaved(result.combinations)
+        if (result.revision) onSiteChange(result.revision)
+      } else setNotice({ bad: true, text: c[result.reason] })
       return result.ok
     },
-    [c],
+    [c, onSiteChange],
   )
   const load = useCallback(async () => {
     setNotice(null)
@@ -283,7 +287,7 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
             if (!deleting) return
             const result = await deleteCombinationAction(siteId, deleting.id).catch(() => ({ ok: false as const, reason: 'failed' as const }))
             if (!result.ok) throw new Error(c[result.reason])
-            setSaved(result.combinations)
+            take(result)
             setNotice({ bad: false, text: c.removed(deleting.name) })
           }}
         />
@@ -294,7 +298,7 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
 
 export function useEditorPlugins(locale: EditorLocale, options: CombinationsOptions | null): Plugin[] {
   const wide = useSyncExternalStore(onWidthChange, isWide, wideOnServer)
-  const { siteId, canEdit, registry, requiredBlockIds } = options ?? {}
+  const { siteId, canEdit, registry, requiredBlockIds, onSiteChange } = options ?? {}
   // Puck takes a new `plugins` value as new overrides and mounts every input again, so this keeps its identity while typing
   return useMemo(() => {
     const fields = {
@@ -305,8 +309,8 @@ export function useEditorPlugins(locale: EditorLocale, options: CombinationsOpti
       // false tells Puck that this tab is the only fields panel, so it leaves the right side bar out
       mobileOnly: wide,
     }
-    if (!siteId || !registry || !requiredBlockIds) return [fields]
-    const panel = { locale, siteId, canEdit: canEdit === true, registry, requiredBlockIds }
+    if (!siteId || !registry || !requiredBlockIds || !onSiteChange) return [fields]
+    const panel = { locale, siteId, canEdit: canEdit === true, registry, requiredBlockIds, onSiteChange }
     return [{ name: 'combinations', label: COPY[locale].title, render: () => <CombinationsPanel {...panel} /> }, fields]
-  }, [locale, wide, siteId, canEdit, registry, requiredBlockIds])
+  }, [locale, wide, siteId, canEdit, registry, requiredBlockIds, onSiteChange])
 }

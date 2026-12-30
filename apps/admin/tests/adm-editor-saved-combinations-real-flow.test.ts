@@ -12,7 +12,7 @@ import { deleteCombinationAction, listCombinationsAction, saveCombinationAction 
 import { completeEmailLogin, SESSION_COOKIE, startEmailLogin } from '../src/server/auth'
 import { createHomeDraft } from '../src/server/pages'
 import { currentSession } from '../src/server/session'
-import { loadSiteTheme } from '../src/server/site-theme'
+import { loadSiteTheme, saveThemeOverrides } from '../src/server/site-theme'
 
 const { jar, getDb } = vi.hoisted(() => ({ jar: new Map<string, string>(), getDb: vi.fn() }))
 vi.mock('@/server/db', () => ({ getDb }))
@@ -148,6 +148,18 @@ it('lets a role that only looks at pages read the list but not change it, and re
 it('deletes one and leaves the rest', async () => {
   await saveCombinationAction(siteId, { name: 'Only the form', blocks: [FORM] })
   const [intro, form] = await list()
-  expect(await deleteCombinationAction(siteId, intro?.id)).toEqual({ ok: true, combinations: [form] })
+  expect(await deleteCombinationAction(siteId, intro?.id)).toMatchObject({ ok: true, combinations: [form] })
   expect(await list()).toEqual([form])
+})
+
+it('hands over the stamp the theme is saved with next, and an older one is still refused', async () => {
+  const read = await loadSiteTheme(db, session, siteId)
+  if (!read.ok) throw new Error('no theme')
+  const saved = await saveCombinationAction(siteId, { name: 'Another', blocks: [HERO] })
+  if (!saved.ok || !saved.revision) throw new Error('not saved')
+  expect(saved.revision.from).toBe(read.updatedAt)
+  const overrides = { color: { primary: '#145339' } }
+  expect(await saveThemeOverrides(db, session, { siteId, overrides, baseUpdatedAt: read.updatedAt })).toMatchObject({ ok: false, conflict: true })
+  expect(await saveThemeOverrides(db, session, { siteId, overrides, baseUpdatedAt: saved.revision.to })).toMatchObject({ ok: true })
+  expect((await list()).map((item) => item.name)).toContain('Another')
 })

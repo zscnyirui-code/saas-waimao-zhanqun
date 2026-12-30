@@ -15,7 +15,7 @@
     {
       "op": "task_note",
       "id": "C3-EDITOR-COMBINATIONS",
-      "text": "MWG guide consulted: forms. A panel in Puck's left side bar through its plugins option, using Puck's setData and walkTree, the canvas guard validateCanvasTransition and the page rules fromPuckData unchanged. Stored in site.settings.savedCombinations with no migration. Verified with the real Puck editor in happy-dom and with PGlite, not in a real browser."
+      "text": "MWG guide consulted: forms. A panel in Puck's left side bar through its plugins option, using Puck's setData and walkTree, the canvas guard validateCanvasTransition and the page rules fromPuckData unchanged. Stored in site.settings.savedCombinations with no migration. A save hands its site stamp to the theme panel, so the next theme save is not taken for someone else's change; a real conflict is still reported. Verified with the real Puck editor in happy-dom and with PGlite, not in a real browser."
     },
     {
       "op": "changelog",

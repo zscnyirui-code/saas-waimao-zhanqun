@@ -498,10 +498,13 @@ export function EditorClient({
     [uiLocale, requiredBlockIds, depthByBlockId],
   )
 
+  const [siteRevision, setSiteRevision] = useState<{ from: string; to: string } | null>(null)
   // a page that belongs to no site yet has nowhere to keep a combination
   const editorPlugins = useEditorPlugins(
     uiLocale,
-    persisted?.siteId ? { siteId: persisted.siteId, canEdit: !isReadOnly, registry: FULL_BLOCK_REGISTRY, requiredBlockIds } : null,
+    persisted?.siteId
+      ? { siteId: persisted.siteId, canEdit: !isReadOnly, registry: FULL_BLOCK_REGISTRY, requiredBlockIds, onSiteChange: setSiteRevision }
+      : null,
   )
 
   const viewports = useMemo(
@@ -1197,7 +1200,7 @@ export function EditorClient({
         ) : null}
       </div>
 
-      <ThemePanel overrides={overrides} onChange={setOverrides} />
+      <ThemePanel overrides={overrides} onChange={setOverrides} siteRevision={siteRevision} />
       {canEdit ? (
         // the server reads the home draft by itself; only a page opened by its id is named to the AI action
         <AiPanel

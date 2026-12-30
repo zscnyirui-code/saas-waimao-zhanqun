@@ -27,7 +27,14 @@ type Edit = { color?: Partial<Record<ColorKey, string | null>>; font?: Partial<R
 type Effective = Extract<ThemeEditActionResult, { ok: true }>
 type PersistedSnapshot = { siteId: string; updatedAt: string; canEdit: boolean; savedOverrides: ThemeOverrides }
 
-export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides; onChange: (o: ThemeOverrides) => void }) {
+type Props = {
+  overrides: ThemeOverrides
+  onChange: (o: ThemeOverrides) => void
+  /** the site's stamp before and after the last change made on this page outside this panel */
+  siteRevision?: { from: string; to: string } | null
+}
+
+export function ThemePanel({ overrides, onChange, siteRevision = null }: Props) {
   const t = useTranslations('editor')
   const [eff, setEff] = useState<Effective | null>(null)
   const [snapshot, setSnapshot] = useState<PersistedSnapshot | null>(null)
@@ -142,6 +149,12 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
   useEffect(() => {
     void loadPersisted()
   }, [loadPersisted])
+
+  // That change left the theme alone. If this panel had read the site just before it, what it read still holds under the new
+  // stamp. If not, someone else changed the site in between: the old stamp stays, and saving reports the conflict.
+  useEffect(() => {
+    if (siteRevision && snapshot?.updatedAt === siteRevision.from) setSnapshot({ ...snapshot, updatedAt: siteRevision.to })
+  }, [siteRevision, snapshot])
 
   const hasOverrides = Object.keys(overrides.color ?? {}).length + Object.keys(overrides.font ?? {}).length > 0
   const hasDrafts = COLOR_KEYS.some((k) => drafts[k] !== undefined)
