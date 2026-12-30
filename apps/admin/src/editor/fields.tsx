@@ -3,13 +3,29 @@
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
-import type { CustomField } from '@puckeditor/core'
-import { type CSSProperties, type ReactElement, useState } from 'react'
+import { AutoField, type CustomField, type Field } from '@puckeditor/core'
+import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
+import { MultiSelect } from '@/components/ui/multi-select'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
-export type EditorFieldKind = 'fact' | 'image' | 'link' | 'button' | 'media' | 'list' | 'enum-list' | 'richtext' | 'readonly-json'
+export type EditorFieldKind =
+  | 'fact'
+  | 'image'
+  | 'link'
+  | 'button'
+  | 'media'
+  | 'list'
+  | 'enum-list'
+  | 'richtext'
+  | 'catalog'
+  | 'words'
+  | 'table'
+  | 'plan'
+  | 'video'
+  | 'readonly-json'
 export type PlatformField = CustomField<unknown> & {
   platformKind: PlatformKind
   editorKind?: EditorFieldKind
@@ -68,6 +84,34 @@ const TEXT = {
     heading: '小标题',
     quote: '引用',
     addBlock: '＋ 添加段落',
+    unfinished: '还没有保存：先把空着的地方填好。',
+    sourceKind: '显示哪些产品',
+    sources: {
+      all: '全部产品',
+      category: '一个分类',
+      current_category: '当前页面的分类',
+      manual: '自己挑选产品',
+      current_product: '当前页面的产品',
+      product: '一个产品',
+    } as Readonly<Record<string, string>>,
+    pickProduct: '选择产品',
+    pickCategory: '选择分类',
+    search: '搜索',
+    noMatch: '没有匹配项',
+    unpick: (label: string) => `移除 ${label}`,
+    notLive: '未上架',
+    gone: '已不在目录里',
+    loading: '正在读取…',
+    loadFailed: '没能读取你的产品目录。',
+    retry: '重试',
+    entry: '内容',
+    newEntry: '（空）',
+    planName: '方案名称',
+    planFeatures: '包含内容',
+    planButton: '按钮',
+    column: (n: number) => `第 ${n} 列`,
+    videoLink: 'YouTube 或 Vimeo 视频链接',
+    videoInvalid: '还没有保存：请粘贴一个 YouTube 或 Vimeo 视频的链接。',
   },
   en: {
     editFact: 'Edit in fact ledger →',
@@ -121,6 +165,34 @@ const TEXT = {
     heading: 'Heading',
     quote: 'Quote',
     addBlock: '+ Add paragraph',
+    unfinished: 'Not saved yet: fill in what is still empty first.',
+    sourceKind: 'Products to show',
+    sources: {
+      all: 'All products',
+      category: 'One category',
+      current_category: 'The category of the page',
+      manual: 'Products I choose',
+      current_product: 'The product of the page',
+      product: 'One product',
+    } as Readonly<Record<string, string>>,
+    pickProduct: 'Choose a product',
+    pickCategory: 'Choose a category',
+    search: 'Search',
+    noMatch: 'Nothing matches',
+    unpick: (label: string) => `Remove ${label}`,
+    notLive: 'not live',
+    gone: 'No longer in your catalog',
+    loading: 'Loading…',
+    loadFailed: 'Your catalog could not be read.',
+    retry: 'Try again',
+    entry: 'Text',
+    newEntry: '(empty)',
+    planName: 'Plan name',
+    planFeatures: 'What is included',
+    planButton: 'Button',
+    column: (n: number) => `Column ${n}`,
+    videoLink: 'Link to a YouTube or Vimeo video',
+    videoInvalid: 'Not saved yet: paste the link of a YouTube or Vimeo video.',
   },
 } as const
 
@@ -1350,3 +1422,427 @@ export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Rec
 }
 
 export { ICONS }
+
+// ---------------------------------------------------------------- Products, word lists, tables, price plans and videos.
+// The lists are Puck's own array field (add, order by dragging, copy, delete) and the search is the console's MultiSelect.
+// Puck lists hold objects and the page holds plain values, so each editor keeps a draft and saves only what the page accepts.
+
+type Limits = { minItems?: number; maxItems?: number }
+type FactValues = Readonly<Record<string, string>>
+
+/** What a draft gives while it cannot be saved: the page keeps its last value and the editor says so */
+const NOT_YET = Symbol('not yet')
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+const asText = (value: unknown): string => (typeof value === 'string' ? value : '')
+const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
+/** Saving refuses any change to a value that holds a fact, so such a value is shown and not edited */
+function factIdsIn(value: unknown): string[] {
+  if (isFactRefObj(value)) return [value.$fact]
+  return value !== null && typeof value === 'object' ? Object.values(value).flatMap(factIdsIn) : []
+}
+
+function useDraft<T>(value: unknown, onChange: (next: unknown) => void, read: (value: unknown) => T, write: (draft: T) => unknown) {
+  const [held, setHeld] = useState(() => ({ seen: value, wrote: value, draft: read(value) }))
+  let now = held
+  if (!same(value, held.seen)) {
+    // the page's value moved: to what was written here, or by an undo or another editor, which starts the draft again
+    now = same(value, held.wrote) ? { ...held, seen: value } : { seen: value, wrote: value, draft: read(value) }
+    setHeld(now)
+  }
+  const change = (draft: T): void => {
+    const next = write(draft)
+    if (next === NOT_YET || same(next, now.wrote)) {
+      setHeld({ ...now, draft })
+      return
+    }
+    setHeld({ seen: value, wrote: next, draft })
+    onChange(next)
+  }
+  return { draft: now.draft, change, unfinished: write(now.draft) === NOT_YET }
+}
+
+interface EditorProps {
+  value: unknown
+  onChange: (next: unknown) => void
+  readOnly?: boolean
+  locale: EditorLocale
+}
+
+/** A custom field with its name above it; a value that holds facts is shown with them, locked */
+function namedField(
+  locale: EditorLocale,
+  editorKind: EditorFieldKind,
+  factValues: FactValues,
+  body: (props: EditorProps & { idPrefix: string; metadata: Record<string, unknown> }) => ReactNode,
+): PlatformField {
+  return {
+    type: 'custom',
+    platformKind: 'readonly-json',
+    editorKind,
+    render: ({ value, onChange, name, id, readOnly, field }) => {
+      const facts = factIdsIn(value)
+      return (
+        <div data-field={name} data-kind="readonly-json" data-editor-kind={editorKind} style={facts.length > 0 ? factBoxStyle : cardStyle}>
+          <span style={{ fontWeight: 500, color: 'var(--color-ink)' }}>{field.label ?? name}</span>
+          {facts.length > 0
+            ? stableListEntries(facts, 'fact').map(({ item, key }) => <FactPillReadonly key={key} factId={item} locale={locale} factValues={factValues} />)
+            : body({ value, onChange, readOnly, locale, idPrefix: id || name, metadata: asRecord(field.metadata) })}
+        </div>
+      )
+    },
+  }
+}
+
+function Unfinished({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <span role="status" data-unfinished="true" style={{ color: 'var(--color-warn)', fontSize: 12 }}>
+      {children}
+    </span>
+  )
+}
+
+/** One line of text inside a Puck list; Puck's own text field has no length limit */
+function lineField(label: string, maxLength?: number): Field {
+  return {
+    type: 'custom',
+    label,
+    render: ({ value, onChange, id, readOnly }) => (
+      <label htmlFor={id} style={labelStyle}>
+        <span>{label}</span>
+        <input
+          id={id}
+          type="text"
+          maxLength={maxLength}
+          disabled={readOnly}
+          style={inputStyle}
+          value={asText(value)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+    ),
+  }
+}
+
+interface Line {
+  text: string
+}
+const toLines = (value: unknown): Line[] => asList(value).map((text) => ({ text: asText(text) }))
+/** An entry nobody has typed yet is not content */
+const toWords = (lines: unknown): string[] =>
+  asList(lines)
+    .map((line) => asText(asRecord(line).text))
+    .filter((text) => text.trim() !== '')
+
+function linesField(locale: EditorLocale, limits: Limits & { maxLength?: number }, label?: string): Field {
+  const t = TEXT[locale]
+  return {
+    type: 'array',
+    label,
+    min: limits.minItems,
+    max: limits.maxItems,
+    arrayFields: { text: lineField(t.entry, limits.maxLength) },
+    defaultItemProps: { text: '' },
+    getItemSummary: (line: Line) => line.text || t.newEntry,
+  } as Field
+}
+
+function WordsEditor({ value, onChange, readOnly, locale, limits }: EditorProps & { limits: Limits & { maxLength?: number } }): ReactElement {
+  const { draft, change, unfinished } = useDraft(value, onChange, toLines, (lines) => {
+    const words = toWords(lines)
+    return words.length < (limits.minItems ?? 0) ? NOT_YET : words
+  })
+  return (
+    <>
+      <AutoField field={linesField(locale, limits)} value={draft} onChange={change} readOnly={readOnly} />
+      {unfinished ? <Unfinished>{TEXT[locale].unfinished}</Unfinished> : null}
+    </>
+  )
+}
+
+/** A list of short texts, such as column headings or payment methods */
+export function makeWordsField(locale: EditorLocale, limits: Limits & { maxLength?: number }): PlatformField {
+  return namedField(locale, 'words', {}, (props) => <WordsEditor {...props} limits={limits} />)
+}
+
+type Cells = Record<string, unknown>
+
+function TableRowsEditor({ value, onChange, readOnly, locale, limits, headers }: EditorProps & { limits: Limits; headers: readonly unknown[] }): ReactElement {
+  const t = TEXT[locale]
+  const width = Math.max(1, headers.length, ...asList(value).map((row) => asList(row).length))
+  const cellsOf = (row: Cells): string[] => Array.from({ length: width }, (_, i) => asText(row[`c${i}`]))
+  const { draft, change } = useDraft(
+    value,
+    onChange,
+    (rows) => asList(rows).map((row) => Object.fromEntries(asList(row).map((cell, i) => [`c${i}`, cell])) as Cells),
+    (rows) =>
+      rows.map((row) => {
+        const cells = cellsOf(row)
+        // a cell past the last heading goes once it is empty
+        while (cells.length > Math.max(1, headers.length) && cells.at(-1) === '') cells.pop()
+        return cells
+      }),
+  )
+  return (
+    <AutoField
+      field={
+        {
+          type: 'array',
+          max: limits.maxItems,
+          arrayFields: Object.fromEntries(Array.from({ length: width }, (_, i) => [`c${i}`, lineField(asText(headers[i]) || t.column(i + 1), 160)])),
+          getItemSummary: (row: Cells) => cellsOf(row).filter(Boolean).join(' · ') || t.newEntry,
+        } as Field
+      }
+      value={draft}
+      onChange={change}
+      readOnly={readOnly}
+    />
+  )
+}
+
+/** The rows of a table; `metadata.headers` holds the headings that name the cells */
+export function makeTableRowsField(locale: EditorLocale, limits: Limits, factValues: FactValues = {}): PlatformField {
+  return namedField(locale, 'table', factValues, ({ metadata, ...props }) => <TableRowsEditor {...props} limits={limits} headers={asList(metadata.headers)} />)
+}
+
+// ---------------------------------------------------------------- products and categories
+
+function useCatalogChoices(): { choices: CatalogChoices | null | undefined; load: () => void } {
+  const [choices, setChoices] = useState<CatalogChoices | null>()
+  const load = (): void => {
+    setChoices(undefined)
+    loadCatalogChoicesAction().then(setChoices, () => setChoices(null))
+  }
+  useEffect(load, [])
+  return { choices, load }
+}
+
+interface Picked {
+  id: string
+}
+
+function CatalogEditor({ value, onChange, readOnly, locale, kinds, limits }: EditorProps & { kinds?: readonly string[]; limits: Limits }): ReactElement {
+  const t = TEXT[locale]
+  const { choices, load } = useCatalogChoices()
+  const { draft, change, unfinished } = useDraft(
+    value,
+    onChange,
+    (saved) => {
+      const source = kinds ? asRecord(saved) : { productIds: saved }
+      return {
+        kind: kinds ? asText(source.kind) : 'manual',
+        id: asText(source.categoryId ?? source.productId),
+        products: asList(source.productIds).map((id): Picked => ({ id: asText(id) })),
+      }
+    },
+    ({ kind, id, products }) => {
+      const productIds = products.map((product) => product.id)
+      if (!kinds) return productIds
+      if (kind === 'manual') return productIds.length > 0 ? { kind, productIds } : NOT_YET
+      if (kind === 'category') return id ? { kind, categoryId: id } : NOT_YET
+      if (kind === 'product') return id ? { kind, productId: id } : NOT_YET
+      return { kind }
+    },
+  )
+
+  const products = (choices?.products ?? []).map((p) => {
+    const name = locale === 'en' ? (p.nameEn ?? p.nameZh) : p.nameZh
+    return { value: p.id, label: `${name}${p.code ? ` · ${p.code}` : ''}${p.live ? '' : ` (${t.notLive})`}` }
+  })
+  const categories = (choices?.categories ?? []).map((c) => ({ value: c.id, label: locale === 'en' ? `${c.path} (${c.slug})` : c.path }))
+  const nameOf = (options: typeof products, id: string): string => options.find((option) => option.value === id)?.label ?? (choices ? t.gone : t.loading)
+  const max = limits.maxItems ?? Number.POSITIVE_INFINITY
+  const search = { searchPlaceholder: t.search, emptyText: choices ? t.noMatch : t.loading, removeLabel: t.unpick, className: 'w-full' }
+
+  const one = (options: typeof products, placeholder: string): ReactElement => (
+    <MultiSelect
+      {...search}
+      placeholder={placeholder}
+      disabled={readOnly}
+      options={draft.id && !options.some((option) => option.value === draft.id) ? [{ value: draft.id, label: nameOf(options, draft.id) }, ...options] : options}
+      value={draft.id ? [draft.id] : []}
+      // the newest pick is last; taking the one away leaves none
+      onChange={(next) => change({ ...draft, id: next.at(-1) ?? '' })}
+    />
+  )
+
+  return (
+    <>
+      {kinds ? (
+        <AutoField
+          field={{ type: 'select', label: t.sourceKind, options: kinds.map((kind) => ({ label: t.sources[kind] ?? kind, value: kind })) }}
+          value={draft.kind}
+          onChange={(kind: string) => change({ ...draft, kind, id: kind === draft.kind ? draft.id : '' })}
+          readOnly={readOnly}
+        />
+      ) : null}
+      {draft.kind === 'category' ? one(categories, t.pickCategory) : null}
+      {draft.kind === 'product' ? one(products, t.pickProduct) : null}
+      {draft.kind === 'manual' ? (
+        <>
+          {/* the search adds; the chosen products and their order are in the list below it */}
+          <MultiSelect
+            {...search}
+            placeholder={`${t.pickProduct} (${draft.products.length}/${max})`}
+            disabled={readOnly || draft.products.length >= max}
+            options={products.filter((option) => !draft.products.some((product) => product.id === option.value))}
+            value={[]}
+            onChange={(next) => change({ ...draft, products: [...draft.products, ...next.map((id) => ({ id }))].slice(0, max) })}
+          />
+          <AutoField
+            field={
+              {
+                type: 'array',
+                min: kinds ? 1 : 0,
+                // as many as there are: Puck then offers neither its empty "add" nor a second copy of a product
+                max: draft.products.length,
+                arrayFields: {},
+                getItemSummary: (product: Picked) => nameOf(products, product.id),
+              } as Field
+            }
+            value={draft.products}
+            onChange={(next) => change({ ...draft, products: next as Picked[] })}
+            readOnly={readOnly}
+          />
+        </>
+      ) : null}
+      {choices === null ? (
+        <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ color: 'var(--color-danger)' }}>{t.loadFailed}</span>
+          <button type="button" style={btnStyle} onClick={load}>
+            {t.retry}
+          </button>
+        </div>
+      ) : null}
+      {unfinished ? <Unfinished>{t.unfinished}</Unfinished> : null}
+    </>
+  )
+}
+
+/** Products picked by hand, or with `kinds` the choice of where a block takes its products from */
+export function makeCatalogField(locale: EditorLocale, opts: Limits & { kinds?: readonly string[] }, factValues: FactValues = {}): PlatformField {
+  const { kinds, ...limits } = opts
+  return namedField(locale, 'catalog', factValues, (props) => <CatalogEditor {...props} kinds={kinds} limits={limits} />)
+}
+
+// ---------------------------------------------------------------- price plans
+
+interface Tier {
+  name?: string
+  features?: Line[]
+  action?: unknown
+}
+
+function PlanEditor({ value, onChange, readOnly, locale }: EditorProps): ReactElement {
+  const t = TEXT[locale]
+  const button = makeButtonField(locale)
+  const { draft, change, unfinished } = useDraft(
+    value,
+    onChange,
+    (plan) => asList(asRecord(plan).tiers).map((raw): Tier => ({ ...asRecord(raw), features: toLines(asRecord(raw).features) })),
+    (tiers) => {
+      const saved = tiers.map(({ name, features, action }) => {
+        const { label, link } = asRecord(action)
+        const ready = asText(name).trim() !== '' && (!action || (asText(label).trim() !== '' && validateLinkDraft(link).ok))
+        return ready ? { name, features: toWords(features), ...(action ? { action } : {}) } : null
+      })
+      return saved.length === 0 || saved.includes(null) ? NOT_YET : { kind: 'tiers', tiers: saved }
+    },
+  )
+  return (
+    <>
+      <AutoField
+        field={
+          {
+            type: 'array',
+            min: 1,
+            max: 4,
+            arrayFields: {
+              name: lineField(t.planName, 40),
+              features: linesField(locale, { maxItems: 8, maxLength: 80 }, t.planFeatures),
+              action: {
+                ...button,
+                render: (props) => (
+                  <div style={labelStyle}>
+                    <span>{t.planButton}</span>
+                    {button.render(props)}
+                  </div>
+                ),
+              } as PlatformField,
+            },
+            defaultItemProps: { name: '', features: [] },
+            getItemSummary: (tier: Tier) => tier.name || t.newEntry,
+          } as Field
+        }
+        value={draft}
+        onChange={change}
+        readOnly={readOnly}
+      />
+      {unfinished ? <Unfinished>{t.unfinished}</Unfinished> : null}
+    </>
+  )
+}
+
+/** Price plans without a price; one that shows prices holds facts and is locked */
+export function makePlanField(locale: EditorLocale, factValues: FactValues = {}): PlatformField {
+  return namedField(locale, 'plan', factValues, (props) => <PlanEditor {...props} />)
+}
+
+// ---------------------------------------------------------------- video link
+
+/** The video a pasted link names; null when it is not a YouTube or Vimeo video */
+export function videoFromLink(link: string): { provider: 'youtube' | 'vimeo'; videoId: string } | null {
+  if (!URL.canParse(link.trim())) return null
+  const url = new URL(link.trim())
+  const host = url.hostname.replace(/^(www|m)\./, '')
+  const parts = url.pathname.split('/').filter(Boolean)
+  if (host === 'youtu.be' || host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const id = host === 'youtu.be' ? parts[0] : ['embed', 'shorts', 'live'].includes(parts[0] ?? '') ? parts[1] : url.searchParams.get('v')
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? { provider: 'youtube', videoId: id } : null
+  }
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const id = parts.find((part) => /^\d{6,12}$/.test(part))
+    return id ? { provider: 'vimeo', videoId: id } : null
+  }
+  return null
+}
+
+function VideoEditor({ value, onChange, readOnly, locale, idPrefix, nullable }: EditorProps & { idPrefix: string; nullable: boolean }): ReactElement {
+  const t = TEXT[locale]
+  const { draft, change, unfinished } = useDraft(
+    value,
+    onChange,
+    (saved) => {
+      const { provider, videoId } = asRecord(saved)
+      if (typeof videoId !== 'string') return ''
+      return provider === 'vimeo' ? `https://vimeo.com/${videoId}` : `https://www.youtube.com/watch?v=${videoId}`
+    },
+    (link) => (link.trim() === '' ? (nullable ? null : undefined) : (videoFromLink(link) ?? NOT_YET)),
+  )
+  return (
+    <>
+      <label htmlFor={`${idPrefix}-video`} style={labelStyle}>
+        <span>{t.videoLink}</span>
+        <input
+          id={`${idPrefix}-video`}
+          type="url"
+          spellCheck={false}
+          autoComplete="off"
+          disabled={readOnly}
+          aria-invalid={unfinished || undefined}
+          style={{ ...inputStyle, borderColor: unfinished ? 'var(--color-warn)' : 'var(--color-line)' }}
+          value={draft}
+          onChange={(e) => change(e.target.value)}
+        />
+      </label>
+      {unfinished ? <Unfinished>{t.videoInvalid}</Unfinished> : null}
+    </>
+  )
+}
+
+export function makeVideoField(locale: EditorLocale, opts: { nullable: boolean }): PlatformField {
+  return namedField(locale, 'video', {}, (props) => <VideoEditor {...props} nullable={opts.nullable} />)
+}
