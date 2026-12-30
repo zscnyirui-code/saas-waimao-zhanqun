@@ -6,8 +6,9 @@ import { randomUUID } from 'node:crypto'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { PageData } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
-import { act, createElement as h } from 'react'
+import { act, createElement as h, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
@@ -17,16 +18,18 @@ vi.mock('@/server/db', () => ({ getDb: env.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
 
+import { makeImageField } from '@/editor/fields'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { fromPuckData, toPuckData } from '@/editor/puck-data'
 import { SECTION_TYPES } from '@/editor/section-catalog'
 import { CanvasSiteProvider } from '@/editor/storefront-block'
+import { missingPictures, namedPictures } from '@/server/asset-uses'
 import { readCanvasSite } from '@/server/canvas-site'
 import { runPublishRelease } from '@/server/editor-publish'
 import { readMerchantAsset } from '@/server/merchant-assets'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
-import { saveDraft } from '@/server/pages'
+import { loadHomeDraft, saveDraft } from '@/server/pages'
 
 type Locale = 'en' | 'zh-CN'
 type Shop = { tenantId: string; userId: string }
@@ -194,7 +197,24 @@ it.each(['en', 'zh-CN'] as const)(
     expect(sources.length).toBeGreaterThan(30)
     for (const src of sources) expect(src).toMatch(/^data:image\/svg\+xml,%3Csvg/)
     const ids = new Set(JSON.stringify(added).match(/(?<="assetId":")[^"]+/g))
+    expect(ids.size).toBeGreaterThan(5)
     for (const id of ids) expect((await readMerchantAsset(db, shop as never, id.replaceAll('-', '')))?.mimeType).toBe('image/svg+xml')
+
+    // ---- open the page again: nothing says that a picture is gone, unless one really is
+    const again = await loadHomeDraft(db, shop as never, locale)
+    if (again.status !== 'ok' || !again.page) throw new Error(again.status)
+    const reopened = again.page
+    const missing = (doc: unknown) => db.asTenant({ ...shop, actor: 'MEMBER', readOnly: true }, (tx) => missingPictures(tx, shop.tenantId, doc))
+    expect(new Set(namedPictures(reopened))).toEqual(ids)
+    expect(await missing(reopened)).toEqual([])
+    const gone = '11111111-1111-4111-8111-111111111111'
+    expect(await missing([reopened, { image: { assetId: gone, alt: '' } }])).toEqual([gone])
+    const settingsOf = (assetId: string) => {
+      const field = makeImageField('en', { allowClear: true, mediaAssets: [] }) as unknown as { render: (props: object) => ReactElement }
+      return renderToStaticMarkup(field.render({ value: { assetId, alt: '' }, onChange: () => {}, name: 'image', id: 'image', field: {} }))
+    }
+    for (const id of ids) expect(settingsOf(id)).not.toContain('data-photo-missing')
+    expect(settingsOf(gone)).toContain('data-photo-missing')
   },
   240_000,
 )

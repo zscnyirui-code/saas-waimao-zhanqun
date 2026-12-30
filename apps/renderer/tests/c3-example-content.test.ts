@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { type BlockRenderContext, renderBlock } from '../src/block-html.ts'
 import { getBuiltinThemeById } from '../src/builtin-themes.ts'
-import { EXAMPLE_REF, examplePicture, examplePictureSrc } from '../src/example-content.ts'
+import { EXAMPLE_REF, exampleDrawing, examplePicture, examplePictureSrc } from '../src/example-content.ts'
 
 const context = (over: Partial<BlockRenderContext> = {}): BlockRenderContext =>
   ({
@@ -105,4 +105,51 @@ it('words in place of a date are shown as they are, without a machine-readable d
   const event = (eventDateIso: string) => draw('Showcase', { _variant: 'event-countdown', logos: [], awards: [], tabs: [], eventDateIso })
   expect(event('Date of your event')).toContain('<p class="event-time">Date of your event</p>')
   expect(event('2027-03-01T09:00:00Z')).toContain('<time class="event-time" datetime="2027-03-01T09:00:00Z"')
+})
+
+describe('pictures of a section added from the library', () => {
+  const image = examplePicture('logo', 'en')
+  const sections = [
+    ['CustomerLogos', { items: Array.from({ length: 4 }, () => ({ partnerName: 'P', logo: image, consentRef: 'r' })) }, 'max-width:44rem'],
+    ['ProductGallery', { layout: 'thumbnails', images: [image, image, image] }, 'max-width:57rem'],
+    ['FactoryGallery', { layout: 'grid', items: [{ image }, { image, caption: 'C' }] }, 'max-width:38rem'],
+  ] as const
+  it.each(sections)('%s: they stand side by side, and an older section keeps the look it has', (type, props, width) => {
+    const html = draw(type, { ...props, examples: true })
+    expect(html).toContain('display:grid')
+    expect(html).toContain(width)
+    expect(draw(type, props)).not.toContain('style=')
+    expect(html.replace(/ style="[^"]*"/g, '')).toBe(draw(type, props))
+  })
+  it('stays away when a gallery has nothing to show', () => {
+    const missing = { assetId: '11111111-1111-4111-8111-111111111111', alt: '' }
+    expect(draw('ProductGallery', { layout: 'grid', images: [missing], examples: true })).toBe('')
+  })
+  it('a logo is small in itself, since it is shown in the size of its file', () => {
+    expect(exampleDrawing(image.assetId)).toMatchObject({ width: 160, height: 80 })
+    expect(draw('CustomerLogos', sections[0][1])).toMatch(/width="160" height="80"/)
+  })
+})
+
+it('white words can be read on every example picture of a banner', () => {
+  const light = (hex: string) => {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5]
+      .map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  for (const drawing of ['evening', 'harbor', 'hall'] as const) {
+    const colors = decodeURIComponent(examplePictureSrc(examplePicture(drawing, 'en').assetId) ?? '').match(/#[0-9a-f]{6}/g) ?? []
+    expect(colors.length).toBeGreaterThan(2)
+    for (const color of colors) expect(1.05 / (light(color) + 0.05), `${drawing} ${color}`).toBeGreaterThan(4.5)
+  }
+})
+
+it('a product list added from the library is in Chinese throughout; an older one keeps the words a locked test holds', () => {
+  const list = (locale: 'zh-CN' | 'zh-TW', props: object = {}) =>
+    draw('Catalog', { filterGroups: [{ name: 'N', key: 'n', options: ['O'] }], items: [], reviews: [], suggestions: [], ...props }, { locale })
+  for (const locale of ['zh-CN', 'zh-TW'] as const) {
+    expect(list(locale, { examples: true })).toContain('>重置</a>')
+    expect(list(locale)).toContain('>Reset</a>')
+  }
 })

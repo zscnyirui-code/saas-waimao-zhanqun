@@ -7,7 +7,7 @@ import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
-import { examplePictureSrc, exampleProductPicture, exampleWord } from './example-content.ts'
+import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import { annotateBlockMotionHtml, motionPresetForBlock } from './motion-layer.ts'
 import { renderRound2OrExtendedBlock, type SiteMenuItem } from './round2-blocks-render.ts'
@@ -148,11 +148,11 @@ export function renderResolvedImage(
   if (ctx.pictureUrl) {
     return `<img src="${escapeHtml(ctx.pictureUrl(assetId))}" alt="${escapeHtml(resolvedImageAlt(imgObj.alt, asset))}"${opts.className ? ` class="${escapeHtml(opts.className)}"` : ''}${opts.isLogo ? ' data-brand-logo="true"' : ''}>`
   }
-  const drawing = asset ? undefined : examplePictureSrc(assetId)
+  const drawing = asset ? undefined : exampleDrawing(assetId)
   if (!asset && !drawing && (opts.requireAsset || ctx.omitMissingImages)) return ''
-  const src = asset ? asset.publicPath : (drawing ?? `/media/${assetId}.webp`)
-  const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
-  const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
+  const src = asset ? asset.publicPath : (drawing?.src ?? `/media/${assetId}.webp`)
+  const width = asset ? Math.max(1, Math.trunc(asset.width)) : (drawing?.width ?? 800)
+  const height = asset ? Math.max(1, Math.trunc(asset.height)) : (drawing?.height ?? 600)
   const alt = resolvedImageAlt(imgObj.alt, asset)
   const attrs: string[] = [`src="${escapeHtml(src)}"`, `alt="${escapeHtml(alt)}"`, `width="${width}"`, `height="${height}"`, 'decoding="async"']
   if (opts.className) {
@@ -1180,20 +1180,22 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'ProductGallery':
     case 'FactoryGallery': {
       const title = asString(props.title)
+      const row = props.examples === true
+      const figure = row ? '<figure style="margin:0">' : '<figure>'
       const list = block.type === 'ProductGallery' ? asArray(props.images) : asArray(props.items)
       const imgs = list
         .map((raw) => {
           if (block.type === 'ProductGallery') {
-            return `<figure>${renderResolvedImage(raw, ctx, { className: 'gallery-img' })}</figure>`
+            return `${figure}${renderResolvedImage(raw, ctx, { className: 'gallery-img' })}</figure>`
           }
           const item = asRecord(raw)
           const cap = asString(item.caption)
-          return `<figure>${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
+          return `${figure}${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
         })
         .join('')
       // C2-06: nothing to show, so no section (a heading over an empty grid reads as a promise)
-      if (!imgs.replace(/<figure><\/figure>/g, '')) return ''
-      return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid">${imgs}</div></section>`
+      if (!imgs.replaceAll(`${figure}</figure>`, '')) return ''
+      return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid"${row ? pictureRow(list.length, 'photos') : ''}>${imgs}</div></section>`
     }
     case 'ComparisonTable':
     case 'DataTable': {

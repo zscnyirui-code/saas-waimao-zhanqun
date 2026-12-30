@@ -2,6 +2,7 @@
 // 1. 事实绑定字段（platformKind: 'fact'）：严格只读，永不调用 onChange，对齐 Figma E1 [116:628]；
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
+import { examplePictureSrc } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
 import { AutoField, type CustomField, type Field } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
@@ -560,7 +561,7 @@ function ImageEditorBody({
   const chosen = mediaAssets?.find((asset) => asset.assetId === assetId)
   // the list holds the 200 newest pictures; a full one cannot tell that an older picture is gone
   const missingNote =
-    mediaAssets && mediaAssets.length < 200 && assetId !== '' && assetId !== SAMPLE_ASSET_ID && !assetInvalid && !chosen ? (
+    mediaAssets && mediaAssets.length < 200 && assetId !== '' && assetId !== SAMPLE_ASSET_ID && !examplePictureSrc(assetId) && !assetInvalid && !chosen ? (
       <p role="status" data-photo-missing="true" style={{ margin: 0, color: 'var(--color-warn)', fontSize: 12 }}>
         {t.notInLibrary}
       </p>

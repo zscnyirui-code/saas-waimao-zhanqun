@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "created_at": "2026-12-30T15:04:56.671Z",
+  "created_at": "2026-12-30T15:46:48.205Z",
   "files": [
     {
       "path": "apps/admin/tests/c3-section-catalog.test.ts",
@@ -24,11 +24,15 @@
     },
     {
       "path": "apps/admin/tests/c3-all-sections-publish-as-inserted.test.ts",
-      "sha256": "439deb03c88017d46a6ee5c53143b7ab8f55395d98c663bc025685e1d52a82ce"
+      "sha256": "8f8139763af2286347c41e322249aef356311d5c95ac95b425f5a2f73ac404ce"
     },
     {
       "path": "apps/renderer/tests/c3-example-content.test.ts",
-      "sha256": "d844c5840735cc11dffb5cd1c17319d2438a5efee0616f634be1467a1fbf3e16"
+      "sha256": "ce908cb8def6a7c972df660afbd0f13963fb834baf50b31c346f19f55b25b8dc"
+    },
+    {
+      "path": "apps/renderer/tests/c3-canvas-section-styles.test.ts",
+      "sha256": "bd618095e361df509c76ea9c04da1de05a396f123e1534118fdfeb89f68306b9"
     }
   ]
 }
