@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T03:14:54.004Z",
+  "files": [
+    {
+      "path": "packages/sitespec/tests/block-devices.test.ts",
+      "sha256": "165be26d427309c02e829c6a33b09e6b3e81e4074201389c9c39236e812d19e2"
+    },
+    {
+      "path": "apps/renderer/tests/c1-block-devices.test.ts",
+      "sha256": "e036e97d21c35dccda4a5cffbacfbd042f86829e5dd8b8007dd4af65a73ecca4"
+    },
+    {
+      "path": "apps/admin/tests/c3-block-devices.test.ts",
+      "sha256": "bcdbe50a3e33c4acede024d41932eafaad3ce6b624b900eadf90c42bc9e8719c"
+    }
+  ]
+}

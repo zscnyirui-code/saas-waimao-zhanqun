@@ -2,6 +2,7 @@
 // 迁移函数是纯函数，写在区块定义里；这里只负责按顺序套用。
 
 import type { BlockRegistry } from './block.ts'
+import type { BlockDevices } from './block-devices.ts'
 import type { BlockStyle } from './block-style.ts'
 import type { ComponentData, PageData } from './page.ts'
 
@@ -24,7 +25,13 @@ export function migratePageData(input: PageData, registry: BlockRegistry): { dat
   const upgrade = (block: ComponentData): ComponentData => {
     const def = registry.get(block.type)
     if (!def) return block
-    const { id, _v, _variant, _style, ...rest } = block.props as Record<string, unknown> & { id: string; _v?: number; _variant?: string; _style?: BlockStyle }
+    const { id, _v, _variant, _style, _devices, ...rest } = block.props as Record<string, unknown> & {
+      id: string
+      _v?: number
+      _variant?: string
+      _style?: BlockStyle
+      _devices?: BlockDevices
+    }
     const from = _v ?? 1
     let props: Record<string, unknown> = rest
     if (from < def.version) {
@@ -40,7 +47,17 @@ export function migratePageData(input: PageData, registry: BlockRegistry): { dat
       const children = props[s]
       if (Array.isArray(children)) props[s] = children.map((c) => (isBlock(c) ? upgrade(c) : c))
     }
-    return { type: block.type, props: { ...props, id, _v: Math.max(from, def.version), ...(_variant === undefined ? {} : { _variant }), ...(_style === undefined ? {} : { _style }) } }
+    return {
+      type: block.type,
+      props: {
+        ...props,
+        id,
+        _v: Math.max(from, def.version),
+        ...(_variant === undefined ? {} : { _variant }),
+        ...(_style === undefined ? {} : { _style }),
+        ...(_devices === undefined ? {} : { _devices }),
+      },
+    }
   }
   const data = structuredClone(input)
   data.content = data.content.map(upgrade)

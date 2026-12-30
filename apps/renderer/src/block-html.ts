@@ -2,6 +2,7 @@
 // thing. The editor runs this in the browser: nothing here may import a node module or a file that does.
 import { isRtl, type SiteLocale } from '@platform/core'
 import type { ComponentData, Link, SitePageInput, SiteSettings, Theme } from '@platform/sitespec'
+import { applyBlockDevices } from './block-devices.ts'
 import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
@@ -703,17 +704,15 @@ export const searchWords = (locale: SiteLocale) =>
       : { search: 'Search', all: 'All products' }
 
 export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderContext): string {
-  return blocks
-    .map((raw) => {
-      const blk = raw as ComponentData
-      const html = renderBlock(blk, ctx)
-      if (!html) return ''
-      const props = asRecord(blk.props)
-      const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
-      return annotateBlockMotionHtml(html, preset)
-    })
-    .filter(Boolean)
-    .join('\n')
+  const shown = blocks.flatMap((raw) => {
+    const blk = raw as ComponentData
+    const html = renderBlock(blk, ctx)
+    if (!html) return []
+    const props = asRecord(blk.props)
+    const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
+    return [{ html: annotateBlockMotionHtml(html, preset), devices: props._devices }]
+  })
+  return applyBlockDevices(shown).join('\n')
 }
 
 /** One block, with the text style it was given itself on its root element */

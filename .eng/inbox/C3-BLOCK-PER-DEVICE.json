@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-BLOCK-PER-DEVICE",
+      "title": "Hide or move a block per device in the storefront editor",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "Each block can be hidden or moved on phones, tablets or desktops alone in the editor; the published page follows it, a required block cannot be hidden, and a site without any is built as before."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-BLOCK-PER-DEVICE",
+      "text": "MWG guides consulted: form-factor-adaptation, css-layout, accessibility. Blocks carry an optional reserved prop _devices {phone, tablet, desktop: {hide, move}}, handled like _variant. Verified with vitest (happy-dom and the real static compiler); not checked in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-BLOCK-PER-DEVICE",
+      "title": "Hide or move a block per device in the storefront editor",
+      "summary": "Each block can be hidden, or moved earlier or later, on phones, tablets or desktops alone. Before, a block was the same on every device."
+    }
+  ]
+}

@@ -27,6 +27,7 @@ import {
   type Theme,
   validateSite,
 } from '@platform/sitespec'
+import { DEVICE_CSS } from './block-devices.ts'
 import {
   asArray,
   asRecord,
@@ -1862,7 +1863,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const siteFont = chose ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
   const fonts = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
   const themeCss = buildThemeCss(input.theme, validation.settings)
-  const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (fonts?.css ?? '')
+  const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (blockStyles.devices ? `\n${DEVICE_CSS}\n` : '') + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
   const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))
