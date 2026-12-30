@@ -15,7 +15,7 @@
     {
       "op": "task_note",
       "id": "C3-EDITOR-SECTION-LIBRARY",
-      "text": "Thumbnails reuse the renderer (renderBlock, buildCanvasCss, motion sheet) and the shop's theme; dragging and adding reuse Puck's drawer and insert. Registry defaults are unchanged because they are how untouched examples on existing pages are recognised, so those stay off the site. The editor page must pass sampleContent: true to buildPuckConfig. 17 sections need facts only the merchant has (certificates, reviews, figures, videos and the like) and keep the filled-in-first rule. MWG guide: interest-triggered-action-previews. No package added. Not run in a real browser."
+      "text": "Thumbnails reuse the renderer (renderBlock, buildCanvasCss, motion sheet) and the shop's theme; dragging and adding reuse Puck's drawer and insert. Registry defaults are unchanged because they are how untouched examples on existing pages are recognised, so those stay off the site. The sample questions make no /downloads page. listEditorPhotos names the live product a photo shows, so new sections can start with the shop's own product photos. The editor page must pass sampleContent: true to buildPuckConfig. 17 sections need facts only the merchant has (certificates, reviews, figures, videos and the like) and keep the filled-in-first rule. MWG guide: interest-triggered-action-previews. No package added. Not run in a real browser."
     },
     {
       "op": "changelog",

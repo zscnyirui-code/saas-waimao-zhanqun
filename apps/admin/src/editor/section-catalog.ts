@@ -5,6 +5,7 @@
 //   and never state a fact about this one: no certificate, customer, figure, price or delivery promise.
 // - Demos are drawn in the library's thumbnails and nowhere else. They fill what only the merchant can supply.
 // A block's own `defaults` stay as they are: they are how the publish recognises an example nobody has touched.
+import { SAMPLE_QUESTIONS } from '@platform/renderer/unfilled-examples'
 import type { BlockDefinition } from '@platform/sitespec'
 import type { EditorMediaAsset } from './factual-photo-guard.ts'
 import type { EditorLocale } from './fields.tsx'
@@ -167,6 +168,8 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
   const consent = w('By submitting this form you agree that we process your contact details to respond.', '提交本表单即同意我们为回复您而处理您的联系方式。')
   const received = w('Thank you. We have received your message.', '感谢联系，我们已收到您的留言。')
   const [first, second] = pictures
+  const asked = SAMPLE_QUESTIONS[locale]
+  const plain = (text: string) => doc({ type: 'p', children: [{ text }] })
 
   return {
     Hero: {
@@ -241,17 +244,7 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
     Button: { action: ask('Contact us', '联系我们') },
     Accordion: {
       title: w('Before you write to us', '联系我们之前'),
-      items: [
-        {
-          heading: w('What should I tell you?', '需要告诉你们什么？'),
-          body: doc(p('The product, the quantity and the country it goes to.', '产品、数量和要送达的国家。')),
-          defaultOpen: true,
-        },
-        {
-          heading: w('Can I ask about a product I do not see here?', '这里没有的产品可以问吗？'),
-          body: doc(p('Yes. Describe it in the inquiry form, or add a photo link.', '可以。请在询盘表单里描述它，或附上图片链接。')),
-        },
-      ],
+      items: asked.foldOut.map(({ question, answer }, n) => ({ heading: question, body: plain(answer), ...(n === 0 ? { defaultOpen: true } : {}) })),
     },
     Tabs: {
       title: w('How can we help?', '需要什么帮助？'),
@@ -331,16 +324,7 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
     },
     Faq: {
       title: w('Questions and answers', '常见问题'),
-      items: [
-        {
-          question: w('How do I ask for a quote?', '怎样索取报价？'),
-          answer: doc(p('Fill in the inquiry form with the product, the quantity and the destination.', '在询盘表单里填写产品、数量和目的地。')),
-        },
-        {
-          question: w('I have a drawing or a photo. What do I do with it?', '有图纸或照片怎么办？'),
-          answer: doc(p('Mention it in your inquiry, with a short description.', '请在询盘里说明，并简单描述。')),
-        },
-      ],
+      items: asked.list.map(({ question, answer }) => ({ question, answer: plain(answer) })),
     },
     Subscribe: {
       title: w('Get product news', '订阅产品动态'),
