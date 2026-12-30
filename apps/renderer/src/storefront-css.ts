@@ -1,6 +1,8 @@
 // The stylesheet of the merchant's site: theme variables, page shell and every block. The published pages and the editor
 // canvas are both set in it. The editor runs this in the browser: no node modules here.
 import { applyOverrides, type SiteSettings, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
+import { LOOKS_BASIC_CSS } from './looks-basic.ts'
+import { LOOKS_EXTENDED_CSS } from './looks-extended.ts'
 import { isMotionRule, MOTION_NO_PREF_CSS, MOTION_OFF_CSS, MOTION_ROOT_TOKENS, MOTION_STATIC_CSS, motionVariables } from './motion-layer.ts'
 import { ROUND2_MOTION_CSS, ROUND2_STATIC_CSS } from './round2-blocks-render.ts'
 
@@ -275,6 +277,8 @@ const BLOCK_CSS: readonly string[] = [
   // 主色底上的焦点框改用 on-primary，避免与背景同色看不见（WCAG 2.4.7）
   `.subscribe-band :focus-visible, .tone-info :focus-visible, .hero-full-bleed :focus-visible { outline-color: var(--color-on-primary); }`,
   ...ROUND2_STATIC_CSS,
+  ...LOOKS_BASIC_CSS,
+  ...LOOKS_EXTENDED_CSS,
   ...MOTION_STATIC_CSS,
   // 位移、缩放类动效：默认静态，仅在用户未要求减少动效时启用
   `@media (prefers-reduced-motion: no-preference) {
