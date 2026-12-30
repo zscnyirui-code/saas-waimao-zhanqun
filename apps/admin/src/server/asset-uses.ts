@@ -1,6 +1,7 @@
 // B5-09: who still uses a library picture, logo, font or original file. A delete is refused while this list is not empty.
 import { AppError } from '@platform/core'
 import type { Queryable } from '@platform/db'
+import { examplePictureSrc } from '@platform/renderer/example-content'
 
 export type AssetUseKind =
   | 'product'
@@ -83,12 +84,12 @@ export function namedPictures(doc: unknown): string[] {
   return [...found]
 }
 
-/** The sample picture a new image field starts with: it is not a library file. */
+/** The sample picture a new image field starts with. Like the drawings of a new section, it is not a library file. */
 const SAMPLE_PICTURE = '00000000-0000-4000-8000-00000000a101'
 
 /** Pictures a stored page names that this workspace's library does not have. */
 export async function missingPictures(tx: Queryable, tenantId: string, doc: unknown): Promise<string[]> {
-  const named = namedPictures(doc).filter((id) => id !== SAMPLE_PICTURE)
+  const named = namedPictures(doc).filter((id) => id !== SAMPLE_PICTURE && !examplePictureSrc(id))
   if (named.length === 0) return []
   const held = await tx.query<{ id: string }>(`SELECT id FROM asset WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [tenantId, named])
   const there = new Set(held.rows.map((row) => row.id))

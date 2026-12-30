@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "created_at": "2026-12-30T15:44:36.656Z",
+  "created_at": "2026-12-30T15:46:48.205Z",
   "files": [
     {
       "path": "apps/admin/tests/c3-section-catalog.test.ts",
@@ -24,7 +24,7 @@
     },
     {
       "path": "apps/admin/tests/c3-all-sections-publish-as-inserted.test.ts",
-      "sha256": "439deb03c88017d46a6ee5c53143b7ab8f55395d98c663bc025685e1d52a82ce"
+      "sha256": "8f8139763af2286347c41e322249aef356311d5c95ac95b425f5a2f73ac404ce"
     },
     {
       "path": "apps/renderer/tests/c3-example-content.test.ts",
