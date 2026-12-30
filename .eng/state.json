@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "994395f8b2b4fbbc1c0b97ce4b5485b762c07d759780fd9c05d1aa78023424dc",
+  "head": "3c63d9874b3d9b888b8c28863fbb6133070ecfba36e87dd7ceb53bdf8d5d8868",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13464,
+  "seq": 13470,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -53037,6 +53037,30 @@
       "title": "C3-08 保留内容未变的编辑命令前最后一次有效撤销或重做",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C3-DEAD-VARIANTS": {
+      "accept": "Header mega menu, transparent and with search, and Category grid tiles, icon list, large and sidebar each look different from the block's other styles; Related products shows the picked products in order up to its limit; Category grid shows 2, 3 or 4 columns as set; on the published page and on the canvas",
+      "attempts": 0,
+      "created_at": "2026-12-30T09:39:16.069Z",
+      "deps": [
+        "C3-CANVAS-REAL-LOOK"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-DEAD-VARIANTS",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "One placeholder rule named the seven styles and set only color: inherit. Related products never read its picked products, and the Category grid's column number never reached the page. Both now go through the Product grid's own lookup, cards and column rules. Sidebar stays one narrow list whatever the column setting. No real browser was used here. Web guides: css, content-based-styling. Nothing is marked as passed here.",
+          "ts": "2026-12-30T09:39:16.496Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "pending",
+      "title": "Block styles, related products and category columns that changed nothing now work",
+      "updated_at": "2026-12-30T09:39:16.496Z"
+    },
     "C3-DELETE-NESTED-REQUIRED": {
       "accept": "在编辑器 DELETE_BLOCK 删除当前语言页既有布局前，按 SiteSpec 已登记插槽读取原页面必需区块 ID；布局包含必需子区块时拒绝，不修改页面、撤销、重做、历史、翻译或审计。保留普通布局和列表、其他语言、原有权限/页面锁及顶层校验行为。不改 Puck 界面或发布规则。",
       "attempts": 0,
@@ -53210,6 +53234,28 @@
       "status": "ready",
       "title": "Fix block duplicate persistence in storefront editor",
       "updated_at": "2026-12-30T02:24:21.948Z"
+    },
+    "C3-EDITOR-FIELD-EDITORS": {
+      "accept": "In the page editor a merchant searches and picks the products or the category a block shows and orders the products, sets the number of columns, and edits lists of words, table rows, price plans without prices, and a video from its link; a value that shows confirmed facts stays locked, and an unfinished choice is not saved.",
+      "attempts": 0,
+      "created_at": "2026-12-30T09:39:21.046Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-FIELD-EDITORS",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guide consulted: forms. 21 of the 23 read-only block properties are editable; CertificateWall.source and ChatLauncher.publishedFactsSummary stay locked because their content is confirmed in the fact ledger. Built from Puck's own select and array fields through AutoField, the console's MultiSelect unchanged, the existing button and fact fields, and the two existing catalog lists (listMerchantProductsSnapshot, listMerchantProductCategoryTree). No new package, table or CSS. Verified with the real Puck editor in happy-dom and with PGlite, not in a real browser; dragging a list row is Puck's own and was not exercised.",
+          "ts": "2026-12-30T09:39:21.378Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Edit the products, columns, lists, plans and videos of a block in the page editor",
+      "updated_at": "2026-12-30T09:39:21.378Z"
     },
     "C3-EDITOR-FIELD-ID": {
       "accept": "In the page editor each field of the selected block, the headline included, is in the document once: in the right side bar on a wide screen, in the fields tab on a phone.",
@@ -53408,6 +53454,28 @@
       "status": "ready",
       "title": "Every page the editor opens can be saved and published; unfinished languages and example texts never reach the public site",
       "updated_at": "2026-12-28T16:49:52.807Z"
+    },
+    "C3-EDITOR-SITE-MENUS": {
+      "accept": "In the page editor a merchant can add, rename, reorder (mouse and keyboard) and remove header links and footer columns with links, in every website language. Preview and the next publish show the saved menus, Products is not added back to a saved header, and links to missing pages are refused.",
+      "attempts": 0,
+      "created_at": "2026-12-30T09:39:25.958Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-SITE-MENUS",
+      "kind": "fix",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Root cause: publishing reads the header from site settings, but nothing in the admin wrote it after onboarding, and publishing passed an empty footer. The new panel writes the existing header.nav and footer.columns settings. Reuses the installed @dnd-kit/react sortable, plainText, useUnsavedLeaveGuard, listSitePages and assembleMerchantSiteSpecFromDb; no package added. MWG guide: dynamic-sort. Known limits: publishing still adds its own generated pages to the header, and pages it generates from company details keep their own footer. Not run in a real browser.",
+          "ts": "2026-12-30T09:39:26.290Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Edit the website's real header and footer menus in the page editor",
+      "updated_at": "2026-12-30T09:39:26.290Z"
     },
     "C3-EDITOR-TYPING-KEEPS-FOCUS": {
       "accept": "A whole word, question or paragraph can be typed in the editor's right panel without clicking the field again after every letter",

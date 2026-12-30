@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2368 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2371 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 3 |
-| 就绪（ready） | 564 |
+| 等待依赖（pending） | 4 |
+| 就绪（ready） | 566 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 564
+## 就绪（ready）· 566
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -308,9 +308,11 @@
 | C3-CANVAS-REAL-LOOK | The editor canvas shows all 63 blocks as the website does | feature | P0 |  | M-C3 |  |  |  |
 | C3-COLUMN-WIDTHS | Draggable column widths in the storefront editor | feature | P0 |  | M-C3 |  |  |  |
 | C3-EDITOR-DUPLICATE-PERSIST | Fix block duplicate persistence in storefront editor | fix | P0 |  | M-C3 |  |  |  |
+| C3-EDITOR-FIELD-EDITORS | Edit the products, columns, lists, plans and videos of a block in the page editor | feature | P0 |  | M-C3 |  |  |  |
 | C3-EDITOR-FIELD-ID | One input per id in the page editor's side panel | fix | P0 |  | M-C3 |  |  |  |
 | C3-EDITOR-OPENS-SITE-LANGUAGE | The editor opens the site's default language, and a quote can be created from an inquiry | feature | P0 |  | C3 |  |  |  |
 | C3-EDITOR-PAGES-SAVE | Every page the editor opens can be saved and published; unfinished languages and example texts never reach the public site | feature | P0 |  | C3 |  |  |  |
+| C3-EDITOR-SITE-MENUS | Edit the website's real header and footer menus in the page editor | fix | P0 |  | M-C3 |  |  |  |
 | C3-EDITOR-TYPING-KEEPS-FOCUS | Typing in the editor keeps the cursor in the field | feature | P0 |  | C3 |  |  |  |
 | C5-AI-PRODUCT-TRANSLATION | AI translation of product text | feature | P0 |  | C5 |  |  |  |
 | C5-ARABIC-BUYER-QUOTE-PAGES | Right-to-left buyer quote pages and currency decimals | feature | P0 |  | C5-07 |  |  |  |
@@ -593,11 +595,12 @@
 | OPS-LIVE-APPEALS-NOTICES-OFFBOARDING | Replace /appeals, /notices, and /offboarding OpsStatementPage placeholders with live PostgreSQL SSR & APIs | fix | P2 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-SSR-LIVE | Hydrate Ops /tenant-directory SSR overview and tenant rows from PostgreSQL instead of placeholder state | fix | P2 |  | I2 |  |  |  |
 
-## 等待依赖（pending）· 3
+## 等待依赖（pending）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A5-PUBLIC-PRICE-LIST-FOLLOWUP | Public price list shows the provider list price and leaves out the self-published tariff | feature | P0 | A5-PUBLISHED-PRICE-LIST | A5 |  |  |  |
+| C3-DEAD-VARIANTS | Block styles, related products and category columns that changed nothing now work | feature | P0 | C3-CANVAS-REAL-LOOK | M-C3 |  |  |  |
 | C3-EDITOR-COMBINATIONS | Save a combination of blocks and use it on other pages | feature | P0 | C3-EDITOR-FIELD-ID | M-C3 |  |  |  |
 | TRACK2-MIGRATION-1150-RENUMBER | Renumber unapplied A2 offboard migration from 1080 to 1150 (> 1140) to unblock live deploy.yml | fix | P0 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | A2 |  |  |  |
 
