@@ -1,14 +1,12 @@
 // 组件化嵌套拖拽排版守卫与页面树度量（C3-PUCK-DND-CANVAS）：
 // 纯函数、迭代式遍历，确保嵌套 ≤ 4 层、总区块 ≤ 500、必需区块不可删/不可隐藏，并提供分栏比例与大纲同步数据。
 
-import type { BlockRegistry, PageData } from '@platform/sitespec'
+import { type BlockRegistry, columnShares, columnTracks, type PageData } from '@platform/sitespec'
 import { assertRequiredBlocksKept, fromPuckData } from './puck-data.ts'
 import { isBlockLike } from './tree.ts'
 
 export const MAX_NESTING_DEPTH = 4
 export const MAX_TOTAL_BLOCKS = 500
-
-export type ColumnsRatio = '1:1' | '1:2' | '2:1' | '1:1:1'
 
 export interface OutlineNode {
   id: string
@@ -28,25 +26,13 @@ export interface PageTreeMetrics {
   outline: OutlineNode[]
 }
 
-const RATIO_TEMPLATES: Record<ColumnsRatio, string> = {
-  '1:1': 'minmax(0, 1fr) minmax(0, 1fr)',
-  '1:2': 'minmax(0, 1fr) minmax(0, 2fr)',
-  '2:1': 'minmax(0, 2fr) minmax(0, 1fr)',
-  '1:1:1': 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)',
-}
-
 /** 分栏比例映射为可收缩 CSS Grid 轨道（minmax(0, ...) 防止窄视口撑破容器） */
-export function columnsGridTemplate(ratio: unknown): string {
-  if (typeof ratio === 'string' && Object.hasOwn(RATIO_TEMPLATES, ratio)) {
-    return RATIO_TEMPLATES[ratio as ColumnsRatio]
-  }
-  return RATIO_TEMPLATES['1:1']
-}
+export const columnsGridTemplate = columnTracks
 
 /** 根据分栏比例决定显示哪些插槽；若 third 插槽已有内容则保留展示，避免切比例丢块 */
 export function columnsActiveSlots(ratio: unknown, props: Record<string, unknown>): ('first' | 'second' | 'third')[] {
   const thirdItems = Array.isArray(props.third) ? props.third : []
-  if (ratio === '1:1:1' || thirdItems.length > 0) return ['first', 'second', 'third']
+  if (columnShares(ratio).length === 3 || thirdItems.length > 0) return ['first', 'second', 'third']
   return ['first', 'second']
 }
 

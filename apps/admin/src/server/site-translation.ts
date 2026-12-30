@@ -20,7 +20,7 @@ export const isTranslatableLocale = (v: unknown): v is TranslatedSiteLocale => t
 const hasBuiltinRequiredPages = (locale: string): boolean => locale === 'en' || locale === 'zh-CN'
 
 /** 不是给人看的字符串属性 */
-const NOT_COPY = new Set(['id', 'href', 'videoId', 'icon'])
+const NOT_COPY = new Set(['id', 'href', 'videoId', 'icon', 'ratio'])
 
 export type TranslatableString = { key: string; source: string; maxLength?: number }
 export type TranslationPage = {

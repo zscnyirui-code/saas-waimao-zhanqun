@@ -26,7 +26,9 @@ export function applyBlockStyle(html: string, raw: unknown, baseSize: number): s
   if (!css || !html.startsWith('<') || end < 0) return html
   const tag = html.slice(0, end)
   const own = / style="([^"]*)"/.exec(tag)
-  return (own ? tag.replace(own[0], () => ` style="${own[1]};${css}"`) : `${tag} style="${css}"`) + html.slice(end)
+  // A root that only carries layout variables (Columns' --columns) keeps them after the block's own style.
+  const varsOnly = own?.[1] ? own[1].split(';').every((d) => !d.trim() || d.trim().startsWith('--')) : false
+  return (own ? tag.replace(own[0], () => ` style="${varsOnly ? `${css};${own[1]}` : `${own[1]};${css}`}"`) : `${tag} style="${css}"`) + html.slice(end)
 }
 
 /** What the site's blocks set for themselves, so that the build adds only what they need. */
