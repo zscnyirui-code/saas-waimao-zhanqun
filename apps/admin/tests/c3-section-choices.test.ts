@@ -37,14 +37,38 @@ describe('looks', () => {
   })
 
   it('puts looks that leave out some of the words last, and says so', () => {
-    const looks = looksOf('GlobalTrade', props('GlobalTrade'), 'en')
+    const words = { checkpoints: [{ title: 'Port of loading', detail: 'We ship from Ningbo' }] }
+    const looks = looksOf('GlobalTrade', props('GlobalTrade', words), 'en')
     const flags = looks?.options.map((o) => o.hidesText) ?? []
     expect(flags[0]).toBe(false)
     expect(flags.at(-1)).toBe(true)
     expect(flags).toEqual([...flags].sort((a, b) => Number(a) - Number(b)))
+    // the flag is right for every look: it stands on those that do not draw the merchant's words, and on no other
+    for (const look of looks?.options ?? []) {
+      const html = thumbnailHtml([{ type: 'GlobalTrade', props: look.content }], 'en')
+      expect(look.hidesText, look.id).toBe(!(html.includes('Port of loading') && html.includes('We ship from Ningbo')))
+    }
     // the order does not change with the look in use, or the pictures would jump under the pointer
-    const other = looksOf('GlobalTrade', props('GlobalTrade', { _variant: looks?.options.at(-1)?.id }), 'en')
+    const other = looksOf('GlobalTrade', props('GlobalTrade', { ...words, _variant: looks?.options.at(-1)?.id }), 'en')
     expect(other?.options.map((o) => o.id)).toEqual(looks?.options.map((o) => o.id))
+  })
+
+  it('says nothing of the words a section was added with, in any language, until the merchant writes their own', () => {
+    for (const def of FULL_BLOCK_REGISTRY.list()) {
+      for (const locale of ['en', 'zh-CN', 'zh-TW'] as const) {
+        const added = { ...sampleProps(def, locale), id: 'x' }
+        expect(
+          looksOf(def.type, added, 'en')
+            ?.options.filter((o) => o.hidesText)
+            .map((o) => o.id) ?? [],
+          `${def.type} ${locale}`,
+        ).toEqual([])
+      }
+    }
+    // a word of the sample that the merchant puts somewhere else is theirs
+    const hidden = (extra: Record<string, unknown>) => looksOf('GlobalTrade', props('GlobalTrade', extra), 'en')?.options.filter((o) => o.hidesText).length
+    expect(hidden({ regions: ['Destination'] })).toBeGreaterThan(0)
+    expect(hidden({ checkpoints: [{ title: 'Destination', detail: 'Ningbo only' }] })).toBeGreaterThan(0)
   })
 })
 

@@ -29,7 +29,7 @@ const LOOK_COPY = {
   },
 } as const
 
-/** This many looks are shown at first */
+/** This many looks are shown at first, the one in use among them */
 const FIRST = 4
 
 /** Whether a section has looks to choose from. It is asked for the kind of section, not again for every letter typed. */
@@ -59,15 +59,20 @@ export function LookPictures({
   const site = useSite()
   const looks = useMemo(() => looksOf(type, props, contentLocale, site), [type, props, contentLocale, site])
   const [all, setAll] = useState(false)
+  // a look from further on that was in use when the pictures came up. It keeps its place, so none moves under the pointer.
+  const [kept, setKept] = useState<string | null>(null)
   if (!looks) return null
   const { options, current } = looks
-  const open = all || options.findIndex((look) => look.id === current) >= FIRST
-  const shown = open ? options : options.slice(0, FIRST)
+  const place = options.findIndex((look) => look.id === kept)
+  const few = place < FIRST ? options.slice(0, FIRST) : options.filter((_, n) => n < FIRST - 1 || n === place)
+  // the look in use is always among them, also when it was chosen elsewhere
+  if (options.some((look) => look.id === current) && !few.some((look) => look.id === current)) setKept(current)
+  const shown = all ? options : few
   return (
     <fieldset data-look-pictures={type} className="flex flex-col gap-2">
       <legend className="sr-only">{c.group}</legend>
       <div className="grid grid-cols-2 gap-2">
-        {shown.map((look, n) => {
+        {shown.map((look) => {
           const used = look.id === current
           return (
             <button
@@ -75,7 +80,7 @@ export function LookPictures({
               type="button"
               disabled={readOnly}
               aria-pressed={used}
-              aria-label={[c.look(n + 1, options.length), look.hidesText ? c.hides : ''].filter(Boolean).join('. ')}
+              aria-label={[c.look(options.indexOf(look) + 1, options.length), look.hidesText ? c.hides : ''].filter(Boolean).join('. ')}
               data-look-option={look.id}
               onClick={() => onChoose(look)}
               className="flex min-h-11 min-w-0 cursor-pointer flex-col gap-1 rounded-[var(--radius-control)] border-2 border-line bg-surface p-1.5 text-start text-xs text-ink-muted hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:bg-brand-soft"
@@ -87,7 +92,7 @@ export function LookPictures({
           )
         })}
       </div>
-      {open ? null : options.length > FIRST ? (
+      {!all && options.length > FIRST ? (
         <button
           type="button"
           onClick={() => setAll(true)}

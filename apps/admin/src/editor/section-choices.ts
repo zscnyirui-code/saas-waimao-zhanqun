@@ -7,6 +7,7 @@ import { BLOCK_SPACES, type BlockSpace, blockStyleSchema, columnShares } from '@
 import { defaultBaseTheme } from './block-preview.tsx'
 import { COLUMN_PRESETS } from './columns-resize.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { type SampleLocale, sampleProps } from './section-catalog.ts'
 import { type ThumbnailSite, thumbnailBlock, thumbnailHtml } from './section-thumbnail.tsx'
 
 type Props = Record<string, unknown>
@@ -41,7 +42,7 @@ export interface Look extends Choice {
   /** What the thumbnail draws: one of the registry's looks, or a setting */
   look?: string
   content: Props
-  /** Some of the section's words are not shown in this look */
+  /** Some of the words the merchant wrote are not shown in this look */
   hidesText: boolean
 }
 
@@ -73,14 +74,35 @@ function wordsOf(value: unknown): string[] {
 
 const textOf = (html: string): string => (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ')
 
-/** The looks of a section that differ from each other, those that show all of its words first. Null when it has only one. */
+const SAMPLE_LOCALES: readonly SampleLocale[] = ['en', 'zh-CN', 'zh-TW']
+const samplesOf = new Map<string, readonly Props[]>()
+
+/** The words the merchant wrote. Those a section was added with are ours, in whichever language, as long as they stand where we put them. */
+function ownWords(type: string, props: Props): string[] {
+  let samples = samplesOf.get(type)
+  if (!samples) {
+    const def = FULL_BLOCK_REGISTRY.get(type)
+    samples = def ? [def.defaults as Props, ...SAMPLE_LOCALES.map((locale) => sampleProps(def, locale))] : []
+    samplesOf.set(type, samples)
+  }
+  return [
+    ...new Set(
+      Object.keys(props).flatMap((key) => {
+        const ours = new Set(samples.flatMap((sample) => wordsOf({ [key]: sample[key] })))
+        return wordsOf({ [key]: props[key] }).filter((word) => !ours.has(word))
+      }),
+    ),
+  ]
+}
+
+/** The looks of a section that differ from each other, those that show all of the merchant's words first. Null when it has only one. */
 export function looksOf(type: string, props: Props, locale: EditorLocale, site: ThumbnailSite = {}): Choices<Look> | null {
   const variants = FULL_BLOCK_REGISTRY.get(type)?.variants ?? []
   const [key, values] = variants.length > 0 ? (['_variant', variants] as const) : (LOOK_SETTING[type] ?? ['', []])
   if (values.length < 2) return null
   const themed = key === '_variant' ? (site.theme?.blockVariants[type] ?? values[0]) : values[0]
   const chosen = typeof props[key] === 'string' ? (props[key] as string) : themed
-  const words = [...new Set(wordsOf(props))]
+  const words = ownWords(type, props)
 
   const drawn = values.map((value) => {
     const content = set(key, value)(props)
