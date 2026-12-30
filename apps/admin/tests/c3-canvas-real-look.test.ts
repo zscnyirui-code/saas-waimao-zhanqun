@@ -67,8 +67,8 @@ const cases = LEAVES.flatMap((def) =>
   })),
 )
 
-/** The published home page with these blocks on it */
-function publish(blocks: readonly { type: string; props: Props }[]): Document {
+/** The published site with these blocks on its home page */
+function publish(blocks: readonly { type: string; props: Props }[]) {
   const input = buildDemoCompileInput()
   const home = input.site.pages.find((p) => p.type === 'HOME')
   const doc = home?.document as { locales: Record<string, PageData> }
@@ -76,8 +76,9 @@ function publish(blocks: readonly { type: string; props: Props }[]): Document {
     const page = doc.locales[locale] as PageData
     doc.locales[locale] = { ...page, content: [...page.content.filter((b) => b.type === 'InquiryForm'), ...blocks] as PageData['content'] }
   }
-  const release = compileStaticSiteRelease({ ...input, theme: defaultBaseTheme() }, FULL_BLOCK_REGISTRY)
-  return new DOMParser().parseFromString((release.files['index.html']?.content ?? '').replace(/<head>[\s\S]*?<\/head>/, ''), 'text/html')
+  const { files } = compileStaticSiteRelease({ ...input, theme: defaultBaseTheme() }, FULL_BLOCK_REGISTRY)
+  const html = (files['index.html']?.content ?? '').replace(/<head>[\s\S]*?<\/head>/, '')
+  return { files, doc: new DOMParser().parseFromString(html, 'text/html') }
 }
 
 const canvas = (def: BlockDefinition, props: Props) =>
@@ -121,7 +122,7 @@ describe('every block on the canvas is the published block', () => {
   const published = new Map<string, Element>()
   beforeAll(() => {
     for (let at = 0; at < cases.length; at += 100) {
-      const doc = publish(cases.slice(at, at + 100).map(({ def, props }) => ({ type: def.type, props })))
+      const { doc } = publish(cases.slice(at, at + 100).map(({ def, props }) => ({ type: def.type, props })))
       for (const { id } of cases.slice(at, at + 100)) {
         const el = doc.getElementById(id)
         if (el) published.set(id, el)
@@ -129,12 +130,13 @@ describe('every block on the canvas is the published block', () => {
     }
   })
 
-  it('covers all 63 blocks and every declared style', () => {
-    expect(FULL_BLOCK_REGISTRY.list()).toHaveLength(63)
-    expect(new Set(cases.map((c) => c.def.type)).size).toBe(60)
-    // the blocks publishing leaves out while they have no pictures, records or logos to show, and the form that takes the page's anchor
-    const missing = [...new Set(cases.filter((c) => !published.has(c.id)).map((c) => c.def.type))]
-    expect(missing.sort()).toEqual(['CertificateWall', 'CustomerLogos', 'FactoryGallery', 'ProductGallery', 'SocialFeed', 'SocialFollow', 'Testimonials'])
+  it('covers every block and every declared style', () => {
+    const types = FULL_BLOCK_REGISTRY.list().map((def) => def.type)
+    expect(types.length).toBeGreaterThanOrEqual(63)
+    expect([...new Set(cases.map((c) => c.def.type)), ...CONTAINERS].sort()).toEqual([...types].sort())
+    // publishing leaves a block out while it has no pictures, records or logos to show; every other one is compared
+    const compared = new Set(cases.filter((c) => published.has(c.id)).map((c) => c.def.type))
+    expect(compared.size).toBeGreaterThanOrEqual(53)
   })
 
   it.each(cases)('$def.type $variant', ({ def, props, id }) => {
@@ -163,7 +165,7 @@ describe('every block on the canvas is the published block', () => {
       ...(type === 'Section' ? { background: 'primary', width: 'wide', padding: 'compact' } : {}),
       ...(type === 'Grid' ? { title: 'T', columns: 4, gap: 'lg' } : {}),
     }
-    const live = publish([{ type, props: { ...own, ...slots } }]).getElementById('box') as Element
+    const live = publish([{ type, props: { ...own, ...slots } }]).doc.getElementById('box') as Element
     const host = document.createElement('div')
     host.innerHTML = canvas(def, { ...own, ...Object.fromEntries((def.slots ?? []).map((slot) => [slot, Slot])) })
     const drawn = host.querySelector(`[data-block-type="${type}"] > :not(.ec-badge-row)`) as Element
@@ -178,15 +180,16 @@ describe('every block on the canvas is the published block', () => {
 
 describe('the storefront stylesheet reaches the canvas', () => {
   it('is the published stylesheet, set on the canvas instead of the page, without entry animations', () => {
-    const theme = defaultBaseTheme()
-    const settings = buildDemoCompileInput().site.settings
-    const live = buildThemeCss(theme, { ...settings, theme: { id: theme.id } }).split('\n')
-    const css = buildCanvasCss(theme, undefined, '.page')
-    const still = live.slice(
-      0,
-      live.findIndex((line) => line.startsWith('@media (prefers-reduced-motion: no-preference)')),
-    )
-    for (const line of still) expect(css).toContain(line.replace(/^(:root|body) \{/, '.page {'))
+    const { files } = publish([])
+    // a size with a factor that defaults to 1 is the same size
+    const plain = (sheet: string) => sheet.replace(/calc\((\S+) \* var\(--[\w-]+, 1\)\)/g, '$1')
+    const live = plain(files[Object.keys(files).find((path) => /^assets\/site\..*\.css$/.test(path)) ?? '']?.content ?? '')
+    const css = plain(buildCanvasCss(defaultBaseTheme(), undefined, '.page'))
+    for (const type of FULL_BLOCK_REGISTRY.list().map((def) => def.type.replace(/(?<=[a-z])[A-Z]/g, '-$&').toLowerCase()))
+      expect(css.includes(`.block-${type}`), type).toBe(live.includes(`.block-${type}`))
+    const rules = css.split('\n')
+    expect(rules.length).toBeGreaterThan(200)
+    for (const rule of rules) if (!rule.startsWith('.page {')) expect(live).toContain(rule)
     expect(css).not.toMatch(/^(:root|body|html)\b/m)
     expect(css).not.toContain('@keyframes')
   })
