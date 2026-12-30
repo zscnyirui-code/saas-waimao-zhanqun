@@ -1,9 +1,19 @@
-// Puck's own plugins, set for this editor. Puck 0.24 mounts its Fields panel twice at every width: in the right side bar and
+// The panels this editor adds to Puck's left side bar, through Puck's `plugins` option.
+// Fields: Puck 0.24 mounts its Fields panel twice at every width: in the right side bar and
 // in a phone tab that CSS hides, so each field's input id stands in the document twice. Here only the copy in use is mounted.
-import { createUsePuck, fieldsPlugin, type Plugin } from '@puckeditor/core'
-import { type ReactElement, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+// Combinations: blocks saved together on one page and put on any other page of the site, as a copy with ids of its own.
+import type { BlockRegistry, PageData } from '@platform/sitespec'
+import { type ComponentData, type Config, createUsePuck, fieldsPlugin, type Plugin, walkTree } from '@puckeditor/core'
+import { type FormEvent, type ReactElement, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { type CombinationsResult, deleteCombinationAction, listCombinationsAction, saveCombinationAction } from '@/app/editor/saved-combinations-action'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Input } from '@/components/ui/input'
+import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, validateCanvasTransition } from './dnd-guards.ts'
 import type { EditorLocale } from './fields.tsx'
 import { PUCK_DICTIONARY_ZH } from './puck-dictionary.ts'
+import { findBlockById } from './tree.ts'
 
 // the width at which Puck itself swaps the phone tab for the right side bar
 const WIDE = '(min-width: 638px)'
@@ -35,19 +45,272 @@ function LeaveFieldsTab(): null {
   return null
 }
 
-export function useEditorPlugins(locale: EditorLocale): Plugin[] {
-  const wide = useSyncExternalStore(onWidthChange, isWide, wideOnServer)
-  return useMemo(
-    () => [
-      {
-        name: 'fields',
-        label: locale === 'zh-CN' ? PUCK_DICTIONARY_ZH['plugin-fields'] : 'Fields',
-        icon: <PuckFieldsIcon />,
-        render: () => (wide ? <LeaveFieldsTab /> : <PuckFieldsTab />),
-        // false tells Puck that this tab is the only fields panel, so it leaves the right side bar out
-        mobileOnly: wide,
-      },
-    ],
-    [locale, wide],
+const COPY = {
+  en: {
+    title: 'Combinations',
+    intro: 'Save blocks together, then add them to any page of this site. A combination is a copy: changing it on one page changes no other page.',
+    pick: 'Blocks to save',
+    empty: 'This page has no blocks yet.',
+    name: 'Name',
+    nameHint: 'For example: Product intro with inquiry',
+    save: 'Save combination',
+    saving: 'Saving',
+    saved: (name: string) => `Saved “${name}”.`,
+    list: 'Saved combinations',
+    none: 'Nothing saved yet.',
+    loading: 'Loading',
+    retry: 'Try again',
+    blocks: (count: number) => (count === 1 ? '1 block' : `${count} blocks`),
+    add: 'Add to page',
+    added: (name: string) => `Added “${name}” to this page.`,
+    remove: 'Delete',
+    removeTitle: (name: string) => `Delete “${name}”?`,
+    removeNote: 'It leaves this list for the whole site. Pages that already use it keep their blocks.',
+    removed: (name: string) => `Deleted “${name}”.`,
+    tooMany: `Not added: a page holds at most ${MAX_TOTAL_BLOCKS} blocks, nested at most ${MAX_NESTING_DEPTH} deep.`,
+    invalid: 'Not saved: one of these blocks is not finished. Complete its fields, then save again.',
+    full: 'Not saved: there is no room for another combination. Delete one you no longer use, or save fewer blocks.',
+    forbidden: 'You can look at this page now, but not change it.',
+    failed: 'That did not work. Check your connection and try again.',
+  },
+  'zh-CN': {
+    title: '组合',
+    intro: '把几个区块存在一起，再加到本站任何页面。组合是一份拷贝：在一个页面上改动，不影响其他页面。',
+    pick: '要保存的区块',
+    empty: '这个页面还没有区块。',
+    name: '名称',
+    nameHint: '例如：产品介绍加询盘',
+    save: '保存组合',
+    saving: '正在保存',
+    saved: (name: string) => `已保存“${name}”。`,
+    list: '已保存的组合',
+    none: '还没有保存过组合。',
+    loading: '正在读取',
+    retry: '重试',
+    blocks: (count: number) => `${count} 个区块`,
+    add: '加到页面',
+    added: (name: string) => `已把“${name}”加到这个页面。`,
+    remove: '删除',
+    removeTitle: (name: string) => `删除“${name}”？`,
+    removeNote: '整个站点的列表里都不再有它。已经用了它的页面，区块保持不变。',
+    removed: (name: string) => `已删除“${name}”。`,
+    tooMany: `没有添加：一个页面最多 ${MAX_TOTAL_BLOCKS} 个区块，嵌套最多 ${MAX_NESTING_DEPTH} 层。`,
+    invalid: '没有保存：其中有区块还没填完。请填好后再保存。',
+    full: '没有保存：已经存不下更多组合。请删掉不用的组合，或少选几个区块。',
+    forbidden: '你现在只能查看这个页面，不能修改。',
+    failed: '没有成功。请检查网络后重试。',
+  },
+}
+
+type Saved = Extract<CombinationsResult, { ok: true }>['combinations'][number]
+
+export interface CombinationsOptions {
+  siteId: string
+  canEdit: boolean
+  registry: BlockRegistry
+  requiredBlockIds: readonly string[]
+  /** told the site's stamp before and after a save or delete here */
+  onSiteChange: (revision: NonNullable<Extract<CombinationsResult, { ok: true }>['revision']>) => void
+}
+
+/** The same blocks with new ids, inside containers too, so a page can hold one combination twice. */
+export function withNewIds(blocks: readonly ComponentData[], config: Config): ComponentData[] {
+  const page = { root: { props: {} }, content: structuredClone(blocks) as ComponentData[] }
+  return walkTree(page, config, (content) => content.map((block) => ({ ...block, props: { ...block.props, id: `${block.type}-${crypto.randomUUID()}` } })))
+    .content
+}
+
+const holds = (block: ComponentData, id: string) => findBlockById({ content: [block] } as unknown as PageData, id) !== undefined
+const textOf = (block: ComponentData) => [block.props.headline, block.props.title].find((text) => typeof text === 'string' && text.trim() !== '')
+
+function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds, onSiteChange }: CombinationsOptions & { locale: EditorLocale }) {
+  const c = COPY[locale]
+  const [usePuck] = useState(() => createUsePuck())
+  const open = usePuck((s) => s.appState.ui.plugin?.current === 'combinations')
+  const data = usePuck((s) => s.appState.data)
+  const selected = usePuck((s) => s.selectedItem)
+  const config = usePuck((s) => s.config)
+  const dispatch = usePuck((s) => s.dispatch)
+  const [saved, setSaved] = useState<Saved[] | null>(null)
+  // null: nothing ticked by hand yet, so the selected block is the one to save
+  const [ticked, setTicked] = useState<string[] | null>(null)
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [deleting, setDeleting] = useState<Saved | null>(null)
+  const [notice, setNotice] = useState<{ bad: boolean; text: string } | null>(null)
+
+  const take = useCallback(
+    (result: CombinationsResult): boolean => {
+      if (result.ok) {
+        setSaved(result.combinations)
+        if (result.revision) onSiteChange(result.revision)
+      } else setNotice({ bad: true, text: c[result.reason] })
+      return result.ok
+    },
+    [c, onSiteChange],
   )
+  const load = useCallback(async () => {
+    setNotice(null)
+    take(await listCombinationsAction(siteId).catch(() => ({ ok: false as const, reason: 'failed' as const })))
+  }, [siteId, take])
+  // read when the panel is opened, not with every visit to the editor
+  useEffect(() => {
+    if (open) void load()
+  }, [open, load])
+
+  // the blocks of the page from top to bottom; a block selected inside a container is offered on its own as well
+  const inside = selected && !data.content.some((block) => block.props.id === selected.props.id) ? selected : null
+  const offered: ComponentData[] = inside ? [inside, ...data.content] : data.content
+  const chosenIds = ticked ?? (selected ? [String(selected.props.id)] : [])
+  const chosen = offered.filter(
+    (block) =>
+      chosenIds.includes(String(block.props.id)) && !(block === inside && data.content.some((b) => chosenIds.includes(b.props.id) && holds(b, block.props.id))),
+  )
+  const labelOf = (block: ComponentData) => {
+    const text = textOf(block)
+    const type = config.components[block.type]?.label ?? block.type
+    return text ? `${type}: ${text}` : type
+  }
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    if (busy || chosen.length === 0 || name.trim() === '') return
+    setBusy(true)
+    setNotice(null)
+    const result = await saveCombinationAction(siteId, { name, blocks: chosen }).catch(() => ({ ok: false as const, reason: 'failed' as const }))
+    setBusy(false)
+    if (!take(result)) return
+    setNotice({ bad: false, text: c.saved(name.trim()) })
+    setName('')
+    setTicked(null)
+  }
+
+  const add = (item: Saved) => {
+    const blocks = withNewIds(item.blocks as ComponentData[], config)
+    const after = selected ? data.content.findIndex((block) => holds(block, selected.props.id)) : -1
+    const at = after < 0 ? data.content.length : after + 1
+    const next = { ...data, content: [...data.content.slice(0, at), ...blocks, ...data.content.slice(at)] }
+    const check = validateCanvasTransition(data as unknown as PageData, next, registry, { requiredBlockIds })
+    if (!check.ok && (check.reason === 'max_blocks' || check.reason === 'max_depth')) {
+      setNotice({ bad: true, text: c.tooMany })
+      return
+    }
+    dispatch({ type: 'setData', data: next, recordHistory: true })
+    // the last block added is selected, so adding again goes after this copy and not into it
+    dispatch({ type: 'setUi', ui: { itemSelector: { index: at + blocks.length - 1, zone: 'root:default-zone' } } })
+    setNotice({ bad: false, text: c.added(item.name) })
+  }
+
+  return (
+    <div data-combinations="" className="flex flex-col gap-4 overflow-y-auto p-4 text-sm">
+      <p className="text-ink-muted">{c.intro}</p>
+      <p role={notice?.bad ? 'alert' : 'status'} className={notice?.bad ? 'text-danger' : 'text-ok'}>
+        {notice?.text}
+      </p>
+      {canEdit ? (
+        <form onSubmit={(event) => void save(event)} className="flex flex-col gap-3">
+          <fieldset className="min-w-0">
+            <legend className="type-body-strong">{c.pick}</legend>
+            {offered.length === 0 ? <p className="text-ink-muted">{c.empty}</p> : null}
+            {offered.map((block) => {
+              const id = String(block.props.id)
+              return (
+                <Checkbox
+                  key={id}
+                  label={labelOf(block)}
+                  checked={chosenIds.includes(id)}
+                  onCheckedChange={(on) => setTicked(on === true ? [...chosenIds, id] : chosenIds.filter((other) => other !== id))}
+                />
+              )
+            })}
+          </fieldset>
+          <Input label={c.name} hint={c.nameHint} value={name} maxLength={60} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+          <Button type="submit" disabled={busy || chosen.length === 0 || name.trim() === ''} aria-busy={busy || undefined} className="min-h-11">
+            {busy ? c.saving : c.save}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-ink-muted">{c.forbidden}</p>
+      )}
+      <section aria-label={c.list}>
+        <h3 className="type-body-strong">{c.list}</h3>
+        {saved === null && notice?.bad ? (
+          <Button type="button" variant="outline" className="mt-2 min-h-11" onClick={() => void load()}>
+            {c.retry}
+          </Button>
+        ) : saved === null ? (
+          <p className="text-ink-muted">{c.loading}</p>
+        ) : saved.length === 0 ? (
+          <p className="text-ink-muted">{c.none}</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2">
+            {saved.map((item) => (
+              <li key={item.id} data-combination={item.id} className="rounded-[var(--radius-control)] border border-line p-3">
+                <p className="font-medium [overflow-wrap:anywhere]">{item.name}</p>
+                <p className="text-ink-muted">{c.blocks(item.blocks.length)}</p>
+                {canEdit ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" className="min-h-11" aria-label={`${c.add}: ${item.name}`} onClick={() => add(item)}>
+                      {c.add}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11"
+                      aria-label={`${c.remove}: ${item.name}`}
+                      onClick={() => {
+                        setNotice(null)
+                        setDeleting(item)
+                      }}
+                    >
+                      {c.remove}
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {canEdit ? (
+        <ConfirmDialog
+          open={deleting !== null}
+          onOpenChange={(next) => {
+            if (!next) setDeleting(null)
+          }}
+          tone="danger"
+          locale={locale}
+          title={c.removeTitle(deleting?.name ?? '')}
+          description={c.removeNote}
+          confirmLabel={c.remove}
+          onConfirm={async () => {
+            if (!deleting) return
+            const result = await deleteCombinationAction(siteId, deleting.id).catch(() => ({ ok: false as const, reason: 'failed' as const }))
+            if (!result.ok) throw new Error(c[result.reason])
+            take(result)
+            setNotice({ bad: false, text: c.removed(deleting.name) })
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+export function useEditorPlugins(locale: EditorLocale, options: CombinationsOptions | null): Plugin[] {
+  const wide = useSyncExternalStore(onWidthChange, isWide, wideOnServer)
+  const { siteId, canEdit, registry, requiredBlockIds, onSiteChange } = options ?? {}
+  // Puck takes a new `plugins` value as new overrides and mounts every input again, so this keeps its identity while typing
+  return useMemo(() => {
+    const fields = {
+      name: 'fields',
+      label: locale === 'zh-CN' ? PUCK_DICTIONARY_ZH['plugin-fields'] : 'Fields',
+      icon: <PuckFieldsIcon />,
+      render: () => (wide ? <LeaveFieldsTab /> : <PuckFieldsTab />),
+      // false tells Puck that this tab is the only fields panel, so it leaves the right side bar out
+      mobileOnly: wide,
+    }
+    if (!siteId || !registry || !requiredBlockIds || !onSiteChange) return [fields]
+    const panel = { locale, siteId, canEdit: canEdit === true, registry, requiredBlockIds, onSiteChange }
+    return [{ name: 'combinations', label: COPY[locale].title, render: () => <CombinationsPanel {...panel} /> }, fields]
+  }, [locale, wide, siteId, canEdit, registry, requiredBlockIds, onSiteChange])
 }

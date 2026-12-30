@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-COMBINATIONS",
+      "title": "Save a combination of blocks and use it on other pages",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": ["C3-EDITOR-FIELD-ID"],
+      "accept": "In the page editor a merchant names a group of blocks and saves it, adds it to any page of the same site as a copy, and deletes it from the list; a role that cannot edit pages can only look at the list, and the published site shows nothing of it."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-COMBINATIONS",
+      "text": "MWG guide consulted: forms. A panel in Puck's left side bar through its plugins option, using Puck's setData and walkTree, the canvas guard validateCanvasTransition and the page rules fromPuckData unchanged. Stored in site.settings.savedCombinations with no migration. A save hands its site stamp to the theme panel, so the next theme save is not taken for someone else's change; a real conflict is still reported. Verified with the real Puck editor in happy-dom and with PGlite, not in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-COMBINATIONS",
+      "title": "Save blocks together and use them on other pages",
+      "summary": "The page editor has a Combinations panel: name a group of blocks, save it, and add a copy of it to any page of the site."
+    }
+  ]
+}
