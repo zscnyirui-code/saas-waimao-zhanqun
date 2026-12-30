@@ -247,7 +247,8 @@ describe('the editor', () => {
     expect(categories.content?.components).toEqual(expect.arrayContaining(ATOMS))
     for (const type of ATOMS) {
       expect(config.components[type]?.label).toBe(FULL_BLOCK_REGISTRY.get(type)?.label[locale])
-      const fields = config.components[type]?.fields as unknown as Record<string, Field>
+      // the settings every block shares (its own style, its behaviour per device) are not this block's fields
+      const { _style, _devices, ...fields } = config.components[type]?.fields as unknown as Record<string, Field>
       expect(Object.keys(fields).sort()).toEqual(Object.keys(FULL_BLOCK_REGISTRY.get(type)?.defaults ?? {}).sort())
       for (const [key, field] of Object.entries(fields)) {
         const name = `${type}.${key}`
