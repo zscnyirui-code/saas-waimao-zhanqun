@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T23:09:35.131Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c3-looks-extended.test.ts",
+      "sha256": "1a64b70a331ed95f33e957558aa2dfcb3be01497f3722210ce970d4af47d9d0f"
+    },
+    {
+      "path": "apps/admin/tests/c3-looks-extended-real-flow.test.ts",
+      "sha256": "d00a443b1db06163ef1d06b7a0dab8f6fdea8f85c0842c9d537d6ab2808f2627"
+    }
+  ]
+}

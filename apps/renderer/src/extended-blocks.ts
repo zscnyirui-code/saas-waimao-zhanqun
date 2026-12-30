@@ -23,6 +23,9 @@ import { z } from 'zod'
 const icon = z.enum(ICONS)
 const button = z.strictObject({ label: plainText(40, 1), link: linkSchema })
 
+/** How the section is drawn. The first look, or none, is the drawing the section always had. */
+const look = <const T extends readonly [string, ...string[]]>(looks: T) => z.enum(looks).optional()
+
 // ---------------------------------------------------------------- 布局 (layout: +2)
 
 export const Grid = defineBlock({
@@ -35,6 +38,7 @@ export const Grid = defineBlock({
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]),
     gap: z.enum(['sm', 'md', 'lg']),
     items: slot(),
+    look: look(['plain', 'cards', 'topline']),
   }),
   defaults: { columns: 3, gap: 'md', items: [] },
   slots: ['items'],
@@ -49,6 +53,7 @@ export const Divider = defineBlock({
     style: z.enum(['solid', 'dashed', 'subtle']),
     spacing: z.enum(['sm', 'md', 'lg']),
     label: plainText(40).optional(),
+    look: look(['line', 'dashed', 'short']),
   }),
   defaults: { style: 'solid', spacing: 'md' },
 })
@@ -95,6 +100,7 @@ export const Breadcrumb = defineBlock({
   props: z.strictObject({
     homeLabel: plainText(30, 1),
     items: z.array(z.strictObject({ label: plainText(60, 1), link: linkSchema.optional() })).max(8),
+    look: look(['list', 'path', 'pills']),
   }),
   defaults: { homeLabel: 'Home', items: [] },
 })
@@ -136,6 +142,7 @@ export const ProductGallery = defineBlock({
     images: z.array(imageSchema).max(16),
     /** Added from the library: the pictures stand side by side */
     examples: z.boolean().optional(),
+    look: look(['plain', 'feature', 'framed']),
   }),
   defaults: { layout: 'thumbnails', images: [] },
   requires: ['products'],
@@ -159,6 +166,7 @@ export const VariantSelector = defineBlock({
       )
       .max(20),
     showInquiryAction: z.boolean(),
+    look: look(['chips', 'buttons', 'rows']),
   }),
   defaults: { attributeLabel: 'Model Variant', options: [], showInquiryAction: true },
   requires: ['products'],
@@ -197,6 +205,7 @@ export const RelatedProducts = defineBlock({
     productIds: z.array(idSchema).max(12),
     /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
     examples: z.boolean().optional(),
+    look: look(['cards', 'strip', 'list']),
   }),
   defaults: { title: 'Related Products', limit: 4, productIds: [] },
   requires: ['products'],
@@ -281,6 +290,7 @@ export const CompanyTimeline = defineBlock({
         }),
       )
       .max(20),
+    look: look(['cards', 'line', 'across']),
   }),
   defaults: { title: 'Company Milestones', milestones: [] },
 })
@@ -303,6 +313,7 @@ export const CustomerLogos = defineBlock({
       .max(24),
     /** Added from the library: the pictures stand side by side */
     examples: z.boolean().optional(),
+    look: look(['plain', 'boxed', 'band']),
   }),
   defaults: { items: [] },
   requires: ['customer_logo_consent'],
@@ -326,6 +337,7 @@ export const Testimonials = defineBlock({
         }),
       )
       .max(12),
+    look: look(['cards', 'large', 'lined']),
   }),
   defaults: { items: [] },
   requires: ['testimonial_evidence'],
@@ -369,6 +381,7 @@ export const ContactForm = defineBlock({
     showFiles: z.boolean().optional(),
     submitLabel: plainText(30, 1),
     consentText: plainText(400, 1),
+    look: look(['plain', 'card', 'side']),
   }),
   defaults: {
     title: 'Contact Us',
@@ -389,6 +402,7 @@ export const WhatsAppButton = defineBlock({
     label: plainText(40, 1),
     prefillMessage: plainText(160).optional(),
     position: z.enum(['inline', 'floating']),
+    look: look(['button', 'pill', 'wide']),
   }),
   defaults: { label: 'Chat on WhatsApp', position: 'inline' },
   inquiryEntry: true,
@@ -427,6 +441,7 @@ export const DataTable = defineBlock({
     headers: z.array(plainText(60, 1)).min(1).max(8),
     rows: z.array(z.array(textOrFact(160)).min(1).max(8)).max(60),
     striped: z.boolean(),
+    look: look(['grid', 'lines', 'striped']),
   }),
   defaults: { headers: ['Item', 'Detail'], rows: [], striped: true },
 })
@@ -449,6 +464,7 @@ export const Accordion = defineBlock({
       )
       .min(1)
       .max(30),
+    look: look(['boxes', 'lines', 'columns']),
   }),
   defaults: {
     allowMultiple: false,
@@ -472,6 +488,7 @@ export const Tabs = defineBlock({
       )
       .min(1)
       .max(10),
+    look: look(['buttons', 'underline', 'folder']),
   }),
   defaults: {
     items: [{ label: 'Overview', content: { blocks: [{ type: 'p', children: [{ text: 'Tab content' }] }] } }],
@@ -509,6 +526,7 @@ export const ArticleBody = defineBlock({
     author: plainText(80).optional(),
     coverImage: imageSchema.optional(),
     content: richTextSchema,
+    look: look(['wide', 'reading', 'side']),
   }),
   defaults: {
     headline: 'Technical Guide',
@@ -528,6 +546,7 @@ export const AboutStory = defineBlock({
     summary: textOrFact(400, 1),
     story: richTextSchema,
     image: imageSchema.optional(),
+    look: look(['stacked', 'side', 'panel']),
   }),
   defaults: {
     title: 'About Our Factory',
@@ -629,6 +648,7 @@ export const CookieNotice = defineBlock({
     acceptLabel: plainText(30, 1),
     rejectLabel: plainText(30, 1),
     policyPageId: idSchema.optional(),
+    look: look(['plain', 'card', 'band']),
   }),
   defaults: {
     message: 'We use essential cookies and only load analytics after your consent.',
@@ -646,6 +666,7 @@ export const AiDisclosureBadge = defineBlock({
     label: plainText(80, 1),
     scope: z.enum(['image', 'chat', 'content']),
     note: plainText(200).optional(),
+    look: look(['text', 'pill', 'note']),
   }),
   defaults: {
     label: 'AI-assisted visual / content disclosure',
@@ -663,6 +684,7 @@ export const LegalDocument = defineBlock({
     effectiveDate: plainText(30).optional(),
     templateDisclaimer: plainText(240, 1),
     body: richTextSchema,
+    look: look(['wide', 'reading', 'paper']),
   }),
   defaults: {
     title: 'Legal Notice',
@@ -751,6 +773,7 @@ export const ShareBar = defineBlock({
       .min(1)
       .max(5)
       .refine((a) => new Set(a).size === a.length, 'networks must not repeat'),
+    look: look(['pills', 'filled', 'text']),
   }),
   defaults: { networks: ['linkedin', 'facebook', 'x'] },
 })
@@ -849,6 +872,7 @@ export const UtilityMessage = defineBlock({
     title: plainText(90, 1),
     text: plainText(300).optional(),
     actions: z.array(button).max(3),
+    look: look(['centered', 'card', 'start']),
   }),
   defaults: { kind: 'not-found', title: 'Page not found', actions: [] },
 })

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-LOOKS-EXTENDED",
+      "title": "Two more looks for each of the 21 extended sections that had only one",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "In the editor each of the 21 sections offers three looks as pictures. The first is the drawing it always had, stored pages stay the same to the letter, and buyers see the look that was chosen, on a phone and from right to left too."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-LOOKS-EXTENDED",
+      "text": "MWG guides consulted: accessible-generated-content, accordion, tabs, breadcrumbs, css-layout, responsive-table, brand-consistent-forms. A look is an optional setting of the block, as the background of a section is, so the 107 named variants and their locked tests stay as they are. Styles only: no new markup, package, table, route or script. No animation, which belongs to C3-BLOCK-MOTION."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-LOOKS-EXTENDED",
+      "title": "More looks for more sections",
+      "summary": "Questions and tabs, reviews, customer logos, company history, tables, contact forms and 15 other sections now have three looks to choose from. Nothing changes until another look is chosen."
+    }
+  ]
+}
