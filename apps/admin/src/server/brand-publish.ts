@@ -45,7 +45,12 @@ type Lang = keyof (typeof TONE_PRESETS)[BrandTone]
 /** The pages of the main site's live release: what visitors see now, never unpublished drafts. */
 export async function loadLivePages(db: Db, session: AdminSession) {
   const row = await asMember(db, session, async (tx) => {
-    const res = await tx.query<{ site_id: string; settings_snapshot: unknown; home_id: string | null; spec: { locale?: unknown; pages?: unknown } }>(
+    const res = await tx.query<{
+      site_id: string
+      settings_snapshot: unknown
+      home_id: string | null
+      spec: { locale?: unknown; pages?: unknown; site?: { settings?: unknown } }
+    }>(
       `SELECT s.id AS site_id,
               r.settings_snapshot,
               (SELECT p.id FROM page p WHERE p.tenant_id = s.tenant_id AND p.site_id = s.id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
@@ -61,6 +66,7 @@ export async function loadLivePages(db: Db, session: AdminSession) {
   if (!row || !Array.isArray(row.spec.pages)) throw new BrandFailure('main_site_unpublished')
   return {
     siteId: row.site_id,
+    settings: row.spec.site?.settings,
     ...pagesOfSpec(row.spec, row.home_id),
     visualSnapshot: parseReleaseVisualSnapshot(row.spec, row.settings_snapshot),
   }
@@ -247,6 +253,7 @@ async function compileBrandSite(db: Db, session: AdminSession, brandId: string, 
     activeLocale: live.locale,
     storefrontTarget: target,
     publishedDocs: live.docs,
+    publishedSettings: live.settings,
     visualSnapshot: live.visualSnapshot,
   })
   const sha256 = createHash('sha256').update(logo.bytes).digest('hex')

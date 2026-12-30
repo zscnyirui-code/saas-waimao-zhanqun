@@ -34,6 +34,7 @@ import {
   normalizeStoredDocument,
   type PageData,
   type PageType,
+  plainText,
   REQUIRED_PAGE_TYPES,
   SINGLETON_PAGE_TYPES,
   SITESPEC_SCHEMA_VERSION,
@@ -1978,6 +1979,56 @@ function isLinkValid(link: Link | undefined, validPageIds: ReadonlySet<string>):
   return link.kind === 'page' ? validPageIds.has(link.pageId) : true
 }
 
+/** The product list and the required pages made when the site is built, for a site without pages of its own for them. */
+export const generatedCatalogPageId = (siteId: string): string => deterministicUuid(siteId, 'catalog:/products')
+export const generatedRequiredPageId = (siteId: string, type: PageType): string => deterministicUuid(siteId, `compliance:${type}`)
+
+/** A menu can name a page made for the build. Once the site has its own page in that place, the link goes there. */
+export function menuLinkOf(siteId: string, pages: readonly SitePageInput[]): (link: Link) => Link {
+  const inPlace = new Map<string, string | undefined>([
+    [generatedCatalogPageId(siteId), pages.find((p) => p.route === '/products')?.id],
+    ...REQUIRED_PAGE_TYPES.map((type) => [generatedRequiredPageId(siteId, type), pages.find((p) => p.type === type)?.id] as const),
+  ])
+  return (link) => (link.kind === 'page' ? { ...link, pageId: inPlace.get(link.pageId) ?? link.pageId } : link)
+}
+
+type StoredMenus = { menusSaved?: unknown; header?: { nav?: unknown } | null; footer?: { columns?: unknown } | null } | null | undefined
+
+/** `menusSaved` marks menus the merchant saved in the editor: publishing no longer adds the product list to them. */
+export const hasSavedMenus = (settings: unknown): boolean => (settings as StoredMenus)?.menusSaved === true
+
+export function storedHeaderMenu(settings: unknown): SiteSettings['header']['nav'] {
+  const parsed = siteSettingsSchema.shape.header.shape.nav.safeParse((settings as StoredMenus)?.header?.nav)
+  return parsed.success ? parsed.data : []
+}
+
+export function storedFooterColumns(settings: unknown): SiteSettings['footer']['columns'] {
+  const parsed = siteSettingsSchema.shape.footer.shape.columns.safeParse((settings as StoredMenus)?.footer?.columns)
+  return parsed.success ? parsed.data : []
+}
+
+/** The merchant's translation of a menu text, as long as a menu text may be; one that is no plain text is not used. */
+function menuTextTranslation(settings: unknown, locale: SiteLocale, source: string | undefined): string | undefined {
+  const text = ownTextTranslation(settings, locale, source)?.slice(0, 40).trim()
+  return text && plainText(40, 1).safeParse(text).success ? text : undefined
+}
+
+/**
+ * Today's settings with the menus of the release that is built again (a brand's site, a rollback): `released` is what it
+ * recorded. When it recorded none, menus saved since then are not shown, because no site has been published with them.
+ */
+function withReleasedMenus(settings: SiteRow['settings'], released: unknown): SiteRow['settings'] {
+  if (!settings || (!released && !hasSavedMenus(settings))) return settings
+  const { menusSaved: _saved, ...rest } = settings as Record<string, unknown> & StoredMenus
+  const from = released as StoredMenus
+  return {
+    ...rest,
+    ...(hasSavedMenus(released) ? { menusSaved: true } : {}),
+    header: { ...rest.header, nav: from?.header?.nav ?? [] },
+    footer: { ...rest.footer, columns: from?.footer?.columns ?? [] },
+  }
+}
+
 export interface ReleaseSiteRecord {
   readonly settings: Record<string, unknown> | null
   readonly locales: readonly SiteLocale[]
@@ -2057,6 +2108,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   readonly carriedDocs?: readonly unknown[]
   /** B3-09 brand editions / D-22 rollback: compile only these pages (page id → locale documents) instead of the current drafts */
   readonly publishedDocs?: ReadonlyMap<string, Partial<Record<SiteLocale, PageData>>>
+  /** With `publishedDocs`: the site settings that release recorded, for its menus; saved menus wait for a publish of the site */
+  readonly publishedSettings?: unknown
   /** D-86: the site as it is live now. Only `activePage` is taken from the drafts; every other page and the site settings stay */
   readonly live?: LiveSiteContent
   /** D-22 rollback / live release snapshot: override live theme (id + overrides) and brand logo snapshot */
@@ -2544,7 +2597,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       utcToday,
       effectiveActivePage,
       tenant: tenantRes.rows[0] ?? null,
-      site: siteRow && effectiveLive ? { ...siteRow, settings: effectiveLive.settings, locales: [...effectiveLive.locales] } : siteRow,
+      site:
+        siteRow && effectiveLive
+          ? { ...siteRow, settings: effectiveLive.settings, locales: [...effectiveLive.locales] }
+          : siteRow && params.publishedDocs
+            ? { ...siteRow, settings: withReleasedMenus(siteRow.settings, params.publishedSettings) }
+            : siteRow,
       profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
@@ -2622,7 +2680,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   if (effectiveActiveHomeDoc) {
     const authoredHomeId = activePageForCompile?.pageId ?? params.activeHomePageId ?? persistedHome?.id ?? null
-    const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
+    const homeId = authoredHomeId ?? generatedRequiredPageId(siteId, 'HOME')
     const rawHomeRoute = activePageForCompile?.route ?? params.activeHomeRoute
     const homeRoute = rawHomeRoute && isValidRoute(rawHomeRoute, 'HOME') ? rawHomeRoute : '/'
     authoredSpecPages.push({
@@ -2735,7 +2793,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   // 2. 自动补齐合规必需页（CONTACT / PRIVACY / TERMS / NOT_FOUND）
   for (const reqType of REQUIRED_PAGE_TYPES) {
     if (presentTypes.has(reqType)) continue
-    const candidateId = deterministicUuid(siteId, `compliance:${reqType}`)
+    const candidateId = generatedRequiredPageId(siteId, reqType)
     const pageId = usedIds.has(candidateId) ? deterministicUuid(siteId, `compliance-alt:${reqType}:${usedIds.size}`) : candidateId
     const candidates = FALLBACK_ROUTE_CANDIDATES[reqType] ?? [`/${reqType.toLowerCase().replace(/_/g, '-')}`]
     const route = candidates.find((r) => !usedRoutes.has(r)) ?? `/${reqType.toLowerCase().replace(/_/g, '-')}-${pageId.slice(0, 6)}`
@@ -3117,7 +3175,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       })
 
     if (!usedRoutes.has('/products')) {
-      const candidateCatalogId = deterministicUuid(siteId, 'catalog:/products')
+      const candidateCatalogId = generatedCatalogPageId(siteId)
       catalogPageId = usedIds.has(candidateCatalogId) ? deterministicUuid(siteId, `catalog-alt:${usedIds.size}`) : candidateCatalogId
       usedIds.add(catalogPageId)
       usedRoutes.add('/products')
@@ -3229,11 +3287,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   ]
   // Sites generated before zh-TW had its own wording saved the Simplified built-in menu in the zh-TW slot.
   const oldZhTw: Record<string, string> = { 首页: '首頁', 产品: '產品', 公司介绍: '公司介紹', 联系我们: '聯絡我們' }
-  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
-  const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
-    (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
-  )
-  const nav = (savedNav.success ? savedNav.data : [])
+  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it,
+  // unless the merchant saved the menu themselves
+  const menuLink = menuLinkOf(siteId, pages)
+  const nav = storedHeaderMenu(snapshot.site?.settings)
+    .map((item) => (item.link ? { ...item, link: menuLink(item.link) } : item))
     .filter((item) => !item.link || isLinkValid(item.link, validPageIds))
     .map((item) => {
       // A language added after the menu was saved has no label yet. A built-in label the merchant kept is translated with it.
@@ -3244,16 +3302,39 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       const next = traditional ? { ...label, 'zh-TW': traditional } : { ...label }
       // Menu labels the merchant wrote are translated in the languages page; built-in ones keep the built-in wording.
       for (const l of locales) {
-        const own = ownTextTranslation(snapshot.site?.settings, l, item.label.en ?? item.label['zh-CN'])
+        const own = menuTextTranslation(snapshot.site?.settings, l, item.label.en ?? item.label['zh-CN'])
         if (own && !item.label[l]) next[l] = own
         else if (kept && l === 'ar' && next.ar === next.en) next.ar = builtin.label.ar ?? next.ar
       }
       return { ...item, label: next }
     })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
-  if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
+  if (
+    !hasSavedMenus(snapshot.site?.settings) &&
+    catalogPageId &&
+    validPageIds.has(catalogPageId) &&
+    nav.length > 0 &&
+    nav.length < 8 &&
+    !linksTo(catalogPageId)
+  ) {
     nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
   }
+
+  // The footer columns, read like the header menu; a column with no link left is not shown
+  const footerText = (text: SiteSettings['footer']['columns'][number]['title']) => {
+    const next = { ...text }
+    for (const l of locales) {
+      const own = menuTextTranslation(snapshot.site?.settings, l, text.en ?? text['zh-CN'])
+      if (own && !next[l]) next[l] = own
+    }
+    return next
+  }
+  const footerColumns = storedFooterColumns(snapshot.site?.settings).flatMap((column) => {
+    const links = column.links
+      .map((item) => ({ label: footerText(item.label), link: menuLink(item.link) }))
+      .filter((item) => isLinkValid(item.link, validPageIds))
+    return links.length > 0 ? [{ title: footerText(column.title), links }] : []
+  })
 
   // /content/brand 的「是否在网站展示」：未公开的字段不进买家站
   const hidden = snapshot.profile?.fieldVisibility ?? {}
@@ -3299,7 +3380,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       },
     },
     footer: {
-      columns: [],
+      columns: footerColumns,
       legal: {
         privacyPageId: privacyPage.id,
         termsPageId: termsPage.id,
