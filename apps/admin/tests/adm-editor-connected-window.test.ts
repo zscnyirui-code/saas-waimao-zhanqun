@@ -35,7 +35,7 @@ const PAGE = {
   root: { props: { title: 'Home' } },
   content: [
     { type: 'Hero', props: { id: 'hero', headline: 'Lamps', align: 'start', media: { kind: 'none' } } },
-    { type: 'ProductGrid', props: { id: 'grid', title: 'Our products', source: { kind: 'all' }, limit: 12, columns: 3, showInquireButton: true } },
+    { type: 'ProductGrid', props: { id: 'grid', title: 'Our products', source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: true } },
   ],
 } as unknown as PageData
 
