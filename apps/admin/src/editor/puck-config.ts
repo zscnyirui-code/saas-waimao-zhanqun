@@ -2,7 +2,7 @@
 // 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
 import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
-import type { Config, Field } from '@puckeditor/core'
+import { type Config, createUsePuck, type Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode } from 'react'
 import { loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
@@ -325,6 +325,28 @@ async function fromTheShop(type: string, props: Record<string, unknown>, content
   return items.length > 0 ? { title: props.title || categoriesTitle(contentLocale), items } : {}
 }
 
+const usePuck = createUsePuck()
+
+/**
+ * Puck draws a section with the config's starting content behind whatever the section does not hold. Samples are for a
+ * section that is being added, not for one on the page: there, a field the merchant left empty is empty, as it is for buyers.
+ */
+function AsStored({
+  slots,
+  draw,
+  drawn,
+}: {
+  slots: readonly string[]
+  draw: (props: Record<string, unknown>) => ReactNode
+  drawn: Record<string, unknown>
+}): ReactNode {
+  const id = String(drawn.id)
+  const stored = usePuck((s) => (s.getSelectorForId(id) ? s.getItemById(id)?.props : undefined))
+  if (!stored) return draw(drawn)
+  // `puck` and the drop zones are Puck's own, not content
+  return draw(Object.fromEntries(Object.entries(drawn).filter(([key]) => key === 'puck' || slots.includes(key) || Object.hasOwn(stored, key))))
+}
+
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
 
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
@@ -345,6 +367,30 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       if (key === 'id' || key === '_v' || key === 'hidden') continue
       const tof = textOrFactSpec(schema)
       if (tof !== null) tofFields.set(key, tof.maxLength)
+    }
+    const draw = (renderProps: Record<string, unknown>) => {
+      const id = typeof renderProps.id === 'string' ? renderProps.id : ''
+      const depth = opts.depthByBlockId?.get(id) ?? 1
+      const drawn = renderBlockPreview({
+        def,
+        props: renderProps,
+        locale: opts.locale,
+        factValues,
+        required: required.has(id),
+        depth,
+        containerTypes,
+        defaultTheme: opts.baseTheme,
+      })
+      const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
+      const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
+      // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
+      if (!exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
+      return createElement(
+        Fragment,
+        null,
+        createElement('p', { 'data-example-mark': '', className: 'bg-warn-soft px-2 py-1 text-xs text-warn' }, EXAMPLE_NOTE[opts.locale]),
+        preview,
+      )
     }
     components[def.type] = {
       label: def.label[opts.locale],
@@ -377,30 +423,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         }
         return next
       },
-      render: (renderProps: Record<string, unknown>) => {
-        const id = typeof renderProps.id === 'string' ? renderProps.id : ''
-        const depth = opts.depthByBlockId?.get(id) ?? 1
-        const drawn = renderBlockPreview({
-          def,
-          props: renderProps,
-          locale: opts.locale,
-          factValues,
-          required: required.has(id),
-          depth,
-          containerTypes,
-          defaultTheme: opts.baseTheme,
-        })
-        const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
-        const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
-        // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
-        if (!exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
-        return createElement(
-          Fragment,
-          null,
-          createElement('p', { 'data-example-mark': '', className: 'bg-warn-soft px-2 py-1 text-xs text-warn' }, EXAMPLE_NOTE[opts.locale]),
-          preview,
-        )
-      },
+      render: opts.sampleContent ? (drawn: Record<string, unknown>) => createElement(AsStored, { slots: def.slots ?? [], draw, drawn }) : draw,
       resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
     }
     groups.set(def.group, [...(groups.get(def.group) ?? []), def.type])
