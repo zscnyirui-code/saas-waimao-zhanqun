@@ -6,7 +6,7 @@ import type { BlockDefinition } from '@platform/sitespec'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultBaseTheme, renderBlockPreview } from '@/editor/block-preview'
+import { buildCanvasStylesheet, defaultBaseTheme, renderBlockPreview } from '@/editor/block-preview'
 import { type CanvasBlock, type CanvasEdit, CanvasEditContext } from '@/editor/canvas-html'
 import { applyPropEdit, editableValues, type PropPath, textLimit, valueAt } from '@/editor/inline-edit'
 
@@ -207,6 +207,13 @@ describe('what a click reaches', () => {
     await act(async () => box.querySelector('h2')?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })))
     expect(box.querySelector('[data-ec-edit]')).toBeNull()
   })
+})
+
+it('takes the pointer back from Puck, whose styles let it through everything inside a section, only while editing', async () => {
+  const cta = def('CtaBanner')
+  expect((await draw(cta, cta.defaults as Props)).hasAttribute('data-ec-on')).toBe(true)
+  expect((await draw(cta, cta.defaults as Props, null)).hasAttribute('data-ec-on')).toBe(false)
+  expect(buildCanvasStylesheet()).toMatch(/\.ec-html\[data-ec-on\] :not\([^)]*\) \{ pointer-events: auto;/)
 })
 
 it('does not take the end of a drag for a click', async () => {
