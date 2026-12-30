@@ -683,6 +683,12 @@ test(`defect 2: a saved combination holds every section that was chosen, ${TIMES
     await editor.stored()
   } finally {
     await editor.tool('combinations')
+    // the list comes a moment after the panel, all at once
+    await panel
+      .locator('[data-combination]')
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .catch(() => {})
     for (const name of names) {
       if ((await saved(name).count()) === 0) continue
       await saved(name)
@@ -695,6 +701,7 @@ test(`defect 2: a saved combination holds every section that was chosen, ${TIMES
       await expect(saved(name)).toHaveCount(0)
     }
   }
+  for (const name of names) await expect(saved(name), 'taken away again').toHaveCount(0)
 })
 
 // ---------------------------------------------------------------- colors, animation, templates
