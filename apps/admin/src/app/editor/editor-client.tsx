@@ -18,6 +18,7 @@ import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, crea
 import { defaultBaseTheme } from '@/editor/block-preview'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, sameDepths, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
+import { useEditorPlugins } from '@/editor/editor-plugins'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
@@ -496,6 +497,8 @@ export function EditorClient({
       }),
     [uiLocale, requiredBlockIds, depthByBlockId],
   )
+
+  const editorPlugins = useEditorPlugins(uiLocale)
 
   const viewports = useMemo(
     () => [
@@ -1243,6 +1246,7 @@ export function EditorClient({
             key={puckKey}
             config={config}
             overrides={editorOverrides}
+            plugins={editorPlugins}
             permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
             dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
             data={data}
