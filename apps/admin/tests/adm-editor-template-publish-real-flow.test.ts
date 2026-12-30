@@ -20,6 +20,7 @@ import { exampleMarks } from '@platform/renderer/unfilled-examples'
 import { toPuckData } from '@/editor/puck-data'
 import { runPublishRelease } from '@/server/editor-publish'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
+import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { loadTemplateSnapshot, saveSiteTemplate } from '@/server/site-template-switch'
 import { FULL_BUILTIN_SITE_TEMPLATES } from '../../renderer/src/builtin-site-templates.ts'
 
@@ -42,8 +43,8 @@ afterAll(async () => {
   await tdb?.close()
 })
 
-async function publishNewShop(templateId: string, locale: 'en' | 'zh-CN' | 'zh-TW') {
-  const slug = `${templateId}-${locale}`.toLowerCase()
+async function publishNewShop(templateId: string, locale: 'en' | 'zh-CN' | 'zh-TW', start: 'nothing' | 'set-up') {
+  const slug = `${templateId}-${locale}-${start}`.toLowerCase()
   const shop = { tenantId: randomUUID(), userId: randomUUID() }
   env.session = shop
   await asPlatform(
@@ -55,6 +56,14 @@ async function publishNewShop(templateId: string, locale: 'en' | 'zh-CN' | 'zh-T
   await asPlatform("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [shop.tenantId, shop.userId])
   await asPlatform('INSERT INTO company_profile (tenant_id) VALUES ($1)', [shop.tenantId])
   await asPlatform('INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, $2, ARRAY[$2])', [shop.tenantId, locale])
+  // the set-up steps leave a home page behind that lists whatever is on sale, which is nothing yet
+  if (start === 'set-up')
+    await generateOnboardingDraft(db, shop, {
+      scheme: 'A',
+      theme: 'technical',
+      builtinThemeId: 'lighting-industrial',
+      locale: locale === 'en' ? 'en' : 'zh-CN',
+    })
   const { siteId, updatedAt } = await loadTemplateSnapshot(db, shop)
   await saveSiteTemplate(db, shop, siteId, {
     themeId: FULL_BUILTIN_SITE_TEMPLATES.find((t) => t.id === templateId)?.themeId as string,
@@ -115,10 +124,13 @@ const turnsPages = (html: string) => /class="page-link"[^>]*>2</.test(html)
 const TEMPLATE_ROUTES = ['/', '/products', '/products/flagship', '/factory', '/certifications', '/oem', '/resources', '/contact']
 
 describe('a new shop publishes a template as it is', () => {
-  it.each(FULL_BUILTIN_SITE_TEMPLATES.flatMap(({ id }) => (['en', 'zh-CN', 'zh-TW'] as const).map((locale) => [id, locale] as const)))(
-    '%s in %s: every section is on the buyer page',
-    async (templateId, locale) => {
-      const { pages, files } = await publishNewShop(templateId, locale)
+  const cases = FULL_BUILTIN_SITE_TEMPLATES.flatMap(({ id }) =>
+    (['en', 'zh-CN', 'zh-TW'] as const).flatMap((locale) => (['nothing', 'set-up'] as const).map((start) => [id, locale, start] as const)),
+  )
+  it.each(cases)(
+    '%s in %s, starting from %s: every section is on the buyer page',
+    async (templateId, locale, start) => {
+      const { pages, files } = await publishNewShop(templateId, locale, start)
       const missing: string[] = []
       const standIns = STAND_INS.map((word) => exampleWord(word, locale))
       for (const route of TEMPLATE_ROUTES) {

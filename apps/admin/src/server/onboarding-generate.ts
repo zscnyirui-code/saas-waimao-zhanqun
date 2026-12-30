@@ -50,29 +50,26 @@ type CompanyFact = { readonly id: string; readonly attribute_key: string; readon
 const word = (locale: SiteLocale, en: string, cn: string, tw: string) => (locale === 'zh-TW' ? tw : locale.startsWith('zh') ? cn : en)
 const nameFor = (company: Company, locale: SiteLocale) => companyNameFor(company, locale)
 
+/** The product list of a new home page. It lists whatever is on sale when the site is published; the published page leaves it out while there is nothing */
+export const starterProductList = (locale: SiteLocale) => ({
+  type: 'ProductGrid',
+  props: {
+    id: 'home-products',
+    _v: 1,
+    title: word(locale, 'Products', '产品', '產品'),
+    source: { kind: 'all' },
+    limit: 12,
+    columns: 3,
+    showInquiryButton: true,
+  },
+})
+
 function skeletonPage(type: PageType, locale: SiteLocale, company: Company, facts: readonly CompanyFact[]): PageData {
   // Legal pages are stored without a company name; publishing fills in the current one
   if (type !== 'HOME' && type !== 'ABOUT') return buildDefaultCompliancePage(type, locale)
   const name = nameFor(company, locale)
   const inquiry = buildDefaultCompliancePage('HOME', locale).content
-  // Lists whatever is on sale when the site is published; the published page leaves it out while there is nothing
-  const products =
-    type === 'HOME'
-      ? [
-          {
-            type: 'ProductGrid',
-            props: {
-              id: 'home-products',
-              _v: 1,
-              title: word(locale, 'Products', '产品', '產品'),
-              source: { kind: 'all' },
-              limit: 12,
-              columns: 3,
-              showInquiryButton: true,
-            },
-          },
-        ]
-      : []
+  const products = type === 'HOME' ? [starterProductList(locale)] : []
   const table =
     facts.length > 0
       ? [

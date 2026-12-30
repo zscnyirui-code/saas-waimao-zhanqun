@@ -20,6 +20,7 @@ import { z } from 'zod'
 import { fromPuckData } from '@/editor/puck-data'
 import { sampleProps } from '@/editor/section-catalog'
 import { walkAll } from '@/editor/tree'
+import { starterProductList } from './onboarding-generate.ts'
 import { countInquiryEntries, displayFactValue, insertVersion } from './pages.ts'
 import type { AdminSession } from './session.ts'
 
@@ -219,11 +220,17 @@ function sameContent(a: unknown, b: unknown): boolean {
 const looksOf = (type: string): readonly string[] => FULL_BLOCK_REGISTRY.get(type)?.variants ?? []
 
 /**
- * A section an earlier template put on the page and nobody has touched since. Anything the merchant wrote, styled or hid
+ * A section an earlier template, or the shop's set-up, put on the page and nobody has touched since. Anything the merchant wrote, styled or hid
  * makes it theirs, and theirs is never taken away.
  */
 function isUntouchedStarter(block: PageData['content'][number], pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale): boolean {
   const { id, _v, _variant, ...own } = block.props as Record<string, unknown>
+  // the set-up's product list is left off the site while nothing is on sale; the template's own lists the same products
+  if (id === 'home-products' && block.type === 'ProductGrid')
+    return (['en', 'zh-CN', 'zh-TW'] as const).some((l) => {
+      const { id: _id, _v: _version, ...list } = starterProductList(l).props
+      return sameContent(own, list)
+    })
   if (typeof id !== 'string' || !id.startsWith('tpl-')) return false
   // every template opens the home page with its own headline, so any of them may be the one that wrote it
   const industries = block.type === 'Hero' && pageMeta.kind === 'home' ? Object.keys(HOME_HEADLINES) : [undefined]
