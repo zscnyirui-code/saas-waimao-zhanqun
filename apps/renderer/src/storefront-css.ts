@@ -180,7 +180,7 @@ const BLOCK_CSS: readonly string[] = [
   `.card-body { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }`,
   `.card-summary { margin: 0; color: var(--color-text-muted); font-size: 0.92rem; }`,
   `.card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.35rem; }`,
-  `@media (min-width: 56rem) { .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
+  `@media (min-width: 56rem) { :is(.block-productgrid:not(.product-grid-side-by-side), .block-categorygrid:not(.product-grid-sidebar)) .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } :is(.block-productgrid:not(.product-grid-side-by-side), .block-categorygrid:not(.product-grid-sidebar)) .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } :is(.block-productgrid:not(.product-grid-side-by-side), .block-categorygrid:not(.product-grid-sidebar)) .card-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
   // 公告条
   `.block-announcement { padding-block: 0.5rem; font-size: 0.9rem; background: var(--color-primary); color: var(--color-on-primary); }`,
   `.block-announcement p { margin: 0; }`,

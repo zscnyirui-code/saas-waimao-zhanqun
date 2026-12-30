@@ -9,7 +9,7 @@ import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.t
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import { annotateBlockMotionHtml, motionPresetForBlock } from './motion-layer.ts'
-import { renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
+import { renderRound2OrExtendedBlock, type SiteMenuItem } from './round2-blocks-render.ts'
 import type { CompileInquiryFormFieldConfig, CompileInquiryFormSettings, RenderAssetMeta } from './types.ts'
 
 export interface ResolvedPublicProductCard {
@@ -40,7 +40,9 @@ export interface AttachmentFieldCopy {
 /** Everything a block needs to know about its page and site. The compiler fills it from the release, the editor canvas from the draft. */
 export interface BlockRenderContext {
   readonly breadcrumbScope?: BreadcrumbScope | undefined
-  readonly settings: Pick<SiteSettings, 'defaultLocale' | 'contact'> & { readonly header: Pick<SiteSettings['header'], 'inquiryButton'> }
+  readonly settings: Pick<SiteSettings, 'defaultLocale' | 'contact'> & {
+    readonly header: Pick<SiteSettings['header'], 'inquiryButton'> & Partial<Pick<SiteSettings['header'], 'nav'>>
+  }
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, Pick<SitePageInput, 'id' | 'route'>>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
@@ -104,6 +106,16 @@ export function resolveLinkHref(link: Link | undefined, ctx: BlockRenderContext)
     case 'inquiry':
       return { href: '#inquiry', external: false }
   }
+}
+
+/** The site's saved main menu with its second level, in the page's language */
+function siteMenu(ctx: BlockRenderContext): readonly SiteMenuItem[] {
+  const nav = ctx.settings.header.nav ?? []
+  const entry = (item: (typeof nav)[number] | NonNullable<(typeof nav)[number]['children']>[number]) => ({
+    label: item.label[ctx.locale] ?? item.label[ctx.settings.defaultLocale] ?? '',
+    href: item.link ? resolveLinkHref(item.link, ctx).href : '',
+  })
+  return nav.map((item) => ({ ...entry(item), children: (item.children ?? []).map(entry) }))
 }
 
 export function asString(value: unknown, fallback = ''): string {
@@ -598,6 +610,12 @@ function resolveReachableProductInquiryHref(ctx: BlockRenderContext): string | n
   return ctx.siteInquiryHref()
 }
 
+/** Related products are hand-picked, so they are looked up as a grid of hand-picked products is */
+export const relatedProductsGrid = (props: Record<string, unknown>): Record<string, unknown> => ({
+  limit: props.limit,
+  source: { kind: 'manual', productIds: props.productIds },
+})
+
 /** The product ids a grid asks for, before the limit: hand-picked, every public product, or one category with its sub-categories. */
 function productGridSourceIds(source: Record<string, unknown>, ctx: BlockRenderContext): readonly unknown[] {
   if (source.kind === 'manual') return asArray(source.productIds)
@@ -639,6 +657,26 @@ function cardSummaryHtml(summary: string, locale: SiteLocale): string {
     .join(' · ')
 }
 
+/** The cards of products from the site's records */
+function productCards(products: readonly ResolvedPublicProductCard[], showInquiryButton: boolean, ctx: BlockRenderContext): string {
+  const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
+  const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
+  const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
+  const inquiryHref = showInquiryButton ? resolveReachableProductInquiryHref(ctx) : null
+
+  return products
+    .map((item) => {
+      const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+      const summaryHtml = item.summary ? `<p class="card-summary">${cardSummaryHtml(item.summary, ctx.locale)}</p>` : ''
+      const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
+      const inquiryLinkHtml = inquiryHref
+        ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
+        : ''
+      return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${inquiryHref ? basketLink(item.id, ctx) : ''}</div></div></article>`
+    })
+    .join('')
+}
+
 function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: BlockRenderContext): string {
   const title = asString(props.title)
   const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
@@ -649,22 +687,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
   let itemsHtml = ''
   const selected = resolveProductGridItems(props, ctx)
   if (source.kind === 'manual' || selected.length > 0) {
-    const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
-    const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
-    const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
-    const inquiryHref = props.showInquiryButton === true ? resolveReachableProductInquiryHref(ctx) : null
-
-    itemsHtml = selected
-      .map((item) => {
-        const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
-        const summaryHtml = item.summary ? `<p class="card-summary">${cardSummaryHtml(item.summary, ctx.locale)}</p>` : ''
-        const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
-        const inquiryLinkHtml = inquiryHref
-          ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
-          : ''
-        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${inquiryHref ? basketLink(item.id, ctx) : ''}</div></div></article>`
-      })
-      .join('')
+    itemsHtml = productCards(selected, props.showInquiryButton === true, ctx)
   } else if (Array.isArray(props.items) && props.items.length > 0) {
     itemsHtml = asArray(props.items)
       .map((raw) => {
@@ -1111,16 +1134,20 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'CategoryGrid':
     case 'RelatedProducts': {
       const title = asString(props.title)
-      const items = asArray(props.items)
-        .map((raw) => {
-          const item = asRecord(raw)
-          const img = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
-          return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
-        })
-        .join('')
+      const cols = block.type === 'CategoryGrid' && (props.columns === 2 || props.columns === 3 || props.columns === 4) ? ` cols-${props.columns}` : ''
+      const items =
+        block.type === 'RelatedProducts'
+          ? productCards(resolveProductGridItems(relatedProductsGrid(props), ctx), false, ctx)
+          : asArray(props.items)
+              .map((raw) => {
+                const item = asRecord(raw)
+                const img = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+                return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
+              })
+              .join('')
       const gridVariant = resolveVariant(block.type, props, ctx)
       const variantClass = gridVariant ? ` product-grid-${escapeHtml(gridVariant)}` : ''
-      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></section>`
+      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid${cols}">${items}</div></section>`
     }
     case 'ProductGallery':
     case 'FactoryGallery': {
@@ -1245,6 +1272,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         renderButton: (btn, cls) => renderButton(btn, ctx, cls),
         renderRichText: (doc) => renderRichText(doc, ctx),
         localizedRoute: (route) => localizedRoute(route, ctx.locale, ctx.settings.defaultLocale),
+        siteMenu: () => siteMenu(ctx),
         whatsapp: asString(ctx.settings.contact.whatsapp),
       })
       if (rendered !== null) return rendered

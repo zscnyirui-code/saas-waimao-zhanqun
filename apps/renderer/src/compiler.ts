@@ -39,6 +39,7 @@ import {
   localizedRoute,
   parseValidVideoEmbed,
   type ResolvedPublicProductCard,
+  relatedProductsGrid,
   renderBlockList,
   renderResolvedImage,
   resolvedImageAlt,
@@ -415,8 +416,8 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
           if (typeof r.value === 'string') parts.push(r.value)
         }
       }
-      if (block.type === 'ProductGrid') {
-        for (const item of resolveProductGridItems(props, ctx)) {
+      if (block.type === 'ProductGrid' || block.type === 'RelatedProducts') {
+        for (const item of resolveProductGridItems(block.type === 'RelatedProducts' ? relatedProductsGrid(props) : props, ctx)) {
           parts.push(item.name)
           if (item.summary) parts.push(item.summary)
         }

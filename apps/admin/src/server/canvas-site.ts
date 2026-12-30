@@ -48,7 +48,11 @@ async function readRecords(session: AdminSession, locale: EditorLocale): Promise
   ])
 
   return {
-    settings: { defaultLocale: settings.defaultLocale, contact: settings.contact, header: { inquiryButton: settings.header.inquiryButton } },
+    settings: {
+      defaultLocale: settings.defaultLocale,
+      contact: settings.contact,
+      header: { inquiryButton: settings.header.inquiryButton, nav: settings.header.nav },
+    },
     pages: site.pages.map(({ id, route }) => ({ id, route })),
     products: [...(plan.publicProductsByLocale.get(locale)?.values() ?? [])],
     productSpecRows: Object.fromEntries(specRows),
