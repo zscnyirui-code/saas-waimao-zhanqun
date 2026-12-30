@@ -23,7 +23,6 @@ export type SavedCombination = z.infer<typeof combination>
 export type SiteRevision = { from: string; to: string }
 export type CombinationList = { combinations: SavedCombination[]; revision?: SiteRevision }
 
-const asMember = (session: PageSession) => ({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' as const })
 // the stamp the theme panel compares, in the form it compares it in
 const REVISION = `to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS revision`
 const READ = `SELECT s.settings, ${REVISION}, t.industry_pack AS pack, app_member_can(s.tenant_id, 'page.edit', 'read') AS readable,
@@ -32,7 +31,7 @@ const READ = `SELECT s.settings, ${REVISION}, t.industry_pack AS pack, app_membe
 type Row = { settings: Record<string, unknown> | null; revision: string; pack: string; readable: boolean; writable: boolean }
 
 export async function listSavedCombinations(db: Db, session: PageSession, siteId: string): Promise<CombinationList> {
-  return db.asTenant({ ...asMember(session), readOnly: true }, async (tx) => {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const row = (await tx.query<Row>(READ, [siteId, session.tenantId])).rows[0]
     if (!row) throw new AppError('not_found', 'site not found')
     if (row.readable !== true) throw new AppError('forbidden', 'page access required')
@@ -47,7 +46,7 @@ async function change(
   action: 'saved' | 'deleted',
   next: (saved: SavedCombination[]) => SavedCombination[],
 ): Promise<CombinationList> {
-  return db.asTenant(asMember(session), async (tx) => {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
     const row = (await tx.query<Row>(`${READ} FOR UPDATE OF s`, [siteId, session.tenantId])).rows[0]
     if (!row) throw new AppError('not_found', 'site not found')
     if (row.writable !== true) throw new AppError('forbidden', 'page edit access required')
