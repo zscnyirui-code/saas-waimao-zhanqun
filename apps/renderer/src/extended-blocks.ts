@@ -134,6 +134,8 @@ export const ProductGallery = defineBlock({
     title: plainText(80).optional(),
     layout: z.enum(['thumbnails', 'grid', 'carousel']),
     images: z.array(imageSchema).max(16),
+    /** Added from the library: the pictures stand side by side */
+    examples: z.boolean().optional(),
   }),
   defaults: { layout: 'thumbnails', images: [] },
   requires: ['products'],
@@ -255,6 +257,8 @@ export const FactoryGallery = defineBlock({
         }),
       )
       .max(24),
+    /** Added from the library: the pictures stand side by side */
+    examples: z.boolean().optional(),
   }),
   defaults: { layout: 'grid', items: [] },
   requires: ['factory_photos'],
@@ -297,6 +301,8 @@ export const CustomerLogos = defineBlock({
         }),
       )
       .max(24),
+    /** Added from the library: the pictures stand side by side */
+    examples: z.boolean().optional(),
   }),
   defaults: { items: [] },
   requires: ['customer_logo_consent'],

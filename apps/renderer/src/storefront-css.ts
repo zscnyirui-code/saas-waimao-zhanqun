@@ -299,3 +299,15 @@ export function buildCanvasCss(theme: Theme, overrides: ThemeOverrides | undefin
   const rules = [...SHELL_CSS, ...BLOCK_CSS].filter((rule) => !rule.startsWith('@media (prefers-reduced-motion: no-preference)'))
   return [`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n')
 }
+
+/** The chat section's look. On the site it comes with the chat window's own stylesheet, on the pages that have one. */
+export const CHAT_LAUNCHER_CSS: readonly string[] = [
+  '.block-chat-launcher .chat-launcher-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }',
+  '.block-chat-launcher .chat-launcher-copy { max-width: 40rem; }',
+  '.block-chat-launcher .chat-launcher-copy p { margin: 0.35rem 0 0; color: var(--color-text-muted); }',
+]
+
+/** The canvas stylesheet with what a section brings in a stylesheet of its own: what the editor draws sections with */
+export function buildEditorCss(theme: Theme, overrides: ThemeOverrides | undefined, root: string): string {
+  return [buildCanvasCss(theme, overrides, root), ...CHAT_LAUNCHER_CSS].join('\n')
+}

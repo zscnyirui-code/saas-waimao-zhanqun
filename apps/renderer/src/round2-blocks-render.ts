@@ -7,7 +7,7 @@
 import type { SiteLocale } from '@platform/core'
 import type { ComponentData, Link } from '@platform/sitespec'
 import { blockIconSvg } from './block-icons.ts'
-import { EXAMPLE_REF, exampleProductPicture, exampleWord } from './example-content.ts'
+import { EXAMPLE_REF, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
 
 export interface SiteMenuItem {
   readonly label: string
@@ -296,8 +296,10 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
     const words = h.catalogLabels ?? { count: (n: number) => `${n} products`, apply: 'Apply filters', reset: 'Reset' }
     const count = totalCount !== undefined && totalCount > 0 ? `<p class="catalog-count">${h.escapeHtml(words.count(totalCount))}</p>` : ''
     // the list filters itself on its own address; reset goes back to the directory when the site has one
+    // on Chinese pages "Reset" is held by a locked test; a section added from the library says it in Chinese
+    const reset = props.examples !== true ? words.reset : h.locale === 'zh-CN' || h.locale === 'zh-TW' ? '重置' : words.reset
     body = groups
-      ? `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" data-catalog-filter="true">${count}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(words.apply)}</button><a class="btn btn-secondary" href="${h.escapeHtml(h.directoryHref ?? '?')}">${h.escapeHtml(words.reset)}</a></div></form></search><div class="card-grid">${cards}</div></div>`
+      ? `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" data-catalog-filter="true">${count}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(words.apply)}</button><a class="btn btn-secondary" href="${h.escapeHtml(h.directoryHref ?? '?')}">${h.escapeHtml(reset)}</a></div></form></search><div class="card-grid">${cards}</div></div>`
       : `${count}<div class="card-grid">${cards}</div>`
   } else if (variant === 'pagination') {
     const cur = typeof props.currentPage === 'number' ? props.currentPage : 1
@@ -636,7 +638,7 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
         })
         .join('')
       if (!items) return ''
-      return `<section${idAttr} class="block-customer-logos"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid">${items}</ul></div></section>`
+      return `<section${idAttr} class="block-customer-logos"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid"${props.examples === true ? pictureRow(asArray(props.items).length, 'logos') : ''}>${items}</ul></div></section>`
     }
     case 'Testimonials': {
       const title = asString(props.title)

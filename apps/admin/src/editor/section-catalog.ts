@@ -199,7 +199,7 @@ function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Rea
       media:
         first && !second
           ? { kind: 'image', image: first }
-          : { kind: 'carousel', images: first ? pictures.slice(0, 4) : [drawn('landscape'), product(0), product(1)] },
+          : { kind: 'carousel', images: first ? pictures.slice(0, 4) : [drawn('evening'), drawn('harbor'), drawn('hall')] },
     },
     PageHeader: {
       title: w('Welcome', '欢迎'),
@@ -209,7 +209,7 @@ function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Rea
 
     ProductGrid: { title: w('Our products', '我们的产品'), examples: true },
     RelatedProducts: { title: w('You may also like', '您可能还喜欢'), examples: true },
-    ProductGallery: { title: w('Product pictures', '产品图片'), images: first ? [...pictures] : three(product) },
+    ProductGallery: { title: w('Product pictures', '产品图片'), images: first ? [...pictures] : three(product), examples: true },
     Catalog: {
       title: w('All products', '全部产品'),
       examples: true,
@@ -394,6 +394,11 @@ function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Rea
     },
     InquiryBar: { text: w('Need a quote?', '需要报价？'), buttonLabel: w('Ask for a quote', '获取报价') },
     WhatsAppButton: { label: w('Chat on WhatsApp', '通过 WhatsApp 联系') },
+    ChatLauncher: {
+      title: w('Ask our AI assistant', '问问我们的 AI 助手'),
+      intro: w('Type your question about a product or an order here.', '在这里输入您关于产品或订单的问题。'),
+      buttonLabel: w('Start a chat', '开始对话'),
+    },
     InquiryCart: {
       title: w('Your inquiry list', '询盘清单'),
       emptyText: w('Add products to ask about them together.', '加入产品，一起询价。'),
@@ -506,6 +511,7 @@ function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Rea
     CertificateWall: { title: w('Our certificates', '我们的证书'), examples: true },
     FactoryGallery: {
       title: w('Our factory', '我们的工厂'),
+      examples: true,
       items: three((n) => ({ image: [drawn('landscape'), product(2), product(0)][n], caption: w('What this picture shows', '这张图片展示什么') })),
     },
     CompanyTimeline: {
@@ -527,7 +533,8 @@ function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Rea
     },
     CustomerLogos: {
       title: w('Our customers', '我们的客户'),
-      items: Array.from({ length: 4 }, () => ({ partnerName: said.authorName, logo: drawn('logo'), consentRef: EXAMPLE_REF })),
+      examples: true,
+      items: Array.from({ length: 4 }, () => ({ partnerName: w('Customer name', '客户名称'), logo: drawn('logo'), consentRef: EXAMPLE_REF })),
     },
     Testimonials: { title: w('What customers say', '客户评价'), items: three(() => ({ ...said, evidenceRef: EXAMPLE_REF })) },
     CaseStudies: {
