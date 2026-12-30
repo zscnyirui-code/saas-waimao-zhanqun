@@ -15,6 +15,7 @@ import {
   findSuspendedMerchantWorkspaceInDb,
   findSuspendedWorkspaceForSessionInDb,
   getMerchantLoginLockStatusInDb,
+  hasEndedMerchantAccessInDb,
   readMerchantSessionInDb,
   recordMerchantLoginEventInDb,
   revokeMerchantSessionInDb,
@@ -271,7 +272,11 @@ export async function completeEmailLogin(
     readonly locale?: string
     /** Told why a CORRECT code still signs nobody in. Never called for a wrong or spent code. */
     readonly onRefused?: (
-      refusal: { reason: 'noAccount' } | { reason: 'suspended'; category: string } | { reason: 'locked'; lockedUntil: string | null },
+      refusal:
+        | { reason: 'noAccount' }
+        | { reason: 'accessEnded' }
+        | { reason: 'suspended'; category: string }
+        | { reason: 'locked'; lockedUntil: string | null },
     ) => void
   } = {},
 ): Promise<{ token: string; tenantId: string; userId: string; email: string; requiresMfa?: boolean } | null> {
@@ -341,7 +346,8 @@ export async function completeEmailLogin(
         failureReason: 'account_not_found',
       })
       const suspended = await findSuspendedMerchantWorkspaceInDb(pgBackend.db, { email: rec.email })
-      client.onRefused?.(suspended ? { reason: 'suspended', category: suspended.category } : { reason: 'noAccount' })
+      const ended = !suspended && (await hasEndedMerchantAccessInDb(pgBackend.db, { email: rec.email }))
+      client.onRefused?.(suspended ? { reason: 'suspended', category: suspended.category } : ended ? { reason: 'accessEnded' } : { reason: 'noAccount' })
       return null
     }
 

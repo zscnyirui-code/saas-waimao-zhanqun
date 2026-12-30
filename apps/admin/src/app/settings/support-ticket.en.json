@@ -1,6 +1,6 @@
 {
   "heading": "Submit support ticket",
-  "hint": "Report a general account question or a website issue at normal priority (target first response within 1 business day). Fields marked * are required.",
+  "hint": "Report a general account question or a website issue at normal priority (we aim for a first response within 1 business day; it is a target, not a fixed deadline). Fields marked * are required.",
   "categoryLegend": "Category",
   "categories": {
     "GENERAL": "General question",
@@ -39,7 +39,7 @@
   "progressRetry": "Retry progress refresh",
   "progressUpdated": "Ticket progress updated.",
   "progressDueLabel": "First response due",
-  "progressDueEmpty": "Not assigned yet",
+  "progressDueEmpty": "No fixed deadline; we aim for 1 business day",
   "progressRespondedLabel": "Actual first response",
   "progressRespondedEmpty": "No first response yet",
   "progressLogin": "Your session has expired. Sign in again to refresh ticket progress. Your receipt is preserved.",

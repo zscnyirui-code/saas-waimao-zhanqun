@@ -753,6 +753,42 @@ export function MemberOffboardWorkbench({
               </>
             )}
           </div>
+
+          {latestReceipt.replyToAddress ? (
+            <p data-still-open="reply-to" className="type-body text-ink [overflow-wrap:anywhere]">
+              {formatTemplate(copy.receipt.replyToNotice, { email: latestReceipt.replyToAddress })}{' '}
+              <Link href="/settings" className="inline-flex min-h-11 items-center text-brand underline">
+                {copy.receipt.replyToLink}
+              </Link>
+            </p>
+          ) : null}
+
+          {(
+            [
+              ['open-quotes', copy.receipt.openQuotesHeading, latestReceipt.openQuotes],
+              ['waiting-approvals', copy.receipt.waitingApprovalsHeading, latestReceipt.waitingApprovals],
+            ] as const
+          ).map(([key, heading, quotes]) =>
+            quotes.length === 0 ? null : (
+              <div key={key} data-still-open={key} className="min-w-0 space-y-2">
+                <h3 className="type-h3 text-ink">{formatTemplate(heading, { count: quotes.length })}</h3>
+                <ul className="flex flex-wrap gap-x-4">
+                  {quotes.map((q) => (
+                    <li key={q.id}>
+                      <Link href={`/quotes/editor/${q.id}`} className="inline-flex min-h-11 items-center type-body text-brand underline">
+                        {[q.number ?? copy.receipt.draftQuote, q.buyer, q.total].filter(Boolean).join(' · ')}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {key === 'waiting-approvals' ? (
+                  <Link href="/automation/approvals" className="inline-flex min-h-11 items-center type-body text-brand underline">
+                    {copy.receipt.approvalsLink}
+                  </Link>
+                ) : null}
+              </div>
+            ),
+          )}
         </section>
       ) : null}
 

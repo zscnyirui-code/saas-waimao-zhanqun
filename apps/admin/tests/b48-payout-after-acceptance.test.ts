@@ -20,7 +20,7 @@ import { POST as createQuote, GET as listQuotes } from '@/app/api/merchant/quote
 import { PATCH as review } from '@/app/api/payment-requests/[requestId]/bank-slips/[slipId]/route'
 import { POST as cancelRequest } from '@/app/api/payment-requests/[requestId]/cancel/route'
 import { POST as markOffline } from '@/app/api/payment-requests/[requestId]/mark-offline/route'
-import { POST as createRequest } from '@/app/api/payment-requests/route'
+import { POST as createRequest, GET as listRequests } from '@/app/api/payment-requests/route'
 
 import { handleWireSlipUpload } from '../../storefront-worker/src/wire-slip-upload.ts'
 
@@ -330,6 +330,94 @@ describe('b48 a bank account added after the buyer accepted', () => {
     await sendBack(140000, 'OUT-2')
     expect(await listed(owner, quote.id)).not.toHaveProperty('paidInFull')
     expect(await ask(owner, quote.id)).toMatchObject({ status: 201 })
+  }, 120_000)
+
+  it('b50: lists each instalment with its state and takes the first open one when none is named', async () => {
+    const owner = await workspace()
+    const account = await bankAccount(owner)
+    const quote = await sentWithoutAccount(owner)
+    const planMilestones = [
+      { seq: 1, kind: 'DEPOSIT', label: '30% deposit', amountMinor: '72000' },
+      { seq: 2, kind: 'BALANCE', label: '70% balance', amountMinor: '168000' },
+    ]
+    const deposit = await ask(owner, quote.id, { payoutAccountId: account, planMilestones })
+    const states = async () => ((await listed(owner, quote.id))?.milestones as { state: string }[]).map((m) => m.state)
+    expect(await states()).toEqual(['requested', 'open'])
+    const marked = await markOffline(
+      request(
+        `/api/payment-requests/${deposit.id}/mark-offline`,
+        'POST',
+        { receivedAmountMinor: '72000', currency: 'USD', bankReference: 'IN-50', note: 'on the statement', confirmDuplicate: true },
+        { 'x-step-up-code': '123456' },
+      ),
+      { params: Promise.resolve({ requestId: deposit.id }) },
+    )
+    expect(marked.status).toBe(200)
+    expect(await listed(owner, quote.id)).toMatchObject({
+      milestones: [
+        { seq: 1, amountMinor: '72000', state: 'paid' },
+        { seq: 2, amountMinor: '168000', state: 'open' },
+      ],
+    })
+    // the quote screen names no instalment
+    expect(await ask(owner, quote.id)).toMatchObject({ status: 201 })
+    expect(await states()).toEqual(['paid', 'requested'])
+    expect(await sql('SELECT milestone_seq FROM payment_request WHERE quote_id = $1 ORDER BY milestone_seq', [quote.id])).toEqual([
+      { milestone_seq: 1 },
+      { milestone_seq: 2 },
+    ])
+  }, 120_000)
+
+  it('b50: a second unnamed request never asks for the balance; only a named one is requested ahead', async () => {
+    const owner = await workspace()
+    const account = await bankAccount(owner)
+    const quote = await sentWithoutAccount(owner)
+    const planMilestones = [
+      { seq: 1, kind: 'DEPOSIT', label: '30% deposit', amountMinor: '72000' },
+      { seq: 2, kind: 'BALANCE', label: '70% balance', amountMinor: '168000' },
+    ]
+    mails.length = 0
+    expect(await ask(owner, quote.id, { payoutAccountId: account, planMilestones })).toMatchObject({ status: 201, mail: 'sent' })
+    expect(await ask(owner, quote.id)).toMatchObject({ status: 409, reason: 'payment_request_exists' })
+    const rows = () => sql('SELECT milestone_seq FROM payment_request WHERE quote_id = $1 ORDER BY milestone_seq', [quote.id])
+    expect(await rows()).toEqual([{ milestone_seq: 1 }])
+    expect(mails).toHaveLength(1)
+    expect(await ask(owner, quote.id, { milestoneSeq: 2 })).toMatchObject({ status: 201 })
+    expect(await rows()).toEqual([{ milestone_seq: 1 }, { milestone_seq: 2 }])
+  }, 120_000)
+
+  it('b50: the payments list carries no quote lines or notes, the quote list still does', async () => {
+    const owner = await workspace()
+    const quote = await sentWithoutAccount(owner)
+    ctx.session = owner
+    const answer = (await (await listRequests(request('/api/payment-requests', 'GET'))).json()) as { quotes: Json[] }
+    const light = answer.quotes.find((q) => q.id === quote.id)
+    expect(light).toMatchObject({ currency: 'USD', totalMinor: '240000' })
+    expect(light).not.toHaveProperty('lines')
+    expect(light).not.toHaveProperty('notes')
+    expect((await listed(owner, quote.id))?.lines).toHaveLength(1)
+  }, 120_000)
+
+  it('b50: marks a withdrawn or lapsed offer as taking no request, but not an accepted quote past its date', async () => {
+    const owner = await workspace()
+    const account = await bankAccount(owner)
+    const age = (quoteId: string, change: string) =>
+      tdb.admin.transaction(async (tx) => {
+        await tx.query('ALTER TABLE quote DISABLE TRIGGER USER')
+        await tx.query('SET LOCAL ROLE app_platform')
+        await tx.query(`UPDATE quote SET ${change} WHERE id = $1`, [quoteId])
+        await tx.query('RESET ROLE')
+        await tx.query('ALTER TABLE quote ENABLE TRIGGER USER')
+      })
+    const lapsedDate = "valid_until = now() - interval '1 day'"
+    const [withdrawn, lapsed, accepted] = [await sentWithoutAccount(owner, false), await sentWithoutAccount(owner, false), await sentWithoutAccount(owner)]
+    await age(withdrawn.id, 'public_token_hash = NULL')
+    await age(lapsed.id, lapsedDate)
+    await age(accepted.id, lapsedDate)
+    expect(await listed(owner, withdrawn.id)).toMatchObject({ notRequestable: true })
+    expect(await listed(owner, lapsed.id)).toMatchObject({ notRequestable: true })
+    expect(await listed(owner, accepted.id)).not.toHaveProperty('notRequestable')
+    expect(await ask(owner, accepted.id, { payoutAccountId: account })).toMatchObject({ status: 201 })
   }, 120_000)
 
   it('is not fooled by temporary tables with the names the guard reads and writes', async () => {

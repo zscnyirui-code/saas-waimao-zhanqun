@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2356 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2361 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 2 |
-| 就绪（ready） | 553 |
+| 就绪（ready） | 558 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -24,7 +24,7 @@
 | TRACK4-MARKETING-EVIDENCE-GATES | Track 4: marketing publish, lead capture and activation need confirmed facts and the live release | fix | P0 |  | F6 | claude.zvjfn2 |  |  |
 | TRACK5-GROWTH-BLOCKED-FIXES | Track 5: growth eligibility, search provenance, API key scope and capture retry fixes | fix | P0 |  | D6 | claude.track5 |  |  |
 
-## 就绪（ready）· 553
+## 就绪（ready）· 558
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -286,6 +286,11 @@
 | B5-LIBRARY-DELETE-UNUSED | Delete unused library files, refuse files in use | feature | P0 |  | B5 |  |  |  |
 | B5-LIBRARY-HONEST-NAMES | File library says why a file is kept and shows real names | feature | P0 |  | B5 |  |  |  |
 | B5-PAGE-PHOTO-PICK-AND-PUBLISH | Uploaded photos can be chosen in the page editor and are served on the site | feature | P0 |  | B5 |  |  |  |
+| B50-BALANCE-REQUEST | A payment request takes the lowest unpaid instalment | feature | P0 |  | E3 |  |  |  |
+| B50-BUYER-NOTICES | Buyer message mail and approval receipt tell the truth | feature | P0 |  | A6 |  |  |  |
+| B50-CUSTOMER-HISTORY | Customer page shows the whole history and real totals | feature | P0 |  | D4 |  |  |  |
+| B50-LOST-AND-LEAVERS | Reopen a lost inquiry; clear hand-over when a member leaves | feature | P0 |  | D2 |  |  |  |
+| B50-ROLLBACK-TRUTH | Going back to an earlier site version says and does what it promises | feature | P0 |  | C6 |  |  |  |
 | C1-BUYER-PAGES-ONLY-REAL-CONTENT | Buyer pages show only confirmed content, translate system labels, readable header links, basket cleared after confirmed send | feature | P0 |  | C1 |  |  |  |
 | C1-CATALOG-PHOTO-CHINESE-NAMES | Normal photo size in the product list and chosen Chinese product names | feature | P0 |  | C1 |  |  |  |
 | C1-COMPANY-NAME-FOLLOWS-BRAND | The company's brand name reaches headings, titles and buyer mails | feature | P0 |  | C1 |  |  |  |

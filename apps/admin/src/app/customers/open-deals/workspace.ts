@@ -148,11 +148,11 @@ export async function queryOwnOpenDealDetails(
 }
 
 /** Deal names, buyer/company/inquiry/quote summaries, and pickable contacts. null without a database or deal access. */
-export async function loadDealWorkspace(session: { tenantId: string; userId: string }): Promise<EnrichedDealWorkspace | null> {
+export async function loadDealWorkspace(session: { tenantId: string; userId: string }, include?: string): Promise<EnrichedDealWorkspace | null> {
   if (!hasConfiguredDatabaseUrl()) return null
   try {
     const db = await getDb()
-    const [base, enriched] = await Promise.all([loadOwnDealWorkspaceInDb(db, session.tenantId, session.userId), queryOwnOpenDealDetails(db, session)])
+    const [base, enriched] = await Promise.all([loadOwnDealWorkspaceInDb(db, session.tenantId, session.userId, include), queryOwnOpenDealDetails(db, session)])
     if (!base || enriched === 'forbidden') return null
     const details = Object.fromEntries(enriched.map((item) => [item.id, item]))
     return { ...base, details }

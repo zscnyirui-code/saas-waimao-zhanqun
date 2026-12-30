@@ -29,7 +29,7 @@
     "dismiss": "Dismiss Receipt",
     "refLabel": "Receipt Ref",
     "targetLabel": "Target Item",
-    "timeLabel": "Recorded At (UTC)",
+    "timeLabel": "Recorded At",
     "kinds": {
       "signed": "Standing authorization signed and active immediately",
       "renewed": "Standing authorization renewed with extended validity",
@@ -177,7 +177,7 @@
       "grantBasis": "Authorization Basis",
       "currentStep": "Current Step",
       "status": "Status",
-      "updatedAt": "Updated (UTC)"
+      "updatedAt": "Updated"
     },
     "manualTriggerLabel": "Manual Trigger / Per-Item Sign-Off",
     "stepProgress": "Step {current} / {total}",
@@ -195,7 +195,7 @@
     "triggerReasonLabel": "Trigger Reason",
     "impactLabel": "Impact Summary",
     "requestedByLabel": "Requested By",
-    "submittedAtLabel": "Submitted (UTC)",
+    "submittedAtLabel": "Submitted",
     "approveCta": "Approve & Run",
     "approvingCta": "Approving...",
     "rejectCta": "Reject",

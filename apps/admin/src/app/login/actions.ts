@@ -83,6 +83,7 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
   if (refusal) {
     const shown = { step: 'code' as const, ...(prev.email ? { email: prev.email } : {}), ...(prev.devCode ? { devCode: prev.devCode } : {}) }
     if (refusal.reason === 'noAccount') return { ...shown, error: 'noAccount' }
+    if (refusal.reason === 'accessEnded') return { ...shown, error: 'accessEnded' }
     if (refusal.reason === 'suspended') return { ...shown, error: 'suspended', suspendedCategory: refusal.category }
     const until = refusal.lockedUntil ? Date.parse(refusal.lockedUntil) : Date.now() + LIMITED_LOCKOUT_SEC * 1000
     return { ...shown, error: 'limited', retryAfterSec: Math.max(1, Math.ceil((until - Date.now()) / 1000)) }

@@ -10,6 +10,7 @@ import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { memberMay } from '@/server/member-may'
 import { requireSession } from '@/server/session'
+import { loadSiteOverview } from '@/server/site-overview'
 import { listSiteReleasesSnapshot } from '@/server/site-releases'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -30,12 +31,14 @@ export default async function SiteReleaseQaRollbackPage() {
   const copy = locale === 'en' ? en : zhCN
 
   let initialSnapshot: SiteReleasesQaSnapshot | null = null
+  let siteHostname: string | null = null
   if (!unprovisionedDemo && hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
     try {
       initialSnapshot = await listSiteReleasesSnapshot(await getDb(), session)
     } catch {
       initialSnapshot = null
     }
+    siteHostname = (await loadSiteOverview(await getDb(), session).catch(() => null))?.hostname ?? null
   }
 
   return (
@@ -77,6 +80,7 @@ export default async function SiteReleaseQaRollbackPage() {
             locale={locale}
             initialSnapshot={initialSnapshot}
             checkedDimensions={CHECKED}
+            siteHostname={siteHostname}
             canPublish={await memberMay(session, 'site.publish')}
           />
         )}

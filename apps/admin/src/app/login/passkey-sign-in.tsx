@@ -35,7 +35,10 @@ export function PasskeySignIn({ nextPath }: { readonly nextPath: string | null }
         await pk.signalUnknownCredential?.({ rpId: options.rpId, credentialId: String(credential.id) })
         return setError(copy.passkeyUnknown)
       }
-      if (res.status === 423) return setError(suspendedMessage(copy, ((await res.json()) as { suspendedCategory?: string }).suspendedCategory))
+      if (res.status === 423) {
+        const why = (await res.json()) as { suspendedCategory?: string; accessEnded?: boolean }
+        return setError(why.accessEnded ? copy.accessEnded : suspendedMessage(copy, why.suspendedCategory))
+      }
       setError(copy.passkeyFailed)
     } catch (e) {
       if (!(e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'AbortError'))) setError(copy.passkeyFailed)
