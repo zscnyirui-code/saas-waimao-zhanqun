@@ -4,6 +4,7 @@
 
 import { SITE_LOCALES } from '@platform/core'
 import { z } from 'zod'
+import { blockDevicesSchema } from './block-devices.ts'
 import { blockStyleSchema } from './block-style.ts'
 import { imageSchema, plainText } from './primitives.ts'
 
@@ -81,6 +82,8 @@ export const componentSchema = z.strictObject({
     _variant: z.string().regex(BLOCK_VARIANT).optional(),
     /** 这个区块实例自己的文字颜色、字体、字号；没写的跟主题 */
     _style: blockStyleSchema.optional(),
+    /** 这个区块实例在手机、平板、电脑上各自的隐藏和前后位置；没写的各设备一样 */
+    _devices: blockDevicesSchema.optional(),
   }),
 })
 export type ComponentData = z.infer<typeof componentSchema>

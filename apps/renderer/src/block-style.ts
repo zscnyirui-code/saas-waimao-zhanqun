@@ -30,9 +30,13 @@ export function applyBlockStyle(html: string, raw: unknown, baseSize: number): s
 }
 
 /** What the site's blocks set for themselves, so that the build adds only what they need. */
-export function blockStylesInUse(pages: readonly SitePageInput[], registry: BlockRegistry): { readonly fonts: readonly string[]; readonly sized: boolean } {
+export function blockStylesInUse(
+  pages: readonly SitePageInput[],
+  registry: BlockRegistry,
+): { readonly fonts: readonly string[]; readonly sized: boolean; readonly devices: boolean } {
   const fonts = new Set<string>()
   let sized = false
+  let devices = false
   for (const page of pages) {
     const locales = (page.document as { locales?: Record<string, Parameters<typeof walkBlocks>[0]> } | null)?.locales ?? {}
     for (const data of Object.values(locales)) {
@@ -42,9 +46,10 @@ export function blockStylesInUse(pages: readonly SitePageInput[], registry: Bloc
         ({ block }) => {
           if (block.props._style?.font) fonts.add(block.props._style.font)
           if (block.props._style?.fontSize) sized = true
+          if (block.props._devices) devices = true
         },
       )
     }
   }
-  return { fonts: [...fonts].sort(), sized }
+  return { fonts: [...fonts].sort(), sized, devices }
 }

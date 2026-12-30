@@ -1,5 +1,6 @@
 // 编辑器数据进出（C3-01）：PageData 与 Puck 的 Data 同构；进出都经校验，不信任编辑器给的任何东西。
 import { AppError } from '@platform/core'
+import { blockDevices } from '@platform/renderer/block-devices'
 import { type BlockRegistry, componentSchema, type PageData, pageDataSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { type AnyBlock, deepEqual, findBlockById, isBlockLike, walkAll } from './tree.ts'
@@ -9,7 +10,7 @@ export function toPuckData(page: PageData): Data {
   return rest as unknown as Data
 }
 
-const RESERVED = new Set(['id', '_v', '_variant', '_style', 'hidden'])
+const RESERVED = new Set(['id', '_v', '_variant', '_style', '_devices', 'hidden'])
 
 export type FromPuckResult = { ok: true; page: PageData } | { ok: false; issues: string[] }
 
@@ -134,6 +135,8 @@ export function assertFactBindingsUnchanged(before: PageData, after: PageData, b
   }
 }
 
+const hiddenOnSomeDevice = (devices: unknown): boolean => Object.values(blockDevices(devices)).some((d) => d?.hide)
+
 export function assertRequiredBlocksKept(before: PageData, after: PageData, requiredBlockIds: readonly string[]): void {
   const afterById = new Map<string, AnyBlock>()
   walkAll(after.content as unknown[], (b) => {
@@ -145,7 +148,7 @@ export function assertRequiredBlocksKept(before: PageData, after: PageData, requ
     const now = afterById.get(id)
     const was = findBlockById(before, id)
     if (!now || (was && was.type !== now.type)) missing.push(id)
-    else if (now.props.hidden === true) hidden.push(id)
+    else if (now.props.hidden === true || hiddenOnSomeDevice(now.props._devices)) hidden.push(id)
   }
   if (missing.length > 0) throw new AppError('validation_failed', `required blocks missing or changed type: ${missing.join(', ')}`)
   if (hidden.length > 0) throw new AppError('validation_failed', `required blocks cannot be hidden: ${hidden.join(', ')}`)
