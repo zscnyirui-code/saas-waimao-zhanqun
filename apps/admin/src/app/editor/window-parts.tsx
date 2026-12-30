@@ -2,9 +2,11 @@
 // out of the window, or keeps what Puck shows there by itself.
 import type { Config, Overrides } from '@puckeditor/core'
 import type { ComponentType, ReactNode } from 'react'
+import { CanvasClickEdit } from '@/editor/canvas-click-edit'
 import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import { MotionPanel } from '@/editor/motion-panel'
 import { SectionLibrary, SectionPlus } from '@/editor/section-library'
+import { SectionToolbar } from '@/editor/section-toolbar'
 import type { SiteRevision } from '@/server/site-saved-combinations'
 
 interface WindowParts {
@@ -22,4 +24,4 @@ interface WindowParts {
   MotionPanel?: ComponentType<EditorPlaceProps & { onSiteChange?: (revision: SiteRevision) => void }>
 }
 
-export const WINDOW_PARTS: WindowParts = { SectionLibrary, SectionPlus, MotionPanel }
+export const WINDOW_PARTS: WindowParts = { SectionLibrary, SectionPlus, CanvasClickEdit, SectionToolbar, MotionPanel }
