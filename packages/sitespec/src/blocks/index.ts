@@ -30,13 +30,27 @@ export const Section = defineBlock({
   slots: ['children'],
 })
 
+/** Shares of the row from the first column on: a preset such as 1:2, or what a merchant dragged, such as 35:65 */
+const COLUMN_RATIO = /^[1-9]\d?(?::[1-9]\d?){1,2}$/
+
+/** The shares as numbers; anything that is not a ratio counts as two equal columns */
+export function columnShares(ratio: unknown): number[] {
+  return (typeof ratio === 'string' && COLUMN_RATIO.test(ratio) ? ratio : '1:1').split(':').map(Number)
+}
+
+/** Grid tracks for the shares. minmax(0, …) lets a column shrink below its content instead of overflowing the page. */
+export const columnTracks = (ratio: unknown): string =>
+  columnShares(ratio)
+    .map((share) => `minmax(0, ${share}fr)`)
+    .join(' ')
+
 export const Columns = defineBlock({
   type: 'Columns',
   version: 1,
   group: 'layout',
   label: { 'zh-CN': '分栏', en: 'Columns' },
   props: z.strictObject({
-    ratio: z.enum(['1:1', '1:2', '2:1', '1:1:1']),
+    ratio: z.string().regex(COLUMN_RATIO),
     /** 手机上堆叠时谁在上面 */
     stackOrder: z.enum(['first', 'last']),
     first: slot(),

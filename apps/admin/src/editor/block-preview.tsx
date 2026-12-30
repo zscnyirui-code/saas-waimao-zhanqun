@@ -5,7 +5,8 @@ import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/buil
 import { buildCanvasCss, FONT_STACK } from '@platform/renderer/storefront-css'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
-import { columnsActiveSlots, columnsGridTemplate, disallowForSlotDepth, MAX_NESTING_DEPTH } from './dnd-guards.ts'
+import { COLUMN_EDGE_CSS, ColumnsRow } from './columns-resize.tsx'
+import { columnsActiveSlots, disallowForSlotDepth, MAX_NESTING_DEPTH } from './dnd-guards.ts'
 import type { EditorLocale } from './fields.tsx'
 import { renderPlaceholder } from './placeholder.tsx'
 import { StorefrontBlock, useCanvasSiteRequest } from './storefront-block.tsx'
@@ -125,12 +126,7 @@ export function buildCanvasStylesheet(): string {
 .ec-html :is(.hero-full-bleed, .hero-split, .hero-boxed) .hero-media img,
 .ec-html .product-grid-side-by-side .card-img { background: var(--color-surface); }
 
-.ec-columns-grid { display: grid; gap: 1rem; align-items: start; }
-@container (max-width: 640px) {
-  .ec-columns-grid { grid-template-columns: 1fr !important; }
-  .ec-columns-grid[data-stack-order="last"] > :first-child { order: 2; }
-}
-
+${COLUMN_EDGE_CSS}
 @media (prefers-reduced-motion: reduce) {
   .ec-html * { transition: none !important; }
 }
@@ -239,18 +235,19 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
       const colNames =
         locale === 'zh-CN' ? { first: '第 1 栏', second: '第 2 栏', third: '第 3 栏' } : { first: 'Column 1', second: 'Column 2', third: 'Column 3' }
       return layout(
-        <div
-          className="block-columns ec-columns-grid"
-          data-ratio={ratio}
-          data-stack-order={asString(props.stackOrder, 'first')}
-          style={{ gridTemplateColumns: columnsGridTemplate(ratio) }}
+        <ColumnsRow
+          blockId={blockId}
+          ratio={ratio}
+          stackOrder={asString(props.stackOrder, 'first')}
+          editable={(props.puck as { isEditing?: boolean } | undefined)?.isEditing === true}
+          locale={locale}
         >
           {slots.map((slotKey) => (
             <div key={slotKey} className="col">
               {renderSlotBox(slotKey, props[slotKey], `${colNames[slotKey]} (${ratio})`, depth, containerTypes, locale)}
             </div>
           ))}
-        </div>,
+        </ColumnsRow>,
       )
     }
 
