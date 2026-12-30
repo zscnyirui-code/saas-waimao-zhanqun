@@ -17,6 +17,10 @@
     {
       "path": "apps/admin/tests/c3-example-products-real-flow.test.ts",
       "sha256": "066ccda384df42f92be7b1fe07631bec354a4c3e7e8fa70141306dd5c0376b6a"
+    },
+    {
+      "path": "apps/admin/tests/c3-editor-shop-content-real-flow.test.ts",
+      "sha256": "6370b87eaf2211c61ed655e066e3db71a9617c8536dfd6b3516c305c88616ce7"
     }
   ]
 }

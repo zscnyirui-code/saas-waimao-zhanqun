@@ -184,6 +184,8 @@ export const FactoryStats = defineBlock({
   props: z.strictObject({
     title: plainText(80).optional(),
     items: z.array(z.strictObject({ label: plainText(60, 1), value: factOnly, icon: icon.optional() })).max(6),
+    /** Added from the library: fixed words that say what goes here stand in until a confirmed fact does */
+    examples: z.boolean().optional(),
   }),
   // 默认不带任何数字：数字只能来自已确认的事实，拖进页面后由商户或模型逐项绑定
   defaults: { items: [] },

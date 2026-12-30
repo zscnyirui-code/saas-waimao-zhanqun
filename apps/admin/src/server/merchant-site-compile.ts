@@ -28,6 +28,7 @@ import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/buil
 import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
+import { shopListingOf } from '@platform/renderer/shop-content'
 import {
   isValidRoute,
   type Link,
@@ -38,8 +39,8 @@ import {
   REQUIRED_PAGE_TYPES,
   SINGLETON_PAGE_TYPES,
   SITESPEC_SCHEMA_VERSION,
-  type SitePageInput,
   type SiteMotion,
+  type SitePageInput,
   type SiteSettings,
   siteMotionSchema,
   siteSettingsSchema,
@@ -648,6 +649,8 @@ export interface AssembledMerchantSitePayload {
   readonly siteSpec: SiteSpec
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
+  /** What the list at /products is filled with, in the active language; absent while nothing is on sale */
+  readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly filesOnRequest?: Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
@@ -3038,6 +3041,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const generatedCatalogPages: SitePageInput[] = []
   const detailRouteByProduct = new Map<string, string>()
 
+  let shopListing: AssembledMerchantSitePayload['shopListing']
   if (snapshot.products.length > 0) {
     const detailPageIdByProduct = new Map<string, string>()
 
@@ -3186,6 +3190,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       })
 
+    shopListing = { totalCount: snapshot.products.length, items: buildCatalogItemsForLocale(activeLocale) }
+
     if (!usedRoutes.has('/products')) {
       const candidateCatalogId = generatedCatalogPageId(siteId)
       catalogPageId = usedIds.has(candidateCatalogId) ? deterministicUuid(siteId, `catalog-alt:${usedIds.size}`) : candidateCatalogId
@@ -3241,24 +3247,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         for (const [locKey, pageDoc] of Object.entries(rawLocales)) {
           if (!isSiteLocale(locKey) || !pageDoc) continue
           const items = buildCatalogItemsForLocale(locKey)
-          let populatedOnce = false
-          const nextContent = pageDoc.content.map((blk) => {
-            if (!populatedOnce && blk.type === 'Catalog') {
-              const bProps = blk.props as Record<string, unknown>
-              if (!Array.isArray(bProps.items) || bProps.items.length === 0) {
-                populatedOnce = true
-                return {
-                  ...blk,
-                  props: {
-                    ...blk.props,
-                    totalCount: snapshot.products.length,
-                    items,
-                  },
-                } as PageData['content'][number]
-              }
-            }
-            return blk
-          })
+          const listing = shopListingOf(pageDoc.content)
+          const nextContent = pageDoc.content.map((blk) =>
+            blk === listing ? ({ ...blk, props: { ...blk.props, totalCount: snapshot.products.length, items } } as PageData['content'][number]) : blk,
+          )
           hydratedLocales[locKey] = { ...pageDoc, content: nextContent }
         }
         pages[existingProductsIdx] = {
@@ -3869,6 +3861,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     siteSpec: { settings, pages: publishedPages },
     authoredSpecPages,
     generatedCatalogPages,
+    ...(shopListing ? { shopListing } : {}),
     assets,
     binaryFiles,
     filesOnRequest,
