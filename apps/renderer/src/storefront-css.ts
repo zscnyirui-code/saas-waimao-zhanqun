@@ -142,6 +142,11 @@ const BLOCK_CSS: readonly string[] = [
   `.block-grid[data-gap="lg"] { --grid-gap: 1.5rem; }`,
   `.grid-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--grid-gap); }`,
   `@media (min-width: 48rem) { .grid-items { grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); } }`,
+  // side by side from a tablet up; on a phone the columns stack, the first one last when the merchant chose so
+  `.block-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; inline-size: 100%; max-inline-size: var(--container-max); margin-inline: auto; padding: 1rem; }`,
+  `:is(.block-section, .block-columns, .block-grid) .block-columns { padding-inline: 0; }`,
+  `@media (min-width: 48rem) { .block-columns { grid-template-columns: var(--columns); } }`,
+  `@media (max-width: 47.99rem) { .block-columns[data-stack-order="last"] > :first-child { order: 1; } }`,
   `.block-spacer { display: flex; align-items: center; block-size: 40px; }`,
   `.spacer-xs { block-size: 12px; }`,
   `.spacer-sm { block-size: 24px; }`,
