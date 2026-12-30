@@ -814,6 +814,559 @@ test('an industry template builds the page', async ({ editor }) => {
   await editor.stored()
 })
 
+// ---------------------------------------------------------------- preview
+
+/** The preview as a person uses it: a dialog with the saved page in a frame */
+class Preview {
+  constructor(readonly page: Page) {}
+  get dialog(): Locator {
+    return this.page.locator('dialog[open]')
+  }
+  get frame(): FrameLocator {
+    return this.dialog.frameLocator('iframe')
+  }
+  get body(): Locator {
+    return this.frame.locator('body')
+  }
+  async press(): Promise<void> {
+    await this.page.getByRole('button', { name: /^(Preview|预览)$/ }).click()
+  }
+  async open(): Promise<void> {
+    await this.press()
+    await expect(this.body).not.toBeEmpty({ timeout: 60_000 })
+  }
+  async version(): Promise<number> {
+    return Number(await this.dialog.locator('[data-preview-version]').getAttribute('data-preview-version'))
+  }
+  /** A page that the browser refuses to draw in a frame has no words of the shop */
+  async words(): Promise<string> {
+    return (await this.body.innerText({ timeout: 10_000 }).catch(() => '')).replace(/\s+/g, ' ').trim()
+  }
+  /** It can always be left, whatever was pressed inside it */
+  async leave(how: 'Escape' | 'button' = 'Escape'): Promise<void> {
+    if (how === 'Escape') {
+      await this.page.locator('#editor-dialog-title').click()
+      await this.page.keyboard.press('Escape')
+    } else {
+      await this.dialog
+        .getByRole('button', { name: /^(Close|Close and keep editing|Back to editing|关闭|关闭并继续编辑|返回编辑)/ })
+        .first()
+        .click()
+    }
+    await expect(this.dialog, 'the preview closes').toHaveCount(0)
+  }
+}
+
+const typedHeading = async (editor: Editor, words: string): Promise<string> => {
+  const id = await editor.add('Heading')
+  await editor.type(editor.section(id).locator('h1, h2, h3').first(), words)
+  return id
+}
+
+test.describe('preview', () => {
+  test('it saves first, says which version it shows, and shows that one', async ({ editor, page, context, demoData }) => {
+    const stamp = `Saved for the preview ${Date.now().toString(36)}`
+    await typedHeading(editor, stamp)
+    // at once, before the editor would have saved by itself
+    const preview = new Preview(page)
+    await preview.open()
+    await expect(preview.body).toContainText(stamp)
+    const now = await versionNow(context, pageId)
+    expect(now, 'the page was saved').toBeGreaterThan(demoData.version)
+    expect(await preview.version(), 'the version it names is the saved one').toBe(now)
+    await expect(preview.dialog.locator('[data-preview-version]')).toContainText(String(now))
+    await expect(preview.dialog.locator('[data-preview-changed]')).toHaveCount(0)
+    await preview.leave('button')
+    await page.reload()
+    await editor.ready()
+    await expect(editor.canvas.getByText(stamp), 'and it is still there on a new visit').toBeVisible()
+    // nothing new to save: the same version again
+    await preview.open()
+    expect(await preview.version()).toBe(now)
+    expect(await versionNow(context, pageId), 'looking twice saves once').toBe(now)
+    await preview.leave()
+  })
+
+  test('its links never trap the dialog', async ({ editor, page, context }) => {
+    test.setTimeout(400_000)
+    // links out of the site, which no page has by itself
+    await editor.add('SocialFollow')
+    const preview = new Preview(page)
+    await preview.open()
+    const first = await preview.words()
+    const tabs = context.pages().length
+    const links = await preview.frame
+      .locator('a[href]')
+      .evaluateAll((all) => [...new Set(all.filter((a) => a.getClientRects().length > 0).map((a) => a.getAttribute('href') ?? ''))])
+    const inside = links.filter((href) => /^\/(?!_api\/|\/)/.test(href))
+    const outside = links.filter((href) => /^(https?:)?\/\//.test(href))
+    const here = links.filter((href) => /^#./.test(href))
+    expect(inside.length, 'the page links to other pages of the shop').toBeGreaterThan(1)
+    expect(outside.length, 'and out of it').toBeGreaterThan(0)
+    const press = async (href: string) => {
+      const link = preview.frame.locator(`a[href=${JSON.stringify(href)}]:visible`).first()
+      await link.scrollIntoViewIfNeeded()
+      await link.click({ timeout: 10_000 })
+    }
+    const wrong: string[] = []
+    for (const href of inside) {
+      const home = new URL(href, 'https://shop.example').pathname === '/'
+      const read = async () => {
+        const words = await preview.words()
+        return words !== '' && (home || words !== first)
+      }
+      try {
+        await press(href)
+        await expect.poll(read, { timeout: 20_000 }).toBe(true)
+        // the console never opens inside its own dialog
+        if ((await preview.frame.locator('[data-editor-window], input[name="email"][autocomplete="username"]').count()) > 0)
+          wrong.push(`${href} opens the console`)
+        const back = preview.dialog.locator('[data-preview-back]')
+        if (!home) {
+          await back.click()
+          await expect.poll(() => preview.words()).toBe(first)
+        }
+      } catch (error) {
+        wrong.push(`${href}: ${String(error).split('\n')[0]}`)
+        await preview.leave()
+        await preview.open()
+      }
+    }
+    const attempt = async (href: string, check: () => Promise<string>) => {
+      const said = await press(href).then(check, (error) => String(error).split('\n')[0] ?? 'failed')
+      if (said) wrong.push(`${href} ${said}`)
+      if ((await preview.words()) === first) return
+      if (!said) wrong.push(`${href} takes the preview away`)
+      await preview.leave()
+      await preview.open()
+    }
+    for (const href of here) await attempt(href, async () => '')
+    const note = preview.dialog.locator('[data-preview-live-only]')
+    for (const href of outside)
+      await attempt(href, () =>
+        note.waitFor({ timeout: 5_000 }).then(
+          () => '',
+          () => 'does not say that it works on the live site only',
+        ),
+      )
+    console.log(`LINKS ${[...inside, ...here, ...outside].join(' ')}${wrong.map((one) => `\nFAIL ${one}`).join('')}`)
+    expect(context.pages().length, 'no other tab opens').toBe(tabs)
+    await preview.leave()
+    // a form in the preview sends nothing
+    await preview.open()
+    let sent = 0
+    page.on('request', (one) => {
+      if (one.url().includes('/_api/')) sent++
+    })
+    const form = preview.frame.locator('form[data-inquiry-form], form[action*="_api"]').first()
+    await form.scrollIntoViewIfNeeded()
+    for (const field of await form.locator('input:visible, textarea:visible').all()) {
+      const kind = await field.getAttribute('type')
+      if (kind === 'checkbox') await field.check()
+      else if (kind !== 'file') await field.fill(kind === 'email' ? 'buyer@example.com' : kind === 'tel' ? '5550100' : 'Test')
+    }
+    await form.locator('button[type="submit"], input[type="submit"]').first().click()
+    await expect(preview.dialog.locator('[data-preview-live-only]'), 'the form says that it works on the live site only').toBeVisible()
+    expect(sent, 'and nothing is sent').toBe(0)
+    await preview.leave('button')
+    expect(wrong).toEqual([])
+  })
+
+  test('a change while it is being made brings a notice and Refresh, and is never dropped in silence', async ({ editor, page }) => {
+    const [old, fresh] = [`Before ${Date.now().toString(36)}`, `After ${Date.now().toString(36)}`]
+    const heading = editor
+      .section(await typedHeading(editor, old))
+      .locator('h1, h2, h3')
+      .first()
+    await expect(page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', 'saved', { timeout: 20_000 })
+    // every answer of the server takes its time, as on a slow line
+    await page.route('**/editor**', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      const answer = await route.fetch()
+      await new Promise((done) => setTimeout(done, 6_000))
+      await route.fulfill({ response: answer }).catch(() => {})
+    })
+    const preview = new Preview(page)
+    await preview.press()
+    await editor.type(heading, fresh)
+    await expect(preview.body, 'the preview still opens').toContainText(/Before|After/, { timeout: 60_000 })
+    const shown = await preview.words()
+    if (shown.includes(old)) {
+      const notice = preview.dialog.locator('[data-preview-changed]')
+      await expect(notice).toBeVisible()
+      await expect(notice, 'it names the version').toContainText(String(await preview.version()))
+      const was = await preview.version()
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await preview.dialog.locator('[data-preview-refresh]').click()
+      await expect(preview.body).toContainText(fresh, { timeout: 60_000 })
+      await expect(notice).toHaveCount(0)
+      expect(await preview.version()).toBeGreaterThan(was)
+    } else expect(shown, 'or it already shows the change').toContain(fresh)
+    await preview.leave()
+    await editor.stored()
+  })
+
+  test('versions saved for a preview do not pile up: the newest five stay, and the next save clears them', async ({ editor, page, context, demoData }) => {
+    test.setTimeout(300_000)
+    const kept = async () =>
+      (await readJson<{ versions: { version: number }[] }>(context, `/api/merchant/pages/${pageId}/saved-versions`)).versions.map(({ version }) => version)
+    const heading = editor
+      .section(await typedHeading(editor, 'Preview versions'))
+      .locator('h1, h2, h3')
+      .first()
+    await expect(page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', 'saved', { timeout: 20_000 })
+    const usual = await versionNow(context, pageId)
+    const preview = new Preview(page)
+    const made: number[] = []
+    for (let round = 0; round < 7; round++) {
+      // pressed before the editor saves by itself, so the preview does the saving
+      await editor.type(heading, `Preview version ${round}`)
+      await preview.open()
+      await expect(preview.body).toContainText(`Preview version ${round}`)
+      made.push(await preview.version())
+      await preview.leave()
+    }
+    console.log(`PREVIEW VERSIONS made ${made.join(' ')}, there now ${(await kept()).join(' ')}`)
+    expect(new Set(made).size, 'each preview of a changed page has a version of its own').toBe(7)
+    const left = made.filter((version) => version !== made.at(-1))
+    expect((await kept()).filter((version) => left.includes(version)).length, 'five at the most, the one on the page aside').toBeLessThanOrEqual(5)
+    expect(await kept(), 'the first two are gone').not.toEqual(expect.arrayContaining([made[0]]))
+    // an ordinary save clears what was kept for previews, and nothing else
+    await editor.type(heading, 'An ordinary save')
+    await expect(page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', 'saved', { timeout: 20_000 })
+    await expect.poll(async () => (await kept()).filter((version) => left.includes(version))).toEqual([])
+    expect(await kept(), 'what was saved in the usual way stays').toEqual(expect.arrayContaining([usual, demoData.version]))
+  })
+
+  test('when the page cannot be saved it says so, and shows no preview of something else', async ({ editor, page }) => {
+    await page.route('**/editor**', (route) =>
+      route.request().method() === 'POST' && (route.request().postData() ?? '').includes('Never previewed') ? route.abort('connectionreset') : route.fallback(),
+    )
+    await typedHeading(editor, 'Never previewed')
+    const preview = new Preview(page)
+    await preview.press()
+    await expect(page.locator('[data-preview-problem]').first()).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator('dialog[open] iframe')).toHaveCount(0)
+    if ((await preview.dialog.count()) > 0) await preview.leave('button')
+    await expect(editor.canvas.getByText('Never previewed'), 'the words are still on the page').toBeVisible()
+  })
+})
+
+// ---------------------------------------------------------------- the page moves while it is made
+
+interface Move {
+  section: string
+  frames: string
+  options: string
+  parts: number
+  loops: boolean
+}
+/** Writes down every movement that starts on the canvas, by the section it belongs to */
+async function watchMotion(editor: Editor): Promise<void> {
+  await editor.canvas.locator('body').evaluate((body) => {
+    const view = body.ownerDocument.defaultView as (Window & typeof globalThis & { e2eMoves?: unknown[] }) | null
+    if (!view || view.e2eMoves) return
+    const moves: unknown[] = []
+    view.e2eMoves = moves
+    const note = (target: Element, frames: unknown, options: unknown, loops: boolean) =>
+      moves.push({
+        section: target.closest('[data-puck-component]')?.getAttribute('data-puck-component') ?? '',
+        part: `${target.tagName}.${target.className}`,
+        frames: JSON.stringify(frames),
+        options: JSON.stringify(options),
+        loops,
+      })
+    const { animate } = view.Element.prototype
+    view.Element.prototype.animate = function (this: Element, frames, options) {
+      const animation = animate.call(this, frames, options)
+      const effect = animation.effect as KeyframeEffect | null
+      const timing = effect?.getTiming()
+      // Puck and dnd-kit move their own outlines, and glide sections to their place with "translate"
+      if (!this.closest('[data-puck-overlay], [data-dnd-overlay], [data-dnd-placeholder]') && !JSON.stringify(frames).includes('"translate"'))
+        note(
+          this,
+          effect?.getKeyframes().map(({ computedOffset, composite, ...frame }) => frame),
+          { easing: timing?.easing, direction: timing?.direction },
+          timing?.iterations === Infinity,
+        )
+      return animation
+    }
+    body.ownerDocument.addEventListener('animationstart', (event) => {
+      const target = event.target as Element
+      const count = view.getComputedStyle(target).animationIterationCount
+      note(target, event.animationName, count, count.includes('infinite'))
+    })
+  })
+}
+const forgetMoves = (editor: Editor) =>
+  editor.canvas.locator('body').evaluate((body) => {
+    const view = body.ownerDocument.defaultView as (Window & { e2eMoves?: unknown[] }) | null
+    if (view?.e2eMoves) view.e2eMoves.length = 0
+  })
+/** What moved since, one line for each section: how it moves, and on how many of its parts */
+const moved = (editor: Editor): Promise<Move[]> =>
+  editor.canvas.locator('body').evaluate((body) => {
+    type Raw = { section: string; part: string; frames: string; options: string; loops: boolean }
+    const raw = ((body.ownerDocument.defaultView as (Window & { e2eMoves?: Raw[] }) | null)?.e2eMoves ?? []) as Raw[]
+    const bySection = new Map<string, Raw[]>()
+    for (const one of raw) bySection.set(one.section, [...(bySection.get(one.section) ?? []), one])
+    return [...bySection].map(([section, all]) => ({
+      section,
+      frames: [...new Set(all.map((one) => one.frames))].join(' + '),
+      options: [...new Set(all.map((one) => one.options))].join(' + '),
+      parts: all.length,
+      loops: all.some((one) => one.loops),
+    }))
+  })
+
+/** The farthest a movement goes: pixels, size, degrees */
+function reach(frames: string): { px: number; scale: number; turn: number } {
+  const numbers = (pattern: RegExp) => [...frames.matchAll(pattern)].map((one) => Number(one[1]))
+  // a share of its own size is far for anything as wide as the page
+  const share = Math.max(0, ...numbers(/translate[XY3d]*\([^)]*?(-?[\d.]+)%/g).map(Math.abs))
+  return {
+    px: Math.max(share * 10, ...numbers(/translate[XY3d]*\([^)]*?(-?[\d.]+)px/g).map(Math.abs), ...numbers(/, ?(-?[\d.]+)px/g).map(Math.abs)),
+    scale: Math.max(0, ...numbers(/scale[XY]?\((-?[\d.]+)/g).map((n) => Math.abs(1 - n))),
+    turn: Math.max(0, ...numbers(/rotate[XYZ]?\((-?[\d.]+)deg/g).map(Math.abs)),
+  }
+}
+
+/** The sections that only faded up or stood still before, of which no two may move alike */
+const WAS_PLAIN = (
+  'SpecTable InquiryForm InquiryBar CtaBanner RichText Image Video Faq Footer Breadcrumb VariantSelector DownloadList ComparisonTable CompanyTimeline ' +
+  'ContactForm WhatsAppButton InquiryCart DataTable Accordion Tabs ArticleList ArticleBody AboutStory StaticMap OemProcess AiDisclosureBadge LegalDocument ' +
+  'SocialFollow ShareBar Subscribe Purchase Consult Catalog GlobalTrade OverlayPanel Showcase ChatLauncher Heading Button Icon TextRow ' +
+  'Section Columns Spacer Grid Divider Header CookieNotice UtilityMessage'
+).split(' ')
+
+test.describe('motion on the page', () => {
+  test('every section moves when it is added, each in its own way, and is whole again afterwards', async ({ editor, page }) => {
+    test.setTimeout(1_200_000)
+    await editor.tool('add')
+    const types = await page.locator('[data-section-card]').evaluateAll((all) => [...new Set(all.map((e) => e.getAttribute('data-section-card') ?? ''))])
+    expect(types).toHaveLength(67)
+    await watchMotion(editor)
+    const ways = new Map<string, string>()
+    const wrong: string[] = []
+    for (const type of types) {
+      const before = await editor.order()
+      await forgetMoves(editor)
+      const id = await editor.add(type)
+      await editor.show(editor.section(id))
+      const own = async () => (await moved(editor)).filter((one) => one.section === id)[0]
+      const move = await expect
+        .poll(own, { timeout: 4_000 })
+        .toBeTruthy()
+        .then(own, () => undefined)
+      const say = (what: string) => wrong.push(`${type}: ${what}`)
+      if (!move) say('stands still')
+      else {
+        const way = `${move.frames} ${move.options}`
+        console.log(`MOVES ${type} ${move.parts} ${way.slice(0, 400)}`)
+        if (WAS_PLAIN.includes(type)) {
+          const same = ways.get(way)
+          if (same) say(`moves like ${same}`)
+          else ways.set(way, type)
+        }
+        if (type === 'Header' || type === 'CookieNotice') {
+          const far = reach(move.frames)
+          if (far.px > 8 || far.scale > 0.02 || far.turn > 0 || move.loops) say(`is not subtle: ${JSON.stringify(far)}${move.loops ? ', again and again' : ''}`)
+        }
+      }
+      // afterwards nothing is left faint, moved or cut
+      const left = () =>
+        editor.section(id).evaluate((e) => {
+          const root = e.querySelector('[class^="block-"], [class*=" block-"]') ?? e
+          const own = [root, ...root.querySelectorAll('h1, h2, h3, p, img, .card, li')].filter((x) => x.getClientRects().length > 0)
+          return own.filter(
+            (x) =>
+              x.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity) ||
+              Number(getComputedStyle(x).opacity) < 0.3,
+          ).length
+        })
+      await expect
+        .poll(left, { timeout: 8_000 })
+        .toBe(0)
+        .catch(async () => say(`${await left()} parts are still moving or faint`))
+      for (let i = 0; i < 4 && (await editor.order()).length > before.length; i++) {
+        await page.locator('[data-editor-undo]').click()
+        await editor.settled()
+      }
+      if ((await editor.order()).join() !== before.join()) say('is not taken away by Undo')
+    }
+    for (const line of wrong) console.log(`FAIL ${line}`)
+    expect(wrong).toEqual([])
+  })
+
+  test('sections play when they come into view and after a new look, and never while typing or dragging', async ({ editor, page }) => {
+    test.setTimeout(300_000)
+    const top = await editor.add('RichText')
+    for (const type of ['Faq', 'ProductGrid', 'Testimonials', 'CtaBanner']) await editor.add(type)
+    await editor.stored()
+    const all = await editor.order()
+    const last = all.at(-1) as string
+    await editor.canvas.locator('html').evaluate((html) => html.scrollTo(0, 0))
+    await watchMotion(editor)
+    await page.waitForTimeout(2_000)
+    await forgetMoves(editor)
+    const sections = async () => (await moved(editor)).map((one) => one.section)
+    await editor.show(editor.section(last))
+    await expect.poll(sections, { message: 'it plays when it comes into view' }).toContain(last)
+
+    const grid = all.find((id) => typeOf(id) === 'ProductGrid') as string
+    await editor.select(grid)
+    await page.waitForTimeout(2_000)
+    await forgetMoves(editor)
+    await editor.choose(grid, 'look')
+    await expect.poll(sections, { message: 'it plays in its new look' }).toContain(grid)
+
+    // typing: every letter draws the section again, and nothing may move
+    const words = editor.section(top).locator('h2, h3, p').first()
+    await editor.press(words)
+    await expect(editor.canvas.locator('[data-ec-typing]')).toHaveCount(1)
+    await page.waitForTimeout(2_500)
+    await forgetMoves(editor)
+    await page.keyboard.type(' and this is typed letter by letter', { delay: 60 })
+    await page.waitForTimeout(500)
+    expect(await sections(), 'nothing moves while someone types').toEqual([])
+    await page.keyboard.press('Enter')
+
+    // dragging: from the press to the drop
+    await editor.select(top)
+    await page.waitForTimeout(2_500)
+    const from = middle(await box(editor.button('drag')))
+    await forgetMoves(editor)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    for (let i = 1; i <= 30; i++) {
+      await page.mouse.move(from.x, from.y + i * 6)
+      await page.waitForTimeout(40)
+    }
+    const during = await sections()
+    await page.mouse.up()
+    await editor.settled()
+    expect(during, 'nothing moves while someone drags').toEqual([])
+  })
+
+  test('nothing moves for who asks for less motion, or on a site that has it off', async ({ editor, page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    await editor.ready()
+    await watchMotion(editor)
+    const quiet = async (why: string) => {
+      await forgetMoves(editor)
+      const id = await editor.add('CtaBanner')
+      await editor.show(editor.section(id))
+      await page.waitForTimeout(2_500)
+      expect(await moved(editor), why).toEqual([])
+    }
+    await quiet('the computer asks for less motion')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await editor.tool('motion')
+    const panel = page.locator('[data-motion-panel]')
+    const onOff = panel.getByRole('switch')
+    await expect(onOff, 'motion is on by default').toHaveAttribute('aria-checked', 'true')
+    try {
+      await onOff.click()
+      await expect(panel.getByText(/^(Saved\. |已保存)/)).toBeVisible()
+      await quiet('the site has motion off')
+    } finally {
+      await editor.tool('motion')
+      if ((await onOff.getAttribute('aria-checked')) !== 'true') await onOff.click()
+      await expect(panel.getByText(/^(Saved\. |已保存)/)).toBeVisible()
+    }
+  })
+})
+
+// ---------------------------------------------------------------- ready-made combinations
+
+const PRESETS = Array.from({ length: 20 }, (_, n) => `demo${n + 1}`)
+const presetCard = (page: Page, id: string) => page.locator(`[data-preset-combination="${id}"]`)
+/** Adds a ready-made combination and returns the sections it brought */
+async function addPreset(editor: Editor, id: string): Promise<string[]> {
+  const before = await editor.order()
+  await editor.tool('combinations')
+  const card = presetCard(editor.page, id)
+  await card.scrollIntoViewIfNeeded()
+  await card.locator('[data-preset-add]').click()
+  await expect.poll(async () => (await editor.order()).length, { message: `${id} adds its sections` }).toBeGreaterThan(before.length + 1)
+  await editor.settled()
+  const after = await editor.order()
+  expect(
+    after.filter((one) => before.includes(one)),
+    'what was on the page stays, in its order',
+  ).toEqual(before)
+  return after.filter((one) => !before.includes(one))
+}
+
+test('all 20 ready-made combinations are offered with a picture, and each adds its sections and nothing else', async ({ editor, page, context }) => {
+  test.setTimeout(900_000)
+  await editor.tool('combinations')
+  await expect(presetCard(page, 'demo1')).toBeVisible()
+  expect(await page.locator('[data-preset-combination]').evaluateAll((all) => all.map((e) => e.getAttribute('data-preset-combination')))).toEqual(PRESETS)
+  const names = await page.locator('[data-preset-combination]').evaluateAll((all) => all.map((e) => (e.textContent ?? '').trim()))
+  expect(new Set(names).size, 'no two have the same words').toBe(20)
+  for (const name of names) expect(name, 'plain words').not.toMatch(/\bdemo ?\d|variant|component|ORDER-|THEME-|变体|组件/i)
+  const look = await lookNow(context)
+  const wrong: string[] = []
+  const seen = new Map<string, string>()
+  for (const id of PRESETS) {
+    const card = presetCard(page, id)
+    await editor.tool('combinations')
+    await card.scrollIntoViewIfNeeded()
+    if ((await card.locator('img, svg, [data-section-thumbnail], [data-preset-picture]').count()) === 0) wrong.push(`${id} has no picture`)
+    const before = await editor.order()
+    const added = await addPreset(editor, id)
+    const types = added.map(typeOf)
+    const drawn = await editor.canvas
+      .locator('[data-puck-component]')
+      .evaluateAll(
+        (all, ids) => all.filter((e) => ids.includes(e.getAttribute('data-puck-component') ?? '') && e.getBoundingClientRect().height > 0).length,
+        added,
+      )
+    console.log(`PRESET ${id} ${types.join(' ')}`)
+    if (drawn !== added.length) wrong.push(`${id} draws ${drawn} of ${added.length} sections`)
+    const shape = await editor.canvas.locator('[data-puck-component]').evaluateAll(
+      (all, ids) =>
+        all
+          .filter((e) => ids.includes(e.getAttribute('data-puck-component') ?? ''))
+          .map((e) => e.querySelector('[class^="block-"]')?.className)
+          .join('|'),
+      added,
+    )
+    if (seen.has(shape)) wrong.push(`${id} looks like ${seen.get(shape)}`)
+    seen.set(shape, id)
+    for (let i = 0; i < added.length + 2 && (await editor.order()).length > before.length; i++) {
+      await page.locator('[data-editor-undo]').click()
+      await editor.settled()
+    }
+    if ((await editor.order()).join() !== before.join()) wrong.push(`${id} is not taken away by Undo`)
+  }
+  const now = await lookNow(context)
+  expect([now.themeId, now.overrides], 'the look of the shop stays').toEqual([look.themeId, look.overrides])
+  expect(wrong).toEqual([])
+  await addPreset(editor, 'demo1')
+  await editor.stored()
+})
+
+test('the look that belongs to a ready-made combination is a second press, and only that', async ({ editor, page, context }) => {
+  const before = await lookNow(context)
+  await editor.tool('combinations')
+  // one whose look is not the look of this shop
+  for (const id of ['demo3', 'demo9']) {
+    const button = presetCard(page, id).locator('[data-preset-style]')
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const question = page.locator('[data-look-question], dialog[open]')
+    if (await question.first().isVisible()) await question.first().getByRole('button').first().click()
+    await expect.poll(async () => (await lookNow(context)).themeId, { timeout: 20_000 }).not.toBe(before.themeId)
+    break
+  }
+  await page.reload()
+  await editor.ready()
+  expect((await lookNow(context)).themeId, 'and it is kept').not.toBe(before.themeId)
+})
+
 // ---------------------------------------------------------------- publish, and what the buyer gets
 
 test.describe('publish', () => {
@@ -1132,6 +1685,156 @@ test.describe('publish', () => {
       expect(bad, 'sections that buyers do not get as the template made them').toEqual([])
     })
   }
+
+  /** Every section of the list as buyers get it; one line for each that differs */
+  async function differs(editor: Editor, ids: readonly string[]): Promise<string[]> {
+    const bad: string[] = []
+    for (const id of ids) {
+      const { wrong } = await sameForBuyers(editor, id, pageId)
+      if (wrong.length > 0) bad.push(`${typeOf(id)}: ${wrong.join('; ')}`)
+    }
+    return bad
+  }
+
+  for (const start of [0, 5, 10, 15]) {
+    const some = PRESETS.slice(start, start + 5)
+    test(`ready-made combinations ${some[0]} to ${some.at(-1)} publish as they were added`, async ({ editor, page, demoData }) => {
+      test.setTimeout(1_200_000)
+      const bad: string[] = []
+      for (const id of some) {
+        const added = await addPreset(editor, id)
+        const result = await editor.publish()
+        await editor.closeDialog()
+        const wrong = result === 'live' ? await differs(editor, added) : [`the publish ends as ${result}`]
+        console.log(`${wrong.length === 0 ? 'SAME' : 'FAIL'} ${id}${wrong.map((one) => ` | ${one}`).join('')}`)
+        bad.push(...wrong.map((one) => `${id} ${one}`))
+        await restore(page, demoData)
+        await editor.open()
+      }
+      expect(bad).toEqual([])
+    })
+  }
+
+  /** How a section is drawn, without its words: the same code reads the canvas and the buyer page */
+  const drawing = (section: Locator): Promise<string> =>
+    section.evaluate((e) => {
+      const corner = e.getBoundingClientRect()
+      return [e, ...e.querySelectorAll('*')]
+        .filter((x) => !x.closest('.ec-slot-label, .ec-empty, [data-example-mark], [data-editor-badge], script, style') && x.getClientRects().length > 0)
+        .slice(0, 80)
+        .map((x) => {
+          const at = x.getBoundingClientRect()
+          const css = getComputedStyle(x)
+          return [at.x - corner.x, at.y - corner.y, at.width, at.height]
+            .map((n) => Math.round(n / 4))
+            .concat([
+              css.color,
+              css.backgroundColor,
+              css.borderTopWidth,
+              css.borderInlineStartWidth,
+              css.borderRadius,
+              css.fontSize,
+              css.textAlign,
+              css.listStyleType,
+            ] as never[])
+            .join(' ')
+        })
+        .join('\n')
+    })
+  const rootOf = (editor: Editor, id: string) =>
+    editor.section(id).locator(`[id="${id}"], [data-block-id="${id}"] > [class^="block-"], [data-block-id="${id}"] > .ec-html > *`).first()
+
+  /** The 34 sections that had one look only */
+  const NEW_LOOKS = (
+    'Columns Spacer FeatureStrip SpecTable CertificateWall FactoryStats InquiryForm InquiryBar CtaBanner RichText Image Video Faq Grid Divider Breadcrumb ProductGallery ' +
+    'VariantSelector RelatedProducts CompanyTimeline CustomerLogos Testimonials ContactForm WhatsAppButton DataTable Accordion Tabs ArticleBody AboutStory CookieNotice ' +
+    'AiDisclosureBadge LegalDocument ShareBar UtilityMessage'
+  ).split(' ')
+  for (const [n, some] of [NEW_LOOKS.slice(0, 9), NEW_LOOKS.slice(9, 18), NEW_LOOKS.slice(18, 26), NEW_LOOKS.slice(26)].entries()) {
+    test(`new looks, part ${n + 1}: each is different, and buyers get the one that was chosen`, async ({ editor, page, demoData }) => {
+      test.setTimeout(1_500_000)
+      const bad: string[] = []
+      for (const type of some) {
+        const wrong: string[] = []
+        try {
+          const ids = [await editor.add(type)]
+          await editor.select(ids[0] as string)
+          const panel = editor.canvas.locator('[data-section-panel="look"]')
+          if ((await editor.button('look').count()) === 0) wrong.push('it has no button for looks')
+          else {
+            await editor.button('look').click()
+            const count = await panel.locator('button[aria-pressed]').count()
+            if (count < 2) wrong.push(`${count} look`)
+            await editor.button('look').click()
+            for (let look = 1; look < count; look++) {
+              const id = await editor.add(type)
+              await editor.select(id)
+              await editor.button('look').click()
+              await panel.locator('button[aria-pressed]').nth(look).click()
+              await expect(panel.locator('button[aria-pressed]').nth(look)).toHaveAttribute('aria-pressed', 'true')
+              await editor.button('look').click()
+              ids.push(id)
+            }
+            await page.waitForTimeout(1_500)
+            const seen: string[] = []
+            for (const id of ids) {
+              await editor.show(editor.section(id))
+              const now = await drawing(rootOf(editor, id))
+              const like = seen.indexOf(now)
+              if (like >= 0) wrong.push(`look ${ids.indexOf(id) + 1} is drawn like look ${like + 1}`)
+              seen.push(now)
+            }
+            const result = await editor.publish()
+            await editor.closeDialog()
+            if (result !== 'live') wrong.push(`the publish ends as ${result}`)
+            else {
+              wrong.push(...(await differs(editor, ids)))
+              // and on a phone every look holds all its words, inside the screen
+              const phone = await buyerOf(editor, pageId)
+              await phone.setViewportSize({ width: 390, height: 844 })
+              const words: string[] = []
+              for (const id of ids) {
+                const own = phone.locator(`main [id="${id}"], main [data-block-id="${id}"]`).first()
+                await own.scrollIntoViewIfNeeded().catch(() => {})
+                words.push((await look(own)).words.sort().join(' | '))
+                if (words.at(-1) !== words[0]) wrong.push(`on a phone look ${words.length} does not have the words of the first`)
+                const wide = await own.evaluate((e) => {
+                  // what is wider may scroll in a box of its own, but the section must not
+                  const right = [e, ...e.querySelectorAll('h1, h2, h3, p, a, button, img, .card')].filter((x) => {
+                    for (let box = x.parentElement; box && box !== e.parentElement; box = box.parentElement)
+                      if (getComputedStyle(box).overflowX !== 'visible') return false
+                    return x.getClientRects().length > 0
+                  })
+                  return Math.round(Math.max(...right.map((x) => x.getBoundingClientRect().right)))
+                })
+                if (wide > 392) wrong.push(`on a phone look ${words.length} is ${wide} px wide`)
+              }
+              await phone.close()
+            }
+            console.log(`LOOKS ${type} ${ids.length}`)
+          }
+        } catch (error) {
+          wrong.push(String(error).split('\n')[0] ?? '')
+        }
+        console.log(`${wrong.length === 0 ? 'SAME' : 'FAIL'} ${type}${wrong.map((one) => ` | ${one}`).join('')}`)
+        bad.push(...wrong.map((one) => `${type}: ${one}`))
+        await editor.closeDialog()
+        await restore(page, demoData)
+        await editor.open()
+      }
+      expect(bad).toEqual([])
+    })
+  }
+
+  test('a preview changes nothing for buyers', async ({ editor, page }) => {
+    const stamp = `Only in the preview ${Date.now().toString(36)}`
+    await typedHeading(editor, stamp)
+    const preview = new Preview(page)
+    await preview.open()
+    await expect(preview.body).toContainText(stamp)
+    await preview.leave()
+    await buyerReads(page, stamp, false)
+  })
 
   test('a page from before this editor shows only what is stored, and opening and saving it adds nothing', async ({ page, context, baseURL, demoData }) => {
     const id = process.env.E2E_SPARSE_PAGE_ID

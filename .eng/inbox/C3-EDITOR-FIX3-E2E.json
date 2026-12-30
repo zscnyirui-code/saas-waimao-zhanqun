@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-FIX3-E2E",
+      "title": "Browser test of the three editor fixes: saved preview, motion on the page, ready-made combinations and new looks",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "A Playwright run in a real browser shows that the preview saves first and names its version, that its links and forms never trap the dialog, that a change meanwhile brings a notice and Refresh, that preview versions are cleared by their rule, that every section moves on the page in its own way but never while typing or dragging, that all 20 ready-made combinations and the new looks reach the buyer page, that all 67 sections still publish as inserted, and it puts the demo data back."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-FIX3-E2E",
+      "text": "Adds cases to apps/admin/e2e/editor-beginner.spec.ts and changes no product code. The cases need the five other fixes; on main d23fbc3 they fail. Same environment names as before."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-FIX3-E2E",
+      "title": "The browser test covers preview, motion and ready-made combinations",
+      "summary": "One command shows in a real browser that the preview matches the saved page, that sections move in their own way, and that every ready-made combination and new look reaches buyers."
+    }
+  ]
+}
