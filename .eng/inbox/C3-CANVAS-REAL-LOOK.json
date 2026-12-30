@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-CANVAS-REAL-LOOK",
+      "title": "The editor canvas shows all 63 blocks as the website does",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "Every block and every declared style on the canvas carries the same markup and stylesheet as the published page; none falls back to a generic card"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-CANVAS-REAL-LOOK",
+      "text": "The canvas calls the static compiler's own renderBlock in the browser, so there is one renderer instead of 17 hand-drawn copies and 46 generic cards. Section, Grid and Spacer settings had no styling on the published site and have it now. Columns styling belongs to the column-width task. No real browser was used here. Web guides: css, content-based-styling. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-CANVAS-REAL-LOOK",
+      "title": "The page editor shows every block as buyers will see it",
+      "summary": "All 63 blocks on the editor canvas are drawn with the website's own markup and stylesheet, with your published products, certificates and contact details in them. A block that shows nothing on the website says so. Section backgrounds, widths and spacing, grid columns and gaps, and spacer heights now also apply on the published website."
+    }
+  ]
+}

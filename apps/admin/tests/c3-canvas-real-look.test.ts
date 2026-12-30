@@ -115,6 +115,8 @@ function comparable(el: Element): string {
   return copy.outerHTML
 }
 
+const Slot = ({ className }: { className?: string }) => h('div', { className, 'data-slot': '' })
+
 describe('every block on the canvas is the published block', () => {
   const published = new Map<string, Element>()
   beforeAll(() => {
@@ -162,7 +164,6 @@ describe('every block on the canvas is the published block', () => {
       ...(type === 'Grid' ? { title: 'T', columns: 4, gap: 'lg' } : {}),
     }
     const live = publish([{ type, props: { ...own, ...slots } }]).getElementById('box') as Element
-    const Slot = ({ className }: { className?: string }) => h('div', { className, 'data-slot': '' })
     const host = document.createElement('div')
     host.innerHTML = canvas(def, { ...own, ...Object.fromEntries((def.slots ?? []).map((slot) => [slot, Slot])) })
     const drawn = host.querySelector(`[data-block-type="${type}"] > :not(.ec-badge-row)`) as Element
