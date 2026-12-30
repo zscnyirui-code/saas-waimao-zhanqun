@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import { type EditorDevice, type EditorPlaceProps, EditorWindowProvider, type EditorWindowState, type InsertPlace } from '@/editor/editor-window-context'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
+import type { SiteRevision } from '@/server/site-saved-combinations'
 import { pageTypeName } from './page-type-names'
 import en from './window-messages/en.json'
 import zhCN from './window-messages/zh-CN.json'
@@ -53,6 +54,8 @@ export interface EditorWindowProps {
   onShowPublishDetails: () => void
   onCheckAgain: () => void
   onApplied: () => void
+  /** told the site's stamp before and after a panel saved something, so the next save of the colors is no conflict */
+  onSiteChange: (revision: SiteRevision) => void
   notify: EditorWindowState['notify']
 }
 
@@ -261,9 +264,9 @@ function TemplatesPanel() {
 }
 
 function MotionTab() {
-  const { place } = useWindowProps()
+  const { place, onSiteChange } = useWindowProps()
   const { MotionPanel } = WINDOW_PARTS
-  return MotionPanel ? <MotionPanel {...place} /> : <></>
+  return MotionPanel ? <MotionPanel {...place} onSiteChange={onSiteChange} /> : <></>
 }
 
 function PagesPanel() {

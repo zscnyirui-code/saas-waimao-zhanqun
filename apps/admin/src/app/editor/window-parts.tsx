@@ -3,6 +3,9 @@
 import type { Config, Overrides } from '@puckeditor/core'
 import type { ComponentType, ReactNode } from 'react'
 import type { EditorPlaceProps } from '@/editor/editor-window-context'
+import { MotionPanel } from '@/editor/motion-panel'
+import { SectionLibrary, SectionPlus } from '@/editor/section-library'
+import type { SiteRevision } from '@/server/site-saved-combinations'
 
 interface WindowParts {
   /** the panel for adding a section */
@@ -16,7 +19,7 @@ interface WindowParts {
   /** the panel with templates; onApplied loads the page again */
   TemplateStart?: ComponentType<EditorPlaceProps & { onApplied: () => void }>
   /** the panel with the site's motion */
-  MotionPanel?: ComponentType<EditorPlaceProps>
+  MotionPanel?: ComponentType<EditorPlaceProps & { onSiteChange?: (revision: SiteRevision) => void }>
 }
 
-export const WINDOW_PARTS: WindowParts = {}
+export const WINDOW_PARTS: WindowParts = { SectionLibrary, SectionPlus, MotionPanel }

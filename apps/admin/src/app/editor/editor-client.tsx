@@ -514,6 +514,8 @@ export function EditorClient({
         themeOverrides: overrides,
         depthByBlockId,
         mediaAssets,
+        // the owner's choice of Dec 30, 2026: what is inserted publishes as it is
+        sampleContent: true,
       }),
     [uiLocale, locale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
   )
@@ -1432,6 +1434,7 @@ export function EditorClient({
           }}
           onCheckAgain={() => void showWhatIsLive([])}
           onApplied={() => window.location.reload()}
+          onSiteChange={setSiteRevision}
           notify={notify}
         />
         {dialogs}
