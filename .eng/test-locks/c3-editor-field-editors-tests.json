@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T06:21:25.195Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-editor-field-editors.test.ts",
+      "sha256": "0b090037ce21b24b8b8192b8ead23c2ecb2690eb48523af90983a15feea7461f"
+    },
+    {
+      "path": "apps/admin/tests/adm-editor-field-editors-in-puck.test.ts",
+      "sha256": "8c96103df0c804aa306c5abcca92520d897e8a453db0b14ccd0d1edf30044101"
+    },
+    {
+      "path": "apps/admin/tests/adm-editor-catalog-choices.test.ts",
+      "sha256": "6ac3054940ac702240481e65dfe46d210573a16166cfc7fa57b0caeae79979f6"
+    }
+  ]
+}

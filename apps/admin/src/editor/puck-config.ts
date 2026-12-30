@@ -15,13 +15,18 @@ import {
   type EditorLocale,
   makeArrayField,
   makeButtonField,
+  makeCatalogField,
   makeEnumListField,
   makeFactField,
   makeHeroMediaField,
   makeImageField,
   makeLinkField,
+  makePlanField,
   makeReadonlyJsonField,
   makeRichTextField,
+  makeTableRowsField,
+  makeVideoField,
+  makeWordsField,
 } from './fields.tsx'
 
 export interface PuckConfigOptions {
@@ -50,6 +55,7 @@ const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
 
 interface Json {
   type?: string
+  format?: string
   const?: unknown
   enum?: unknown[]
   anyOf?: Json[]
@@ -111,6 +117,18 @@ const isButtonSchema = (s: Json): boolean =>
 const isRichTextSchema = (s: Json): boolean =>
   s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, 'blocks') && s.properties.blocks?.type === 'array'
 
+/** The places a block can take its products from, when picking one of them needs no fact */
+function catalogSourceKinds(s: Json): string[] | null {
+  const kinds = discriminatedKinds(s)
+  if (!kinds?.has('current_category') && !kinds?.has('current_product')) return null
+  return [...kinds].filter((kind) => kind !== 'rows')
+}
+
+const isVideoSchema = (s: Json): boolean => {
+  const branches = s.oneOf ?? s.anyOf
+  return Array.isArray(branches) && branches.some((b) => (b.properties?.provider !== undefined && b.properties.videoId !== undefined) || isVideoSchema(b))
+}
+
 function stringField(maxLength: number | undefined): Field {
   return maxLength !== undefined && maxLength <= 160 ? { type: 'text' } : { type: 'textarea' }
 }
@@ -144,6 +162,9 @@ function fieldFor(
       ],
     }
   }
+  if (schema.anyOf?.every((s) => typeof s.const === 'number')) {
+    return { type: 'select', options: schema.anyOf.map((s) => ({ label: String(s.const), value: s.const })) } as Field
+  }
   if (schema.type === 'number' || schema.type === 'integer') {
     return {
       type: 'number',
@@ -172,7 +193,18 @@ function fieldFor(
   if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
   if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets }) as unknown as Field
   if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
-  if (schema.type === 'array' && schema.items) {
+  if (isVideoSchema(schema)) return makeVideoField(locale, { nullable: schema.anyOf !== undefined }) as unknown as Field
+  const kinds = catalogSourceKinds(schema)
+  if (kinds) return makeCatalogField(locale, { kinds, maxItems: 48 }, factValues) as unknown as Field
+  if (discriminatedKinds(schema)?.has('tiers')) return makePlanField(locale, factValues) as unknown as Field
+  // what the chat may quote is confirmed in the fact ledger, not typed here
+  if (schema.type === 'array' && schema.items && key !== 'publishedFactsSummary') {
+    const limits = { minItems: schema.minItems, maxItems: schema.maxItems }
+    if (schema.items.format === 'uuid' && key === 'productIds') return makeCatalogField(locale, limits, factValues) as unknown as Field
+    if (schema.items.type === 'array') return makeTableRowsField(locale, limits, factValues) as unknown as Field
+    if (schema.items.type === 'string' && !schema.items.enum && !schema.items.format) {
+      return makeWordsField(locale, { ...limits, maxLength: schema.items.maxLength }) as unknown as Field
+    }
     if (schema.items.type === 'string' && Array.isArray(schema.items.enum)) {
       return makeEnumListField(
         locale,
@@ -197,10 +229,39 @@ function fieldFor(
   return makeReadonlyJsonField(locale) as unknown as Field
 }
 
+/** Names of the list properties that the shared messages do not have */
+const LIST_LABELS: Record<EditorLocale, Readonly<Record<string, string>>> = {
+  'zh-CN': {
+    productIds: '产品',
+    headers: '列标题',
+    rows: '表格内容',
+    plan: '价格方案',
+    paymentMethods: '付款方式',
+    slots: '可选时间',
+    wizardSteps: '步骤',
+    suggestions: '搜索建议',
+    regions: '地区',
+    currencies: '货币',
+  },
+  en: {
+    productIds: 'Products',
+    headers: 'Column headings',
+    rows: 'Table rows',
+    plan: 'Price plans',
+    paymentMethods: 'Payment methods',
+    slots: 'Times to choose from',
+    wizardSteps: 'Steps',
+    suggestions: 'Search suggestions',
+    regions: 'Regions',
+    currencies: 'Currencies',
+  },
+}
+
 /** 属性名的本地化标签，缺省回退到属性名 */
 export function propLabel(key: string, locale: EditorLocale): string {
   const props = (MESSAGES[locale] as unknown as { editor?: { props?: Record<string, string> } }).editor?.props
-  return props && Object.hasOwn(props, key) ? (props[key] as string) : key
+  if (props && Object.hasOwn(props, key)) return props[key] as string
+  return LIST_LABELS[locale][key] ?? key
 }
 
 /** 区块的 Puck 字段：id、_v、hidden 永不出现；_variant 只在区块声明了变体时出现（样式网格） */
@@ -258,6 +319,10 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
             ...(isFactRefValue(curProps[key]) ? (makeFactField(opts.locale, opts.factValues) as unknown as Field) : stringField(maxLength)),
             label: propLabel(key, opts.locale),
           } as Field
+        }
+        // the cells of a table row are named after the headings beside it
+        if ((next.rows as { editorKind?: string } | undefined)?.editorKind === 'table') {
+          next.rows = { ...next.rows, metadata: { headers: curProps.headers } } as Field
         }
         for (const key of exampleMarkOf(def.type, curProps, contentLocale)?.fields ?? []) {
           const field = next[key]
