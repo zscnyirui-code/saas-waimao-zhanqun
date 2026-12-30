@@ -116,6 +116,20 @@ describe('template switch materialization T01..T10', () => {
     expect(propsOf(t01Home, 'CategoryGrid')[0]?._variant).toBe('tiles')
   })
 
+  it('leaves the product list a merchant already had as it was: it does not become an example', () => {
+    const own = { source: { kind: 'all' }, columns: 3, limit: 9 }
+    const existing = {
+      root: { props: { title: 'Home' } },
+      content: [{ type: 'ProductGrid', props: { ...structuredClone(FULL_BLOCK_REGISTRY.get('ProductGrid')?.defaults), ...own, id: 'my-products', _v: 1 } }],
+    } as unknown as PageData
+    const before = existing.content[0]?.props as Record<string, unknown>
+    for (const { id } of FULL_BUILTIN_SITE_TEMPLATES) {
+      const { _variant, ...grid } = propsOf(buildPage(id, 'home', existing), 'ProductGrid').find((p) => p.id === 'my-products') as Record<string, unknown>
+      expect(grid, id).toEqual(before)
+      expect(grid, id).not.toHaveProperty('examples')
+    }
+  })
+
   it('restyles a reused merchant block without touching its content or the source page', () => {
     const existing: PageData = {
       root: { props: { title: 'Home' } },
