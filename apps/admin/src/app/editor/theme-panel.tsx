@@ -4,6 +4,7 @@ import { FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadThemeAction, saveThemeAction, type ThemeEditActionResult, themeEditAction } from './actions'
+import { OneClickTheme } from './one-click-theme'
 
 const BTN =
   'ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
@@ -34,7 +35,18 @@ type Props = {
   siteRevision?: { from: string; to: string } | null
 }
 
-export function ThemePanel({ overrides, onChange, siteRevision = null }: Props) {
+type PanelProps = Props & {
+  /** only the ready-made looks, one tap each, without the fine tuning */
+  simple?: boolean
+  /** a ready-made look was chosen. Without it the page is read again from the server. */
+  onThemeChange?: (themeId: string) => void
+}
+
+export function ThemePanel({ simple = false, onThemeChange, ...props }: PanelProps) {
+  return simple ? <OneClickTheme onChange={props.onChange} onThemeChange={onThemeChange} /> : <ThemeTuning {...props} />
+}
+
+function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {
   const t = useTranslations('editor')
   const [eff, setEff] = useState<Effective | null>(null)
   const [snapshot, setSnapshot] = useState<PersistedSnapshot | null>(null)

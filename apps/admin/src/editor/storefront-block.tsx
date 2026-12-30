@@ -2,12 +2,16 @@
 // The editor canvas draws every block with the storefront's own markup (renderBlock) and stylesheet, so what a merchant
 // edits is what buyers get. This file supplies what a block shows of the rest of the site: products, certificates,
 // contact details and the platform's wording in the page's language.
-import { type AttachmentFieldCopy, type BlockRenderContext, type ResolvedPublicProductCard, renderBlock } from '@platform/renderer/block-html'
+import { type AttachmentFieldCopy, type BlockRenderContext, escapeHtml, type ResolvedPublicProductCard, renderBlock } from '@platform/renderer/block-html'
+import { SHOP_LISTING_ROUTE, showsExampleFigures } from '@platform/renderer/shop-content'
 import { localizeSystemLabels } from '@platform/renderer/system-labels'
 import { localizeDefaultWording } from '@platform/renderer/unfilled-examples'
 import type { BlockDefinition, PageData, Theme } from '@platform/sitespec'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { CanvasHtml } from './canvas-html.tsx'
+import type { DrawWith } from './canvas-targets.ts'
 import type { EditorLocale } from './fields.tsx'
+import { type EditableValue, editableValues, valueAt, withValueAt } from './inline-edit.ts'
 
 type SpecRows = readonly { readonly label: string; readonly value: string }[]
 
@@ -18,10 +22,16 @@ export interface CanvasSite {
   /** null when the site could not be read: blocks then show their own content only */
   readonly records: {
     readonly settings: BlockRenderContext['settings']
-    readonly pages: readonly { readonly id: string; readonly route: string }[]
+    readonly pages: readonly { readonly id: string; readonly route: string; readonly type?: string }[]
     readonly products: readonly ResolvedPublicProductCard[]
     readonly productSpecRows: Readonly<Record<string, SpecRows>>
     readonly certificateNames: readonly string[]
+    /** The same list for a wall that shows the numbers */
+    readonly numberedCertificateNames?: readonly string[]
+    /** What the shop has confirmed about itself, which the company page shows in place of example figures */
+    readonly companyFigures?: readonly { readonly label: string; readonly value: string }[]
+    /** What publishing puts into the product list of the page at /products; absent while nothing is on sale */
+    readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
     readonly inquiryHref: string | null
     readonly inquiryForm?: BlockRenderContext['inquiryForm']
   } | null
@@ -30,6 +40,8 @@ export interface CanvasSite {
 interface CanvasSiteState {
   /** The language of the page, which can differ from the language of the editor */
   readonly locale?: EditorLocale
+  /** The address of the page on the canvas */
+  readonly route?: string
   readonly site: CanvasSite | null
   /** Starts the read; the canvas asks once it is on screen, so the phone editor never does */
   readonly request?: () => void
@@ -40,10 +52,12 @@ const CanvasSiteContext = createContext<CanvasSiteState>({ site: null })
 /** Reads the site after the editor is open, so a slow or failed read never holds up editing */
 export function CanvasSiteProvider({
   locale,
+  route,
   load,
   children,
 }: {
   locale: EditorLocale
+  route?: string
   load: (locale: EditorLocale) => Promise<CanvasSite | null>
   children: ReactNode
 }): ReactNode {
@@ -60,13 +74,37 @@ export function CanvasSiteProvider({
       current = false
     }
   }, [load, locale, wanted])
-  const value = useMemo(() => ({ locale, site, request: () => setWanted(true) }), [locale, site])
+  const value = useMemo(() => ({ locale, ...(route ? { route } : {}), site, request: () => setWanted(true) }), [locale, route, site])
   return <CanvasSiteContext.Provider value={value}>{children}</CanvasSiteContext.Provider>
 }
 
 export function useCanvasSiteRequest(): void {
   const { request } = useContext(CanvasSiteContext)
   useEffect(() => request?.(), [request])
+}
+
+type ShopListing = NonNullable<CanvasSite['records']>['shopListing']
+
+/** Set around the product list that publishing fills with the live products. They are drawn, and are no part of the block. */
+export const ShopListingContext = createContext<ShopListing>(undefined)
+
+/** The live products that publishing puts into a product list of this page, once there are any */
+export function useShopListing(): ShopListing {
+  const { route, site } = useContext(CanvasSiteContext)
+  return route === SHOP_LISTING_ROUTE ? site?.records?.shopListing : undefined
+}
+
+/** On the company page the shop's confirmed figures stand where the examples of a numbers section would */
+function figuresFor(type: string, props: Record<string, unknown>, { route, site }: CanvasSiteState): { items?: readonly object[] } {
+  const { pages, companyFigures = [] } = site?.records ?? {}
+  const onCompanyPage = pages?.some((page) => page.route === route && page.type === 'FACTORY')
+  return onCompanyPage && companyFigures.length > 0 && showsExampleFigures(type, props) ? { items: companyFigures } : {}
+}
+
+/** The live products of the site, which are the ones a product section can show, with the address of each one's picture */
+export function useCanvasProducts(): readonly { id: string; name: string; picture: string | null }[] {
+  const products = useContext(CanvasSiteContext).site?.records?.products
+  return useMemo(() => (products ?? []).map(({ id, name, image }) => ({ id, name, picture: image && pictureUrl(image.assetId) })), [products])
 }
 
 const NO_FILES_COPY: AttachmentFieldCopy = {
@@ -99,14 +137,15 @@ function localized(type: string, props: Record<string, unknown>, locale: EditorL
   return (block?.props ?? props) as Record<string, unknown>
 }
 
-function blockHtml(
-  def: BlockDefinition,
-  props: Record<string, unknown>,
-  theme: Theme,
-  factValues: Readonly<Record<string, string>>,
-  uiLocale: EditorLocale,
-  state: CanvasSiteState,
-): string {
+type Props = Record<string, unknown>
+
+/** Only what the page stores: the canvas adds helpers of its own to the props it draws with */
+function storedProps(def: BlockDefinition, props: Props): Props {
+  const fields = (def.props as { shape?: object }).shape ?? {}
+  return Object.fromEntries(Object.entries(props).filter(([key]) => key === 'id' || key.startsWith('_') || Object.hasOwn(fields, key)))
+}
+
+function blockHtml(def: BlockDefinition, props: Props, theme: Theme, state: CanvasSiteState): string {
   const locale = state.locale ?? 'en'
   const { site } = state
   const records = site?.records
@@ -118,7 +157,7 @@ function blockHtml(
     pictureUrl,
     publicProductsById: new Map(records?.products.map((p) => [p.id, p])),
     productSpecRows: (productId) => records?.productSpecRows[productId] ?? [],
-    certificateNames: () => records?.certificateNames ?? [],
+    certificateNames: () => (props.showNumber === true && records?.numberedCertificateNames) || (records?.certificateNames ?? []),
     siteInquiryHref: () => records?.inquiryHref ?? null,
     attachmentCopy: site?.attachmentCopy ?? NO_FILES_COPY,
     basketAddLabel: site?.basketAddLabel ?? '',
@@ -130,16 +169,12 @@ function blockHtml(
     ...(records?.inquiryForm ? { inquiryForm: records.inquiryForm } : {}),
     lcpAssigned: false,
   }
-  // only what the page stores: the canvas adds helpers of its own to the props it draws with
-  const fields = (def.props as { shape?: object }).shape ?? {}
-  const stored = Object.fromEntries(Object.entries(props).filter(([key]) => key === 'id' || key.startsWith('_') || Object.hasOwn(fields, key)))
-  const block = { type: def.type, props: withFactValues(localized(def.type, stored, locale), factValues, uiLocale) }
-  return renderBlock(block as Parameters<typeof renderBlock>[0], ctx)
+  return renderBlock({ type: def.type, props } as Parameters<typeof renderBlock>[0], ctx)
 }
 
-/** Whether a buyer would see anything at all: a word, a picture, a field or a line */
+/** Whether a buyer would see anything at all: a word, a picture, an icon, a field or a line */
 const showsSomething = (html: string): boolean =>
-  /<(?:img|input|textarea|hr)\b/.test(html) ||
+  /<(?:img|input|textarea|hr|svg)\b/.test(html) ||
   html
     .replace(/<dialog\b[\s\S]*?<\/dialog>/g, '')
     .replace(/<[^>]*>/g, '')
@@ -149,6 +184,25 @@ const EMPTY_NOTE = {
   block: { 'zh-CN': '内容还没填，网站上暂不显示。请在右侧填写。', en: 'Nothing to show on the website yet. Fill it in on the right.' },
   products: { 'zh-CN': '还没有符合条件的已上架产品，网站上这里是空的。', en: 'No published product matches yet, so this is empty on the website.' },
 } as const
+
+/** The heading that a grid draws around its live drop zone */
+export function GridHeading({ def, props }: { def: BlockDefinition; props: Props }): ReactNode {
+  // a container's drop zones are functions on the canvas; they play no part in its heading
+  const stored: Props = { ...storedProps(def, props), ...Object.fromEntries((def.slots ?? []).map((slot) => [slot, []])) }
+  const title = String(props.title ?? '')
+  if (!title) return null
+  return (
+    <CanvasHtml
+      as="h2"
+      className="ec-html"
+      html={escapeHtml(title)}
+      block={{ def, id: String(props.id ?? ''), props: stored }}
+      values={() => editableValues(def, stored)}
+      draw={(replacements) => escapeHtml(replacements[0]?.as ?? title)}
+      shown={(value) => value.value}
+    />
+  )
+}
 
 export function StorefrontBlock({
   def,
@@ -160,7 +214,7 @@ export function StorefrontBlock({
   fallback,
 }: {
   def: BlockDefinition
-  props: Record<string, unknown>
+  props: Props
   theme: Theme
   factValues: Readonly<Record<string, string>>
   /** Language of the editor's own notes */
@@ -170,21 +224,42 @@ export function StorefrontBlock({
   fallback: ReactNode
 }): ReactNode {
   const state = useContext(CanvasSiteContext)
-  let html: string | null
+  const listing = useContext(ShopListingContext)
+  const stored = storedProps(def, props)
+  // what publishing fills in is drawn, but it is not the block's own: only `stored` can be edited
+  let drawn: Props
+  let html: string
   try {
-    html = blockHtml(def, props, theme, factValues, locale, state)
+    drawn = withFactValues(
+      localized(def.type, { ...stored, ...listing, ...figuresFor(def.type, stored, state) }, state.locale ?? 'en'),
+      factValues,
+      locale,
+    ) as Props
+    html = blockHtml(def, drawn, theme, state)
   } catch {
-    html = null
+    return fallback
   }
-  // the same words keep the same nodes: pictures are not loaded again on every keystroke
-  const inner = useMemo(() => ({ __html: html ?? '' }), [html])
-  if (html === null) return fallback
+  const shown = (value: EditableValue): string => String(valueAt(drawn, value.path) ?? '')
+  const draw: DrawWith = (replacements) =>
+    blockHtml(
+      def,
+      replacements.reduce((next, { value, as }) => withValueAt(next, value.kind === 'picture' ? [...value.path, 'assetId'] : value.path, as), drawn),
+      theme,
+      state,
+    )
   const noProducts = def.type === 'ProductGrid' && state.site?.records && !html.includes('<article')
-  const empty = noProducts ? 'products' : showsSomething(html) ? null : 'block'
+  // empty space is what a spacer is for
+  const empty = noProducts ? 'products' : def.type === 'Spacer' || showsSomething(html) ? null : 'block'
   return (
     <>
-      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: renderBlock escapes every value, and the published page is this same markup */}
-      <div className={topLevel ? 'ec-html site-main' : 'ec-html'} onClickCapture={(event) => event.preventDefault()} dangerouslySetInnerHTML={inner} />
+      <CanvasHtml
+        className={topLevel ? 'ec-html site-main' : 'ec-html'}
+        html={html}
+        block={{ def, id: String(props.id ?? ''), props: stored }}
+        values={() => editableValues(def, stored)}
+        draw={draw}
+        shown={shown}
+      />
       {empty ? (
         <p className="ec-empty" data-block-empty={empty}>
           <strong>{def.label[locale]}</strong> {EMPTY_NOTE[empty][locale]}

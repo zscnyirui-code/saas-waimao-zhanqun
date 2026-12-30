@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { NotificationDrawer } from '@/components/ui/notification-drawer'
 import { QuickShareDialog } from '@/components/ui/quick-share-dialog'
+import { EDITOR_WINDOW } from '@/lib/editor-window-name'
 import { isLocalProfile } from '@/server/profile'
 import { loadRecentScope, loadSwitcherWorkspaces } from '@/server/switcher-workspaces'
 import { unreadNotificationCount } from '@/server/unread-count'
@@ -20,8 +21,25 @@ import { NavIcon } from './nav-icons'
 import { WorkspaceSwitcher } from './workspace-switcher'
 
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
-export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
+export async function AppShell({
+  current,
+  title,
+  children,
+  fullWindow = false,
+}: {
+  current: string
+  title: string
+  children: ReactNode
+  /** a tool that fills a window of its own, such as the page editor: no navigation around it */
+  fullWindow?: boolean
+}) {
   const t = await getTranslations()
+  if (fullWindow)
+    return (
+      <main id="main" className="min-h-dvh px-4 py-4 md:px-6">
+        {children}
+      </main>
+    )
   const unread = await unreadNotificationCount()
   const workspaces = await loadSwitcherWorkspaces()
   const recentScope = await loadRecentScope()
@@ -80,6 +98,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             <NavGate href="/editor">
               <Link
                 href="/editor"
+                target={EDITOR_WINDOW}
                 aria-current={isCurrent('/editor') ? 'page' : undefined}
                 className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
               >

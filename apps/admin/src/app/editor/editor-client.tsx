@@ -13,16 +13,18 @@ import { z } from 'zod'
 import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useToast } from '@/components/ui/toast-viewport'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { defaultBaseTheme } from '@/editor/block-preview'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, sameDepths, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import { useEditorPlugins } from '@/editor/editor-plugins'
+import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { toPuckData } from '@/editor/puck-data'
+import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
@@ -31,6 +33,8 @@ import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
 import { EditConflictCard } from './edit-conflict-card'
+import { useEditorFrame } from './editor-frame'
+import { EditorWindow, type PublishLine } from './editor-window'
 import {
   acquireLockAction,
   createPageAction,
@@ -49,12 +53,18 @@ import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
 import { pageTypeName } from './page-type-names'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
+import { waitForRelease } from './publish-check'
 import publishEn from './publish-messages/en.json'
 import publishZhCN from './publish-messages/zh-CN.json'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
+import windowEn from './window-messages/en.json'
+import windowZhCN from './window-messages/zh-CN.json'
 
 const LOCK_HEARTBEAT_MS = 45_000
+const RESULT_TOAST_MS = 8_000
+/** How long to go on asking whether the site went live after the connection broke: a minute in all */
+const LIVE_CHECK_PAUSES_MS = [3_000, 7_000, 15_000, 35_000]
 
 type Props = {
   initialPage: PageData
@@ -119,6 +129,8 @@ type PublishFeedback =
   | { kind: 'conflict'; message: string; withdrawn?: boolean }
   | { kind: 'forbidden'; message: string }
   | { kind: 'failed'; message: string; previousVersion?: number | null }
+  /** the connection broke, and no new version was seen going live since */
+  | { kind: 'unknown' }
 type Panel = PreviewRequest | { kind: 'publish'; result: PublishFeedback } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 type PagesView = {
@@ -162,8 +174,10 @@ function takeRestoreHint(pageId: string): string | null {
 
 function navigateToEditorPage(pageId: string): void {
   try {
-    const asked = new URLSearchParams(window.location.search).get('locale')
-    window.location.assign(`/editor?pageId=${encodeURIComponent(pageId)}${asked === 'en' || asked === 'zh-CN' ? `&locale=${asked}` : ''}`)
+    const now = new URLSearchParams(window.location.search)
+    const asked = now.get('locale')
+    const view = now.get('view') === 'advanced' ? '&view=advanced' : ''
+    window.location.assign(`/editor?pageId=${encodeURIComponent(pageId)}${asked === 'en' || asked === 'zh-CN' ? `&locale=${asked}` : ''}${view}`)
   } catch {
     // 非浏览器导航环境忽略
   }
@@ -173,13 +187,13 @@ export function EditorClient({
   initialPage,
   locale,
   uiLocale: uiLocaleProp,
-  requiredBlockIds,
+  requiredBlockIds: requiredWhenOpened,
   persisted,
   publishGuard,
   currentRoute = '/',
   initialPages,
   factValues,
-  baseThemeId,
+  baseThemeId: openedThemeId,
   mediaAssets: givenMediaAssets,
   loadPhotos,
   onNavigatePage,
@@ -195,6 +209,9 @@ export function EditorClient({
   const zh = uiLocale !== 'en'
   const [confirmPublish, setConfirmPublish] = useState<Data | null>(null)
   const publishCopy = zh ? publishZhCN : publishEn
+  const windowCopy = zh ? windowZhCN : windowEn
+  const frame = useEditorFrame()
+  const { pushToast } = useToast()
   const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
@@ -212,11 +229,19 @@ export function EditorClient({
   }, [loadPhotos, locale])
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
+  // a ready-made look chosen in the easy editor, until the page is read again with its site's look
+  const [chosenTheme, setChosenTheme] = useState<{ over: string | undefined; id: string } | null>(null)
+  const baseThemeId = chosenTheme && chosenTheme.over === openedThemeId ? chosenTheme.id : openedThemeId
+  const setBaseThemeId = useCallback((id: string) => setChosenTheme({ over: openedThemeId, id }), [openedThemeId])
   const [puckKey, setPuckKey] = useState(0)
   const [activePanel, setPanel] = useState<Panel>(null)
   const panel = activePanel?.kind === 'previewRequest' ? activePanel.result : activePanel
   const [busy, setBusy] = useState(false)
-  const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'save'>('preview')
+  const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'checking' | 'save'>('preview')
+  // what the easy editor keeps saying about the last publish
+  const [publishLine, setPublishLine] = useState<PublishLine | null>(null)
+  const [publishResult, setPublishResult] = useState<PublishFeedback | null>(null)
+  const publishStartRef = useRef(0)
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
   const [edit, setEdit] = useState(0)
@@ -253,6 +278,8 @@ export function EditorClient({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
+  // what the server holds: it judges the next save against this
+  const savedDataRef = useRef<Data>(data)
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   const editRef = useRef(edit)
   editRef.current = edit
@@ -269,18 +296,28 @@ export function EditorClient({
     dirty: hasUnsavedChanges,
     currentPath: '/editor',
     onLeave: (targetPath) => {
+      let released: Promise<unknown> = Promise.resolve()
       if (heldByMeRef.current && persistedPageId) {
         heldByMeRef.current = false
-        void releaseLockAction(persistedPageId).catch(() => {})
+        released = releaseLockAction(persistedPageId).catch(() => {})
       }
       if (onLeaveEditor) {
         onLeaveEditor(targetPath)
       } else {
-        try {
-          window.location.assign(targetPath)
-        } catch {
-          // 非浏览器导航环境忽略
+        const go = (): void => {
+          try {
+            window.location.assign(targetPath)
+          } catch {
+            // 非浏览器导航环境忽略
+          }
         }
+        // opened in a window of its own: closing it brings the admin page behind it back
+        if (frame && window.opener) {
+          void Promise.race([released, new Promise((done) => setTimeout(done, 1_000))]).then(() => {
+            window.close()
+            setTimeout(go, 300)
+          })
+        } else go()
       }
     },
   })
@@ -386,6 +423,7 @@ export function EditorClient({
         const editAtSaveStart = editRef.current
         const r = await saveDraftAction(persistedPageId, locale, baseVersion, payload)
         if (r.ok) {
+          savedDataRef.current = payload
           setVersion(r.draftVersion)
           setCleanEdit((prev) => Math.max(prev, editAtSaveStart))
           void loadVersions(persistedPageId)
@@ -463,6 +501,8 @@ export function EditorClient({
     }
   }, [persistedPageId, loadPages, loadVersions])
 
+  // locked on the canvas; with several forms on the page each can go: every change is checked against the stored page
+  const requiredBlockIds = useMemo(() => irreplaceableIds(initialPage, requiredWhenOpened), [initialPage, requiredWhenOpened])
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
   // Puck mounts a new input whenever `config` or `overrides` changes identity, so typing must not rebuild them:
   // the depth map keeps its identity until a block is added, removed or moved.
@@ -483,6 +523,8 @@ export function EditorClient({
         themeOverrides: overrides,
         depthByBlockId,
         mediaAssets,
+        // the owner's choice of Dec 30, 2026: what is inserted publishes as it is
+        sampleContent: true,
       }),
     [uiLocale, locale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
   )
@@ -505,6 +547,18 @@ export function EditorClient({
     persisted?.siteId
       ? { siteId: persisted.siteId, canEdit: !isReadOnly, registry: FULL_BLOCK_REGISTRY, requiredBlockIds, onSiteChange: setSiteRevision }
       : null,
+  )
+
+  const siteId = persisted?.siteId ?? null
+  const place = useMemo<EditorPlaceProps>(
+    () => ({ uiLocale, contentLocale: locale, canEdit: !isReadOnly, siteId, pageId: persistedPageId ?? null, requiredBlockIds }),
+    [uiLocale, locale, isReadOnly, siteId, persistedPageId, requiredBlockIds],
+  )
+  const notify = useCallback(
+    (message: string, tone: 'success' | 'danger' | 'info' = 'success') => {
+      pushToast({ tone, message })
+    },
+    [pushToast],
   )
 
   const viewports = useMemo(
@@ -578,7 +632,10 @@ export function EditorClient({
       blockReadOnlyEdit()
       return
     }
-    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, FULL_BLOCK_REGISTRY, { requiredBlockIds })
+    const stored = savedDataRef.current as unknown as PageData
+    const check = validateCanvasTransition(stored, next, FULL_BLOCK_REGISTRY, {
+      requiredBlockIds: [...new Set([...requiredBlockIds, ...requiredBlockIdsOf(stored)])],
+    })
     if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
       const msg =
         check.reason === 'max_depth'
@@ -600,52 +657,127 @@ export function EditorClient({
     acceptData(next)
   }
 
-  const doPublish = async (d: Data): Promise<void> => {
-    if (isReadOnlyRef.current) return
+  const easy = frame?.view === 'easy' && mode === 'visual'
+
+  /** Every publish ends here, so it always ends with a message: a toast, and what happened in the dialog or the bar. */
+  const showPublishResult = (result: PublishFeedback): void => {
+    setPublishResult(result)
+    if (result.kind === 'ok') {
+      const time = new Intl.DateTimeFormat(uiLocale, { timeStyle: 'short' }).format(new Date())
+      const details = (result.notices?.length ?? 0) > 0
+      setLastLiveVersion(result.version)
+      setPublishLine({ kind: 'live', hostname: result.hostname ?? null, time, details })
+      pushToast({ tone: 'success', message: windowCopy.published, durationMs: RESULT_TOAST_MS })
+      // the easy editor's bar says it and links to the site; the dialog comes only with something to act on
+      setPanel(easy && !details ? null : { kind: 'publish', result })
+    } else if (result.kind === 'unknown') {
+      setPublishLine({ kind: 'unknown', hostname: null })
+      pushToast({ tone: 'warn', message: windowCopy.unknown, durationMs: RESULT_TOAST_MS })
+      setPanel(easy ? null : { kind: 'publish', result })
+    } else {
+      setPublishLine({ kind: 'failed', details: true })
+      pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
+      setPanel({ kind: 'publish', result })
+    }
+  }
+
+  /** The answer was lost: the live version says what happened. */
+  const showWhatIsLive = async (pausesMs: readonly number[]): Promise<void> => {
+    setBusyKind('checking')
+    setBusy(true)
+    const live = await waitForRelease(() => performance.now() - publishStartRef.current, pausesMs)
+    setBusy(false)
+    showPublishResult(
+      live
+        ? { kind: 'ok', version: live.version, releaseId: live.releaseId, status: 'LIVE', storagePrefix: null, hostname: live.hostname }
+        : { kind: 'unknown' },
+    )
+  }
+
+  const doPublish = async (d: Data, draftVersion = version): Promise<void> => {
+    if (isReadOnlyRef.current) {
+      setGuardNote(windowCopy.readOnly)
+      pushToast({ tone: 'danger', message: windowCopy.readOnly })
+      return
+    }
     const editAtPublishStart = editRef.current
+    setPublishLine(null)
     setBusyKind('publish')
     setBusy(true)
+    publishStartRef.current = performance.now()
     const publishTarget = persisted
-      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: version }
+      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: draftVersion }
       : { siteId: null, pageId: null, expectedDraftVersion: null }
-    const r = await publishReleaseAction(d, locale, publishTarget).catch((e: unknown) => ({
-      ok: false as const,
-      code: 'failed' as const,
-      message: String(e),
-    }))
+    const r = await publishReleaseAction(d, locale, publishTarget).catch(() => null)
+    if (r === null) {
+      await showWhatIsLive(LIVE_CHECK_PAUSES_MS)
+      return
+    }
     setBusy(false)
     if (r.ok) {
       setCleanEdit((prev) => Math.max(prev, editAtPublishStart))
       if (editRef.current === editAtPublishStart) {
-        autosaveRef.current?.resetVersion(version)
+        autosaveRef.current?.resetVersion(draftVersion)
       }
-      setLastLiveVersion(r.version)
-      setPanel({
-        kind: 'publish',
-        result: {
-          kind: 'ok',
-          version: r.version,
-          releaseId: r.releaseId,
-          status: r.status,
-          storagePrefix: r.storagePrefix,
-          artifactMode: r.artifactMode,
-          hostname: r.hostname,
-          artifactFileCount: r.artifactFileCount,
-          notices: r.notices,
-        },
+      showPublishResult({
+        kind: 'ok',
+        version: r.version,
+        releaseId: r.releaseId,
+        status: r.status,
+        storagePrefix: r.storagePrefix,
+        artifactMode: r.artifactMode,
+        hostname: r.hostname,
+        artifactFileCount: r.artifactFileCount,
+        notices: r.notices,
       })
     } else if (r.code === 'validation_failed') {
-      setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues, ...('fixes' in r ? { fixes: r.fixes } : {}) } })
+      showPublishResult({ kind: 'validation_failed', issues: r.issues, ...('fixes' in r ? { fixes: r.fixes } : {}) })
     } else if (r.code === 'no_site') {
-      setPanel({ kind: 'publish', result: { kind: 'no_site', message: r.message } })
+      showPublishResult({ kind: 'no_site', message: r.message })
     } else if (r.code === 'conflict') {
       const withdrawn = 'reason' in r && r.reason === 'withdrawn_while_publishing'
-      setPanel({ kind: 'publish', result: { kind: 'conflict', message: r.message, ...(withdrawn ? { withdrawn } : {}) } })
+      showPublishResult({ kind: 'conflict', message: r.message, ...(withdrawn ? { withdrawn } : {}) })
     } else if (r.code === 'forbidden') {
-      setPanel({ kind: 'publish', result: { kind: 'forbidden', message: r.message } })
+      showPublishResult({ kind: 'forbidden', message: r.message })
     } else {
-      setPanel({ kind: 'publish', result: { kind: 'failed', message: r.message, previousVersion: lastLiveVersion } })
+      showPublishResult({ kind: 'failed', message: r.message, previousVersion: lastLiveVersion })
     }
+  }
+
+  /** Saves what is on the canvas, after a save that is still on its way; false when it is not stored. */
+  const saveNow = async (): Promise<boolean> => {
+    const controller = autosaveRef.current
+    if (!controller || isReadOnlyRef.current) return false
+    await controller.flush()
+    const { kind } = controller.getState()
+    if (kind !== 'saved' && kind !== 'idle') return false
+    setManualConflict(null)
+    return true
+  }
+
+  /** The easy editor has no separate step for saving: publishing stores the page first. */
+  const saveAndPublish = async (): Promise<void> => {
+    if (persisted && !isReadOnlyRef.current) {
+      setBusyKind('save')
+      setBusy(true)
+      const saved = await saveNow()
+      setBusy(false)
+      if (!saved) {
+        const state = autosaveRef.current?.getState()
+        const why =
+          state?.kind === 'conflict'
+            ? windowCopy.saveConflict
+            : state?.kind === 'error'
+              ? windowCopy.saveRefused.replace('{reason}', () => state.message)
+              : undefined
+        setPublishLine({ kind: 'failed', why, details: false })
+        pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
+        return
+      }
+    }
+    const d = lastValidDataRef.current
+    if (publishGuard) setConfirmPublish(d)
+    else await doPublish(d, autosaveRef.current?.getVersion() ?? version)
   }
 
   const doSave = async (d: Data): Promise<void> => {
@@ -658,6 +790,7 @@ export function EditorClient({
     const r = await saveDraftAction(persisted.pageId, locale, version, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
     if (r.ok) {
+      savedDataRef.current = d
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setManualConflict(null)
@@ -952,334 +1085,75 @@ export function EditorClient({
       </p>
     )
 
-  return (
-    <div className="mt-4" aria-busy={busy}>
-      {/* Figma E1 [116:256] 顶栏（56px）：页选 + 模式/指标 + 自动保存状态（12/400 #94a3b8）+ 动作按钮 */}
-      <div
-        role="toolbar"
-        aria-label={zh ? '编辑器顶栏工具' : 'Editor toolbar'}
-        className="flex min-h-14 flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
-      >
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <a
-            ref={leaveTriggerRef}
-            href="/site/pages"
-            data-editor-leave="true"
-            onClick={(event) => {
-              event.preventDefault()
-              leaveGuard.requestNavigation('/site/pages')
-            }}
-            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
-          >
-            {zh ? '返回站点页' : 'Back to site pages'}
-          </a>
-          {persisted && pages.some((p) => p.pageId === persisted.pageId) ? (
-            /* a select is as wide as its longest option, here a page address: it may shrink instead */
-            <div className="flex min-w-0 max-w-full items-center">
-              <label htmlFor={pageSelectId} className="sr-only">
-                {zh ? '切换编辑页面' : 'Select page'}
-              </label>
-              <select
-                id={pageSelectId}
-                data-page-switcher="true"
-                value={persisted.pageId}
-                onChange={(e) => handleSelectPage(e.target.value)}
-                className="ui-interactive min-h-9 min-w-0 max-w-full text-ellipsis rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm font-normal text-ink"
-              >
-                {pages.map((p) => (
-                  <option key={p.pageId} value={p.pageId}>
-                    {p.pageType === 'HOME' ? `${pageTypeName(p.pageType, zh)} · ${p.route}` : `${p.route} · ${pageTypeName(p.pageType, zh)}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <span className="inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-2.5 text-sm text-ink">
-              {persisted ? currentRoute : zh ? `首页 · ${currentRoute}` : `Home · ${currentRoute}`}
-            </span>
-          )}
-
-          <Button type="button" variant="outline" className="min-h-10" onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
-            {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
-          </Button>
-          <Button
-            type="button"
-            variant={propsWorkbenchOpen ? 'default' : 'outline'}
-            data-editor-props-toggle="true"
-            aria-expanded={propsWorkbenchOpen}
-            className="min-h-11"
-            onClick={() => setPropsWorkbenchOpen((prev) => !prev)}
-          >
-            {zh ? '区块属性与多语预览' : 'Block props & i18n'}
-          </Button>
-          <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
-          <span className="text-xs text-ink-muted" data-canvas-metrics="true">
-            {zh
-              ? `区块 ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · 层级 ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`
-              : `Blocks ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · Depth ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`}
-          </span>
-        </div>
-
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {/* Figma [116:276] 自动保存状态：12/400 #94a3b8（text-xs font-normal text-ink-subtle） */}
-          <span
-            data-autosave-status={autosaveState.kind}
-            role={autosaveIsAlert ? 'alert' : 'status'}
-            aria-live={autosaveIsAlert ? 'assertive' : autosaveState.kind === 'saved' ? 'polite' : 'off'}
-            className={autosaveIsAlert ? 'text-xs font-medium text-danger' : 'text-xs font-normal text-ink-subtle'}
-          >
-            {autosaveLabel}
-          </span>
-          {autosaveState.kind === 'error' ? (
-            <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void autosaveRef.current?.flush()}>
-              {zh ? '立即重试保存' : 'Retry save'}
-            </Button>
-          ) : null}
-          {mode === 'simple' ? <span className="flex flex-wrap items-center gap-2">{actions(data)}</span> : null}
-        </div>
-      </div>
-
-      {propsWorkbenchOpen ? (
-        <section
-          aria-label={zh ? '区块属性与多语种双视口预览' : 'Block properties and multi-locale viewport preview'}
-          className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+  // what both editors show: lines that stand for as long as they are true, the last refusal, a version conflict, the dialogs
+  const standing = (
+    <>
+      {!canEdit ? (
+        <p
+          role="status"
+          data-editor-role-readonly="true"
+          className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
         >
-          <fieldset disabled={!canEdit} className="min-w-0">
-            {(() => {
-              // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
-              const hero = data.content.find((block) => block.type === 'Hero')
-              if (!hero) {
-                return (
-                  <p className="text-sm text-ink-muted">
-                    {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
-                  </p>
-                )
-              }
-              const stored = {
-                headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
-                subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
-              }
-              const schema: EditorBlockSchema = {
-                blockId: String(hero.props.id),
-                blockType: hero.type,
-                title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
-                fields: [
-                  {
-                    key: 'headline',
-                    kind: 'localized-text',
-                    label: { 'zh-CN': '主标题', en: 'Headline' },
-                    required: true,
-                    maxLength: 90,
-                  },
-                  {
-                    key: 'subheadline',
-                    kind: 'localized-text',
-                    label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
-                    multiline: true,
-                    maxLength: 220,
-                  },
-                ],
-              }
-              const writeHero = (next: LocalizedBlockPropsMap): void => {
-                const values = next[locale] ?? {}
-                const changed = Object.fromEntries(
-                  (['headline', 'subheadline'] as const).flatMap((key) => {
-                    const value = values[key]
-                    return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
-                  }),
-                )
-                if (Object.keys(changed).length === 0) return
-                replaceData({
-                  ...data,
-                  content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
-                })
-              }
-              const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
-                id: `fact-${key}`,
-                attributeKey: key,
-                category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
-                label: { 'zh-CN': key, en: key },
-                status: 'CONFIRMED',
-                localizedValues: { en: val, 'zh-CN': val },
-              }))
-              return (
-                <EditorBlockPropsWorkbench
-                  key={`${locale}:${schema.blockId}`}
-                  locale={zh ? 'zh-CN' : 'en'}
-                  schema={schema}
-                  siteLocales={[locale]}
-                  initialValueByLocale={{}}
-                  valueByLocale={{ [locale]: stored }}
-                  onChangeValueByLocale={writeHero}
-                  onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
-                  facts={ledgerFacts}
-                  utcToday={new Date().toISOString().slice(0, 10)}
-                />
-              )
-            })()}
-          </fieldset>
-        </section>
+          {zh ? '当前角色只能查看此页面，不能编辑或发布。' : 'Your role can view this page but cannot edit or publish it.'}
+        </p>
       ) : null}
-
-      {/* 独立 Live Regions（位于 toolbar 之外，避免被工具栏焦点/语义干扰） */}
-      <div className="mt-2 space-y-2">
-        {!canEdit ? (
-          <p
-            role="status"
-            data-editor-role-readonly="true"
-            className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
-          >
-            {zh ? '当前角色只能查看此页面，不能编辑或发布。' : 'Your role can view this page but cannot edit or publish it.'}
-          </p>
-        ) : null}
-        {canEdit && !canPublish ? (
-          <p
-            id="editor-publish-who"
-            data-editor-publish-who=""
-            className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
-          >
-            {zh
-              ? '只有所有者、管理员或获得发布授权的编辑可以发布。请先保存草稿，再请他们发布。'
-              : 'Only the owner, an admin or an editor given publishing permission can publish. Save the draft, then ask one of them to publish it.'}
-          </p>
-        ) : null}
-        {isReadOnlyByLock ? (
-          <div
-            role="alert"
-            data-edit-lock-readonly="true"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
-          >
-            <span>
-              {zh ? `当前页面正在由 ${lock.holderName} 编辑，你现在为只读模式。` : `Currently being edited by ${lock.holderName}. You are in read-only mode.`}
-            </span>
-            <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void handleTakeoverLock()}>
-              {zh ? '检查锁状态' : 'Check lock'}
-            </Button>
-          </div>
-        ) : null}
-
-        {missingPictures?.some((id) => JSON.stringify(data).toLowerCase().includes(id)) ? (
-          <p role="alert" data-editor-missing-picture="" className="rounded-[var(--radius-control)] border border-danger/25 px-3 py-2 text-xs text-danger">
-            {zh
-              ? '页面里有一张图片已经不在素材库。请换一张图片后再保存。'
-              : 'A picture on this page is no longer in your library. Choose another picture, then save.'}
-          </p>
-        ) : null}
-
-        {busy ? (
-          <p role="status" className="text-sm font-medium text-info">
-            {busyKind === 'publish' ? (zh ? '正在发布…' : 'Publishing…') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
-          </p>
-        ) : null}
-
-        {guardNote ? (
-          <p role="alert" className="text-xs font-medium text-danger">
-            {guardNote}
-          </p>
-        ) : null}
-
-        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
-          <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
-            {saveNote.text}
-          </p>
-        ) : null}
-
-        {persisted && conflict ? (
-          <EditConflictCard
-            locale={uiLocale}
-            baseVersion={conflict.base}
-            currentVersion={conflict.current}
-            versions={versions}
-            canCompare={versions[0]?.version === conflict.current && versions.some((v) => v.version === conflict.base)}
-            comparing={conflictComparison !== null && conflictComparison.result === undefined}
-            diff={conflictComparison?.result?.ok ? conflictComparison.result.diff : null}
-            diffError={conflictComparison?.result?.ok === false ? conflictComparison.result.message : null}
-            onCompare={() => void handleCompareVersion(conflict.base, conflict.current)}
-            onOpenLatest={() => navigateToEditorPage(persisted.pageId)}
-          />
-        ) : null}
-      </div>
-
-      <ThemePanel overrides={overrides} onChange={setOverrides} siteRevision={siteRevision} />
-      {canEdit ? (
-        // the server reads the home draft by itself; only a page opened by its id is named to the AI action
-        <AiPanel
-          data={data}
-          locale={locale}
-          onReplace={replaceData}
-          pageId={persisted?.openedById ? persistedPageId : undefined}
-          lockHolderNow={lockHolderNow}
-          {...(aiStatus ? { status: aiStatus } : {})}
-        />
+      {canEdit && !canPublish ? (
+        <p
+          id="editor-publish-who"
+          data-editor-publish-who=""
+          className="rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
+        >
+          {zh
+            ? '只有所有者、管理员或获得发布授权的编辑可以发布。请先保存草稿，再请他们发布。'
+            : 'Only the owner, an admin or an editor given publishing permission can publish. Save the draft, then ask one of them to publish it.'}
+        </p>
       ) : null}
-      {persisted ? (
-        <LifecyclePanel
-          locale={uiLocale}
-          currentPageId={persisted.pageId}
-          autosave={autosaveState}
-          lock={lock}
-          pages={pages}
-          pagesStatus={pageList.read.status}
-          versions={versions}
-          historyStatus={history.read.status}
-          diff={comparison?.result?.ok ? comparison.result.diff : null}
-          diffError={comparison?.result?.ok === false ? comparison.result.message : null}
-          notice={lifecycleNotice}
-          hideStatusBar
-          hideLockBanner
-          onSelectPage={handleSelectPage}
-          onCreatePage={canEdit ? handleCreatePage : undefined}
-          duplicating={duplicating}
-          onDuplicatePage={canEdit ? (sourceId, route) => void handleDuplicatePage(sourceId, route) : undefined}
-          onRenameRoute={canEdit ? handleRenameRoute : undefined}
-          onDeletePage={canEdit ? setDeletingPageId : undefined}
-          onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
-          onRestoreVersion={canEdit ? (targetV) => void handleRestoreVersion(targetV) : undefined}
-          onRetryAutosave={() => void autosaveRef.current?.flush()}
-          onTakeoverLock={() => void handleTakeoverLock()}
-          onOpenPages={() => void loadPages()}
-          onOpenVersions={() => void loadVersions(persisted.pageId)}
-        />
-      ) : null}
-      {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={uiLocale} /> : null}
-
-      {mode === 'visual' ? (
+      {isReadOnlyByLock ? (
         <div
-          data-readonly-lock={isReadOnly ? 'true' : undefined}
-          className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
-          style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
+          role="alert"
+          data-edit-lock-readonly="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
         >
-          <Puck
-            key={puckKey}
-            config={config}
-            overrides={editorOverrides}
-            plugins={editorPlugins}
-            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-            data={data}
-            viewports={viewports}
-            dnd={{ enableDragHandle: true, behavior: 'auto' }}
-            height="100%"
-            onChange={handleCanvasChange}
-            renderHeaderActions={({ state }) => <div className="flex items-center gap-2">{actions(state.data)}</div>}
-            headerTitle={t('title')}
-          />
+          <span>
+            {zh ? `当前页面正在由 ${lock.holderName} 编辑，你现在为只读模式。` : `Currently being edited by ${lock.holderName}. You are in read-only mode.`}
+          </span>
+          <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void handleTakeoverLock()}>
+            {zh ? '检查锁状态' : 'Check lock'}
+          </Button>
         </div>
-      ) : (
-        // A disabled fieldset turns off every control of the simple editor at once.
-        <fieldset disabled={!canEdit} className="min-w-0">
-          <SimpleMode
-            page={data as unknown as PageData}
-            locale={uiLocale}
-            contentLocale={locale}
-            requiredBlockIds={requiredBlockIds}
-            saveStatus={mobileSaveStatus}
-            mediaAssets={mediaAssets}
-            onChange={(p) => replaceData(toPuckData(p))}
-          />
-        </fieldset>
-      )}
+      ) : null}
 
+      {missingPictures?.some((id) => JSON.stringify(data).toLowerCase().includes(id)) ? (
+        <p role="alert" data-editor-missing-picture="" className="rounded-[var(--radius-control)] border border-danger/25 px-3 py-2 text-xs text-danger">
+          {zh
+            ? '页面里有一张图片已经不在素材库。请换一张图片后再保存。'
+            : 'A picture on this page is no longer in your library. Choose another picture, then save.'}
+        </p>
+      ) : null}
+    </>
+  )
+  const guardLine = guardNote ? (
+    <p role="alert" className="text-xs font-medium text-danger">
+      {guardNote}
+    </p>
+  ) : null
+  const conflictCard =
+    persisted && conflict ? (
+      <EditConflictCard
+        locale={uiLocale}
+        baseVersion={conflict.base}
+        currentVersion={conflict.current}
+        versions={versions}
+        canCompare={versions[0]?.version === conflict.current && versions.some((v) => v.version === conflict.base)}
+        comparing={conflictComparison !== null && conflictComparison.result === undefined}
+        diff={conflictComparison?.result?.ok ? conflictComparison.result.diff : null}
+        diffError={conflictComparison?.result?.ok === false ? conflictComparison.result.message : null}
+        onCompare={() => void handleCompareVersion(conflict.base, conflict.current)}
+        onOpenLatest={() => navigateToEditorPage(persisted.pageId)}
+      />
+    ) : null
+  const dialogs = (
+    <>
       <dialog
         ref={dialogRef}
         aria-labelledby="editor-dialog-title"
@@ -1404,6 +1278,18 @@ export function EditorClient({
                   <p className="font-medium">{publishCopy.forbiddenTitle}</p>
                   <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
                 </div>
+              ) : panel.result.kind === 'unknown' ? (
+                <div
+                  role="alert"
+                  data-publish-status="unknown"
+                  className="space-y-1.5 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{windowCopy.unknown}</p>
+                  <p className="text-ink">{windowCopy.unknownHelp}</p>
+                  <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void showWhatIsLive([])}>
+                    {windowCopy.checkAgain}
+                  </Button>
+                </div>
               ) : (
                 <div
                   role="alert"
@@ -1508,6 +1394,357 @@ export function EditorClient({
         onCancel={leaveGuard.cancelLeave}
         onConfirm={leaveGuard.confirmLeave}
       />
+    </>
+  )
+
+  if (easy && frame)
+    return (
+      <>
+        <EditorWindow
+          place={place}
+          registry={FULL_BLOCK_REGISTRY}
+          depthByBlockId={depthByBlockId}
+          canvasKey={puckKey}
+          config={config}
+          data={data}
+          onChange={handleCanvasChange}
+          plugins={editorPlugins}
+          permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+          dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+          stylePanel={<ThemePanel simple overrides={overrides} onChange={setOverrides} onThemeChange={setBaseThemeId} />}
+          pages={pages}
+          onSelectPage={handleSelectPage}
+          notices={
+            <>
+              {standing}
+              {guardLine}
+              {lifecycleNotice?.kind === 'error' ? (
+                <p role="alert" className="text-sm font-medium text-danger">
+                  {lifecycleNotice.text}
+                </p>
+              ) : null}
+              {conflictCard}
+            </>
+          }
+          draft={{
+            kind: !persisted
+              ? 'offline'
+              : conflict
+                ? 'conflict'
+                : autosaveState.kind === 'saving'
+                  ? 'saving'
+                  : autosaveState.kind === 'dirty'
+                    ? 'unsaved'
+                    : autosaveState.kind === 'error'
+                      ? 'problem'
+                      : 'saved',
+          }}
+          busy={busy ? busyKind : null}
+          canSave={persisted !== undefined && !isReadOnly}
+          canPublish={!isReadOnly && canPublish}
+          onSave={saveNow}
+          onPreview={() => void doPreview(lastValidDataRef.current)}
+          onPublish={() => void saveAndPublish()}
+          onClose={() => leaveGuard.requestNavigation('/site')}
+          onAdvanced={() => frame.setView('advanced')}
+          publishLine={publishLine}
+          onHidePublishLine={() => setPublishLine(null)}
+          onShowPublishDetails={() => {
+            if (publishResult) setPanel({ kind: 'publish', result: publishResult })
+          }}
+          onCheckAgain={() => void showWhatIsLive([])}
+          onApplied={() => window.location.reload()}
+          onSiteChange={setSiteRevision}
+          notify={notify}
+        />
+        {dialogs}
+      </>
+    )
+
+  return (
+    <div className="mt-4" aria-busy={busy}>
+      {/* Figma E1 [116:256] 顶栏（56px）：页选 + 模式/指标 + 自动保存状态（12/400 #94a3b8）+ 动作按钮 */}
+      <div
+        role="toolbar"
+        aria-label={zh ? '编辑器顶栏工具' : 'Editor toolbar'}
+        className="flex min-h-14 flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
+      >
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          <a
+            ref={leaveTriggerRef}
+            href="/site/pages"
+            data-editor-leave="true"
+            onClick={(event) => {
+              event.preventDefault()
+              leaveGuard.requestNavigation('/site/pages')
+            }}
+            className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+          >
+            {zh ? '返回站点页' : 'Back to site pages'}
+          </a>
+          {persisted && pages.some((p) => p.pageId === persisted.pageId) ? (
+            /* a select is as wide as its longest option, here a page address: it may shrink instead */
+            <div className="flex min-w-0 max-w-full items-center">
+              <label htmlFor={pageSelectId} className="sr-only">
+                {zh ? '切换编辑页面' : 'Select page'}
+              </label>
+              <select
+                id={pageSelectId}
+                data-page-switcher="true"
+                value={persisted.pageId}
+                onChange={(e) => handleSelectPage(e.target.value)}
+                className="ui-interactive min-h-9 min-w-0 max-w-full text-ellipsis rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm font-normal text-ink"
+              >
+                {pages.map((p) => (
+                  <option key={p.pageId} value={p.pageId}>
+                    {p.pageType === 'HOME' ? `${pageTypeName(p.pageType, zh)} · ${p.route}` : `${p.route} · ${pageTypeName(p.pageType, zh)}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <span className="inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-2.5 text-sm text-ink">
+              {persisted ? currentRoute : zh ? `首页 · ${currentRoute}` : `Home · ${currentRoute}`}
+            </span>
+          )}
+
+          {frame && mode === 'visual' ? (
+            <Button type="button" variant="outline" data-editor-easy="" className="min-h-10" onClick={() => frame.setView('easy')}>
+              {windowCopy.simple}
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" className="min-h-10" onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
+            {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
+          </Button>
+          <Button
+            type="button"
+            variant={propsWorkbenchOpen ? 'default' : 'outline'}
+            data-editor-props-toggle="true"
+            aria-expanded={propsWorkbenchOpen}
+            className="min-h-11"
+            onClick={() => setPropsWorkbenchOpen((prev) => !prev)}
+          >
+            {zh ? '区块属性与多语预览' : 'Block props & i18n'}
+          </Button>
+          <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
+          <span className="text-xs text-ink-muted" data-canvas-metrics="true">
+            {zh
+              ? `区块 ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · 层级 ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`
+              : `Blocks ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · Depth ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`}
+          </span>
+        </div>
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {/* Figma [116:276] 自动保存状态：12/400 #94a3b8（text-xs font-normal text-ink-subtle） */}
+          <span
+            data-autosave-status={autosaveState.kind}
+            role={autosaveIsAlert ? 'alert' : 'status'}
+            aria-live={autosaveIsAlert ? 'assertive' : autosaveState.kind === 'saved' ? 'polite' : 'off'}
+            className={autosaveIsAlert ? 'text-xs font-medium text-danger' : 'text-xs font-normal text-ink-subtle'}
+          >
+            {autosaveLabel}
+          </span>
+          {autosaveState.kind === 'error' ? (
+            <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void autosaveRef.current?.flush()}>
+              {zh ? '立即重试保存' : 'Retry save'}
+            </Button>
+          ) : null}
+          {mode === 'simple' ? <span className="flex flex-wrap items-center gap-2">{actions(data)}</span> : null}
+        </div>
+      </div>
+
+      {propsWorkbenchOpen ? (
+        <section
+          aria-label={zh ? '区块属性与多语种双视口预览' : 'Block properties and multi-locale viewport preview'}
+          className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+        >
+          <fieldset disabled={!canEdit} className="min-w-0">
+            {(() => {
+              // The panel edits the same draft as the canvas: the page's hero block, in the language being edited.
+              const hero = data.content.find((block) => block.type === 'Hero')
+              if (!hero) {
+                return (
+                  <p className="text-sm text-ink-muted">
+                    {zh ? '此页面没有主视觉区块。请在画布上点击区块进行编辑。' : 'This page has no hero block. Click a block on the canvas to edit it.'}
+                  </p>
+                )
+              }
+              const stored = {
+                headline: typeof hero.props.headline === 'string' ? hero.props.headline : '',
+                subheadline: typeof hero.props.subheadline === 'string' ? hero.props.subheadline : '',
+              }
+              const schema: EditorBlockSchema = {
+                blockId: String(hero.props.id),
+                blockType: hero.type,
+                title: { 'zh-CN': `${hero.type} 区块属性`, en: `${hero.type} block properties` },
+                fields: [
+                  {
+                    key: 'headline',
+                    kind: 'localized-text',
+                    label: { 'zh-CN': '主标题', en: 'Headline' },
+                    required: true,
+                    maxLength: 90,
+                  },
+                  {
+                    key: 'subheadline',
+                    kind: 'localized-text',
+                    label: { 'zh-CN': '副标题 / 卖点摘要', en: 'Subheadline' },
+                    multiline: true,
+                    maxLength: 220,
+                  },
+                ],
+              }
+              const writeHero = (next: LocalizedBlockPropsMap): void => {
+                const values = next[locale] ?? {}
+                const changed = Object.fromEntries(
+                  (['headline', 'subheadline'] as const).flatMap((key) => {
+                    const value = values[key]
+                    return typeof value === 'string' && value !== stored[key] ? [[key, value]] : []
+                  }),
+                )
+                if (Object.keys(changed).length === 0) return
+                replaceData({
+                  ...data,
+                  content: data.content.map((block) => (block === hero ? { ...block, props: { ...block.props, ...changed } } : block)),
+                })
+              }
+              const ledgerFacts: EditorFactLedgerEntry[] = Object.entries(factValues ?? {}).map(([key, val]) => ({
+                id: `fact-${key}`,
+                attributeKey: key,
+                category: /cert|iso|ce|ul|rohs/i.test(key) ? 'certificate' : 'metric',
+                label: { 'zh-CN': key, en: key },
+                status: 'CONFIRMED',
+                localizedValues: { en: val, 'zh-CN': val },
+              }))
+              return (
+                <EditorBlockPropsWorkbench
+                  key={`${locale}:${schema.blockId}`}
+                  locale={zh ? 'zh-CN' : 'en'}
+                  schema={schema}
+                  siteLocales={[locale]}
+                  initialValueByLocale={{}}
+                  valueByLocale={{ [locale]: stored }}
+                  onChangeValueByLocale={writeHero}
+                  onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
+                  facts={ledgerFacts}
+                  utcToday={new Date().toISOString().slice(0, 10)}
+                />
+              )
+            })()}
+          </fieldset>
+        </section>
+      ) : null}
+
+      {/* 独立 Live Regions（位于 toolbar 之外，避免被工具栏焦点/语义干扰） */}
+      <div className="mt-2 space-y-2">
+        {standing}
+
+        {busy ? (
+          <p role="status" className="text-sm font-medium text-info">
+            {busyKind === 'publish'
+              ? zh
+                ? '正在发布…'
+                : 'Publishing…'
+              : busyKind === 'checking'
+                ? windowCopy.checking
+                : busyKind === 'save'
+                  ? t('saveBusy')
+                  : t('previewBusy')}
+          </p>
+        ) : null}
+
+        {guardLine}
+
+        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
+          <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
+            {saveNote.text}
+          </p>
+        ) : null}
+
+        {conflictCard}
+      </div>
+
+      <ThemePanel overrides={overrides} onChange={setOverrides} siteRevision={siteRevision} />
+      {canEdit ? (
+        // the server reads the home draft by itself; only a page opened by its id is named to the AI action
+        <AiPanel
+          data={data}
+          locale={locale}
+          onReplace={replaceData}
+          pageId={persisted?.openedById ? persistedPageId : undefined}
+          lockHolderNow={lockHolderNow}
+          {...(aiStatus ? { status: aiStatus } : {})}
+        />
+      ) : null}
+      {persisted ? (
+        <LifecyclePanel
+          locale={uiLocale}
+          currentPageId={persisted.pageId}
+          autosave={autosaveState}
+          lock={lock}
+          pages={pages}
+          pagesStatus={pageList.read.status}
+          versions={versions}
+          historyStatus={history.read.status}
+          diff={comparison?.result?.ok ? comparison.result.diff : null}
+          diffError={comparison?.result?.ok === false ? comparison.result.message : null}
+          notice={lifecycleNotice}
+          hideStatusBar
+          hideLockBanner
+          onSelectPage={handleSelectPage}
+          onCreatePage={canEdit ? handleCreatePage : undefined}
+          duplicating={duplicating}
+          onDuplicatePage={canEdit ? (sourceId, route) => void handleDuplicatePage(sourceId, route) : undefined}
+          onRenameRoute={canEdit ? handleRenameRoute : undefined}
+          onDeletePage={canEdit ? setDeletingPageId : undefined}
+          onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
+          onRestoreVersion={canEdit ? (targetV) => void handleRestoreVersion(targetV) : undefined}
+          onRetryAutosave={() => void autosaveRef.current?.flush()}
+          onTakeoverLock={() => void handleTakeoverLock()}
+          onOpenPages={() => void loadPages()}
+          onOpenVersions={() => void loadVersions(persisted.pageId)}
+        />
+      ) : null}
+      {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={uiLocale} /> : null}
+
+      {mode === 'visual' ? (
+        <div
+          data-readonly-lock={isReadOnly ? 'true' : undefined}
+          className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
+          style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
+        >
+          <Puck
+            key={puckKey}
+            config={config}
+            overrides={editorOverrides}
+            plugins={editorPlugins}
+            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+            data={data}
+            viewports={viewports}
+            dnd={{ enableDragHandle: true, behavior: 'auto' }}
+            height="100%"
+            onChange={handleCanvasChange}
+            renderHeaderActions={({ state }) => <div className="flex items-center gap-2">{actions(state.data)}</div>}
+            headerTitle={t('title')}
+          />
+        </div>
+      ) : (
+        // A disabled fieldset turns off every control of the simple editor at once.
+        <fieldset disabled={!canEdit} className="min-w-0">
+          <SimpleMode
+            page={data as unknown as PageData}
+            locale={uiLocale}
+            contentLocale={locale}
+            requiredBlockIds={irreplaceableIds(data as unknown as PageData, requiredBlockIdsOf(data as unknown as PageData))}
+            saveStatus={mobileSaveStatus}
+            mediaAssets={mediaAssets}
+            onChange={(p) => replaceData(toPuckData(p))}
+          />
+        </fieldset>
+      )}
+
+      {dialogs}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
+import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import { annotateBlockMotionHtml, motionPresetForBlock } from './motion-layer.ts'
 import { renderRound2OrExtendedBlock, type SiteMenuItem } from './round2-blocks-render.ts'
@@ -147,10 +148,11 @@ export function renderResolvedImage(
   if (ctx.pictureUrl) {
     return `<img src="${escapeHtml(ctx.pictureUrl(assetId))}" alt="${escapeHtml(resolvedImageAlt(imgObj.alt, asset))}"${opts.className ? ` class="${escapeHtml(opts.className)}"` : ''}${opts.isLogo ? ' data-brand-logo="true"' : ''}>`
   }
-  if (!asset && (opts.requireAsset || ctx.omitMissingImages)) return ''
-  const src = asset ? asset.publicPath : `/media/${assetId}.webp`
-  const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
-  const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
+  const drawing = asset ? undefined : exampleDrawing(assetId)
+  if (!asset && !drawing && (opts.requireAsset || ctx.omitMissingImages)) return ''
+  const src = asset ? asset.publicPath : (drawing?.src ?? `/media/${assetId}.webp`)
+  const width = asset ? Math.max(1, Math.trunc(asset.width)) : (drawing?.width ?? 800)
+  const height = asset ? Math.max(1, Math.trunc(asset.height)) : (drawing?.height ?? 600)
   const alt = resolvedImageAlt(imgObj.alt, asset)
   const attrs: string[] = [`src="${escapeHtml(src)}"`, `alt="${escapeHtml(alt)}"`, `width="${width}"`, `height="${height}"`, 'decoding="async"']
   if (opts.className) {
@@ -677,6 +679,13 @@ function productCards(products: readonly ResolvedPublicProductCard[], showInquir
     .join('')
 }
 
+/** Cards for a shop without products yet. They lead nowhere, and are in no list or record of the site. */
+const exampleProductCards = (count: number, ctx: BlockRenderContext): string =>
+  Array.from({ length: count }, (_, n) => {
+    const img = renderResolvedImage(exampleProductPicture(n, ctx.locale), ctx, { className: 'card-img' })
+    return `<article class="card">${img}<div class="card-body"><h3>${escapeHtml(exampleWord('product', ctx.locale))}</h3><p class="card-summary">${escapeHtml(exampleWord('productText', ctx.locale))}</p></div></article>`
+  }).join('')
+
 function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: BlockRenderContext): string {
   const title = asString(props.title)
   const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
@@ -696,6 +705,8 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
         return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
       })
       .join('')
+  } else if (props.examples === true && source.kind === 'all') {
+    itemsHtml = exampleProductCards(cols, ctx)
   }
 
   return `<section${idAttr} class="block-productgrid container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid cols-${cols}">${itemsHtml}</div></section>`
@@ -838,7 +849,13 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
           return `<div class="stat-card"${certificateAttr(item.certMark)}><dt>${escapeHtml(asString(item.label))}</dt><dd>${escapeHtml(asString(item.value))}</dd></div>`
         })
         .join('')
-      return `<section${idAttr} class="block-factory-stats"${certificateBlockAttr(asArray(props.items).map((i) => asRecord(i).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items}</dl></div></section>`
+      const examples =
+        !items && props.examples === true
+          ? `<div class="stat-card"><dt>${escapeHtml(exampleWord('numberLabel', ctx.locale))}</dt><dd>${escapeHtml(exampleWord('number', ctx.locale))}</dd></div>`.repeat(
+              3,
+            )
+          : ''
+      return `<section${idAttr} class="block-factory-stats"${certificateBlockAttr(asArray(props.items).map((i) => asRecord(i).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items || examples}</dl></div></section>`
     }
     case 'SpecTable': {
       const title = asString(props.title)
@@ -860,7 +877,14 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
                 return `<tr${certificateAttr(row.certMark)}><th scope="row">${escapeHtml(asString(row.label))}</th><td>${isolatedValue(asString(row.value), ctx.locale)}</td></tr>`
               })
               .join('')
-          : ''
+          : props.examples === true
+            ? (['size', 'material', 'weight'] as const)
+                .map(
+                  (label) =>
+                    `<tr><th scope="row">${escapeHtml(exampleWord(label, ctx.locale))}</th><td>${escapeHtml(exampleWord('value', ctx.locale))}</td></tr>`,
+                )
+                .join('')
+            : ''
       return `<section${idAttr} class="block-spec-table"${certificateBlockAttr(asArray(source.rows).map((r) => asRecord(r).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
     }
     case 'CertificateWall': {
@@ -872,6 +896,8 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         certItems = asArray(source.certificates).map((val) => `<li${certificateAttr(marks[asString(val)])}>${escapeHtml(asString(val))}</li>`)
       } else {
         certItems = ctx.certificateNames().map((name) => `<li>${escapeHtml(name)}</li>`)
+        // the shop's own certificates take over as soon as there is one
+        if (certItems.length === 0 && props.examples === true) certItems = Array(3).fill(`<li>${escapeHtml(exampleWord('certificate', ctx.locale))}</li>`)
       }
       if (certItems.length === 0) return ''
       return `<section${idAttr} class="block-certificate-wall"${certificateBlockAttr(asArray(source.certificates).map((v) => asRecord(props.certMarks)[asString(v)]))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
@@ -1137,7 +1163,9 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const cols = block.type === 'CategoryGrid' && (props.columns === 2 || props.columns === 3 || props.columns === 4) ? ` cols-${props.columns}` : ''
       const items =
         block.type === 'RelatedProducts'
-          ? productCards(resolveProductGridItems(relatedProductsGrid(props), ctx), false, ctx)
+          ? props.examples === true && asArray(props.productIds).length === 0
+            ? exampleProductCards(4, ctx)
+            : productCards(resolveProductGridItems(relatedProductsGrid(props), ctx), false, ctx)
           : asArray(props.items)
               .map((raw) => {
                 const item = asRecord(raw)
@@ -1152,20 +1180,22 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'ProductGallery':
     case 'FactoryGallery': {
       const title = asString(props.title)
+      const row = props.examples === true
+      const figure = row ? '<figure style="margin:0">' : '<figure>'
       const list = block.type === 'ProductGallery' ? asArray(props.images) : asArray(props.items)
       const imgs = list
         .map((raw) => {
           if (block.type === 'ProductGallery') {
-            return `<figure>${renderResolvedImage(raw, ctx, { className: 'gallery-img' })}</figure>`
+            return `${figure}${renderResolvedImage(raw, ctx, { className: 'gallery-img' })}</figure>`
           }
           const item = asRecord(raw)
           const cap = asString(item.caption)
-          return `<figure>${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
+          return `${figure}${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
         })
         .join('')
       // C2-06: nothing to show, so no section (a heading over an empty grid reads as a promise)
-      if (!imgs.replace(/<figure><\/figure>/g, '')) return ''
-      return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid">${imgs}</div></section>`
+      if (!imgs.replaceAll(`${figure}</figure>`, '')) return ''
+      return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid"${row ? pictureRow(list.length, 'photos') : ''}>${imgs}</div></section>`
     }
     case 'ComparisonTable':
     case 'DataTable': {
@@ -1271,6 +1301,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         renderResolvedImage: (img, opts) => renderResolvedImage(img, ctx, opts),
         renderButton: (btn, cls) => renderButton(btn, ctx, cls),
         renderRichText: (doc) => renderRichText(doc, ctx),
+        locale: ctx.locale,
         localizedRoute: (route) => localizedRoute(route, ctx.locale, ctx.settings.defaultLocale),
         siteMenu: () => siteMenu(ctx),
         whatsapp: asString(ctx.settings.contact.whatsapp),

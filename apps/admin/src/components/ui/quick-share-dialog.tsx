@@ -3,6 +3,7 @@
 import { useLocale } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { EDITOR_WINDOW } from '@/lib/editor-window-name'
 import enCopy from './overlays-messages.en.json'
 import zhCopy from './overlays-messages.zh-CN.json'
 
@@ -245,6 +246,7 @@ export function QuickShareDialog({
             <div className="mt-2 grid grid-cols-2 gap-2">
               <a
                 href="/editor"
+                target={EDITOR_WINDOW}
                 onClick={closeDialog}
                 className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-xs font-medium text-ink hover:bg-surface-hover"
               >

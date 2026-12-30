@@ -4,6 +4,7 @@
 
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
+import { CHAT_LAUNCHER_CSS } from './storefront-css.ts'
 
 export interface BuyerChatWidgetAssets {
   readonly cssPath: string
@@ -135,9 +136,7 @@ function escapeHtml(value: string): string {
 }
 
 const BUYER_CHAT_WIDGET_CSS = [
-  '.block-chat-launcher .chat-launcher-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }',
-  '.block-chat-launcher .chat-launcher-copy { max-width: 40rem; }',
-  '.block-chat-launcher .chat-launcher-copy p { margin: 0.35rem 0 0; color: var(--color-text-muted); }',
+  ...CHAT_LAUNCHER_CSS,
   '.buyer-chat-fab { position: fixed; inset-inline-end: 1.25rem; inset-block-end: 1.25rem; z-index: 30; min-block-size: 48px; padding: 0.7rem 1.2rem; border-radius: 999px; border: 1px solid transparent; background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22); }',
   '.buyer-chat-fab:hover { filter: brightness(1.06); }',
   'dialog.buyer-chat-dialog { width: min(100% - 1.5rem, 26rem); max-height: min(85dvh, 42rem); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); color: var(--color-text); box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28); }',

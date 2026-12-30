@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-CONNECT",
+      "title": "Put the library, click to edit, section bar, templates, looks and motion into the easy editor",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": ["C3-EDITOR-EASY-WINDOW", "C3-EDITOR-SECTION-LIBRARY", "C3-EDITOR-CLICK-TO-EDIT", "C3-EDITOR-SECTION-TOOLBAR", "C3-EDITOR-MOTION", "C3-BEGINNER-TEMPLATE-START"],
+      "accept": "In the easy editor a merchant adds a section by dragging or pressing its picture, moves, copies and deletes it with large buttons, types over words where they stand, chooses pictures and products by clicking them, and picks a template, a look and a motion style with one press. Nothing asks for a number to be typed. What is on the page is what buyers get after Publish. The advanced editor stays as it is."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-CONNECT",
+      "text": "Each part is loaded when the window shows it, so the advanced editor and phones load none of them. New sections start with publishable samples (sampleContent). Sections carry the library's names in the easy editor. Checked in Chromium 158 against the real admin app on PGlite with made-up data and five products. Not checked against the test server, a real PostgreSQL, a touch screen, Safari or Firefox."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-CONNECT",
+      "title": "A page editor for beginners",
+      "summary": "Add sections from pictures, drag them into place, click words and pictures to change them, and choose a template, a look and a motion style with one press. The editor as it was is behind Advanced."
+    }
+  ]
+}

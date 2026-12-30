@@ -28,6 +28,7 @@ import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/buil
 import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
+import { shopListingOf } from '@platform/renderer/shop-content'
 import {
   isValidRoute,
   type Link,
@@ -38,8 +39,10 @@ import {
   REQUIRED_PAGE_TYPES,
   SINGLETON_PAGE_TYPES,
   SITESPEC_SCHEMA_VERSION,
+  type SiteMotion,
   type SitePageInput,
   type SiteSettings,
+  siteMotionSchema,
   siteSettingsSchema,
   type Theme,
   type ThemeOverrides,
@@ -646,6 +649,8 @@ export interface AssembledMerchantSitePayload {
   readonly siteSpec: SiteSpec
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
+  /** What the list at /products is filled with, in the active language; absent while nothing is on sale */
+  readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly filesOnRequest?: Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
@@ -2007,6 +2012,11 @@ export function storedFooterColumns(settings: unknown): SiteSettings['footer']['
   return parsed.success ? parsed.data : []
 }
 
+/** The animation the merchant chose for the whole site; undefined for a site that never chose. */
+export function storedMotion(settings: unknown): SiteMotion | undefined {
+  return siteMotionSchema.safeParse((settings as { motion?: unknown } | null | undefined)?.motion).data
+}
+
 /** The merchant's translation of a menu text, as long as a menu text may be; one that is no plain text is not used. */
 function menuTextTranslation(settings: unknown, locale: SiteLocale, source: string | undefined): string | undefined {
   const text = ownTextTranslation(settings, locale, source)?.slice(0, 40).trim()
@@ -2014,12 +2024,17 @@ function menuTextTranslation(settings: unknown, locale: SiteLocale, source: stri
 }
 
 /**
- * Today's settings with the menus of the release that is built again (a brand's site, a rollback): `released` is what it
- * recorded. When it recorded none, menus saved since then are not shown, because no site has been published with them.
+ * Today's settings with the menus and the animation of the release that is built again (a brand's site, a rollback):
+ * `released` is what it recorded. When it recorded none, what was saved since then is not shown, because no site has been
+ * published with it.
  */
-function withReleasedMenus(settings: SiteRow['settings'], released: unknown): SiteRow['settings'] {
-  if (!settings || (!released && !hasSavedMenus(settings))) return settings
-  const { menusSaved: _saved, ...rest } = settings as Record<string, unknown> & StoredMenus
+function withReleasedChoices(settings: SiteRow['settings'], released: unknown): SiteRow['settings'] {
+  if (!settings) return settings
+  const { motion: _motion, ...unmoved } = settings as Record<string, unknown> & StoredMenus
+  const motion = storedMotion(released)
+  const kept = { ...unmoved, ...(motion ? { motion } : {}) }
+  if (!released && !hasSavedMenus(settings)) return kept
+  const { menusSaved: _saved, ...rest } = kept as typeof kept & StoredMenus
   const from = released as StoredMenus
   return {
     ...rest,
@@ -2601,7 +2616,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         siteRow && effectiveLive
           ? { ...siteRow, settings: effectiveLive.settings, locales: [...effectiveLive.locales] }
           : siteRow && params.publishedDocs
-            ? { ...siteRow, settings: withReleasedMenus(siteRow.settings, params.publishedSettings) }
+            ? { ...siteRow, settings: withReleasedChoices(siteRow.settings, params.publishedSettings) }
             : siteRow,
       profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
@@ -3026,6 +3041,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const generatedCatalogPages: SitePageInput[] = []
   const detailRouteByProduct = new Map<string, string>()
 
+  let shopListing: AssembledMerchantSitePayload['shopListing']
   if (snapshot.products.length > 0) {
     const detailPageIdByProduct = new Map<string, string>()
 
@@ -3174,6 +3190,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       })
 
+    shopListing = { totalCount: snapshot.products.length, items: buildCatalogItemsForLocale(activeLocale) }
+
     if (!usedRoutes.has('/products')) {
       const candidateCatalogId = generatedCatalogPageId(siteId)
       catalogPageId = usedIds.has(candidateCatalogId) ? deterministicUuid(siteId, `catalog-alt:${usedIds.size}`) : candidateCatalogId
@@ -3229,24 +3247,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         for (const [locKey, pageDoc] of Object.entries(rawLocales)) {
           if (!isSiteLocale(locKey) || !pageDoc) continue
           const items = buildCatalogItemsForLocale(locKey)
-          let populatedOnce = false
-          const nextContent = pageDoc.content.map((blk) => {
-            if (!populatedOnce && blk.type === 'Catalog') {
-              const bProps = blk.props as Record<string, unknown>
-              if (!Array.isArray(bProps.items) || bProps.items.length === 0) {
-                populatedOnce = true
-                return {
-                  ...blk,
-                  props: {
-                    ...blk.props,
-                    totalCount: snapshot.products.length,
-                    items,
-                  },
-                } as PageData['content'][number]
-              }
-            }
-            return blk
-          })
+          const listing = shopListingOf(pageDoc.content)
+          const nextContent = pageDoc.content.map((blk) =>
+            blk === listing ? ({ ...blk, props: { ...blk.props, totalCount: snapshot.products.length, items } } as PageData['content'][number]) : blk,
+          )
           hydratedLocales[locKey] = { ...pageDoc, content: nextContent }
         }
         pages[existingProductsIdx] = {
@@ -3361,6 +3365,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     snapshot.brandLogo && hidden.brandIdentity !== 'private' ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
   const logoImage = logoObject ? readLogoImage(logoObject.body) : null
 
+  const motion = storedMotion(snapshot.site?.settings)
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -3404,6 +3409,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       }),
     },
     analytics: {},
+    ...(motion ? { motion } : {}),
   }
 
   const assets = new Map<string, RenderAssetMeta>()
@@ -3855,6 +3861,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     siteSpec: { settings, pages: publishedPages },
     authoredSpecPages,
     generatedCatalogPages,
+    ...(shopListing ? { shopListing } : {}),
     assets,
     binaryFiles,
     filesOnRequest,
@@ -3959,8 +3966,10 @@ function withSiteEventsScript<F extends { readonly content: string | Uint8Array;
 }
 
 function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
-  const isAllGrid = (block: { type: string; props: unknown }) =>
-    block.type === 'ProductGrid' && (block.props as { source?: { kind?: unknown } }).source?.kind === 'all'
+  const isAllGrid = (block: { type: string; props: unknown }) => {
+    const { source, examples } = block.props as { source?: { kind?: unknown }; examples?: unknown }
+    return block.type === 'ProductGrid' && source?.kind === 'all' && examples !== true
+  }
   return {
     ...site,
     pages: site.pages.map((page) => {
@@ -4048,7 +4057,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const onWall = new Set((assembled.buyerPages?.certificateWall ?? []).flatMap((record) => record.factIds))
   const shown = withoutClaimCitations(figured, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const named = withReplacedHeadings(shown, assembled.replacedHeadings)
-  // With nothing on sale an "all products" grid would be a heading over an empty space
+  // With nothing on sale an "all products" grid would be a heading over an empty space, unless its examples stand in
   const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? named : withoutAllProductGrids(named))
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])

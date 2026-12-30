@@ -65,6 +65,7 @@ import { scaleFontSizes } from './font-scale.ts'
 import { buildDeferredMotionJs, MOTION_LOADER_SNIPPET } from './motion-layer.ts'
 import { extractRound2PlainText } from './round2-blocks-render.ts'
 import { isolateLtrText } from './rtl-isolate.ts'
+import { withCompanyFigures } from './shop-content.ts'
 import { type SiteFonts, siteFonts } from './site-fonts.ts'
 import { SPEC_LABEL_TRANSLATIONS, SPEC_OPTION_TRANSLATIONS } from './spec-label-translations.ts'
 import { buildThemeCss } from './storefront-css.ts'
@@ -1828,6 +1829,10 @@ export interface PreparedCompilePlan {
   readonly chatAssets: BuyerChatWidgetAssets | null
 }
 
+/** Where the page finds the motion script; a site that switched animation off names none, and the page then loads none. */
+const motionLayerMeta = (plan: PreparedCompilePlan): string =>
+  plan.validatedSettings.motion?.enabled === false ? '' : `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`
+
 export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry): PreparedCompilePlan {
   const validation = validateSite({ settings: input.site.settings, pages: input.site.pages }, registry)
   if (!validation.ok || !validation.settings) {
@@ -2015,6 +2020,15 @@ function withCertificateRecords(data: PageData, input: CompileInput, locale: Sit
   return visit(data) as PageData
 }
 
+/** A page with the shop's checked certificates and confirmed facts in it, as text in the page's language. The editor canvas uses it too. */
+export function withRecordsAndFacts(input: CompileInput, plan: PreparedCompilePlan, data: PageData, locale: SiteLocale): PageData {
+  return resolveFactRefs(withCertificateRecords(data, input, locale), plan.resolvableFacts, {
+    locale,
+    today: input.today,
+    replace: (fact) => formatPageFactValue(fact, locale, input.factEnumLabels),
+  })
+}
+
 // the product page a template switch adds: it is the merchant's to fill, and is not published until they have
 const TEMPLATE_PRODUCT_ROUTE = '/products/flagship'
 
@@ -2079,6 +2093,12 @@ function withSearchPage(input: CompileInput): CompileInput {
 
 const COMPANY_FACTS_TITLE: Partial<Record<SiteLocale, string>> = { 'zh-CN': '公司信息', 'zh-TW': '公司資訊', ar: 'معلومات الشركة' }
 
+/** The shop's own figures take the place of a numbers section's examples, in that section; a page without one gets them as a table when it lost examples */
+function withCompanyFacts(data: PageData, input: CompileInput, locale: SiteLocale, lostExamples: boolean): PageData {
+  const content = withCompanyFigures(data.content, companyFigures(input))
+  return lostExamples && content === data.content ? withConfirmedCompanyFacts(data, input, locale) : { ...data, content }
+}
+
 /** A company page whose examples were left out still states what the merchant confirmed about the company */
 function withConfirmedCompanyFacts(data: PageData, input: CompileInput, locale: SiteLocale): PageData {
   const metrics = input.buyerPages?.factory?.confirmedMetrics ?? []
@@ -2086,6 +2106,12 @@ function withConfirmedCompanyFacts(data: PageData, input: CompileInput, locale: 
   const after = data.content[0]?.type === 'PageHeader' ? 1 : 0
   return { ...data, content: [...data.content.slice(0, after), companyFactsTable(metrics, locale), ...data.content.slice(after)] }
 }
+
+/** What the shop has confirmed about itself, as the figures of a numbers section. The editor canvas shows the same ones. */
+export const companyFigures = (input: Pick<CompileInput, 'buyerPages'>) =>
+  (input.buyerPages?.factory?.confirmedMetrics ?? [])
+    .slice(0, 40)
+    .map((m) => ({ label: m.label.slice(0, 60), value: m.value, ...(m.mark ? { certMark: m.mark } : {}) }))
 
 type ConfirmedMetric = NonNullable<NonNullable<CompileInput['buyerPages']>['factory']>['confirmedMetrics'][number]
 
@@ -2141,17 +2167,11 @@ export function compileSinglePageForLocale(
   const informed =
     page.type === 'ABOUT'
       ? withFactsConfirmedSince(stated, input, locale)
-      : page.type === 'FACTORY' && lostExamples
-        ? withConfirmedCompanyFacts(stated, input, locale)
+      : page.type === 'FACTORY'
+        ? withCompanyFacts(stated, input, locale, lostExamples)
         : stated
   const headed = page.route === TEMPLATE_PRODUCT_ROUTE ? withHeading(informed) : informed
-  const rawPageData = withCertificateRecords(headed, input, locale)
-
-  const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, {
-    locale,
-    today: input.today,
-    replace: (fact) => formatPageFactValue(fact, locale, input.factEnumLabels),
-  })
+  const resolvedPage = withRecordsAndFacts(input, plan, headed, locale)
   const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${route}`
   const ctx: CompileContext = {
@@ -2279,7 +2299,7 @@ export function compileSinglePageForLocale(
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
-    `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
+    motionLayerMeta(plan),
     '</head>',
     '<body>',
     headerHtml,
@@ -2387,7 +2407,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     extraHeadHtml ?? '',
-    `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
+    motionLayerMeta(plan),
     '</head>',
     '<body>',
     headerHtml,

@@ -1,9 +1,11 @@
 // Puck 配置（C3-01 + C3-PUCK-DND-CANVAS）：
 // 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
 import { MESSAGES } from '@platform/i18n'
+import { shopListingOf } from '@platform/renderer/shop-content'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
-import type { Config, Field } from '@puckeditor/core'
-import { createElement, Fragment, type ReactNode } from 'react'
+import { type Config, createUsePuck, type Field } from '@puckeditor/core'
+import { createElement, Fragment, type ReactNode, useState } from 'react'
+import { loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
 import { CanvasRootRender, defaultBaseTheme, renderBlockPreview } from './block-preview.tsx'
 import { blockStyleField, withBlockStyle } from './block-style-field.tsx'
@@ -28,6 +30,9 @@ import {
   makeVideoField,
   makeWordsField,
 } from './fields.tsx'
+import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
+import type { ThumbnailSite } from './section-thumbnail.tsx'
+import { ShopListingContext, useShopListing } from './storefront-block.tsx'
 
 export interface PuckConfigOptions {
   locale: EditorLocale
@@ -39,6 +44,8 @@ export interface PuckConfigOptions {
   themeOverrides?: ThemeOverrides
   depthByBlockId?: ReadonlyMap<string, number>
   mediaAssets?: readonly EditorMediaAsset[]
+  /** New blocks start with content that publishes as it is (section-catalog.ts), not with the registry's example texts */
+  sampleContent?: boolean
 }
 
 const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
@@ -276,6 +283,8 @@ export function fieldsForBlock(
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
     out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
+    // not a choice: examples end by themselves once the shop has records or facts to show
+    if (key === 'examples') out[key] = { ...out[key], visible: false } as Field
   }
   if (def.variants && def.variants.length > 0) {
     out._variant = {
@@ -290,6 +299,62 @@ export function fieldsForBlock(
   return out
 }
 
+/**
+ * The shop's own categories or products for a block that has just been put on the page, in place of the examples.
+ * Anything the merchant changes later is left alone, and so is the block when the lists cannot be read.
+ */
+async function fromTheShop(type: string, props: Record<string, unknown>, contentLocale: EditorLocale): Promise<Record<string, unknown>> {
+  const choices = await loadCatalogChoicesAction().catch(() => null)
+  if (!choices) return {}
+  if (type === 'RelatedProducts') {
+    if ((props.productIds as unknown[] | undefined)?.length) return {}
+    const productIds = choices.products
+      .filter((product) => product.live)
+      .slice(0, 4)
+      .map((product) => product.id)
+    return productIds.length > 0 ? { productIds, examples: undefined } : {}
+  }
+  if (!((props.items as unknown[] | undefined) ?? []).every(isExampleCategory)) return {}
+  const items = choices.categories
+    // the top level: a path names the parents too
+    .filter((category) => !category.path.includes(' / '))
+    .slice(0, 6)
+    .flatMap(({ id, path, slug }) => {
+      // the catalog holds the Chinese name; a page in English shows the words of the category's address
+      const words = slug.replaceAll(/[-_]+/g, ' ').trim()
+      const name = contentLocale === 'zh-CN' || /^[ -~]+$/.test(path) ? path : words.charAt(0).toUpperCase() + words.slice(1)
+      return name ? [{ categoryId: id, name: name.slice(0, 60) }] : []
+    })
+  return items.length > 0 ? { items } : {}
+}
+
+/**
+ * Puck draws a section with the config's starting content behind whatever the section does not hold. Samples are for a
+ * section that is being added, not for one on the page: there, a field the merchant left empty is empty, as it is for buyers.
+ * The product list that publishing fills shows what it is filled with.
+ */
+function AsStored({
+  slots,
+  draw,
+  drawn,
+}: {
+  slots: readonly string[]
+  draw: (props: Record<string, unknown>, filled?: boolean) => ReactNode
+  drawn: Record<string, unknown>
+}): ReactNode {
+  const [usePuck] = useState(() => createUsePuck())
+  const id = String(drawn.id)
+  const stored = usePuck((s) => (s.getSelectorForId(id) ? s.getItemById(id)?.props : undefined))
+  const listing = useShopListing()
+  const filled = usePuck((s) => listing !== undefined && shopListingOf(s.appState.data.content)?.props.id === id)
+  if (!stored) return draw(drawn)
+  // `puck` and the drop zones are Puck's own, not content
+  const own = Object.fromEntries(Object.entries(drawn).filter(([key]) => key === 'puck' || slots.includes(key) || Object.hasOwn(stored, key)))
+  return filled ? createElement(ShopListingContext, { value: listing }, draw(own, true)) : draw(own)
+}
+
+const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
+
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
   const required = new Set(opts.requiredBlockIds ?? [])
   const containerTypes = containerTypesOf(registry)
@@ -297,6 +362,9 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
   const contentLocale = opts.contentLocale ?? 'en'
   const components: Record<string, unknown> = {}
   const groups = new Map<string, string[]>()
+  const pictures = opts.sampleContent ? startingPictures(opts.mediaAssets) : []
+  // what the library's thumbnails are drawn with
+  const site: ThumbnailSite = { theme: opts.baseTheme, overrides: opts.themeOverrides, factValues }
 
   for (const def of registry.list()) {
     const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
@@ -306,9 +374,40 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       const tof = textOrFactSpec(schema)
       if (tof !== null) tofFields.set(key, tof.maxLength)
     }
+    const draw = (renderProps: Record<string, unknown>, filled = false) => {
+      const id = typeof renderProps.id === 'string' ? renderProps.id : ''
+      const depth = opts.depthByBlockId?.get(id) ?? 1
+      const drawn = renderBlockPreview({
+        def,
+        props: renderProps,
+        locale: opts.locale,
+        factValues,
+        required: required.has(id),
+        depth,
+        containerTypes,
+        defaultTheme: opts.baseTheme,
+      })
+      const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
+      const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
+      // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
+      if (filled || !exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
+      return createElement(
+        Fragment,
+        null,
+        createElement('p', { 'data-example-mark': '', className: 'bg-warn-soft px-2 py-1 text-xs text-warn' }, EXAMPLE_NOTE[opts.locale]),
+        preview,
+      )
+    }
     components[def.type] = {
       label: def.label[opts.locale],
-      defaultProps: structuredClone(def.defaults),
+      defaultProps: opts.sampleContent ? sampleProps(def, contentLocale, pictures) : structuredClone(def.defaults),
+      ...(opts.sampleContent && STARTS_FROM_THE_SHOP.has(def.type)
+        ? {
+            resolveData: async ({ props = {} }: { props?: Record<string, unknown> }, { trigger }: { trigger: string }) => ({
+              props: trigger === 'insert' ? { ...props, ...(await fromTheShop(def.type, props, contentLocale)) } : props,
+            }),
+          }
+        : {}),
       fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
@@ -330,30 +429,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         }
         return next
       },
-      render: (renderProps: Record<string, unknown>) => {
-        const id = typeof renderProps.id === 'string' ? renderProps.id : ''
-        const depth = opts.depthByBlockId?.get(id) ?? 1
-        const drawn = renderBlockPreview({
-          def,
-          props: renderProps,
-          locale: opts.locale,
-          factValues,
-          required: required.has(id),
-          depth,
-          containerTypes,
-          defaultTheme: opts.baseTheme,
-        })
-        const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
-        const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
-        // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
-        if (!exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
-        return createElement(
-          Fragment,
-          null,
-          createElement('p', { 'data-example-mark': '', className: 'bg-warn-soft px-2 py-1 text-xs text-warn' }, EXAMPLE_NOTE[opts.locale]),
-          preview,
-        )
-      },
+      render: opts.sampleContent ? (drawn: Record<string, unknown>) => createElement(AsStored, { slots: def.slots ?? [], draw, drawn }) : draw,
       resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
     }
     groups.set(def.group, [...(groups.get(def.group) ?? []), def.type])
@@ -368,6 +444,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
     components,
     categories,
     root: {
+      metadata: { site },
       fields: {
         title: { type: 'text', label: propLabel('title', opts.locale) },
         description: { type: 'textarea', label: propLabel('description', opts.locale) },

@@ -4,6 +4,8 @@
 //   - 严禁全局 0.01ms 写法；减少动态效果时保持静态终态且不加载延迟动效脚本
 //   - C7-08 两级预算：首屏交互脚本 <= 70 KB，首屏后延迟动效层 <= 120 KB，100% 自托管、零第三方脚本
 
+import { DEFAULT_SITE_MOTION, type SiteMotion } from '@platform/sitespec'
+
 export type MotionPresetId = 'fade-up' | 'stagger' | 'count-up' | 'marquee' | 'parallax' | 'reveal-mask' | 'page-transition' | 'hover-lift'
 
 export interface MotionPresetSpec {
@@ -91,28 +93,202 @@ export const MOTION_ROOT_TOKENS: readonly string[] = [
   `  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);`,
   `  --motion-ease-enter: cubic-bezier(0, 0, 0, 1);`,
   `  --motion-ease-exit: cubic-bezier(0.3, 0, 1, 1);`,
+  `  --motion-duration-dwell: 5000ms;`,
+  `  --motion-reveal-travel: 20rem;`,
+  `  --motion-reveal-scale: 1;`,
+  `  --motion-zoom: 1.05;`,
+  `  --motion-lift: 6px;`,
 ]
+
+interface MotionTheme {
+  /** milliseconds at normal speed */
+  readonly hover: number
+  readonly state: number
+  readonly slide: number
+  readonly reveal: number
+  readonly count: number
+  readonly page: number
+  readonly step: number
+  /** how long a picture of a carousel stands still */
+  readonly dwell: number
+  /** seconds a scrolling line takes for MARQUEE_REFERENCE_PX */
+  readonly marquee: number
+  /** rem the page scrolls while a section comes in */
+  readonly travel: number
+  /** px */
+  readonly distance: number
+  readonly parallax: number
+  readonly lift: number
+  readonly scale: number
+  readonly zoom: number
+  readonly ease: string
+  readonly enter: string
+}
+
+/** Quiet is what the stylesheet says by itself (MOTION_ROOT_TOKENS), so a site that never chose is compiled without a line more. */
+const MOTION_THEMES: Readonly<Record<SiteMotion['theme'], MotionTheme>> = Object.freeze({
+  quiet: {
+    hover: 120,
+    state: 200,
+    slide: 480,
+    reveal: 600,
+    count: 1200,
+    page: 280,
+    step: 60,
+    dwell: 5000,
+    marquee: 30,
+    travel: 20,
+    distance: 16,
+    parallax: 40,
+    lift: 6,
+    scale: 1,
+    zoom: 1.05,
+    ease: 'cubic-bezier(0.2, 0, 0, 1)',
+    enter: 'cubic-bezier(0, 0, 0, 1)',
+  },
+  lively: {
+    hover: 160,
+    state: 280,
+    slide: 420,
+    reveal: 520,
+    count: 1000,
+    page: 240,
+    step: 90,
+    dwell: 4000,
+    marquee: 22,
+    travel: 14,
+    distance: 36,
+    parallax: 56,
+    lift: 10,
+    scale: 0.94,
+    zoom: 1.1,
+    ease: 'cubic-bezier(0.34, 1.4, 0.64, 1)',
+    enter: 'cubic-bezier(0.34, 1.4, 0.64, 1)',
+  },
+  premium: {
+    hover: 320,
+    state: 640,
+    slide: 900,
+    reveal: 1000,
+    count: 2000,
+    page: 420,
+    step: 120,
+    dwell: 7000,
+    marquee: 42,
+    travel: 26,
+    distance: 48,
+    parallax: 64,
+    lift: 4,
+    scale: 1,
+    zoom: 1.07,
+    ease: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    enter: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  },
+})
+const SPEED_FACTOR: Readonly<Record<SiteMotion['speed'], number>> = Object.freeze({ slow: 1.5, normal: 1, fast: 0.65 })
+/** A scrolling line keeps one pace however long it is: the theme's time is for this many pixels. */
+export const MARQUEE_REFERENCE_PX = 1800
+
+/** The theme's numbers at the chosen speed. Speed changes how long things take, never how far they go. */
+export function motionValues(motion: SiteMotion = DEFAULT_SITE_MOTION): MotionTheme {
+  const theme = MOTION_THEMES[motion.theme]
+  const paced = (n: number) => Math.round(n * SPEED_FACTOR[motion.speed] * 10) / 10
+  const paces = ['hover', 'state', 'slide', 'reveal', 'count', 'page', 'step', 'dwell', 'marquee', 'travel'] as const
+  const set = { ...theme, ...Object.fromEntries(paces.map((key) => [key, paced(theme[key])])) }
+  // a picture stays long enough to be looked at, however fast the rest is
+  return { ...set, dwell: Math.max(set.dwell, 3000) }
+}
+
+/** The variables a site's own choice changes; none for the default, whose stylesheet stays as it is. */
+export function motionVariables(motion: SiteMotion = DEFAULT_SITE_MOTION): string[] {
+  if (motion.theme === DEFAULT_SITE_MOTION.theme && motion.speed === DEFAULT_SITE_MOTION.speed) return []
+  const v = motionValues(motion)
+  const values: Record<string, string> = {
+    hover: `${v.hover}ms`,
+    state: `${v.state}ms`,
+    slide: `${v.slide}ms`,
+    'reveal-distance': `${v.distance}px`,
+    ease: v.ease,
+    'duration-hover': `${v.hover}ms`,
+    'duration-state': `${v.state}ms`,
+    'duration-slide': `${v.slide}ms`,
+    'duration-reveal': `${v.reveal}ms`,
+    'duration-count': `${v.count}ms`,
+    'duration-marquee': `${v.marquee}s`,
+    'duration-page': `${v.page}ms`,
+    'duration-dwell': `${v.dwell}ms`,
+    'stagger-step': `${v.step}ms`,
+    'parallax-distance': `${v.parallax}px`,
+    'ease-standard': v.ease,
+    'ease-enter': v.enter,
+    'reveal-travel': `${v.travel}rem`,
+    'reveal-scale': String(v.scale),
+    zoom: String(v.zoom),
+    lift: `${v.lift}px`,
+  }
+  return Object.entries(values).map(([name, value]) => `  --motion-${name}: ${value};`)
+}
+
+/** The rules that move something. Left out where nothing may move by itself: the editor canvas, and a site that switched animation off. */
+export const isMotionRule = (rule: string): boolean => rule.startsWith('@media (prefers-reduced-motion: no-preference)')
+
+/** What a site with animation switched off gets in their place: a scrolling line stands still, so its pause button goes. */
+export const MOTION_OFF_CSS = `.marquee-controls { display: none; }`
 
 /** 减少动态效果下的静态/纯色回退规则（绝不含 transform/translate/scale） */
 export const MOTION_STATIC_CSS: readonly string[] = [
   `.motion-preset-fade-up, .motion-preset-stagger, .motion-preset-reveal-mask, .motion-preset-parallax, .motion-preset-page-transition { opacity: 1; }`,
   `.motion-preset-count-up, [data-motion-preset="count-up"] { font-variant-numeric: tabular-nums; }`,
-  `.motion-preset-marquee .marquee-track { display: flex; flex-wrap: wrap; gap: 1rem; }`,
+  `.motion-preset-marquee .marquee-track, [data-motion-preset="marquee"] .marquee-track { display: flex; flex-wrap: wrap; gap: var(--marquee-gap, 1rem); }`,
   `.motion-live-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }`,
   `.motion-preset-hover-lift .card:hover, [data-motion-preset="hover-lift"] .card:hover { border-color: var(--color-primary); }`,
+  // paper does not scroll, so nothing may wait for it
+  `@media print { [data-motion-preset], [data-motion-preset] * { animation: none !important; } }`,
+  `.announcement-viewport { --marquee-gap: 0px; flex: 1; min-inline-size: 0; overflow: hidden; }`,
+  `.announcement-text { display: inline-flex; flex: none; align-items: center; gap: 1rem; padding-inline-end: 4rem; white-space: nowrap; }`,
+  // as large as a finger needs, without making the bar higher
+  `.announcement-toggle { display: block; min-block-size: 44px; min-inline-size: 44px; margin-block: -0.65rem; padding-inline: 0.5rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }`,
 ]
+
+/** The movements themselves, for the stylesheet here and for the editor's player (motion-play.ts), so both show the same. */
+export const MOTION_KEYFRAMES = Object.freeze({
+  'motion-fade-up': [
+    { opacity: '0', transform: 'translateY(var(--motion-reveal-distance)) scale(var(--motion-reveal-scale, 1))' },
+    { opacity: '1', transform: 'none' },
+  ],
+  'motion-reveal-mask': [
+    { clipPath: 'inset(0 0 100% 0)', opacity: '0.01' },
+    { clipPath: 'inset(0 0 0 0)', opacity: '1' },
+  ],
+} as const)
+
+function keyframesCss(name: keyof typeof MOTION_KEYFRAMES): string {
+  const [from, to] = MOTION_KEYFRAMES[name].map((frame) =>
+    Object.entries(frame)
+      .map(([key, value]) => `${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}: ${value};`)
+      .join(' '),
+  )
+  return `@keyframes ${name} { from { ${from} } to { ${to} } }`
+}
+
+/** Sections whose parts come in one after another; the others come in as a whole. */
+const PARTED = ':is([data-motion-preset="stagger"], [data-motion-preset="hover-lift"], [data-motion-preset="count-up"], [data-motion-preset="parallax"])'
+const ROWS =
+  ':is(.card-grid, .grid-strip, .stats-grid, .cert-list, .partner-logos-grid, .social-posts, .pricing-tiers, .case-list, .gallery-grid, .trade-shows-list)'
+/** The parts: the heading, and what stands in a row or grid. */
+export const MOTION_PARTS = `:is(h2, ${ROWS} > *)`
 
 /** 仅放入 @media (prefers-reduced-motion: no-preference) 内的 8 预设动效规则 */
 export const MOTION_NO_PREF_CSS: readonly string[] = [
   `@view-transition { navigation: auto; }`,
   `::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-duration-page); animation-timing-function: var(--motion-ease-standard); }`,
   `.motion-preset-page-transition, [data-motion-preset="page-transition"] { view-transition-name: site-shared-media; }`,
-  `@keyframes motion-fade-up { from { opacity: 0; transform: translateY(var(--motion-reveal-distance)); } to { opacity: 1; transform: none; } }`,
-  `@keyframes motion-marquee-loop { from { transform: translateX(0); } to { transform: translateX(-50%); } }`,
+  keyframesCss('motion-fade-up'),
+  `@keyframes motion-marquee-loop { from { transform: translateX(0); } to { transform: translateX(calc(-50% - var(--marquee-gap, 1rem) / 2)); } }`,
   `@keyframes motion-parallax-y { from { transform: translateY(calc(var(--motion-parallax-distance) * -0.5)); } to { transform: translateY(calc(var(--motion-parallax-distance) * 0.5)); } }`,
-  `@keyframes motion-reveal-mask { from { clip-path: inset(0 0 100% 0); opacity: 0.01; } to { clip-path: inset(0 0 0 0); opacity: 1; } }`,
+  keyframesCss('motion-reveal-mask'),
   `@supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .motion-preset-fade-up, [data-motion-preset="fade-up"] { animation: motion-fade-up var(--motion-duration-reveal) var(--motion-ease-enter) both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+    .motion-preset-fade-up, [data-motion-preset="fade-up"] { animation: motion-fade-up var(--motion-duration-reveal) var(--motion-ease-enter) both; animation-timeline: view(); animation-range: entry 0% entry min(100%, var(--motion-reveal-travel)); }
   }`,
   `.motion-preset-fade-up[data-in-view="true"], [data-motion-preset="fade-up"][data-in-view="true"] { animation: motion-fade-up var(--motion-duration-reveal) var(--motion-ease-enter) both; }`,
   `.motion-preset-stagger > *, [data-motion-preset="stagger"] > * { animation: motion-fade-up var(--motion-duration-reveal) var(--motion-ease-enter) both; animation-delay: calc(var(--sibling-index, 0) * var(--motion-stagger-step)); }`,
@@ -126,17 +302,41 @@ export const MOTION_NO_PREF_CSS: readonly string[] = [
   `.motion-preset-stagger > :nth-child(8), [data-motion-preset="stagger"] > :nth-child(8) { --sibling-index: 7; }`,
   `.motion-preset-stagger > :nth-child(n+9), [data-motion-preset="stagger"] > :nth-child(n+9) { --sibling-index: 8; }`,
   `.motion-preset-marquee .marquee-track, [data-motion-preset="marquee"] .marquee-track, [data-marquee-root][data-motion-user-play="true"] .marquee-track { flex-wrap: nowrap; width: max-content; animation: motion-marquee-loop var(--motion-duration-marquee) linear infinite; }`,
-  `.motion-preset-marquee:hover .marquee-track, .motion-preset-marquee:focus-within .marquee-track, .motion-preset-marquee [data-marquee-paused="true"] .marquee-track, [data-motion-preset="marquee"]:hover .marquee-track, [data-motion-preset="marquee"]:focus-within .marquee-track, [data-motion-preset="marquee"] [data-marquee-paused="true"] .marquee-track { animation-play-state: paused; }`,
+  // on the line only: with the pointer or focus still on the button, "Play" has to start it again
+  `.motion-preset-marquee [data-marquee-root]:is(:hover, :focus-within, [data-marquee-paused="true"]) .marquee-track, [data-motion-preset="marquee"] [data-marquee-root]:is(:hover, :focus-within, [data-marquee-paused="true"]) .marquee-track { animation-play-state: paused; }`,
   `@supports ((animation-timeline: scroll()) and (animation-range: entry)) {
     .motion-preset-parallax img, [data-motion-preset="parallax"] img { animation: motion-parallax-y linear both; animation-timeline: scroll(); animation-range: entry 0% exit 100%; }
   }`,
   `.motion-preset-reveal-mask, [data-motion-preset="reveal-mask"] { animation: motion-reveal-mask var(--motion-duration-reveal) ease-in-out both; }`,
   `.motion-preset-hover-lift .card, [data-motion-preset="hover-lift"] .card { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-duration-hover); transition-timing-function: var(--motion-ease-standard); }`,
   `.motion-preset-hover-lift .card:hover, [data-motion-preset="hover-lift"] .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }`,
-  `.block-productgrid .card { transition-duration: var(--motion-duration-state); }`,
-  `.block-productgrid .card:hover { transform: translateY(-6px); }`,
-  `.block-productgrid .card img { transition: transform var(--motion-duration-state) var(--motion-ease-standard); }`,
-  `.block-productgrid .card:hover img { transform: scale(1.05); }`,
+  // as wide as the page already: growing past its own size would let the page scroll sideways
+  `[data-motion-preset="fade-up"] { --motion-reveal-scale: 1; }`,
+  // The parts come in one after another. Their entrance keeps no hold on them once it is over (backwards, not both): it
+  // would stop a card from rising under the pointer.
+  `${PARTED} ${ROWS} > :nth-child(4n + 2) { --motion-turn: 1; }`,
+  `${PARTED} ${ROWS} > :nth-child(4n + 3) { --motion-turn: 2; }`,
+  `${PARTED} ${ROWS} > :nth-child(4n + 4) { --motion-turn: 3; }`,
+  `@supports ((animation-timeline: view()) and (animation-range: entry)) {
+    ${PARTED} ${MOTION_PARTS} { animation: motion-fade-up var(--motion-duration-reveal) var(--motion-ease-enter) backwards; animation-timeline: view(); animation-range: entry calc(var(--motion-turn, 0) * 8%) entry min(100%, calc(var(--motion-turn, 0) * 8% + var(--motion-reveal-travel))); }
+  }`,
+  `${PARTED}[data-in-view="true"] ${MOTION_PARTS} { animation: motion-fade-up var(--motion-duration-reveal) var(--motion-ease-enter) backwards; animation-delay: calc(var(--motion-turn, 0) * var(--motion-stagger-step)); }`,
+  // A card rises, and its picture grows inside its own frame
+  `${PARTED} .card { transition-duration: var(--motion-duration-state); }`,
+  `:is(${PARTED}, .block-catalog) .card:hover { transform: translateY(calc(var(--motion-lift) * -1)); }`,
+  `.card :is(.card-img, .case-img, .social-cover) { clip-path: inset(0 round var(--picture-radius, 0px)); transition: transform var(--motion-duration-state) var(--motion-ease-standard), clip-path var(--motion-duration-state) var(--motion-ease-standard); }`,
+  `.card:hover :is(.card-img, .case-img, .social-cover) { transform: scale(var(--motion-zoom)); clip-path: inset(calc((1 - 1 / var(--motion-zoom)) * 50%) round var(--picture-radius, 0px)); }`,
+  `.case-img { --picture-radius: var(--radius-md); }`,
+  `:is(.product-grid-large, .product-grid-icon-list, .product-grid-sidebar) .card-img { --picture-radius: var(--radius-sm); }`,
+  // A carousel slides: the picture that leaves is drawn over its place until it is gone (data-leaving is set by the motion script)
+  `.hero-carousel .carousel-track { position: relative; overflow: hidden; overflow: clip; }`,
+  `.hero-carousel .carousel-slide[data-leaving="true"] { display: block; position: absolute; inset-block-start: 0; inset-inline: 0; }`,
+  // A scrolling line is filled up by the motion script, so that it has no gap; without the script it stands still in one piece
+  `.showcase-logo-marquee .marquee-viewport { scrollbar-width: none; }`,
+  `@keyframes motion-marquee-loop-rtl { from { transform: translateX(0); } to { transform: translateX(calc(50% + var(--marquee-gap, 1rem) / 2)); } }`,
+  `[dir="rtl"] :is(.block-announcement, .showcase-logo-marquee) [data-marquee-root] .marquee-track { animation-name: motion-marquee-loop-rtl; }`,
+  // reached with the keyboard, a link stands where it is in the text, so that it can be seen
+  `[data-motion-preset="marquee"] [data-marquee-root] .marquee-track[data-still="true"] { animation: none; }`,
 ]
 
 /** 按区块角色映射 Figma 148:541 动效预设（FactoryStats 仅对已核实事实数字启用 count-up） */
@@ -149,6 +349,8 @@ export function motionPresetForBlock(blockType: string, variant?: string): Motio
     case 'CustomerLogos':
     case 'Testimonials':
     case 'TeamGrid':
+    case 'SocialFeed':
+    case 'TradeShows':
       return 'stagger'
     case 'ProductGrid':
     case 'CategoryGrid':
@@ -162,41 +364,32 @@ export function motionPresetForBlock(blockType: string, variant?: string): Motio
     case 'ProductGallery':
     case 'FactoryGallery':
       return 'parallax'
+    case 'Announcement':
+      return 'marquee'
     case 'Showcase':
       return variant === 'logo-marquee' ? 'marquee' : 'fade-up'
-    case 'RichText':
-    case 'AboutStory':
-    case 'OemProcess':
-    case 'CompanyTimeline':
-    case 'Faq':
-    case 'InquiryForm':
-    case 'ContactForm':
-    case 'Subscribe':
-    case 'Purchase':
-    case 'Consult':
-    case 'Catalog':
-    case 'GlobalTrade':
-      return 'fade-up'
-    default:
+    // these move with what is inside them
+    case 'Section':
+    case 'Columns':
+    case 'Grid':
+    // the first thing a buyer looks for stands still, and so does what has nothing to show or moves by itself
+    case 'Header':
+    case 'Spacer':
+    case 'Divider':
+    case 'CookieNotice':
+    case 'UtilityMessage':
       return null
+    default:
+      return 'fade-up'
   }
 }
 
-/** 将 data-motion-preset 与 motion-preset-<id> 注入区块根标签（不破坏既有 id/class） */
+/** 将 data-motion-preset 注入区块根标签（id 与 class 原样保留） */
 export function annotateBlockMotionHtml(html: string, preset: MotionPresetId | null): string {
   if (!preset || !html.startsWith('<')) return html
   const closeIdx = html.indexOf('>')
-  if (closeIdx < 0) return html
-  const openTag = html.slice(0, closeIdx)
-  if (openTag.includes('data-motion-preset=')) return html
-  const clsName = `motion-preset-${preset}`
-  let nextOpen = openTag
-  if (/\bclass="([^"]*)"/.test(nextOpen)) {
-    nextOpen = nextOpen.replace(/\bclass="([^"]*)"/, (_m, existing: string) => `class="${existing} ${clsName}"`)
-  } else {
-    nextOpen = `${nextOpen} class="${clsName}"`
-  }
-  return `${nextOpen} data-motion-preset="${preset}"${html.slice(closeIdx)}`
+  if (closeIdx < 0 || html.slice(0, closeIdx).includes('data-motion-preset=')) return html
+  return `${html.slice(0, closeIdx)} data-motion-preset="${preset}"${html.slice(closeIdx)}`
 }
 
 /** 轮播/跑马灯暂停播放控制的三语文案（en / zh-CN / zh-TW） */
@@ -254,18 +447,64 @@ export function buildDeferredMotionJs(): string {
     '    container.appendChild(node);',
     '    return node;',
     '  }',
+    // the site's motion theme sets the paces as variables of the stylesheet
+    '  function pace(name, fallback) {',
+    '    var raw = typeof getComputedStyle === "function" ? getComputedStyle(document.documentElement).getPropertyValue("--motion-duration-" + name) : "";',
+    '    var m = /^\\s*([0-9.]+)(ms|s)\\s*$/.exec(raw || "");',
+    '    return m ? Number(m[1]) * (m[2] === "s" ? 1000 : 1) : fallback;',
+    '  }',
+    // A line of a few names or words is repeated until it fills its place twice, so that it scrolls without a gap. The copies
+    // can be clicked like the first, but the keyboard and a screen reader meet the line once.
+    '  function fillTrack(view, track) {',
+    '    track.querySelectorAll("[data-copy]").forEach(function (node) { node.remove(); });',
+    '    var width = track.scrollWidth;',
+    '    if (!width || !view.clientWidth) return;',
+    '    var own = Array.prototype.slice.call(track.children);',
+    '    var half = Math.ceil(view.clientWidth / width);',
+    '    for (var i = 1; i < half * 2; i++) {',
+    '      own.forEach(function (node) {',
+    '        var copy = node.cloneNode(true);',
+    '        copy.setAttribute("data-copy", "true");',
+    '        copy.setAttribute("aria-hidden", "true");',
+    '        copy.querySelectorAll("a, button").forEach(function (link) { link.setAttribute("tabindex", "-1"); });',
+    '        track.appendChild(copy);',
+    '      });',
+    '    }',
+    `    track.style.animationDuration = Math.round((pace("marquee", 30000) * half * width) / ${MARQUEE_REFERENCE_PX}) + "ms";`,
+    '  }',
+    '  function runTrack(view, track) {',
+    '    var filledFor = view.clientWidth;',
+    '    fillTrack(view, track);',
+    '    if (typeof ResizeObserver === "function") new ResizeObserver(function () {',
+    '      if (view.clientWidth === filledFor) return;',
+    '      filledFor = view.clientWidth;',
+    '      fillTrack(view, track);',
+    '    }).observe(view);',
+    '    view.addEventListener("focusin", function (event) {',
+    '      if (!event.target.matches(":focus-visible")) return;',
+    '      track.setAttribute("data-still", "true");',
+    '      if (event.target.scrollIntoView) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });',
+    '    });',
+    '    view.addEventListener("focusout", function () {',
+    '      track.removeAttribute("data-still");',
+    '      view.scrollLeft = 0;',
+    '    });',
+    '  }',
     '  if (!reducedMotion) {',
     '    var supportsViewTimeline = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("(animation-timeline: view()) and (animation-range: entry)");',
     '    if ("IntersectionObserver" in window) {',
     '      if (!supportsViewTimeline) {',
+    // the first call tells what is on screen already: that has been read, so it does not come in again
+    '        var opened = false;',
     '        var revealIo = new IntersectionObserver(function (entries) {',
     '          entries.forEach(function (entry) {',
     '            if (!entry.isIntersecting) return;',
-    '            entry.target.setAttribute("data-in-view", "true");',
+    '            if (opened) entry.target.setAttribute("data-in-view", "true");',
     '            revealIo.unobserve(entry.target);',
     '          });',
-    '        }, { threshold: 0.12 });',
-    '        document.querySelectorAll("[data-motion-preset=\\"fade-up\\"]").forEach(function (el) { revealIo.observe(el); });',
+    '          opened = true;',
+    '        });',
+    '        document.querySelectorAll("[data-motion-preset]").forEach(function (el) { revealIo.observe(el); });',
     '      }',
     '      var countIo = new IntersectionObserver(function (entries) {',
     '        entries.forEach(function (entry) {',
@@ -283,7 +522,7 @@ export function buildDeferredMotionJs(): string {
     '            if (!Number.isFinite(target) || target <= 0) return;',
     '            var decimals = numStr.indexOf(".") >= 0 ? numStr.split(".")[1].length : 0;',
     '            var start = performance.now();',
-    '            var dur = 1200;',
+    '            var dur = pace("count", 1200);',
     '            function step(now) {',
     '              var p = Math.min(1, (now - start) / dur);',
     '              var eased = 1 - Math.pow(1 - p, 3);',
@@ -338,7 +577,51 @@ export function buildDeferredMotionJs(): string {
     '    root.addEventListener("mouseleave", function () { hoverOrFocusPaused = false; });',
     '    root.addEventListener("focusin", function () { hoverOrFocusPaused = true; });',
     '    root.addEventListener("focusout", function () { hoverOrFocusPaused = false; });',
-    '    setInterval(function () { if (!userPaused && !hoverOrFocusPaused && !document.hidden) nextBtn.click(); }, 3000);',
+    '    setInterval(function () { if (!userPaused && !hoverOrFocusPaused && !document.hidden) nextBtn.click(); }, pace("dwell", 3000));',
+    // The site script has shown the next picture by the time the click gets here: slide it in, and the one before out
+    '    var shown = root.querySelector(".carousel-slide.is-active");',
+    '    root.addEventListener("click", function (event) {',
+    '      var next = root.querySelector(".carousel-slide.is-active");',
+    '      if (!next || next === shown) return;',
+    '      var before = shown;',
+    '      shown = next;',
+    '      if (reducedMotion || !before || typeof next.animate !== "function") return;',
+    '      var back = Boolean(event.target.closest && event.target.closest(".carousel-prev"));',
+    '      var from = back !== (document.documentElement.dir === "rtl") ? -100 : 100;',
+    '      var timing = { duration: pace("slide", 480), easing: "cubic-bezier(0.2, 0, 0, 1)" };',
+    '      next.removeAttribute("data-leaving");',
+    '      before.setAttribute("data-leaving", "true");',
+    '      next.animate([{ transform: "translateX(" + from + "%)" }, { transform: "none" }], timing);',
+    '      before.animate([{ transform: "none" }, { transform: "translateX(" + -from + "%)" }], timing).onfinish = function () { before.removeAttribute("data-leaving"); };',
+    '    });',
+    '  });',
+    // An announcement is one line of text in the page; here it gets the scrolling line and the pause button that goes with it
+    '  if (!reducedMotion) document.querySelectorAll(".block-announcement[data-motion-preset]").forEach(function (sec) {',
+    '    var inner = sec.querySelector(".announcement-inner");',
+    '    if (!inner || !inner.firstElementChild || sec.querySelector("[data-marquee-root]")) return;',
+    // the page below must not jump when a text of two lines becomes one line
+    '    if (inner.offsetHeight) inner.style.minBlockSize = inner.offsetHeight + "px";',
+    '    var view = document.createElement("div");',
+    '    view.className = "announcement-viewport";',
+    '    view.setAttribute("data-marquee-root", "true");',
+    '    var track = document.createElement("div");',
+    '    track.className = "marquee-track";',
+    '    var text = document.createElement("div");',
+    '    text.className = "announcement-text";',
+    '    var focused = inner.contains(document.activeElement) ? document.activeElement : null;',
+    '    while (inner.firstChild) text.appendChild(inner.firstChild);',
+    '    track.appendChild(text);',
+    '    view.appendChild(track);',
+    '    inner.appendChild(view);',
+    '    var controls = document.createElement("div");',
+    '    controls.className = "marquee-controls";',
+    '    var toggle = document.createElement("button");',
+    '    toggle.type = "button";',
+    '    toggle.className = "announcement-toggle";',
+    '    toggle.setAttribute("data-marquee-toggle", "true");',
+    '    controls.appendChild(toggle);',
+    '    inner.appendChild(controls);',
+    '    if (focused) focused.focus();',
     '  });',
     '  document.querySelectorAll("[data-motion-preset=\\"marquee\\"], .motion-preset-marquee, .showcase-logo-marquee").forEach(function (sec) {',
     '    if (sec.getAttribute("data-marquee-motion-bound") === "true") return;',
@@ -374,6 +657,8 @@ export function buildDeferredMotionJs(): string {
     '      if (announce) liveStatus.textContent = paused ? copy.pausedMsg : copy.playingMsg;',
     '    }',
     '    syncMarquee(false);',
+    '    var line = sec.querySelector(".marquee-track");',
+    '    if (line && !reducedMotion) runTrack(vp, line);',
     '    toggleBtn.addEventListener("click", function () {',
     '      paused = !paused;',
     '      syncMarquee(true);',

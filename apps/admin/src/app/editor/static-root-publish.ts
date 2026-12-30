@@ -13,6 +13,7 @@ import type { EdgeRoutePointer } from '@platform/adapters'
 import { AppError } from '@platform/core'
 import { isEnabledAdminLocale } from '@platform/i18n'
 import { assertSafeStaticRootPath, type StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
+import { after } from 'next/server'
 import { getLocale } from 'next-intl/server'
 import { refreshPublishedBrandSites } from '@/server/brand-publish'
 import { getDb } from '@/server/db'
@@ -123,6 +124,31 @@ function sanitizePublishFailureMessage(params: {
       : '静态产物原子落盘或边缘路由切换中断，本次发布事务已回滚，线上既有版本保持不变。'
   }
   return scrubbed
+}
+
+/** One follow-up at a time for each workspace: an older one that finishes late would put older pages back. */
+const followUps = new Map<string, Promise<void>>()
+
+/** Runs the work once the answer to this request is sent; a caller outside a request waits for it. Its failure is only logged. */
+async function afterAnswer(tenantId: string, work: () => Promise<unknown>): Promise<void> {
+  const inTurn = (): Promise<void> => {
+    const turn = (followUps.get(tenantId) ?? Promise.resolve())
+      .then(work)
+      .then(
+        () => {},
+        (err: unknown) => console.error('[publish] follow-up failed:', err instanceof Error ? err.message : err),
+      )
+      .finally(() => {
+        if (followUps.get(tenantId) === turn) followUps.delete(tenantId)
+      })
+    followUps.set(tenantId, turn)
+    return turn
+  }
+  try {
+    after(inTurn)
+  } catch {
+    await inTurn()
+  }
 }
 
 export async function executeEditorAtomicPublish(
@@ -345,12 +371,12 @@ export async function executeEditorAtomicPublish(
     }
     return outcome
   }
-  await markLiveArticlesPublished(await getDb(), session)
-
-  // B3-09: published brand editions carry the same pages, so refresh them with the new release
-  if (artifactMode === 'static_root') {
-    await refreshPublishedBrandSites(session).catch((err: unknown) => console.error('[brand-sites] refresh failed:', err instanceof Error ? err.message : err))
-  }
+  // The site is live. What only follows from that must not hold back the answer: until it arrives, the editor cannot say so.
+  await afterAnswer(session.tenantId, async () => {
+    await markLiveArticlesPublished(await getDb(), session)
+    // B3-09: published brand editions carry the same pages, so refresh them with the new release
+    if (artifactMode === 'static_root') await refreshPublishedBrandSites(session)
+  })
 
   void import('@/server/tenant-webhooks')
     .then(({ fireAndForgetTenantWebhookEvent }) =>

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-EASY-WINDOW",
+      "title": "Easy page editor in a window of its own, with a true publish result",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "The page editor opens in a window of its own with save, preview, publish and a phone or computer view; settings show only for a selected section; every publish ends with a true result even when the answer is lost; today's editor stays behind Advanced."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-EASY-WINDOW",
+      "text": "MWG guides consulted: toolbar, persistent-toast-notifications, content-first-noise-reduction. Puck's own layout, canvas, drag and drop and undo steps are used through its overrides and plugins; no package added. Places for the other lanes are in window-parts.tsx. Checked in Chromium 158 against the real admin app on PGlite with made-up data: drag from the library, phone width, ten publishes, one with the answer cut off after the site went live, one without a connection. Not checked against the test server or a real PostgreSQL."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-EASY-WINDOW",
+      "text": "Found by the browser acceptance run and fixed here: after an inquiry form was added, stored and taken back, the server refused every save. One of several forms may now go or be hidden while another that was already stored stays visible on every device; the last one still may not, a new form cannot replace it in the same save, and a form may not go for an inquiry strip. The canvas checks each change against the stored page, as the server does. A refused save now leaves a line that says why nothing was published. A page stored without any form keeps the first one it gets: tests/fu-c3-puck-b-locale.test.ts holds that rule."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-EASY-WINDOW",
+      "title": "The page editor fills a window of its own",
+      "summary": "The page editor opens in its own window with a short bar on top and tools on the left. The editor as it was is behind Advanced. Every publish ends with a message that says whether the site is live."
+    }
+  ]
+}

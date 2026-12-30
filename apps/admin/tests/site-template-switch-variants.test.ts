@@ -1,10 +1,11 @@
 // Template switch must keep each template block's figmaStyle as the block's _variant
 // (compiler resolveVariant reads props._variant first), for newly created blocks and
-// for merchant blocks reused in the rearranged draft. Registry demo/default props are
-// filled in full; fact/evidence-bound list defaults stay empty rather than inventing
-// demo items that would publish as merchant claims.
-import type { PageData, PageType } from '@platform/sitespec'
+// for merchant blocks reused in the rearranged draft. A new block holds the section
+// library's sample in full, which publishes as it is.
+import type { BlockDefinition, PageData, PageType } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
+import { sampleProps } from '@/editor/section-catalog'
+import { starterProductList } from '@/server/onboarding-generate'
 import { FULL_BUILTIN_SITE_TEMPLATES } from '../../renderer/src/builtin-site-templates.ts'
 import { FULL_BLOCK_REGISTRY } from '../../renderer/src/extended-blocks.ts'
 import { buildTemplateLocalePageData, resolveTemplateBlockVariant } from '../src/server/site-template-switch.ts'
@@ -88,10 +89,14 @@ describe('template switch materialization T01..T10', () => {
         if (props._variant !== undefined) {
           expect(def?.variants ?? [], `${templateId}/${kind} ${block.type} _variant`).toContain(props._variant)
         }
-        // demo/default props from the registry definition are filled, not stripped
-        for (const key of Object.keys(def?.defaults ?? {})) {
-          expect(props, `${templateId}/${kind} ${block.type}.${key}`).toHaveProperty(key)
-        }
+        // it holds the library's sample for the section, word for word; the template sets its look, its name and its tone
+        const { _variant: _look, ...sample } = sampleProps(def as BlockDefinition, 'en')
+        expect(props, `${templateId}/${kind} ${block.type}`).toMatchObject({
+          ...sample,
+          ...(block.type === 'PageHeader' ? { title: PAGE_META[kind].titleEn } : {}),
+          ...(block.type === 'Hero' ? { headline: expect.stringMatching(/\S/) } : {}),
+          ...(block.type === 'Announcement' ? { tone: expect.stringMatching(/\S/) } : {}),
+        })
       }
     }
     expect(variantBlocks, `${templateId} total variant-bearing blocks`).toBeGreaterThanOrEqual(40)
@@ -110,6 +115,46 @@ describe('template switch materialization T01..T10', () => {
     expect(propsOf(t01Home, 'Hero')[0]?._variant).toBe('full-bleed')
     expect(propsOf(t01Home, 'ProductGrid')[0]?._variant).toBe('image-top') // Products/Grid
     expect(propsOf(t01Home, 'CategoryGrid')[0]?._variant).toBe('tiles')
+  })
+
+  it('leaves the product list a merchant already had as it was: it does not become an example', () => {
+    const own = { source: { kind: 'all' }, columns: 3, limit: 9 }
+    const existing = {
+      root: { props: { title: 'Home' } },
+      content: [{ type: 'ProductGrid', props: { ...structuredClone(FULL_BLOCK_REGISTRY.get('ProductGrid')?.defaults), ...own, id: 'my-products', _v: 1 } }],
+    } as unknown as PageData
+    const before = existing.content[0]?.props as Record<string, unknown>
+    for (const { id } of FULL_BUILTIN_SITE_TEMPLATES) {
+      const { _variant, ...grid } = propsOf(buildPage(id, 'home', existing), 'ProductGrid').find((p) => p.id === 'my-products') as Record<string, unknown>
+      expect(grid, id).toEqual(before)
+      expect(grid, id).not.toHaveProperty('examples')
+    }
+  })
+
+  it("puts the template's own product list in place of the one the shop's set-up left, unless the merchant touched it", () => {
+    for (const locale of ['en', 'zh-CN', 'zh-TW'] as const) {
+      const list = starterProductList(locale)
+      const home = (props: Record<string, unknown>) =>
+        ({ root: { props: { title: 'Home' } }, content: [{ type: 'ProductGrid', props: { ...list.props, ...props } }] }) as unknown as PageData
+      for (const { id } of FULL_BUILTIN_SITE_TEMPLATES) {
+        // a template chosen before this may have given it a look
+        for (const props of [{}, { _variant: 'overlay' }]) {
+          const grids = propsOf(buildPage(id, 'home', home(props)), 'ProductGrid')
+          expect(
+            grids.map((g) => g.id),
+            id,
+          ).not.toContain('home-products')
+          // it lists the same products, and examples while there are none
+          const { id: _id, _v, title: _title, ...same } = list.props
+          expect(grids[0], id).toMatchObject({ ...same, examples: true })
+        }
+        for (const props of [{ title: 'My lamps' }, { limit: 6 }, { hidden: true }]) {
+          const own = propsOf(buildPage(id, 'home', home(props)), 'ProductGrid').find((g) => g.id === 'home-products')
+          expect(own, id).toMatchObject(props)
+          expect(own, id).not.toHaveProperty('examples')
+        }
+      }
+    }
   })
 
   it('restyles a reused merchant block without touching its content or the source page', () => {

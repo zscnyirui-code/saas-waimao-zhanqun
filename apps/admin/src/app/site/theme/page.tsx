@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
+import { EDITOR_WINDOW } from '@/lib/editor-window-name'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
 import { loadSiteStyle } from '@/server/site-style'
@@ -36,7 +37,9 @@ export default async function SiteThemePage({ searchParams }: { searchParams: Pr
               <Link href="/onboarding">{copy.openOnboarding}</Link>
             </Button>
             <Button asChild className="min-h-11">
-              <Link href="/editor">{copy.openEditor}</Link>
+              <Link href="/editor" target={EDITOR_WINDOW}>
+                {copy.openEditor}
+              </Link>
             </Button>
           </div>
         </header>

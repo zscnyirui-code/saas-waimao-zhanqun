@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T14:57:02.891Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-section-toolbar.test.ts",
+      "sha256": "f3d7f4de705115721acf76ab8ea1ed820a40566ddcb89b79c3d58406d89866e6"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-choices.test.ts",
+      "sha256": "d72b0f38a42c285fadcd31e0fac81e80b7e260a54993193ae8ae20c2c816679a"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-toolbar-real-flow.test.ts",
+      "sha256": "0833f8c0a03639c5ac4886c65aba7129e34da9078215a3a250d6e650bfb6aef7"
+    },
+    {
+      "path": "apps/renderer/tests/c1-block-space.test.ts",
+      "sha256": "f87311f84daa0f036c35e50d1a82b5d54e5c839a0da324eaf7fda4c2fb21a8d1"
+    }
+  ]
+}

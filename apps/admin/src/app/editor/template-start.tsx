@@ -1,0 +1,232 @@
+'use client'
+// Pick a trade by its picture and get the whole site as a draft. Each picture is the shop's own home page as that template
+// would leave it, and what a template does to the shop's pages is said, with its numbers, before the button that does it.
+import { findBuiltinSiteTemplate } from '@platform/renderer/builtin-site-templates'
+import { applyOverrides, checkContrast, type ThemeOverrides } from '@platform/sitespec'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Icon } from '@/components/icons'
+import { Button } from '@/components/ui/button'
+import { defaultBaseTheme } from '@/editor/block-preview'
+import { type EditorPlaceProps, useEditorWindow } from '@/editor/editor-window-context'
+import { LookThumbnail } from '@/editor/look-thumbnail'
+import type { TemplateChoice, TemplateChoices } from '@/server/site-template-switch'
+import { saveSiteLook } from './site-look'
+import en from './template-start/en.json'
+import { IndustryIcon } from './template-start/industry-icon'
+import { fill, hasOwnLook } from './template-start/words'
+import zhCN from './template-start/zh-CN.json'
+import { templateChoicesAction } from './template-start-action'
+
+/** The save keeps the owner's colors and fonts only where they stay readable; the picture shows the same. */
+function lookAfter(choice: TemplateChoice, own: ThemeOverrides) {
+  const theme = defaultBaseTheme(choice.themeId)
+  const stays = checkContrast(applyOverrides(theme.tokens, own)).length === 0
+  return { theme, stays, overrides: stays ? own : {} }
+}
+
+type Props = EditorPlaceProps & {
+  /** the pages were rewritten: read them again */
+  onApplied: () => void
+}
+
+export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onApplied }: Props) {
+  const copy = uiLocale === 'en' ? en : zhCN
+  const editorWindow = useEditorWindow()
+  const [choices, setChoices] = useState<TemplateChoices | 'loading' | 'failed'>('loading')
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const cards = useRef(new Map<string, HTMLButtonElement>())
+  const working = useRef(false)
+
+  const load = useCallback(async () => {
+    if (!siteId) return
+    const read = await templateChoicesAction(siteId, contentLocale).catch(() => ({ ok: false as const }))
+    setChoices(read.ok ? read : 'failed')
+  }, [siteId, contentLocale])
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // the list and the single template replace each other, so the focus is taken along
+  useEffect(() => {
+    if (pickedId) heading.current?.focus()
+  }, [pickedId])
+  const goBack = () => {
+    const from = pickedId
+    setPickedId(null)
+    setProblem(null)
+    requestAnimationFrame(() => from && cards.current.get(from)?.focus())
+  }
+
+  if (!siteId) return <p className="p-4 text-sm text-ink-muted">{copy.noSite}</p>
+  if (choices === 'loading') {
+    return (
+      <p role="status" className="p-4 text-sm text-ink-muted">
+        {copy.loading}
+      </p>
+    )
+  }
+  if (choices === 'failed') {
+    return (
+      <div className="space-y-3 p-4">
+        <p role="alert" className="text-sm text-danger">
+          {copy.loadFailed}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          onClick={() => {
+            setChoices('loading')
+            void load()
+          }}
+        >
+          {copy.retry}
+        </Button>
+      </div>
+    )
+  }
+
+  const nameOf = (choice: TemplateChoice) => findBuiltinSiteTemplate(choice.templateId)?.name[uiLocale] ?? choice.templateId
+  const mayUse = canEdit && choices.canEdit
+  const picked = choices.choices.find((c) => c.templateId === pickedId)
+
+  const use = async (choice: TemplateChoice) => {
+    if (working.current) return
+    working.current = true
+    setBusy(true)
+    setProblem(null)
+    try {
+      // what was just typed belongs to the pages the template works on; when it can't be saved the window has said why
+      if (editorWindow && !(await editorWindow.saveNow())) return
+      const saved = await saveSiteLook(choices, { themeId: choice.themeId, rearrangeBlocks: true })
+      if (saved.ok) {
+        editorWindow?.notify(fill(copy.done, { name: nameOf(choice) }), 'success')
+        onApplied()
+        return
+      }
+      setProblem(copy[saved.reason])
+      if (saved.reason === 'conflict') await load()
+    } finally {
+      working.current = false
+      setBusy(false)
+    }
+  }
+
+  if (picked) {
+    const look = lookAfter(picked, choices.overrides)
+    const n = picked
+    const changes = choices.fresh
+      ? [fill(copy.fresh, { pages: n.addedPages }), copy.check]
+      : [
+          ...(n.kept ? [fill(copy.keep, { n: n.kept }), copy.move] : []),
+          ...(n.restyled ? [fill(copy.restyle, { n: n.restyled })] : []),
+          ...(hasOwnLook(choices.overrides) ? [look.stays ? copy.colorsStay : copy.colorsGo] : []),
+          ...(n.replaced ? [fill(copy.replace, { n: n.replaced })] : []),
+          ...(n.addedSections ? [fill(copy.addSections, { n: n.addedSections })] : []),
+          ...(n.addedPages ? [fill(copy.addPages, { n: n.addedPages })] : []),
+          ...(n.addedSections || n.addedPages ? [copy.check] : []),
+          copy.undo,
+        ]
+    return (
+      <section data-template-picked={picked.templateId} className="max-w-2xl space-y-4 p-4" aria-busy={busy}>
+        <Button type="button" variant="ghost" className="min-h-11 px-2" disabled={busy} onClick={goBack}>
+          <Icon name="chevronRight" className="rotate-180" />
+          {copy.back}
+        </Button>
+        <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold outline-none">
+          <IndustryIcon industry={picked.industry} />
+          {nameOf(picked)}
+        </h2>
+        <div
+          role="img"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard must reach it
+          tabIndex={0}
+          aria-label={fill(copy.picture, { name: nameOf(picked) })}
+          className="max-h-96 overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-line"
+        >
+          <LookThumbnail
+            sections={picked.home.content}
+            theme={look.theme}
+            overrides={look.overrides}
+            locale={uiLocale}
+            factValues={choices.factValues}
+            ratio="tall"
+          />
+        </div>
+        <div className="space-y-2 rounded-[var(--radius-card)] bg-warn-soft p-3" data-template-changes="">
+          <h3 className="text-sm font-semibold">{copy.changes}</h3>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm">
+            {changes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="text-sm font-medium">{copy.private}</p>
+        </div>
+        {choices.editing.map((e) => (
+          <p key={`${e.name}${e.route}`} role="status" className="text-sm font-medium text-warn">
+            {fill(copy.editing, { name: e.name || copy.someone, route: e.route })}
+          </p>
+        ))}
+        {problem ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {problem}
+          </p>
+        ) : null}
+        {mayUse ? (
+          <Button type="button" className="min-h-12 w-full text-base" disabled={busy || choices.editing.length > 0} onClick={() => void use(picked)}>
+            {busy ? copy.using : copy.use}
+          </Button>
+        ) : (
+          <p className="text-sm text-ink-muted">{copy.readOnly}</p>
+        )}
+      </section>
+    )
+  }
+
+  return (
+    <section data-template-start="" className="space-y-3 p-4">
+      <h2 className="text-lg font-semibold">{copy.title}</h2>
+      <p className="text-sm text-ink-muted">{copy.intro}</p>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
+        {choices.choices.map((choice) => {
+          const look = lookAfter(choice, choices.overrides)
+          return (
+            <li key={choice.templateId}>
+              <button
+                type="button"
+                ref={(node) => {
+                  if (node) cards.current.set(choice.templateId, node)
+                  else cards.current.delete(choice.templateId)
+                }}
+                data-template-id={choice.templateId}
+                onClick={() => setPickedId(choice.templateId)}
+                className="ui-interactive flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-left hover:bg-surface-hover"
+              >
+                <LookThumbnail
+                  sections={choice.home.content}
+                  theme={look.theme}
+                  overrides={look.overrides}
+                  locale={uiLocale}
+                  factValues={choices.factValues}
+                  ratio={1}
+                />
+                <span className="flex min-h-11 items-center gap-2 border-t border-line px-2 py-2 text-sm font-medium">
+                  <IndustryIcon industry={choice.industry} />
+                  <span className="min-w-0">
+                    {nameOf(choice)}
+                    {choice.themeId === choices.themeId && choice.addedPages === 0 ? (
+                      <span className="block text-xs font-normal text-ok">{copy.inUse}</span>
+                    ) : null}
+                  </span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
