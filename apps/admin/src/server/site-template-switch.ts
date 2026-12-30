@@ -147,15 +147,15 @@ type StarterParams = {
  * The content a template's section starts with: the library's sample, which holds for any shop and publishes as it is.
  * A look that needs what only the merchant has (their brands, a date) keeps the block's own example instead, and the
  * publish leaves that out until it is filled in. Empty list defaults stay empty for the same reason. The product page is
- * about a product nobody has named yet: with examples only, the publish leaves the whole page out. Questions and answers
- * wait too: the publish gathers them into a downloads page of its own, with a place in the menu.
+ * about a product nobody has named yet: with examples only, the publish leaves the whole page out. The samples are written in
+ * English and Simplified Chinese: a page in another language keeps the examples, so no buyer meets a language not theirs.
  */
 function starterContent(params: StarterParams): Record<string, unknown> | null {
   const { blockType, figmaStyle, pageMeta, locale, industry } = params
-  if (pageMeta.kind === 'product' || blockType === 'Faq') return exampleContent(params)
+  const language = locale === 'en' || locale === 'zh-CN' ? locale : undefined
+  if (pageMeta.kind === 'product' || !language) return exampleContent(params)
   const def = FULL_BLOCK_REGISTRY.get(blockType)
   if (!def) return null
-  const language = locale.startsWith('zh') ? 'zh-CN' : 'en'
   const { _variant: sampleLook, ...sample } = sampleProps(def, language)
   const look = resolveTemplateBlockVariant(blockType, figmaStyle)
   const content = sampleLook && look && sampleLook !== look ? (structuredClone(def.defaults) as Record<string, unknown>) : sample
