@@ -8,7 +8,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { scaleFontSizes } from '@platform/renderer/font-scale'
 import { annotateBlockMotionHtml, MOTION_NO_PREF_CSS, motionPresetForBlock } from '@platform/renderer/motion-layer'
 import { ROUND2_MOTION_CSS } from '@platform/renderer/round2-blocks-render'
-import { buildCanvasCss } from '@platform/renderer/storefront-css'
+import { buildEditorCss } from '@platform/renderer/storefront-css'
 import { localizeSystemLabels } from '@platform/renderer/system-labels'
 import { localizeDefaultWording } from '@platform/renderer/unfilled-examples'
 import type { PageData, Theme, ThemeOverrides } from '@platform/sitespec'
@@ -254,7 +254,7 @@ export function SectionThumbnail({ type, contentLocale, look, content, blocks, m
     )
   }, [seen, blocks, type, contentLocale, start, look, content, site])
   const css = useMemo(
-    () => (seen ? `${scaleFontSizes(buildCanvasCss(site?.theme ?? defaultBaseTheme(), site?.overrides, '.st-page'))}\n${EXTRA_CSS}` : ''),
+    () => (seen ? `${scaleFontSizes(buildEditorCss(site?.theme ?? defaultBaseTheme(), site?.overrides, '.st-page'))}\n${EXTRA_CSS}` : ''),
     [seen, site?.theme, site?.overrides],
   )
 

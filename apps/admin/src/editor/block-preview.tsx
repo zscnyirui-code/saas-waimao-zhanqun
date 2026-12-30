@@ -3,7 +3,7 @@
 import { SHADOW_TOKENS } from '@platform/design-tokens'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { scaleFontSizes } from '@platform/renderer/font-scale'
-import { buildCanvasCss, FONT_STACK } from '@platform/renderer/storefront-css'
+import { buildEditorCss, FONT_STACK } from '@platform/renderer/storefront-css'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
 import { COLUMN_EDGE_CSS, ColumnsRow } from './columns-resize.tsx'
@@ -65,7 +65,7 @@ export function buildCanvasThemeVars(baseTokens: ThemeTokens, overrides?: ThemeO
 
 /**
  * What the editor adds around the blocks: hidden and required marks, slot hints, notes. The look of the blocks themselves
- * is the storefront's own stylesheet (buildCanvasCss); nothing of it is copied here.
+ * is the storefront's own stylesheet (buildEditorCss); nothing of it is copied here.
  */
 export function buildCanvasStylesheet(): string {
   return `
@@ -350,7 +350,7 @@ export function CanvasRootRender({
   const vars = buildCanvasThemeVars(theme.tokens, themeOverrides)
   return (
     <div className="editor-canvas-root" data-editor-canvas="true" style={vars as CSSProperties}>
-      <style>{`${BROWSER_BASE}\n${scaleFontSizes(buildCanvasCss(theme, themeOverrides, '.ec-page'))}\n${buildCanvasStylesheet()}`}</style>
+      <style>{`${BROWSER_BASE}\n${scaleFontSizes(buildEditorCss(theme, themeOverrides, '.ec-page'))}\n${buildCanvasStylesheet()}`}</style>
       <div className="ec-page">{children}</div>
     </div>
   )
