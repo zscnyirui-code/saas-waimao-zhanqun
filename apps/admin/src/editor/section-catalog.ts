@@ -456,8 +456,9 @@ function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Rea
     },
     GlobalTrade: {
       _variant: 'packaging-shipping',
-      title: w('Planning an export order', '计划出口订单'),
-      intro: w('These details help us understand your order.', '这些信息有助于我们了解您的订单。'),
+      // over regions, certificates, a factory picture or a list of steps, depending on the look
+      title: w('For buyers abroad', '写给海外买家'),
+      intro: w('What you can look at here, and what to tell us.', '您可以在这里了解什么，需要告诉我们什么。'),
       checkpoints: [
         { title: w('Destination', '目的地'), detail: w('The country, and the city or port.', '国家，以及城市或港口。') },
         { title: w('Quantity', '数量'), detail: w('How many you need now, and how many later.', '现在需要多少，以后需要多少。') },
