@@ -1,6 +1,7 @@
 // The library's catalog: plain names, and sample content that publishes as inserted without saying anything untrue of a shop.
+
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { exampleMarks, withoutUnfilledExamples } from '@platform/renderer/unfilled-examples'
+import { exampleMarks, SAMPLE_QUESTIONS, statedDownloadsFaq, withoutUnfilledExamples } from '@platform/renderer/unfilled-examples'
 import type { PageData } from '@platform/sitespec'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -181,4 +182,11 @@ describe('the editor’s config', () => {
     expect(old).toHaveLength(5)
     expect(withoutUnfilledExamples(page(...old), 'en').content).toEqual([])
   })
+})
+
+it.each(['en', 'zh-CN'] as const)('%s: the questions in fold-out text make no downloads page either', (locale) => {
+  const { list, foldOut } = SAMPLE_QUESTIONS[locale]
+  expect(statedDownloadsFaq({ faqs: [...list, ...foldOut], downloads: [] })).toBeUndefined()
+  const answered = { question: list[0].question, answer: 'Write to sales.' }
+  expect(statedDownloadsFaq({ faqs: [...list, answered], downloads: [] })?.faqs).toEqual([answered])
 })
