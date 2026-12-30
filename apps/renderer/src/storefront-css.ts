@@ -1,7 +1,7 @@
 // The stylesheet of the merchant's site: theme variables, page shell and every block. The published pages and the editor
 // canvas are both set in it. The editor runs this in the browser: no node modules here.
 import { applyOverrides, type SiteSettings, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
-import { MOTION_NO_PREF_CSS, MOTION_ROOT_TOKENS, MOTION_STATIC_CSS } from './motion-layer.ts'
+import { isMotionRule, MOTION_NO_PREF_CSS, MOTION_OFF_CSS, MOTION_ROOT_TOKENS, MOTION_STATIC_CSS, motionVariables } from './motion-layer.ts'
 import { ROUND2_MOTION_CSS, ROUND2_STATIC_CSS } from './round2-blocks-render.ts'
 
 /** The font stacks a site theme may name, on its own pages and on the generated ones. */
@@ -288,7 +288,9 @@ const BLOCK_CSS: readonly string[] = [
 ]
 
 export function buildThemeCss(theme: Theme, settings: SiteSettings): string {
-  return [`:root {`, ...themeVariables(theme, settings.theme.overrides), `}`, ...SHELL_CSS, ...BLOCK_CSS].join('\n')
+  const { motion } = settings
+  const rules = motion?.enabled === false ? [...BLOCK_CSS.filter((rule) => !isMotionRule(rule)), MOTION_OFF_CSS] : BLOCK_CSS
+  return [`:root {`, ...themeVariables(theme, settings.theme.overrides), ...motionVariables(motion), `}`, ...SHELL_CSS, ...rules].join('\n')
 }
 
 /**
@@ -296,6 +298,6 @@ export function buildThemeCss(theme: Theme, settings: SiteSettings): string {
  * type and colours. Entry and loop animations are left out, because the canvas draws a block again on every keystroke.
  */
 export function buildCanvasCss(theme: Theme, overrides: ThemeOverrides | undefined, root: string): string {
-  const rules = [...SHELL_CSS, ...BLOCK_CSS].filter((rule) => !rule.startsWith('@media (prefers-reduced-motion: no-preference)'))
+  const rules = [...SHELL_CSS, ...BLOCK_CSS].filter((rule) => !isMotionRule(rule))
   return [`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n')
 }
