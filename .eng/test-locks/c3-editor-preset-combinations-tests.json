@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T23:09:17.368Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-preset-combinations.test.ts",
+      "sha256": "26702cb45619720fde57154c70575857b895f54b7560eaf9bcd71e3b8cfae031"
+    },
+    {
+      "path": "apps/admin/tests/c3-preset-combinations-real-flow.test.ts",
+      "sha256": "7faac0a9aca0600fd449bcb41d90bbf52307ae22b4415060b6463fc2fd97c130"
+    },
+    {
+      "path": "apps/admin/tests/c3-preset-look-in-window.test.ts",
+      "sha256": "f6f7fd9dfbcef4f04ac8b91c277f2f929f2852d86ecdf68432c09f1960952eed"
+    }
+  ]
+}

@@ -3,13 +3,17 @@
 // and the plus button that opens it for one place. What a section is called and starts with is in section-catalog.ts.
 import type { PageData } from '@platform/sitespec'
 import { type ComponentData, Drawer, useGetPuck } from '@puckeditor/core'
-import { createContext, type PointerEvent, type ReactElement, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, type PointerEvent, type ReactElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type CombinationsResult, listCombinationsAction } from '@/app/editor/saved-combinations-action'
+import { changeSiteLook } from '@/app/editor/site-look'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { defaultBaseTheme } from './block-preview.tsx'
 import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { withCombination } from './editor-plugins.tsx'
 import { type EditorPlaceProps, type InsertPlace, useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { FIRST_READY, PRESET_COMBINATIONS, type PresetCombination, presetBlocks, presetLook, presetNote } from './preset-combinations.ts'
 import { NEEDS_NOTE, SECTION_CATEGORIES, SECTION_TYPES, type SectionCategory, sectionCategory, sectionName, sectionNeeds } from './section-catalog.ts'
 import { SectionThumbnail, type ThumbnailBlock } from './section-thumbnail.tsx'
 import { findBlockById } from './tree.ts'
@@ -18,6 +22,20 @@ const COPY = {
   en: {
     hint: 'Click a section to add it, or drag it onto the page.',
     all: 'All',
+    ready: 'Ready-made combinations',
+    readyHint: 'Several sections that go together, added in one click. Your colors and letters stay as they are.',
+    showAll: `Show all ${PRESET_COMBINATIONS.length}`,
+    useLook: 'Use its colors and letters',
+    lookOf: (name: string) => `Use the colors and letters of ${name}`,
+    askLook: (name: string) => `Use the colors and letters of “${name}”?`,
+    askLookNote: 'They change on every page of your site. Your words, pictures and sections stay. You can go back under Style.',
+    yesLook: 'Use them',
+    lookDone: (name: string) => `Your site now has the colors and letters of ${name}. Buyers see them after you press Publish.`,
+    lookFailed: {
+      conflict: 'The look was just changed somewhere else. Try again to change it.',
+      forbidden: 'You don’t have access to change this site.',
+      failed: 'That didn’t work. Your look is unchanged. Check your connection and try again.',
+    },
     saved: 'Saved by you',
     choose: 'Kinds of sections',
     add: (name: string) => `Add ${name}`,
@@ -34,6 +52,20 @@ const COPY = {
   'zh-CN': {
     hint: '点一下即可加入，也可以拖到页面上。',
     all: '全部',
+    ready: '现成组合',
+    readyHint: '几个搭配好的内容，一次加入。您的颜色和字体不变。',
+    showAll: `查看全部 ${PRESET_COMBINATIONS.length} 个`,
+    useLook: '使用它的颜色和字体',
+    lookOf: (name: string) => `使用“${name}”的颜色和字体`,
+    askLook: (name: string) => `使用“${name}”的颜色和字体？`,
+    askLookNote: '全站每个页面的颜色和字体都会改变。文字、图片和各部分内容不变。可以在“样式”里换回来。',
+    yesLook: '使用',
+    lookDone: (name: string) => `全站已换成“${name}”的颜色和字体。点“发布”后买家才会看到。`,
+    lookFailed: {
+      conflict: '样式刚刚在别处改过。请再试一次。',
+      forbidden: '您没有修改这个网站的权限。',
+      failed: '没有成功，样式没有改变。请检查网络后重试。',
+    },
     saved: '我保存的',
     choose: '内容种类',
     add: (name: string) => `加入${name}`,
@@ -84,6 +116,13 @@ export function placeFor(content: readonly Block[], type: string, place: InsertP
   const above = CLOSING.has(type) ? LAST : CLOSING
   while (end > 0 && above.has(content[end - 1]?.type ?? '')) end -= 1
   return end
+}
+
+/** The same for a whole ready-made combination, which starts like a page of its own: it never lands inside another one */
+export function placeForSet(content: readonly Block[], place: InsertPlace, selectedId?: string): number {
+  if (place !== 'sensible') return placeFor(content, '', place, selectedId)
+  const selected = selectedId ? content.findIndex((block) => holds(block, selectedId)) : -1
+  return selected >= 0 && !LAST.has(content[selected]?.type ?? '') ? selected + 1 : 0
 }
 
 /** Brings a section of the canvas into view once Puck has drawn it */
@@ -190,10 +229,45 @@ function DrawerCard({ name: type }: { name: string }): ReactElement {
   )
 }
 
+interface ReadyMadeProps {
+  item: PresetCombination
+  onAdd: (blocks: ComponentData[]) => void
+  onLook?: () => void
+}
+
+/** A ready-made combination, drawn in the shop's own colors because that is how it arrives, and the look it was made with */
+function ReadyMade({ item, onAdd, onLook }: ReadyMadeProps): ReactElement {
+  const { uiLocale, contentLocale, canEdit } = useContext(LibraryContext) as LibraryState
+  const { config } = useGetPuck()()
+  const c = COPY[uiLocale]
+  const name = item.name[uiLocale]
+  const blocks = useMemo(() => presetBlocks(item, config), [item, config])
+  const look = presetLook(item)
+  const { background, primary } = defaultBaseTheme(look.themeId).tokens.color
+  return (
+    <div data-ready-made={item.id} className="flex flex-col gap-2">
+      <Card name={name} label={c.add(name)} note={presetNote(item, uiLocale)} onAdd={canEdit ? () => onAdd(blocks) : undefined}>
+        <SectionThumbnail type="ready-made" contentLocale={contentLocale} blocks={blocks as readonly ThumbnailBlock[]} maxHeight={320} />
+      </Card>
+      {canEdit && onLook ? (
+        <Button type="button" variant="outline" className="min-h-11 w-full whitespace-normal" aria-label={c.lookOf(name)} onClick={onLook}>
+          <span aria-hidden="true" className="inline-flex shrink-0 overflow-hidden rounded-full border border-line">
+            {[background, primary, look.overrides.color?.accent].map((color, n) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: always the same three, in this order
+              <span key={n} className="block size-4" style={{ background: color }} />
+            ))}
+          </span>
+          {c.useLook}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
 // ---------------------------------------------------------------- the panel
 
 type Saved = Extract<CombinationsResult, { ok: true }>['combinations'][number]
-type Shown = SectionCategory | 'all' | 'saved'
+type Shown = SectionCategory | 'all' | 'ready' | 'saved'
 
 export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requiredBlockIds }: EditorPlaceProps): ReactElement {
   const c = COPY[uiLocale]
@@ -202,6 +276,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const place = editor?.insertPlace ?? 'sensible'
   const [shown, setShown] = useState<Shown>('all')
   const [saved, setSaved] = useState<Saved[] | 'failed' | null>(null)
+  const [asking, setAsking] = useState<PresetCombination | null>(null)
   const list = useRef<HTMLDivElement>(null)
 
   const readSaved = async (site: string): Promise<void> => {
@@ -213,11 +288,11 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
     if (siteId) void readSaved(siteId)
   }, [siteId])
 
-  const done = (name: string, id: string): void => {
+  const done = (name: string, id: string, from = id): void => {
     // what is added next goes after this one, not between it and the place before it
     if (place !== 'sensible') editor?.openLibraryAt({ afterId: id })
     editor?.notify(c.added(name), 'success')
-    reveal(id)
+    reveal(from)
   }
 
   const add = (type: string): void => {
@@ -237,19 +312,28 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
     done(sectionName(type, uiLocale), id)
   }
 
-  const addSaved = (item: Saved): void => {
+  const addTogether = (name: string, blocks: readonly ComponentData[], kind: 'ready' | 'saved'): void => {
     const { appState, config, dispatch, selectedItem } = getPuck()
     const { data } = appState
-    const first = item.blocks[0]?.type ?? ''
-    const at = placeFor(data.content, first, place, selectedItem?.props.id)
-    const next = withCombination(data, item.blocks as ComponentData[], at, config, requiredBlockIds)
+    const selected = selectedItem?.props.id
+    const at = kind === 'ready' ? placeForSet(data.content, place, selected) : placeFor(data.content, blocks[0]?.type ?? '', place, selected)
+    const next = withCombination(data, blocks, at, config, requiredBlockIds)
     if (!next) {
       editor?.notify(c.full, 'danger')
       return
     }
     dispatch({ type: 'setData', data: next.data, recordHistory: true })
     dispatch({ type: 'setUi', ui: { itemSelector: { index: next.last, zone: ZONE } } })
-    done(item.name, String(next.data.content[next.last]?.props.id))
+    const idAt = (index: number) => String(next.data.content[index]?.props.id)
+    // a long set is shown from its top
+    done(name, idAt(next.last), idAt(kind === 'ready' ? at : next.last))
+  }
+
+  const changeLook = async (): Promise<void> => {
+    if (!asking) return
+    const result = await changeSiteLook(presetLook(asking))
+    if (!result.ok) throw new Error(c.lookFailed[result.reason])
+    editor?.notify(c.lookDone(asking.name[uiLocale]), 'success')
   }
 
   const placeNote = (): string | null => {
@@ -269,6 +353,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const combinations = Array.isArray(saved) ? saved : []
   const chips: readonly (readonly [Shown, string])[] = [
     ['all', c.all],
+    ['ready', c.ready],
     ...(combinations.length > 0 ? [['saved', c.saved] as const] : []),
     ...groups.map(({ id, title }) => [id, title] as const),
   ]
@@ -313,12 +398,35 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
               </Button>
             </div>
           ) : null}
+          {shown === 'all' || shown === 'ready' ? (
+            <section aria-label={c.ready} className="flex flex-col gap-3">
+              <h3 className="type-body-strong">{c.ready}</h3>
+              <p className="text-sm text-ink-muted">{c.readyHint}</p>
+              {(shown === 'ready' ? PRESET_COMBINATIONS : PRESET_COMBINATIONS.slice(0, FIRST_READY)).map((item) => (
+                <ReadyMade
+                  key={item.id}
+                  item={item}
+                  onAdd={(blocks) => addTogether(item.name[uiLocale], blocks, 'ready')}
+                  onLook={siteId ? () => setAsking(item) : undefined}
+                />
+              ))}
+              {shown === 'ready' ? null : (
+                <Button type="button" variant="outline" className="min-h-11" onClick={() => show('ready')}>
+                  {c.showAll}
+                </Button>
+              )}
+            </section>
+          ) : null}
           {combinations.length > 0 && (shown === 'all' || shown === 'saved') ? (
             <section aria-label={c.saved} className="flex flex-col gap-3">
               <h3 className="type-body-strong">{c.saved}</h3>
               {combinations.map((item) => (
                 <div key={item.id} data-saved-combination={item.id}>
-                  <Card name={item.name} label={c.add(item.name)} onAdd={canEdit ? () => addSaved(item) : undefined}>
+                  <Card
+                    name={item.name}
+                    label={c.add(item.name)}
+                    onAdd={canEdit ? () => addTogether(item.name, item.blocks as ComponentData[], 'saved') : undefined}
+                  >
                     <SectionThumbnail
                       type={item.blocks[0]?.type ?? ''}
                       contentLocale={contentLocale}
@@ -345,6 +453,17 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
               </section>
             ))}
         </div>
+        <ConfirmDialog
+          open={asking !== null}
+          onOpenChange={(next) => {
+            if (!next) setAsking(null)
+          }}
+          locale={uiLocale}
+          title={c.askLook(asking?.name[uiLocale] ?? '')}
+          description={c.askLookNote}
+          confirmLabel={c.yesLook}
+          onConfirm={changeLook}
+        />
       </div>
     </LibraryContext.Provider>
   )

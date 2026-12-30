@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-PRESET-COMBINATIONS",
+      "title": "Start from one of 20 ready-made combinations",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [
+        "C3-EDITOR-SECTION-LIBRARY"
+      ],
+      "accept": "Every shop, a new one included, finds 20 ready-made combinations above its own saved ones, each with a picture. One press adds all 6 or 7 sections in order, in one step that can be undone, and they publish exactly as added. The shop's colors and fonts change only when the merchant asks for them and confirms, and the look before can be brought back."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-PRESET-COMBINATIONS",
+      "text": "One for each pairing of demo1 to demo20 in the recipes of December 28: section order, block looks, theme, accent and fonts. The words and pictures are the library's own samples, not the invented demo companies. Added through withCombination. The look goes through the template centre's existing theme endpoint (saveSiteLook) and reaches the canvas through the style panel. No package added. Not run in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-PRESET-COMBINATIONS",
+      "title": "Ready-made combinations",
+      "summary": "The page editor offers 20 ready-made combinations of sections. Each is added with one click, and its colors and fonts can be taken over for the whole site."
+    }
+  ]
+}

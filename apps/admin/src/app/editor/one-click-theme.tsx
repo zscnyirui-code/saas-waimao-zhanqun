@@ -12,7 +12,7 @@ import { defaultBaseTheme } from '@/editor/block-preview'
 import { LookThumbnail } from '@/editor/look-thumbnail'
 import en from './one-click-theme/en.json'
 import zhCN from './one-click-theme/zh-CN.json'
-import { readSiteLook, type SiteLook, saveSiteLook } from './site-look'
+import { onSiteLookChanged, readSiteLook, type SiteLook, saveSiteLook } from './site-look'
 import { fill, hasOwnLook } from './template-start/words'
 
 type Sections = PageData['content'][number][]
@@ -65,6 +65,16 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
   useEffect(() => {
     void load()
   }, [load])
+  useEffect(
+    () =>
+      onSiteLookChanged((before, after) => {
+        setPrevious({ themeId: before.themeId, overrides: before.overrides })
+        setLook({ ...before, themeId: after.themeId, overrides: after.overrides, updatedAt: after.updatedAt })
+        setMessage(null)
+        show(after, before.themeId)
+      }),
+    [show],
+  )
   useEffect(() => {
     if (asking) question.current?.focus()
   }, [asking])

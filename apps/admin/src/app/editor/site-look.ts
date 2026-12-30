@@ -65,3 +65,23 @@ export async function saveSiteLook(
     return { ok: false, reason: 'failed' }
   }
 }
+
+type Look = Pick<SiteLook, 'themeId' | 'overrides'>
+type Listener = (before: SiteLook, after: Look & Pick<SiteLook, 'updatedAt'>) => void
+const listeners = new Set<Listener>()
+
+/** Told when another part of the editor has changed the site's look, so that the style panel shows it and can take it back */
+export function onSiteLookChanged(listener: Listener): () => void {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+/** Changes the site's look from outside the style panel. The canvas follows through the panel. */
+export async function changeSiteLook(to: Look): Promise<SaveLookResult> {
+  const before = await readSiteLook()
+  if (!before) return { ok: false, reason: 'failed' }
+  if (!before.canEdit) return { ok: false, reason: 'forbidden' }
+  const saved = await saveSiteLook(before, { ...to, rearrangeBlocks: false })
+  if (saved.ok) for (const listener of listeners) listener(before, saved)
+  return saved
+}

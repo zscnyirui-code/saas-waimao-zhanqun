@@ -5,16 +5,22 @@
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { BlockRegistry, PageData } from '@platform/sitespec'
 import { type ComponentData, type Config, createUsePuck, type Data, fieldsPlugin, type Plugin, walkTree } from '@puckeditor/core'
-import { type FormEvent, type ReactElement, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { type FormEvent, lazy, type ReactElement, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { type CombinationsResult, deleteCombinationAction, listCombinationsAction, saveCombinationAction } from '@/app/editor/saved-combinations-action'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from './dnd-guards.ts'
+import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { FIRST_READY, PRESET_COMBINATIONS, presetBlocks, presetNote } from './preset-combinations.ts'
 import { PUCK_DICTIONARY_ZH } from './puck-dictionary.ts'
+import type { ThumbnailBlock } from './section-thumbnail.tsx'
 import { findBlockById, isBlockLike } from './tree.ts'
+
+// the drawing of sections, which this panel needs only once it is open
+const SectionThumbnail = lazy(async () => ({ default: (await import('./section-thumbnail.tsx')).SectionThumbnail }))
 
 // the width at which Puck itself swaps the phone tab for the right side bar
 const WIDE = '(min-width: 638px)'
@@ -62,6 +68,8 @@ const COPY = {
     save: 'Save combination',
     saving: 'Saving',
     saved: (name: string) => `Saved “${name}”.`,
+    ready: 'Ready-made combinations',
+    showAll: `Show all ${PRESET_COMBINATIONS.length}`,
     list: 'Saved combinations',
     none: 'Nothing saved yet.',
     loading: 'Loading',
@@ -93,6 +101,8 @@ const COPY = {
     save: '保存组合',
     saving: '正在保存',
     saved: (name: string) => `已保存“${name}”。`,
+    ready: '现成组合',
+    showAll: `查看全部 ${PRESET_COMBINATIONS.length} 个`,
     list: '已保存的组合',
     none: '还没有保存过组合。',
     loading: '正在读取',
@@ -180,6 +190,10 @@ function CombinationsPanel({
     Object.assign(memory, change)
     setDraft({ ...memory })
   }
+  const contentLocale = useEditorWindow()?.contentLocale ?? locale
+  const [askedForAll, setAskedForAll] = useState(false)
+  // someone who may only look finds nothing here to press
+  const allReady = askedForAll || !canEdit
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState<Saved | null>(null)
   const [notice, setNotice] = useState<{ bad: boolean; text: string; count?: string } | null>(null)
@@ -249,7 +263,7 @@ function CombinationsPanel({
     setNotice({ bad: false, text: c.saved(name.trim()), count: c.kept(stored.length) })
   }
 
-  const add = (item: Saved) => {
+  const add = (item: { name: string; blocks: readonly unknown[] }) => {
     const after = selected ? data.content.findIndex((block) => holds(block, selected.props.id)) : -1
     const next = withCombination(data, item.blocks as ComponentData[], after < 0 ? data.content.length : after + 1, config, requiredBlockIds, registry)
     if (!next) {
@@ -308,6 +322,42 @@ function CombinationsPanel({
       ) : (
         <p className="text-ink-muted">{c.forbidden}</p>
       )}
+      <section aria-label={c.ready} data-ready-made-list="">
+        <h3 className="type-body-strong">{c.ready}</h3>
+        <ul className="mt-2 flex flex-col gap-2">
+          {(allReady ? PRESET_COMBINATIONS : PRESET_COMBINATIONS.slice(0, FIRST_READY)).map((item) => {
+            const blocks = presetBlocks(item, config)
+            return (
+              <li key={item.id} data-ready-made={item.id} className="rounded-[var(--radius-control)] border border-line p-3">
+                {open ? (
+                  <Suspense fallback={null}>
+                    <SectionThumbnail type="ready-made" contentLocale={contentLocale} blocks={blocks as readonly ThumbnailBlock[]} maxHeight={240} />
+                  </Suspense>
+                ) : null}
+                <p className="mt-2 font-medium">{item.name[locale]}</p>
+                <p className="text-ink-muted">{presetNote(item, locale)}</p>
+                <p className="text-ink-muted">{c.blocks(blocks.length, 0)}</p>
+                {canEdit ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 min-h-11"
+                    aria-label={`${c.add}: ${item.name[locale]}`}
+                    onClick={() => add({ name: item.name[locale], blocks })}
+                  >
+                    {c.add}
+                  </Button>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+        {allReady ? null : (
+          <Button type="button" variant="outline" className="mt-2 min-h-11" onClick={() => setAskedForAll(true)}>
+            {c.showAll}
+          </Button>
+        )}
+      </section>
       <section aria-label={c.list}>
         <h3 className="type-body-strong">{c.list}</h3>
         {saved === null && notice?.bad ? (
