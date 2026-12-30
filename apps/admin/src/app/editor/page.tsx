@@ -4,6 +4,7 @@ import type { Db } from '@platform/db'
 import { normalizeStoredPage, type PageData } from '@platform/sitespec'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { CanvasSiteProvider } from '@/editor/storefront-block'
 import { type EditorAiStatus, readEditorAiStatus } from '@/server/ai-proposer'
 import { missingPictures } from '@/server/asset-uses'
 import { getDb } from '@/server/db'
@@ -12,6 +13,7 @@ import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
 import { displayFactValue, isEditablePageType, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
+import { canvasSiteAction } from './canvas-site-action'
 import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from './content-language'
 import { CreateHome } from './create-home'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -293,7 +295,9 @@ export default async function EditorPage(props?: EditorPageProps) {
       {!lockedType && loaded?.status === 'ok' && loaded.page ? (
         <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} uiLocale={uiLocale} />
       ) : null}
-      {body}
+      <CanvasSiteProvider locale={locale} load={canvasSiteAction}>
+        {body}
+      </CanvasSiteProvider>
     </AppShell>
   )
 }
