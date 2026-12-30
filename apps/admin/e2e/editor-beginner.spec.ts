@@ -780,8 +780,9 @@ test('an industry template builds the page', async ({ editor }) => {
   const before = await editor.order()
   await useTemplate(editor)
   const after = await editor.order()
-  expect(after.length).toBeGreaterThan(before.length)
-  for (const id of before) expect(after, 'what the merchant made stays').toContain(id)
+  expect(after.filter((id) => id.startsWith('tpl-')).length, 'the page has sections of the template').toBeGreaterThan(5)
+  // the untouched examples of a template used before make room for the new ones
+  for (const id of before.filter((one) => !one.startsWith('tpl-'))) expect(after, 'what the merchant made stays').toContain(id)
   await editor.stored()
 })
 
@@ -990,9 +991,11 @@ test.describe('publish', () => {
     const words = await buyer.locator('body').innerText()
     expect(words).toContain(name)
     expect(words).toContain(gone)
-    expect(words.indexOf(stamp) < words.indexOf(name), 'in the order of the editor').toBe(
-      (await editor.order()).indexOf(heading) < (await editor.order()).indexOf(grid),
-    )
+    const sections = await buyer.locator('main [id], main [data-block-id]').evaluateAll((all) => all.flatMap((e) => [e.id, e.getAttribute('data-block-id')]))
+    const order = await editor.order()
+    for (const id of [heading, grid, strip]) expect(sections, 'each new section is on the buyer page').toContain(id)
+    expect(sections.indexOf(heading) < sections.indexOf(grid), 'in the order of the editor').toBe(order.indexOf(heading) < order.indexOf(grid))
+    expect(sections.indexOf(heading) < sections.indexOf(strip), 'in the order of the editor').toBe(order.indexOf(heading) < order.indexOf(strip))
     await readToTheEnd(buyer)
     await buyer.close()
 
@@ -1074,6 +1077,9 @@ test.describe('publish', () => {
         await editor.open(own.id)
         const sections = await editor.order()
         expect(sections.length).toBeGreaterThan(0)
+        // an example picture is no lost picture
+        const alarm = await page.locator('[data-editor-missing-picture]').allInnerTexts()
+        if (alarm.length > 0) bad.push(`${own.route}: the editor says "${alarm.join(' ')}"`)
         for (const section of sections) {
           const { wrong } = await sameForBuyers(editor, section, own.id)
           if (wrong.length > 0) bad.push(`${own.route} ${section}: ${wrong.join('; ')}`)
