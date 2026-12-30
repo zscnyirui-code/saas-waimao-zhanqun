@@ -4,7 +4,9 @@ import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode } from 'react'
-import { CanvasRootRender, renderBlockPreview } from './block-preview.tsx'
+import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
+import { CanvasRootRender, defaultBaseTheme, renderBlockPreview } from './block-preview.tsx'
+import { blockStyleField, withBlockStyle } from './block-style-field.tsx'
 import { containerTypesOf } from './dnd-guards.ts'
 import { EXAMPLE_NOTE, exampleMarkOf } from './example-note.ts'
 import { type EditorMediaAsset, isFactualPhotoSlot } from './factual-photo-guard.ts'
@@ -220,6 +222,8 @@ export function fieldsForBlock(
       metadata: { variantPicker: true, blockType: def.type },
     } as Field
   }
+  out._style = blockStyleField(locale) as unknown as Field
+  out._devices = blockDevicesField(locale) as unknown as Field
   return out
 }
 
@@ -246,6 +250,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
         const curProps = data.props ?? {}
+        if (required.has(String(curProps.id))) next._devices = blockDevicesField(opts.locale, true) as unknown as Field
         for (const [key, maxLength] of tofFields) {
           next[key] = {
             ...(isFactRefValue(curProps[key]) ? (makeFactField(opts.locale, opts.factValues) as unknown as Field) : stringField(maxLength)),
@@ -261,7 +266,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       render: (renderProps: Record<string, unknown>) => {
         const id = typeof renderProps.id === 'string' ? renderProps.id : ''
         const depth = opts.depthByBlockId?.get(id) ?? 1
-        const preview = renderBlockPreview({
+        const drawn = renderBlockPreview({
           def,
           props: renderProps,
           locale: opts.locale,
@@ -271,6 +276,8 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
           containerTypes,
           defaultTheme: opts.baseTheme,
         })
+        const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
+        const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
         // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
         if (!exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
         return createElement(

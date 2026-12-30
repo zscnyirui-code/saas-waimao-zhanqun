@@ -21,7 +21,7 @@ export interface SiteFonts {
   readonly files: Readonly<Record<string, SiteFontFile>>
   /** the woff2 files */
   readonly binaryFiles: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
-  /** at most two files of the page's own script, body first */
+  /** at most two files of the page's own script, body first; a font only some block uses is not fetched early */
   readonly preload: (locale: string) => readonly string[]
 }
 
@@ -108,10 +108,13 @@ function faces(dir: string, stylesheet: string, subsets: ReadonlySet<string>): F
   return out
 }
 
-/** Null when the merchant chose no font that needs a file: the site then stays exactly as it was. */
-export function siteFonts(chosen: { readonly heading?: string | undefined; readonly body?: string | undefined }, locales: readonly string[]): SiteFonts | null {
+/** Null when neither the site nor a block of it was given a font that needs a file: the site then stays exactly as it was. */
+export function siteFonts(
+  chosen: { readonly heading?: string | undefined; readonly body?: string | undefined; readonly blocks?: readonly string[] },
+  locales: readonly string[],
+): SiteFonts | null {
   // body first: it is what most of the page is set in
-  const families = [...new Set([chosen.body, chosen.heading])].flatMap((name) => {
+  const families = [...new Set([chosen.body, chosen.heading, ...(chosen.blocks ?? [])])].flatMap((name) => {
     const family = name ? FAMILIES[name] : undefined
     return family && name ? [{ name, ...family }] : []
   })
@@ -162,6 +165,7 @@ export function siteFonts(chosen: { readonly heading?: string | undefined; reado
   const preload = (locale: string) => {
     const script = scriptOf(locale)
     return families
+      .filter((family) => family.name === chosen.body || family.name === chosen.heading)
       .flatMap((family) => {
         const own = primary.filter((f) => f.family === family.name)
         const file = own.find((f) => f.subset === script) ?? own.find((f) => f.subset === 'latin')

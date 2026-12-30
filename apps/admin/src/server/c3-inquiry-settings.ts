@@ -320,7 +320,7 @@ function normalizeBlockForCompile(item: PageData['content'][number]): PageData['
   if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
-  const { id, _v, _variant, ...rest } = rawProps
+  const { id, _v, _variant, _style, _devices, ...rest } = rawProps
   const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
   const parsed = def ? def.props.safeParse(rest) : null
   const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
@@ -337,6 +337,8 @@ function normalizeBlockForCompile(item: PageData['content'][number]): PageData['
       ...(id !== undefined ? { id } : {}),
       _v: version,
       ...(_variant !== undefined ? { _variant } : {}),
+      ...(_style !== undefined ? { _style } : {}),
+      ...(_devices !== undefined ? { _devices } : {}),
     } as PageData['content'][number]['props'],
   }
 }

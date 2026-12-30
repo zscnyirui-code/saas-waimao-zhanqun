@@ -6,6 +6,7 @@
 
 import { gzipSync } from 'node:zlib'
 import { isRtl, type SiteLocale } from '@platform/core'
+import type { AttachmentFieldCopy } from './block-html.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml, basketCatalogHtml, basketItemHtml, basketItemsSlot } from './buyer-basket-add.ts'
 import { BUYER_AFTER_AC_STATES, type BuyerAfterAcPageInput, type BuyerAfterAcState, renderBuyerAfterAcPage } from './buyer-quote-ac-after.ts'
 import {
@@ -1477,24 +1478,20 @@ const QUICK_INQUIRY_JS = [
   '});})();',
 ].join('')
 
-/** The drawing picker of the inquiry and contact forms, shown when the merchant chose it; the same files and limits as the basket. */
-export function attachmentFieldHtml(locale: SiteLocale, id: string, label?: string): string {
+/** The words of the drawing picker the inquiry and contact forms show when the merchant chose it. */
+export function attachmentFieldCopy(locale: SiteLocale): AttachmentFieldCopy {
   const copy = getCopy(locale)
-  const faults = (
-    [
-      ['type', copy.attachmentTypeError],
-      ['too_large', copy.attachmentSizeError],
-      ['count', copy.attachmentCountError],
-      ['infected', copy.attachmentInfectedError],
-      ['unscannable', copy.attachmentUnscannableError],
-      ['unavailable', copy.attachmentUnavailableError],
-      ['busy', copy.attachmentBusyError],
-    ] as const
-  )
-    .map(([code, text]) => ` data-msg-attachment_${code}="${escapeHtml(text)}"`)
-    .join('')
-  const inputId = `${escapeHtml(id)}-files`
-  return `<div class="form-field"><label for="${inputId}">${escapeHtml(label || copy.basketAttachmentsTitle)}</label><input id="${inputId}" name="attachments" type="file" accept=".pdf,.dwg,.dxf,.step,.stp,.jpg,.jpeg,.png" multiple aria-describedby="${inputId}-hint"${faults}><small id="${inputId}-hint">${escapeHtml(copy.basketAttachmentsHint)}</small></div>`
+  return {
+    basketAttachmentsTitle: copy.basketAttachmentsTitle,
+    basketAttachmentsHint: copy.basketAttachmentsHint,
+    attachmentTypeError: copy.attachmentTypeError,
+    attachmentSizeError: copy.attachmentSizeError,
+    attachmentCountError: copy.attachmentCountError,
+    attachmentInfectedError: copy.attachmentInfectedError,
+    attachmentUnscannableError: copy.attachmentUnscannableError,
+    attachmentUnavailableError: copy.attachmentUnavailableError,
+    attachmentBusyError: copy.attachmentBusyError,
+  }
 }
 
 /** The basket words merchant sites reuse on their own pages. */

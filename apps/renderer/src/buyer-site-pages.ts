@@ -32,8 +32,11 @@ import {
 } from './buyer-pages-templates.ts'
 import { type BuyerQuoteCheckoutEntryConfig, renderBuyerLiveQuoteEntryPage } from './buyer-quote-live-entry.ts'
 import type { BuyerThemePresetId } from './buyer-site-themes.ts'
+import { FONT_STACK } from './storefront-css.ts'
 import type { RenderAssetMeta } from './types.ts'
 import { statedDownloadsFaq } from './unfilled-examples.ts'
+
+export { FONT_STACK } from './storefront-css.ts'
 
 export interface BuyerPublicFileEntry {
   readonly content: string
@@ -196,17 +199,6 @@ function inferThemePreset(theme: Theme, explicit?: BuyerThemePresetId): BuyerThe
 function isDark(hex: string): boolean {
   const [r = 255, g = 255, b = 255] = (/^#(..)(..)(..)$/.exec(hex)?.slice(1) ?? []).map((v) => Number.parseInt(v, 16))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128
-}
-
-/** The font stacks a site theme may name, on its own pages and on the generated ones. */
-export const FONT_STACK: Record<string, string> = {
-  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  inter: '"Inter", system-ui, -apple-system, sans-serif',
-  'noto-sans': '"Noto Sans", system-ui, sans-serif',
-  'noto-serif': '"Noto Serif", Georgia, serif',
-  'source-sans': '"Source Sans 3", system-ui, sans-serif',
-  'ibm-plex-sans': '"IBM Plex Sans", system-ui, sans-serif',
-  manrope: '"Manrope", system-ui, sans-serif',
 }
 
 /** The site's colours, and the logo its own home page shows in place of the written name. */

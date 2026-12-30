@@ -47,7 +47,7 @@ export function defineBlock<S extends z.ZodObject>(def: BlockDefinition<S>): Blo
   if (!/^[A-Z][A-Za-z0-9]{1,39}$/.test(def.type)) fail('type must be PascalCase')
   if (!Number.isInteger(def.version) || def.version < 1) fail('version must be a positive integer')
   const shape = def.props.shape as Record<string, unknown>
-  for (const reserved of ['id', '_v', '_variant']) if (Object.hasOwn(shape, reserved)) fail(`props must not declare ${reserved}`)
+  for (const reserved of ['id', '_v', '_variant', '_style', '_devices']) if (Object.hasOwn(shape, reserved)) fail(`props must not declare ${reserved}`)
   const variants = def.variants ?? []
   for (const v of variants) if (!BLOCK_VARIANT.test(v)) fail(`variant ${v} must match ${BLOCK_VARIANT}`)
   if (new Set(variants).size !== variants.length) fail('variants must be unique')
