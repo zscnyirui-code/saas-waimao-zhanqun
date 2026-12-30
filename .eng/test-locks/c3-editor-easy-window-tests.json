@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "created_at": "2026-12-30T11:58:55.704Z",
+  "created_at": "2026-12-30T11:36:53.707Z",
   "files": [
     {
       "path": "apps/admin/tests/adm-editor-easy-window.test.ts",
-      "sha256": "4f9bbcfa3efebf90ddd4d781161c1787b23a3a8120f4f137f26311f5e8703915"
+      "sha256": "7650bc9aee6f7f683bb7434a8014f1566106bd44d5d3702e5b17e09c170a8fd2"
     },
     {
       "path": "apps/admin/tests/adm-editor-publish-answer-lost.test.ts",
