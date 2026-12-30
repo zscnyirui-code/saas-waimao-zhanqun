@@ -51,12 +51,41 @@ export function applyTurnstileKeys(env, secrets, { secret = true } = {}) {
   const key = find(TURNSTILE_SECRET_NAMES)
   delete env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
   delete env.TURNSTILE_SECRET_KEY
+  delete env.TURNSTILE_GATE_READY
   if (site) env.TURNSTILE_SITE_KEY = site.value
   if (key && secret) env.TURNSTILE_SECRET_KEY = key.value
+  // A process that must not hold the secret (admin) still needs to know the pair is complete:
+  // TURNSTILE_GATE_READY=1 states that fact only, it carries no key material.
+  if (site && key) env.TURNSTILE_GATE_READY = '1'
   if (site && key) return `Turnstile: key pair loaded from ${site.label} and ${key.label}.`
   if (site) return `Turnstile: incomplete key pair: ${site.label} is set, turnstile_secret_key is not. The bot check cannot pass.`
   if (key) return `Turnstile: incomplete key pair: ${key.label} is set, turnstile_site_key is not. The bot check cannot pass.`
   return `Turnstile: no key read under ${[...TURNSTILE_SITE_NAMES, ...TURNSTILE_SECRET_NAMES].join(', ')}.`
+}
+
+/**
+ * Put the self-hosted Chatwoot base URL from secrets.json (chatwoot_base_url) into env as CHATWOOT_BASE_URL.
+ * It is a public origin, not a credential. Only http(s) origins without credentials are accepted; anything
+ * else is dropped so a bad value cannot point the widget or console links somewhere unexpected.
+ * Returns a start-log line that carries names only, never values.
+ * @param {Record<string, string>} env the environment being handed to the process (changed in place)
+ * @param {Record<string, unknown>} secrets contents of .data/secrets.json
+ */
+export function applyChatwootBase(env, secrets) {
+  const raw = typeof secrets?.chatwoot_base_url === 'string' ? secrets.chatwoot_base_url.trim() : ''
+  delete env.CHATWOOT_BASE_URL
+  if (!raw) return 'Chatwoot: no chatwoot_base_url in .data/secrets.json; live chat stays unconnected.'
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    return 'Chatwoot: chatwoot_base_url in .data/secrets.json is not a URL; ignoring it.'
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) {
+    return 'Chatwoot: chatwoot_base_url must be an http(s) origin without credentials; ignoring it.'
+  }
+  env.CHATWOOT_BASE_URL = url.origin
+  return 'Chatwoot: base URL loaded from chatwoot_base_url (.data/secrets.json).'
 }
 
 /**
@@ -92,6 +121,12 @@ export function buildAppEnv({ baseEnv, def, secrets, pgPort, dbName }) {
   if (inboundDomain && inboundSecret && (def.db === 'edge' || def.db === 'admin' || def.db === 'all')) {
     env.INBOUND_MAIL_DOMAIN = inboundDomain
     if (def.db !== 'admin') env.INBOUND_MAIL_WEBHOOK_SECRET = inboundSecret
+  }
+  // Chatwoot base URL: merchant admin (console link + connected state) and buyer edge (widget injection) only
+  if (def.db === 'edge' || def.db === 'admin' || def.db === 'all') {
+    applyChatwootBase(env, secrets)
+  } else {
+    delete env.CHATWOOT_BASE_URL
   }
   // The platform's payment account is for the merchant admin only, and only from the secrets file
   for (const key of ['airwallex_client_id', 'airwallex_api_key', 'airwallex_webhook_secret', 'airwallex_env']) {

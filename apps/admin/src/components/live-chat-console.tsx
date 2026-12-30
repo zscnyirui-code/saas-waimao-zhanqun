@@ -14,6 +14,7 @@ import zhCN from './live-chat-console.zh-CN.json'
 interface State {
   enabled: boolean
   chatwootConnected?: boolean
+  chatwootInboxUrl?: string | null
   visitorGateReady?: boolean
   canReply: boolean
   canManage: boolean
@@ -118,6 +119,13 @@ export function LiveChatConsole({ locale }: { locale: string }) {
             />
             <p className="text-xs text-ink-muted">{state.enabled ? (isUnconnected ? copy.switchOnUnconnected : copy.switchOn) : copy.switchOff}</p>
             <p className="text-xs text-ink-muted">{copy.whatsapp}</p>
+            {state.chatwootConnected && state.chatwootInboxUrl ? (
+              <Button asChild variant="outline" className="mt-2 min-h-11">
+                <a href={state.chatwootInboxUrl} target="_blank" rel="noreferrer" data-chatwoot-inbox-link="">
+                  {copy.openChatwoot}
+                </a>
+              </Button>
+            ) : null}
           </section>
 
           <div className="grid gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">

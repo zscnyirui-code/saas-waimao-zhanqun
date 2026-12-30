@@ -13,6 +13,46 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
 }
 
+/**
+ * Add the Chatwoot origin to a page CSP, only on pages where the widget is injected for that tenant:
+ * script-src (SDK), frame-src (widget iframe), connect-src (API + ActionCable websocket).
+ * Returns the CSP unchanged when the base URL is not a clean http(s) origin.
+ */
+export function cspWithChatwoot(csp: string, chatwootBaseUrl: string | null | undefined): string {
+  if (!chatwootBaseUrl) return csp
+  let url: URL
+  try {
+    url = new URL(chatwootBaseUrl)
+  } catch {
+    return csp
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) return csp
+  const origin = url.origin
+  const wsOrigin = `${url.protocol === 'https:' ? 'wss' : 'ws'}://${url.host}`
+  const additions: Record<string, string[]> = {
+    'script-src': [origin],
+    'frame-src': [origin],
+    'connect-src': [origin, wsOrigin],
+  }
+  const seen = new Set<string>()
+  const parts = csp
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const name = part.split(/\s+/)[0]?.toLowerCase() ?? ''
+      seen.add(name)
+      const add = additions[name]
+      if (!add) return part
+      const missing = add.filter((source) => !part.split(/\s+/).includes(source))
+      return missing.length > 0 ? `${part} ${missing.join(' ')}` : part
+    })
+  for (const [name, sources] of Object.entries(additions)) {
+    if (!seen.has(name)) parts.push(`${name} ${sources.join(' ')}`)
+  }
+  return parts.join('; ')
+}
+
 class PayloadTooLargeError extends Error {
   constructor(maxBytes: number) {
     super(`Request body exceeds ${maxBytes} bytes limit`)

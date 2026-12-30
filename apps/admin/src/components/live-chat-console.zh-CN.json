@@ -30,5 +30,6 @@
   "fromTeam": "团队",
   "replyLabel": "回复内容（买家在聊天窗里看到）",
   "send": "发送回复",
-  "readOnly": "当前角色只能查看会话，不能回复。"
+  "readOnly": "当前角色只能查看会话，不能回复。",
+  "openChatwoot": "打开 Chatwoot 收件箱"
 }
