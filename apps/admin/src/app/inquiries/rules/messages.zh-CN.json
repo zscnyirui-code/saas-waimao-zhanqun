@@ -58,7 +58,7 @@
       "colRefAndRegion": "隔离编号 / 来源地区",
       "colBuyerSummary": "买家脱敏摘要",
       "colHitReason": "命中原因 / 风险分",
-      "colReceivedAt": "接收时间 (UTC)",
+      "colReceivedAt": "接收时间",
       "colActions": "审核处置"
     },
     "riskTier": {
@@ -208,7 +208,7 @@
       "caption": "邮件退信与投诉脱敏抑制记录表",
       "colTarget": "脱敏掩码 / 哈希指纹",
       "colReason": "抑制原因",
-      "colCreatedAt": "记录时间 (UTC)",
+      "colCreatedAt": "记录时间",
       "colActions": "管理操作",
       "removeBtn": "移除抑制",
       "privacyRedactedTag": "脱敏显示"

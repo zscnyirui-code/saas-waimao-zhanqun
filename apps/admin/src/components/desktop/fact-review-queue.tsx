@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { InternalFactLabel } from '@/components/internal-fact-label'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { evidenceHref, factLacksEvidence } from '@/lib/fact-evidence-rule'
@@ -529,7 +530,10 @@ export function FactReviewQueue({
                 <div role="tabpanel" data-fact-panel="history" className="space-y-3">
                   <p className="type-body-strong text-ink">{copy.history.heading}</p>
                   <DataRow label={copy.history.reviewerLabel} value={selected.reviewedBy ?? '—'} />
-                  <DataRow label={copy.history.reviewedAtLabel} value={selected.reviewedAtIso ? selected.reviewedAtIso.slice(0, 19).replace('T', ' ') : '—'} />
+                  <DataRow
+                    label={copy.history.reviewedAtLabel}
+                    value={selected.reviewedAtIso ? <ReaderTime value={`${selected.reviewedAtIso.slice(0, 19).replace('T', ' ')} UTC`} /> : '—'}
+                  />
                   <DataRow
                     label={copy.history.statusLabel}
                     value={STATUS_NAMES[selected.effectiveStatus]?.[locale === 'en' ? 1 : 0] ?? selected.effectiveStatus}

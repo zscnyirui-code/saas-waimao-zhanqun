@@ -102,6 +102,7 @@
       "number": "Quote number",
       "draftNumber": "Assigned when issued",
       "items": "Items",
+      "itemCountOne": "1 item",
       "itemCount": "{count} items",
       "more": "{count} more not shown",
       "total": "Total",

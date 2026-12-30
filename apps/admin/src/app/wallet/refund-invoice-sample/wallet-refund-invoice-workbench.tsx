@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { Input } from '@/components/ui/input'
@@ -582,7 +583,7 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <DataRow label={copy.refund.applicationNoLabel} value={refundReceipt.applicationNo} />
-                <DataRow label={copy.refund.submittedAtLabel} value={refundReceipt.submittedAt} />
+                <DataRow label={copy.refund.submittedAtLabel} value={<ReaderTime value={refundReceipt.submittedAt} />} />
                 <DataRow label={copy.refund.refundableTopupLabel} value={refundReceipt.refundableTopupDisplay} />
                 <DataRow label={copy.refund.channelFeeLabel} value={refundReceipt.channelFeeDeductionDisplay} />
                 <DataRow label={copy.refund.nonRefundableGrantLabel} value={refundReceipt.nonRefundableGrantDisplay} />
@@ -739,7 +740,7 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
                     </span>
                   }
                 />
-                <DataRow label={copy.refund.submittedAtLabel} value={disputeReceipt.submittedAt} />
+                <DataRow label={copy.refund.submittedAtLabel} value={<ReaderTime value={disputeReceipt.submittedAt} />} />
                 <DataRow
                   label={copy.dispute.selectedSummaryLabel}
                   value={`${disputeReceipt.usageTitle} (${disputeReceipt.usageShortRef}) · ${disputeReceipt.billedAmountDisplay}`}
@@ -816,7 +817,8 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
                               {item.shortRef}
                               {item.serviceModule ? ` · ${item.serviceModule}` : ''}
                               {item.quantityDisplay ? ` · ${item.quantityDisplay}` : ''}
-                              {` · ${item.occurredAt}`}
+                              {' · '}
+                              <ReaderTime value={item.occurredAt} />
                             </p>
                             <p className="type-body-strong tabular-nums text-ink">{item.billedAmountDisplay}</p>
                           </div>
@@ -963,7 +965,7 @@ export function WalletRefundInvoiceWorkbench({ locale, scopeKey = 'default', aut
                     </span>
                   }
                 />
-                <DataRow label={copy.refund.submittedAtLabel} value={invoiceReceipt.submittedAt} />
+                <DataRow label={copy.refund.submittedAtLabel} value={<ReaderTime value={invoiceReceipt.submittedAt} />} />
                 <DataRow label={copy.invoice.taxIdLabel} value={invoiceReceipt.taxId} />
                 <DataRow label={copy.invoice.invoiceTitleLabel} value={invoiceReceipt.invoiceTitle} />
                 <DataRow label={copy.invoice.amountRangeLabel} value={invoiceReceipt.amountRangeNote} className="sm:col-span-2" />

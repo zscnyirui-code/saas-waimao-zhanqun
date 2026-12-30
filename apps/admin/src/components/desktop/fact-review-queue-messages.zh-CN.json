@@ -52,7 +52,7 @@
   "history": {
     "heading": "复核轨迹与责任人",
     "reviewerLabel": "最近复核人",
-    "reviewedAtLabel": "复核时间（UTC）",
+    "reviewedAtLabel": "复核时间",
     "statusLabel": "当前状态",
     "pendingNotice": "此处显示确认人与确认时间；驳回与修改记录保存在审计日志中。"
   },

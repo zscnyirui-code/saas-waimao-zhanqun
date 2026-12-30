@@ -513,6 +513,21 @@ export async function findSuspendedMerchantWorkspaceInDb(db: Db, input: { readon
   return userId ? suspendedWorkspaceOf(db, userId) : null
 }
 
+/** Was this person removed from a workspace? Call only after the person proved the address is theirs. */
+export async function hasEndedMerchantAccessInDb(db: Db, input: { readonly email: string }): Promise<boolean> {
+  assertMerchantAuthDbEntry(db)
+  const email = normalizeMerchantEmail(input.email)
+  const userId = await db.asAuth({ lookup: { email } }, async (tx) => {
+    const res = await tx.query<{ id: string }>('SELECT id FROM user_account WHERE lower(email) = $1 AND erased_at IS NULL LIMIT 1', [email])
+    return res.rows[0]?.id.toLowerCase() ?? null
+  })
+  if (!userId) return false
+  return db.asAuth({ userId }, async (tx) => {
+    const res = await tx.query("SELECT 1 FROM membership WHERE user_id = $1::uuid AND status = 'SUSPENDED' LIMIT 1", [userId])
+    return res.rows.length > 0
+  })
+}
+
 /**
  * The same question for a browser that still holds a member's session cookie: the session is unrevoked and unexpired, and
  * no workspace of the member can be opened any more. Anyone without that cookie learns nothing.

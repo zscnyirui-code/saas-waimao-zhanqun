@@ -163,6 +163,8 @@ interface QuoteSqlRow {
   payout_account_id?: string | null
   paid_minor?: string
   paid_in_full?: boolean
+  milestones?: MerchantQuoteSummaryView['milestones'] | null
+  not_requestable?: boolean
   lines?: QuoteSummaryLineSqlRow[] | null
 }
 
@@ -200,6 +202,8 @@ function toQuoteSummaryView(row: QuoteSqlRow): MerchantQuoteSummaryView {
     ...(row.notes ? { notes: row.notes } : {}),
     ...(row.paid_minor && row.paid_minor !== '0' ? { paidMinor: row.paid_minor } : {}),
     ...(row.paid_in_full ? { paidInFull: true } : {}),
+    ...(row.milestones ? { milestones: row.milestones } : {}),
+    ...(row.not_requestable ? { notRequestable: true } : {}),
     lines: rawLines.map((line, index) => ({
       id: String(line.id ?? `line-${index + 1}`),
       position: Number(line.position ?? index),
@@ -276,6 +280,20 @@ const NOTHING_LEFT_TO_REQUEST = `EXISTS (SELECT 1 FROM payment_plan p
                                          WHERE r.tenant_id = p.tenant_id AND r.plan_id = p.id AND r.milestone_seq = (m->>'seq')::int
                                            AND r.status IN ('SUCCEEDED', 'DISPUTED'))))`
 
+/** A request holds its instalment in these states (the unique index payment_request_one_live_per_milestone) */
+const holdsInstalment = (states: string) => `EXISTS (SELECT 1 FROM payment_request r
+   WHERE r.tenant_id = p.tenant_id AND r.plan_id = p.id AND r.milestone_seq = (m->>'seq')::int AND r.status IN (${states}))`
+
+/** The instalments of quote `q`'s plan with what stands against each; null without a plan */
+const INSTALMENTS = `(SELECT jsonb_agg(jsonb_build_object('seq', (m->>'seq')::int, 'amountMinor', m->>'amount_minor', 'state',
+     CASE WHEN ${holdsInstalment("'SUCCEEDED', 'DISPUTED'")} THEN 'paid' WHEN ${holdsInstalment("'PENDING', 'PROCESSING'")} THEN 'requested' ELSE 'open' END)
+     ORDER BY (m->>'seq')::int)
+   FROM payment_plan p, jsonb_array_elements(p.milestones) m
+  WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id AND p.status = 'ACTIVE')`
+
+/** Sent and not accepted, and the buyer's offer is withdrawn or past its date: no request can be made for it */
+const OFFER_CLOSED = `(q.status IN ('SENT', 'VIEWED') AND (q.public_token_hash IS NULL OR q.valid_until <= now()))`
+
 const QUOTE_SUMMARY_QUERY = `
   SELECT q.id,
          q.kind,
@@ -294,6 +312,8 @@ const QUOTE_SUMMARY_QUERY = `
          q.payout_account_id,
          q.inquiry_id,
          ${NOTHING_LEFT_TO_REQUEST} AS paid_in_full,
+         ${INSTALMENTS} AS milestones,
+         ${OFFER_CLOSED} IS TRUE AS not_requestable,
          ${WAITING_FOR_APPROVAL} AS awaiting_approval,
          ${SENT_BACK} AS sent_back,
          (SELECT a.decision_note FROM approval_request a
@@ -1113,7 +1133,18 @@ export async function createMerchantPaymentRequest(
       planId = insPlan.rows[0]?.id ?? ''
     }
 
-    const milestoneSeq = input.milestoneSeq ?? 1
+    // none named: the lowest instalment not yet paid. A live request on it refuses the insert below, so only a named one goes ahead
+    const milestoneSeq =
+      input.milestoneSeq ??
+      (
+        await tx.query<{ seq: number | null }>(
+          `SELECT min((m->>'seq')::int) AS seq FROM payment_plan p, jsonb_array_elements(p.milestones) m
+            WHERE p.tenant_id = app_tenant_id() AND p.id = $1::uuid
+              AND NOT ${holdsInstalment("'SUCCEEDED', 'DISPUTED'")}`,
+          [planId],
+        )
+      ).rows[0]?.seq ??
+      1
     const inPlan = await tx.query<{ n: number }>(
       `SELECT jsonb_array_length(milestones) AS n FROM payment_plan WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
       [planId],

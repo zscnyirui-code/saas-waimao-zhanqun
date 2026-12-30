@@ -40,6 +40,7 @@
   "passkeyFailed": "Passkey sign-in did not work. Try again or use an email code.",
   "passkeyUnknown": "This passkey is not registered to any account. Sign in with an email code.",
   "noAccount": "There is no workspace for this email yet.",
+  "accessEnded": "Your access to a workspace was ended. Ask its owner if you need it again.",
   "noAccountSignup": "Create a workspace",
   "suspended": "This workspace is suspended. Reason: {reason}. To appeal, email privacy@residential-agent.com from this sign-in address.",
   "suspendedReason_UNSPECIFIED": "platform trust and safety review",

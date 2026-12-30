@@ -102,6 +102,12 @@ export interface MerchantQuoteSummaryView {
   readonly payoutAccountId?: string | null
   /** Accepted without a bank account: one may be added with the request, once */
   readonly payoutAddable?: boolean
+  /** The stored plan's instalments; absent without a plan */
+  readonly milestones?: readonly { readonly seq: number; readonly amountMinor: string; readonly state: 'paid' | 'requested' | 'open' }[]
+  /** Sent, not accepted, and the offer is withdrawn or past its date */
+  readonly notRequestable?: boolean
+  /** Every instalment has its money: there is nothing left to request */
+  readonly paidInFull?: boolean
   /** Money that has arrived for this quote; absent when nothing has */
   readonly paidMinor?: string
   /** 只有列表读取才带：关联询盘或联系人的买家 */
@@ -316,7 +322,6 @@ const LIVE_QUOTES_COPY = {
     checkPassed: '已通过',
     checkBlocked: '已阻断',
     checkPending: '待补全',
-    createPaymentAction: '为已签发报价生成收款请求',
     sandboxEnvBadge: 'TEST 沙盒模式（未发生真实资金结算）',
     liveEnvBadge: 'LIVE 正式通道',
     offlineEnvBadge: '线下收款（待财务人工核销水单）',
@@ -324,6 +329,11 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: '到收款请求页添加收款链接',
     noChannelNoLinks: '尚未启用支付机构，收款链接暂未开放，请使用银行电汇。',
     useBankTransfer: '到收款请求页创建电汇收款请求',
+    askInstalment: '发起第 {n}/{total} 期收款 · {amount}',
+    askFull: '发起全款收款 · {amount}',
+    askedInstalment: '已发起第 {n}/{total} 期收款 · {amount}',
+    askedFull: '已发起全款收款 · {amount}',
+    instalmentWaiting: '第 {n} 期已发起收款，还没收到款。要提前收后面的期数，请到收款请求页操作。',
     paidInFull: '这份报价的款项已经全部收到，没有可再发起的收款。',
     requestExists: '这份报价已经有收款请求。',
     paymentWords: {
@@ -501,7 +511,6 @@ const LIVE_QUOTES_COPY = {
     checkPassed: 'Passed',
     checkBlocked: 'Blocked',
     checkPending: 'Pending',
-    createPaymentAction: 'Create payment request for issued quote',
     sandboxEnvBadge: 'TEST Sandbox Mode (no real funds settled)',
     liveEnvBadge: 'LIVE PSP Mode',
     offlineEnvBadge: 'Offline Settlement (manual finance reconciliation)',
@@ -509,6 +518,11 @@ const LIVE_QUOTES_COPY = {
     addPaymentLink: 'Add a payment link on Payment requests',
     noChannelNoLinks: 'No payment provider is connected, and payment links are not available yet. Use bank transfer.',
     useBankTransfer: 'Create a bank transfer request on Payment requests',
+    askInstalment: 'Request instalment {n} of {total} · {amount}',
+    askFull: 'Request full payment · {amount}',
+    askedInstalment: 'Requested instalment {n} of {total} · {amount}',
+    askedFull: 'Requested full payment · {amount}',
+    instalmentWaiting: 'Instalment {n} is requested and not paid yet. To request a later one ahead, use Payment requests.',
     paidInFull: 'Every payment of this quote has already been made; there is nothing left to request.',
     requestExists: 'A payment request already exists for this quote.',
     paymentWords: {
@@ -1286,6 +1300,23 @@ export function SalesQuotesDesktop({
     }
   }
 
+  // what the button asks for, as the server takes an unnamed request: the lowest instalment not yet paid
+  const askPlan = activeQuote?.milestones
+  const askNext = askPlan?.find((m) => m.state !== 'paid')
+  const askText = (words: { readonly instalment: string; readonly full: string }, seq: number, amountMinor: string) =>
+    (askPlan && askPlan.length > 1 ? words.instalment : words.full)
+      .replace('{n}', String(seq))
+      .replace('{total}', String(askPlan?.length ?? 1))
+      .replace('{amount}', merchantMoney(amountMinor, activeQuote?.currency ?? ''))
+  const askRefusal =
+    activeQuote?.paidInFull || (askPlan && !askNext)
+      ? lt.paidInFull
+      : askNext?.state === 'requested'
+        ? askPlan && askPlan.length > 1
+          ? lt.instalmentWaiting.replace('{n}', String(askNext.seq))
+          : lt.requestExists
+        : null
+
   async function handleCreatePaymentRequest() {
     if (!liveEnabled || !activeQuote || activeQuote.status === 'DRAFT' || liveBusy) return
     const channel = storedPaymentChannel(snapshot?.channels, activeQuote.currency)
@@ -1338,10 +1369,22 @@ export function SalesQuotesDesktop({
       const created = (await res.json()) as { paymentRequest: MerchantPaymentRequestSummaryView; buyerMail?: string }
       setCreatedPaymentReq(created.paymentRequest)
       setCreatedMail(created.buyerMail ?? 'none')
+      // the instalment just asked for is taken: the button moves on without a reload
+      const taken = (q: MerchantQuoteSummaryView): MerchantQuoteSummaryView =>
+        q.id === activeQuote.id
+          ? {
+              ...q,
+              milestones: (q.milestones ?? [{ seq: 1, amountMinor: q.totalMinor, state: 'open' }]).map((m) =>
+                m.seq === created.paymentRequest.milestoneSeq ? { ...m, state: 'requested' } : m,
+              ),
+            }
+          : q
+      setActiveQuote((prev) => (prev ? taken(prev) : prev))
       setSnapshot((prev) =>
         prev
           ? {
               ...prev,
+              quotes: prev.quotes.map(taken),
               paymentRequests: [created.paymentRequest, ...prev.paymentRequests],
             }
           : prev,
@@ -2486,11 +2529,22 @@ export function SalesQuotesDesktop({
                       variant="outline"
                       className="min-h-11"
                       data-quote-live-action="create-payment-request"
-                      disabled={liveBusy}
+                      disabled={liveBusy || askRefusal !== null}
+                      aria-describedby={askRefusal ? `${errorBannerId}-ask` : undefined}
                       onClick={() => void handleCreatePaymentRequest()}
                     >
-                      {lt.createPaymentAction}
+                      {askText({ instalment: lt.askInstalment, full: lt.askFull }, askNext?.seq ?? 1, askNext?.amountMinor ?? activeQuote.totalMinor)}
                     </Button>
+                    {askRefusal ? (
+                      <p id={`${errorBannerId}-ask`} className="type-caption text-ink-muted">
+                        {askRefusal}
+                      </p>
+                    ) : null}
+                    {createdPaymentReq ? (
+                      <p role="status" className="text-xs font-medium text-ink">
+                        {askText({ instalment: lt.askedInstalment, full: lt.askedFull }, createdPaymentReq.milestoneSeq, createdPaymentReq.amountMinor)}
+                      </p>
+                    ) : null}
                     {createdPaymentReq ? (
                       <p
                         data-payment-settlement-env={createdPaymentReq.settlementEnvironment}

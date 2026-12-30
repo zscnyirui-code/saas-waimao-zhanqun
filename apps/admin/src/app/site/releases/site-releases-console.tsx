@@ -19,6 +19,7 @@ import {
   type ScheduleValidationReason,
   validateScheduledWindow,
 } from './release-schedule'
+import { rollbackWords } from './rollback-words'
 import { ScheduledPublishPanel } from './scheduled-publish-panel'
 import type { ScheduledPublishView } from './scheduled-publish-view'
 
@@ -33,6 +34,8 @@ export interface SiteReleaseRowView {
   readonly rollbackOfVersion: number | null
   readonly publishedAt: string | null
   readonly createdAt: string
+  /** false: published before versions kept their menu and languages */
+  readonly recordsSite?: boolean
   readonly smokeStatus?: 'VERIFYING' | 'PASSED' | 'ROLLED_BACK' | null
 }
 
@@ -60,6 +63,8 @@ interface QaBlockerFinding {
 
 // said in words by the message: the code would mean nothing to a merchant
 const CERTIFICATION_CODES: ReadonlySet<string> = new Set(['unchecked_certification_claim', 'certification_mention'])
+// a sentence that already says what to do: the code would mean nothing to a merchant
+const SAID_IN_WORDS: ReadonlySet<string> = new Set([...CERTIFICATION_CODES, 'rollback_changed_fact'])
 
 const COPY = {
   'zh-CN': {
@@ -76,6 +81,7 @@ const COPY = {
     translationBlockedTitle: '未发布：有页面还没有译文（当前线上版本保持不变）',
     openLanguages: '到网站语言补译文',
     openFactsFix: '前往事实账本核验',
+    openPagesFix: '打开页面',
     inspectQa: '查看质检报告',
     rollbackAction: '回滚到此版本',
     rollbackTag: '回滚自',
@@ -132,6 +138,7 @@ const COPY = {
     translationBlockedTitle: 'Not published: some pages are not translated (current live site unchanged)',
     openLanguages: 'Translate them under Site → Languages',
     openFactsFix: 'Open Fact Ledger to resolve',
+    openPagesFix: 'Open pages',
     inspectQa: 'View QA Report',
     rollbackAction: 'Roll back to this version',
     rollbackTag: 'Rollback of',
@@ -217,11 +224,17 @@ export function SiteReleasesConsole({
   const [failedBrandSites, setFailedBrandSites] = useState<readonly string[]>([])
   const [notices, setNotices] = useState<readonly PublishNoticeView[]>([])
   const [publishedVersion, setPublishedVersion] = useState<number | null>(null)
+  const [rolledBack, setRolledBack] = useState<{ readonly version: number; readonly from: number | null; readonly recordsSite: boolean } | null>(null)
   const publishCopy = lang === 'en' ? publishEn : publishZhCN
+  const rollback = rollbackWords(lang)
+  const rollbackScopeId = useId()
+  const rollbackKeepsId = useId()
   const qaTriggerRef = useRef<HTMLElement | null>(null)
 
   const releases = snapshot?.releases ?? []
   const untranslatedBlock = qaBlockers.some((f) => f.code === 'translation_missing')
+  const someRecordSite = releases.some((r) => r.status === 'SUPERSEDED' && r.recordsSite !== false)
+  const changedFigureBlock = qaBlockers.some((f) => f.code === 'rollback_changed_fact')
   const currentLive =
     releases.find((r) => snapshot?.site?.currentReleaseId && r.id === snapshot.site.currentReleaseId) ?? releases.find((r) => r.status === 'LIVE') ?? null
   const deliveryReceipt = deriveDeliveryReceipt(snapshot)
@@ -302,6 +315,7 @@ export function SiteReleasesConsole({
     setFailedBrandSites([])
     setNotices([])
     setPublishedVersion(null)
+    setRolledBack(null)
     try {
       const res = await fetch('/api/releases', {
         method: 'POST',
@@ -343,6 +357,7 @@ export function SiteReleasesConsole({
     setFailedBrandSites([])
     setNotices([])
     setPublishedVersion(null)
+    setRolledBack(null)
     try {
       const res = await fetch(`/api/releases/${releaseId}/rollback`, {
         method: 'POST',
@@ -364,6 +379,11 @@ export function SiteReleasesConsole({
         return
       }
       applyPromotedRelease(payload.release)
+      setRolledBack({
+        version: payload.release.version,
+        from: payload.release.rollbackOfVersion,
+        recordsSite: releases.find((r) => r.id === releaseId)?.recordsSite !== false,
+      })
       setFailedBrandSites(payload.failedBrandSites ?? [])
     } catch {
       setErrorMsg(t.errorGeneric)
@@ -452,7 +472,7 @@ export function SiteReleasesConsole({
             <ul className="list-disc space-y-1 pl-5">
               {qaBlockers.map((finding) => (
                 <li key={finding.id}>
-                  {untranslatedBlock || CERTIFICATION_CODES.has(finding.code) ? null : (
+                  {untranslatedBlock || SAID_IN_WORDS.has(finding.code) ? null : (
                     <>
                       <span className="font-mono font-medium">{finding.code}</span>:{' '}
                     </>
@@ -463,8 +483,11 @@ export function SiteReleasesConsole({
               ))}
             </ul>
             <div>
-              <Link href={untranslatedBlock ? '/site/languages' : '/facts'} className="inline-flex min-h-11 items-center font-medium text-brand underline">
-                {untranslatedBlock ? t.openLanguages : t.openFactsFix}
+              <Link
+                href={untranslatedBlock ? '/site/languages' : changedFigureBlock ? '/site/pages' : '/facts'}
+                className="inline-flex min-h-11 items-center font-medium text-brand underline"
+              >
+                {untranslatedBlock ? t.openLanguages : changedFigureBlock ? t.openPagesFix : t.openFactsFix}
               </Link>
             </div>
           </div>
@@ -515,6 +538,28 @@ export function SiteReleasesConsole({
         <h2 id="release-history-heading" className="type-h2 text-ink">
           {t.historyHeading}
         </h2>
+        {canPublish && releases.some((r) => r.status === 'SUPERSEDED') ? (
+          <p id={rollbackScopeId} data-rollback-scope="" className="text-sm text-ink-muted">
+            {rollbackWords(lang, someRecordSite).scope}
+          </p>
+        ) : null}
+        {rolledBack ? (
+          <div
+            role="status"
+            data-rollback-status="ok"
+            className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ink"
+          >
+            <p className="font-medium text-ok">{rollback.live(rolledBack.version, rolledBack.from)}</p>
+            <p>{rollbackWords(lang, rolledBack.recordsSite).drafts}</p>
+            {siteHostname ? (
+              <Button asChild className="min-h-11">
+                <a href={`https://${siteHostname}`} target="_blank" rel="noopener">
+                  {publishCopy.openSite}
+                </a>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="relative overflow-x-auto rounded-[var(--radius-control)] border border-line">
           <table className="w-full min-w-[580px] border-collapse text-left text-sm">
             <thead>
@@ -600,11 +645,19 @@ export function SiteReleasesConsole({
                               className="min-h-11"
                               data-release-action="rollback"
                               data-release-id={rel.id}
+                              aria-describedby={
+                                someRecordSite && rel.recordsSite === false ? `${rollbackScopeId} ${rollbackKeepsId}-${rel.id}` : rollbackScopeId
+                              }
                               disabled={busy}
                               onClick={() => void handleRollback(rel.id)}
                             >
                               {t.rollbackAction}
                             </Button>
+                          ) : null}
+                          {canPublish && canRollback && someRecordSite && rel.recordsSite === false ? (
+                            <span id={`${rollbackKeepsId}-${rel.id}`} className="text-xs text-ink-muted">
+                              {rollback.keeps}
+                            </span>
                           ) : null}
                         </div>
                       </td>

@@ -34,7 +34,7 @@ export const MAYBE_ACCEPTED = '^(provider_unreachable|provider_rejected:5)'
 
 /** A resend of such a failure reuses the first row's key, so the provider does not deliver the same mail twice. A resend to
  *  another address is a different message and keeps its own key. */
-async function replyKeyInTx(tx: Tx, outboundId: string): Promise<string> {
+export async function replyKeyInTx(tx: Tx, outboundId: string): Promise<string> {
   const res = await tx.query<{ id: string }>(
     `WITH RECURSIVE chain AS (
        SELECT id, idempotency_key, to_email, 0 AS depth FROM outbound_message WHERE tenant_id = app_tenant_id() AND id = $1::uuid

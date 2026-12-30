@@ -38,7 +38,7 @@
   "timelineStepSubmittedDesc": "Registered in the platform support queue with a unique tracking ID.",
   "timelineStepFirstResponse": "First response schedule",
   "dueLabel": "First response due",
-  "dueEmpty": "Not assigned yet",
+  "dueEmpty": "No fixed deadline; we aim for 1 business day",
   "respondedLabel": "Actual first response",
   "respondedEmpty": "Awaiting first response from support",
   "timelineStepCurrentStatus": "Current handling stage",

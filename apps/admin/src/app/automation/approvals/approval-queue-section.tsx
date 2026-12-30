@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useId } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { ApprovalQuoteFacts } from './approval-quote-facts'
@@ -307,7 +308,7 @@ export function ApprovalQueueSection({
                       ) : null}
                       {item.createdAtUtc ? (
                         <span className="font-mono">
-                          {copy.queue.fields.createdAt}: {item.createdAtUtc}
+                          {copy.queue.fields.createdAt}: <ReaderTime value={item.createdAtUtc} />
                         </span>
                       ) : null}
                     </div>
@@ -392,7 +393,9 @@ export function ApprovalQueueSection({
                         {copy.workflows.statuses[run.status]}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">{run.updatedAtUtc ?? '—'}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">
+                      <ReaderTime value={run.updatedAtUtc ?? '—'} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -439,7 +442,9 @@ export function ApprovalQueueSection({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                   <span>{receipt.persisted ? copy.receipts.persistedNote : copy.receipts.standbyNote}</span>
-                  <span className="font-mono">{receipt.decidedAtUtc}</span>
+                  <span className="font-mono">
+                    <ReaderTime value={receipt.decidedAtUtc} />
+                  </span>
                 </div>
               </li>
             ))}

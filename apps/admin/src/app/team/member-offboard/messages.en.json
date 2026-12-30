@@ -109,6 +109,12 @@
     "backToStartButton": "Back to member selection"
   },
   "receipt": {
+    "openQuotesHeading": "Their open quotes ({count}): you can carry on with them",
+    "waitingApprovalsHeading": "Their quotes waiting for approval ({count}): you can still decide them",
+    "draftQuote": "Draft quote",
+    "replyToNotice": "The reply address of this workspace is still {email}, this member's own address, so buyers' replies can reach it. No screen changes this address: ask platform support.",
+    "replyToLink": "Open support in Settings",
+    "approvalsLink": "Go to approvals",
     "badge": "Offboarding Completed",
     "title": "Open work transferred and all active login sessions revoked immediately",
     "subtitle": "Handoff receipt {receiptRef} · Completed at {completedAt}",

@@ -54,6 +54,10 @@ export interface PaymentQuoteSummaryItem {
   readonly payoutAddable?: boolean
   /** Every instalment has its money: there is nothing left to request */
   readonly paidInFull?: boolean
+  /** The stored plan's instalments; absent without a plan */
+  readonly milestones?: readonly { readonly seq: number; readonly amountMinor: string; readonly state: 'paid' | 'requested' | 'open' }[]
+  /** Sent, not accepted, and the offer is withdrawn or past its date */
+  readonly notRequestable?: boolean
 }
 
 export interface PaymentChannelsSnapshot {
