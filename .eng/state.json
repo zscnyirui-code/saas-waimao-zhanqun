@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "0349e050b526731f43bca7ff1bea1eceab2288091d97ee7f2504c9d975939b82",
+  "head": "92cce12430bc6b1e892b02814942468512ce77b0e34c5d857922be51cdb44842",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13450,
+  "seq": 13456,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52749,6 +52749,28 @@
       "title": "验收桌面拖拽和手机移动区块后的预览与买家阅读顺序",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C3-BLOCK-PER-DEVICE": {
+      "accept": "Each block can be hidden or moved on phones, tablets or desktops alone in the editor; the published page follows it, a required block cannot be hidden, and a site without any is built as before.",
+      "attempts": 0,
+      "created_at": "2026-12-30T04:46:17.485Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-BLOCK-PER-DEVICE",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: form-factor-adaptation, css-layout, accessibility. Blocks carry an optional reserved prop _devices {phone, tablet, desktop: {hide, move}}, handled like _variant. Verified with vitest (happy-dom and the real static compiler); not checked in a real browser.",
+          "ts": "2026-12-30T04:46:17.912Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Hide or move a block per device in the storefront editor",
+      "updated_at": "2026-12-30T04:46:17.912Z"
+    },
     "C3-BLOCK-POSITION-INPUT": {
       "accept": "editor.applyCommand 插入位置只能为 0 到区块数之间的整数，拖拽起止位置为现有区块的整数下标，逐步移动只接受 UP 和 DOWN。普通无效输入返回 invalid_input，不改区块顺序、历史、审计或翻译状态。保留末尾插入、原位拖放、移动一格、手机限制、权限、锁和先前的错误语义。只改引擎，不改 RPC 结构或应用。",
       "attempts": 0,
@@ -52791,6 +52813,28 @@
       "status_reason": "主线已合入交付（commit d619eed66）",
       "title": "C3-01/02 编辑区块前校验插入、拖拽位置与移动方向",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C3-BLOCK-TEXT-STYLE": {
+      "accept": "Every block takes its own text color, font and font size in the editor side panel; the canvas and the published page show it, and a site without any is built as before.",
+      "attempts": 0,
+      "created_at": "2026-12-30T04:46:22.300Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-BLOCK-TEXT-STYLE",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: color, forms, respect-os-text-scale. Blocks carry an optional reserved prop _style {color, font, fontSize}, handled like _variant. Verified with vitest (happy-dom and the real static compiler); not checked in a real browser.",
+          "ts": "2026-12-30T04:46:22.654Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Per-block text color, font and font size in the storefront editor",
+      "updated_at": "2026-12-30T04:46:22.654Z"
     },
     "C3-CAMPAIGN-REMOVAL-QA-DOT5": {
       "accept": "C3-05/08/09、C7-10：英简联系页各有独立活动布局及嵌套必需询价表单，只用正常编辑移除英文可选专区。预览、撤销和重做期间原发布页不变，显式重发后沿首页导航读回；英文活动正文及索引摘要撤下，简中保留，两语表单和同意项完整。不提交询盘、实际发布或外联。",
@@ -52836,6 +52880,28 @@
       "status_reason": "主线已合入交付（commit ecc556628）",
       "title": "验收撤下英文活动专区后询价入口与双语目录摘要",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C3-CANVAS-REAL-LOOK": {
+      "accept": "Every block and every declared style on the canvas carries the same markup and stylesheet as the published page; none falls back to a generic card",
+      "attempts": 0,
+      "created_at": "2026-12-30T04:46:26.999Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-CANVAS-REAL-LOOK",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "The canvas calls the static compiler's own renderBlock in the browser, so there is one renderer instead of 17 hand-drawn copies and 46 generic cards. Section, Grid and Spacer settings had no styling on the published site and have it now. Columns styling belongs to the column-width task. No real browser was used here. Web guides: css, content-based-styling. Nothing is marked as passed here.",
+          "ts": "2026-12-30T04:46:27.304Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "The editor canvas shows all 63 blocks as the website does",
+      "updated_at": "2026-12-30T04:46:27.304Z"
     },
     "C3-COMMAND-LOCALE-STALENESS": {
       "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。",
