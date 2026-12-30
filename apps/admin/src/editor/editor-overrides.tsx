@@ -3,9 +3,10 @@
 // 2. componentOverlay：在画布选中/悬停时呈现 Figma E1 [116:642]/[116:643] 靛蓝 #4f46e5 标签与必需锁标。
 import type { BlockRegistry } from '@platform/sitespec'
 import type { Config, Overrides } from '@puckeditor/core'
-import type { ReactNode } from 'react'
+import { lazy, type ReactElement, type ReactNode, Suspense } from 'react'
+import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
-import { VariantPicker } from './variant-picker.tsx'
+import { VariantPicker, type VariantPickerProps } from './variant-picker.tsx'
 
 export interface EditorOverridesOptions {
   locale: EditorLocale
@@ -17,6 +18,19 @@ export interface EditorOverridesOptions {
 interface SelectMeta {
   variantPicker?: boolean
   blockType?: string
+}
+
+const PicturesField = lazy(() => import('./look-pictures.tsx'))
+
+/** In the full window the looks are shown as pictures of the section itself; the advanced editor keeps its diagrams. */
+function LookField(props: VariantPickerProps): ReactElement {
+  const diagrams = <VariantPicker {...props} />
+  if (!useEditorWindow()) return diagrams
+  return (
+    <Suspense fallback={diagrams}>
+      <PicturesField {...props} />
+    </Suspense>
+  )
 }
 
 export function createEditorOverrides(opts: EditorOverridesOptions): Partial<Overrides<Config>> {
@@ -32,7 +46,7 @@ export function createEditorOverrides(opts: EditorOverridesOptions): Partial<Ove
           return <>{children}</>
         }
         return (
-          <VariantPicker
+          <LookField
             blockType={meta?.blockType ?? 'Block'}
             locale={opts.locale}
             value={value}
@@ -62,6 +76,8 @@ export function createEditorOverrides(opts: EditorOverridesOptions): Partial<Ove
       const depth = opts.depthByBlockId?.get(componentId)
       return (
         <div
+          // how the bar on a section (section-toolbar.tsx) knows which one it is on
+          data-overlay-for={componentId}
           style={{
             position: 'relative',
             width: '100%',

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-SECTION-TOOLBAR",
+      "title": "Big buttons on a selected section: move, copy, delete, looks, columns and space",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "In the full-window editor a selected section has buttons to drag it, move it up or down, copy it with everything in it and delete it; its looks are pictures of the section itself and change with one press; columns and the space above and below change in steps with big buttons and never ask for a number; the choices are saved and reach the published page; the advanced editor stays as it is."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-SECTION-TOOLBAR",
+      "text": "MWG guides consulted: toolbar, viewport-aware-dropdowns. Puck's ActionBar, drag handle and actions (reorder, duplicate, remove, replace) are used; no package added, no migration, no stylesheet change. Stands on claude/editor-r2-library (thumbnails) and claude/editor-r1-window (window context). Not run in a real browser; that is the acceptance lane's test."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-SECTION-TOOLBAR",
+      "title": "Change a section with big buttons",
+      "summary": "A selected section can be dragged, moved up or down, copied and deleted with buttons. Its looks are shown as pictures of the section itself, and columns and space change in steps, without typing a number."
+    }
+  ]
+}
