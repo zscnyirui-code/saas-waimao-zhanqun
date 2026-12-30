@@ -17,6 +17,7 @@ import { SECTION_TYPES, sampleProps, sectionNeeds } from '@/editor/section-catal
 import { runPublishRelease } from '@/server/editor-publish'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
+import { saveDraft } from '@/server/pages'
 
 type Block = { type: string; props: Record<string, unknown> }
 let tdb: TestDb
@@ -65,6 +66,10 @@ async function publish(locale: 'en' | 'zh-CN', added: Block[]) {
   await asPlatform("INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, 'o')", [shop.userId, `owner@${slug}.test`])
   await asPlatform("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [shop.tenantId, shop.userId])
   await asPlatform('INSERT INTO company_profile (tenant_id) VALUES ($1)', [shop.tenantId])
+  await asPlatform('INSERT INTO site (tenant_id, default_locale, locales) VALUES ($1, $2, ARRAY[$2]) ON CONFLICT (tenant_id) DO NOTHING', [
+    shop.tenantId,
+    locale,
+  ])
   env.session = shop
   await generateOnboardingDraft(db, shop, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale })
   const [home] = await asPlatform<{ id: string; site_id: string; draft_version: number; page: PageData }>(
@@ -84,8 +89,17 @@ async function publish(locale: 'en' | 'zh-CN', added: Block[]) {
     },
   } as unknown as StorefrontPublishTarget
   const data = { ...page, content: [...added, ...page.content] } as unknown as PageData
+  const saved = await saveDraft(db, shop, {
+    pageId: home?.id as string,
+    locale,
+    baseVersion: home?.draft_version as number,
+    data: toPuckData(data),
+    requiredBlockIds: [],
+  })
+  expect(saved).toEqual({ ok: true, draftVersion: expect.any(Number) })
+  const { draftVersion } = saved as { draftVersion: number }
   const result = await runPublishRelease(toPuckData(data), locale, {
-    target: { siteId: home?.site_id as string, pageId: home?.id as string, expectedDraftVersion: home?.draft_version as number },
+    target: { siteId: home?.site_id as string, pageId: home?.id as string, expectedDraftVersion: draftVersion },
     storefrontTarget,
   })
   return { result, html: files.get('index.html') ?? '' }
@@ -101,8 +115,8 @@ it.each(['en', 'zh-CN'] as const)(
     expect(result).toMatchObject({ ok: true })
     expect((result as { notices?: { text: string }[] }).notices?.filter((n) => /example|示例/.test(n.text)) ?? []).toEqual([])
     for (const { type, props } of added) {
-      // these two draw nothing until there is a picture
-      if (type === 'Image' || type === 'ProductGallery') continue
+      // these show the shop's own pictures and products, and this shop has none yet
+      if (type === 'Image' || type === 'ProductGallery' || type === 'ProductGrid') continue
       const first = ['headline', 'title', 'text', 'label', 'brandName', 'homeLabel', 'companySummary', 'message']
         .map((key) => props[key])
         .find((value) => typeof value === 'string')

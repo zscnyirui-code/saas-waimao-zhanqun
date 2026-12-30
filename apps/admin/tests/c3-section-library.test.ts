@@ -225,6 +225,7 @@ describe('the library', () => {
       { categoryId: C[0], name: 'Outdoor lights' },
       { categoryId: C[2], name: 'Panels' },
     ])
+    expect(page().find((b) => b.type === 'CategoryGrid')?.props.title).toBe('Product categories')
     expect(page().find((b) => b.type === 'RelatedProducts')?.props.productIds).toEqual([C[0]])
   })
 

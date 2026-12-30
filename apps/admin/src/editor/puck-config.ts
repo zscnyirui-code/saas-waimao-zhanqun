@@ -29,7 +29,7 @@ import {
   makeVideoField,
   makeWordsField,
 } from './fields.tsx'
-import { sampleProps, startingPictures } from './section-catalog.ts'
+import { categoriesTitle, sampleProps, startingPictures } from './section-catalog.ts'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 
 export interface PuckConfigOptions {
@@ -312,18 +312,17 @@ async function fromTheShop(type: string, props: Record<string, unknown>, content
     }
   }
   if ((props.items as unknown[] | undefined)?.length) return {}
-  return {
-    items: choices.categories
-      // the top level: a path names the parents too
-      .filter((category) => !category.path.includes(' / '))
-      .slice(0, 6)
-      .flatMap(({ id, path, slug }) => {
-        // the catalog holds the Chinese name; a page in English shows the words of the category's address
-        const words = slug.replaceAll(/[-_]+/g, ' ').trim()
-        const name = contentLocale === 'zh-CN' || /^[ -~]+$/.test(path) ? path : words.charAt(0).toUpperCase() + words.slice(1)
-        return name ? [{ categoryId: id, name: name.slice(0, 60) }] : []
-      }),
-  }
+  const items = choices.categories
+    // the top level: a path names the parents too
+    .filter((category) => !category.path.includes(' / '))
+    .slice(0, 6)
+    .flatMap(({ id, path, slug }) => {
+      // the catalog holds the Chinese name; a page in English shows the words of the category's address
+      const words = slug.replaceAll(/[-_]+/g, ' ').trim()
+      const name = contentLocale === 'zh-CN' || /^[ -~]+$/.test(path) ? path : words.charAt(0).toUpperCase() + words.slice(1)
+      return name ? [{ categoryId: id, name: name.slice(0, 60) }] : []
+    })
+  return items.length > 0 ? { title: props.title || categoriesTitle(contentLocale), items } : {}
 }
 
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])

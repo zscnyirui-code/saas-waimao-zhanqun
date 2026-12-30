@@ -162,11 +162,10 @@ it('keeps the choices and the name when Puck builds the panel again', async () =
   await click('Hero: b')
   await type('Half done')
   const before = panel()
-  // crossing the width at which Puck swaps its side bars gives it new plugins
-  await act(async () => size(500))
-  await settle()
-  await act(async () => size(1440))
-  await settle()
+  // the editor refuses a page nested too deep, and mounts Puck again with the last good one
+  const deep = [1, 2, 3, 4].reduce<Block>((child, n) => ({ ...BOX, props: { ...BOX.props, id: `deep-${n}`, children: [child] } }), hero('bottom'))
+  await act(async () => store().dispatch({ type: 'setData', data: { ...store().state.data, content: [deep] } }))
+  await settle(400)
   await setUi({ plugin: { current: 'combinations' }, leftSideBarVisible: true })
   await settle()
   expect(panel()).not.toBe(before)
