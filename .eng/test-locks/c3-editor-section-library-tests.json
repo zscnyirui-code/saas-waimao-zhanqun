@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "created_at": "2026-12-30T11:36:38.241Z",
+  "created_at": "2026-12-30T14:43:54.773Z",
   "files": [
     {
       "path": "apps/admin/tests/c3-section-catalog.test.ts",
-      "sha256": "1bf836e0b13e4246a5cabc91ae1a11fe52c1bc3d4a2171971946786706dd7cad"
+      "sha256": "f62d19a4fe7762098e3b658ff1f05c93551f4c17e060b4bd65faadf1dbbf69cc"
     },
     {
       "path": "apps/admin/tests/c3-section-library.test.ts",
-      "sha256": "c7a2d78a9a2237eb125313a264730315cca3cc80f26e18a28a850d1b098fc8ea"
+      "sha256": "ee7feb8523972d48c554839e3c57e8fa46daaca1cba657bef2c6d4ade7ad1fea"
     },
     {
       "path": "apps/admin/tests/adm-editor-saved-combinations-count.test.ts",
@@ -16,7 +16,19 @@
     },
     {
       "path": "apps/admin/tests/c3-section-samples-real-flow.test.ts",
-      "sha256": "e2205adad0f79a483eebe398d238c4fc3a33e2f51f22c64cbde296a25de0d857"
+      "sha256": "aa02eb519f08209b0717c071e7a9f78442a0e090784cdce87a004cae11543add"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-drawn-as-stored.test.ts",
+      "sha256": "45606bab441ed927d23385c7499d12ea60af87e646b76f2eab6d6bb18967bf36"
+    },
+    {
+      "path": "apps/admin/tests/c3-all-sections-publish-as-inserted.test.ts",
+      "sha256": "439deb03c88017d46a6ee5c53143b7ab8f55395d98c663bc025685e1d52a82ce"
+    },
+    {
+      "path": "apps/renderer/tests/c3-example-content.test.ts",
+      "sha256": "d844c5840735cc11dffb5cd1c17319d2438a5efee0616f634be1467a1fbf3e16"
     }
   ]
 }

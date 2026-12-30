@@ -1,13 +1,16 @@
 // The sections a merchant can add: what each is called in plain words, where it is listed, and the content it comes with.
 //
-// Two kinds of content, never mixed up:
-// - Samples go on the page. They publish as they are, so they only say what holds for any shop ("tell us what you need")
-//   and never state a fact about this one: no certificate, customer, figure, price or delivery promise.
-// - Demos are drawn in the library's thumbnails and nowhere else. They fill what only the merchant can supply.
+// Every section starts with sample content that goes on the page and is published as it is. It says what holds for any
+// shop ("tell us what you need"), or it names what goes there ("Your customer's review goes here"). It never passes for a
+// fact about this shop: no name, certificate, figure, price or promise. Fields that take only a confirmed fact stay empty
+// and `examples` has the block draw fixed words instead (example-content.ts in the renderer).
 // A block's own `defaults` stay as they are: they are how the publish recognises an example nobody has touched.
+import { EXAMPLE_REF, type ExampleDrawing, examplePicture, exampleProductPicture, exampleWord } from '@platform/renderer/example-content'
+import { SAMPLE_QUESTIONS } from '@platform/renderer/unfilled-examples'
 import type { BlockDefinition } from '@platform/sitespec'
 import type { EditorMediaAsset } from './factual-photo-guard.ts'
 import type { EditorLocale } from './fields.tsx'
+import { TRADITIONAL } from './section-catalog-tw.ts'
 
 type Props = Record<string, unknown>
 type Words = readonly [en: string, zh: string]
@@ -25,7 +28,7 @@ export const SECTION_CATEGORIES = [
 ] as const satisfies readonly (readonly [string, string, string])[]
 export type SectionCategory = (typeof SECTION_CATEGORIES)[number][0]
 
-/** What a section still needs from the merchant before buyers see it */
+/** What a section starts with that the merchant will want to replace */
 export type SectionNeeds = 'pictures' | 'products' | 'own'
 
 const SECTIONS: Readonly<Record<string, readonly [SectionCategory, en: string, zh: string, needs?: SectionNeeds]>> = {
@@ -119,9 +122,9 @@ export function sectionName(type: string, locale: EditorLocale): string {
 }
 
 export const NEEDS_NOTE: Record<SectionNeeds, Record<EditorLocale, string>> = {
-  pictures: { en: 'Choose your pictures after adding', 'zh-CN': '加入后选择您的图片' },
-  products: { en: 'Shows your own products', 'zh-CN': '显示您自己的产品' },
-  own: { en: 'Buyers see it once you fill it in', 'zh-CN': '填写后买家才会看到' },
+  pictures: { en: 'Comes with example pictures', 'zh-CN': '自带示例图片' },
+  products: { en: 'Shows your products once you have some', 'zh-CN': '有产品后显示您的产品' },
+  own: { en: 'Comes with examples to replace', 'zh-CN': '自带示例，之后换成您的内容' },
 }
 
 /** A picture of the merchant's library that a section can start with */
@@ -149,13 +152,21 @@ export function startingPictures(assets: readonly EditorMediaAsset[] | undefined
     .map((asset) => ({ assetId: asset.assetId, alt: (asset.alt ?? '').slice(0, 200) }))
 }
 
+/** The languages with samples. The page editor edits the first two; a site started from a template can also be in the third. */
+export type SampleLocale = EditorLocale | 'zh-TW'
+const inLanguage = (locale: SampleLocale, en: string, zh: string): string => (locale === 'en' ? en : locale === 'zh-TW' ? (TRADITIONAL[zh] ?? zh) : zh)
+
 const INQUIRY = { kind: 'inquiry' } as const
 
-/** The heading over the shop's categories. It comes with them: on its own it would stand over nothing. */
-export const categoriesTitle = (locale: EditorLocale): string => (locale === 'zh-CN' ? '产品分类' : 'Product categories')
+/** Stand in the place of a category of the shop until it has one */
+const EXAMPLE_CATEGORY_IDS = [1, 2, 3].map((n) => `00000000-0000-4000-8000-0000000ca00${n}`)
+export const isExampleCategory = (item: unknown): boolean => EXAMPLE_CATEGORY_IDS.includes(String((item as { categoryId?: unknown } | null)?.categoryId))
 
-function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Readonly<Record<string, Props>> {
-  const w = (...[en, zh]: Words) => (locale === 'zh-CN' ? zh : en)
+/** The heading over the shop's categories */
+const categoriesTitle = (locale: SampleLocale): string => inLanguage(locale, 'Product categories', '产品分类')
+
+function samples(locale: SampleLocale, pictures: readonly SectionPicture[]): Readonly<Record<string, Props>> {
+  const w = (...[en, zh]: Words) => inLanguage(locale, en, zh)
   const p = (...words: Words) => ({ type: 'p', children: [{ text: w(...words) }] })
   const h = (...words: Words) => ({ type: 'h', level: 3, children: [{ text: w(...words) }] })
   const ul = (...items: Words[]) => ({ type: 'ul', items: items.map((words) => [{ text: w(...words) }]) })
@@ -167,23 +178,58 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
   const consent = w('By submitting this form you agree that we process your contact details to respond.', '提交本表单即同意我们为回复您而处理您的联系方式。')
   const received = w('Thank you. We have received your message.', '感谢联系，我们已收到您的留言。')
   const [first, second] = pictures
+  const asked = SAMPLE_QUESTIONS[locale]
+  const plain = (text: string) => doc({ type: 'p', children: [{ text }] })
+  const drawn = (drawing: ExampleDrawing) => examplePicture(drawing, locale)
+  const product = (n: number) => exampleProductPicture(n, locale)
+  const three = <T>(make: (n: number) => T): T[] => [0, 1, 2].map(make)
+  const color = w('Color', '颜色')
+  const colors = [w('First color', '第一种颜色'), w('Second color', '第二种颜色'), w('Third color', '第三种颜色')]
+  const said = {
+    quote: w('Your customer’s review goes here', '这里放客户对您的评价'),
+    authorName: w('Customer name', '客户姓名'),
+    company: w('Their company', '客户公司'),
+  }
 
   return {
     Hero: {
       headline: w('Tell us what you are looking for', '告诉我们您在找什么'),
       subheadline: w('Browse our products, or send us your drawing, quantity and questions.', '浏览我们的产品，或把图纸、数量和问题发给我们。'),
       primaryAction: ask('Send an inquiry', '发送询盘'),
-      media: first ? (second ? { kind: 'carousel', images: pictures.slice(0, 4) } : { kind: 'image', image: first }) : { kind: 'none' },
+      media:
+        first && !second
+          ? { kind: 'image', image: first }
+          : { kind: 'carousel', images: first ? pictures.slice(0, 4) : [drawn('landscape'), product(0), product(1)] },
     },
     PageHeader: {
       title: w('Welcome', '欢迎'),
       intro: w('Look around, and ask us anything you would like to know.', '随意看看，想了解什么都可以问我们。'),
-      ...(first ? { image: first } : {}),
+      image: first ?? drawn('landscape'),
     },
 
-    ProductGrid: { title: w('Our products', '我们的产品') },
-    RelatedProducts: { title: w('You may also like', '您可能还喜欢') },
-    ...(first ? { ProductGallery: { title: w('Product pictures', '产品图片'), images: [...pictures] }, Image: { image: first, aspect: '4:3' } } : {}),
+    ProductGrid: { title: w('Our products', '我们的产品'), examples: true },
+    RelatedProducts: { title: w('You may also like', '您可能还喜欢'), examples: true },
+    ProductGallery: { title: w('Product pictures', '产品图片'), images: first ? [...pictures] : three(product) },
+    Catalog: {
+      title: w('All products', '全部产品'),
+      examples: true,
+      filterGroups: [{ name: color, key: 'color', options: colors.slice(0, 2) }],
+      reviews: three(() => ({ ...said, rating: 5, evidenceRef: EXAMPLE_REF })),
+      currentPage: 1,
+      totalPages: 3,
+      suggestions: [w('Another word', '换个词')],
+      emptyAction: ask('Contact us', '联系我们'),
+    },
+    SpecTable: { title: w('Product details', '产品参数'), examples: true },
+    VariantSelector: {
+      title: w('Choose a color', '选择颜色'),
+      attributeLabel: color,
+      options: colors.map((label, n) => ({ code: `color-${'abc'[n]}`, label })),
+    },
+    DownloadList: {
+      title: w('Files to download', '资料下载'),
+      items: three(() => ({ title: w('Name of your file', '您的文件名称'), fileType: 'PDF', link: INQUIRY })),
+    },
     ComparisonTable: {
       title: w('What to send us', '需要提供的信息'),
       columns: [w('A product from this site', '本站产品'), w('A custom product', '定制产品')],
@@ -207,6 +253,8 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
       paymentMethods: [],
       paymentSafetyNote: undefined,
       primaryAction: ask('Ask for a sample', '索取样品'),
+      image: product(0),
+      options: [{ label: color, values: colors.slice(0, 2) }],
     },
     Pricing: {
       title: w('How would you like to order?', '您想怎样订购？'),
@@ -236,22 +284,14 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
         ),
       ),
     },
+    Image: { image: first ?? drawn('landscape'), aspect: '4:3' },
+    Video: { title: w('Your video', '您的视频'), poster: drawn('landscape') },
     Heading: { text: w('Have a look around', '欢迎浏览') },
     TextRow: { text: w('Send us your questions with the inquiry form.', '有问题请通过询盘表单告诉我们。') },
     Button: { action: ask('Contact us', '联系我们') },
     Accordion: {
       title: w('Before you write to us', '联系我们之前'),
-      items: [
-        {
-          heading: w('What should I tell you?', '需要告诉你们什么？'),
-          body: doc(p('The product, the quantity and the country it goes to.', '产品、数量和要送达的国家。')),
-          defaultOpen: true,
-        },
-        {
-          heading: w('Can I ask about a product I do not see here?', '这里没有的产品可以问吗？'),
-          body: doc(p('Yes. Describe it in the inquiry form, or add a photo link.', '可以。请在询盘表单里描述它，或附上图片链接。')),
-        },
-      ],
+      items: asked.foldOut.map(({ question, answer }, n) => ({ heading: question, body: plain(answer), ...(n === 0 ? { defaultOpen: true } : {}) })),
     },
     Tabs: {
       title: w('How can we help?', '需要什么帮助？'),
@@ -286,6 +326,29 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
       ),
     },
 
+    ArticleList: {
+      title: w('Articles', '文章'),
+      items: three((n) => ({
+        title: w('Title of your article', '您的文章标题'),
+        summary: w('What it is about, in a sentence or two.', '用一两句话说明内容。'),
+        image: [drawn('landscape'), product(1), product(2)][n],
+      })),
+    },
+    SocialFeed: {
+      title: w('Latest posts', '最新动态'),
+      posts: three((n) => ({
+        network: 'instagram',
+        url: 'https://example.com/your-post',
+        caption: w('Text of your post', '您的帖子文字'),
+        cover: [product(0), drawn('landscape'), product(1)][n],
+      })),
+    },
+
+    CategoryGrid: {
+      title: categoriesTitle(locale),
+      items: EXAMPLE_CATEGORY_IDS.map((categoryId, n) => ({ categoryId, name: w('Category name', '分类名称'), image: product(n) })),
+    },
+
     Announcement: {
       text: w('Have a question? Send us a message.', '有问题？给我们留言。'),
       link: INQUIRY,
@@ -295,7 +358,7 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
       title: w('How can we help?', '需要什么帮助？'),
       triggerLabel: w('Need help?', '需要帮助？'),
       closeLabel: w('Close', '关闭'),
-      items: [{ label: w('Send an inquiry', '发送询盘'), link: INQUIRY }],
+      items: [{ label: w('Send an inquiry', '发送询盘'), link: INQUIRY, image: drawn('landscape') }],
       currencies: [],
     },
 
@@ -315,6 +378,14 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
       consentText: consent,
       successMessage: received,
       wizardSteps: [w('Products', '产品'), w('Details', '细节'), w('Contact', '联系方式')],
+      salesReps: three(() => ({
+        name: w('Name of a colleague', '同事姓名'),
+        region: w('Their region', '负责地区'),
+        languages: w('Languages they speak', '会说的语言'),
+        hours: w('When to reach them', '方便联系的时间'),
+        photo: drawn('person'),
+      })),
+      slots: [w('Morning', '上午'), w('Afternoon', '下午')],
     },
     CtaBanner: {
       headline: w('Have a project in mind?', '有项目计划？'),
@@ -331,22 +402,17 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
     },
     Faq: {
       title: w('Questions and answers', '常见问题'),
-      items: [
-        {
-          question: w('How do I ask for a quote?', '怎样索取报价？'),
-          answer: doc(p('Fill in the inquiry form with the product, the quantity and the destination.', '在询盘表单里填写产品、数量和目的地。')),
-        },
-        {
-          question: w('I have a drawing or a photo. What do I do with it?', '有图纸或照片怎么办？'),
-          answer: doc(p('Mention it in your inquiry, with a short description.', '请在询盘里说明，并简单描述。')),
-        },
-      ],
+      items: asked.list.map(({ question, answer }) => ({ question, answer: plain(answer) })),
     },
     Subscribe: {
       title: w('Get product news', '订阅产品动态'),
       buttonLabel: w('Subscribe', '订阅'),
       consentText: w('I agree to receive marketing emails. I can unsubscribe at any time.', '我同意接收营销邮件，并可随时退订。'),
       successMessage: w('Thanks for subscribing.', '感谢订阅。'),
+    },
+    SocialFollow: {
+      title: w('Follow us', '关注我们'),
+      profiles: ['linkedin', 'facebook', 'youtube'].map((network) => ({ network, url: 'https://example.com/your-page' })),
     },
     ShareBar: { label: w('Share this page', '分享本页') },
 
@@ -398,6 +464,11 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
         { title: w('Packaging', '包装'), detail: w('Any label, box or marking you need.', '需要的标签、包装盒或唛头。') },
       ],
       action: ask('Send an inquiry', '发送询盘'),
+      image: drawn('landscape'),
+      regions: [w('Your first market', '您的第一个市场'), w('Your second market', '您的第二个市场'), w('Your third market', '您的第三个市场')],
+      configOptions: [{ label: color, choices: colors.slice(0, 2) }],
+      consentText: consent,
+      examples: true,
     },
     StaticMap: {
       title: w('Visit us', '来访'),
@@ -418,6 +489,58 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
           bullets: [w('Use the inquiry form on this site', '使用本站的询盘表单')],
         },
       ],
+      logos: Array.from({ length: 6 }, () => ({ name: w('Brand name', '品牌名称'), image: drawn('logo') })),
+      beforeImage: product(2),
+      afterImage: product(1),
+      beforeLabel: w('Before', '之前'),
+      afterLabel: w('After', '之后'),
+      eventDateIso: w('Date of your event', '您的活动日期'),
+      eventLocation: w('Where it takes place', '活动地点'),
+      awards: three(() => ({ year: w('Year', '年份'), title: w('Name of the award', '奖项名称'), issuer: w('Who gave it', '颁奖方') })),
+      quote: said.quote,
+      author: said.authorName,
+      action: ask('Contact us', '联系我们'),
+    },
+    FactoryStats: { title: w('In numbers', '用数字说话'), examples: true },
+    CertificateWall: { title: w('Our certificates', '我们的证书'), examples: true },
+    FactoryGallery: {
+      title: w('Our factory', '我们的工厂'),
+      items: three((n) => ({ image: [drawn('landscape'), product(2), product(0)][n], caption: w('What this picture shows', '这张图片展示什么') })),
+    },
+    CompanyTimeline: {
+      title: w('Our history', '发展历程'),
+      milestones: three(() => ({
+        year: w('Year', '年份'),
+        headline: w('What happened', '发生了什么'),
+        detail: w('Why it mattered, in one line.', '用一句话说明为什么重要。'),
+      })),
+    },
+    TeamGrid: {
+      title: w('Our team', '我们的团队'),
+      members: three(() => ({
+        name: w('Name of a colleague', '同事姓名'),
+        role: w('What they do', '负责什么'),
+        bio: w('One line about them.', '一句话介绍。'),
+        photo: drawn('person'),
+      })),
+    },
+    CustomerLogos: {
+      title: w('Our customers', '我们的客户'),
+      items: Array.from({ length: 4 }, () => ({ partnerName: said.authorName, logo: drawn('logo'), consentRef: EXAMPLE_REF })),
+    },
+    Testimonials: { title: w('What customers say', '客户评价'), items: three(() => ({ ...said, evidenceRef: EXAMPLE_REF })) },
+    CaseStudies: {
+      title: w('Customer stories', '客户案例'),
+      items: three((n) => ({
+        title: w('Name of the project', '项目名称'),
+        summary: w('What the customer needed, and what you made for them.', '客户需要什么，您为他们做了什么。'),
+        image: product(n),
+        results: [],
+      })),
+    },
+    TradeShows: {
+      title: w('Meet us at a trade show', '展会上见'),
+      events: three(() => ({ name: w('Name of the trade show', '展会名称'), city: w('City', '城市'), dateRange: w('Dates', '日期') })),
     },
 
     Columns: {
@@ -464,7 +587,7 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
 }
 
 /** What a section holds when it is put on a page. Without a sample of its own it starts from the block's defaults. */
-export function sampleProps(def: BlockDefinition, locale: EditorLocale, pictures: readonly SectionPicture[] = []): Props {
+export function sampleProps(def: BlockDefinition, locale: SampleLocale, pictures: readonly SectionPicture[] = []): Props {
   const own = samples(locale, pictures)[def.type] ?? {}
   const merged = { ...structuredClone(def.defaults as Props), ...structuredClone(own) }
   // a sample drops an optional default by naming it undefined
@@ -473,176 +596,14 @@ export function sampleProps(def: BlockDefinition, locale: EditorLocale, pictures
 
 // ---------------------------------------------------------------- thumbnails only
 
-/** Pictures drawn for the thumbnails. They are not in anybody's library. */
-export const DEMO_PICTURES = ['demo-picture-1', 'demo-picture-2', 'demo-picture-3', 'demo-picture-4'] as const
-
-const picture = (n: number) => ({ assetId: DEMO_PICTURES[n % DEMO_PICTURES.length] as string, alt: '' })
-const three = <T>(make: (n: number) => T): T[] => [0, 1, 2].map(make)
-
-/** Stand-ins for what a merchant supplies. They read as placeholders, and are only ever drawn in a thumbnail. */
-export function demoProps(type: string, locale: EditorLocale): Props {
-  const w = (...[en, zh]: Words) => (locale === 'zh-CN' ? zh : en)
-  const name = w('Product name', '产品名称')
-  const detail = w('One line about it', '一句话介绍')
-  const items = three((n) => ({ id: `demo-${n}`, name, specSummary: detail, image: picture(n), link: INQUIRY }))
-  switch (type) {
-    case 'Hero':
-      return { media: { kind: 'carousel', images: three(picture) } }
-    case 'PageHeader':
-      return { image: picture(0) }
-    case 'RelatedProducts':
-      return { productIds: DEMO_PRODUCT_IDS.slice(0, 3) }
-    case 'CategoryGrid':
-      return { title: categoriesTitle(locale), items: three((n) => ({ categoryId: `demo-${n}`, name: w('Category', '分类'), image: picture(n) })) }
-    case 'ProductGallery':
-      return { images: three(picture) }
-    case 'Image':
-      return { image: picture(1) }
-    case 'Video':
-      return { video: { provider: 'youtube', videoId: 'aaaaaaaaaaa' }, poster: picture(2) }
-    case 'SpecTable':
-      return {
-        source: {
-          kind: 'rows',
-          rows: three((n) => ({ label: [w('Size', '尺寸'), w('Material', '材料'), w('Weight', '重量')][n], value: w('Your value', '您的数据') })),
-        },
-      }
-    case 'VariantSelector':
-      return {
-        attributeLabel: w('Color', '颜色'),
-        options: [w('White', '白色'), w('Black', '黑色'), w('Silver', '银色')].map((label) => ({ code: label, label })),
-      }
-    case 'DownloadList':
-      return { title: w('Files to download', '资料下载'), items: three(() => ({ title: w('File name', '文件名称'), fileType: 'PDF', link: INQUIRY })) }
-    case 'Catalog':
-      return {
-        title: w('All products', '全部产品'),
-        items,
-        filterGroups: [{ name: w('Color', '颜色'), key: 'color', options: [w('White', '白色'), w('Black', '黑色')] }],
-        suggestions: [w('Another word', '换个词')],
-        emptyAction: { label: w('Contact us', '联系我们'), link: INQUIRY },
-        currentPage: 1,
-        totalPages: 3,
-        reviews: three(() => ({
-          authorName: w('Customer name', '客户姓名'),
-          company: w('Company', '公司'),
-          rating: 5,
-          quote: w('What this customer told you', '客户对您说的话'),
-        })),
-      }
-    case 'ArticleList':
-      return { title: w('Articles', '文章') }
-    case 'SocialFeed':
-      return {
-        title: w('Latest posts', '最新动态'),
-        posts: three((n) => ({ network: 'instagram', url: '#', caption: w('Text of your post', '帖子文字'), cover: picture(n) })),
-      }
-    case 'SocialFollow':
-      return {
-        title: w('Follow us', '关注我们'),
-        profiles: [
-          { network: 'linkedin', url: '#' },
-          { network: 'facebook', url: '#' },
-          { network: 'youtube', url: '#' },
-        ],
-      }
-    case 'Purchase':
-      return { image: picture(0), options: [{ label: w('Color', '颜色'), values: [w('White', '白色'), w('Black', '黑色')] }] }
-    case 'Pricing':
-      return {}
-    case 'Consult':
-      return {
-        channels: [
-          { kind: 'whatsapp', label: 'WhatsApp', href: '#' },
-          { kind: 'email', label: w('Email', '邮箱'), href: '#' },
-          { kind: 'phone', label: w('Phone', '电话'), href: '#' },
-        ],
-        salesReps: three((n) => ({
-          name: w('Name', '姓名'),
-          region: w('Region', '地区'),
-          languages: w('Languages', '语言'),
-          hours: w('Hours', '时间'),
-          photo: picture(n),
-        })),
-        slots: [w('Morning', '上午'), w('Afternoon', '下午')],
-      }
-    case 'FactoryStats':
-      return {
-        title: w('In numbers', '数字'),
-        items: ['25', '1200', '40'].map((value) => ({ label: w('Your number', '您的数字'), value })),
-      }
-    case 'CertificateWall':
-      return { title: w('Certificates', '证书') }
-    case 'FactoryGallery':
-      return { title: w('Our factory', '我们的工厂'), items: three((n) => ({ image: picture(n), caption: w('Picture text', '图片说明') })) }
-    case 'CompanyTimeline':
-      return {
-        title: w('Our history', '发展历程'),
-        milestones: three(() => ({ year: w('Year', '年份'), headline: w('What happened', '大事记'), detail })),
-      }
-    case 'TeamGrid':
-      return { title: w('Our team', '我们的团队'), members: three((n) => ({ name: w('Name', '姓名'), role: w('Role', '职位'), photo: picture(n) })) }
-    case 'CustomerLogos':
-      return { title: w('Customers', '客户'), items: three(() => ({ partnerName: w('Customer', '客户') })) }
-    case 'Testimonials':
-      return {
-        title: w('What customers say', '客户评价'),
-        items: three(() => ({
-          quote: w('What this customer told you', '客户对您说的话'),
-          authorName: w('Customer name', '客户姓名'),
-          company: w('Company', '公司'),
-        })),
-      }
-    case 'CaseStudies':
-      return {
-        title: w('Customer stories', '客户案例'),
-        items: three((n) => ({
-          title: w('Project', '项目'),
-          summary: w('What you made for this customer', '您为客户做了什么'),
-          image: picture(n),
-          results: [],
-        })),
-      }
-    case 'TradeShows':
-      return {
-        title: w('Meet us', '与我们见面'),
-        events: three(() => ({ name: w('Trade show', '展会'), city: w('City', '城市'), dateRange: w('Dates', '日期') })),
-      }
-    case 'GlobalTrade':
-      return {
-        image: picture(3),
-        regions: three(() => w('Region', '地区')),
-        configOptions: [{ label: w('Color', '颜色'), choices: [w('White', '白色'), w('Black', '黑色')] }],
-        certificates: three(() => ({ name: w('Certificate', '证书'), issuer: w('Issued by', '发证机构'), number: w('Number', '编号'), verifyUrl: '#' })),
-      }
-    case 'Showcase':
-      return {
-        logos: Array.from({ length: 6 }, () => ({ name: w('Brand', '品牌') })),
-        beforeImage: picture(0),
-        afterImage: picture(1),
-        beforeLabel: w('Before', '之前'),
-        afterLabel: w('After', '之后'),
-        eventLocation: w('City', '城市'),
-        awards: three(() => ({ year: w('Year', '年份'), title: w('Award', '奖项'), issuer: w('Given by', '颁奖方') })),
-        videoPoster: picture(2),
-        quote: w('What this customer told you', '客户对您说的话'),
-        author: w('Customer name', '客户姓名'),
-      }
-    default:
-      return {}
-  }
-}
-
-export const DEMO_PRODUCT_IDS = ['demo-product-1', 'demo-product-2', 'demo-product-3', 'demo-product-4'] as const
-
 /** Products for the thumbnails of the sections that show the merchant's own */
 export const demoProducts = (locale: EditorLocale) =>
-  DEMO_PRODUCT_IDS.map((id, n) => ({
-    id,
-    sku: id,
-    name: locale === 'zh-CN' ? '产品名称' : 'Product name',
-    summary: locale === 'zh-CN' ? '一句话介绍' : 'One line about it',
-    image: picture(n),
+  [0, 1, 2, 3].map((n) => ({
+    id: `demo-product-${n}`,
+    sku: `demo-product-${n}`,
+    name: exampleWord('product', locale),
+    summary: exampleWord('productText', locale),
+    image: exampleProductPicture(n, locale),
     detailHref: '#',
   }))
 
@@ -653,18 +614,12 @@ const isBlank = (value: unknown): boolean =>
   (Array.isArray(value) && value.length === 0) ||
   (typeof value === 'object' && (value as { kind?: unknown }).kind === 'none')
 
-const fill = (props: Props, from: Props): Props => ({ ...props, ...Object.fromEntries(Object.entries(from).filter(([key]) => isBlank(props[key]))) })
-
-/** The content a thumbnail draws: what the section holds, with a stand-in for every part that is still empty */
+/** The content a thumbnail draws: what the section holds, with the sample for every part that is still empty */
 export function filledForThumbnail(def: BlockDefinition, props: Props, locale: EditorLocale): Props {
-  const { type } = def
   const own = { ...props }
   // which products these are is only known on the site: any will do to show the look
-  if (type === 'ProductGrid') own.source = { kind: 'all' }
-  if (type === 'RelatedProducts') own.productIds = []
-  if (type === 'SpecTable' && (own.source as { kind?: unknown } | undefined)?.kind !== 'rows') own.source = undefined
-  return fill(fill(own, demoProps(type, locale)), sampleProps(def, locale))
+  if (def.type === 'ProductGrid') own.source = { kind: 'all' }
+  if (def.type === 'RelatedProducts') own.productIds = []
+  if (def.type === 'SpecTable' && (own.source as { kind?: unknown } | undefined)?.kind !== 'rows') own.source = undefined
+  return { ...own, ...Object.fromEntries(Object.entries(sampleProps(def, locale)).filter(([key]) => isBlank(own[key]))) }
 }
-
-/** The stand-ins in place of the example texts a section starts with, for one that has nothing of its own to show yet */
-export const demoInstead = (type: string, props: Props, locale: EditorLocale): Props => ({ ...props, ...demoProps(type, locale) })
