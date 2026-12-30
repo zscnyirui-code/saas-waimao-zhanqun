@@ -4,7 +4,7 @@
 // undo steps and the selection; this file only arranges it.
 import type { BlockRegistry } from '@platform/sitespec'
 import { type Config, createUsePuck, type Data, FieldLabel, type NumberField, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
-import { type ComponentProps, createContext, type ReactElement, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { type ComponentProps, createContext, type ReactElement, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import {
@@ -201,9 +201,9 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
   const tools: { tool: Tool; label: string }[] = [
     { tool: 'add', label: copy.add },
     ...(plugins.some((plugin) => plugin.name === 'combinations') ? [{ tool: 'combinations' as const, label: copy.kept }] : []),
-    ...(WINDOW_PARTS.TemplateStart ? [{ tool: 'templates' as const, label: copy.templates }] : []),
+    { tool: 'templates', label: copy.templates },
     { tool: 'style', label: copy.style },
-    ...(WINDOW_PARTS.MotionPanel ? [{ tool: 'motion' as const, label: copy.motion }] : []),
+    { tool: 'motion', label: copy.motion },
     { tool: 'pages', label: copy.pages },
   ]
   const item =
@@ -247,16 +247,15 @@ function Panel({ title, hint, children }: { title: string; hint?: string; childr
   )
 }
 
+/** A part that is still on its way leaves its place empty, and the page beside it in use */
+const Later = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
+
 function AddPanel() {
   const { place } = useWindowProps()
-  const copy = copyOf(place.uiLocale)
-  const { SectionLibrary } = WINDOW_PARTS
-  return SectionLibrary ? (
-    <SectionLibrary {...place} />
-  ) : (
-    <Panel title={copy.add} hint={copy.addHint}>
-      <Puck.Components />
-    </Panel>
+  return (
+    <Later>
+      <WINDOW_PARTS.SectionLibrary {...place} />
+    </Later>
   )
 }
 
@@ -267,16 +266,18 @@ function StylePanel() {
 
 function TemplatesPanel() {
   const { place, onApplied } = useWindowProps()
-  const { TemplateStart } = WINDOW_PARTS
   // Puck keeps every panel mounted. This one counts and draws the shop's own sections, so it reads them each time it opens.
   const isOpen = useEditorWindow()?.tool === 'templates'
-  return TemplateStart && isOpen ? <TemplateStart {...place} onApplied={onApplied} /> : <></>
+  return <Later>{isOpen ? <WINDOW_PARTS.TemplateStart {...place} onApplied={onApplied} /> : null}</Later>
 }
 
 function MotionTab() {
   const { place, onSiteChange } = useWindowProps()
-  const { MotionPanel } = WINDOW_PARTS
-  return MotionPanel ? <MotionPanel {...place} onSiteChange={onSiteChange} /> : <></>
+  return (
+    <Later>
+      <WINDOW_PARTS.MotionPanel {...place} onSiteChange={onSiteChange} />
+    </Later>
+  )
 }
 
 function PagesPanel() {
@@ -305,16 +306,25 @@ function PagesPanel() {
 
 function WindowPreview({ children }: { children: ReactNode }) {
   const { place } = useWindowProps()
-  const { CanvasClickEdit } = WINDOW_PARTS
-  return CanvasClickEdit ? <CanvasClickEdit {...place}>{children}</CanvasClickEdit> : <>{children}</>
+  return (
+    <Later>
+      <WINDOW_PARTS.CanvasClickEdit {...place}>{children}</WINDOW_PARTS.CanvasClickEdit>
+    </Later>
+  )
 }
 
 /** The plus button on the edge of the section in use. */
 function PlusPlace({ sectionId }: { sectionId: string }) {
   const { place } = useWindowProps()
-  const { SectionPlus } = WINDOW_PARTS
-  return SectionPlus && place.canEdit ? <SectionPlus sectionId={sectionId} /> : null
+  return <Later>{place.canEdit ? <WINDOW_PARTS.SectionPlus sectionId={sectionId} /> : null}</Later>
 }
+
+/** The bar on the selected section */
+const SectionBar: NonNullable<Overrides<Config>['actionBar']> = (props) => (
+  <Later>
+    <WINDOW_PARTS.SectionToolbar {...props} />
+  </Later>
+)
 
 /** How many: two large buttons instead of a box to type a number in */
 const NumberSteps: NonNullable<NonNullable<Overrides<Config>['fieldTypes']>['number']> = ({ field, value, onChange, name, readOnly }) => {
@@ -391,7 +401,7 @@ export function EditorWindow(props: EditorWindowProps) {
         )
         return base.componentOverlay?.({ ...overlay, children }) ?? children
       },
-      ...(WINDOW_PARTS.SectionToolbar ? { actionBar: WINDOW_PARTS.SectionToolbar } : {}),
+      actionBar: SectionBar,
     }
   }, [uiLocale, requiredBlockIds, registry, depthByBlockId])
   // and above the settings on the right

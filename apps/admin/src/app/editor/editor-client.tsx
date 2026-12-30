@@ -229,8 +229,10 @@ export function EditorClient({
   }, [loadPhotos, locale])
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
-  // a ready-made look chosen in the easy editor changes it
-  const [baseThemeId, setBaseThemeId] = useState(openedThemeId)
+  // a ready-made look chosen in the easy editor, until the page is read again with its site's look
+  const [chosenTheme, setChosenTheme] = useState<{ over: string | undefined; id: string } | null>(null)
+  const baseThemeId = chosenTheme && chosenTheme.over === openedThemeId ? chosenTheme.id : openedThemeId
+  const setBaseThemeId = useCallback((id: string) => setChosenTheme({ over: openedThemeId, id }), [openedThemeId])
   const [puckKey, setPuckKey] = useState(0)
   const [activePanel, setPanel] = useState<Panel>(null)
   const panel = activePanel?.kind === 'previewRequest' ? activePanel.result : activePanel

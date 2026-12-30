@@ -13,7 +13,7 @@ interface WindowParts {
   /** stands around the canvas */
   CanvasClickEdit: ComponentType<EditorPlaceProps & { children: ReactNode }>
   /** the bar on the selected section */
-  SectionToolbar: NonNullable<Overrides<Config>['actionBar']>
+  SectionToolbar: ComponentType<Parameters<NonNullable<Overrides<Config>['actionBar']>>[0]>
   /** the panel with templates; onApplied loads the page again */
   TemplateStart: ComponentType<EditorPlaceProps & { onApplied: () => void }>
   /** the panel with the site's motion */
