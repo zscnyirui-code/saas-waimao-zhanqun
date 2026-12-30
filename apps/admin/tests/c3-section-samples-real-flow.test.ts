@@ -1,0 +1,124 @@
+// Every section, put on the home page as the library adds it, goes live as it is: real draft, real publish with its own
+// checks, real buyer page. A shop that already had untouched examples on its pages keeps them off its site.
+import { randomUUID } from 'node:crypto'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import type { PageData } from '@platform/sitespec'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+
+const env = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: env.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
+
+import { toPuckData } from '@/editor/puck-data'
+import { SECTION_TYPES, sampleProps, sectionNeeds } from '@/editor/section-catalog'
+import { runPublishRelease } from '@/server/editor-publish'
+import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
+import { generateOnboardingDraft } from '@/server/onboarding-generate'
+
+type Block = { type: string; props: Record<string, unknown> }
+let tdb: TestDb
+let db: ReturnType<typeof createEntryDb>
+const asPlatform = <T>(sql: string, params: unknown[] = []) =>
+  tdb.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    return (await tx.query<T>(sql, params)).rows
+  })
+
+beforeAll(async () => {
+  tdb = await createTestDb()
+  db = createEntryDb(tdb.appDriver, 'admin')
+  env.getDb.mockResolvedValue(db)
+}, 120_000)
+afterAll(async () => {
+  await tdb?.close()
+})
+
+const withIds = (block: Block, id: string): Block => ({
+  type: block.type,
+  props: {
+    ...Object.fromEntries(
+      Object.entries(block.props).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.map((v, n) => (v?.props ? withIds(v, `${id}-${key}-${n}`) : v)) : value,
+      ]),
+    ),
+    id,
+  },
+})
+const sample = (type: string, locale: 'en' | 'zh-CN') => {
+  const def = FULL_BLOCK_REGISTRY.get(type)
+  if (!def) throw new Error(type)
+  return withIds({ type, props: sampleProps(def, locale) }, `new-${type.toLowerCase()}`)
+}
+
+async function publish(locale: 'en' | 'zh-CN', added: Block[]) {
+  const shop = { tenantId: randomUUID(), userId: randomUUID() }
+  const slug = `samples-${shop.tenantId.slice(0, 8)}`
+  await asPlatform(
+    `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
+     VALUES ($1, $2, 'Samples Lighting', 'samples', 'MY', 'lighting', '1.0', 'ACTIVE')`,
+    [shop.tenantId, slug],
+  )
+  await asPlatform("INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, 'o')", [shop.userId, `owner@${slug}.test`])
+  await asPlatform("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [shop.tenantId, shop.userId])
+  await asPlatform('INSERT INTO company_profile (tenant_id) VALUES ($1)', [shop.tenantId])
+  env.session = shop
+  await generateOnboardingDraft(db, shop, { scheme: 'A', theme: 'technical', builtinThemeId: 'lighting-industrial', locale })
+  const [home] = await asPlatform<{ id: string; site_id: string; draft_version: number; page: PageData }>(
+    "SELECT id, site_id, draft_version, draft_data -> 'locales' -> $2::text AS page FROM page WHERE tenant_id = $1 AND page_type = 'HOME'",
+    [shop.tenantId, locale],
+  )
+  const page = home?.page as PageData
+  const files = new Map<string, string>()
+  const storefrontTarget = {
+    siteEngine: {
+      validatePlatformSubdomain: (label: string) => ({ allowed: true, normalizedLabel: label }),
+      allocatePlatformSubdomain: (_t: string, label: string) => `${label}.sites.neutral-host.test`,
+      publishStaticRelease: async (input: { tenantId: string; releaseId: string; files: Record<string, { content: unknown }> }) => {
+        for (const [path, file] of Object.entries(input.files)) files.set(path, String(file.content))
+        return { storagePrefix: `releases/${input.tenantId}/${input.releaseId}` }
+      },
+    },
+  } as unknown as StorefrontPublishTarget
+  const data = { ...page, content: [...added, ...page.content] } as unknown as PageData
+  const result = await runPublishRelease(toPuckData(data), locale, {
+    target: { siteId: home?.site_id as string, pageId: home?.id as string, expectedDraftVersion: home?.draft_version as number },
+    storefrontTarget,
+  })
+  return { result, html: files.get('index.html') ?? '' }
+}
+
+const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll("'", '&#39;')
+
+it.each(['en', 'zh-CN'] as const)(
+  '%s: a page with every sample on it is published whole',
+  async (locale) => {
+    const added = SECTION_TYPES.filter((type) => sectionNeeds(type) !== 'own').map((type) => sample(type, locale))
+    const { result, html } = await publish(locale, added)
+    expect(result).toMatchObject({ ok: true })
+    expect((result as { notices?: { text: string }[] }).notices?.filter((n) => /example|示例/.test(n.text)) ?? []).toEqual([])
+    for (const { type, props } of added) {
+      // these two draw nothing until there is a picture
+      if (type === 'Image' || type === 'ProductGallery') continue
+      const first = ['headline', 'title', 'text', 'label', 'brandName', 'homeLabel', 'companySummary', 'message']
+        .map((key) => props[key])
+        .find((value) => typeof value === 'string')
+      if (first) expect(html, type).toContain(escaped(first as string))
+    }
+  },
+  120_000,
+)
+
+it('an example that was on a page before stays off the site', async () => {
+  const old = ['Announcement', 'AboutStory', 'FeatureStrip', 'OemProcess'].map((type) =>
+    withIds({ type, props: structuredClone(FULL_BLOCK_REGISTRY.get(type)?.defaults) as Record<string, unknown> }, `old-${type.toLowerCase()}`),
+  )
+  const { result, html } = await publish('en', old)
+  expect(result).toMatchObject({ ok: true })
+  for (const claim of ['Free samples available this month', 'Dedicated OEM and ODM manufacturer', 'On-time delivery', 'Specification Review']) {
+    expect(html).not.toContain(claim)
+  }
+}, 120_000)

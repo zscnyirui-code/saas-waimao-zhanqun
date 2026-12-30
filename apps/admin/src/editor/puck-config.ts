@@ -4,6 +4,7 @@ import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode } from 'react'
+import { loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
 import { CanvasRootRender, defaultBaseTheme, renderBlockPreview } from './block-preview.tsx'
 import { blockStyleField, withBlockStyle } from './block-style-field.tsx'
@@ -28,6 +29,8 @@ import {
   makeVideoField,
   makeWordsField,
 } from './fields.tsx'
+import { sampleProps, startingPictures } from './section-catalog.ts'
+import type { ThumbnailSite } from './section-thumbnail.tsx'
 
 export interface PuckConfigOptions {
   locale: EditorLocale
@@ -39,6 +42,8 @@ export interface PuckConfigOptions {
   themeOverrides?: ThemeOverrides
   depthByBlockId?: ReadonlyMap<string, number>
   mediaAssets?: readonly EditorMediaAsset[]
+  /** New blocks start with content that publishes as it is (section-catalog.ts), not with the registry's example texts */
+  sampleContent?: boolean
 }
 
 const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
@@ -290,6 +295,39 @@ export function fieldsForBlock(
   return out
 }
 
+/**
+ * The shop's own categories or products for a block that has just been put on the page, so it does not start empty.
+ * Anything the merchant changes later is left alone, and so is the block when the lists cannot be read.
+ */
+async function fromTheShop(type: string, props: Record<string, unknown>, contentLocale: EditorLocale): Promise<Record<string, unknown>> {
+  const choices = await loadCatalogChoicesAction().catch(() => null)
+  if (!choices) return {}
+  if (type === 'RelatedProducts') {
+    if ((props.productIds as unknown[] | undefined)?.length) return {}
+    return {
+      productIds: choices.products
+        .filter((product) => product.live)
+        .slice(0, 4)
+        .map((product) => product.id),
+    }
+  }
+  if ((props.items as unknown[] | undefined)?.length) return {}
+  return {
+    items: choices.categories
+      // the top level: a path names the parents too
+      .filter((category) => !category.path.includes(' / '))
+      .slice(0, 6)
+      .flatMap(({ id, path, slug }) => {
+        // the catalog holds the Chinese name; a page in English shows the words of the category's address
+        const words = slug.replaceAll(/[-_]+/g, ' ').trim()
+        const name = contentLocale === 'zh-CN' || /^[ -~]+$/.test(path) ? path : words.charAt(0).toUpperCase() + words.slice(1)
+        return name ? [{ categoryId: id, name: name.slice(0, 60) }] : []
+      }),
+  }
+}
+
+const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
+
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
   const required = new Set(opts.requiredBlockIds ?? [])
   const containerTypes = containerTypesOf(registry)
@@ -297,6 +335,9 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
   const contentLocale = opts.contentLocale ?? 'en'
   const components: Record<string, unknown> = {}
   const groups = new Map<string, string[]>()
+  const pictures = opts.sampleContent ? startingPictures(opts.mediaAssets) : []
+  // what the library's thumbnails are drawn with
+  const site: ThumbnailSite = { theme: opts.baseTheme, overrides: opts.themeOverrides, factValues }
 
   for (const def of registry.list()) {
     const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
@@ -308,7 +349,14 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
     }
     components[def.type] = {
       label: def.label[opts.locale],
-      defaultProps: structuredClone(def.defaults),
+      defaultProps: opts.sampleContent ? sampleProps(def, contentLocale, pictures) : structuredClone(def.defaults),
+      ...(opts.sampleContent && STARTS_FROM_THE_SHOP.has(def.type)
+        ? {
+            resolveData: async ({ props = {} }: { props?: Record<string, unknown> }, { trigger }: { trigger: string }) => ({
+              props: trigger === 'insert' ? { ...props, ...(await fromTheShop(def.type, props, contentLocale)) } : props,
+            }),
+          }
+        : {}),
       fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
@@ -368,6 +416,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
     components,
     categories,
     root: {
+      metadata: { site },
       fields: {
         title: { type: 'text', label: propLabel('title', opts.locale) },
         description: { type: 'textarea', label: propLabel('description', opts.locale) },
