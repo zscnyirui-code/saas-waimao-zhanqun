@@ -56,7 +56,7 @@ const PAGES = {
   ],
 } as const
 
-async function openShop(slug: string) {
+async function openShop(slug: string, factory?: readonly object[]) {
   const shop = { tenantId: randomUUID(), userId: randomUUID() }
   env.session = shop
   await asPlatform(
@@ -73,9 +73,21 @@ async function openShop(slug: string) {
     await asOwner(
       `INSERT INTO page (tenant_id, site_id, page_type, route, draft_data)
        SELECT $1, id, $2, $3, jsonb_build_object('schemaVersion', 1, 'locales', jsonb_build_object('en', $4::jsonb)) FROM site WHERE tenant_id = $1`,
-      [shop.tenantId, type, route, JSON.stringify({ root: { props: { title: route } }, content })],
+      [shop.tenantId, type, route, JSON.stringify({ root: { props: { title: route } }, content: route === '/factory' ? (factory ?? content) : content })],
     )
   return { shop, asOwner }
+}
+
+async function confirmFigures({ shop, asOwner }: Awaited<ReturnType<typeof openShop>>) {
+  for (const [key, text] of [
+    ['founded_year', '2009'],
+    ['factory_area', '12000 square metres'],
+  ])
+    await asOwner(
+      `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
+       VALUES ($1, 'COMPANY', $2, jsonb_build_object('t', 'text', 'text', $3::text), 'OWNER_INPUT', 'CONFIRMED', $4, now())`,
+      [shop.tenantId, key, text, shop.userId],
+    )
 }
 
 async function publish(shop: { tenantId: string; userId: string }) {
@@ -104,25 +116,19 @@ async function publish(shop: { tenantId: string; userId: string }) {
     companyFigures?: { label: string; value: string }[]
     numberedCertificateNames?: string[]
   }
-  return { section, records: read.records as Records }
+  const ids = [...(files.get('factory/index.html') ?? '').matchAll(/<(?:section|header) id="([^"]+)" class="block/g)].map((m) => m[1])
+  return { section, ids, records: read.records as Records }
 }
 const texts = (html: string, tag: string) => [...html.matchAll(new RegExp(`<${tag}(?: [^>]*)?>([^<]*)</${tag}>`, 'g'))].map((m) => m[1])
 
 it('fills the same sections with the same content on the site and in the editor', async () => {
-  const { shop, asOwner } = await openShop('filled')
+  const opened = await openShop('filled')
+  const { shop } = opened
   for (const name of ['Panel One', 'Flood Two']) {
     const slug = name.toLowerCase().replace(' ', '-')
     await createExtendedPgRepositories(db).upsertProductInDb({ ...shop, sku: slug, modelNo: name, nameZh: name, slug, status: 'ACTIVE' })
   }
-  for (const [key, text] of [
-    ['founded_year', '2009'],
-    ['factory_area', '12000 square metres'],
-  ])
-    await asOwner(
-      `INSERT INTO fact (tenant_id, subject_type, attribute_key, value, origin, status, confirmed_by, confirmed_at)
-       VALUES ($1, 'COMPANY', $2, jsonb_build_object('t', 'text', 'text', $3::text), 'OWNER_INPUT', 'CONFIRMED', $4, now())`,
-      [shop.tenantId, key, text, shop.userId],
-    )
+  await confirmFigures(opened)
   const { section, records } = await publish(shop)
 
   // the first list that is on the site, and only that one
@@ -186,4 +192,40 @@ it('gives the editor nothing to fill in while the shop has nothing', async () =>
   expect(records.companyFigures).toEqual([])
   expect(records.certificateNames).toEqual([])
   expect(section('factory', 'confirmed-company-facts')).toBe('')
+}, 120_000)
+
+// the company page a template left in a shop before templates had examples of their own, word for word
+const HEADING = { type: 'PageHeader', props: { id: 'heading', _v: 1, title: 'Company Profile', _variant: 'banded', showBreadcrumb: true } }
+const EMPTY_NUMBERS = { type: 'FactoryStats', props: { id: 'old-numbers', _v: 1, items: [] } }
+const CTA = {
+  type: 'CtaBanner',
+  props: { id: 'cta', _v: 1, action: { link: { kind: 'inquiry' }, label: 'Contact us' }, headline: 'Ready to start your project?' },
+}
+const OLD_EXAMPLES = [
+  { type: 'TeamGrid', props: { id: 'team', _v: 1, title: 'Engineering & Sales Team', members: [], _variant: 'grid' } },
+  { type: 'CompanyTimeline', props: { id: 'milestones', _v: 1, title: 'Company Milestones', milestones: [] } },
+  { type: 'CaseStudies', props: { id: 'cases', _v: 1, items: [{ title: 'Case title', results: [], summary: 'Case summary' }], _variant: 'cards' } },
+]
+it.each([
+  ['had-empty-numbers', [HEADING, EMPTY_NUMBERS, ...OLD_EXAMPLES, CTA]],
+  ['had-no-numbers', [HEADING, ...OLD_EXAMPLES, CTA]],
+])(
+  'keeps the table of company facts on a page that has it today because its old examples are left out: %s',
+  async (slug, content) => {
+    const opened = await openShop(slug, content)
+    await confirmFigures(opened)
+    const { section, ids } = await publish(opened.shop)
+    const table = section('factory', 'confirmed-company-facts')
+    for (const word of ['Factory Area', '12000 square metres', 'Founded Year', '2009']) expect(table.split(word)).toHaveLength(2)
+    // right after the heading, and the old examples stay out
+    expect(ids.slice(0, 2)).toEqual(['heading', 'confirmed-company-facts'])
+    for (const { props } of OLD_EXAMPLES) expect(ids).not.toContain(props.id)
+  },
+  120_000,
+)
+
+it('adds no table to a page that lost nothing and has no numbers section', async () => {
+  const opened = await openShop('no-numbers', [HEADING, CTA])
+  await confirmFigures(opened)
+  expect((await publish(opened.shop)).ids).toEqual(['heading', 'cta'])
 }, 120_000)
