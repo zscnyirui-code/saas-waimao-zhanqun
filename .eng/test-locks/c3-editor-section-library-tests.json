@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "created_at": "2026-12-30T15:46:48.205Z",
+  "created_at": "2026-12-30T15:58:09.393Z",
   "files": [
     {
       "path": "apps/admin/tests/c3-section-catalog.test.ts",
@@ -33,6 +33,10 @@
     {
       "path": "apps/renderer/tests/c3-canvas-section-styles.test.ts",
       "sha256": "bd618095e361df509c76ea9c04da1de05a396f123e1534118fdfeb89f68306b9"
+    },
+    {
+      "path": "apps/admin/tests/c3-canvas-shop-content.test.ts",
+      "sha256": "207a1f4989949ebd08d5b9be37bb5aba32fdf4642536a02c869867c6fc979e04"
     }
   ]
 }

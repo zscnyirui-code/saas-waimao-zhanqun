@@ -3,6 +3,7 @@
 // edits is what buyers get. This file supplies what a block shows of the rest of the site: products, certificates,
 // contact details and the platform's wording in the page's language.
 import { type AttachmentFieldCopy, type BlockRenderContext, type ResolvedPublicProductCard, renderBlock } from '@platform/renderer/block-html'
+import { SHOP_LISTING_ROUTE, showsExampleFigures } from '@platform/renderer/shop-content'
 import { localizeSystemLabels } from '@platform/renderer/system-labels'
 import { localizeDefaultWording } from '@platform/renderer/unfilled-examples'
 import type { BlockDefinition, PageData, Theme } from '@platform/sitespec'
@@ -18,10 +19,16 @@ export interface CanvasSite {
   /** null when the site could not be read: blocks then show their own content only */
   readonly records: {
     readonly settings: BlockRenderContext['settings']
-    readonly pages: readonly { readonly id: string; readonly route: string }[]
+    readonly pages: readonly { readonly id: string; readonly route: string; readonly type?: string }[]
     readonly products: readonly ResolvedPublicProductCard[]
     readonly productSpecRows: Readonly<Record<string, SpecRows>>
     readonly certificateNames: readonly string[]
+    /** The same list for a wall that shows the numbers */
+    readonly numberedCertificateNames?: readonly string[]
+    /** What the shop has confirmed about itself, which the company page shows in place of example figures */
+    readonly companyFigures?: readonly { readonly label: string; readonly value: string }[]
+    /** What publishing puts into the product list of the page at /products; absent while nothing is on sale */
+    readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
     readonly inquiryHref: string | null
     readonly inquiryForm?: BlockRenderContext['inquiryForm']
   } | null
@@ -30,6 +37,8 @@ export interface CanvasSite {
 interface CanvasSiteState {
   /** The language of the page, which can differ from the language of the editor */
   readonly locale?: EditorLocale
+  /** The address of the page on the canvas */
+  readonly route?: string
   readonly site: CanvasSite | null
   /** Starts the read; the canvas asks once it is on screen, so the phone editor never does */
   readonly request?: () => void
@@ -40,10 +49,12 @@ const CanvasSiteContext = createContext<CanvasSiteState>({ site: null })
 /** Reads the site after the editor is open, so a slow or failed read never holds up editing */
 export function CanvasSiteProvider({
   locale,
+  route,
   load,
   children,
 }: {
   locale: EditorLocale
+  route?: string
   load: (locale: EditorLocale) => Promise<CanvasSite | null>
   children: ReactNode
 }): ReactNode {
@@ -60,13 +71,31 @@ export function CanvasSiteProvider({
       current = false
     }
   }, [load, locale, wanted])
-  const value = useMemo(() => ({ locale, site, request: () => setWanted(true) }), [locale, site])
+  const value = useMemo(() => ({ locale, ...(route ? { route } : {}), site, request: () => setWanted(true) }), [locale, route, site])
   return <CanvasSiteContext.Provider value={value}>{children}</CanvasSiteContext.Provider>
 }
 
 export function useCanvasSiteRequest(): void {
   const { request } = useContext(CanvasSiteContext)
   useEffect(() => request?.(), [request])
+}
+
+type ShopListing = NonNullable<CanvasSite['records']>['shopListing']
+
+/** Set around the product list that publishing fills with the live products. They are drawn, and are no part of the block. */
+export const ShopListingContext = createContext<ShopListing>(undefined)
+
+/** The live products that publishing puts into a product list of this page, once there are any */
+export function useShopListing(): ShopListing {
+  const { route, site } = useContext(CanvasSiteContext)
+  return route === SHOP_LISTING_ROUTE ? site?.records?.shopListing : undefined
+}
+
+/** On the company page the shop's confirmed figures stand where the examples of a numbers section would */
+function figuresFor(type: string, props: Record<string, unknown>, { route, site }: CanvasSiteState): { items?: readonly object[] } {
+  const { pages, companyFigures = [] } = site?.records ?? {}
+  const onCompanyPage = pages?.some((page) => page.route === route && page.type === 'FACTORY')
+  return onCompanyPage && companyFigures.length > 0 && showsExampleFigures(type, props) ? { items: companyFigures } : {}
 }
 
 const NO_FILES_COPY: AttachmentFieldCopy = {
@@ -118,7 +147,7 @@ function blockHtml(
     pictureUrl,
     publicProductsById: new Map(records?.products.map((p) => [p.id, p])),
     productSpecRows: (productId) => records?.productSpecRows[productId] ?? [],
-    certificateNames: () => records?.certificateNames ?? [],
+    certificateNames: () => (props.showNumber === true && records?.numberedCertificateNames) || (records?.certificateNames ?? []),
     siteInquiryHref: () => records?.inquiryHref ?? null,
     attachmentCopy: site?.attachmentCopy ?? NO_FILES_COPY,
     basketAddLabel: site?.basketAddLabel ?? '',
@@ -170,9 +199,10 @@ export function StorefrontBlock({
   fallback: ReactNode
 }): ReactNode {
   const state = useContext(CanvasSiteContext)
+  const listing = useContext(ShopListingContext)
   let html: string | null
   try {
-    html = blockHtml(def, props, theme, factValues, locale, state)
+    html = blockHtml(def, { ...props, ...listing, ...figuresFor(def.type, props, state) }, theme, factValues, locale, state)
   } catch {
     html = null
   }
