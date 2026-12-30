@@ -51,6 +51,7 @@ import {
   siteChrome,
   type TranslatedSiteLocale,
 } from './block-html.ts'
+import { blockStylesInUse } from './block-style.ts'
 import { type BreadcrumbScopes, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
@@ -58,6 +59,7 @@ import { attachmentFieldCopy, basketCopy, generatedPageNavLabels } from './buyer
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { markCertificateOnlyPages } from './certificate-marks.ts'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
+import { scaleFontSizes } from './font-scale.ts'
 import { buildDeferredMotionJs, MOTION_LOADER_SNIPPET } from './motion-layer.ts'
 import { extractRound2PlainText } from './round2-blocks-render.ts'
 import { isolateLtrText } from './rtl-isolate.ts'
@@ -1856,8 +1858,11 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   // Without a choice of the merchant's own the stylesheet is exactly the theme's. Once any font was chosen, every family
   // the site is set in is served, the theme's own included.
   const chose = Object.values(validation.settings.theme.overrides?.font ?? {}).some(Boolean)
-  const fonts = chose ? siteFonts(applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font, validation.settings.locales) : null
-  const cssContent = buildThemeCss(input.theme, validation.settings) + (fonts?.css ?? '')
+  const blockStyles = blockStylesInUse(input.site.pages, registry)
+  const siteFont = chose ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
+  const fonts = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
+  const themeCss = buildThemeCss(input.theme, validation.settings)
+  const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
   const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))

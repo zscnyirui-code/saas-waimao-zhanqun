@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-BLOCK-TEXT-STYLE",
+      "title": "Per-block text color, font and font size in the storefront editor",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "Every block takes its own text color, font and font size in the editor side panel; the canvas and the published page show it, and a site without any is built as before."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-BLOCK-TEXT-STYLE",
+      "text": "MWG guides consulted: color, forms, respect-os-text-scale. Blocks carry an optional reserved prop _style {color, font, fontSize}, handled like _variant. Verified with vitest (happy-dom and the real static compiler); not checked in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-BLOCK-TEXT-STYLE",
+      "title": "Per-block text color, font and font size in the storefront editor",
+      "summary": "Each block can set its own text color, font and font size in the editor; the canvas and the published page show it. Before, only the site theme set them."
+    }
+  ]
+}

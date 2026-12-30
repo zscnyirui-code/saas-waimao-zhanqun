@@ -245,11 +245,12 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
       (id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden),
     )
     if (lockedHiddenChanged.length > 0) return { ok: false, issues: [`locked blocks cannot be hidden or shown: ${lockedHiddenChanged.join(', ')}`] }
-    // _v、_variant 只许原样保留（整块替换的写法也拦下）
+    // _v、_variant、_style 只许原样保留（整块替换的写法也拦下）
     for (const [id, was] of beforeById) {
       const now = afterById.get(id)
       if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant)))
         return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
+      if (now && !deepEqual(was.props._style, now.props._style)) return { ok: false, issues: [`block ${id}: _style is not editable by AI`] }
     }
 
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)

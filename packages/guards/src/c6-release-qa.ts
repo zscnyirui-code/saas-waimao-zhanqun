@@ -16,6 +16,7 @@ const NON_PROSE_KEYS = new Set([
   'id',
   '_v',
   '_variant',
+  '_style',
   'kind',
   'type',
   'align',

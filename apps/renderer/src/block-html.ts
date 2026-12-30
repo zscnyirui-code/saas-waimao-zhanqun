@@ -2,6 +2,7 @@
 // thing. The editor runs this in the browser: nothing here may import a node module or a file that does.
 import { isRtl, type SiteLocale } from '@platform/core'
 import type { ComponentData, Link, SitePageInput, SiteSettings, Theme } from '@platform/sitespec'
+import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
@@ -715,7 +716,12 @@ export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderCont
     .join('\n')
 }
 
+/** One block, with the text style it was given itself on its root element */
 export function renderBlock(block: ComponentData, ctx: BlockRenderContext): string {
+  return applyBlockStyle(blockHtml(block, ctx), asRecord(block.props)._style, ctx.theme.tokens.font.baseSize)
+}
+
+function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
   const props = asRecord(block.props)
   const rawId = asString(props.id)
   const idAttr = rawId && !(ctx.hasPageInquiryForm && rawId === 'inquiry') ? ` id="${escapeHtml(rawId)}"` : ''

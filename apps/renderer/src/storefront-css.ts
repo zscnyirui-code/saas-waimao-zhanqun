@@ -1,6 +1,7 @@
 // The stylesheet of the merchant's site: theme variables, page shell and every block. The published pages and the editor
 // canvas are both set in it. The editor runs this in the browser: no node modules here.
 import { applyOverrides, type SiteSettings, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
+import { scaleFontSizes } from './font-scale.ts'
 import { MOTION_NO_PREF_CSS, MOTION_ROOT_TOKENS, MOTION_STATIC_CSS } from './motion-layer.ts'
 import { ROUND2_MOTION_CSS, ROUND2_STATIC_CSS } from './round2-blocks-render.ts'
 
@@ -289,5 +290,5 @@ export function buildThemeCss(theme: Theme, settings: SiteSettings): string {
  */
 export function buildCanvasCss(theme: Theme, overrides: ThemeOverrides | undefined, root: string): string {
   const rules = [...SHELL_CSS, ...BLOCK_CSS].filter((rule) => !rule.startsWith('@media (prefers-reduced-motion: no-preference)'))
-  return [`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n')
+  return scaleFontSizes([`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n'))
 }

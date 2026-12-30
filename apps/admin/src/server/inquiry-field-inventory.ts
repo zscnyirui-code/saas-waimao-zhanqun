@@ -34,7 +34,7 @@ function scan(draft: unknown): Scan {
     const def = FULL_BLOCK_REGISTRY.get(type)
     if (!def) return unchecked('INVALID_DRAFT')
     if (type === InquiryForm.type) {
-      const { id, _v, _variant, ...config } = props
+      const { id, _v, _variant, _style, ...config } = props
       const parsed = InquiryForm.props.safeParse(config)
       if (!parsed.success) return unchecked('INVALID_DRAFT')
       forms.push({ blockId: id, extraFields: parsed.data.extraFields })
