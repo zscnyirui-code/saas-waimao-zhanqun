@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "043e9c0c95bca80a1de0716cecbab030aa6701fdf4ace426ca4f296a5855f333",
+  "head": "994395f8b2b4fbbc1c0b97ce4b5485b762c07d759780fd9c05d1aa78023424dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13462,
+  "seq": 13464,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -53120,6 +53120,30 @@
       "status_reason": "主线已合入交付（commit 74ad0628d）",
       "title": "C3-05 避免复制嵌套区块时重复子区块编号",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "C3-EDITOR-COMBINATIONS": {
+      "accept": "In the page editor a merchant names a group of blocks and saves it, adds it to any page of the same site as a copy, and deletes it from the list; a role that cannot edit pages can only look at the list, and the published site shows nothing of it.",
+      "attempts": 0,
+      "created_at": "2026-12-30T09:37:16.187Z",
+      "deps": [
+        "C3-EDITOR-FIELD-ID"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-COMBINATIONS",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guide consulted: forms. A panel in Puck's left side bar through its plugins option, using Puck's setData and walkTree, the canvas guard validateCanvasTransition and the page rules fromPuckData unchanged. Stored in site.settings.savedCombinations with no migration. A save hands its site stamp to the theme panel, so the next theme save is not taken for someone else's change; a real conflict is still reported. Verified with the real Puck editor in happy-dom and with PGlite, not in a real browser.",
+          "ts": "2026-12-30T09:37:16.471Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "pending",
+      "title": "Save a combination of blocks and use it on other pages",
+      "updated_at": "2026-12-30T09:37:16.471Z"
     },
     "C3-EDITOR-DIFF-KEY-ORDER": {
       "accept": "商户编辑自动保存的冲突摘要和历史版本比较应忽略页面元数据、区块及其嵌套属性的对象键顺序，保留真实字段变化、属性数组顺序、增删与版本差异。旧版本仍然冲突，不修改页面、版本、审计、权限、语言状态、文案或编辑 UI。",

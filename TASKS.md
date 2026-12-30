@@ -2,11 +2,11 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2367 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 2368 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 2 |
+| 等待依赖（pending） | 3 |
 | 就绪（ready） | 564 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
@@ -593,11 +593,12 @@
 | OPS-LIVE-APPEALS-NOTICES-OFFBOARDING | Replace /appeals, /notices, and /offboarding OpsStatementPage placeholders with live PostgreSQL SSR & APIs | fix | P2 |  | I1 |  |  |  |
 | OPS-TENANT-DIRECTORY-SSR-LIVE | Hydrate Ops /tenant-directory SSR overview and tenant rows from PostgreSQL instead of placeholder state | fix | P2 |  | I2 |  |  |  |
 
-## 等待依赖（pending）· 2
+## 等待依赖（pending）· 3
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | A5-PUBLIC-PRICE-LIST-FOLLOWUP | Public price list shows the provider list price and leaves out the self-published tariff | feature | P0 | A5-PUBLISHED-PRICE-LIST | A5 |  |  |  |
+| C3-EDITOR-COMBINATIONS | Save a combination of blocks and use it on other pages | feature | P0 | C3-EDITOR-FIELD-ID | M-C3 |  |  |  |
 | TRACK2-MIGRATION-1150-RENUMBER | Renumber unapplied A2 offboard migration from 1080 to 1150 (> 1140) to unblock live deploy.yml | fix | P0 | TRACK2-TEAM-OFFBOARD-AND-INVITATIONS | A2 |  |  |  |
 
 ## 已完成（completed）· 1799
