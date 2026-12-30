@@ -1828,6 +1828,10 @@ export interface PreparedCompilePlan {
   readonly chatAssets: BuyerChatWidgetAssets | null
 }
 
+/** Where the page finds the motion script; a site that switched animation off names none, and the page then loads none. */
+const motionLayerMeta = (plan: PreparedCompilePlan): string =>
+  plan.validatedSettings.motion?.enabled === false ? '' : `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`
+
 export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry): PreparedCompilePlan {
   const validation = validateSite({ settings: input.site.settings, pages: input.site.pages }, registry)
   if (!validation.ok || !validation.settings) {
@@ -2279,7 +2283,7 @@ export function compileSinglePageForLocale(
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
-    `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
+    motionLayerMeta(plan),
     '</head>',
     '<body>',
     headerHtml,
@@ -2387,7 +2391,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     extraHeadHtml ?? '',
-    `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
+    motionLayerMeta(plan),
     '</head>',
     '<body>',
     headerHtml,

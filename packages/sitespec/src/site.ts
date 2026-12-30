@@ -12,6 +12,13 @@ const navItem = z.strictObject({ label: localized(40), link: linkSchema.optional
 
 export const SOCIAL_PLATFORMS = ['facebook', 'instagram', 'linkedin', 'youtube', 'tiktok', 'x', 'pinterest', 'whatsapp', 'wechat', 'zalo'] as const
 
+/** How the whole site moves: one choice for every section. A site that never chose moves as DEFAULT_SITE_MOTION says. */
+export const SITE_MOTION_THEMES = ['quiet', 'lively', 'premium'] as const
+export const SITE_MOTION_SPEEDS = ['slow', 'normal', 'fast'] as const
+export const siteMotionSchema = z.strictObject({ theme: z.enum(SITE_MOTION_THEMES), enabled: z.boolean(), speed: z.enum(SITE_MOTION_SPEEDS) })
+export type SiteMotion = z.infer<typeof siteMotionSchema>
+export const DEFAULT_SITE_MOTION: SiteMotion = Object.freeze({ theme: 'quiet', enabled: true, speed: 'normal' })
+
 export const siteSettingsSchema = z.strictObject({
   schemaVersion: z.literal(SITESPEC_SCHEMA_VERSION),
   theme: z.strictObject({ id: z.string().regex(/^[a-z][a-z0-9-]{2,39}$/), overrides: themeOverridesSchema.optional() }),
@@ -49,5 +56,6 @@ export const siteSettingsSchema = z.strictObject({
     ogImage: imageSchema.optional(),
   }),
   analytics: analyticsSchema,
+  motion: siteMotionSchema.optional(),
 })
 export type SiteSettings = z.infer<typeof siteSettingsSchema>

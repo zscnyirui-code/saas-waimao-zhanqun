@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-MOTION",
+      "title": "Built-in animation for every section and three motion themes for the whole site",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "accept": "Every section that shows something comes in with an animation of its own, carousels slide, cards zoom their picture under the pointer, figures count up and announcements scroll with a pause button. In the editor a merchant picks Quiet, Lively or Premium for the whole site in one click, switches animation on or off and picks one of three speeds; the choice reaches buyers with the next publish. Visitors who asked their device for less motion get none."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-MOTION",
+      "text": "MWG guides consulted: motion, scroll-entry-exit-effects, carousel. The choice is site.settings.motion, an optional key, without a migration; a site without it is set as Quiet at normal speed. Extends the eight effects of motion-layer.ts and the site's carousel script; the editor's player (motion-play.ts) uses the browser's Web Animations with the same keyframes and paces. No new package. The visual baselines were written again with updateVisualBaselines because the stylesheet changed. Verified with compiled pages and the emitted script in happy-dom, with lightningcss for the stylesheet, and with PGlite; not in a real browser. The motion panel is not placed in the editor here: the full-window editor (lane 1) places it."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-MOTION",
+      "title": "Sections move, and one choice sets how the whole site moves",
+      "summary": "Every section now has a built-in animation: carousels slide, pictures zoom, numbers count up and announcements scroll. Quiet, Lively and Premium, an on/off switch and a speed set it for the whole website."
+    }
+  ]
+}
