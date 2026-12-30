@@ -2,6 +2,7 @@
 // 三个容器在此接上拖放插槽；零第三方外链脚本（C1-05），视频仅显示点击加载占位（C1-07），异常属性安全回退到占位视图。
 import { SHADOW_TOKENS } from '@platform/design-tokens'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
+import { scaleFontSizes } from '@platform/renderer/font-scale'
 import { buildCanvasCss, FONT_STACK } from '@platform/renderer/storefront-css'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
@@ -340,7 +341,7 @@ export function CanvasRootRender({
   const vars = buildCanvasThemeVars(theme.tokens, themeOverrides)
   return (
     <div className="editor-canvas-root" data-editor-canvas="true" style={vars as CSSProperties}>
-      <style>{`${BROWSER_BASE}\n${buildCanvasCss(theme, themeOverrides, '.ec-page')}\n${buildCanvasStylesheet()}`}</style>
+      <style>{`${BROWSER_BASE}\n${scaleFontSizes(buildCanvasCss(theme, themeOverrides, '.ec-page'))}\n${buildCanvasStylesheet()}`}</style>
       <div className="ec-page">{children}</div>
     </div>
   )

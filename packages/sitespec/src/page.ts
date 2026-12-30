@@ -4,6 +4,7 @@
 
 import { SITE_LOCALES } from '@platform/core'
 import { z } from 'zod'
+import { blockStyleSchema } from './block-style.ts'
 import { imageSchema, plainText } from './primitives.ts'
 
 export const SITESPEC_SCHEMA_VERSION = 1
@@ -78,6 +79,8 @@ export const componentSchema = z.strictObject({
     _v: z.number().int().positive().optional(),
     /** 这个区块实例单独选的样式（区块定义的 variants 之一）；缺省按主题设置（C1-VAR） */
     _variant: z.string().regex(BLOCK_VARIANT).optional(),
+    /** 这个区块实例自己的文字颜色、字体、字号；没写的跟主题 */
+    _style: blockStyleSchema.optional(),
   }),
 })
 export type ComponentData = z.infer<typeof componentSchema>
