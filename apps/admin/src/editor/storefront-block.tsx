@@ -143,9 +143,9 @@ function blockHtml(def: BlockDefinition, props: Props, theme: Theme, state: Canv
   return renderBlock({ type: def.type, props } as Parameters<typeof renderBlock>[0], ctx)
 }
 
-/** Whether a buyer would see anything at all: a word, a picture, a field or a line */
+/** Whether a buyer would see anything at all: a word, a picture, an icon, a field or a line */
 const showsSomething = (html: string): boolean =>
-  /<(?:img|input|textarea|hr)\b/.test(html) ||
+  /<(?:img|input|textarea|hr|svg)\b/.test(html) ||
   html
     .replace(/<dialog\b[\s\S]*?<\/dialog>/g, '')
     .replace(/<[^>]*>/g, '')
@@ -213,7 +213,8 @@ export function StorefrontBlock({
       state,
     )
   const noProducts = def.type === 'ProductGrid' && state.site?.records && !html.includes('<article')
-  const empty = noProducts ? 'products' : showsSomething(html) ? null : 'block'
+  // empty space is what a spacer is for
+  const empty = noProducts ? 'products' : def.type === 'Spacer' || showsSomething(html) ? null : 'block'
   return (
     <>
       <CanvasHtml

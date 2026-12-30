@@ -29,7 +29,7 @@ import {
   makeVideoField,
   makeWordsField,
 } from './fields.tsx'
-import { categoriesTitle, sampleProps, startingPictures } from './section-catalog.ts'
+import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 
 export interface PuckConfigOptions {
@@ -281,6 +281,8 @@ export function fieldsForBlock(
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
     out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
+    // not a choice: examples end by themselves once the shop has records or facts to show
+    if (key === 'examples') out[key] = { ...out[key], visible: false } as Field
   }
   if (def.variants && def.variants.length > 0) {
     out._variant = {
@@ -296,7 +298,7 @@ export function fieldsForBlock(
 }
 
 /**
- * The shop's own categories or products for a block that has just been put on the page, so it does not start empty.
+ * The shop's own categories or products for a block that has just been put on the page, in place of the examples.
  * Anything the merchant changes later is left alone, and so is the block when the lists cannot be read.
  */
 async function fromTheShop(type: string, props: Record<string, unknown>, contentLocale: EditorLocale): Promise<Record<string, unknown>> {
@@ -304,14 +306,13 @@ async function fromTheShop(type: string, props: Record<string, unknown>, content
   if (!choices) return {}
   if (type === 'RelatedProducts') {
     if ((props.productIds as unknown[] | undefined)?.length) return {}
-    return {
-      productIds: choices.products
-        .filter((product) => product.live)
-        .slice(0, 4)
-        .map((product) => product.id),
-    }
+    const productIds = choices.products
+      .filter((product) => product.live)
+      .slice(0, 4)
+      .map((product) => product.id)
+    return productIds.length > 0 ? { productIds, examples: undefined } : {}
   }
-  if ((props.items as unknown[] | undefined)?.length) return {}
+  if (!((props.items as unknown[] | undefined) ?? []).every(isExampleCategory)) return {}
   const items = choices.categories
     // the top level: a path names the parents too
     .filter((category) => !category.path.includes(' / '))
@@ -322,7 +323,7 @@ async function fromTheShop(type: string, props: Record<string, unknown>, content
       const name = contentLocale === 'zh-CN' || /^[ -~]+$/.test(path) ? path : words.charAt(0).toUpperCase() + words.slice(1)
       return name ? [{ categoryId: id, name: name.slice(0, 60) }] : []
     })
-  return items.length > 0 ? { title: props.title || categoriesTitle(contentLocale), items } : {}
+  return items.length > 0 ? { items } : {}
 }
 
 /**

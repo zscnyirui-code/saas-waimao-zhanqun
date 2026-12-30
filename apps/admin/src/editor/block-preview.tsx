@@ -128,6 +128,9 @@ export function buildCanvasStylesheet(): string {
 .ec-html :is(.hero-full-bleed, .hero-split, .hero-boxed) .hero-media img,
 .ec-html .product-grid-side-by-side .card-img { background: var(--color-surface); }
 
+/* the editor's reset makes every icon a block of its own; on the website it stands in a line of text, which is taller */
+:where(.ec-html) svg { display: inline; vertical-align: baseline; }
+
 ${COLUMN_EDGE_CSS}
 
 /* click to edit: what the pointer is on, and the words being typed */

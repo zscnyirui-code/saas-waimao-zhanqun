@@ -13,7 +13,7 @@ vi.mock('@/server/session', () => ({ currentSession: async () => env.session, re
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
 
 import { toPuckData } from '@/editor/puck-data'
-import { SECTION_TYPES, sampleProps, sectionNeeds, startingPictures } from '@/editor/section-catalog'
+import { SECTION_TYPES, sampleProps, startingPictures } from '@/editor/section-catalog'
 import { runPublishRelease } from '@/server/editor-publish'
 import { listEditorPhotos } from '@/server/merchant-assets'
 import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
@@ -111,7 +111,7 @@ const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll("'", 
 it.each(['en', 'zh-CN'] as const)(
   '%s: a page with every sample on it is published whole',
   async (locale) => {
-    const added = SECTION_TYPES.filter((type) => sectionNeeds(type) !== 'own').map((type) => sample(type, locale))
+    const added = SECTION_TYPES.map((type) => sample(type, locale))
     const { result, html, files } = await publish(locale, added)
     expect(result).toMatchObject({ ok: true })
     // the questions stay on the page they were added to: no page of their own, and nothing in the menu
@@ -119,8 +119,6 @@ it.each(['en', 'zh-CN'] as const)(
     expect(html).not.toContain('/downloads"')
     expect((result as { notices?: { text: string }[] }).notices?.filter((n) => /example|示例/.test(n.text)) ?? []).toEqual([])
     for (const { type, props } of added) {
-      // these show the shop's own pictures and products, and this shop has none yet
-      if (type === 'Image' || type === 'ProductGallery' || type === 'ProductGrid') continue
       const first = ['headline', 'title', 'text', 'label', 'brandName', 'homeLabel', 'companySummary', 'message']
         .map((key) => props[key])
         .find((value) => typeof value === 'string')

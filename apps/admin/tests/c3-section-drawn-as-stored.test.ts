@@ -255,6 +255,12 @@ describe('with the real save, load and publish', () => {
     return { load, save, publish }
   }
 
+  const OLD_EXAMPLES = [
+    ['Showcase', 'logo-marquee'],
+    ['Showcase', 'event-countdown'],
+    ['GlobalTrade', 'export-map'],
+  ] as const
+
   it('each section of the ten templates that buyers will not get says so, and no other does', async () => {
     const noted = new Set<string>()
     for (const template of FULL_BUILTIN_SITE_TEMPLATES) {
@@ -272,16 +278,22 @@ describe('with the real save, load and publish', () => {
       })
       const { page: stored } = await load()
       const live = new Set(withoutUnfilledExamples(stored, 'en').content.map((item) => item.props.id))
-      expect(exampleMarks(stored, 'en').filter((mark) => mark.left).length, template.id).toBeGreaterThan(0)
-      await open(toPuckData(stored))
-      for (const { type, props } of stored.content) {
+      // and three sections as a template left them before the samples: nobody has touched them, so buyers do not get them
+      const old = OLD_EXAMPLES.map(([type, look], n) => ({
+        type,
+        props: { ...structuredClone(FULL_BLOCK_REGISTRY.get(type)?.defaults), _variant: look, id: `tpl-old-${n}`, _v: 1 },
+      })) as unknown as typeof stored.content
+      const page = { ...stored, content: [...stored.content, ...old] }
+      expect(exampleMarks(page, 'en').filter((mark) => mark.left && mark.id.startsWith('tpl-old-'))).toHaveLength(OLD_EXAMPLES.length)
+      await open(toPuckData(page))
+      for (const { type, props } of page.content) {
         const said = canvas(props.id).querySelector('[data-example-mark]') !== null
         expect(said, `${template.id} ${type} ${props._variant}`).toBe(!live.has(props.id))
         if (said) noted.add(`${type} ${props._variant}`)
       }
       await close()
     }
-    for (const seen of ['Showcase logo-marquee', 'Showcase event-countdown', 'GlobalTrade export-map']) expect(noted).toContain(seen)
+    for (const [type, look] of OLD_EXAMPLES) expect(noted).toContain(`${type} ${look}`)
   }, 240_000)
 
   it('sections added from the library keep their samples after a save and a reload, and go live with them', async () => {

@@ -193,6 +193,8 @@ export const RelatedProducts = defineBlock({
     title: plainText(80, 1),
     limit: z.number().int().min(1).max(12),
     productIds: z.array(idSchema).max(12),
+    /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
+    examples: z.boolean().optional(),
   }),
   defaults: { title: 'Related Products', limit: 4, productIds: [] },
   requires: ['products'],
@@ -480,6 +482,11 @@ export const ArticleList = defineBlock({
     columns: z.union([z.literal(2), z.literal(3)]),
     limit: z.number().int().min(1).max(24),
     showDate: z.boolean(),
+    /** Articles the merchant lists by hand */
+    items: z
+      .array(z.strictObject({ title: plainText(120, 1), summary: plainText(300).optional(), image: imageSchema.optional(), link: linkSchema.optional() }))
+      .max(24)
+      .optional(),
   }),
   defaults: { title: 'Industry Insights', columns: 3, limit: 6, showDate: true },
   variants: ['card-grid', 'featured', 'list', 'article'],
@@ -963,6 +970,8 @@ export const Catalog = defineBlock({
     totalPages: z.number().int().min(1).max(1000).optional(),
     suggestions: z.array(plainText(50, 1)).max(8),
     emptyAction: button.optional(),
+    /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
+    examples: z.boolean().optional(),
   }),
   defaults: {
     filterGroups: [],
@@ -1000,6 +1009,8 @@ export const GlobalTrade = defineBlock({
     videoPoster: imageSchema.optional(),
     action: button.optional(),
     consentText: plainText(400).optional(),
+    /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
+    examples: z.boolean().optional(),
   }),
   defaults: {
     title: 'Global Trade Capabilities',

@@ -227,6 +227,17 @@ describe('the library', () => {
     ])
     expect(page().find((b) => b.type === 'CategoryGrid')?.props.title).toBe('Product categories')
     expect(page().find((b) => b.type === 'RelatedProducts')?.props.productIds).toEqual([C[0]])
+    // real products are never beside examples
+    expect(page().find((b) => b.type === 'RelatedProducts')?.props.examples).toBeUndefined()
+  })
+
+  it('starts with examples in a shop that has no products or categories yet', async () => {
+    shop.choices = { products: [], categories: [] }
+    await open([FORM])
+    await click(card('CategoryGrid'))
+    await click(card('RelatedProducts'))
+    expect((page().find((b) => b.type === 'CategoryGrid')?.props.items as { name: string }[]).map((item) => item.name)).toEqual(Array(3).fill('Category name'))
+    expect(page().find((b) => b.type === 'RelatedProducts')?.props).toMatchObject({ productIds: [], examples: true })
   })
 
   it('adds nothing to a full page, and says why', async () => {
@@ -332,14 +343,29 @@ describe('motion on the pointer', () => {
     expect(slides()).toEqual([true, false, false])
   })
 
-  it('counts numbers up to what they are', async () => {
+  it('brings the examples of a section with numbers in one by one', async () => {
     await open([FORM])
-    const numbers = () => [...inside(card('FactoryStats')).querySelectorAll('dd')].map((dd) => dd.textContent)
-    const all = numbers()
+    expect([...inside(card('FactoryStats')).querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual(['Your number', 'Your number', 'Your number'])
     await point('FactoryStats', 'pointerenter', 300)
-    expect(numbers()).not.toEqual(all)
+    expect(css('FactoryStats')).toMatch(/count-up[^{]*\.stat-card[^{]*\{[^}]*st-rise/)
     await point('FactoryStats', 'pointerleave', 20)
-    expect(numbers()).toEqual(all)
+    expect(css('FactoryStats')).not.toContain('st-rise')
+  })
+
+  it('counts numbers up to what they are', async () => {
+    const content = { items: ['25', '1200', '40'].map((value) => ({ label: 'Lamps', value })) }
+    await open([FORM], { more: h('button', { type: 'button' }, h(SectionThumbnail, { type: 'FactoryStats', contentLocale: 'en', content })) })
+    const button = host.querySelector('#more button') as HTMLElement
+    const numbers = () => [...inside(button).querySelectorAll('dd')].map((dd) => dd.textContent)
+    const point = async (event: string, ms: number) => {
+      await act(async () => button.dispatchEvent(new PointerEvent(event)))
+      await settle(ms)
+    }
+    expect(numbers()).toEqual(['25', '1200', '40'])
+    await point('pointerenter', 300)
+    expect(numbers()).not.toEqual(['25', '1200', '40'])
+    await point('pointerleave', 20)
+    expect(numbers()).toEqual(['25', '1200', '40'])
   })
 
   it('does not start for a pointer passing by, or for someone who asked for less motion', async () => {

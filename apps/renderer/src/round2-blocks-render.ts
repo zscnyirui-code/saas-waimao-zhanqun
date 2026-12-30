@@ -4,8 +4,10 @@
 //   - 原生 <details>/<summary>、<search>、<fieldset>/<legend>、显式 <label for>
 //   - 严守 E3-11（仅托管支付链接，禁收卡号）、C1-05（零第三方脚本）、C1-07（视频点击加载）、C10-03（营销订阅独立未勾选同意）、WCAG 2.2.2（跑马灯暂停钮）
 
+import type { SiteLocale } from '@platform/core'
 import type { ComponentData, Link } from '@platform/sitespec'
 import { blockIconSvg } from './block-icons.ts'
+import { EXAMPLE_REF, exampleProductPicture, exampleWord } from './example-content.ts'
 
 export interface SiteMenuItem {
   readonly label: string
@@ -16,6 +18,7 @@ export interface SiteMenuItem {
 
 export interface Round2RenderHelpers {
   readonly escapeHtml: (value: string) => string
+  readonly locale: SiteLocale
   /** Escaped, and on a right-to-left page isolated so a number and its unit keep their order. */
   readonly value: (text: string) => string
   readonly viewDetailsLabel: string
@@ -254,6 +257,17 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
   const totalCount = typeof props.totalCount === 'number' ? props.totalCount : undefined
   const query = asString(props.query)
   const searchRoute = h.localizedRoute('/search')
+  const own = asArray(props.items)
+  // drawn, never listed: the products of this block count as products of the site
+  const items =
+    own.length === 0 && props.examples === true
+      ? [0, 1, 2].map((n) => ({
+          name: exampleWord('product', h.locale),
+          specSummary: exampleWord('productText', h.locale),
+          image: exampleProductPicture(n, h.locale),
+          link: { kind: 'inquiry' },
+        }))
+      : own
 
   let body = ''
   if (variant === 'filter-sidebar') {
@@ -270,7 +284,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         return `<fieldset class="catalog-filter-group"><legend>${h.escapeHtml(asString(g.name))}</legend>${opts}</fieldset>`
       })
       .join('')
-    const cards = asArray(props.items)
+    const cards = items
       .map((raw) => {
         const item = asRecord(raw)
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
@@ -305,20 +319,23 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
       .map((raw) => {
         const r = asRecord(raw)
         const rating = typeof r.rating === 'number' ? Math.max(1, Math.min(5, Math.trunc(r.rating))) : 5
-        return `<article class="card review-card"><p class="review-rating" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</p><blockquote>${h.escapeHtml(asString(r.quote))}</blockquote><p class="review-author"><strong>${h.escapeHtml(asString(r.authorName))}</strong> · ${h.escapeHtml(asString(r.company))} <span class="verified-badge">Verified order</span></p></article>`
+        // nobody has said this yet, so there is no rating and no order behind it
+        const example = r.evidenceRef === EXAMPLE_REF
+        const stars = example ? '' : `<p class="review-rating" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</p>`
+        return `<article class="card review-card">${stars}<blockquote>${h.escapeHtml(asString(r.quote))}</blockquote><p class="review-author"><strong>${h.escapeHtml(asString(r.authorName))}</strong> · ${h.escapeHtml(asString(r.company))}${example ? '' : ' <span class="verified-badge">Verified order</span>'}</p></article>`
       })
       .join('')
     body = `<div class="reviews-grid">${revs}</div>`
   } else if (variant === 'compare-tray') {
-    const items = asArray(props.items)
+    const chips = items
       .map((raw) => {
         const item = asRecord(raw)
         return `<li class="compare-chip">${h.escapeHtml(asString(item.name))}</li>`
       })
       .join('')
-    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${items}</ul><a class="btn btn-primary" href="#inquiry">Compare &amp; request quote</a></aside>`
+    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${chips}</ul><a class="btn btn-primary" href="#inquiry">Compare &amp; request quote</a></aside>`
   } else {
-    const rows = asArray(props.items)
+    const rows = items
       .map((raw) => {
         const item = asRecord(raw)
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
@@ -348,7 +365,8 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
         return `<article class="card cert-verify-card"><h3>${h.escapeHtml(asString(c.name))}</h3><p class="cert-issuer">${h.escapeHtml(asString(c.issuer))}</p><p class="cert-number">${h.escapeHtml(asString(c.number))}</p><a class="btn btn-secondary" href="${h.escapeHtml(asString(c.verifyUrl))}"${EXTERNAL_ATTRS}>Verify at issuer</a></article>`
       })
       .join('')
-    body = `<div class="cert-verify-grid">${certs}</div>`
+    const example = `<article class="card cert-verify-card"><h3>${h.escapeHtml(exampleWord('certificate', h.locale))}</h3><p class="cert-issuer">${h.escapeHtml(exampleWord('certificateIssuer', h.locale))}</p><p class="cert-number">${h.escapeHtml(exampleWord('certificateNumber', h.locale))}</p></article>`
+    body = `<div class="cert-verify-grid">${certs || (props.examples === true ? example.repeat(3) : '')}</div>`
   } else if (variant === 'factory-tour') {
     const videoHtml = props.video ? renderVideoClickPlaceholder(props.video, props.videoPoster, title, h) : imgHtml
     body = `<div class="factory-tour-wrap">${videoHtml}${actionHtml}</div>`
@@ -476,7 +494,13 @@ function renderShowcase(props: Record<string, unknown>, idAttr: string, h: Round
   } else if (variant === 'event-countdown') {
     const iso = asString(props.eventDateIso)
     const loc = asString(props.eventLocation)
-    body = `<div class="countdown-banner">${loc ? `<p class="event-location">${h.escapeHtml(loc)}</p>` : ''}${iso ? `<time class="event-time" datetime="${h.escapeHtml(iso)}" data-countdown-target="${h.escapeHtml(iso)}">${h.escapeHtml(iso)}</time>` : ''}<dl class="countdown-units"><div><dt>Days</dt><dd data-cd-days>--</dd></div><div><dt>Hours</dt><dd data-cd-hours>--</dd></div><div><dt>Min</dt><dd data-cd-min>--</dd></div><div><dt>Sec</dt><dd data-cd-sec>--</dd></div></dl>${actionHtml}</div>`
+    // words in place of a date have nothing to count down to
+    const when = !iso
+      ? ''
+      : Number.isNaN(Date.parse(iso))
+        ? `<p class="event-time">${h.escapeHtml(iso)}</p>`
+        : `<time class="event-time" datetime="${h.escapeHtml(iso)}" data-countdown-target="${h.escapeHtml(iso)}">${h.escapeHtml(iso)}</time>`
+    body = `<div class="countdown-banner">${loc ? `<p class="event-location">${h.escapeHtml(loc)}</p>` : ''}${when}<dl class="countdown-units"><div><dt>Days</dt><dd data-cd-days>--</dd></div><div><dt>Hours</dt><dd data-cd-hours>--</dd></div><div><dt>Min</dt><dd data-cd-min>--</dd></div><div><dt>Sec</dt><dd data-cd-sec>--</dd></div></dl>${actionHtml}</div>`
   } else if (variant === 'press-awards') {
     const awards = asArray(props.awards)
       .map((raw) => {
@@ -651,7 +675,18 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
     case 'ArticleList': {
       const variant = h.resolveVariant('ArticleList', props)
       const title = asString(props.title)
-      return `<section${idAttr} class="block-article-list article-list-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2></div></section>`
+      const limit = typeof props.limit === 'number' ? props.limit : 24
+      const items = asArray(props.items)
+        .slice(0, limit)
+        .map((raw) => {
+          const item = asRecord(raw)
+          const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
+          const link = item.link && typeof item.link === 'object' ? h.resolveLinkHref(item.link as Link) : null
+          const name = h.escapeHtml(asString(item.title))
+          return `<article class="card">${img}<div class="card-body"><h3>${link ? `<a href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${name}</a>` : name}</h3>${item.summary ? `<p>${h.escapeHtml(asString(item.summary))}</p>` : ''}</div></article>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-article-list article-list-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${items ? `<div class="card-grid">${items}</div>` : ''}</div></section>`
     }
     case 'Heading': {
       const text = asString(props.text)
