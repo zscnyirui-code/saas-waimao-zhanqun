@@ -5,6 +5,7 @@
 import type { BlockDefinition, PageData, PageType } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
 import { sampleProps } from '@/editor/section-catalog'
+import { starterProductList } from '@/server/onboarding-generate'
 import { FULL_BUILTIN_SITE_TEMPLATES } from '../../renderer/src/builtin-site-templates.ts'
 import { FULL_BLOCK_REGISTRY } from '../../renderer/src/extended-blocks.ts'
 import { buildTemplateLocalePageData, resolveTemplateBlockVariant } from '../src/server/site-template-switch.ts'
@@ -127,6 +128,32 @@ describe('template switch materialization T01..T10', () => {
       const { _variant, ...grid } = propsOf(buildPage(id, 'home', existing), 'ProductGrid').find((p) => p.id === 'my-products') as Record<string, unknown>
       expect(grid, id).toEqual(before)
       expect(grid, id).not.toHaveProperty('examples')
+    }
+  })
+
+  it("puts the template's own product list in place of the one the shop's set-up left, unless the merchant touched it", () => {
+    for (const locale of ['en', 'zh-CN', 'zh-TW'] as const) {
+      const list = starterProductList(locale)
+      const home = (props: Record<string, unknown>) =>
+        ({ root: { props: { title: 'Home' } }, content: [{ type: 'ProductGrid', props: { ...list.props, ...props } }] }) as unknown as PageData
+      for (const { id } of FULL_BUILTIN_SITE_TEMPLATES) {
+        // a template chosen before this may have given it a look
+        for (const props of [{}, { _variant: 'overlay' }]) {
+          const grids = propsOf(buildPage(id, 'home', home(props)), 'ProductGrid')
+          expect(
+            grids.map((g) => g.id),
+            id,
+          ).not.toContain('home-products')
+          // it lists the same products, and examples while there are none
+          const { id: _id, _v, title: _title, ...same } = list.props
+          expect(grids[0], id).toMatchObject({ ...same, examples: true })
+        }
+        for (const props of [{ title: 'My lamps' }, { limit: 6 }, { hidden: true }]) {
+          const own = propsOf(buildPage(id, 'home', home(props)), 'ProductGrid').find((g) => g.id === 'home-products')
+          expect(own, id).toMatchObject(props)
+          expect(own, id).not.toHaveProperty('examples')
+        }
+      }
     }
   })
 
