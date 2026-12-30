@@ -18,7 +18,7 @@ import './editor-window.css'
 /** What stays in the bar after a publish, until it is hidden or the next publish. */
 export type PublishLine =
   | { kind: 'live'; hostname: string | null; time?: string; details: boolean }
-  | { kind: 'failed' }
+  | { kind: 'failed'; why?: string; details: boolean }
   | { kind: 'unknown'; hostname: string | null }
 
 export interface EditorWindowProps {
@@ -482,6 +482,7 @@ function PublishResultLine() {
       className={`flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2 text-sm font-medium ${tone}`}
     >
       <span>{words}</span>
+      {line.kind === 'failed' && line.why ? <span className="min-w-0 break-words font-normal text-ink">{line.why}</span> : null}
       {line.kind === 'unknown' ? <span className="font-normal text-ink">{copy.unknownHelp}</span> : null}
       {hostname ? (
         <a href={`https://${hostname}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline">
@@ -492,7 +493,7 @@ function PublishResultLine() {
         <button type="button" className="min-h-11 underline" onClick={onCheckAgain}>
           {copy.checkAgain}
         </button>
-      ) : line.kind === 'failed' || line.details ? (
+      ) : line.details ? (
         <button type="button" className="min-h-11 underline" onClick={onShowPublishDetails}>
           {copy.details}
         </button>
