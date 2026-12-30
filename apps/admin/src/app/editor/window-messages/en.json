@@ -38,5 +38,7 @@
   "openSite": "Open your site",
   "dismiss": "Hide this message",
   "readOnly": "You cannot publish now: someone else is editing this page.",
-  "unknownHelp": "The connection was lost while publishing. Open your site to look, or check again. Publishing once more is safe."
+  "unknownHelp": "The connection was lost while publishing. Open your site to look, or check again. Publishing once more is safe.",
+  "fewer": "One fewer",
+  "more": "One more"
 }

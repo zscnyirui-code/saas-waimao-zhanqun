@@ -8,6 +8,7 @@ import { MotionPanel } from '@/editor/motion-panel'
 import { SectionLibrary, SectionPlus } from '@/editor/section-library'
 import { SectionToolbar } from '@/editor/section-toolbar'
 import type { SiteRevision } from '@/server/site-saved-combinations'
+import { TemplateStart } from './template-start'
 
 interface WindowParts {
   /** the panel for adding a section */
@@ -24,4 +25,4 @@ interface WindowParts {
   MotionPanel?: ComponentType<EditorPlaceProps & { onSiteChange?: (revision: SiteRevision) => void }>
 }
 
-export const WINDOW_PARTS: WindowParts = { SectionLibrary, SectionPlus, CanvasClickEdit, SectionToolbar, MotionPanel }
+export const WINDOW_PARTS: WindowParts = { SectionLibrary, SectionPlus, CanvasClickEdit, SectionToolbar, TemplateStart, MotionPanel }

@@ -3,11 +3,19 @@
 // and the settings of a section on the right only while one is selected. Puck draws the canvas and does the dragging, the
 // undo steps and the selection; this file only arranges it.
 import type { BlockRegistry } from '@platform/sitespec'
-import { type Config, createUsePuck, type Data, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
+import { type Config, createUsePuck, type Data, FieldLabel, type NumberField, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
 import { type ComponentProps, createContext, type ReactElement, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createEditorOverrides } from '@/editor/editor-overrides'
-import { type EditorDevice, type EditorPlaceProps, EditorWindowProvider, type EditorWindowState, type InsertPlace } from '@/editor/editor-window-context'
+import {
+  type EditorDevice,
+  type EditorPlaceProps,
+  EditorWindowProvider,
+  type EditorWindowState,
+  type InsertPlace,
+  useEditorWindow,
+} from '@/editor/editor-window-context'
+import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
 import { pageTypeName } from './page-type-names'
@@ -260,7 +268,9 @@ function StylePanel() {
 function TemplatesPanel() {
   const { place, onApplied } = useWindowProps()
   const { TemplateStart } = WINDOW_PARTS
-  return TemplateStart ? <TemplateStart {...place} onApplied={onApplied} /> : <></>
+  // Puck keeps every panel mounted. This one counts and draws the shop's own sections, so it reads them each time it opens.
+  const isOpen = useEditorWindow()?.tool === 'templates'
+  return TemplateStart && isOpen ? <TemplateStart {...place} onApplied={onApplied} /> : <></>
 }
 
 function MotionTab() {
@@ -306,6 +316,35 @@ function PlusPlace({ sectionId }: { sectionId: string }) {
   return SectionPlus && place.canEdit ? <SectionPlus sectionId={sectionId} /> : null
 }
 
+/** How many: two large buttons instead of a box to type a number in */
+const NumberSteps: NonNullable<NonNullable<Overrides<Config>['fieldTypes']>['number']> = ({ field, value, onChange, name, readOnly }) => {
+  const { place } = useWindowProps()
+  const copy = copyOf(place.uiLocale)
+  const { min = 0, max = Number.POSITIVE_INFINITY } = field as NumberField
+  const now = typeof value === 'number' ? value : min
+  const words = field.label ?? name
+  const step = 'ui-interactive min-h-11 w-14 text-xl font-medium text-ink hover:bg-surface-hover aria-disabled:opacity-40'
+  const to = (next: number) => () => {
+    if (!readOnly && next >= min && next <= max) onChange(next)
+  }
+  return (
+    <FieldLabel label={words} el="div">
+      <fieldset className="flex w-fit items-center overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface">
+        <legend className="sr-only">{words}</legend>
+        <button type="button" aria-label={copy.fewer} aria-disabled={readOnly || now <= min} className={step} onClick={to(now - 1)}>
+          −
+        </button>
+        <output aria-live="polite" data-number-of={name} className="min-w-12 text-center text-base font-medium">
+          {now}
+        </output>
+        <button type="button" aria-label={copy.more} aria-disabled={readOnly || now >= max} className={step} onClick={to(now + 1)}>
+          +
+        </button>
+      </fieldset>
+    </FieldLabel>
+  )
+}
+
 const NoHeader = () => <></>
 const WINDOW_PLUGINS: Plugin[] = [
   // Puck's own lists of names, replaced by the tools below
@@ -325,9 +364,21 @@ export function EditorWindow(props: EditorWindowProps) {
   const { uiLocale, requiredBlockIds } = place
 
   const overrides = useMemo<Partial<Overrides<Config>>>(() => {
-    const base = createEditorOverrides({ locale: uiLocale, requiredBlockIds, registry, depthByBlockId })
+    // the names the library gives the sections, also on the outline around one
+    const named: BlockRegistry = {
+      size: registry.size,
+      has: (type) => registry.has(type),
+      list: () => registry.list(),
+      types: () => registry.types(),
+      get: (type) => {
+        const def = registry.get(type)
+        return def && { ...def, label: { ...def.label, [uiLocale]: sectionName(type, uiLocale) } }
+      },
+    }
+    const base = createEditorOverrides({ locale: uiLocale, requiredBlockIds, registry: named, depthByBlockId })
     return {
       ...base,
+      fieldTypes: { ...base.fieldTypes, number: NumberSteps },
       header: NoHeader,
       puck: WindowInside,
       preview: WindowPreview,
@@ -343,6 +394,14 @@ export function EditorWindow(props: EditorWindowProps) {
       ...(WINDOW_PARTS.SectionToolbar ? { actionBar: WINDOW_PARTS.SectionToolbar } : {}),
     }
   }, [uiLocale, requiredBlockIds, registry, depthByBlockId])
+  // and above the settings on the right
+  const config = useMemo<Config>(
+    () => ({
+      ...props.config,
+      components: Object.fromEntries(Object.entries(props.config.components).map(([type, part]) => [type, { ...part, label: sectionName(type, uiLocale) }])),
+    }),
+    [props.config, uiLocale],
+  )
   const allPlugins = useMemo(() => [...WINDOW_PLUGINS, ...plugins], [plugins])
   const viewports = useMemo(() => Object.values(WIDTHS).map((width) => ({ width, height: 'auto' as const })), [])
   const [initialUi] = useState(() => ({
@@ -363,7 +422,7 @@ export function EditorWindow(props: EditorWindowProps) {
         <div className="min-h-0 flex-1">
           <Puck
             key={props.canvasKey}
-            config={props.config}
+            config={config}
             data={props.data}
             onChange={props.onChange}
             overrides={overrides}

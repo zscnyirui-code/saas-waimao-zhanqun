@@ -196,7 +196,7 @@ export function EditorClient({
   currentRoute = '/',
   initialPages,
   factValues,
-  baseThemeId,
+  baseThemeId: openedThemeId,
   mediaAssets: givenMediaAssets,
   loadPhotos,
   onNavigatePage,
@@ -232,6 +232,8 @@ export function EditorClient({
   }, [loadPhotos, locale])
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
+  // a ready-made look chosen in the easy editor changes it
+  const [baseThemeId, setBaseThemeId] = useState(openedThemeId)
   const [puckKey, setPuckKey] = useState(0)
   const [activePanel, setPanel] = useState<Panel>(null)
   const panel = activePanel?.kind === 'previewRequest' ? activePanel.result : activePanel
@@ -1395,7 +1397,7 @@ export function EditorClient({
             plugins={editorPlugins}
             permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
             dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-            stylePanel={<ThemePanel overrides={overrides} onChange={setOverrides} siteRevision={siteRevision} />}
+            stylePanel={<ThemePanel simple overrides={overrides} onChange={setOverrides} onThemeChange={setBaseThemeId} />}
             pages={pages}
             onSelectPage={handleSelectPage}
             notices={
