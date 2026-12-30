@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T12:54:13.995Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c3-site-motion.test.ts",
+      "sha256": "fd17b38256e583e8cec1a69179193288e2c57a65ff41089b1f060d27a74ca8d6"
+    },
+    {
+      "path": "apps/renderer/tests/c3-empty-sections.test.ts",
+      "sha256": "56f4f4ee676bf3c4c1b9bac14f8557e6dd74272c44bc185b7701449982d2c6b3"
+    },
+    {
+      "path": "apps/admin/tests/adm-editor-motion-panel.test.ts",
+      "sha256": "971001dbcecc1262008dcb08118f42326f2a158e76fcb1a4499acbf5ce11d0ae"
+    },
+    {
+      "path": "apps/admin/tests/c3-example-products-real-flow.test.ts",
+      "sha256": "066ccda384df42f92be7b1fe07631bec354a4c3e7e8fa70141306dd5c0376b6a"
+    }
+  ]
+}
