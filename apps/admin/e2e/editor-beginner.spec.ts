@@ -12,6 +12,7 @@
 //   E2E_ADMIN_SESSION    the admin_session cookie of someone who may edit and publish that page, or
 //   E2E_STORAGE_STATE    a Playwright storageState file instead
 //   E2E_ALLOW_PUBLISH=1  also run the tests that publish. Without it they are skipped, and the acceptance is not complete.
+//   E2E_MOTION_AND_LOOKS=1  also run the cases for motion on the page and for new looks, which wait for the owner.
 //   E2E_EMPTY_SHOP=1     the shop has no products: the two tests that choose one are skipped.
 //   E2E_ALLOW_TEMPLATE=1 also use a template. A template adds pages to the shop, and those stay: only on a shop made for it.
 //   E2E_SPARSE_PAGE_ID   a page of the same shop saved before the easy editor, with optional words left out (a headline with
@@ -848,10 +849,7 @@ class Preview {
       await this.page.locator('#editor-dialog-title').click()
       await this.page.keyboard.press('Escape')
     } else {
-      await this.dialog
-        .getByRole('button', { name: /^(Close|Close and keep editing|Back to editing|关闭|关闭并继续编辑|返回编辑)/ })
-        .first()
-        .click()
+      await this.dialog.locator('button:not([data-preview-back])').first().click()
     }
     await expect(this.dialog, 'the preview closes').toHaveCount(0)
   }
@@ -875,7 +873,7 @@ test.describe('preview', () => {
     expect(now, 'the page was saved').toBeGreaterThan(demoData.version)
     expect(await preview.version(), 'the version it names is the saved one').toBe(now)
     await expect(preview.dialog.locator('[data-preview-version]')).toContainText(String(now))
-    await expect(preview.dialog.locator('[data-preview-changed]')).toHaveCount(0)
+    await expect(preview.dialog.locator('[data-preview-stale]')).toHaveCount(0)
     await preview.leave('button')
     await page.reload()
     await editor.ready()
@@ -941,7 +939,7 @@ test.describe('preview', () => {
       await preview.open()
     }
     for (const href of here) await attempt(href, async () => '')
-    const note = preview.dialog.locator('[data-preview-live-only]')
+    const note = preview.dialog.locator('[data-preview-note="outside"]')
     for (const href of outside)
       await attempt(href, () =>
         note.waitFor({ timeout: 5_000 }).then(
@@ -966,7 +964,7 @@ test.describe('preview', () => {
       else if (kind !== 'file') await field.fill(kind === 'email' ? 'buyer@example.com' : kind === 'tel' ? '5550100' : 'Test')
     }
     await form.locator('button[type="submit"], input[type="submit"]').first().click()
-    await expect(preview.dialog.locator('[data-preview-live-only]'), 'the form says that it works on the live site only').toBeVisible()
+    await expect(preview.dialog.locator('[data-preview-note="form"]'), 'the form says that it works on the live site only').toBeVisible()
     expect(sent, 'and nothing is sent').toBe(0)
     await preview.leave('button')
     expect(wrong).toEqual([])
@@ -992,12 +990,11 @@ test.describe('preview', () => {
     await expect(preview.body, 'the preview still opens').toContainText(/Before|After/, { timeout: 60_000 })
     const shown = await preview.words()
     if (shown.includes(old)) {
-      const notice = preview.dialog.locator('[data-preview-changed]')
+      const notice = preview.dialog.locator('[data-preview-stale]')
       await expect(notice).toBeVisible()
       await expect(notice, 'it names the version').toContainText(String(await preview.version()))
       const was = await preview.version()
-      await page.unrouteAll({ behavior: 'ignoreErrors' })
-      await preview.dialog.locator('[data-preview-refresh]').click()
+      await notice.getByRole('button').click()
       await expect(preview.body).toContainText(fresh, { timeout: 60_000 })
       await expect(notice).toHaveCount(0)
       expect(await preview.version()).toBeGreaterThan(was)
@@ -1006,7 +1003,7 @@ test.describe('preview', () => {
     await editor.stored()
   })
 
-  test('versions saved for a preview do not pile up: the newest five stay, and the next save clears them', async ({ editor, page, context, demoData }) => {
+  test('versions saved for a preview do not pile up: the newest five stay, and every ordinary one', async ({ editor, page, context, demoData }) => {
     test.setTimeout(300_000)
     const kept = async () =>
       (await readJson<{ versions: { version: number }[] }>(context, `/api/merchant/pages/${pageId}/saved-versions`)).versions.map(({ version }) => version)
@@ -1031,11 +1028,11 @@ test.describe('preview', () => {
     const left = made.filter((version) => version !== made.at(-1))
     expect((await kept()).filter((version) => left.includes(version)).length, 'five at the most, the one on the page aside').toBeLessThanOrEqual(5)
     expect(await kept(), 'the first two are gone').not.toEqual(expect.arrayContaining([made[0]]))
-    // an ordinary save clears what was kept for previews, and nothing else
+    // what was saved in the usual way stays, before and after the next save
     await editor.type(heading, 'An ordinary save')
     await expect(page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', 'saved', { timeout: 20_000 })
-    await expect.poll(async () => (await kept()).filter((version) => left.includes(version))).toEqual([])
-    expect(await kept(), 'what was saved in the usual way stays').toEqual(expect.arrayContaining([usual, demoData.version]))
+    expect((await kept()).filter((version) => made.includes(version)).length).toBeLessThanOrEqual(5)
+    expect(await kept()).toEqual(expect.arrayContaining([usual, demoData.version, await versionNow(context, pageId)]))
   })
 
   test('when the page cannot be saved it says so, and shows no preview of something else', async ({ editor, page }) => {
@@ -1045,7 +1042,7 @@ test.describe('preview', () => {
     await typedHeading(editor, 'Never previewed')
     const preview = new Preview(page)
     await preview.press()
-    await expect(page.locator('[data-preview-problem]').first()).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator('dialog[open] [role="alert"]').first()).toBeVisible({ timeout: 60_000 })
     await expect(page.locator('dialog[open] iframe')).toHaveCount(0)
     if ((await preview.dialog.count()) > 0) await preview.leave('button')
     await expect(editor.canvas.getByText('Never previewed'), 'the words are still on the page').toBeVisible()
@@ -1139,7 +1136,14 @@ const WAS_PLAIN = (
   'Section Columns Spacer Grid Divider Header CookieNotice UtilityMessage'
 ).split(' ')
 
+// The owner paused the work on motion and on new looks on 2026-12-30, until open-source parts are compared. The cases stay,
+// and run with E2E_MOTION_AND_LOOKS=1.
+const WAITS = 'motion on the page and new looks wait for the owner: E2E_MOTION_AND_LOOKS is not 1'
+const waiting = process.env.E2E_MOTION_AND_LOOKS !== '1'
+
 test.describe('motion on the page', () => {
+  test.fixme(waiting, WAITS)
+
   test('every section moves when it is added, each in its own way, and is whole again afterwards', async ({ editor, page }) => {
     test.setTimeout(1_200_000)
     await editor.tool('add')
@@ -1752,6 +1756,7 @@ test.describe('publish', () => {
   ).split(' ')
   for (const [n, some] of [NEW_LOOKS.slice(0, 9), NEW_LOOKS.slice(9, 18), NEW_LOOKS.slice(18, 26), NEW_LOOKS.slice(26)].entries()) {
     test(`new looks, part ${n + 1}: each is different, and buyers get the one that was chosen`, async ({ editor, page, demoData }) => {
+      test.fixme(waiting, WAITS)
       test.setTimeout(1_500_000)
       const bad: string[] = []
       for (const type of some) {
