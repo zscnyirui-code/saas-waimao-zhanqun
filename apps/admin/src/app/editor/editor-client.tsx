@@ -498,7 +498,11 @@ export function EditorClient({
     [uiLocale, requiredBlockIds, depthByBlockId],
   )
 
-  const editorPlugins = useEditorPlugins(uiLocale)
+  // a page that belongs to no site yet has nowhere to keep a combination
+  const editorPlugins = useEditorPlugins(
+    uiLocale,
+    persisted?.siteId ? { siteId: persisted.siteId, canEdit: !isReadOnly, registry: FULL_BLOCK_REGISTRY, requiredBlockIds } : null,
+  )
 
   const viewports = useMemo(
     () => [
