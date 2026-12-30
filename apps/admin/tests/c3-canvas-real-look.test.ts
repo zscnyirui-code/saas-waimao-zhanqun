@@ -69,7 +69,10 @@ const cases = LEAVES.flatMap((def) =>
 
 /** The published site with these blocks on its home page */
 function publish(blocks: readonly { type: string; props: Props }[]) {
-  const input = buildDemoCompileInput()
+  const demo = buildDemoCompileInput()
+  // no menu saved: the blocks are compared for what they hold themselves, as they are drawn before the site is read
+  const settings = { ...demo.site.settings, header: { ...demo.site.settings.header, nav: [] } }
+  const input = { ...demo, site: { ...demo.site, settings } }
   const home = input.site.pages.find((p) => p.type === 'HOME')
   const doc = home?.document as { locales: Record<string, PageData> }
   for (const locale of Object.keys(doc.locales)) {
