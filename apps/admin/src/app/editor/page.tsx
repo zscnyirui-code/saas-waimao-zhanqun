@@ -297,7 +297,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} uiLocale={uiLocale} />
       ) : null}
       {!lockedType && loaded?.status === 'ok' && loaded.page ? <MenuPanel key={loaded.siteId} locale={uiLocale} /> : null}
-      <CanvasSiteProvider locale={locale} load={canvasSiteAction}>
+      <CanvasSiteProvider locale={locale} {...(loaded?.status === 'ok' ? { route: loaded.route } : {})} load={canvasSiteAction}>
         {body}
       </CanvasSiteProvider>
     </AppShell>

@@ -1,6 +1,7 @@
 // Puck 配置（C3-01 + C3-PUCK-DND-CANVAS）：
 // 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
 import { MESSAGES } from '@platform/i18n'
+import { shopListingOf } from '@platform/renderer/shop-content'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import { type Config, createUsePuck, type Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode, useState } from 'react'
@@ -31,6 +32,7 @@ import {
 } from './fields.tsx'
 import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
+import { ShopListingContext, useShopListing } from './storefront-block.tsx'
 
 export interface PuckConfigOptions {
   locale: EditorLocale
@@ -329,6 +331,7 @@ async function fromTheShop(type: string, props: Record<string, unknown>, content
 /**
  * Puck draws a section with the config's starting content behind whatever the section does not hold. Samples are for a
  * section that is being added, not for one on the page: there, a field the merchant left empty is empty, as it is for buyers.
+ * The product list that publishing fills shows what it is filled with.
  */
 function AsStored({
   slots,
@@ -336,15 +339,18 @@ function AsStored({
   drawn,
 }: {
   slots: readonly string[]
-  draw: (props: Record<string, unknown>) => ReactNode
+  draw: (props: Record<string, unknown>, filled?: boolean) => ReactNode
   drawn: Record<string, unknown>
 }): ReactNode {
   const [usePuck] = useState(() => createUsePuck())
   const id = String(drawn.id)
   const stored = usePuck((s) => (s.getSelectorForId(id) ? s.getItemById(id)?.props : undefined))
+  const listing = useShopListing()
+  const filled = usePuck((s) => listing !== undefined && shopListingOf(s.appState.data.content)?.props.id === id)
   if (!stored) return draw(drawn)
   // `puck` and the drop zones are Puck's own, not content
-  return draw(Object.fromEntries(Object.entries(drawn).filter(([key]) => key === 'puck' || slots.includes(key) || Object.hasOwn(stored, key))))
+  const own = Object.fromEntries(Object.entries(drawn).filter(([key]) => key === 'puck' || slots.includes(key) || Object.hasOwn(stored, key)))
+  return filled ? createElement(ShopListingContext, { value: listing }, draw(own, true)) : draw(own)
 }
 
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
@@ -368,7 +374,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       const tof = textOrFactSpec(schema)
       if (tof !== null) tofFields.set(key, tof.maxLength)
     }
-    const draw = (renderProps: Record<string, unknown>) => {
+    const draw = (renderProps: Record<string, unknown>, filled = false) => {
       const id = typeof renderProps.id === 'string' ? renderProps.id : ''
       const depth = opts.depthByBlockId?.get(id) ?? 1
       const drawn = renderBlockPreview({
@@ -384,7 +390,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
       const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
       // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
-      if (!exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
+      if (filled || !exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
       return createElement(
         Fragment,
         null,
