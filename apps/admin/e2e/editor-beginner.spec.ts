@@ -12,6 +12,7 @@
 //   E2E_ADMIN_SESSION    the admin_session cookie of someone who may edit and publish that page, or
 //   E2E_STORAGE_STATE    a Playwright storageState file instead
 //   E2E_ALLOW_PUBLISH=1  also run the tests that publish. Without it they are skipped, and the acceptance is not complete.
+//   E2E_EMPTY_SHOP=1     the shop has no products: the two tests that choose one are skipped.
 //   E2E_ALLOW_TEMPLATE=1 also use a template. A template adds pages to the shop, and those stay: only on a shop made for it.
 //   E2E_SPARSE_PAGE_ID   a page of the same shop saved before the easy editor, with optional words left out (a headline with
 //                        nothing under it, products without a title). The test that opens it is skipped without one.
@@ -289,6 +290,13 @@ async function changedBetween(context: BrowserContext, id: string, from: number,
 /** Puts the page back with the version history of the advanced editor, and the look with the call the style panel makes. */
 async function restore(page: Page, before: Before): Promise<void> {
   const context = page.context()
+  // a change still on its way would arrive after the page was put back: let it land, then leave the editor
+  const state = page.locator('[data-autosave-status]')
+  if ((await state.count()) > 0) {
+    await page.waitForTimeout(500)
+    await expect(state).toHaveAttribute('data-autosave-status', /^(saved|problem|conflict)$/, { timeout: 30_000 })
+    await page.goto('/site')
+  }
   const look = await lookNow(context)
   if (look.themeId !== before.look.themeId || JSON.stringify(look.overrides) !== JSON.stringify(before.look.overrides)) {
     const saved = await context.request.put(`/api/merchant/sites/${look.siteId}/theme`, {
@@ -581,7 +589,9 @@ test('click a picture to swap it, and drag a section by its picture', async ({ e
   await editor.stored()
 })
 
+const EMPTY_SHOP = 'E2E_EMPTY_SHOP is 1: this shop has no products to choose from'
 test('click a product to swap it', async ({ editor, page }) => {
+  test.skip(process.env.E2E_EMPTY_SHOP === '1', EMPTY_SHOP)
   const id = await editor.add('ProductGrid')
   const shown = () =>
     editor
@@ -963,6 +973,7 @@ test.describe('publish', () => {
   })
 
   test('the buyer page shows what was dragged in, typed and swapped, and no longer what was deleted', async ({ editor, page }) => {
+    test.skip(process.env.E2E_EMPTY_SHOP === '1', EMPTY_SHOP)
     test.setTimeout(300_000)
     const stamp = `Lamps made for you ${Date.now().toString(36)}`
     const heading = await editor.add('Heading')
