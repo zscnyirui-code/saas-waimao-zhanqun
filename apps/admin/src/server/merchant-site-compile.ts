@@ -3959,8 +3959,10 @@ function withSiteEventsScript<F extends { readonly content: string | Uint8Array;
 }
 
 function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
-  const isAllGrid = (block: { type: string; props: unknown }) =>
-    block.type === 'ProductGrid' && (block.props as { source?: { kind?: unknown } }).source?.kind === 'all'
+  const isAllGrid = (block: { type: string; props: unknown }) => {
+    const { source, examples } = block.props as { source?: { kind?: unknown }; examples?: unknown }
+    return block.type === 'ProductGrid' && source?.kind === 'all' && examples !== true
+  }
   return {
     ...site,
     pages: site.pages.map((page) => {
@@ -4048,7 +4050,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const onWall = new Set((assembled.buyerPages?.certificateWall ?? []).flatMap((record) => record.factIds))
   const shown = withoutClaimCitations(figured, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const named = withReplacedHeadings(shown, assembled.replacedHeadings)
-  // With nothing on sale an "all products" grid would be a heading over an empty space
+  // With nothing on sale an "all products" grid would be a heading over an empty space, unless its examples stand in
   const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? named : withoutAllProductGrids(named))
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])

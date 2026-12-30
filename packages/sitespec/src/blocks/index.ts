@@ -131,6 +131,8 @@ export const ProductGrid = defineBlock({
     limit: z.number().int().min(1).max(48),
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]),
     showInquiryButton: z.boolean(),
+    /** Added from the library: plainly marked example cards stand in until a product is on sale */
+    examples: z.boolean().optional(),
   }),
   defaults: { source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: true },
   requires: ['products'],
@@ -152,6 +154,8 @@ export const SpecTable = defineBlock({
       z.strictObject({ kind: z.literal('rows'), rows: z.array(z.strictObject({ label: plainText(80, 1), value: factOnly })).min(1).max(60) }),
     ]),
     striped: z.boolean(),
+    /** Added from the library: fixed words that say what goes here stand in until a confirmed fact does */
+    examples: z.boolean().optional(),
   }),
   defaults: { source: { kind: 'current_product' }, striped: true },
   requires: ['products'],
@@ -169,6 +173,8 @@ export const CertificateWall = defineBlock({
     /** 只展示已确认、未过期的证书；到期的那一天徽章自动撤下（B2-10） */
     source: z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('all') }), z.strictObject({ kind: z.literal('selected'), certificates: z.array(factOnly).min(1).max(24) })]),
     showNumber: z.boolean(),
+    /** Added from the library: fixed words that say what goes here stand in until a confirmed fact does */
+    examples: z.boolean().optional(),
   }),
   defaults: { source: { kind: 'all' }, showNumber: false },
   requires: ['certificates'],
@@ -182,6 +188,8 @@ export const FactoryStats = defineBlock({
   props: z.strictObject({
     title: plainText(80).optional(),
     items: z.array(z.strictObject({ label: plainText(60, 1), value: factOnly, icon: icon.optional() })).max(6),
+    /** Added from the library: fixed words that say what goes here stand in until a confirmed fact does */
+    examples: z.boolean().optional(),
   }),
   // 默认不带任何数字：数字只能来自已确认的事实，拖进页面后由商户或模型逐项绑定
   defaults: { items: [] },

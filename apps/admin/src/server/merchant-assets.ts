@@ -2,6 +2,7 @@
 
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { examplePictureSrc } from '@platform/renderer/example-content'
 import type { AssetOriginKind, EditorMediaAsset } from '@/editor/factual-photo-guard'
 import { getDefaultStorefrontPublishBundle, PUBLIC_PHOTO_SQL } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
@@ -109,6 +110,9 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
 }
 
 export async function readMerchantAsset(db: Db, session: AdminSession, assetId: string) {
+  // the drawings new sections start with are in nobody's library; the editor canvas asks for them like for any picture
+  const drawing = examplePictureSrc(assetId)
+  if (drawing) return { body: Buffer.from(decodeURIComponent(drawing.slice(drawing.indexOf(',') + 1))), mimeType: 'image/svg+xml', fileName: 'example.svg' }
   const storage = getDefaultStorefrontPublishBundle()?.storage
   if (!UUID_RE.test(assetId) || !storage) return null
   const row = await asMember(db, session, async (tx) => (await tx.query<AssetRow>(`${SELECT_ASSET} AND a.id=$2`, [session.tenantId, assetId])).rows[0])

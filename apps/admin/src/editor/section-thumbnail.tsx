@@ -3,6 +3,7 @@
 // shop's theme. It lives in a shadow root: the editor's styles stay out and the storefront's stay in, without a frame
 // per picture. It is only looked at: nothing in it can be clicked, focused or read out.
 import { type BlockRenderContext, renderBlock } from '@platform/renderer/block-html'
+import { examplePictureSrc, exampleWord } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { scaleFontSizes } from '@platform/renderer/font-scale'
 import { annotateBlockMotionHtml, MOTION_NO_PREF_CSS, motionPresetForBlock } from '@platform/renderer/motion-layer'
@@ -15,7 +16,7 @@ import { createUsePuck } from '@puckeditor/core'
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { defaultBaseTheme } from './block-preview.tsx'
 import type { EditorLocale } from './fields.tsx'
-import { DEMO_PICTURES, demoInstead, demoProducts, filledForThumbnail, sampleProps, sectionNeeds } from './section-catalog.ts'
+import { demoProducts, filledForThumbnail, sampleProps } from './section-catalog.ts'
 
 /** What the thumbnails take from the site being edited; buildPuckConfig puts it in `config.root.metadata.site`. */
 export interface ThumbnailSite {
@@ -50,17 +51,6 @@ const MIN_HEIGHT = 40
 
 // ---------------------------------------------------------------- drawing
 
-const svg = (body: string) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">${body}</svg>`)}`
-const PICTURES: Readonly<Record<string, string>> = Object.fromEntries(
-  [
-    '<rect width="800" height="600" fill="#dbe7f3"/><circle cx="610" cy="160" r="70" fill="#f6d98a"/><path d="M0 600V430l190-160 170 140 150-110 290 230v70z" fill="#8fb0cc"/>',
-    '<rect width="800" height="600" fill="#e9e4f4"/><rect x="250" y="180" width="300" height="270" rx="28" fill="#a996d4"/><rect x="310" y="120" width="180" height="70" rx="20" fill="#8571b8"/>',
-    '<rect width="800" height="600" fill="#dff0e6"/><path d="M280 330h240l-60-170H340z" fill="#7fb898"/><rect x="386" y="330" width="28" height="120" fill="#5c9676"/><rect x="310" y="450" width="180" height="26" rx="13" fill="#5c9676"/>',
-    '<rect width="800" height="600" fill="#f7e8da"/><path d="M200 230l200-90 200 90v210l-200 90-200-90z" fill="#d9a679"/><path d="M200 230l200 90 200-90M400 320v210" fill="none" stroke="#b98253" stroke-width="12"/>',
-  ].map((body, n) => [DEMO_PICTURES[n] as string, svg(body)]),
-)
-
 const NO_WORDS = {
   basketAttachmentsTitle: '',
   basketAttachmentsHint: '',
@@ -90,10 +80,10 @@ export function thumbnailHtml(blocks: readonly ThumbnailBlock[], locale: EditorL
     locale,
     pagesById: new Map(),
     assets: new Map(),
-    pictureUrl: (id) => PICTURES[id] ?? `/api/merchant/assets/${encodeURIComponent(id.replaceAll('-', ''))}/content`,
+    pictureUrl: (id) => examplePictureSrc(id) ?? `/api/merchant/assets/${encodeURIComponent(id.replaceAll('-', ''))}/content`,
     publicProductsById: new Map(demoProducts(locale).map((product) => [product.id, product])),
     productSpecRows: () => [],
-    certificateNames: () => (locale === 'zh-CN' ? ['证书名称', '证书名称', '证书名称'] : ['Certificate name', 'Certificate name', 'Certificate name']),
+    certificateNames: () => Array(3).fill(exampleWord('certificate', locale)),
     siteInquiryHref: () => '#',
     attachmentCopy: NO_WORDS,
     basketAddLabel: '',
@@ -125,10 +115,8 @@ export function thumbnailBlock(
   if (!def) return null
   const start = opts.start ?? sampleProps(def, locale)
   const own = { ...(opts.content ?? start), ...(opts.look ? { _variant: opts.look } : {}) }
-  // a section that starts empty shows what it looks like once filled in
-  const drawn = !opts.content && sectionNeeds(type) === 'own' ? demoInstead(type, own, locale) : filledForThumbnail(def, own, locale)
   // hidden and per-device settings are about the page, not about the look
-  const { hidden: _hidden, _devices, ...rest } = drawn
+  const { hidden: _hidden, _devices, ...rest } = filledForThumbnail(def, own, locale)
   return { type, props: { ...rest, id: 'thumbnail' } }
 }
 
@@ -155,6 +143,9 @@ const PLAY_CSS = `
 .st-page [data-motion-preset="hover-lift"] .card { animation: st-lift 700ms ease-in-out infinite alternate; }
 .st-page [data-motion-preset="hover-lift"] .card:nth-child(even) { animation-delay: 250ms; }
 .st-page [data-motion-preset="hover-lift"] .card img { animation: st-zoom 700ms ease-in-out infinite alternate; }
+.st-page [data-motion-preset="count-up"] .stat-card { animation: st-rise 600ms cubic-bezier(0, 0, 0, 1) both; }
+.st-page [data-motion-preset="count-up"] .stat-card:nth-child(2) { animation-delay: 120ms; }
+.st-page [data-motion-preset="count-up"] .stat-card:nth-child(3) { animation-delay: 240ms; }
 .st-page .carousel-slide.is-active { animation: st-rise 450ms cubic-bezier(0, 0, 0, 1) both; }
 `
 
