@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T03:11:23.614Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-atomic-blocks.test.ts",
+      "sha256": "0ac2f7b0a2b1964bd35e026b6b55087706f6375ff52867569df71b4f845483ac"
+    }
+  ]
+}
