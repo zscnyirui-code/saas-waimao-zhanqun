@@ -5,6 +5,7 @@
 //   - 严守 E3-11（仅托管支付链接，禁收卡号）、C1-05（零第三方脚本）、C1-07（视频点击加载）、C10-03（营销订阅独立未勾选同意）、WCAG 2.2.2（跑马灯暂停钮）
 
 import type { ComponentData, Link } from '@platform/sitespec'
+import { blockIconSvg } from './block-icons.ts'
 
 export interface Round2RenderHelpers {
   readonly escapeHtml: (value: string) => string
@@ -55,6 +56,11 @@ function renderVideoClickPlaceholder(videoRaw: unknown, posterRaw: unknown, titl
   if (!provider || !videoId) return ''
   const posterHtml = posterRaw ? h.renderResolvedImage(posterRaw, { className: 'video-poster' }) : ''
   return `<div class="video-placeholder" data-provider="${h.escapeHtml(provider)}" data-video-id="${h.escapeHtml(videoId)}">${posterHtml}<button type="button" class="btn btn-primary video-play-btn" data-video-trigger="true" aria-label="Play ${h.escapeHtml(title)}">Play video</button><p class="video-privacy-note">Video loads only after you press play.</p></div>`
+}
+
+/** The single-item blocks (Heading, Button, Icon, TextRow) share their width, spacing and alignment. */
+function atomClass(kind: string, props: Record<string, unknown>, h: Round2RenderHelpers): string {
+  return `block-atom atom-${kind} atom-${h.escapeHtml(asString(props.align, 'start'))} container`
 }
 
 function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -621,6 +627,26 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const title = asString(props.title)
       return `<section${idAttr} class="block-article-list article-list-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2></div></section>`
     }
+    case 'Heading': {
+      const text = asString(props.text)
+      if (!text) return ''
+      const level = props.level === 'h3' || props.level === 'h4' ? props.level : 'h2'
+      return `<${level}${idAttr} class="${atomClass('heading', props, h)}">${h.escapeHtml(text)}</${level}>`
+    }
+    case 'Button': {
+      const style = props.style === 'secondary' || props.style === 'accent' ? props.style : 'primary'
+      const btn = h.renderButton(props.action, `btn btn-${style}`)
+      return btn ? `<div${idAttr} class="${atomClass('button', props, h)}">${btn}</div>` : ''
+    }
+    case 'Icon': {
+      const svg = blockIconSvg(asString(props.icon))
+      return svg ? `<div${idAttr} class="${atomClass('icon', props, h)} atom-icon-${h.escapeHtml(asString(props.size, 'md'))}">${svg}</div>` : ''
+    }
+    case 'TextRow': {
+      const text = asString(props.text)
+      if (!text) return ''
+      return `<p${idAttr} class="${atomClass('text', props, h)}">${blockIconSvg(asString(props.icon))}<span>${h.escapeHtml(text)}</span></p>`
+    }
     default:
       return null
   }
@@ -788,6 +814,18 @@ export const ROUND2_STATIC_CSS: readonly string[] = [
   `.header-mega-menu, .header-transparent, .header-with-search, .product-grid-tiles, .product-grid-icon-list, .product-grid-large, .product-grid-sidebar { color: inherit; }`,
   `.block-accordion details, .block-faq details { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding-block: 0.65rem; padding-inline: 1rem; margin-block-end: 0.65rem; background: var(--color-surface); }`,
   `.block-accordion summary, .block-faq summary { display: flex; align-items: center; min-block-size: 44px; font-weight: 600; cursor: pointer; }`,
+  // Heading / Button / Icon / TextRow: inside a section or column that already has its side padding they add none
+  `.block-atom { margin-block-end: 0.75rem; }`,
+  `:is(.block-section, .block-columns, .block-grid) .block-atom { padding-inline: 0; }`,
+  `.atom-center { text-align: center; }`,
+  `.atom-end { text-align: end; }`,
+  `.atom-icon svg { inline-size: 2rem; block-size: 2rem; }`,
+  `.atom-icon-sm svg { inline-size: 1.25rem; block-size: 1.25rem; }`,
+  `.atom-icon-lg svg { inline-size: 3rem; block-size: 3rem; }`,
+  `.atom-text { display: flex; align-items: flex-start; gap: 0.5rem; }`,
+  `.atom-text svg { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin-block-start: 0.2em; }`,
+  `.atom-text.atom-center { justify-content: center; }`,
+  `.atom-text.atom-end { justify-content: flex-end; }`,
   // Site/Mobile (129:1273, 390px 移动断点，>= 48px 触控目标 per mwg: forms + 单列折叠防溢出)
   `@media (max-width: 47.99rem) { .container { padding-inline: 0.875rem; } .site-header .header-inner { gap: 0.65rem; } .btn, .form-field input, .form-field textarea, .page-link { min-block-size: 48px; } .page-link { min-inline-size: 48px; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .product-grid-side-by-side .card-grid, .product-grid-side-by-side .card, .subscribe-inline form { grid-template-columns: minmax(0, 1fr); } .subscribe-inline form > button[type="submit"] { grid-column: 1; grid-row: auto; } .purchase-sticky-bar { inset-inline: 0; padding-block: 0.65rem; } .purchase-actions .btn { flex: 1 1 100%; text-align: center; } .contact-dock-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }`,
 ]

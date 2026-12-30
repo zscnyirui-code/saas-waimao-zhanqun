@@ -7,6 +7,7 @@ import { createElement, Fragment, type ReactNode } from 'react'
 import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
 import { CanvasRootRender, defaultBaseTheme, renderBlockPreview } from './block-preview.tsx'
 import { blockStyleField, withBlockStyle } from './block-style-field.tsx'
+import { makeColumnsRatioField } from './columns-resize.tsx'
 import { containerTypesOf } from './dnd-guards.ts'
 import { EXAMPLE_NOTE, exampleMarkOf } from './example-note.ts'
 import { type EditorMediaAsset, isFactualPhotoSlot } from './factual-photo-guard.ts'
@@ -130,6 +131,7 @@ function fieldFor(
   mediaAssets: readonly EditorMediaAsset[] | undefined,
 ): Field {
   if ((def.slots ?? []).includes(key)) return { type: 'slot' }
+  if (def.type === 'Columns' && key === 'ratio') return makeColumnsRatioField(locale)
   if (Array.isArray(schema.enum)) return { type: 'select', options: schema.enum.map((v: unknown) => ({ label: String(v), value: v })) } as Field
   if (schema.type === 'boolean') {
     const yes = locale === 'zh-CN' ? '是' : 'Yes'

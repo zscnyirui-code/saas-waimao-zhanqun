@@ -1,7 +1,7 @@
 // The markup of every block, shared by the published pages (compiler.ts) and the editor canvas, so both show the same
 // thing. The editor runs this in the browser: nothing here may import a node module or a file that does.
 import { isRtl, type SiteLocale } from '@platform/core'
-import type { ComponentData, Link, SitePageInput, SiteSettings, Theme } from '@platform/sitespec'
+import { type ComponentData, columnTracks, type Link, type SitePageInput, type SiteSettings, type Theme } from '@platform/sitespec'
 import { applyBlockDevices } from './block-devices.ts'
 import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
@@ -739,7 +739,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const first = renderBlockList(asArray(props.first), ctx)
       const second = renderBlockList(asArray(props.second), ctx)
       const third = renderBlockList(asArray(props.third), ctx)
-      return `<div${idAttr} class="block-columns" data-ratio="${escapeHtml(ratio)}"><div class="col">${first}</div><div class="col">${second}</div>${third ? `<div class="col">${third}</div>` : ''}</div>`
+      return `<div${idAttr} class="block-columns" data-ratio="${escapeHtml(ratio)}" data-stack-order="${escapeHtml(asString(props.stackOrder, 'first'))}" style="--columns: ${columnTracks(ratio)}"><div class="col">${first}</div><div class="col">${second}</div>${third ? `<div class="col">${third}</div>` : ''}</div>`
     }
     case 'Grid': {
       const title = asString(props.title)

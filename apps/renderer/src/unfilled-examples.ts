@@ -117,6 +117,9 @@ function published(type: string, props: Props, pageTitle: string, locale: SiteLo
       return keep(props, 'profiles', (profile) => SOCIAL_HOME.test(String(profile.url)))
     case 'SocialFeed':
       return keep(props, 'posts', (post) => SOCIAL_HOME.test(String(post.url)))
+    case 'Heading':
+    case 'TextRow':
+      return props.text === was.text ? null : props
     case 'StaticMap':
       return props.address === was.address ? null : props
     case 'AboutStory': {
