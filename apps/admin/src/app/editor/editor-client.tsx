@@ -16,6 +16,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { defaultBaseTheme } from '@/editor/block-preview'
+import type { EditorCatalogChoices } from '@/editor/catalog-choices'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, sameDepths, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
@@ -74,6 +75,8 @@ type Props = {
   missingPictures?: readonly string[]
   /** Reads that list once the editor is open; null when it could not be read */
   loadPhotos?: (locale: EditorLocale) => Promise<EditorMediaAsset[] | null>
+  /** Reads the products and categories the pickers offer; null when they could not be read */
+  loadCatalogChoices?: (locale: EditorLocale) => Promise<EditorCatalogChoices | null>
   /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
   onNavigatePage?: (pageId: string) => void
   /** 版本回滚完成回调（缺省触发当前页刷新以加载回滚后的草稿） */
@@ -181,6 +184,7 @@ export function EditorClient({
   baseThemeId,
   mediaAssets: givenMediaAssets,
   loadPhotos,
+  loadCatalogChoices,
   onNavigatePage,
   onVersionRestored,
   onLeaveEditor,
@@ -209,6 +213,17 @@ export function EditorClient({
       current = false
     }
   }, [loadPhotos, locale])
+  const [catalogChoices, setCatalogChoices] = useState<EditorCatalogChoices | null>(null)
+  useEffect(() => {
+    let current = true
+    loadCatalogChoices?.(locale).then(
+      (choices) => current && setCatalogChoices(choices),
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [loadCatalogChoices, locale])
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
   const [puckKey, setPuckKey] = useState(0)
@@ -482,8 +497,9 @@ export function EditorClient({
         themeOverrides: overrides,
         depthByBlockId,
         mediaAssets,
+        ...(catalogChoices ? { catalogChoices } : {}),
       }),
-    [uiLocale, locale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
+    [uiLocale, locale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets, catalogChoices],
   )
 
   const editorOverrides = useMemo(

@@ -12,6 +12,7 @@ import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
 import { displayFactValue, isEditablePageType, type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
+import { editorCatalogChoicesAction } from './catalog-choices-action'
 import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from './content-language'
 import { CreateHome } from './create-home'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -230,6 +231,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         canPublish={canPublish}
         {...(aiStatus ? { aiStatus } : {})}
         loadPhotos={editorPhotosAction}
+        loadCatalogChoices={editorCatalogChoicesAction}
       />
     )
   } else if (loaded?.status === 'no_page') {

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-PICKERS",
+      "title": "Product and category pickers and an editor for every read-only block field",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "In the page editor a merchant picks the products, category and columns of a product grid by name; every block property that was only a summary has an editor, except the two that show confirmed facts; what is picked is saved and is what the site shows."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-PICKERS",
+      "text": "MWG guide consulted: forms. Root cause: fieldFor in puck-config.ts sent every shape it did not know (unions of numbers, sources by kind, lists of words, table rows, embeds) to a read-only summary: 23 properties. Four are plain choices of a number, seventeen use one editor driven by the property's JSON Schema, and CertificateWall.source and ChatLauncher.publishedFactsSummary stay read-only because they carry confirmed facts. Verified with the real Puck editor in happy-dom and PGlite, not in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-PICKERS",
+      "title": "Products and categories are picked by name in the page editor",
+      "summary": "Product grids, related products, category grids, specification tables and buttons pick products and categories by name; columns, table headings and rows, price tiers, videos and word lists can be edited in the side panel."
+    }
+  ]
+}

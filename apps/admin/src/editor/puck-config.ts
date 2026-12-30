@@ -1,10 +1,10 @@
 // Puck 配置（C3-01 + C3-PUCK-DND-CANVAS）：
 // 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
-import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode } from 'react'
 import { CanvasRootRender, renderBlockPreview } from './block-preview.tsx'
+import type { EditorCatalogChoices } from './catalog-choices.ts'
 import { containerTypesOf } from './dnd-guards.ts'
 import { EXAMPLE_NOTE, exampleMarkOf } from './example-note.ts'
 import { type EditorMediaAsset, isFactualPhotoSlot } from './factual-photo-guard.ts'
@@ -20,6 +20,21 @@ import {
   makeReadonlyJsonField,
   makeRichTextField,
 } from './fields.tsx'
+import {
+  isButtonSchema,
+  isFactRefSchema,
+  isFactRefValue,
+  isHeroMediaSchema,
+  isImageObjectSchema,
+  isImageSchema,
+  isLinkSchema,
+  isRichTextSchema,
+  type Json,
+  literalOptions,
+  textOrFactSpec,
+} from './schema-shapes.ts'
+import { completeListItem, makeStructuredField, nestedFieldOf, type StructuredContext } from './structured-field.tsx'
+import { fieldLabel, lockedFieldNote } from './structured-labels.ts'
 
 export interface PuckConfigOptions {
   locale: EditorLocale
@@ -31,6 +46,8 @@ export interface PuckConfigOptions {
   themeOverrides?: ThemeOverrides
   depthByBlockId?: ReadonlyMap<string, number>
   mediaAssets?: readonly EditorMediaAsset[]
+  /** Products and categories the pickers offer; absent until they are read */
+  catalogChoices?: EditorCatalogChoices
 }
 
 const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
@@ -45,78 +62,8 @@ const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
   compliance: { 'zh-CN': '合规', en: 'Compliance' },
 }
 
-interface Json {
-  type?: string
-  const?: unknown
-  enum?: unknown[]
-  anyOf?: Json[]
-  oneOf?: Json[]
-  properties?: Record<string, Json>
-  items?: Json
-  minItems?: number
-  maxItems?: number
-  maxLength?: number
-  minimum?: number
-  maximum?: number
-}
-
-const isFactRefSchema = (s: Json): boolean => s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, '$fact')
-const isFactRefValue = (v: unknown): boolean => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, '$fact')
-
-const isImageObjectSchema = (s: Json): boolean =>
-  s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, 'assetId') && Object.hasOwn(s.properties, 'alt')
-
-function isImageSchema(s: Json): { match: boolean; nullable: boolean } {
-  if (isImageObjectSchema(s)) return { match: true, nullable: false }
-  const branches = s.anyOf ?? s.oneOf
-  if (Array.isArray(branches) && branches.some(isImageObjectSchema) && branches.some((b) => b.type === 'null')) {
-    return { match: true, nullable: true }
-  }
-  return { match: false, nullable: false }
-}
-
-function discriminatedKinds(s: Json): Set<string> | null {
-  const branches = s.oneOf ?? s.anyOf
-  if (!Array.isArray(branches) || branches.length < 2) return null
-  const kinds = new Set<string>()
-  for (const branch of branches) {
-    const k = branch.properties?.kind
-    if (typeof k?.const === 'string') kinds.add(k.const)
-    else if (Array.isArray(k?.enum) && k.enum.length === 1 && typeof k.enum[0] === 'string') kinds.add(k.enum[0])
-    else return null
-  }
-  return kinds
-}
-
-const isLinkSchema = (s: Json): boolean => {
-  const kinds = discriminatedKinds(s)
-  return Boolean(kinds?.has('inquiry') && kinds.has('url') && kinds.has('page'))
-}
-
-const isHeroMediaSchema = (s: Json): boolean => {
-  const kinds = discriminatedKinds(s)
-  return Boolean(kinds?.has('none') && kinds.has('image') && kinds.has('carousel') && kinds.has('video'))
-}
-
-const isButtonSchema = (s: Json): boolean =>
-  s.type === 'object' &&
-  s.properties !== undefined &&
-  Object.hasOwn(s.properties, 'label') &&
-  Object.hasOwn(s.properties, 'link') &&
-  isLinkSchema(s.properties.link as Json)
-
-const isRichTextSchema = (s: Json): boolean =>
-  s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, 'blocks') && s.properties.blocks?.type === 'array'
-
 function stringField(maxLength: number | undefined): Field {
   return maxLength !== undefined && maxLength <= 160 ? { type: 'text' } : { type: 'textarea' }
-}
-
-function textOrFactSpec(schema: Json): { maxLength?: number } | null {
-  if (!Array.isArray(schema.anyOf) || schema.anyOf.length !== 2) return null
-  const str = schema.anyOf.find((b) => b.type === 'string')
-  if (!str || !schema.anyOf.some(isFactRefSchema)) return null
-  return { maxLength: str.maxLength }
 }
 
 function fieldFor(
@@ -126,9 +73,11 @@ function fieldFor(
   locale: EditorLocale,
   factValues: Readonly<Record<string, string>> | undefined,
   mediaAssets: readonly EditorMediaAsset[] | undefined,
+  choices: EditorCatalogChoices | undefined,
 ): Field {
   if ((def.slots ?? []).includes(key)) return { type: 'slot' }
-  if (Array.isArray(schema.enum)) return { type: 'select', options: schema.enum.map((v: unknown) => ({ label: String(v), value: v })) } as Field
+  const literals = literalOptions(schema)
+  if (literals) return { type: 'select', options: literals.map((v) => ({ label: String(v), value: v })) } as Field
   if (schema.type === 'boolean') {
     const yes = locale === 'zh-CN' ? '是' : 'Yes'
     const no = locale === 'zh-CN' ? '否' : 'No'
@@ -164,10 +113,14 @@ function fieldFor(
       mediaAssets,
     }) as unknown as Field
   }
-  if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
-  if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
+  const optional = !Object.hasOwn(def.defaults, key)
+  if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: optional, choices }) as unknown as Field
+  if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: optional, choices }) as unknown as Field
   if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets }) as unknown as Field
   if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
+  const note = lockedFieldNote(def.type, key, locale)
+  if (note) return makeReadonlyJsonField(locale, note) as unknown as Field
+  const ctx: StructuredContext = { locale, blockType: def.type, factValues, mediaAssets, choices }
   if (schema.type === 'array' && schema.items) {
     if (schema.items.type === 'string' && Array.isArray(schema.items.enum)) {
       return makeEnumListField(
@@ -175,7 +128,8 @@ function fieldFor(
         schema.items.enum.map((v) => String(v)),
       ) as unknown as Field
     }
-    if (schema.items.type === 'object' && schema.items.properties) {
+    if (schema.items.type === 'object' && schema.items.properties && !isImageObjectSchema(schema.items)) {
+      const itemSchema = schema.items
       return makeArrayField(
         locale,
         {
@@ -185,18 +139,19 @@ function fieldFor(
             string,
             { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }
           >,
+          renderNested: nestedFieldOf(itemSchema, ctx),
+          completeItem: (blank, list) => completeListItem(itemSchema, blank, list, ctx),
         },
         factValues,
       ) as unknown as Field
     }
   }
-  return makeReadonlyJsonField(locale) as unknown as Field
+  return makeStructuredField(schema, key, ctx, { optional }) as unknown as Field
 }
 
 /** 属性名的本地化标签，缺省回退到属性名 */
 export function propLabel(key: string, locale: EditorLocale): string {
-  const props = (MESSAGES[locale] as unknown as { editor?: { props?: Record<string, string> } }).editor?.props
-  return props && Object.hasOwn(props, key) ? (props[key] as string) : key
+  return fieldLabel(key, locale)
 }
 
 /** 区块的 Puck 字段：id、_v、hidden 永不出现；_variant 只在区块声明了变体时出现（样式网格） */
@@ -205,12 +160,13 @@ export function fieldsForBlock(
   locale: EditorLocale,
   factValues?: Readonly<Record<string, string>>,
   mediaAssets?: readonly EditorMediaAsset[],
+  choices?: EditorCatalogChoices,
 ): Record<string, Field> {
   const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
-    out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
+    out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets, choices), label: propLabel(key, locale) } as Field
   }
   if (def.variants && def.variants.length > 0) {
     out._variant = {
@@ -242,7 +198,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
     components[def.type] = {
       label: def.label[opts.locale],
       defaultProps: structuredClone(def.defaults),
-      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
+      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets, opts.catalogChoices),
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
         const curProps = data.props ?? {}

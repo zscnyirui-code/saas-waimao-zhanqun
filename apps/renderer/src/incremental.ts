@@ -125,6 +125,10 @@ function usesProductGrid(root: unknown): boolean {
         return true
       }
     }
+    if (obj.type === 'RelatedProducts') {
+      const ids = (obj.props as Record<string, unknown> | undefined)?.productIds
+      if (Array.isArray(ids) && ids.length > 0) return true
+    }
     for (const val of Object.values(obj)) {
       stack.push(val)
     }

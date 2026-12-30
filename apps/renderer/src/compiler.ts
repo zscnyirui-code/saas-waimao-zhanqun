@@ -1093,6 +1093,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'CategoryGrid':
     case 'RelatedProducts': {
       const title = asString(props.title)
+      const chosen = resolveProductGridItems(relatedProductsGrid(block.type, props), ctx)
+      const cols = block.type === 'CategoryGrid' && [2, 3, 4].includes(props.columns as number) ? ` cols-${props.columns}` : ''
       const items = asArray(props.items)
         .map((raw) => {
           const item = asRecord(raw)
@@ -1102,7 +1104,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
         .join('')
       const gridVariant = resolveVariant(block.type, props, ctx)
       const variantClass = gridVariant ? ` product-grid-${escapeHtml(gridVariant)}` : ''
-      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></section>`
+      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid${cols}">${items}${productCards(chosen, false, ctx)}</div></section>`
     }
     case 'ProductGallery':
     case 'FactoryGallery': {
@@ -1330,8 +1332,8 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
           if (typeof r.value === 'string') parts.push(r.value)
         }
       }
-      if (block.type === 'ProductGrid') {
-        for (const item of resolveProductGridItems(props, ctx)) {
+      if (block.type === 'ProductGrid' || block.type === 'RelatedProducts') {
+        for (const item of resolveProductGridItems(relatedProductsGrid(block.type, props), ctx)) {
           parts.push(item.name)
           if (item.summary) parts.push(item.summary)
         }
@@ -1528,6 +1530,9 @@ const BLOCK_CSS: readonly string[] = [
   `.card-summary { margin: 0; color: var(--color-text-muted); font-size: 0.92rem; }`,
   `.card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.35rem; }`,
   `@media (min-width: 56rem) { .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .block-productgrid:not(.product-grid-side-by-side) .card-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
+  // the columns a category grid or a grid container was given
+  `.block-grid .grid-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; }`,
+  `@media (min-width: 56rem) { .block-categorygrid .card-grid.cols-2, .block-grid.cols-2 > .grid-items { grid-template-columns: repeat(2, minmax(0, 1fr)); } .block-categorygrid .card-grid.cols-3, .block-grid.cols-3 > .grid-items { grid-template-columns: repeat(3, minmax(0, 1fr)); } .block-categorygrid .card-grid.cols-4, .block-grid.cols-4 > .grid-items { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
   // 公告条
   `.block-announcement { padding-block: 0.5rem; font-size: 0.9rem; background: var(--color-primary); color: var(--color-on-primary); }`,
   `.block-announcement p { margin: 0; }`,
@@ -2599,6 +2604,29 @@ function cardSummaryHtml(summary: string, locale: SiteLocale): string {
     .join(' · ')
 }
 
+/** The products a related-products block was given, asked for as a hand-picked grid; any other block as it is */
+function relatedProductsGrid(type: string, props: Record<string, unknown>): Record<string, unknown> {
+  return type === 'RelatedProducts' ? { limit: props.limit, source: { kind: 'manual', productIds: props.productIds } } : props
+}
+
+function productCards(items: readonly ResolvedPublicProductCard[], showInquiryButton: boolean, ctx: CompileContext): string {
+  const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
+  const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
+  const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
+  const inquiryHref = showInquiryButton ? resolveReachableProductInquiryHref(ctx) : null
+  return items
+    .map((item) => {
+      const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+      const summaryHtml = item.summary ? `<p class="card-summary">${cardSummaryHtml(item.summary, ctx.locale)}</p>` : ''
+      const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
+      const inquiryLinkHtml = inquiryHref
+        ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
+        : ''
+      return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${inquiryHref ? basketLink(item.id, ctx) : ''}</div></div></article>`
+    })
+    .join('')
+}
+
 function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
   const title = asString(props.title)
   const cols = props.columns === 2 || props.columns === 3 || props.columns === 4 ? props.columns : 3
@@ -2609,22 +2637,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
   let itemsHtml = ''
   const selected = resolveProductGridItems(props, ctx)
   if (source.kind === 'manual' || selected.length > 0) {
-    const detailLabel = PRODUCT_DETAIL_LINK_LABEL[ctx.locale]
-    const configuredHeaderInq = ctx.settings.header.inquiryButton.label[ctx.locale]?.trim()
-    const inquiryLabel = configuredHeaderInq || PRODUCT_INQUIRY_LINK_LABEL[ctx.locale]
-    const inquiryHref = props.showInquiryButton === true ? resolveReachableProductInquiryHref(ctx) : null
-
-    itemsHtml = selected
-      .map((item) => {
-        const imgHtml = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
-        const summaryHtml = item.summary ? `<p class="card-summary">${cardSummaryHtml(item.summary, ctx.locale)}</p>` : ''
-        const detailLinkHtml = `<a class="btn btn-secondary" data-product-detail-link="true" href="${escapeHtml(item.detailHref)}" aria-label="${escapeHtml(`${detailLabel}: ${item.name}`)}">${escapeHtml(detailLabel)}</a>`
-        const inquiryLinkHtml = inquiryHref
-          ? `<a class="btn btn-primary" data-product-inquiry-link="true" href="${escapeHtml(inquiryHref)}" aria-label="${escapeHtml(`${inquiryLabel}: ${item.name}`)}">${escapeHtml(inquiryLabel)}</a>`
-          : ''
-        return `<article class="card" data-product-id="${escapeHtml(item.id)}">${imgHtml}<div class="card-body"><h3>${escapeHtml(item.name)}</h3>${summaryHtml}<div class="card-actions">${detailLinkHtml}${inquiryLinkHtml}${inquiryHref ? basketLink(item.id, ctx) : ''}</div></div></article>`
-      })
-      .join('')
+    itemsHtml = productCards(selected, props.showInquiryButton === true, ctx)
   } else if (Array.isArray(props.items) && props.items.length > 0) {
     itemsHtml = asArray(props.items)
       .map((raw) => {

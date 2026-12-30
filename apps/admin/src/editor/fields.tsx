@@ -5,11 +5,12 @@
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
 import type { CustomField } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, useState } from 'react'
+import type { EditorCatalogChoices } from './catalog-choices.ts'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
-export type EditorFieldKind = 'fact' | 'image' | 'link' | 'button' | 'media' | 'list' | 'enum-list' | 'richtext' | 'readonly-json'
+export type EditorFieldKind = 'fact' | 'image' | 'link' | 'button' | 'media' | 'list' | 'enum-list' | 'richtext' | 'structured' | 'readonly-json'
 export type PlatformField = CustomField<unknown> & {
   platformKind: PlatformKind
   editorKind?: EditorFieldKind
@@ -18,6 +19,9 @@ export type PlatformField = CustomField<unknown> & {
 const TEXT = {
   'zh-CN': {
     editFact: '不能在这里直接改，去事实账本修改 →',
+    openFacts: '打开事实账本 →',
+    pickOne: '请选择',
+    notListed: '网站上没有这一项，请重新选择',
     factBadge: '🔒 事实账本',
     factMissing: '未找到事实',
     items: (n: number) => `${n} 项`,
@@ -71,6 +75,9 @@ const TEXT = {
   },
   en: {
     editFact: 'Edit in fact ledger →',
+    openFacts: 'Open the fact ledger →',
+    pickOne: 'Choose one',
+    notListed: 'Not on your site any more: choose another',
     factBadge: '🔒 Fact ledger',
     factMissing: 'Fact not found',
     items: (n: number) => `${n} items`,
@@ -124,7 +131,7 @@ const TEXT = {
   },
 } as const
 
-const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
+export const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
 
 /** 一份只读值的摘要，如“3 项”“图片：<alt>” */
 export function summarizeValue(value: unknown, locale: EditorLocale): string {
@@ -202,7 +209,7 @@ export function validateLinkDraft(draft: unknown): { ok: true; link: Link } | { 
 
 // ---------------------------------------------------------------- Tokens v2 统一样式（严格 12px / 14px 字号档位）
 
-const cardStyle: CSSProperties = {
+export const cardStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
@@ -214,7 +221,7 @@ const cardStyle: CSSProperties = {
   color: 'var(--color-ink)',
 }
 
-const factBoxStyle: CSSProperties = {
+export const factBoxStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
@@ -226,7 +233,7 @@ const factBoxStyle: CSSProperties = {
   color: 'var(--color-ink-muted)',
 }
 
-const inputStyle: CSSProperties = {
+export const inputStyle: CSSProperties = {
   width: '100%',
   minHeight: 34,
   padding: '6px 8px',
@@ -238,7 +245,7 @@ const inputStyle: CSSProperties = {
   boxSizing: 'border-box',
 }
 
-const btnStyle: CSSProperties = {
+export const btnStyle: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -253,14 +260,14 @@ const btnStyle: CSSProperties = {
   cursor: 'pointer',
 }
 
-const btnSoftStyle: CSSProperties = {
+export const btnSoftStyle: CSSProperties = {
   ...btnStyle,
   border: '1px solid var(--color-brand-soft)',
   background: 'var(--color-brand-soft)',
   color: 'var(--color-brand)',
 }
 
-const labelStyle: CSSProperties = {
+export const labelStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 4,
@@ -314,15 +321,21 @@ export function makeFactField(locale: EditorLocale, factValues: Readonly<Record<
   }
 }
 
-/** 通用只读 JSON 摘要字段（保底回退） */
-export function makeReadonlyJsonField(locale: EditorLocale): PlatformField {
+/** 通用只读 JSON 摘要字段（保底回退）；note 说明为什么只读、去哪里改 */
+export function makeReadonlyJsonField(locale: EditorLocale, note?: string): PlatformField {
   return {
     type: 'custom',
     platformKind: 'readonly-json',
     editorKind: 'readonly-json',
     render: ({ value, name }) => (
       <div style={factBoxStyle} data-field={name} data-kind="readonly-json" data-editor-kind="readonly-json">
-        {summarizeValue(value, locale)}
+        {note ? null : summarizeValue(value, locale)}
+        {note ? <span>{note}</span> : null}
+        {note ? (
+          <a href="/facts" style={{ color: 'var(--color-brand)', textDecoration: 'underline', fontSize: 12 }}>
+            {TEXT[locale].openFacts}
+          </a>
+        ) : null}
       </div>
     ),
   }
@@ -642,6 +655,7 @@ function LinkEditorBody({
   allowClear,
   readOnly,
   idPrefix,
+  choices,
 }: {
   value: unknown
   onChange: (next: unknown) => void
@@ -649,6 +663,7 @@ function LinkEditorBody({
   allowClear: boolean
   readOnly?: boolean
   idPrefix: string
+  choices?: EditorCatalogChoices
 }): ReactElement {
   const t = TEXT[locale]
   const link = value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
@@ -662,8 +677,8 @@ function LinkEditorBody({
     if (nextKind === 'inquiry') onChange({ kind: 'inquiry' })
     else if (nextKind === 'url') onChange({ kind: 'url', href: 'https://example.com', newTab: false })
     else if (nextKind === 'page') onChange({ kind: 'page', pageId: SAMPLE_ASSET_ID })
-    else if (nextKind === 'product') onChange({ kind: 'product', productId: SAMPLE_ASSET_ID })
-    else if (nextKind === 'category') onChange({ kind: 'category', categoryId: SAMPLE_ASSET_ID })
+    else if (nextKind === 'product') onChange({ kind: 'product', productId: choices?.products[0]?.id ?? SAMPLE_ASSET_ID })
+    else if (nextKind === 'category') onChange({ kind: 'category', categoryId: choices?.categories[0]?.id ?? SAMPLE_ASSET_ID })
   }
 
   const href = typeof link?.href === 'string' ? link.href : ''
@@ -671,6 +686,7 @@ function LinkEditorBody({
   const targetKey = kind === 'page' ? 'pageId' : kind === 'product' ? 'productId' : kind === 'category' ? 'categoryId' : null
   const targetVal = targetKey && typeof link?.[targetKey] === 'string' ? (link[targetKey] as string) : ''
   const targetInvalid = targetKey !== null && targetVal !== '' && !idSchema.safeParse(targetVal).success
+  const targets = kind === 'product' ? choices?.products : kind === 'category' ? choices?.categories : undefined
 
   return (
     <div style={cardStyle}>
@@ -681,8 +697,8 @@ function LinkEditorBody({
           <option value="inquiry">{t.kindInquiry}</option>
           <option value="url">{t.kindUrl}</option>
           <option value="page">{t.kindPage}</option>
-          <option value="product">{t.kindProduct}</option>
-          <option value="category">{t.kindCategory}</option>
+          <option value="product">{choices ? t.kindProduct.replace(' (UUID)', '') : t.kindProduct}</option>
+          <option value="category">{choices ? t.kindCategory.replace(' (UUID)', '') : t.kindCategory}</option>
         </select>
       </label>
       {kind === 'url' ? (
@@ -717,7 +733,17 @@ function LinkEditorBody({
           </label>
         </>
       ) : null}
-      {targetKey ? (
+      {targetKey && targets && targets.length > 0 ? (
+        <ChoiceSelect
+          id={`${idPrefix}-target`}
+          label={kind === 'product' ? t.kindProduct.replace(' (UUID)', '') : t.kindCategory.replace(' (UUID)', '')}
+          options={targets}
+          value={targetVal}
+          readOnly={readOnly}
+          locale={locale}
+          onPick={(next) => onChange({ kind, [targetKey]: next })}
+        />
+      ) : targetKey ? (
         <>
           <label htmlFor={`${idPrefix}-target`} style={labelStyle}>
             <span>{t.targetId}</span>
@@ -744,20 +770,67 @@ function LinkEditorBody({
   )
 }
 
-export function makeLinkField(locale: EditorLocale, opts: { allowClear?: boolean } = {}): PlatformField {
+/** One product or category out of the tenant's own; an id that is no longer among them says so */
+export function ChoiceSelect({
+  id,
+  label,
+  options,
+  value,
+  readOnly,
+  locale,
+  onPick,
+}: {
+  id: string
+  label: string
+  options: readonly { id: string; name: string; sku?: string; path?: string }[]
+  value: string
+  readOnly?: boolean
+  locale: EditorLocale
+  onPick: (id: string) => void
+}): ReactElement {
+  const t = TEXT[locale]
+  const listed = options.some((o) => o.id === value)
+  return (
+    <label htmlFor={id} style={labelStyle}>
+      <span>{label}</span>
+      <select id={id} data-choice-select="true" disabled={readOnly} style={inputStyle} value={value} onChange={(e) => onPick(e.target.value)}>
+        {listed ? null : (
+          <option value={value} disabled>
+            {value === '' ? t.pickOne : t.notListed}
+          </option>
+        )}
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.path ?? (o.sku ? `${o.name} · ${o.sku}` : o.name)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+export function makeLinkField(locale: EditorLocale, opts: { allowClear?: boolean; choices?: EditorCatalogChoices } = {}): PlatformField {
   return {
     type: 'custom',
     platformKind: 'readonly-json',
     editorKind: 'link',
     render: ({ value, onChange, name, id, readOnly }) => (
       <div data-field={name} data-kind="readonly-json" data-editor-kind="link">
-        <LinkEditorBody value={value} onChange={onChange} locale={locale} allowClear={opts.allowClear ?? true} readOnly={readOnly} idPrefix={id || name} />
+        <LinkEditorBody
+          value={value}
+          onChange={onChange}
+          locale={locale}
+          allowClear={opts.allowClear ?? true}
+          readOnly={readOnly}
+          idPrefix={id || name}
+          choices={opts.choices}
+        />
       </div>
     ),
   }
 }
 
-export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boolean } = {}): PlatformField {
+export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boolean; choices?: EditorCatalogChoices } = {}): PlatformField {
   const t = TEXT[locale]
   return {
     type: 'custom',
@@ -813,6 +886,7 @@ export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boole
             allowClear={false}
             readOnly={readOnly}
             idPrefix={`${id || name}-btnlink`}
+            choices={opts.choices}
           />
         </div>
       )
@@ -997,7 +1071,7 @@ export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlo
 }
 
 /** Keyed by position, never by content: a key made from the text changes on every keystroke and drops the focused input. */
-function stableListEntries<T>(items: readonly T[], prefix: string): { item: T; key: string; pos: number }[] {
+export function stableListEntries<T>(items: readonly T[], prefix: string): { item: T; key: string; pos: number }[] {
   return items.map((item, pos) => ({ item, key: `${prefix}:${pos}`, pos }))
 }
 
@@ -1037,6 +1111,16 @@ export interface ArrayFieldSchemaHint {
   minItems?: number
   maxItems?: number
   itemProperties?: Record<string, { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }>
+  /** The editor of a property that is not plain text (picture, link, list, product…); null leaves it to the text box */
+  renderNested?: (field: {
+    propKey: string
+    item: Record<string, unknown>
+    onItemChange: (next: Record<string, unknown>) => void
+    readOnly?: boolean
+    idPrefix: string
+  }) => ReactElement | null
+  /** Fills in what a new entry needs before the page accepts it; null when that cannot be done here */
+  completeItem?: (item: Record<string, unknown>, list: readonly unknown[]) => Record<string, unknown> | null
 }
 
 function defaultNewArrayItem(schema: ArrayFieldSchemaHint): Record<string, unknown> {
@@ -1083,9 +1167,11 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
     type: 'custom',
     platformKind: 'readonly-json',
     editorKind: 'list',
-    render: ({ value, onChange, name, readOnly }) => {
+    render: ({ value, onChange, name, id, readOnly }) => {
       const list = Array.isArray(value) ? value : []
-      const canAdd = !readOnly && !hasRequiredFactOnly && (maxItems === undefined || list.length < maxItems)
+      const blank = defaultNewArrayItem(schema)
+      const newItem = schema.completeItem ? schema.completeItem(blank, list) : blank
+      const canAdd = !readOnly && !hasRequiredFactOnly && newItem !== null && (maxItems === undefined || list.length < maxItems)
 
       return (
         <div data-field={name} data-kind="readonly-json" data-editor-kind="list" style={cardStyle}>
@@ -1193,6 +1279,14 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                         </label>
                       )
                     }
+                    const nested = schema.renderNested?.({
+                      propKey,
+                      item: obj,
+                      onItemChange: (next) => onChange(updateListItem(list, idx, next)),
+                      readOnly,
+                      idPrefix: `${id || name}-${idx}-${propKey}`,
+                    })
+                    if (nested) return <div key={propKey}>{nested}</div>
                     const labelText =
                       propKey === 'title'
                         ? t.title
@@ -1229,12 +1323,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
           })}
 
           {canAdd ? (
-            <button
-              type="button"
-              data-list-action="add"
-              style={btnSoftStyle}
-              onClick={() => onChange(addListItem(list, defaultNewArrayItem(schema), maxItems))}
-            >
+            <button type="button" data-list-action="add" style={btnSoftStyle} onClick={() => onChange(addListItem(list, newItem, maxItems))}>
               {t.addItem}
             </button>
           ) : null}
