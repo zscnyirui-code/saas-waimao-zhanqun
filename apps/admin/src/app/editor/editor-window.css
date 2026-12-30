@@ -1,0 +1,9 @@
+/* The easy editor has a rail of its own, with real buttons: Puck's is left out. Its class names carry a hash, so they are
+   matched by the part that says what they are (Puck 0.24.0). */
+.editor-window [class*="_PuckLayout-nav_"] {
+  display: none;
+}
+
+.editor-window [class*="_PuckLayout-inner_"] {
+  --puck-pluginbar-width: 0px;
+}
