@@ -24,7 +24,7 @@ import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { toPuckData } from '@/editor/puck-data'
+import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
@@ -187,7 +187,7 @@ export function EditorClient({
   initialPage,
   locale,
   uiLocale: uiLocaleProp,
-  requiredBlockIds,
+  requiredBlockIds: requiredWhenOpened,
   persisted,
   publishGuard,
   currentRoute = '/',
@@ -278,6 +278,8 @@ export function EditorClient({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
+  // what the server holds: it judges the next save against this
+  const savedDataRef = useRef<Data>(data)
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   const editRef = useRef(edit)
   editRef.current = edit
@@ -421,6 +423,7 @@ export function EditorClient({
         const editAtSaveStart = editRef.current
         const r = await saveDraftAction(persistedPageId, locale, baseVersion, payload)
         if (r.ok) {
+          savedDataRef.current = payload
           setVersion(r.draftVersion)
           setCleanEdit((prev) => Math.max(prev, editAtSaveStart))
           void loadVersions(persistedPageId)
@@ -498,6 +501,8 @@ export function EditorClient({
     }
   }, [persistedPageId, loadPages, loadVersions])
 
+  // locked on the canvas; with several forms on the page each can go: every change is checked against the stored page
+  const requiredBlockIds = useMemo(() => irreplaceableIds(initialPage, requiredWhenOpened), [initialPage, requiredWhenOpened])
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
   // Puck mounts a new input whenever `config` or `overrides` changes identity, so typing must not rebuild them:
   // the depth map keeps its identity until a block is added, removed or moved.
@@ -627,7 +632,10 @@ export function EditorClient({
       blockReadOnlyEdit()
       return
     }
-    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, FULL_BLOCK_REGISTRY, { requiredBlockIds })
+    const stored = savedDataRef.current as unknown as PageData
+    const check = validateCanvasTransition(stored, next, FULL_BLOCK_REGISTRY, {
+      requiredBlockIds: [...new Set([...requiredBlockIds, ...requiredBlockIdsOf(stored)])],
+    })
     if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
       const msg =
         check.reason === 'max_depth'
@@ -667,7 +675,7 @@ export function EditorClient({
       pushToast({ tone: 'warn', message: windowCopy.unknown, durationMs: RESULT_TOAST_MS })
       setPanel(easy ? null : { kind: 'publish', result })
     } else {
-      setPublishLine({ kind: 'failed' })
+      setPublishLine({ kind: 'failed', details: true })
       pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
       setPanel({ kind: 'publish', result })
     }
@@ -755,8 +763,15 @@ export function EditorClient({
       const saved = await saveNow()
       setBusy(false)
       if (!saved) {
-        setPublishLine(null)
-        pushToast({ tone: 'danger', message: windowCopy.notPublished })
+        const state = autosaveRef.current?.getState()
+        const why =
+          state?.kind === 'conflict'
+            ? windowCopy.saveConflict
+            : state?.kind === 'error'
+              ? windowCopy.saveRefused.replace('{reason}', () => state.message)
+              : undefined
+        setPublishLine({ kind: 'failed', why, details: false })
+        pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
         return
       }
     }
@@ -775,6 +790,7 @@ export function EditorClient({
     const r = await saveDraftAction(persisted.pageId, locale, version, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
     if (r.ok) {
+      savedDataRef.current = d
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setManualConflict(null)
@@ -1720,7 +1736,7 @@ export function EditorClient({
             page={data as unknown as PageData}
             locale={uiLocale}
             contentLocale={locale}
-            requiredBlockIds={requiredBlockIds}
+            requiredBlockIds={irreplaceableIds(data as unknown as PageData, requiredBlockIdsOf(data as unknown as PageData))}
             saveStatus={mobileSaveStatus}
             mediaAssets={mediaAssets}
             onChange={(p) => replaceData(toPuckData(p))}

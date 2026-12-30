@@ -25,6 +25,7 @@
   "unsaved": "修改稍后自动保存",
   "saveProblem": "还没有保存。请点“保存草稿”。",
   "saveConflict": "别人刚保存了这个页面。请重新打开，查看最新内容。",
+  "saveRefused": "修改没有保存成功：{reason}",
   "offline": "练习页面，这里的修改不会保存。",
   "publishing": "正在发布网站",
   "checking": "正在确认网站是否已上线",

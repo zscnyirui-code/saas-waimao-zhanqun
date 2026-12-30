@@ -1,7 +1,7 @@
 // 编辑器数据进出（C3-01）：PageData 与 Puck 的 Data 同构；进出都经校验，不信任编辑器给的任何东西。
 import { AppError } from '@platform/core'
 import { blockDevices } from '@platform/renderer/block-devices'
-import { type BlockRegistry, componentSchema, type PageData, pageDataSchema } from '@platform/sitespec'
+import { type BlockRegistry, componentSchema, coreRegistry, type PageData, pageDataSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { type AnyBlock, deepEqual, findBlockById, isBlockLike, walkAll } from './tree.ts'
 
@@ -137,18 +137,58 @@ export function assertFactBindingsUnchanged(before: PageData, after: PageData, b
 
 const hiddenOnSomeDevice = (devices: unknown): boolean => Object.values(blockDevices(devices)).some((d) => d?.hide)
 
+const shown = (block: AnyBlock): boolean => block.props.hidden !== true && !hiddenOnSomeDevice(block.props._devices)
+
+/** The sections a visitor sees on every device: nothing inside a hidden section counts. */
+function shownBlocks(blocks: readonly unknown[]): AnyBlock[] {
+  return blocks.flatMap((block) => {
+    if (!isBlockLike(block) || !shown(block)) return []
+    return [block, ...Object.values(block.props).flatMap((value) => (Array.isArray(value) ? shownBlocks(value) : []))]
+  })
+}
+
+/** Another way to ask that is on the page: one of the same kind, or an inquiry form, which does what any of them does. */
+const hasStandIn = (block: AnyBlock, others: readonly AnyBlock[]): boolean =>
+  Boolean(coreRegistry.get(block.type)?.inquiryEntry) &&
+  others.some((other) => other.props.id !== block.props.id && (other.type === block.type || other.type === 'InquiryForm'))
+
+/** 必需区块：询盘入口（询盘表单）——C3-05 不许删、不许隐藏；递归遍历含插槽内的全部区块 */
+export function requiredBlockIdsOf(page: PageData): string[] {
+  const ids = new Set<string>()
+  walkAll(page.content as unknown[], (block) => {
+    if (coreRegistry.get(block.type)?.inquiryEntry && typeof block.props.id === 'string') ids.add(block.props.id)
+  })
+  return [...ids]
+}
+
+/** The ones of `ids` the page cannot do without, because nothing else on it would stand in for them */
+export function irreplaceableIds(page: PageData, ids: readonly string[]): string[] {
+  const others = shownBlocks(page.content as unknown[])
+  return ids.filter((id) => {
+    const block = findBlockById(page, id)
+    return !block || !hasStandIn(block, others)
+  })
+}
+
+/**
+ * A page keeps its way to ask. One of several may go or be hidden, as when the owner takes back a form they just added.
+ * The last one may not, it may not be swapped for a new one either, and none may turn into another kind of section.
+ */
 export function assertRequiredBlocksKept(before: PageData, after: PageData, requiredBlockIds: readonly string[]): void {
   const afterById = new Map<string, AnyBlock>()
   walkAll(after.content as unknown[], (b) => {
     if (typeof b.props.id === 'string' && !afterById.has(b.props.id)) afterById.set(b.props.id, b)
   })
+  const stayed = shownBlocks(after.content as unknown[]).filter((b) => findBlockById(before, String(b.props.id))?.type === b.type)
   const missing: string[] = []
   const hidden: string[] = []
   for (const id of requiredBlockIds) {
     const now = afterById.get(id)
     const was = findBlockById(before, id)
-    if (!now || (was && was.type !== now.type)) missing.push(id)
-    else if (now.props.hidden === true || hiddenOnSomeDevice(now.props._devices)) hidden.push(id)
+    if (now && was && was.type !== now.type) missing.push(id)
+    else if (was && hasStandIn(was, stayed)) continue
+    else if (!now) missing.push(id)
+    else if (!shown(now)) hidden.push(id)
   }
   if (missing.length > 0) throw new AppError('validation_failed', `required blocks missing or changed type: ${missing.join(', ')}`)
   if (hidden.length > 0) throw new AppError('validation_failed', `required blocks cannot be hidden: ${hidden.join(', ')}`)
