@@ -138,15 +138,15 @@ describe('a new shop', () => {
     }
   })
 
-  it('starts every language from the samples: Traditional Chinese pages from the Chinese ones', async () => {
+  it('starts every language from the samples written in it', async () => {
     const shop = await openShop(null, ['en', 'zh-TW'])
     await choose(shop, 'T01')
     const pages = await pagesOf(shop)
     const live = (locale: 'en' | 'zh-TW') =>
       JSON.stringify(withoutUnfilledExamples({ root: { props: { title: '' } }, content: contentOf(pages, '/', locale) }, locale))
     expect(live('en')).toContain('Tell us what the product is for.')
-    expect(live('zh-TW')).toContain('告诉我们')
-    expect(live('zh-TW')).not.toContain('Tell us')
+    expect(live('zh-TW')).toContain('告訴我們')
+    expect(live('zh-TW')).not.toMatch(/Tell us|告诉我们/)
   })
 
   it('has a headline of its own for each of the ten trades', async () => {

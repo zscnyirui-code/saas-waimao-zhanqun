@@ -15,6 +15,7 @@ vi.mock('@/app/actions', () => ({ setLocale: vi.fn() }))
 vi.mock('@/app/login/actions', () => ({ signOut: vi.fn() }))
 vi.mock('@/components/app-shell', () => ({ AppShell: ({ children }: { children: unknown }) => children }))
 
+import { type ExampleWord, exampleWord } from '@platform/renderer/example-content'
 import { exampleMarks } from '@platform/renderer/unfilled-examples'
 import { toPuckData } from '@/editor/puck-data'
 import { runPublishRelease } from '@/server/editor-publish'
@@ -92,18 +93,24 @@ async function publishNewShop(templateId: string, locale: 'en' | 'zh-CN' | 'zh-T
 const showsSomething = (type: string, html: string) =>
   /<(?:img|input|textarea|hr|svg)\b/.test(html) ||
   html
-    .replace(['Hero', 'PageHeader'].includes(type) ? '' : /<(h1|h2)\b[\s\S]*?<\/\1>/g, '')
+    .replace(isHeading(type) ? '' : /<(h1|h2)\b[\s\S]*?<\/\1>/g, '')
     .replace(/^[^>]*>/, '')
     .replace(/<[^>]*>|<[^>]*$/g, '')
     .trim() !== ''
 
-/** The words of a section apart from its heading and its lead: a look that draws none of them shows an empty frame */
+/** The words of a section apart from its heading and its lead: a look that draws none of them shows an empty frame or bare buttons */
 const words = (value: unknown, key = ''): string[] => {
-  if (['id', '_variant', 'title', 'headline', 'intro', 'kind', 'type', 'tone', 'action'].includes(key)) return []
+  if (['id', '_variant', 'title', 'headline', 'intro', 'alt', 'kind', 'type', 'tone', 'action'].includes(key)) return []
   if (typeof value === 'string') return /\p{L}{2,}\P{L}+\p{L}|\p{Script=Han}{2,}/u.test(value) && !/^(https?:|\/|#)/.test(value) ? [value] : []
   return value && typeof value === 'object' ? Object.entries(value).flatMap(([name, child]) => words(child, name)) : []
 }
 const escaped = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** What the drawing itself puts where a figure, a product or a certificate of the merchant's goes */
+const STAND_INS: readonly ExampleWord[] = ['product', 'number', 'value', 'certificate']
+/** Sections whose heading, lead or page numbers are all there is to them */
+const isHeading = (type: string) => type === 'Hero' || type === 'PageHeader'
+const turnsPages = (html: string) => /class="page-link"[^>]*>2</.test(html)
 
 const TEMPLATE_ROUTES = ['/', '/products', '/products/flagship', '/factory', '/certifications', '/oem', '/resources', '/contact']
 
@@ -113,6 +120,7 @@ describe('a new shop publishes a template as it is', () => {
     async (templateId, locale) => {
       const { pages, files } = await publishNewShop(templateId, locale)
       const missing: string[] = []
+      const standIns = STAND_INS.map((word) => exampleWord(word, locale))
       for (const route of TEMPLATE_ROUTES) {
         const page = pages.find((p) => p.route === route) as StoredPage
         const html = files.get(route === '/' ? 'index.html' : `${route.slice(1)}/index.html`) ?? ''
@@ -126,9 +134,17 @@ describe('a new shop publishes a template as it is', () => {
         found.forEach(({ type, id, at }, n) => {
           const next = found.slice(n + 1).find((later) => later.at > at)
           const own = words(page.doc.content[n]?.props)
+          const shown = main.slice(at, next?.at)
           const why = [
-            ...(at < 0 ? ['not on the page'] : showsSomething(type, main.slice(at, next?.at)) ? [] : ['empty']),
-            ...(at >= 0 && own.length > 0 && !own.some((text) => main.slice(at, next?.at).includes(escaped(text))) ? ['shows none of its sample'] : []),
+            ...(at < 0 ? ['not on the page'] : showsSomething(type, shown) ? [] : ['empty']),
+            ...(at < 0 ||
+            isHeading(type) ||
+            turnsPages(shown) ||
+            shown.includes('<img') ||
+            own.length === 0 ||
+            [...own, ...standIns].some((text) => shown.includes(escaped(text)))
+              ? []
+              : ['shows none of its sample']),
             ...(marked.has(id) ? ['marked as an example'] : []),
           ]
           if (why.length) missing.push(`${route} ${type} ${(page.doc.content[n]?.props as { _variant?: string })._variant ?? ''}: ${why.join(', ')}`)

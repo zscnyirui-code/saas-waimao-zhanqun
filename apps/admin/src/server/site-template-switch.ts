@@ -145,8 +145,8 @@ type StarterParams = {
 
 /**
  * The content a template's section starts with: the library's sample for it, on every page and in every look, which
- * publishes as it is. The samples are written in English and Simplified Chinese: a Traditional Chinese page gets the
- * Chinese ones, as it does the page names, and any other language the English ones.
+ * publishes as it is. The samples are written in English, Simplified and Traditional Chinese; a page in any other language
+ * starts from the English ones.
  */
 function starterContent(params: StarterParams): Record<string, unknown> | null {
   const { blockType, figmaStyle, pageMeta, locale, industry } = params
@@ -154,7 +154,7 @@ function starterContent(params: StarterParams): Record<string, unknown> | null {
   if (!def) return null
   const isZh = locale.startsWith('zh')
   // the template says which look; the sample's own look is for the library
-  const { _variant: _look, ...content } = sampleProps(def, isZh ? 'zh-CN' : 'en')
+  const { _variant: _look, ...content } = sampleProps(def, locale === 'zh-CN' || locale === 'zh-TW' ? locale : 'en')
 
   if (blockType === 'Announcement' && (figmaStyle === 'Notice' || figmaStyle === 'Promo')) content.tone = figmaStyle.toLowerCase()
   const pageName = isZh ? pageMeta.titleZh : pageMeta.titleEn
