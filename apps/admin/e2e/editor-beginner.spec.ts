@@ -13,7 +13,6 @@
 //   E2E_STORAGE_STATE    a Playwright storageState file instead
 //   E2E_ALLOW_PUBLISH=1  also run the tests that publish. Without it they are skipped, and the acceptance is not complete.
 //   E2E_ALLOW_TEMPLATE=1 also use a template. A template adds pages to the shop, and those stay: only on a shop made for it.
-//   E2E_TEMPLATE_ID      which of the ten; the first when it is not set
 //   E2E_SPARSE_PAGE_ID   a page of the same shop saved before the easy editor, with optional words left out (a headline with
 //                        nothing under it, products without a title). The test that opens it is skipped without one.
 //   E2E_BUYER_URL        the shop as buyers open it, when it is not at its own public address
@@ -217,17 +216,39 @@ class Editor {
   async publish(): Promise<'live' | 'failed' | 'unknown'> {
     const line = this.page.locator('[data-publish-line]')
     const button = this.page.getByRole('button', { name: /^(Publish|发布)$/ })
+    // the result of the publish before stays until this one starts: put it away, so that it is not read twice
+    if (await line.isVisible()) await line.getByRole('button', { name: /^(Hide this message|收起提示)$/ }).click()
+    await expect(line).toHaveCount(0)
+    // a publish that ends at once is busy for a moment only, so that is watched and not looked up
+    const shell = this.page.locator('[data-editor-window]')
+    await shell.evaluate((e) => {
+      e.removeAttribute('data-e2e-busy')
+      const watch = new MutationObserver(() => {
+        if (e.getAttribute('aria-busy') !== 'true') return
+        e.setAttribute('data-e2e-busy', 'true')
+        watch.disconnect()
+      })
+      watch.observe(e, { attributes: true, attributeFilter: ['aria-busy'] })
+    })
     await button.click()
-    await expect(this.page.locator('[data-editor-window]')).toHaveAttribute('aria-busy', 'true')
     await expect(line, 'every publish ends with a result in the bar').toBeVisible({ timeout: 90_000 })
-    return (await line.getAttribute('data-publish-line')) as 'live' | 'failed' | 'unknown'
+    // the dialog with details opens a moment after the line
+    await this.page.waitForTimeout(400)
+    const result = (await line.getAttribute('data-publish-line')) as 'live' | 'failed' | 'unknown'
+    // a page that could not be saved never gets as far as publishing
+    if (result !== 'failed') await expect(shell, 'the window says that it is publishing').toHaveAttribute('data-e2e-busy', 'true')
+    return result
   }
 
   /** The dialog with the details of a publish, when there is one */
   async closeDialog(): Promise<void> {
     const dialog = this.page.locator('dialog[open]')
-    if ((await dialog.count()) > 0) await this.page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
+    await expect
+      .poll(async () => {
+        if ((await dialog.count()) > 0) await this.page.keyboard.press('Escape')
+        return dialog.count()
+      })
+      .toBe(0)
   }
 }
 
@@ -370,6 +391,12 @@ test('words a beginner reads, no boxes for numbers, and the advanced editor behi
 
 // ---------------------------------------------------------------- free layout
 
+test('the library offers all 67 sections', async ({ editor, page }) => {
+  await editor.tool('add')
+  const types = await page.locator('[data-section-card]').evaluateAll((all) => new Set(all.map((e) => e.getAttribute('data-section-card'))).size)
+  expect(types).toBe(67)
+})
+
 test('drag a section from the library onto the page', async ({ editor, page }) => {
   const first = (await editor.order())[0] as string
   const id = await editor.added(() =>
@@ -441,6 +468,29 @@ test('copy and delete a section, with undo and redo', async ({ editor, page }) =
   await page.locator('[data-editor-redo]').click()
   await expect.poll(() => editor.order()).toEqual(before)
   await editor.stored()
+})
+
+test('an inquiry form that was added can be taken away again, and the last one stays', async ({ editor, page }) => {
+  const before = await editor.order()
+  const [last] = before.filter((id) => /inquiry/i.test(id))
+  for (const away of ['remove', 'undo'] as const) {
+    const form = await editor.add('InquiryForm')
+    await expect(page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', 'saved', { timeout: 20_000 })
+    if (away === 'undo') await page.locator('[data-editor-undo]').click()
+    else {
+      await editor.select(form)
+      await editor.button('remove').click()
+    }
+    await expect.poll(() => editor.order(), { message: `gone with ${away}` }).toEqual(before)
+    await editor.stored()
+  }
+  if (last && before.filter((id) => /inquiry/i.test(id)).length === 1) {
+    await editor.select(last)
+    await expect(editor.button('remove')).toHaveAttribute('aria-disabled', 'true')
+    await editor.button('remove').click({ force: true })
+    await page.waitForTimeout(500)
+    expect(await editor.order(), 'buyers always have one form').toEqual(before)
+  }
 })
 
 test('the plus button adds the section right after the one it is on', async ({ editor, page }) => {
@@ -712,13 +762,12 @@ test('a picture in the library moves while the pointer is on it', async ({ edito
 })
 
 const NO_TEMPLATE = 'E2E_ALLOW_TEMPLATE is not 1: a template adds pages to the shop that this test cannot take away'
-async function useTemplate(editor: Editor): Promise<void> {
+async function useTemplate(editor: Editor, wanted?: string): Promise<void> {
   const { page } = editor
   await editor.tool('templates')
   const cards = page.locator('[data-template-start] [data-template-id]')
   await expect(cards.first()).toBeVisible({ timeout: 30_000 })
   expect(await cards.count()).toBe(10)
-  const wanted = process.env.E2E_TEMPLATE_ID
   await (wanted ? cards.and(page.locator(`[data-template-id="${wanted}"]`)) : cards.first()).click()
   await expect(page.locator('[data-template-changes]')).toBeVisible()
   // the window loads the page again with the template in it
@@ -798,6 +847,107 @@ test.describe('publish', () => {
     await expect.poll(moving, { message: 'nothing moves for a buyer whose device asks for less motion' }).toBe(0)
     await buyer.screenshot({ path: test.info().outputPath('buyer-page.png'), fullPage: true })
   }
+  const LEFT_OUT = /example text are not|not on the published site|示例/
+  const REDUCED = /^(Static display \(reduced motion enabled\)|已启用减少动效，当前为静态展示)$/
+  /** The buyer page at the width the canvas has, so that both break their lines at the same places */
+  async function buyerOf(editor: Editor, id: string): Promise<Page> {
+    const width = await editor.page
+      .locator('#preview-frame')
+      .evaluate((frame) => (frame as HTMLIFrameElement).contentDocument?.documentElement.clientWidth ?? 0)
+    const buyer = await editor.page.context().newPage()
+    await buyer.setViewportSize({ width, height: 900 })
+    await buyer.emulateMedia({ reducedMotion: 'reduce' })
+    const url = new URL(await buyerUrl(editor.page.context(), id))
+    url.searchParams.set('e2e', Date.now().toString(36))
+    await buyer.goto(url.href)
+    return buyer
+  }
+
+  interface Seen {
+    words: string[]
+    pictures: number
+    broken: number
+    height: number
+    /** the height of its highest picture */
+    tallest: number
+    /** where each of the words stands, from the section's own corner */
+    places: Record<string, [number, number]>
+    note: string
+  }
+  /** What a person sees of one section. The same code reads the canvas and the buyer page. */
+  const look = (section: Locator): Promise<Seen> =>
+    section.evaluate((e) => {
+      const editors = '.ec-slot-label, .ec-empty, [data-example-mark], [data-editor-badge]'
+      const corner = e.getBoundingClientRect()
+      const words: string[] = []
+      const places: Record<string, [number, number]> = {}
+      const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+      const range = document.createRange()
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+        const parent = node.parentElement
+        if (!text || !parent || parent.closest(`${editors}, script, style, option`)) continue
+        range.selectNodeContents(node)
+        const at = range.getBoundingClientRect()
+        if (at.width === 0 || getComputedStyle(parent).visibility === 'hidden') continue
+        if (!words.includes(text)) {
+          words.push(text)
+          // a line that scrolls by has no place of its own
+          if (!parent.closest('[data-marquee-root]')) places[text] = [Math.round(at.x - corner.x), Math.round(at.y - corner.y)]
+        }
+      }
+      const shown = [...e.querySelectorAll('img, video, iframe'), ...(e.matches('img') ? [e] : [])].filter((x) => x.getBoundingClientRect().width > 0)
+      const block = e.closest('[data-puck-component]')
+      return {
+        words,
+        places,
+        pictures: shown.length + [...e.querySelectorAll('svg')].filter((x) => x.getBoundingClientRect().width > 0).length,
+        broken: shown.filter((x) => x instanceof HTMLImageElement && x.complete && x.naturalWidth === 0).length,
+        height: Math.round(corner.height),
+        tallest: Math.round(Math.max(0, ...shown.map((x) => x.getBoundingClientRect().height))),
+        note: [...(block?.querySelectorAll('.ec-empty, [data-example-mark]') ?? [])].map((x) => x.textContent).join(' '),
+      }
+    })
+
+  /** Compares one section of the canvas with the same section on the buyer page. */
+  async function sameForBuyers(editor: Editor, id: string, ownPage: string): Promise<{ wrong: string[]; canvas: Seen }> {
+    const mine = editor.section(id)
+    await mine.scrollIntoViewIfNeeded()
+    // where the section itself begins, inside what the editor puts around it
+    const root = mine.locator(`[id="${id}"], [data-block-id="${id}"] > [class^="block-"], [data-block-id="${id}"] > .ec-html > *`).first()
+    const canvas = await look((await root.count()) > 0 ? root : mine)
+    const wrong: string[] = []
+    if (canvas.note) wrong.push(`the editor says: ${canvas.note.replace(/\s+/g, ' ').trim()}`)
+    const buyer = await buyerOf(editor, ownPage)
+    const theirs = buyer.locator(`main [id="${id}"], main [data-block-id="${id}"]`).first()
+    if ((await theirs.count()) === 0) wrong.push('it is not on the buyer page')
+    else {
+      await theirs.scrollIntoViewIfNeeded().catch(() => {})
+      const got = await look(theirs)
+      const missing = canvas.words.filter((word) => !got.words.includes(word))
+      // The row of logos runs past on one line for buyers. The canvas leaves movement out on purpose, so there it
+      // stands still on more lines, without its own line for who asks for less motion: known, and written down.
+      const runs = await theirs.evaluate((e) => e.matches('.showcase-logo-marquee'))
+      if (runs) console.log(`NOTE ${id}: a row that runs past for buyers and stands still in the editor`)
+      const extra = got.words.filter((word) => !canvas.words.includes(word) && !(runs && REDUCED.test(word)))
+      if (missing.length > 0) wrong.push(`buyers do not see: ${missing.join(' | ')}`)
+      if (extra.length > 0) wrong.push(`only buyers see: ${extra.join(' | ')}`)
+      if (got.height === 0) wrong.push('it takes no room on the buyer page')
+      if (got.pictures !== canvas.pictures) wrong.push(`${canvas.pictures} pictures in the editor, ${got.pictures} for buyers`)
+      // one picture may fill a screen; several in a row or a grid are small, and a customer's logo is smaller still
+      const logos = await theirs.evaluate((e) => e.matches('.showcase-logo-marquee, .block-customer-logos'))
+      const most = logos ? 160 : got.pictures > 1 ? 480 : 700
+      if (got.tallest > most) wrong.push(`oddly large: ${got.pictures} pictures, up to ${got.tallest} px high, on ${got.height} px`)
+      if (got.broken > 0) wrong.push(`${got.broken} broken pictures for buyers`)
+      if (!runs && Math.abs(got.height - canvas.height) > 4) wrong.push(`${canvas.height} px high in the editor, ${got.height} px for buyers`)
+      const moved = Object.entries(canvas.places).filter(
+        ([word, [x, y]]) => got.places[word] && Math.hypot(got.places[word][0] - x, got.places[word][1] - y) > 6,
+      )
+      if (!runs && moved.length > 0) wrong.push(`stands elsewhere: ${moved.map(([word, at]) => `${word} ${at} / ${got.places[word]}`).join(' | ')}`)
+    }
+    await buyer.close()
+    return { wrong, canvas }
+  }
   const liveToast = (page: Page) => page.locator('[data-sonner-toast]').getByText(/^(Your site is live\.|网站已上线。?)$/)
 
   // Runs after the test itself and before the draft is put back by the fixture, so it puts the page back first.
@@ -855,60 +1005,93 @@ test.describe('publish', () => {
     await buyerReads(page, stamp)
   })
 
-  test('a template page has no blank strip, and its empty sections can still be chosen in the editor', async ({ editor, page }) => {
-    test.skip(process.env.E2E_ALLOW_TEMPLATE !== '1', NO_TEMPLATE)
-    test.setTimeout(300_000)
-    await useTemplate(editor)
-    const empty = await editor.canvas.locator('[data-puck-component]').evaluateAll((all) =>
-      all
-        .filter((e) => {
-          const section = e.querySelector('.block-factory-stats, .block-categorygrid')
-          return section !== null && !section.querySelector('h2, .stat-card, .card')
-        })
-        .map((e) => e.getAttribute('data-puck-component') ?? ''),
-    )
-    test.info().annotations.push({ type: 'empty sections', description: empty.map(typeOf).join(', ') || 'none' })
-    for (const id of empty) {
-      expect((await box(editor.section(id))).height, `${typeOf(id)} without content can be seen`).toBeGreaterThanOrEqual(24)
-      await editor.select(id)
-    }
-    expect(await editor.publish()).toBe('live')
-    const buyer = await visit(page)
-    await readToTheEnd(buyer)
-    const strips = await buyer.locator('main > *').evaluateAll((all) =>
-      all
-        .filter((e) => e.getBoundingClientRect().height > 0 && !(e as HTMLElement).innerText.trim() && !e.querySelector('img, svg, video, iframe, input'))
-        .filter((e) => !e.matches('.block-spacer, .block-divider, hr'))
-        .map((e) => `${e.className} ${e.getBoundingClientRect().height}`),
-    )
-    expect(await buyer.locator('main > *').count()).toBeGreaterThan(3)
-    expect(strips, 'every part of the page that takes room shows something').toEqual([])
-    await buyer.close()
-  })
-
-  test('what a template shows in the editor without a note, buyers get', async ({ editor, page }) => {
-    test.skip(process.env.E2E_ALLOW_TEMPLATE !== '1', NO_TEMPLATE)
-    test.setTimeout(300_000)
-    await useTemplate(editor)
-    const kind = /\bblock-[a-z0-9-]+/
-    const promised = await editor.canvas.locator('[data-puck-component]').evaluateAll((all) =>
-      all
-        .filter((e) => !e.parentElement?.closest('[data-puck-component]'))
-        .map((e) => ({ words: (e as HTMLElement).innerText.replace(/\s+/g, ' ').slice(0, 60), look: e.querySelector('[class*="block-"]')?.className ?? '' }))
-        .filter(({ words, look }) => look && !/not published until|Nothing to show on the website|修改后才会发布|网站上还没有内容/.test(words)),
-    )
-    expect(promised.length).toBeGreaterThan(3)
-    expect(await editor.publish()).toBe('live')
-    const buyer = await visit(page)
-    const got = await buyer.locator('main > *').evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.className))
-    const left = got.map((look) => look.match(kind)?.[0])
-    const missing = promised.filter(({ look }) => {
-      const at = left.indexOf(look.match(kind)?.[0])
-      if (at >= 0) left.splice(at, 1)
-      return at < 0
+  // The owner's decision of 2026-12-30: whatever the library or a template puts on the page publishes exactly as inserted.
+  for (const category of ['top', 'products', 'text', 'categories', 'notice', 'contact', 'company', 'layout', 'more']) {
+    test(`every section of "${category}" publishes as it was dragged in`, async ({ editor, page, demoData }) => {
+      test.setTimeout(900_000)
+      await editor.tool('add')
+      await page.locator(`[data-section-category="${category}"]`).click()
+      const types = await page.locator('[data-section-card]').evaluateAll((all) => [...new Set(all.map((e) => e.getAttribute('data-section-card') ?? ''))])
+      expect(types.length).toBeGreaterThan(0)
+      const before = await editor.order()
+      const seen: Record<string, unknown> = {}
+      const bad: string[] = []
+      for (const type of types) {
+        const wrong: string[] = []
+        try {
+          const id = await editor.added(() =>
+            editor.dragIn(type, async () => {
+              const first = editor.section(before[0] as string)
+              await first.evaluate((e) => e.ownerDocument.defaultView?.scrollTo(0, 0))
+              const at = await box(first)
+              return { x: at.x + at.width / 2, y: Math.min(at.y + at.height - 10, (page.viewportSize()?.height ?? 900) - 40) }
+            }),
+          )
+          const result = await editor.publish()
+          const said = (await page.locator('dialog[open]').allInnerTexts()).join(' ').replace(/\s+/g, ' ')
+          if (result !== 'live') wrong.push(`the publish was stopped: ${said.slice(0, 300)}`)
+          else if (LEFT_OUT.test(said)) wrong.push('the publish says that examples were left out')
+          await editor.closeDialog()
+          const pair = await sameForBuyers(editor, id, pageId)
+          wrong.push(...pair.wrong)
+          seen[type] = pair.canvas
+        } catch (error) {
+          wrong.push(String(error).split('\n')[0] ?? '')
+          await editor.closeDialog()
+        }
+        // take it off again
+        for (let i = 0; i < 4 && (await editor.order()).length > before.length; i++) {
+          await page.locator('[data-editor-undo]').click()
+          await editor.settled()
+        }
+        expect(await editor.order()).toEqual(before)
+        // a second inquiry form cannot be taken off again (it has a test of its own): go on from the page as it was
+        await expect(page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', /^(saved|problem|conflict)$/, { timeout: 20_000 })
+        if ((await page.locator('[data-autosave-status]').getAttribute('data-autosave-status')) !== 'saved') {
+          await restore(page, demoData)
+          await editor.open()
+        }
+        console.log(`${wrong.length === 0 ? 'PASS' : 'FAIL'} ${type}${wrong.length === 0 ? '' : `: ${wrong.join('; ')}`}`)
+        if (wrong.length > 0) bad.push(`${type}: ${wrong.join('; ')}`)
+      }
+      await test.info().attach('samples', { body: JSON.stringify(seen, null, 1), contentType: 'application/json' })
+      expect(bad, 'sections that buyers do not get as they were inserted').toEqual([])
     })
-    expect(missing, 'sections of the editor that no buyer sees, with nothing that says so').toEqual([])
-  })
+  }
+
+  for (const id of ['T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T10']) {
+    test(`template ${id} publishes every section it puts on its pages, without a blank strip`, async ({ editor, page, context }) => {
+      test.skip(process.env.E2E_ALLOW_TEMPLATE !== '1', NO_TEMPLATE)
+      test.setTimeout(900_000)
+      await useTemplate(editor, id)
+      expect(await editor.publish()).toBe('live')
+      expect(await page.locator('dialog[open]').allInnerTexts(), 'no example is left out').not.toContainEqual(expect.stringMatching(LEFT_OUT))
+      const { pages } = await readJson<{ pages: { id: string; route: string }[] }>(context, '/api/merchant/pages')
+      const bad: string[] = []
+      for (const own of pages
+        .filter((one) => one.id !== process.env.E2E_SPARSE_PAGE_ID)
+        .sort((a, b) => (a.id === pageId ? -1 : b.id === pageId ? 1 : a.route.localeCompare(b.route)))) {
+        await editor.open(own.id)
+        const sections = await editor.order()
+        expect(sections.length).toBeGreaterThan(0)
+        for (const section of sections) {
+          const { wrong } = await sameForBuyers(editor, section, own.id)
+          if (wrong.length > 0) bad.push(`${own.route} ${section}: ${wrong.join('; ')}`)
+        }
+        const buyer = await buyerOf(editor, own.id)
+        const strips = await buyer.locator('main > *').evaluateAll((all) =>
+          all
+            .filter((e) => e.getBoundingClientRect().height > 0 && !(e as HTMLElement).innerText.trim() && !e.querySelector('img, svg, video, iframe, input'))
+            .filter((e) => !e.matches('.block-spacer, .block-divider, hr'))
+            .map((e) => e.className),
+        )
+        for (const strip of strips) bad.push(`${own.route}: blank strip ${strip}`)
+        await buyer.close()
+      }
+      for (const line of bad) console.log(`FAIL ${id} ${line}`)
+      expect(bad, 'sections that buyers do not get as the template made them').toEqual([])
+    })
+  }
 
   test('a page from before this editor shows only what is stored, and opening and saving it adds nothing', async ({ page, context, baseURL, demoData }) => {
     const id = process.env.E2E_SPARSE_PAGE_ID
@@ -1017,6 +1200,24 @@ test.describe('publish', () => {
     expect(lost, 'one answer was lost').toBe(1)
     expect(result).toBe('live')
     await buyerReads(page, stamp)
+  })
+
+  test('defect 3: when the page cannot be saved, Publish says so and keeps saying it', async ({ editor, page }) => {
+    await page.route('**/editor**', (route) =>
+      route.request().method() === 'POST' && (route.request().postData() ?? '').includes('Never saved') ? route.abort('connectionreset') : route.fallback(),
+    )
+    await editor.type(
+      editor
+        .section(await editor.add('Heading'))
+        .locator('h1, h2, h3')
+        .first(),
+      'Never saved',
+    )
+    expect(await editor.publish()).toBe('failed')
+    await page.waitForTimeout(8_000)
+    await expect(page.locator('[data-publish-line="failed"]'), 'still there when the toast is gone').toBeVisible()
+    await buyerReads(page, 'Never saved', false)
+    await editor.closeDialog()
   })
 
   test('defect 3: a publish that a check stops says so, and the live page stays', async ({ editor, page }) => {
