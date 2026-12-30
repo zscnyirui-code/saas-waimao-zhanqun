@@ -90,6 +90,8 @@ const SHELL_CSS: readonly string[] = [
   `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
   `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
   `.site-main > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
+  // no heading, figure, category or product in it yet: the padding above would leave a blank strip
+  `.block-factory-stats:not(:has(h2, .stat-card)), :is(.block-categorygrid, .block-relatedproducts):not(:has(h2, .card)) { display: none; }`,
   `.btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
   `.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }`,
   `.btn-accent { background: var(--color-accent); color: var(--color-on-accent); }`,
