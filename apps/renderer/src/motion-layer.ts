@@ -239,11 +239,12 @@ export const MOTION_OFF_CSS = `.marquee-controls { display: none; }`
 export const MOTION_STATIC_CSS: readonly string[] = [
   `.motion-preset-fade-up, .motion-preset-stagger, .motion-preset-reveal-mask, .motion-preset-parallax, .motion-preset-page-transition { opacity: 1; }`,
   `.motion-preset-count-up, [data-motion-preset="count-up"] { font-variant-numeric: tabular-nums; }`,
-  `.motion-preset-marquee .marquee-track { display: flex; flex-wrap: wrap; gap: 1rem; }`,
+  `.motion-preset-marquee .marquee-track, [data-motion-preset="marquee"] .marquee-track { display: flex; flex-wrap: wrap; gap: var(--marquee-gap, 1rem); }`,
   `.motion-live-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }`,
   `.motion-preset-hover-lift .card:hover, [data-motion-preset="hover-lift"] .card:hover { border-color: var(--color-primary); }`,
-  `.announcement-viewport { flex: 1; min-inline-size: 0; overflow: hidden; }`,
-  `.motion-preset-marquee .announcement-viewport .marquee-track { gap: 0; }`,
+  // paper does not scroll, so nothing may wait for it
+  `@media print { [data-motion-preset], [data-motion-preset] * { animation: none !important; } }`,
+  `.announcement-viewport { --marquee-gap: 0px; flex: 1; min-inline-size: 0; overflow: hidden; }`,
   `.announcement-text { display: inline-flex; flex: none; align-items: center; gap: 1rem; padding-inline-end: 4rem; white-space: nowrap; }`,
   // as large as a finger needs, without making the bar higher
   `.announcement-toggle { display: block; min-block-size: 44px; min-inline-size: 44px; margin-block: -0.65rem; padding-inline: 0.5rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }`,
@@ -283,7 +284,7 @@ export const MOTION_NO_PREF_CSS: readonly string[] = [
   `::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-duration-page); animation-timing-function: var(--motion-ease-standard); }`,
   `.motion-preset-page-transition, [data-motion-preset="page-transition"] { view-transition-name: site-shared-media; }`,
   keyframesCss('motion-fade-up'),
-  `@keyframes motion-marquee-loop { from { transform: translateX(0); } to { transform: translateX(calc(-50% - var(--marquee-gap, 0px) / 2)); } }`,
+  `@keyframes motion-marquee-loop { from { transform: translateX(0); } to { transform: translateX(calc(-50% - var(--marquee-gap, 1rem) / 2)); } }`,
   `@keyframes motion-parallax-y { from { transform: translateY(calc(var(--motion-parallax-distance) * -0.5)); } to { transform: translateY(calc(var(--motion-parallax-distance) * 0.5)); } }`,
   keyframesCss('motion-reveal-mask'),
   `@supports ((animation-timeline: view()) and (animation-range: entry)) {
@@ -301,13 +302,16 @@ export const MOTION_NO_PREF_CSS: readonly string[] = [
   `.motion-preset-stagger > :nth-child(8), [data-motion-preset="stagger"] > :nth-child(8) { --sibling-index: 7; }`,
   `.motion-preset-stagger > :nth-child(n+9), [data-motion-preset="stagger"] > :nth-child(n+9) { --sibling-index: 8; }`,
   `.motion-preset-marquee .marquee-track, [data-motion-preset="marquee"] .marquee-track, [data-marquee-root][data-motion-user-play="true"] .marquee-track { flex-wrap: nowrap; width: max-content; animation: motion-marquee-loop var(--motion-duration-marquee) linear infinite; }`,
-  `.motion-preset-marquee:hover .marquee-track, .motion-preset-marquee:focus-within .marquee-track, .motion-preset-marquee [data-marquee-paused="true"] .marquee-track, [data-motion-preset="marquee"]:hover .marquee-track, [data-motion-preset="marquee"]:focus-within .marquee-track, [data-motion-preset="marquee"] [data-marquee-paused="true"] .marquee-track { animation-play-state: paused; }`,
+  // on the line only: with the pointer or focus still on the button, "Play" has to start it again
+  `.motion-preset-marquee [data-marquee-root]:is(:hover, :focus-within, [data-marquee-paused="true"]) .marquee-track, [data-motion-preset="marquee"] [data-marquee-root]:is(:hover, :focus-within, [data-marquee-paused="true"]) .marquee-track { animation-play-state: paused; }`,
   `@supports ((animation-timeline: scroll()) and (animation-range: entry)) {
     .motion-preset-parallax img, [data-motion-preset="parallax"] img { animation: motion-parallax-y linear both; animation-timeline: scroll(); animation-range: entry 0% exit 100%; }
   }`,
   `.motion-preset-reveal-mask, [data-motion-preset="reveal-mask"] { animation: motion-reveal-mask var(--motion-duration-reveal) ease-in-out both; }`,
   `.motion-preset-hover-lift .card, [data-motion-preset="hover-lift"] .card { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-duration-hover); transition-timing-function: var(--motion-ease-standard); }`,
   `.motion-preset-hover-lift .card:hover, [data-motion-preset="hover-lift"] .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }`,
+  // as wide as the page already: growing past its own size would let the page scroll sideways
+  `[data-motion-preset="fade-up"] { --motion-reveal-scale: 1; }`,
   // The parts come in one after another. Their entrance keeps no hold on them once it is over (backwards, not both): it
   // would stop a card from rising under the pointer.
   `${PARTED} ${ROWS} > :nth-child(4n + 2) { --motion-turn: 1; }`,
@@ -325,12 +329,14 @@ export const MOTION_NO_PREF_CSS: readonly string[] = [
   `.case-img { --picture-radius: var(--radius-md); }`,
   `:is(.product-grid-large, .product-grid-icon-list, .product-grid-sidebar) .card-img { --picture-radius: var(--radius-sm); }`,
   // A carousel slides: the picture that leaves is drawn over its place until it is gone (data-leaving is set by the motion script)
-  `.hero-carousel .carousel-track { position: relative; overflow: clip; }`,
+  `.hero-carousel .carousel-track { position: relative; overflow: hidden; overflow: clip; }`,
   `.hero-carousel .carousel-slide[data-leaving="true"] { display: block; position: absolute; inset-block-start: 0; inset-inline: 0; }`,
   // A scrolling line is filled up by the motion script, so that it has no gap; without the script it stands still in one piece
-  `.showcase-logo-marquee { --marquee-gap: 1.25rem; }`,
   `.showcase-logo-marquee .marquee-viewport { scrollbar-width: none; }`,
-  `[dir="rtl"] .block-announcement .marquee-track { animation-name: marquee-scroll-rtl; }`,
+  `@keyframes motion-marquee-loop-rtl { from { transform: translateX(0); } to { transform: translateX(calc(50% + var(--marquee-gap, 1rem) / 2)); } }`,
+  `[dir="rtl"] :is(.block-announcement, .showcase-logo-marquee) [data-marquee-root] .marquee-track { animation-name: motion-marquee-loop-rtl; }`,
+  // reached with the keyboard, a link stands where it is in the text, so that it can be seen
+  `[data-motion-preset="marquee"] [data-marquee-root] .marquee-track[data-still="true"] { animation: none; }`,
 ]
 
 /** 按区块角色映射 Figma 148:541 动效预设（FactoryStats 仅对已核实事实数字启用 count-up） */
@@ -378,21 +384,12 @@ export function motionPresetForBlock(blockType: string, variant?: string): Motio
   }
 }
 
-/** 将 data-motion-preset 与 motion-preset-<id> 注入区块根标签（不破坏既有 id/class） */
+/** 将 data-motion-preset 注入区块根标签（id 与 class 原样保留） */
 export function annotateBlockMotionHtml(html: string, preset: MotionPresetId | null): string {
   if (!preset || !html.startsWith('<')) return html
   const closeIdx = html.indexOf('>')
-  if (closeIdx < 0) return html
-  const openTag = html.slice(0, closeIdx)
-  if (openTag.includes('data-motion-preset=')) return html
-  const clsName = `motion-preset-${preset}`
-  let nextOpen = openTag
-  if (/\bclass="([^"]*)"/.test(nextOpen)) {
-    nextOpen = nextOpen.replace(/\bclass="([^"]*)"/, (_m, existing: string) => `class="${existing} ${clsName}"`)
-  } else {
-    nextOpen = `${nextOpen} class="${clsName}"`
-  }
-  return `${nextOpen} data-motion-preset="${preset}"${html.slice(closeIdx)}`
+  if (closeIdx < 0 || html.slice(0, closeIdx).includes('data-motion-preset=')) return html
+  return `${html.slice(0, closeIdx)} data-motion-preset="${preset}"${html.slice(closeIdx)}`
 }
 
 /** 轮播/跑马灯暂停播放控制的三语文案（en / zh-CN / zh-TW） */
@@ -456,22 +453,42 @@ export function buildDeferredMotionJs(): string {
     '    var m = /^\\s*([0-9.]+)(ms|s)\\s*$/.exec(raw || "");',
     '    return m ? Number(m[1]) * (m[2] === "s" ? 1000 : 1) : fallback;',
     '  }',
-    // A line of a few names or words is repeated until it fills its place twice, so that it scrolls without a gap
+    // A line of a few names or words is repeated until it fills its place twice, so that it scrolls without a gap. The copies
+    // can be clicked like the first, but the keyboard and a screen reader meet the line once.
     '  function fillTrack(view, track) {',
+    '    track.querySelectorAll("[data-copy]").forEach(function (node) { node.remove(); });',
     '    var width = track.scrollWidth;',
-    '    if (!width || !view.clientWidth || track.getAttribute("data-filled") === "true") return;',
-    '    track.setAttribute("data-filled", "true");',
+    '    if (!width || !view.clientWidth) return;',
     '    var own = Array.prototype.slice.call(track.children);',
     '    var half = Math.ceil(view.clientWidth / width);',
     '    for (var i = 1; i < half * 2; i++) {',
     '      own.forEach(function (node) {',
     '        var copy = node.cloneNode(true);',
+    '        copy.setAttribute("data-copy", "true");',
     '        copy.setAttribute("aria-hidden", "true");',
-    '        copy.setAttribute("inert", "");',
+    '        copy.querySelectorAll("a, button").forEach(function (link) { link.setAttribute("tabindex", "-1"); });',
     '        track.appendChild(copy);',
     '      });',
     '    }',
     `    track.style.animationDuration = Math.round((pace("marquee", 30000) * half * width) / ${MARQUEE_REFERENCE_PX}) + "ms";`,
+    '  }',
+    '  function runTrack(view, track) {',
+    '    var filledFor = view.clientWidth;',
+    '    fillTrack(view, track);',
+    '    if (typeof ResizeObserver === "function") new ResizeObserver(function () {',
+    '      if (view.clientWidth === filledFor) return;',
+    '      filledFor = view.clientWidth;',
+    '      fillTrack(view, track);',
+    '    }).observe(view);',
+    '    view.addEventListener("focusin", function (event) {',
+    '      if (!event.target.matches(":focus-visible")) return;',
+    '      track.setAttribute("data-still", "true");',
+    '      if (event.target.scrollIntoView) event.target.scrollIntoView({ block: "nearest", inline: "nearest" });',
+    '    });',
+    '    view.addEventListener("focusout", function () {',
+    '      track.removeAttribute("data-still");',
+    '      view.scrollLeft = 0;',
+    '    });',
     '  }',
     '  if (!reducedMotion) {',
     '    var supportsViewTimeline = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("(animation-timeline: view()) and (animation-range: entry)");',
@@ -591,6 +608,7 @@ export function buildDeferredMotionJs(): string {
     '    track.className = "marquee-track";',
     '    var text = document.createElement("div");',
     '    text.className = "announcement-text";',
+    '    var focused = inner.contains(document.activeElement) ? document.activeElement : null;',
     '    while (inner.firstChild) text.appendChild(inner.firstChild);',
     '    track.appendChild(text);',
     '    view.appendChild(track);',
@@ -603,6 +621,7 @@ export function buildDeferredMotionJs(): string {
     '    toggle.setAttribute("data-marquee-toggle", "true");',
     '    controls.appendChild(toggle);',
     '    inner.appendChild(controls);',
+    '    if (focused) focused.focus();',
     '  });',
     '  document.querySelectorAll("[data-motion-preset=\\"marquee\\"], .motion-preset-marquee, .showcase-logo-marquee").forEach(function (sec) {',
     '    if (sec.getAttribute("data-marquee-motion-bound") === "true") return;',
@@ -639,7 +658,7 @@ export function buildDeferredMotionJs(): string {
     '    }',
     '    syncMarquee(false);',
     '    var line = sec.querySelector(".marquee-track");',
-    '    if (line && !reducedMotion) fillTrack(vp, line);',
+    '    if (line && !reducedMotion) runTrack(vp, line);',
     '    toggleBtn.addEventListener("click", function () {',
     '      paused = !paused;',
     '      syncMarquee(true);',
