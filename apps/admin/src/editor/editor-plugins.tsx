@@ -2,18 +2,19 @@
 // Fields: Puck 0.24 mounts its Fields panel twice at every width: in the right side bar and
 // in a phone tab that CSS hides, so each field's input id stands in the document twice. Here only the copy in use is mounted.
 // Combinations: blocks saved together on one page and put on any other page of the site, as a copy with ids of its own.
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { BlockRegistry, PageData } from '@platform/sitespec'
-import { type ComponentData, type Config, createUsePuck, fieldsPlugin, type Plugin, walkTree } from '@puckeditor/core'
+import { type ComponentData, type Config, createUsePuck, type Data, fieldsPlugin, type Plugin, walkTree } from '@puckeditor/core'
 import { type FormEvent, type ReactElement, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { type CombinationsResult, deleteCombinationAction, listCombinationsAction, saveCombinationAction } from '@/app/editor/saved-combinations-action'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Input } from '@/components/ui/input'
-import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, validateCanvasTransition } from './dnd-guards.ts'
+import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from './dnd-guards.ts'
 import type { EditorLocale } from './fields.tsx'
 import { PUCK_DICTIONARY_ZH } from './puck-dictionary.ts'
-import { findBlockById } from './tree.ts'
+import { findBlockById, isBlockLike } from './tree.ts'
 
 // the width at which Puck itself swaps the phone tab for the right side bar
 const WIDE = '(min-width: 638px)'
@@ -50,6 +51,11 @@ const COPY = {
     title: 'Combinations',
     intro: 'Save blocks together, then add them to any page of this site. A combination is a copy: changing it on one page changes no other page.',
     pick: 'Blocks to save',
+    inside: 'Inside another block',
+    chosen: (count: number) => (count === 0 ? 'Nothing chosen yet' : `${count} chosen`),
+    kept: (count: number) => (count === 1 ? 'It holds 1 block.' : `It holds all ${count} blocks you chose.`),
+    lost: (stored: number, count: number) =>
+      `Only ${stored} of the ${count} blocks you chose were saved. Delete this combination below, then choose the blocks and save again.`,
     empty: 'This page has no blocks yet.',
     name: 'Name',
     nameHint: 'For example: Product intro with inquiry',
@@ -60,7 +66,7 @@ const COPY = {
     none: 'Nothing saved yet.',
     loading: 'Loading',
     retry: 'Try again',
-    blocks: (count: number) => (count === 1 ? '1 block' : `${count} blocks`),
+    blocks: (count: number, inside: number) => `${count === 1 ? '1 block' : `${count} blocks`}${inside > 0 ? `, with ${inside} more inside` : ''}`,
     add: 'Add to page',
     added: (name: string) => `Added “${name}” to this page.`,
     remove: 'Delete',
@@ -77,6 +83,10 @@ const COPY = {
     title: '组合',
     intro: '把几个区块存在一起，再加到本站任何页面。组合是一份拷贝：在一个页面上改动，不影响其他页面。',
     pick: '要保存的区块',
+    inside: '在其他区块里面的',
+    chosen: (count: number) => (count === 0 ? '还没有选择' : `已选 ${count} 个`),
+    kept: (count: number) => `里面有您选的全部 ${count} 个区块。`,
+    lost: (stored: number, count: number) => `您选了 ${count} 个区块，只存下了 ${stored} 个。请在下面删除这个组合，重新选择后再保存。`,
     empty: '这个页面还没有区块。',
     name: '名称',
     nameHint: '例如：产品介绍加询盘',
@@ -87,7 +97,7 @@ const COPY = {
     none: '还没有保存过组合。',
     loading: '正在读取',
     retry: '重试',
-    blocks: (count: number) => `${count} 个区块`,
+    blocks: (count: number, inside: number) => `${count} 个区块${inside > 0 ? `，里面还有 ${inside} 个` : ''}`,
     add: '加到页面',
     added: (name: string) => `已把“${name}”加到这个页面。`,
     remove: '删除',
@@ -123,7 +133,40 @@ export function withNewIds(blocks: readonly ComponentData[], config: Config): Co
 const holds = (block: ComponentData, id: string) => findBlockById({ content: [block] } as unknown as PageData, id) !== undefined
 const textOf = (block: ComponentData) => [block.props.headline, block.props.title].find((text) => typeof text === 'string' && text.trim() !== '')
 
-function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds, onSiteChange }: CombinationsOptions & { locale: EditorLocale }) {
+/** The page with a copy of these blocks at `at`, and the index of the last one; null when the page has no room for them */
+export function withCombination(
+  data: Data,
+  blocks: readonly ComponentData[],
+  at: number,
+  config: Config,
+  requiredBlockIds: readonly string[],
+  registry: BlockRegistry = FULL_BLOCK_REGISTRY,
+): { data: Data; last: number } | null {
+  const next = { ...data, content: [...data.content.slice(0, at), ...withNewIds(blocks, config), ...data.content.slice(at)] }
+  const check = validateCanvasTransition(data as unknown as PageData, next, registry, { requiredBlockIds })
+  if (!check.ok && (check.reason === 'max_blocks' || check.reason === 'max_depth')) return null
+  return { data: next, last: at + blocks.length - 1 }
+}
+
+/** Every block in the list, those inside containers too */
+const countAll = (blocks: readonly unknown[]) => measurePageTree({ content: blocks }).totalBlocks
+
+/** What has been ticked and typed. It outlives the panel, which Puck mounts again whenever its plugins change. */
+interface Draft {
+  /** null: nothing chosen by hand yet, so the selected block is the one to save */
+  ticked: string[] | null
+  name: string
+}
+
+function CombinationsPanel({
+  locale,
+  siteId,
+  canEdit,
+  registry,
+  requiredBlockIds,
+  onSiteChange,
+  memory,
+}: CombinationsOptions & { locale: EditorLocale; memory: Draft }) {
   const c = COPY[locale]
   const [usePuck] = useState(() => createUsePuck())
   const open = usePuck((s) => s.appState.ui.plugin?.current === 'combinations')
@@ -132,12 +175,14 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
   const config = usePuck((s) => s.config)
   const dispatch = usePuck((s) => s.dispatch)
   const [saved, setSaved] = useState<Saved[] | null>(null)
-  // null: nothing ticked by hand yet, so the selected block is the one to save
-  const [ticked, setTicked] = useState<string[] | null>(null)
-  const [name, setName] = useState('')
+  const [{ ticked, name }, setDraft] = useState<Draft>({ ...memory })
+  const keep = (change: Partial<Draft>) => {
+    Object.assign(memory, change)
+    setDraft({ ...memory })
+  }
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState<Saved | null>(null)
-  const [notice, setNotice] = useState<{ bad: boolean; text: string } | null>(null)
+  const [notice, setNotice] = useState<{ bad: boolean; text: string; count?: string } | null>(null)
 
   const take = useCallback(
     (result: CombinationsResult): boolean => {
@@ -158,14 +203,28 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
     if (open) void load()
   }, [open, load])
 
-  // the blocks of the page from top to bottom; a block selected inside a container is offered on its own as well
-  const inside = selected && !data.content.some((block) => block.props.id === selected.props.id) ? selected : null
-  const offered: ComponentData[] = inside ? [inside, ...data.content] : data.content
   const chosenIds = ticked ?? (selected ? [String(selected.props.id)] : [])
-  const chosen = offered.filter(
-    (block) =>
-      chosenIds.includes(String(block.props.id)) && !(block === inside && data.content.some((b) => chosenIds.includes(b.props.id) && holds(b, block.props.id))),
-  )
+  const isChosen = (block: ComponentData) => chosenIds.includes(String(block.props.id))
+  // The blocks of the page from top to bottom, always in the same rows. A block selected or chosen inside a container is
+  // offered on its own as well, below them, so that selecting it moves no row under the pointer.
+  const inner = [...new Set([...chosenIds, ...(selected ? [String(selected.props.id)] : [])])]
+    .filter((id) => !data.content.some((block) => block.props.id === id))
+    .flatMap((id) => (findBlockById(data as unknown as PageData, id) as ComponentData | undefined) ?? [])
+  // in the order of the page; an inner block goes along inside a chosen container and is not saved a second time
+  const chosenIn = (blocks: readonly unknown[]): ComponentData[] =>
+    blocks.flatMap((raw) => {
+      if (!isBlockLike(raw)) return []
+      const block = raw as ComponentData
+      if (isChosen(block)) return [block]
+      return Object.values(block.props).flatMap((value) => (Array.isArray(value) ? chosenIn(value) : []))
+    })
+  const chosen = chosenIn(data.content)
+  const toggle = (id: string, on: boolean) => {
+    // ticked for the merchant, not by them: the first click on it is a yes to it
+    const agreed = memory.ticked === null && !on
+    const others = (memory.ticked ?? chosenIds).filter((other) => other !== id)
+    keep({ ticked: on || agreed ? [...others, id] : others })
+  }
   const labelOf = (block: ComponentData) => {
     const text = textOf(block)
     const type = config.components[block.type]?.label ?? block.type
@@ -180,25 +239,42 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
     const result = await saveCombinationAction(siteId, { name, blocks: chosen }).catch(() => ({ ok: false as const, reason: 'failed' as const }))
     setBusy(false)
     if (!take(result)) return
-    setNotice({ bad: false, text: c.saved(name.trim()) })
-    setName('')
-    setTicked(null)
+    keep({ name: '', ticked: null })
+    // the newest is last; what came back is what the server stored
+    const stored = result.ok ? (result.combinations.at(-1)?.blocks ?? []) : []
+    if (countAll(stored) !== countAll(chosen)) {
+      setNotice({ bad: true, text: c.lost(stored.length, chosen.length) })
+      return
+    }
+    setNotice({ bad: false, text: c.saved(name.trim()), count: c.kept(stored.length) })
   }
 
   const add = (item: Saved) => {
-    const blocks = withNewIds(item.blocks as ComponentData[], config)
     const after = selected ? data.content.findIndex((block) => holds(block, selected.props.id)) : -1
-    const at = after < 0 ? data.content.length : after + 1
-    const next = { ...data, content: [...data.content.slice(0, at), ...blocks, ...data.content.slice(at)] }
-    const check = validateCanvasTransition(data as unknown as PageData, next, registry, { requiredBlockIds })
-    if (!check.ok && (check.reason === 'max_blocks' || check.reason === 'max_depth')) {
+    const next = withCombination(data, item.blocks as ComponentData[], after < 0 ? data.content.length : after + 1, config, requiredBlockIds, registry)
+    if (!next) {
       setNotice({ bad: true, text: c.tooMany })
       return
     }
-    dispatch({ type: 'setData', data: next, recordHistory: true })
+    dispatch({ type: 'setData', data: next.data, recordHistory: true })
     // the last block added is selected, so adding again goes after this copy and not into it
-    dispatch({ type: 'setUi', ui: { itemSelector: { index: at + blocks.length - 1, zone: 'root:default-zone' } } })
+    dispatch({ type: 'setUi', ui: { itemSelector: { index: next.last, zone: 'root:default-zone' } } })
     setNotice({ bad: false, text: c.added(item.name) })
+  }
+
+  const row = (block: ComponentData) => {
+    const id = String(block.props.id)
+    return (
+      <Checkbox
+        key={id}
+        label={labelOf(block)}
+        // the whole row takes the click, not only the words
+        wrapperClassName="[&>label]:flex [&>label]:w-full"
+        checked={isChosen(block)}
+        disabled={busy}
+        onCheckedChange={(on) => toggle(id, on === true)}
+      />
+    )
   }
 
   return (
@@ -207,24 +283,24 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
       <p role={notice?.bad ? 'alert' : 'status'} className={notice?.bad ? 'text-danger' : 'text-ok'}>
         {notice?.text}
       </p>
+      {notice?.count ? <p data-stored-count="">{notice.count}</p> : null}
       {canEdit ? (
         <form onSubmit={(event) => void save(event)} className="flex flex-col gap-3">
           <fieldset className="min-w-0">
             <legend className="type-body-strong">{c.pick}</legend>
-            {offered.length === 0 ? <p className="text-ink-muted">{c.empty}</p> : null}
-            {offered.map((block) => {
-              const id = String(block.props.id)
-              return (
-                <Checkbox
-                  key={id}
-                  label={labelOf(block)}
-                  checked={chosenIds.includes(id)}
-                  onCheckedChange={(on) => setTicked(on === true ? [...chosenIds, id] : chosenIds.filter((other) => other !== id))}
-                />
-              )
-            })}
+            {data.content.length === 0 ? <p className="text-ink-muted">{c.empty}</p> : null}
+            {data.content.map(row)}
+            {inner.length > 0 ? (
+              <div className="mt-2 border-line border-t pt-2">
+                <p className="text-ink-muted">{c.inside}</p>
+                {inner.map(row)}
+              </div>
+            ) : null}
           </fieldset>
-          <Input label={c.name} hint={c.nameHint} value={name} maxLength={60} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+          <Input label={c.name} hint={c.nameHint} value={name} maxLength={60} autoComplete="off" onChange={(event) => keep({ name: event.target.value })} />
+          <p data-chosen-count="" className="type-body-strong">
+            {c.chosen(chosen.length)}
+          </p>
           <Button type="submit" disabled={busy || chosen.length === 0 || name.trim() === ''} aria-busy={busy || undefined} className="min-h-11">
             {busy ? c.saving : c.save}
           </Button>
@@ -247,7 +323,7 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
             {saved.map((item) => (
               <li key={item.id} data-combination={item.id} className="rounded-[var(--radius-control)] border border-line p-3">
                 <p className="font-medium [overflow-wrap:anywhere]">{item.name}</p>
-                <p className="text-ink-muted">{c.blocks(item.blocks.length)}</p>
+                <p className="text-ink-muted">{c.blocks(item.blocks.length, countAll(item.blocks) - item.blocks.length)}</p>
                 {canEdit ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button type="button" variant="outline" className="min-h-11" aria-label={`${c.add}: ${item.name}`} onClick={() => add(item)}>
@@ -299,6 +375,7 @@ function CombinationsPanel({ locale, siteId, canEdit, registry, requiredBlockIds
 export function useEditorPlugins(locale: EditorLocale, options: CombinationsOptions | null): Plugin[] {
   const wide = useSyncExternalStore(onWidthChange, isWide, wideOnServer)
   const { siteId, canEdit, registry, requiredBlockIds, onSiteChange } = options ?? {}
+  const [memory] = useState<Draft>(() => ({ ticked: null, name: '' }))
   // Puck takes a new `plugins` value as new overrides and mounts every input again, so this keeps its identity while typing
   return useMemo(() => {
     const fields = {
@@ -310,7 +387,7 @@ export function useEditorPlugins(locale: EditorLocale, options: CombinationsOpti
       mobileOnly: wide,
     }
     if (!siteId || !registry || !requiredBlockIds || !onSiteChange) return [fields]
-    const panel = { locale, siteId, canEdit: canEdit === true, registry, requiredBlockIds, onSiteChange }
+    const panel = { locale, siteId, canEdit: canEdit === true, registry, requiredBlockIds, onSiteChange, memory }
     return [{ name: 'combinations', label: COPY[locale].title, render: () => <CombinationsPanel {...panel} /> }, fields]
-  }, [locale, wide, siteId, canEdit, registry, requiredBlockIds, onSiteChange])
+  }, [locale, wide, siteId, canEdit, registry, requiredBlockIds, onSiteChange, memory])
 }
