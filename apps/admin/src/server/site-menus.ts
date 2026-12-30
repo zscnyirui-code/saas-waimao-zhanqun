@@ -43,11 +43,10 @@ const MENU_REVISION = `md5(concat_ws('|', settings #> '{header,nav}', settings #
 const PRODUCTS: MenuText = { en: 'Products', 'zh-CN': '产品', 'zh-TW': '產品' }
 
 type SiteRow = { id: string; default_locale: string; locales: string[]; settings: unknown; revision: string; writable: boolean }
-const member = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
 
 /** Null before the site exists. */
 export async function loadSiteMenus(db: Db, session: PageSession): Promise<SiteMenus | null> {
-  const site = await db.asTenant({ ...member(session), readOnly: true }, async (tx) => {
+  const site = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<SiteRow>(
       `SELECT id, default_locale, locales, settings, ${MENU_REVISION} AS revision, app_member_can(tenant_id, 'page.edit', 'write') AS writable
          FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
@@ -120,7 +119,7 @@ export async function saveSiteMenus(db: Db, session: PageSession, input: SaveMen
   if (!header.success || !footer.success || typeof input.siteId !== 'string' || typeof input.revision !== 'string') return { ok: false, reason: 'invalid' }
   const ownPages = await listSitePages(db, session)
 
-  return db.asTenant(member(session), async (tx): Promise<SaveMenusResult> => {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx): Promise<SaveMenusResult> => {
     const res = await tx.query<SiteRow>(
       `SELECT id, default_locale, locales, settings, ${MENU_REVISION} AS revision,
               app_member_can(tenant_id, 'page.edit', 'write') AS writable
