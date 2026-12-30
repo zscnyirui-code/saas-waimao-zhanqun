@@ -188,6 +188,26 @@ describe('looks', () => {
     expect(count()).toBe(8)
   })
 
+  it('has the look in use among the four, and moves no picture when another is chosen', async () => {
+    const sample = sampleProps(FULL_BLOCK_REGISTRY.get('GlobalTrade') as never, 'en')
+    await open([block('GlobalTrade', 'g', { ...sample, _variant: 'certificate-verify' })])
+    await select(0)
+    await press(tool('look'))
+    const looks = () => [...(bar()?.querySelectorAll<HTMLElement>('[data-look-option]') ?? [])]
+    const names = () => looks().map((b) => b.dataset.lookOption)
+    const inUse = () =>
+      looks()
+        .filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => b.dataset.lookOption)
+    const before = names()
+    expect(before).toHaveLength(4)
+    expect(inUse()).toEqual(['certificate-verify'])
+    await press(looks()[0])
+    expect(at(0).props._variant).toBe(before[0])
+    expect(names()).toEqual(before)
+    expect(inUse()).toEqual([before[0]])
+  })
+
   it('shows pictures in the settings of the full window, and the diagrams of today in the advanced editor', async () => {
     await open([block('Hero', 'a')])
     await select(0)
