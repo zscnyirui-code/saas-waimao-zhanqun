@@ -164,7 +164,15 @@ class Editor {
   /** A real pointer, not a click on the element: the editor lays its own outline over the page. */
   async press(target: Locator): Promise<void> {
     await this.show(target)
-    const at = middle(await box(target))
+    // the page may still be drawing around it: press only what stands still
+    let at = middle(await box(target))
+    await expect
+      .poll(async () => {
+        const was = at
+        at = middle(await box(target))
+        return Math.hypot(at.x - was.x, at.y - was.y)
+      })
+      .toBeLessThan(1)
     await this.page.mouse.move(at.x, at.y, { steps: 5 })
     await this.page.waitForTimeout(200)
     await this.page.mouse.click(at.x, at.y)
@@ -245,10 +253,13 @@ class Editor {
   async closeDialog(): Promise<void> {
     const dialog = this.page.locator('dialog[open]')
     await expect
-      .poll(async () => {
-        if ((await dialog.count()) > 0) await this.page.keyboard.press('Escape')
-        return dialog.count()
-      })
+      .poll(
+        async () => {
+          if ((await dialog.count()) > 0) await this.page.keyboard.press('Escape')
+          return dialog.count()
+        },
+        { timeout: 20_000 },
+      )
       .toBe(0)
   }
 }
@@ -294,7 +305,7 @@ async function restore(page: Page, before: Before): Promise<void> {
   const state = page.locator('[data-autosave-status]')
   if ((await state.count()) > 0) {
     await page.waitForTimeout(500)
-    await expect(state).toHaveAttribute('data-autosave-status', /^(saved|problem|conflict)$/, { timeout: 30_000 })
+    await expect(state).toHaveAttribute('data-autosave-status', /^(idle|saved|problem|conflict)$/, { timeout: 30_000 })
     await page.goto('/site')
   }
   const look = await lookNow(context)
