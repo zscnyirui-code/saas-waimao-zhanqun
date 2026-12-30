@@ -8,7 +8,7 @@ import type { EditorLocale } from './fields.tsx'
 /** No column can be dragged below this share of the row, in percent */
 export const MIN_COLUMN_SHARE = 10
 
-const PRESETS = ['1:1', '1:2', '2:1', '1:1:1']
+export const COLUMN_PRESETS: readonly string[] = ['1:1', '1:2', '2:1', '1:1:1']
 
 /** Whole percentages that add up to 100 */
 function toPercent(shares: readonly number[]): number[] {
@@ -217,8 +217,8 @@ export function makeColumnsRatioField(locale: EditorLocale): Field {
           type: 'select',
           label: field.label,
           options: [
-            ...PRESETS.map((preset) => ({ label: preset, value: preset })),
-            ...(typeof value === 'string' && !PRESETS.includes(value) ? [{ label: WORDS[locale].custom(value), value }] : []),
+            ...COLUMN_PRESETS.map((preset) => ({ label: preset, value: preset })),
+            ...(typeof value === 'string' && !COLUMN_PRESETS.includes(value) ? [{ label: WORDS[locale].custom(value), value }] : []),
           ],
         }}
         value={value}

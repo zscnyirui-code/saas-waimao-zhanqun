@@ -1,6 +1,8 @@
-// A block's own color, font and font size (`_style`), as CSS. No Node imports: the editor's canvas uses this too.
-import { type BlockRegistry, type BlockStyle, blockStyleSchema, type SitePageInput, walkBlocks } from '@platform/sitespec'
+// A block's own color, font, font size and space (`_style`), as CSS. No Node imports: the editor's canvas uses this too.
+import { type BlockRegistry, type BlockSpace, type BlockStyle, blockStyleSchema, type SitePageInput, walkBlocks } from '@platform/sitespec'
 import { FONT_STACK } from './storefront-css.ts'
+
+const SPACE: Record<BlockSpace, string> = { none: '0', small: '1rem', medium: 'var(--section-pad)', large: 'calc(var(--section-pad) * 1.6)' }
 
 /**
  * The declarations for the block's root element. `--color-text` stays the theme's, because secondary buttons and form
@@ -14,6 +16,7 @@ export function blockStyleVars(raw: unknown, baseSize: number): Record<string, s
     ...(style.color ? { color: style.color, '--color-text-muted': style.color } : {}),
     ...(stack ? { 'font-family': stack, '--font-heading': stack, '--font-body': stack } : {}),
     ...(style.fontSize ? { 'font-size': `${style.fontSize}px`, '--block-font-scale': String(Math.round((style.fontSize / baseSize) * 1000) / 1000) } : {}),
+    ...(style.space ? { 'padding-block': SPACE[style.space] } : {}),
   }
 }
 
