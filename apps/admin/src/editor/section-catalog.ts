@@ -151,6 +151,9 @@ export function startingPictures(assets: readonly EditorMediaAsset[] | undefined
 
 const INQUIRY = { kind: 'inquiry' } as const
 
+/** The heading over the shop's categories. It comes with them: on its own it would stand over nothing. */
+export const categoriesTitle = (locale: EditorLocale): string => (locale === 'zh-CN' ? '产品分类' : 'Product categories')
+
 function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Readonly<Record<string, Props>> {
   const w = (...[en, zh]: Words) => (locale === 'zh-CN' ? zh : en)
   const p = (...words: Words) => ({ type: 'p', children: [{ text: w(...words) }] })
@@ -282,8 +285,6 @@ function samples(locale: EditorLocale, pictures: readonly SectionPicture[]): Rea
         ),
       ),
     },
-
-    CategoryGrid: { title: w('Product categories', '产品分类') },
 
     Announcement: {
       text: w('Have a question? Send us a message.', '有问题？给我们留言。'),
@@ -492,7 +493,7 @@ export function demoProps(type: string, locale: EditorLocale): Props {
     case 'RelatedProducts':
       return { productIds: DEMO_PRODUCT_IDS.slice(0, 3) }
     case 'CategoryGrid':
-      return { items: three((n) => ({ categoryId: `demo-${n}`, name: w('Category', '分类'), image: picture(n) })) }
+      return { title: categoriesTitle(locale), items: three((n) => ({ categoryId: `demo-${n}`, name: w('Category', '分类'), image: picture(n) })) }
     case 'ProductGallery':
       return { images: three(picture) }
     case 'Image':

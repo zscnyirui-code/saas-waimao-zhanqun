@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-SECTION-LIBRARY",
+      "title": "Choose a section by its real look, add it with one press, and publish it as it is",
+      "kind": "feat",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "In the page editor every section is shown as it will look, in plain categories, and its thumbnail plays the section's animation on hover or keyboard focus. A press or a drag puts it on the page with sample content that states no fact about the shop and publishes as it is. A saved combination keeps exactly the sections that are ticked, and the stored count is checked and shown."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-SECTION-LIBRARY",
+      "text": "Thumbnails reuse the renderer (renderBlock, buildCanvasCss, motion sheet) and the shop's theme; dragging and adding reuse Puck's drawer and insert. Registry defaults are unchanged because they are how untouched examples on existing pages are recognised, so those stay off the site. The editor page must pass sampleContent: true to buildPuckConfig. 17 sections need facts only the merchant has (certificates, reviews, figures, videos and the like) and keep the filled-in-first rule. MWG guide: interest-triggered-action-previews. No package added. Not run in a real browser."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-EDITOR-SECTION-LIBRARY",
+      "title": "Section library with real thumbnails",
+      "summary": "The page editor has a library that shows how each section looks and moves before it is added. Sample content can be published as it is, and saved combinations keep every ticked section."
+    }
+  ]
+}
