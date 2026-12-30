@@ -7,6 +7,13 @@
 import type { ComponentData, Link } from '@platform/sitespec'
 import { blockIconSvg } from './block-icons.ts'
 
+export interface SiteMenuItem {
+  readonly label: string
+  /** empty for a heading over its own links */
+  readonly href: string
+  readonly children: readonly { readonly label: string; readonly href: string }[]
+}
+
 export interface Round2RenderHelpers {
   readonly escapeHtml: (value: string) => string
   /** Escaped, and on a right-to-left page isolated so a number and its unit keep their order. */
@@ -30,6 +37,7 @@ export interface Round2RenderHelpers {
   readonly renderButton: (btnInput: unknown, className?: string) => string
   readonly renderRichText: (docInput: unknown) => string
   readonly localizedRoute: (route: string) => string
+  readonly siteMenu: () => readonly SiteMenuItem[]
   readonly whatsapp: string
   /** "Add to Basket" for a catalog item, empty when it cannot be ordered */
   readonly basketLink: (itemId: string) => string
@@ -47,6 +55,23 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
+}
+
+/** The site search, as a form that works without a script */
+function searchForm(blockId: string, h: Round2RenderHelpers): string {
+  const qId = h.escapeHtml(`${blockId}:search-q`)
+  return `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">${h.escapeHtml(h.searchLabel ?? 'Search')}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${h.escapeHtml(h.searchLabel ?? 'Search')}</button></form></search>`
+}
+
+/** Every item of the site's main menu as a column with its second level under it */
+function megaMenu(name: string, h: Round2RenderHelpers): string {
+  const link = (item: { label: string; href: string }) =>
+    item.href ? `<a href="${h.escapeHtml(item.href)}">${h.escapeHtml(item.label)}</a>` : `<strong>${h.escapeHtml(item.label)}</strong>`
+  const items = h.siteMenu().map((item) => {
+    const under = item.children.map((child) => `<li>${link(child)}</li>`).join('')
+    return `<li>${link(item)}${under ? `<ul>${under}</ul>` : ''}</li>`
+  })
+  return items.length ? `<nav class="mega-menu" aria-label="${h.escapeHtml(name)}"><ul>${items.join('')}</ul></nav>` : ''
 }
 
 function renderVideoClickPlaceholder(videoRaw: unknown, posterRaw: unknown, title: string, h: Round2RenderHelpers): string {
@@ -400,8 +425,7 @@ function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: R
     } else if (variant === 'video-modal') {
       dialogInner = renderVideoClickPlaceholder(props.video, props.videoPoster, title, h)
     } else if (variant === 'search') {
-      const qId = h.escapeHtml(`${blockId}:search-q`)
-      dialogInner = `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">${h.escapeHtml(h.searchLabel ?? 'Search')}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${h.escapeHtml(h.searchLabel ?? 'Search')}</button></form></search>`
+      dialogInner = searchForm(blockId, h)
     } else if (variant === 'lightbox') {
       const imgs = asArray(props.items)
         .map((raw) => {
@@ -548,7 +572,9 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const variant = h.resolveVariant('Header', props)
       const brand = asString(props.brandName, 'Manufacturer')
       const cta = props.ctaLabel && props.ctaLink ? h.renderButton({ label: props.ctaLabel, link: props.ctaLink }, 'btn btn-primary') : ''
-      return `<header${idAttr} class="block-header header-${h.escapeHtml(variant)}"><div class="container header-inner"><strong class="header-brand">${h.escapeHtml(brand)}</strong>${cta}</div></header>`
+      const search = variant === 'with-search' ? searchForm(asString(props.id, 'header'), h) : ''
+      const menu = variant === 'mega-menu' ? megaMenu(brand, h) : ''
+      return `<header${idAttr} class="block-header header-${h.escapeHtml(variant)}"><div class="container header-inner"><strong class="header-brand">${h.escapeHtml(brand)}</strong>${search}${cta}${menu}</div></header>`
     }
     case 'Footer': {
       const variant = h.resolveVariant('Footer', props)
@@ -810,8 +836,28 @@ export const ROUND2_STATIC_CSS: readonly string[] = [
   `.tab-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; min-inline-size: 44px; padding-block: 0.5rem; padding-inline: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); cursor: pointer; }`,
   `.tab-btn[aria-selected="true"] { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }`,
   `.showcase-video-testimonial .video-testimonial-grid { display: grid; gap: 1.5rem; align-items: center; }`,
-  // 既有扩展区块新增变体
-  `.header-mega-menu, .header-transparent, .header-with-search, .product-grid-tiles, .product-grid-icon-list, .product-grid-large, .product-grid-sidebar { color: inherit; }`,
+  // header block
+  `.block-header { padding-block: 1rem; }`,
+  `.block-header:not(.header-transparent) { background: var(--color-surface); border-block-end: 1px solid var(--color-border); }`,
+  `.header-with-search .utility-search { flex: 1 1 16rem; margin-top: 0; align-items: center; }`,
+  `.header-with-search .utility-search label { flex-basis: auto; }`,
+  `.mega-menu { flex: 1 0 100%; padding-block-start: 1rem; border-block-start: 1px solid var(--color-border); }`,
+  `.mega-menu ul { list-style: none; margin: 0; padding: 0; }`,
+  `.mega-menu > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem 1.5rem; }`,
+  `.mega-menu a, .mega-menu strong { display: flex; align-items: center; min-block-size: 44px; color: inherit; font-weight: 600; text-decoration: none; }`,
+  `.mega-menu li li a { color: var(--color-text-muted); font-weight: 400; }`,
+  // category grid: tiles is the plain card, which the other three depart from; sidebar is always one column
+  `.product-grid-large .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem; }`,
+  `.product-grid-large .card { padding: 1.5rem; }`,
+  `.product-grid-large .card h3 { font-size: 1.5rem; }`,
+  `.product-grid-large .card-img { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-block-end: 1rem; border-radius: var(--radius-sm); }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card { box-shadow: none; padding: 0.75rem; }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card :is(h3, p) { margin: 0; font-size: 1rem; }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card:has(> .card-img) { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: 1rem; align-items: center; }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card-img { grid-row: 1 / span 2; inline-size: 3.5rem; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }`,
+  `.product-grid-sidebar .card-grid { grid-template-columns: minmax(0, 1fr); gap: 0; max-inline-size: 20rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }`,
+  `.product-grid-sidebar .card { border: 0; border-radius: 0; }`,
+  `.product-grid-sidebar .card + .card { border-block-start: 1px solid var(--color-border); }`,
   `.block-accordion details, .block-faq details { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding-block: 0.65rem; padding-inline: 1rem; margin-block-end: 0.65rem; background: var(--color-surface); }`,
   `.block-accordion summary, .block-faq summary { display: flex; align-items: center; min-block-size: 44px; font-weight: 600; cursor: pointer; }`,
   // Heading / Button / Icon / TextRow: inside a section or column that already has its side padding they add none

@@ -125,6 +125,7 @@ function usesProductGrid(root: unknown): boolean {
         return true
       }
     }
+    if (obj.type === 'RelatedProducts') return true
     for (const val of Object.values(obj)) {
       stack.push(val)
     }

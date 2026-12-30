@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "claude",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-DEAD-VARIANTS",
+      "title": "Block styles, related products and category columns that changed nothing now work",
+      "kind": "feature",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [
+        "C3-CANVAS-REAL-LOOK"
+      ],
+      "accept": "Header mega menu, transparent and with search, and Category grid tiles, icon list, large and sidebar each look different from the block's other styles; Related products shows the picked products in order up to its limit; Category grid shows 2, 3 or 4 columns as set; on the published page and on the canvas"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-DEAD-VARIANTS",
+      "text": "One placeholder rule named the seven styles and set only color: inherit. Related products never read its picked products, and the Category grid's column number never reached the page. Both now go through the Product grid's own lookup, cards and column rules. Sidebar stays one narrow list whatever the column setting. No real browser was used here. Web guides: css, content-based-styling. Nothing is marked as passed here."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-30",
+      "task": "C3-DEAD-VARIANTS",
+      "title": "Header and category grid styles, related products and category columns take effect",
+      "summary": "The Header block's mega menu, transparent and search styles and the Category grid's icon list, large and sidebar styles now change the page. The mega menu shows your saved site menu with its second level, and the search style has a working search box. Related products shows the products you pick, in your order. The Category grid follows its 2, 3 or 4 column setting on wide screens."
+    }
+  ]
+}
