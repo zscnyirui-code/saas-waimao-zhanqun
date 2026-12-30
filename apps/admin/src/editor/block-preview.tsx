@@ -118,9 +118,9 @@ export function buildCanvasStylesheet(): string {
   margin: 0;
   padding: 12px 16px;
   border: 1.5px dashed var(--color-focus-ring);
-  background: var(--color-brand-soft);
-  /* the shop's own text color: the admin's is unreadable on a dark look */
-  color: inherit;
+  /* the tint lets a dark look through, so it lies on a solid color the ink can be read on */
+  background: linear-gradient(var(--color-brand-soft), var(--color-brand-soft)) var(--color-on-brand);
+  color: var(--color-ink);
   font-size: 13px;
 }
 
