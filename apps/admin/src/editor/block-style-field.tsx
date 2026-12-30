@@ -97,9 +97,9 @@ export function blockStyleField(locale: EditorLocale): CustomField<unknown> {
   }
 }
 
-// The published page has the style on the block's own root element, where it wins over the block's rules. Here the root
-// is inside the canvas frame, so it takes the color from the element around it.
-const CANVAS_COLOR = `[data-block-color] > .ec-block > :not(.ec-badge-row), [data-block-color] > .ec-block > .ec-hero .ec-hero-sub { color: inherit !important; }`
+// Most blocks are drawn by renderBlock, which puts the style on them. A section, columns and a grid are drawn around live
+// drop zones, so they take it from the element around them.
+const CANVAS_COLOR = '[data-block-color] > .ec-block > :not(.ec-badge-row) { color: inherit !important; }'
 
 /** The block in the canvas with its own style around it; a block without one is returned as it is. */
 export function withBlockStyle(block: ReactNode, raw: unknown, baseSize: number): ReactNode {

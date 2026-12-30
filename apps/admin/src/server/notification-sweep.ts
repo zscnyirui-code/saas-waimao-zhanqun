@@ -46,6 +46,7 @@ interface Due {
     case_id?: string
     count?: number
     quote_id?: string
+    quoteId?: string
     payment_request_id?: string
     request_id?: string
     note?: string
@@ -81,7 +82,7 @@ const MONEY_IN = new Set(['payment.slip_uploaded', 'payment.succeeded', 'payment
 /** The quote or payment request an e-mail is about: its quote number and its page in the admin. */
 async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path: string } | null> {
   const requestId = MONEY_IN.has(row.event_type) ? row.payload.payment_request_id : undefined
-  const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : undefined
+  const quoteId = row.event_type === 'quote.accepted' ? row.payload.quote_id : row.event_type === 'quote.buyer_message' ? row.payload.quoteId : undefined
   // every certificate notice leads to where it is renewed
   // one still named on the site leads to the pages that are live
   if (row.event_type === 'certificate.expiring') return { number: null, path: (row.payload as { pages?: string[] }).pages?.length ? '/site/pages' : '/facts' }
@@ -102,6 +103,58 @@ async function recordOf(db: Db, row: Due): Promise<{ number: string | null; path
     ),
   )
   return { number: found.rows[0]?.number ?? null, path: requestId ? `/quotes/payments/${requestId}` : `/quotes/editor/${quoteId}` }
+}
+
+// long enough to know what is asked, short enough that a stranger cannot fill the merchant's mail
+const EXCERPT = 180
+
+/**
+ * What a buyer wrote on a quote, read when the mail goes out: the notification itself stores no buyer text. One mail covers
+ * the hour, so it quotes the newest message since the notice, says how many there are, and that later ones are not mailed.
+ */
+async function buyerMessage(db: Db, row: Due): Promise<string[]> {
+  if (row.event_type !== 'quote.buyer_message' || !row.payload.quoteId) return []
+  const found = await db.asSystem(CTX, (tx) =>
+    tx.query<{ body: string; total: number; name: string | null; company: string | null }>(
+      // the note written with an acceptance is not a message (as in a6_on_quote_comment)
+      `SELECT m.body, count(*) OVER ()::int AS total,
+              coalesce(nullif(btrim(c.name), ''), i.buyer_name) AS name, coalesce(nullif(btrim(co.name), ''), i.buyer_company) AS company
+         FROM notification_delivery d
+         JOIN notification n ON n.tenant_id = d.tenant_id AND n.id = d.notification_id
+         JOIN quote_comment m ON m.tenant_id = d.tenant_id AND m.quote_id = $3 AND m.created_at >= n.created_at
+         JOIN quote q ON q.tenant_id = m.tenant_id AND q.id = m.quote_id AND q.accepted_at IS DISTINCT FROM m.created_at
+         -- never one buyer's name with another's company: the inquiry speaks only when it is the contact's own, or there is none
+         LEFT JOIN inquiry i ON i.tenant_id = q.tenant_id AND i.id = q.inquiry_id AND (q.contact_id IS NULL OR i.contact_id = q.contact_id)
+         LEFT JOIN contact c ON c.tenant_id = q.tenant_id AND c.id = q.contact_id
+         LEFT JOIN company co ON co.tenant_id = c.tenant_id AND co.id = c.company_id
+        WHERE d.tenant_id = $1 AND d.id = $2
+        ORDER BY m.created_at DESC LIMIT 1`,
+      [row.tenant_id, row.id, row.payload.quoteId],
+    ),
+  )
+  const message = found.rows[0]
+  if (!message) return []
+  const copy = row.locale.startsWith('zh') ? zh : en
+  // one line each, so that buyer text cannot pose as other lines of the mail; no format characters (they can reverse the
+  // reading order) but the two joiners that Arabic, Persian and emoji need
+  const line = (text: string) => {
+    const kept = text
+      .replace(/(?![\u200C\u200D])\p{Cf}/gu, '')
+      .replace(/[\s\p{Cc}]+/gu, ' ')
+      .trim()
+    // joiners alone show nothing
+    return kept.replace(/\u200C|\u200D/g, '').trim() ? kept : ''
+  }
+  const chars = [...line(message.body)]
+  const text = chars.length > EXCERPT ? `${chars.slice(0, EXCERPT).join('')}…` : chars.join('')
+  const buyer = [message.name, message.company].flatMap((part) => (part && line(part) ? [line(part)] : [])).join(', ')
+  return [
+    ...(buyer ? [copy.quoteBuyer.replace('{name}', () => buyer)] : []),
+    ...(text
+      ? [(message.total > 1 ? copy.quoteMessagesNewest.replace('{count}', String(message.total)) : copy.quoteMessage).replace('{text}', () => text)]
+      : []),
+    copy.quoteMessageLater,
+  ]
 }
 
 /**
@@ -367,12 +420,13 @@ export async function sendDueNotificationMails(db: Db, events: readonly string[]
         const record = await recordOf(db, row).catch(() => null)
         const refund = await refundNotice(db, row).catch(() => null)
         const decided = await withReason(db, row).catch(() => row)
+        const written = await buyerMessage(db, row).catch(() => [])
         const subject = refund?.title ?? title(decided)
         const name = record?.number ? `${subject} · ${record.number}` : subject
         // a refused transfer carries the note staff wrote for the merchant; their internal reason is never in the payload
         const note = isFailedRefund(row) ? (zhCN ? zh : en).refundFailed.body : row.event_type === 'wallet.topup_refused' ? row.payload.note : refund?.body
         const link = record && origin ? `${origin}${record.path}` : undefined
-        return { name, subject: shortTitle(row) ?? name, line: [name, note, nextStep(decided), link].filter(Boolean).join('\n') }
+        return { name, subject: shortTitle(row) ?? name, line: [name, ...written, note, nextStep(decided), link].filter(Boolean).join('\n') }
       }),
     )
     const subject = first.digest ? (zhCN ? `今日通知摘要（${rows.length} 条）` : `Daily summary: ${rows.length} notifications`) : (items[0]?.subject as string)

@@ -29,7 +29,7 @@
     "dismiss": "收起回执",
     "refLabel": "回执编号",
     "targetLabel": "关联对象",
-    "timeLabel": "记录时间（UTC）",
+    "timeLabel": "记录时间",
     "kinds": {
       "signed": "已完成常设授权签署并即时生效",
       "renewed": "已完成常设授权到期续签并顺延有效期",
@@ -177,7 +177,7 @@
       "grantBasis": "授权依据",
       "currentStep": "当前执行步骤",
       "status": "运行状态",
-      "updatedAt": "最近更新（UTC）"
+      "updatedAt": "最近更新"
     },
     "manualTriggerLabel": "人工触发 / 逐笔核准",
     "stepProgress": "步骤 {current} / {total}",
@@ -195,7 +195,7 @@
     "triggerReasonLabel": "触发审批原因",
     "impactLabel": "业务影响摘要",
     "requestedByLabel": "发起方",
-    "submittedAtLabel": "提交时间（UTC）",
+    "submittedAtLabel": "提交时间",
     "approveCta": "批准执行",
     "approvingCta": "批准中...",
     "rejectCta": "驳回",

@@ -1479,7 +1479,20 @@ const QUICK_INQUIRY_JS = [
 ].join('')
 
 /** The words of the drawing picker the inquiry and contact forms show when the merchant chose it. */
-export const attachmentFieldCopy = (locale: SiteLocale): AttachmentFieldCopy => getCopy(locale)
+export function attachmentFieldCopy(locale: SiteLocale): AttachmentFieldCopy {
+  const copy = getCopy(locale)
+  return {
+    basketAttachmentsTitle: copy.basketAttachmentsTitle,
+    basketAttachmentsHint: copy.basketAttachmentsHint,
+    attachmentTypeError: copy.attachmentTypeError,
+    attachmentSizeError: copy.attachmentSizeError,
+    attachmentCountError: copy.attachmentCountError,
+    attachmentInfectedError: copy.attachmentInfectedError,
+    attachmentUnscannableError: copy.attachmentUnscannableError,
+    attachmentUnavailableError: copy.attachmentUnavailableError,
+    attachmentBusyError: copy.attachmentBusyError,
+  }
+}
 
 /** The basket words merchant sites reuse on their own pages. */
 export function basketCopy(locale: SiteLocale): { readonly add: string; readonly nav: string } {

@@ -1,7 +1,6 @@
 // The stylesheet of the merchant's site: theme variables, page shell and every block. The published pages and the editor
 // canvas are both set in it. The editor runs this in the browser: no node modules here.
 import { applyOverrides, type SiteSettings, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
-import { scaleFontSizes } from './font-scale.ts'
 import { MOTION_NO_PREF_CSS, MOTION_ROOT_TOKENS, MOTION_STATIC_CSS } from './motion-layer.ts'
 import { ROUND2_MOTION_CSS, ROUND2_STATIC_CSS } from './round2-blocks-render.ts'
 
@@ -136,10 +135,13 @@ const BLOCK_CSS: readonly string[] = [
   `.block-section.width-wide > .container { max-width: calc(var(--container-max) + 120px); }`,
   `.block-section.width-full > .container { max-width: none; padding-inline: 0.5rem; }`,
   `.block-grid, .block-spacer { inline-size: 100%; max-inline-size: var(--container-max); margin-inline: auto; padding-inline: 1rem; }`,
-  `.grid-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }`,
-  `.block-grid[data-gap="sm"] > .grid-items { gap: 0.5rem; }`,
-  `.block-grid[data-gap="lg"] > .grid-items { gap: 1.5rem; }`,
-  `@media (min-width: 48rem) { .block-grid.cols-2 > .grid-items { grid-template-columns: repeat(2, minmax(0, 1fr)); } .block-grid.cols-3 > .grid-items { grid-template-columns: repeat(3, minmax(0, 1fr)); } .block-grid.cols-4 > .grid-items { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
+  `.block-grid { --grid-cols: 3; --grid-gap: 1rem; }`,
+  `.block-grid.cols-2 { --grid-cols: 2; }`,
+  `.block-grid.cols-4 { --grid-cols: 4; }`,
+  `.block-grid[data-gap="sm"] { --grid-gap: 0.5rem; }`,
+  `.block-grid[data-gap="lg"] { --grid-gap: 1.5rem; }`,
+  `.grid-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--grid-gap); }`,
+  `@media (min-width: 48rem) { .grid-items { grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); } }`,
   `.block-spacer { display: flex; align-items: center; block-size: 40px; }`,
   `.spacer-xs { block-size: 12px; }`,
   `.spacer-sm { block-size: 24px; }`,
@@ -290,5 +292,5 @@ export function buildThemeCss(theme: Theme, settings: SiteSettings): string {
  */
 export function buildCanvasCss(theme: Theme, overrides: ThemeOverrides | undefined, root: string): string {
   const rules = [...SHELL_CSS, ...BLOCK_CSS].filter((rule) => !rule.startsWith('@media (prefers-reduced-motion: no-preference)'))
-  return scaleFontSizes([`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n'))
+  return [`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n')
 }

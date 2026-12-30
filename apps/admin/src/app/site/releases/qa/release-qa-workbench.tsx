@@ -1,6 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import publishEn from '@/app/editor/publish-messages/en.json'
+import publishZhCN from '@/app/editor/publish-messages/zh-CN.json'
+import { Button } from '@/components/ui/button'
+import { rollbackWords } from '../rollback-words'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
 import { QaGapInspector, type QaReportFetchState } from './qa-gap-inspector'
@@ -24,11 +28,14 @@ export interface ReleaseQaWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
   readonly initialSnapshot?: SiteReleasesQaSnapshot | null
   readonly checkedDimensions?: readonly QaDimensionKey[]
+  /** where publishing puts this workspace's site */
+  readonly siteHostname?: string | null
 }
 
 interface RollbackReceiptBanner {
   readonly fromVersion: number
   readonly toVersion: number
+  readonly recordsSite: boolean
 }
 
 function findPreferredSlotIndex(snapshot: SiteReleasesQaSnapshot | null, preferredReleaseId?: string | null): number {
@@ -46,7 +53,7 @@ function findPreferredSlotIndex(snapshot: SiteReleasesQaSnapshot | null, preferr
   return 0
 }
 
-export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDimensions, canPublish = true }: ReleaseQaWorkbenchProps) {
+export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDimensions, canPublish = true, siteHostname = null }: ReleaseQaWorkbenchProps) {
   const copy = locale === 'en' ? en : zhCN
   // memoised: a new object on every render restarts the report request forever
   const normalizedInitial = useMemo(() => (initialSnapshot ? parseReleasesSnapshotPayload(initialSnapshot) : null), [initialSnapshot])
@@ -251,7 +258,7 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDime
       setFailedBrandSites(Array.isArray(failed) ? failed.filter((name): name is string => typeof name === 'string') : [])
 
       setRollbackDialogOpen(false)
-      setRollbackReceipt({ fromVersion: sourceVersion, toVersion: newVersion })
+      setRollbackReceipt({ fromVersion: sourceVersion, toVersion: newVersion, recordsSite: selectedRelease?.recordsSite !== false })
       await loadReleasesSnapshot({ isRefresh: true, preferredReleaseId: newReleaseId })
     } catch {
       setRollbackError({ code: '503' })
@@ -275,6 +282,14 @@ export function ReleaseQaWorkbench({ locale, initialSnapshot = null, checkedDime
           <p className="type-body text-ink">
             {copy.rollback.receiptBody.replace('{fromVersion}', String(rollbackReceipt.fromVersion)).replace('{toVersion}', String(rollbackReceipt.toVersion))}
           </p>
+          <p className="type-body text-ink">{rollbackWords(locale, rollbackReceipt.recordsSite).drafts}</p>
+          {siteHostname ? (
+            <Button asChild className="min-h-11">
+              <a data-rollback-open-site="" href={`https://${siteHostname}`} target="_blank" rel="noopener">
+                {(locale === 'en' ? publishEn : publishZhCN).openSite}
+              </a>
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

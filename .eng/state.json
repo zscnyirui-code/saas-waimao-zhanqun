@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "56c1dc788c2297753471c2e139fe6e52e855b29e74f0eb06b5bf8a6f00ba40c4",
+  "head": "0349e050b526731f43bca7ff1bea1eceab2288091d97ee7f2504c9d975939b82",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13440,
+  "seq": 13450,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -49072,6 +49072,116 @@
       "status_reason": "主线已合入交付（commit ef077d6b9）",
       "title": "生成字幕时按开始时间稳定排序（PR #269 补登）",
       "updated_at": "2026-12-21T22:12:43.075Z"
+    },
+    "B50-BALANCE-REQUEST": {
+      "accept": "An unnamed request never skips an unpaid instalment; the quote screen names the instalment and amount before the buyer is mailed",
+      "attempts": 0,
+      "created_at": "2026-12-30T03:03:00.474Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B50-BALANCE-REQUEST",
+      "kind": "feature",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-30T03:03:00.751Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "A payment request takes the lowest unpaid instalment",
+      "updated_at": "2026-12-30T03:03:00.751Z"
+    },
+    "B50-BUYER-NOTICES": {
+      "accept": "The mail quotes the newest message with a count and the right buyer; the receipt shows the moment of the decision in the reader's zone",
+      "attempts": 0,
+      "created_at": "2026-12-30T03:03:04.729Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B50-BUYER-NOTICES",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-30T03:03:04.989Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Buyer message mail and approval receipt tell the truth",
+      "updated_at": "2026-12-30T03:03:04.989Z"
+    },
+    "B50-CUSTOMER-HISTORY": {
+      "accept": "Buyer messages, withdrawals, expiry and lost inquiries in the history; revenue from confirmed payments per currency; follow-up date from an inquiry",
+      "attempts": 0,
+      "created_at": "2026-12-30T03:03:08.909Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B50-CUSTOMER-HISTORY",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-30T03:03:09.181Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Customer page shows the whole history and real totals",
+      "updated_at": "2026-12-30T03:03:09.181Z"
+    },
+    "B50-LOST-AND-LEAVERS": {
+      "accept": "A lost inquiry can be reopened with the right status and owner; copies of buyer mail go to active members only; the hand-over page lists quotes and approvals",
+      "attempts": 0,
+      "created_at": "2026-12-30T03:03:13.116Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B50-LOST-AND-LEAVERS",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-30T03:03:13.388Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Reopen a lost inquiry; clear hand-over when a member leaves",
+      "updated_at": "2026-12-30T03:03:13.388Z"
+    },
+    "B50-ROLLBACK-TRUTH": {
+      "accept": "After a rollback today's inquiry form is live, today's products are used, a changed figure on a page is refused with its name and page, and the screen says what the next publish brings back",
+      "attempts": 0,
+      "created_at": "2026-12-30T03:03:17.411Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B50-ROLLBACK-TRUTH",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Nothing is marked as passed here.",
+          "ts": "2026-12-30T03:03:17.687Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Going back to an earlier site version says and does what it promises",
+      "updated_at": "2026-12-30T03:03:17.687Z"
     },
     "B6-APPLIANCE-FAMILY-RISK-FLOOR": {
       "accept": "对新增小家电内置 FAMILY 的 rated_voltage_frequency、safety_protections、energy_efficiency_rating 精确键设置 HIGH 下限，保留 DRAFT、证据要求和人工确认；不影响近似键、普通功率、已有事实或字典。",

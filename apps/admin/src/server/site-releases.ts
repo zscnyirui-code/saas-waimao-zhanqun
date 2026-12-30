@@ -31,6 +31,7 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   isWithdrawnWhilePublishing,
+  type LiveSiteContent,
   loadConfirmedFactsForSiteSpec,
   omittedPicturesOf,
   parseReleaseVisualSnapshot,
@@ -42,6 +43,7 @@ import { loadHomeDraft } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import type { AdminSession } from '@/server/session'
 import { isTranslatableLocale, makeDefaultLocaleProducible } from '@/server/site-translation'
+import { buyerSpecName } from '@/server/spec-names'
 import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 import { waitingCertificateNotices } from './certificate-waiting-notice'
 import { chineseNameNotices } from './chinese-name-notice'
@@ -63,6 +65,7 @@ interface ReleaseSqlRow {
   rollback_of_version: number | null
   published_at: Date | null
   created_at: Date
+  records_site: boolean
 }
 
 function toReleaseRowView(row: ReleaseSqlRow): SiteReleaseRowView {
@@ -77,6 +80,7 @@ function toReleaseRowView(row: ReleaseSqlRow): SiteReleaseRowView {
     rollbackOfVersion: row.rollback_of_version === null ? null : Number(row.rollback_of_version),
     publishedAt: row.published_at ? row.published_at.toISOString() : null,
     createdAt: row.created_at.toISOString(),
+    recordsSite: row.records_site,
   }
 }
 
@@ -90,7 +94,8 @@ const RELEASE_ROW_QUERY = `
          r.rollback_of_id,
          rv.version::int AS rollback_of_version,
          r.published_at,
-         r.created_at
+         r.created_at,
+         coalesce(v.spec -> 'site' ? 'pageTypes', false) AS records_site
     FROM site_release r
     LEFT JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
     LEFT JOIN qa_report q ON q.tenant_id = r.tenant_id AND q.id = r.qa_report_id
@@ -463,16 +468,95 @@ export async function triggerExplicitSitePublish(db: Db, session: AdminSession, 
 
 /** The earlier release's pages, theme, and brand logo, assembled for the storefront before the rollback transaction opens. */
 /** The release being restored, put together as it would go online again. A null target writes no files. */
+/**
+ * A version that shows a figure corrected or expired since cannot go online again. The quality report names it by id,
+ * once per language; the member gets one sentence per figure and page, with their names, in their language.
+ * A finding mapped to null repeats one already said.
+ */
+async function changedFigureSentences(db: Db, session: AdminSession, qaReportId: string, ui: 'en' | 'zh-CN') {
+  // the pages of a version, one entry per page and language
+  type Entry = { id?: string; route: string; locale: string; document?: { root?: { props?: { title?: string } } } }
+  const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+    tx.query<{
+      id: string
+      fact_id: string | null
+      route: string | null
+      attribute_key: string | null
+      names: Record<string, string> | null
+      deleted: Entry[] | null
+    }>(
+      `SELECT q.id, q.fact_id, p.route, f.attribute_key, cad.names,
+              -- the pages of that version which cite the figure and are gone now
+              (SELECT jsonb_agg(e.page)
+                 FROM qa_report r
+                 JOIN site_release rel ON rel.tenant_id = r.tenant_id AND rel.id = r.release_id
+                 JOIN site_spec_version v ON v.tenant_id = rel.tenant_id AND v.id = rel.spec_version_id
+                CROSS JOIN LATERAL jsonb_array_elements(v.spec -> 'pages') AS e(page)
+                WHERE q.page_id IS NULL AND r.tenant_id = q.tenant_id AND r.id = q.report_id
+                  AND strpos(e.page::text, q.fact_id::text) > 0
+                  AND NOT EXISTS (SELECT 1 FROM page x WHERE x.tenant_id = q.tenant_id AND x.id::text = e.page ->> 'id')) AS deleted
+         FROM qa_finding q
+         LEFT JOIN page p ON p.tenant_id = q.tenant_id AND p.id = q.page_id
+         LEFT JOIN fact f ON f.tenant_id = q.tenant_id AND f.id = q.fact_id
+         LEFT JOIN custom_attribute_def cad ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
+        WHERE q.tenant_id = app_tenant_id() AND q.report_id = $1::uuid AND q.code = 'unconfirmed_fact'`,
+      [qaReportId],
+    ),
+  )
+  const said = new Set<string>()
+  return new Map(
+    rows.map((row) => {
+      // each page once, by its name in the member's language when it was written in it
+      const pages = new Map([...(row.deleted ?? [])].sort((a, b) => Number(a.locale === ui) - Number(b.locale === ui)).map((page) => [page.route, page]))
+      const gone = [...pages.values()].map((page) => page.document?.root?.props?.title || page.route).join(ui === 'zh-CN' ? '、' : ', ')
+      const name = row.attribute_key ? buyerSpecName(row.attribute_key, row.names, ui) : null
+      const figure = ui === 'zh-CN' ? (name ? `“${name}”` : '一项数据') : name ? `"${name}"` : 'a figure'
+      const key = `${row.fact_id} ${row.route ?? gone}`
+      if (said.has(key)) return [row.id, null] as const
+      said.add(key)
+      const where =
+        ui === 'zh-CN'
+          ? gone
+            ? `该版本在之后已删除的页面上显示了${figure}（页面：${gone}）。`
+            : `该版本${row.route ? `的页面 ${row.route} ` : ''}显示了${figure}。`
+          : gone
+            ? `This version shows ${figure} on a page that has been deleted since: ${gone}.`
+            : `This version shows ${figure}${row.route ? ` on the page ${row.route}` : ''}.`
+      const then =
+        ui === 'zh-CN'
+          ? `这项数据在发布之后已经改过或已过期，这个版本无法重新上线。请选择其他版本，或${gone ? '按现在的页面发布' : '编辑页面后发布'}。`
+          : ` The figure has been changed or has expired since, so it cannot go back online: choose another version, or ${gone ? 'publish your pages as they are now' : 'edit the page and publish'}.`
+      return [row.id, where + then] as const
+    }),
+  )
+}
+
+/**
+ * The inquiry form is not part of a version: the intake reads today's settings, so the form on the pages must match
+ * them (fields, hidden fields, thank-you text and the translations of its wording).
+ */
+function withFormOfToday(recorded: LiveSiteContent, today: Record<string, unknown> | null): LiveSiteContent {
+  const settings: Record<string, unknown> = { ...recorded.settings, inquiryForm: today?.inquiryForm, inquiryFormDesigner: today?.inquiryFormDesigner }
+  type Texts = Record<string, Record<string, string>>
+  const then = (recorded.settings?.textTranslations ?? {}) as Texts
+  const now = (today?.textTranslations ?? {}) as Texts
+  const locales = Object.keys({ ...then, ...now })
+  if (locales.length) settings.textTranslations = Object.fromEntries(locales.map((l) => [l, { ...then[l], ...now[l] }]))
+  return { ...recorded, settings }
+}
+
 async function assembleRollbackSite(db: Db, session: AdminSession, targetReleaseId: string, storefrontTarget: StorefrontPublishTarget | null) {
   const row = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{
       site_id: string
       settings_snapshot: unknown
+      settings: Record<string, unknown> | null
       home_id: string | null
       spec: { locale?: unknown; pages?: unknown; site?: unknown }
     }>(
       `SELECT r.site_id,
               r.settings_snapshot,
+              s.settings,
               (SELECT p.id FROM page p WHERE p.tenant_id = r.tenant_id AND p.site_id = r.site_id AND p.page_type = 'HOME' ORDER BY p.created_at, p.id LIMIT 1) AS home_id,
               v.spec
          FROM site_release r
@@ -496,7 +580,7 @@ async function assembleRollbackSite(db: Db, session: AdminSession, targetRelease
     siteId: row.site_id,
     activeLocale: locale,
     storefrontTarget,
-    ...(recorded ? { live: recorded } : { publishedDocs: docs }),
+    ...(recorded ? { live: withFormOfToday(recorded, row.settings) } : { publishedDocs: docs }),
     visualSnapshot,
   })
   return assembled
@@ -626,7 +710,17 @@ export async function rollbackSiteRelease(
         target.site_id,
         nextVersion,
         targetSpec.schema_version,
-        JSON.stringify({ ...targetSpec.spec, pageTemplates: PAGE_TEMPLATE_VERSION, withheldFactIds: [...(files?.assembled.internalFactIds ?? [])] }),
+        JSON.stringify({
+          ...targetSpec.spec,
+          // what a later single-page publish keeps: the settings these files were built with, not the old form
+          ...(targetSpec.spec.site && files?.assembled.releaseSite
+            ? { site: { ...(targetSpec.spec.site as Record<string, unknown>), settings: files.assembled.releaseSite.settings } }
+            : {}),
+          // product pages are built from today's catalogue, so the quality check and the next single-page publish read today's
+          catalogPages: files?.assembled.generatedCatalogPages,
+          pageTemplates: PAGE_TEMPLATE_VERSION,
+          withheldFactIds: [...(files?.assembled.internalFactIds ?? [])],
+        }),
       ],
     )
     const newSpecId = newSpecRes.rows[0]?.id
@@ -743,18 +837,19 @@ export async function rollbackSiteRelease(
   if (claims.length > 0) return { ok: false, code: 'validation_failed', releaseId: '', qaReportId: null, findings: claims }
   if (!txOutcome.ok) {
     const qa = await readReleaseQaReport(db, session, txOutcome.releaseId)
+    const changed = qa.report ? await changedFigureSentences(db, session, qa.report.id, uiLocale) : new Map<string, string | null>()
     return {
       ok: false,
       code: 'validation_failed',
       releaseId: txOutcome.releaseId,
       qaReportId: qa.report?.id ?? txOutcome.qaReportId,
-      findings: (qa.report?.findings ?? []).map((f) => ({
-        id: f.id,
-        severity: f.severity,
-        code: f.code,
-        message: f.message,
-        fixUrl: '/facts',
-      })),
+      findings: (qa.report?.findings ?? []).flatMap((f) => {
+        const message = changed.get(f.id)
+        if (message === null) return []
+        return message
+          ? { id: f.id, severity: f.severity, code: 'rollback_changed_fact', message, fixUrl: '/site/pages' }
+          : { id: f.id, severity: f.severity, code: f.code, message: f.message, fixUrl: '/facts' }
+      }),
     }
   }
 

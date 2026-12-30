@@ -28,6 +28,8 @@ export interface SiteReleaseQaRow {
   readonly rollbackOfVersion: number | null
   readonly publishedAt: string | null
   readonly createdAt: string
+  /** false: published before versions kept their menu and languages */
+  readonly recordsSite?: boolean
 }
 
 export interface SiteReleasesQaSnapshot {
@@ -220,6 +222,7 @@ export function parseReleasesSnapshotPayload(raw: unknown): SiteReleasesQaSnapsh
         typeof entry.rollbackOfVersion === 'number' && Number.isFinite(entry.rollbackOfVersion) ? Math.max(1, Math.trunc(entry.rollbackOfVersion)) : null,
       publishedAt: typeof entry.publishedAt === 'string' ? entry.publishedAt : null,
       createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : '',
+      ...(entry.recordsSite === false ? { recordsSite: false } : {}),
     })
   }
 
