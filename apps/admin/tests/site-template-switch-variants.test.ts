@@ -1,10 +1,10 @@
 // Template switch must keep each template block's figmaStyle as the block's _variant
 // (compiler resolveVariant reads props._variant first), for newly created blocks and
-// for merchant blocks reused in the rearranged draft. Registry demo/default props are
-// filled in full; fact/evidence-bound list defaults stay empty rather than inventing
-// demo items that would publish as merchant claims.
-import type { PageData, PageType } from '@platform/sitespec'
+// for merchant blocks reused in the rearranged draft. A new block holds the section
+// library's sample in full, which publishes as it is.
+import type { BlockDefinition, PageData, PageType } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
+import { sampleProps } from '@/editor/section-catalog'
 import { FULL_BUILTIN_SITE_TEMPLATES } from '../../renderer/src/builtin-site-templates.ts'
 import { FULL_BLOCK_REGISTRY } from '../../renderer/src/extended-blocks.ts'
 import { buildTemplateLocalePageData, resolveTemplateBlockVariant } from '../src/server/site-template-switch.ts'
@@ -88,10 +88,14 @@ describe('template switch materialization T01..T10', () => {
         if (props._variant !== undefined) {
           expect(def?.variants ?? [], `${templateId}/${kind} ${block.type} _variant`).toContain(props._variant)
         }
-        // demo/default props from the registry definition are filled, not stripped
-        for (const key of Object.keys(def?.defaults ?? {})) {
-          expect(props, `${templateId}/${kind} ${block.type}.${key}`).toHaveProperty(key)
-        }
+        // it holds the library's sample for the section, word for word; the template sets its look, its name and its tone
+        const { _variant: _look, ...sample } = sampleProps(def as BlockDefinition, 'en')
+        expect(props, `${templateId}/${kind} ${block.type}`).toMatchObject({
+          ...sample,
+          ...(block.type === 'PageHeader' ? { title: PAGE_META[kind].titleEn } : {}),
+          ...(block.type === 'Hero' ? { headline: expect.stringMatching(/\S/) } : {}),
+          ...(block.type === 'Announcement' ? { tone: expect.stringMatching(/\S/) } : {}),
+        })
       }
     }
     expect(variantBlocks, `${templateId} total variant-bearing blocks`).toBeGreaterThanOrEqual(40)

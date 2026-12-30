@@ -144,31 +144,26 @@ type StarterParams = {
 }
 
 /**
- * The content a template's section starts with: the library's sample, which holds for any shop and publishes as it is.
- * A look that needs what only the merchant has (their brands, a date) keeps the block's own example instead, and the
- * publish leaves that out until it is filled in. Empty list defaults stay empty for the same reason. The product page is
- * about a product nobody has named yet: with examples only, the publish leaves the whole page out. The samples are written in
- * English and Simplified Chinese: a page in another language keeps the examples, so no buyer meets a language not theirs.
+ * The content a template's section starts with: the library's sample for it, on every page and in every look, which
+ * publishes as it is. The samples are written in English and Simplified Chinese: a Traditional Chinese page gets the
+ * Chinese ones, as it does the page names, and any other language the English ones.
  */
 function starterContent(params: StarterParams): Record<string, unknown> | null {
   const { blockType, figmaStyle, pageMeta, locale, industry } = params
-  const language = locale === 'en' || locale === 'zh-CN' ? locale : undefined
-  if (pageMeta.kind === 'product' || !language) return exampleContent(params)
   const def = FULL_BLOCK_REGISTRY.get(blockType)
   if (!def) return null
-  const { _variant: sampleLook, ...sample } = sampleProps(def, language)
-  const look = resolveTemplateBlockVariant(blockType, figmaStyle)
-  const content = sampleLook && look && sampleLook !== look ? (structuredClone(def.defaults) as Record<string, unknown>) : sample
+  const isZh = locale.startsWith('zh')
+  // the template says which look; the sample's own look is for the library
+  const { _variant: _look, ...content } = sampleProps(def, isZh ? 'zh-CN' : 'en')
 
   if (blockType === 'Announcement' && (figmaStyle === 'Notice' || figmaStyle === 'Promo')) content.tone = figmaStyle.toLowerCase()
-  const isZh = language === 'zh-CN'
   const pageName = isZh ? pageMeta.titleZh : pageMeta.titleEn
   if (blockType === 'PageHeader') content.title = pageName
   if (blockType === 'Hero') {
     const opening = pageMeta.kind === 'home' && industry ? HOME_HEADLINES[industry] : undefined
     content.headline = opening ? opening[isZh ? 1 : 0] : pageName
   }
-  if (blockType === 'CertificateWall') content.title = isZh ? '资质认证' : 'Certifications'
+  if (blockType === 'CertificateWall') content.title ??= isZh ? '资质认证' : 'Certifications'
   return content
 }
 
@@ -314,7 +309,7 @@ export function buildTemplateLocalePageData(params: {
     }
   }
 
-  // a checked certificate is shown on the home page under every template; with none the block draws nothing
+  // certificates have a place on the home page under every template
   if (pageMeta.kind === 'home' && !content.some((b) => b.type === 'CertificateWall')) {
     const wall = buildStarterTemplateBlock({
       blockType: 'CertificateWall',
@@ -342,14 +337,10 @@ export function buildTemplateLocalePageData(params: {
     if (inquiryBlk) content.push(inquiryBlk)
   }
 
+  const root = existingPage?.root?.props?.title ? existingPage.root : { props: { title: isZh ? pageMeta.titleZh : pageMeta.titleEn } }
   const candidate: PageData = {
-    root: existingPage?.root?.props?.title
-      ? existingPage.root
-      : {
-          props: {
-            title: isZh ? pageMeta.titleZh : pageMeta.titleEn,
-          },
-        },
+    // an example product is a page to visit, not one for search engines to list: the merchant lists it under SEO
+    root: pageMeta.kind === 'product' && existingTopLevel.length === 0 ? { ...root, props: { ...root.props, noindex: true } } : root,
     content,
   }
 
