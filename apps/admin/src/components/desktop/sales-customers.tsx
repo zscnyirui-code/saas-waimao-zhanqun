@@ -26,6 +26,7 @@ import {
   parseEditBaselinesPayload,
 } from '@/app/customers/customers-crm-model'
 import { formatCountryLabel } from '@/app/customers/directory/contacts-directory-model'
+import { DrawerDuplicates } from '@/app/customers/drawer-duplicates'
 import { DrawerPrivacy } from '@/app/customers/drawer-privacy'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -51,7 +52,7 @@ import {
   sortCustomerRows,
 } from './sales-view-state'
 
-const STAGE_KEYS: readonly CustomerStageFilter[] = ['all', 'active', 'newLead', 'won', 'dormant', 'blocked']
+const STAGE_KEYS: readonly CustomerStageFilter[] = ['all', 'active', 'newLead', 'won', 'lost', 'dormant', 'blocked']
 
 // 详情抽屉有多个入口，列表排序后也只回到实际打开它的按钮。
 function useDrawerFocus() {
@@ -312,6 +313,7 @@ export function SalesCustomersDesktop({
       active: 0,
       newLead: 0,
       won: 0,
+      lost: 0,
       dormant: 0,
       blocked: 0,
     }
@@ -320,6 +322,9 @@ export function SalesCustomersDesktop({
     }
     return map
   }, [effectiveRows])
+
+  // the workspace has no main currency, so amounts in two currencies have no order
+  const sortableRevenue = new Set(effectiveRows.flatMap((row) => row.revenueCurrencies ?? [])).size <= 1
 
   const visibleRows = useMemo(
     () => sortCustomerRows(filterCustomerRows(effectiveRows, stage), { key: sort.sortKey ?? 'company', direction: sort.direction }),
@@ -589,7 +594,8 @@ export function SalesCustomersDesktop({
             onValueChange={(next) => setStage(next as CustomerStageFilter)}
             className="max-w-full overflow-x-auto"
           >
-            {STAGE_KEYS.map((key) => (
+            {/* "Lost" appears once there is one to show */}
+            {STAGE_KEYS.filter((key) => key !== 'lost' || counts.lost > 0 || stage === 'lost').map((key) => (
               <SegmentedControlItem key={key} value={key} className="min-h-11 gap-1.5 whitespace-nowrap">
                 <span>{t.filters[key]}</span>
                 <span className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">{counts[key]}</span>
@@ -673,9 +679,15 @@ export function SalesCustomersDesktop({
                     <SortableHeader sort={sort.dirFor('inquiries')} onSort={() => sort.toggle('inquiries')}>
                       {t.columns.inquiries}
                     </SortableHeader>
-                    <SortableHeader sort={sort.dirFor('revenue')} onSort={() => sort.toggle('revenue')}>
-                      {t.columns.revenue}
-                    </SortableHeader>
+                    {sortableRevenue ? (
+                      <SortableHeader sort={sort.dirFor('revenue')} onSort={() => sort.toggle('revenue')}>
+                        {t.columns.revenue}
+                      </SortableHeader>
+                    ) : (
+                      <th scope="col" className="bg-surface-muted px-3 py-2 text-left text-sm font-medium text-ink-muted">
+                        {t.columns.revenue}
+                      </th>
+                    )}
                     <SortableHeader sort={sort.dirFor('lastInteraction')} onSort={() => sort.toggle('lastInteraction')}>
                       {t.columns.lastInteraction}
                     </SortableHeader>
@@ -859,7 +871,11 @@ export function SalesCustomersDesktop({
             </div>
             <div data-kpi-card="accept-rate" className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-line bg-canvas px-5 py-[18px]">
               <span className="type-body text-ink-muted">{t.detail.kpi.acceptRate}</span>
-              <span className="type-metric text-ink">{copy.common.dash}</span>
+              <span className="type-metric text-ink">
+                {detailTarget?.acceptance?.sent
+                  ? `${Math.round((detailTarget.acceptance.accepted / detailTarget.acceptance.sent) * 100)}% (${detailTarget.acceptance.accepted}/${detailTarget.acceptance.sent})`
+                  : copy.common.dash}
+              </span>
               <span className="type-caption text-ink-muted">{t.detail.kpi.acceptRateSub}</span>
             </div>
             <div data-kpi-card="avg-pay" className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-line bg-canvas px-5 py-[18px]">
@@ -924,6 +940,9 @@ export function SalesCustomersDesktop({
             </section>
 
             <div className="flex flex-col gap-4">
+              {detailTarget?.duplicates?.length ? (
+                <DrawerDuplicates key={detailTarget.id} row={detailTarget} locale={locale} canMerge={canFollowUp && canQuote === true} />
+              ) : null}
               <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
                 <h3 className="type-h3 mb-2 text-ink">{t.detail.contactsTitle}</h3>
                 {detailTarget ? (

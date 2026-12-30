@@ -31,6 +31,7 @@
     "name": "商机名称",
     "contact": "联系人（选填）",
     "noContact": "不关联联系人",
+    "contactUnavailable": "链接里的客户对你不可见，请另选联系人，或不关联直接保存。",
     "day": "下次跟进日期（选填）",
     "amount": "预计金额（选填）",
     "currency": "币种",

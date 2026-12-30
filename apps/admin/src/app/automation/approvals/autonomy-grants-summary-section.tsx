@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useId } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { AUTONOMY_LEVELS, type AutonomyLevel, type AutonomySummary, type StandingGrantSummaryItem } from './automation-approvals-model'
 import type zhCN from './messages.zh-CN.json'
@@ -165,7 +166,9 @@ export function AutonomyGrantsSummarySection({ copy, autonomy, grants }: Autonom
                       <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">{grant.refCode}</td>
                       <td className="px-3 py-2.5 font-medium text-ink [overflow-wrap:anywhere]">{grant.scopeTitle}</td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted [overflow-wrap:anywhere]">{grant.capSummary}</td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">{grant.validUntilUtc ?? '—'}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-ink-muted">
+                        <ReaderTime value={grant.validUntilUtc ?? '—'} />
+                      </td>
                       <td className="px-3 py-2.5 text-xs text-ink-muted [overflow-wrap:anywhere]">{grant.signerLabel || '—'}</td>
                       <td className="px-3 py-2.5">
                         <span

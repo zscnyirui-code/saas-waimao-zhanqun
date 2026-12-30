@@ -7,10 +7,15 @@ import type en from './en.json'
 
 const CURRENCIES = ['USD', 'EUR', 'CNY', 'GBP', 'JPY', 'AUD', 'CAD', 'MYR', 'SGD', 'VND']
 const field = 'min-h-11 w-full min-w-0 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-ink'
-type Props = { t: typeof en.create; contacts: readonly { id: string; label: string }[] }
+type Props = {
+  t: typeof en.create
+  contacts: readonly { id: string; label: string }[]
+  /** the buyer the member came from: the form opens with them chosen */
+  contactId?: string | undefined
+}
 
 export function NewDeal(props: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(() => Boolean(props.contactId))
   return open ? (
     <NewDealForm {...props} />
   ) : (
@@ -20,7 +25,7 @@ export function NewDeal(props: Props) {
   )
 }
 
-function NewDealForm({ t, contacts }: Props) {
+function NewDealForm({ t, contacts, contactId }: Props) {
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<'saved' | 'invalid' | 'login' | 'forbidden' | 'failed' | null>(null)
@@ -55,15 +60,22 @@ function NewDealForm({ t, contacts }: Props) {
     }
   }
 
+  const unavailable = Boolean(contactId) && !contacts.some((c) => c.id === contactId)
+
   return (
     <form aria-label={t.open} onSubmit={submit} className="grid gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 text-sm sm:grid-cols-2">
+      {unavailable ? (
+        <p role="alert" className="text-danger sm:col-span-2">
+          {t.contactUnavailable}
+        </p>
+      ) : null}
       <label className="grid gap-1 font-medium text-ink sm:col-span-2">
         {t.name}
         <input name="title" required maxLength={200} autoComplete="off" className={field} />
       </label>
       <label className="grid gap-1 font-medium text-ink sm:col-span-2">
         {t.contact}
-        <select name="contactId" className={field}>
+        <select name="contactId" defaultValue={unavailable ? '' : (contactId ?? '')} className={field}>
           <option value="">{t.noContact}</option>
           {contacts.map((c) => (
             <option key={c.id} value={c.id}>

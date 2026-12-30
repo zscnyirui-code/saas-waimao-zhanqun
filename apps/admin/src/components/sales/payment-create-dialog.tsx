@@ -43,7 +43,10 @@ export function PaymentCreateDialog({
   onCreated,
 }: PaymentCreateDialogProps) {
   const formUid = useId()
-  const issuedQuotes = useMemo(() => quotes.filter((q) => ['SENT', 'VIEWED', 'ACCEPTED'].includes(q.status.toUpperCase()) && !q.paidInFull), [quotes])
+  const issuedQuotes = useMemo(
+    () => quotes.filter((q) => ['SENT', 'VIEWED', 'ACCEPTED'].includes(q.status.toUpperCase()) && !q.paidInFull && !q.notRequestable),
+    [quotes],
+  )
 
   const defaultMethod: PaymentMethodKey =
     channels.pspConnections.length > 0
@@ -126,8 +129,28 @@ export function PaymentCreateDialog({
   const canSplit = selectedQuote !== undefined && (selectedQuote.milestoneCount ?? 1) <= 1 && !plannedQuoteIds.has(selectedQuote.id)
   const split = canSplit ? splitDeposit(selectedQuote.totalMinor, depositPercent.trim()) : null
 
+  // the stored plan's instalments; before there is one, the whole amount or the two halves being typed
+  const instalments = selectedQuote?.milestones
+  // the same default as the server's: the lowest instalment not yet paid, even while its request waits
+  const seqValue = instalments
+    ? String(instalments.find((m) => m.state === 'open' && String(m.seq) === milestoneSeq)?.seq ?? instalments.find((m) => m.state !== 'paid')?.seq ?? '')
+    : milestoneSeq
+  const seqTaken = instalments !== undefined && instalments.find((m) => String(m.seq) === seqValue)?.state !== 'open'
+  const seqOptions = instalments
+    ? instalments.map((m) => ({
+        ...m,
+        label: `#${m.seq} · ${merchantMoney(m.amountMinor, selectedQuote.currency)} · ${copy.createDialog.instalmentStates[m.state]}`,
+      }))
+    : Array.from({ length: selectedQuote?.milestoneCount ?? 1 }, (_, i) => ({ seq: i + 1, state: 'open', label: `#${i + 1}` }))
+
   // shown beside the submit button, which stays on screen while the form scrolls
-  const blockedReason = method === 'BANK_TRANSFER' ? (accountProblem ?? (channels.payoutAccounts.length === 0 ? copy.createDialog.noPayoutHint : null)) : null
+  const blockedReason = seqTaken
+    ? instalments?.some((m) => m.state === 'open')
+      ? copy.createDialog.instalmentRequested
+      : copy.createDialog.noOpenInstalment
+    : method === 'BANK_TRANSFER'
+      ? (accountProblem ?? (channels.payoutAccounts.length === 0 ? copy.createDialog.noPayoutHint : null))
+      : null
   const blockedId = `${formUid}-blocked`
   const errorRef = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
@@ -165,7 +188,7 @@ export function PaymentCreateDialog({
       return
     }
 
-    const parsedSeq = Math.min(10, Math.max(1, Number.parseInt(milestoneSeq, 10) || 1))
+    const parsedSeq = Math.min(10, Math.max(1, Number.parseInt(seqValue, 10) || 1))
     const parsedDays = Math.max(1, Number.parseInt(expiryDays, 10) || 7)
     const expiresAt = new Date(Date.now() + parsedDays * 86_400_000).toISOString()
 
@@ -375,7 +398,11 @@ export function PaymentCreateDialog({
         ) : (
           <div className="flex flex-col gap-1.5">
             <p className="type-caption text-ink-muted">
-              {quotes.some((q) => q.paidInFull) ? copy.createDialog.allQuotesPaidHint : copy.createDialog.noIssuedQuotesHint}
+              {quotes.some((q) => q.notRequestable)
+                ? copy.createDialog.noRequestableHint
+                : quotes.some((q) => q.paidInFull)
+                  ? copy.createDialog.allQuotesPaidHint
+                  : copy.createDialog.noIssuedQuotesHint}
             </p>
             <label htmlFor={quoteInputId} className="type-body-strong text-ink">
               {copy.createDialog.quoteIdInputLabel}
@@ -499,7 +526,7 @@ export function PaymentCreateDialog({
 
         {method === 'BANK_TRANSFER' ? (
           <div className="space-y-3">
-            {blockedReason ? null : (
+            {accountProblem || channels.payoutAccounts.length === 0 ? null : (
               <div className="flex flex-col gap-1.5">
                 <label htmlFor={payoutSelectId} className="type-body-strong text-ink">
                   {copy.createDialog.payoutAccountLabel}
@@ -631,13 +658,13 @@ export function PaymentCreateDialog({
             <select
               id={seqSelectId}
               name="milestoneSeq"
-              value={milestoneSeq}
+              value={seqValue}
               onChange={(e) => setMilestoneSeq(e.target.value)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
             >
-              {Array.from({ length: issuedQuotes.find((q) => q.id === selectedQuoteId)?.milestoneCount ?? 1 }, (_, i) => i + 1).map((seq) => (
-                <option key={seq} value={String(seq)}>
-                  {`#${seq}`}
+              {seqOptions.map((m) => (
+                <option key={m.seq} value={String(m.seq)} disabled={m.state !== 'open'}>
+                  {m.label}
                 </option>
               ))}
             </select>

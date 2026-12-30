@@ -3,6 +3,7 @@
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ReaderTime } from '@/components/local-time'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import { StepUpDialog } from '@/components/ui/step-up-dialog'
@@ -614,7 +615,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             <DataRow label={copy.receipts.refundRefLabel} value={latestRefundReceipt.refundRef} />
             <DataRow label={copy.receipts.refundRouteLabel} value={latestRefundReceipt.sourceRouteLabel} />
             <DataRow label={copy.receipts.refundAmountLabel} value={formatMinorAmount(latestRefundReceipt.amountMinor, locale, latestRefundReceipt.currency)} />
-            <DataRow label={copy.receipts.refundTimeLabel} value={latestRefundReceipt.submittedAt} />
+            <DataRow label={copy.receipts.refundTimeLabel} value={<ReaderTime value={latestRefundReceipt.submittedAt} />} />
           </div>
         </section>
       ) : null}
@@ -626,7 +627,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
             <DataRow label={copy.receipts.disputeRefLabel} value={latestDisputeReceipt.disputeRef} />
             <DataRow label={copy.receipts.disputeChargeRefLabel} value={latestDisputeReceipt.chargeShortRef} />
             <DataRow label={copy.receipts.disputeCategoryLabel} value={copy.disputeOverlay.categoryOptions[latestDisputeReceipt.category]} />
-            <DataRow label={copy.receipts.disputeTimeLabel} value={latestDisputeReceipt.submittedAt} />
+            <DataRow label={copy.receipts.disputeTimeLabel} value={<ReaderTime value={latestDisputeReceipt.submittedAt} />} />
           </div>
         </section>
       ) : null}
@@ -642,7 +643,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
               label={copy.receipts.overageFrozenAfterLabel}
               value={formatMinorAmount(latestOverageReceipt.frozenHoldMinor, locale, latestOverageReceipt.currency)}
             />
-            <DataRow label={copy.receipts.overageTimeLabel} value={latestOverageReceipt.actedAt} />
+            <DataRow label={copy.receipts.overageTimeLabel} value={<ReaderTime value={latestOverageReceipt.actedAt} />} />
           </div>
         </section>
       ) : null}
@@ -814,7 +815,9 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-3 py-3 text-xs text-ink-muted">{charge.settledAt}</td>
+                      <td className="px-3 py-3 text-xs text-ink-muted">
+                        <ReaderTime value={charge.settledAt} />
+                      </td>
                       <td className="px-3 py-3 tabular-nums font-medium text-ink">{formatMinorAmount(charge.amountMinor, locale, charge.currency)}</td>
                       <td className="px-3 py-3">
                         <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${chargeStatusBadgeClass(charge.status)}`}>
@@ -869,7 +872,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                   </div>
 
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    <DataRow label={copy.disputeSection.colSettledAt} value={charge.settledAt} />
+                    <DataRow label={copy.disputeSection.colSettledAt} value={<ReaderTime value={charge.settledAt} />} />
                     <DataRow label={copy.disputeSection.colAmount} value={formatMinorAmount(charge.amountMinor, locale, charge.currency)} />
                   </div>
 
@@ -935,7 +938,7 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                     <h3 className="type-h3 text-ink [overflow-wrap:anywhere]">{walletTaskName(hold.taskTitle, locale)}</h3>
                     <p className="type-caption text-ink-subtle">
                       {copy.overageSection.updatedAtPrefix}
-                      {hold.updatedAt}
+                      <ReaderTime value={hold.updatedAt} />
                     </p>
                   </div>
 
@@ -1183,7 +1186,11 @@ export function WalletRefundDisputeWorkbench(props: WalletRefundDisputeWorkbench
                 value={formatMinorAmount(activeDisputeCharge.amountMinor, locale, activeDisputeCharge.currency)}
               />
               <DataRow label={copy.disputeOverlay.chargeTitleLabel} value={activeDisputeCharge.title} className="sm:col-span-2" />
-              <DataRow label={copy.disputeOverlay.chargeSettledAtLabel} value={activeDisputeCharge.settledAt} className="sm:col-span-2" />
+              <DataRow
+                label={copy.disputeOverlay.chargeSettledAtLabel}
+                value={<ReaderTime value={activeDisputeCharge.settledAt} />}
+                className="sm:col-span-2"
+              />
             </div>
 
             {disputeSubmitError ? (

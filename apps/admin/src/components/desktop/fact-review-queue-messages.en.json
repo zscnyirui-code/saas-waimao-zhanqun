@@ -52,7 +52,7 @@
   "history": {
     "heading": "Review audit record",
     "reviewerLabel": "Last reviewer",
-    "reviewedAtLabel": "Reviewed at (UTC)",
+    "reviewedAtLabel": "Reviewed at",
     "statusLabel": "Current status",
     "pendingNotice": "Shows the person and time of a confirmation; rejections and edits are kept in the audit log."
   },

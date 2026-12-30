@@ -61,7 +61,25 @@ const PUBLIC_EMAIL_DOMAINS = new Set([
   'libero.it',
   'uol.com.br',
   'bol.com.br',
+  '139.com',
+  '189.cn',
+  'sohu.com',
+  'aliyun.com',
+  '21cn.com',
+  'tom.com',
+  'sina.cn',
+  'vip.sina.com',
+  'vip.qq.com',
+  'vip.163.com',
+  'vip.126.com',
 ])
+
+/** The same providers under their country domains: hotmail.de, yahoo.fr, live.com.au */
+const PUBLIC_EMAIL_FAMILY = /^(hotmail|yahoo|live|outlook|gmx)\.(com|net|[a-z]{2}|(co|com)\.[a-z]{2})$/
+
+export function isPublicEmailDomain(domain: string): boolean {
+  return PUBLIC_EMAIL_DOMAINS.has(domain) || PUBLIC_EMAIL_FAMILY.test(domain)
+}
 
 /** D1-04 一次性/临时邮箱黑名单 */
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
@@ -120,7 +138,7 @@ export function isDisposableDomain(domain: string): boolean {
 
 export function inferCompanyDomain(domain: string, hasValidMxRecord: boolean | undefined): string | null {
   if (!domain || hasValidMxRecord === false) return null
-  if (PUBLIC_EMAIL_DOMAINS.has(domain) || isDisposableDomain(domain)) return null
+  if (isPublicEmailDomain(domain) || isDisposableDomain(domain)) return null
   return domain
 }
 

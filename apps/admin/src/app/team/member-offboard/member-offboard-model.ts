@@ -408,9 +408,24 @@ export interface NormalizedOffboardReceipt {
   readonly offboardedAtIso: string
   readonly sessionsRevoked: boolean
   readonly revokedSessionCount: number
+  /** The removed member's open quotes and waiting approvals; `id` is the quote's, a draft has no number yet. */
+  readonly openQuotes: readonly OffboardQuoteRef[]
+  readonly waitingApprovals: readonly OffboardQuoteRef[]
+  /** The workspace's reply address when it is the removed member's own. */
+  readonly replyToAddress: string | null
   readonly allDeadlinesPreserved: boolean
   readonly transferredItems: readonly VerifiedTransferredDeadlineItem[]
 }
+
+export interface OffboardQuoteRef {
+  readonly id: string
+  readonly number: string | null
+  readonly buyer: string | null
+  readonly total: string
+}
+
+const quoteRefs = (value: unknown): OffboardQuoteRef[] =>
+  (Array.isArray(value) ? value : []).filter((q): q is OffboardQuoteRef => typeof q?.id === 'string' && typeof q?.total === 'string')
 
 export function normalizeOffboardReceipt(params: {
   readonly response: Record<string, unknown> | null
@@ -470,6 +485,9 @@ export function normalizeOffboardReceipt(params: {
     offboardedAtIso,
     sessionsRevoked,
     revokedSessionCount,
+    openQuotes: quoteRefs(raw.openQuotes),
+    waitingApprovals: quoteRefs(raw.waitingApprovals),
+    replyToAddress: typeof raw.replyToAddress === 'string' ? raw.replyToAddress : null,
     allDeadlinesPreserved: transferredItems.every((item) => item.deadlinePreservedExact),
     transferredItems,
   }

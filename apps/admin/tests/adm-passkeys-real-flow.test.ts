@@ -271,7 +271,7 @@ describe('passkeys', () => {
     expect(await attempt((c) => ({ ...assert(laptop, c), userHandle: colleagueHandle }))).toBe(404)
   })
 
-  it('refuses a paused member without calling the passkey unknown', async () => {
+  it('tells a member whose access was ended so, without calling the passkey unknown', async () => {
     const phone = newAuthenticator()
     expect((await register(colleague, phone, 'Phone')).status).toBe(201)
     const setStatus = (status: string) =>
@@ -284,14 +284,16 @@ describe('passkeys', () => {
       })
     const tryPhone = async () => {
       const { challenge } = await beginSignIn()
-      return (await finishSignIn(assert(phone, challenge))).status
+      return finishSignIn(assert(phone, challenge))
     }
     await setStatus('SUSPENDED')
     // 404 would make the browser drop a passkey that still exists
-    expect(await tryPhone()).toBe(403)
+    const refused = await tryPhone()
+    expect(refused.status).toBe(423)
+    expect(await refused.json()).toEqual({ accessEnded: true })
     expect(browser.jar.has('admin_session')).toBe(false)
     await setStatus('ACTIVE')
-    expect(await tryPhone()).toBe(200)
+    expect((await tryPhone()).status).toBe(200)
   })
 
   it('asks for an authenticator code once two-step verification is on, and a passkey sign-in counts as both steps', async () => {

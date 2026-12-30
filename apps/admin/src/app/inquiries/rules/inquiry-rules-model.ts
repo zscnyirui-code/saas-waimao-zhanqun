@@ -1,3 +1,4 @@
+import { localTime } from '../../../lib/local-time'
 import type zhMessages from './messages.zh-CN.json'
 
 export type InquiryRulesMessages = typeof zhMessages
@@ -173,7 +174,7 @@ function formatUtcTimestamp(rawIso: unknown): { readonly iso: string; readonly d
       const iso = parsed.toISOString()
       return {
         iso,
-        display: `${iso.slice(0, 10)} ${iso.slice(11, 16)}`,
+        display: localTime(iso, 'UTC'),
       }
     }
   }

@@ -27,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
       { userAgent: request.headers.get('user-agent'), ip: isIP(ip) ? ip : null },
     )
     if (!session) return jsonFailure('not_found')
-    if ('suspendedCategory' in session) return Response.json(session, { status: 423, headers: { 'Cache-Control': 'no-store' } })
+    if ('suspendedCategory' in session || 'accessEnded' in session) return Response.json(session, { status: 423, headers: { 'Cache-Control': 'no-store' } })
     store.set(SESSION_COOKIE, session.token, { httpOnly: true, sameSite: 'lax', path: '/', secure: await cookieSecure(), maxAge: SESSION_TTL_SEC })
     return jsonOk({ signedIn: true })
   } catch (error) {
