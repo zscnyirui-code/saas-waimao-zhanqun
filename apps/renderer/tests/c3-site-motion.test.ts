@@ -156,7 +156,7 @@ describe('the motion script on a published page', () => {
     expect(first.classList.contains('is-active')).toBe(false)
   })
 
-  const ANNOUNCEMENT = `<aside class="block-announcement announcement-bar motion-preset-marquee" data-motion-preset="marquee"><div class="container announcement-inner"><p>Free samples in May</p><a class="announcement-link" href="/samples">See them</a></div></aside>`
+  const ANNOUNCEMENT = `<aside class="block-announcement announcement-bar" data-motion-preset="marquee"><div class="container announcement-inner"><p>Free samples in May</p><a class="announcement-link" href="/samples">See them</a></div></aside>`
 
   it('scrolls an announcement without a gap, says it once to a screen reader, and can be paused', () => {
     document.body.innerHTML = ANNOUNCEMENT
@@ -167,13 +167,52 @@ describe('the motion script on a published page', () => {
     // each half is at least as wide as the bar: 4 x 300 px
     expect(copies).toHaveLength(8)
     expect(copies.map((c) => c.textContent)).toEqual(copies.map(() => 'Free samples in MaySee them'))
-    expect(copies.filter((c) => c.getAttribute('aria-hidden') !== 'true' && !c.hasAttribute('inert'))).toHaveLength(1)
+    expect(copies.filter((c) => c.getAttribute('aria-hidden') !== 'true')).toHaveLength(1)
+    // every copy leads where the first one does, and the keyboard stops once
+    const links = [...document.querySelectorAll('.announcement-link')]
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(links.map(() => '/samples'))
+    expect(links.filter((l) => l.getAttribute('tabindex') !== '-1' && !l.closest('[inert]'))).toHaveLength(1)
+    expect(document.querySelector('[inert]')).toBeNull()
     // 1,200 px at the reference pace of 30 seconds for 1,800 px
     expect(document.querySelector<HTMLElement>('.marquee-track')?.style.animationDuration).toBe('20000ms')
     const toggle = document.querySelector<HTMLButtonElement>('[data-marquee-toggle]')
     toggle?.click()
     expect(document.querySelector('[data-marquee-root]')?.getAttribute('data-marquee-paused')).toBe('true')
     expect(toggle?.textContent).toBe('Play')
+  })
+
+  it('fills the line again when the page gets wider', () => {
+    document.body.innerHTML = ANNOUNCEMENT
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(400)
+    const view = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    let resized = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          resized = cb
+        }
+        observe() {}
+      },
+    )
+    runScript()
+    const texts = () => document.querySelectorAll('.announcement-text').length
+    expect(texts()).toBe(2)
+    view.mockReturnValue(750)
+    resized()
+    expect(texts()).toBe(4)
+  })
+
+  it('after Pause and Play the line runs although the button still has the focus, and right-to-left lines run the other way', () => {
+    const css = cssOf()
+    const paused = css.split('\n').filter((rule) => rule.includes('animation-play-state: paused'))
+    expect(paused.length).toBeGreaterThan(0)
+    for (const rule of paused)
+      for (const selector of rule.split('{')[0]?.split(/,(?![^(]*\))/) ?? [])
+        expect(selector).toMatch(/\[data-marquee-root\]|\.marquee-viewport|\[data-marquee-paused/)
+    expect(css).toMatch(
+      /\[dir="rtl"\] :is\(\.block-announcement, \.showcase-logo-marquee\) \[data-marquee-root\] \.marquee-track \{ animation-name: motion-marquee-loop-rtl; \}/,
+    )
   })
 
   it('leaves an announcement as it is for someone who asked for less motion', () => {

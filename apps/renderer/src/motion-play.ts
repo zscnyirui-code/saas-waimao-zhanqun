@@ -72,8 +72,22 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
   const comeIn = (el: Element, turn = 0) => animate(el, enter, { duration: v.reveal, delay: turn * v.step, easing: v.enter, fill: 'backwards' })
 
   const parts = [...root.querySelectorAll(MOTION_PARTS)]
+  // the section as a whole keeps its size, as on the published page
+  const rootComesIn = () =>
+    animate(
+      root,
+      [
+        { opacity: '0', transform: `translateY(${v.distance}px)` },
+        { opacity: '1', transform: 'none' },
+      ],
+      {
+        duration: v.reveal,
+        easing: v.enter,
+        fill: 'backwards',
+      },
+    )
   const partsComeIn = () => {
-    if (parts.length === 0) comeIn(root)
+    if (parts.length === 0) rootComesIn()
     parts.forEach((part, i) => {
       comeIn(part, i % 5)
     })
@@ -145,7 +159,7 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
         partsComeIn()
         return v.reveal + v.step * 4
       default:
-        comeIn(root)
+        rootComesIn()
         return v.reveal
     }
   }
