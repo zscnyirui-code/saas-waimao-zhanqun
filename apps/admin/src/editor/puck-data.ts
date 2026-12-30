@@ -48,18 +48,27 @@ function checkBlock(b: AnyBlock, pointer: string, registry: BlockRegistry, issue
 const MAX_BLOCK_DEPTH = 4
 const MAX_BLOCK_COUNT = 500
 const MAX_RAW_DEPTH = 100
+const MAX_OBJECT_VISITS = 200_000
 const FORBIDDEN_KEYS = ['__proto__', 'constructor', 'prototype'] as const
 
-/** 迭代式（显式栈）结构上限检查：块深度、总数、危险键、原始嵌套深度；先于 structuredClone 与递归校验 */
+/** 迭代式（显式栈）结构上限检查：块深度、总数、危险键、原始嵌套深度与真实环引用；允许 Puck 复制产生的非环共享子树（随后由 structuredClone 深拷贝解耦） */
 function structuralIssues(data: object): string[] {
-  const stack: { v: unknown; blockDepth: number; rawDepth: number; path: string }[] = [{ v: data, blockDepth: 0, rawDepth: 0, path: '' }]
-  const seen = new Set<object>()
+  type Frame = { v: unknown; blockDepth: number; rawDepth: number; path: string } | { leave: object }
+  const stack: Frame[] = [{ v: data, blockDepth: 0, rawDepth: 0, path: '' }]
+  const onPath = new Set<object>()
   let count = 0
+  let visits = 0
   while (stack.length > 0) {
-    const { v, blockDepth, rawDepth, path } = stack.pop() as (typeof stack)[number]
+    const frame = stack.pop() as Frame
+    if ('leave' in frame) {
+      onPath.delete(frame.leave)
+      continue
+    }
+    const { v, blockDepth, rawDepth, path } = frame
     if (v === null || typeof v !== 'object') continue
-    if (seen.has(v)) return [`${path || '/'}: circular reference`]
-    seen.add(v)
+    if (onPath.has(v)) return [`${path || '/'}: circular reference`]
+    visits += 1
+    if (visits > MAX_OBJECT_VISITS) return [`${path || '/'}: object graph is too large`]
     if (rawDepth > MAX_RAW_DEPTH) return [`${path || '/'}: nesting is too deep`]
     let bd = blockDepth
     if (!Array.isArray(v)) {
@@ -71,6 +80,8 @@ function structuralIssues(data: object): string[] {
         if (count > MAX_BLOCK_COUNT) return [`${path || '/'}: page has more than ${MAX_BLOCK_COUNT} blocks`]
       }
     }
+    onPath.add(v)
+    stack.push({ leave: v })
     for (const [k, child] of Object.entries(v)) {
       if (child !== null && typeof child === 'object') stack.push({ v: child, blockDepth: bd, rawDepth: rawDepth + 1, path: `${path}/${k}` })
     }
@@ -78,11 +89,19 @@ function structuralIssues(data: object): string[] {
   return []
 }
 
+function cloneAsTree(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map(cloneAsTree)
+  const out: Record<string, unknown> = {}
+  for (const [k, child] of Object.entries(value)) out[k] = cloneAsTree(child)
+  return out
+}
+
 export function fromPuckData(data: unknown, registry: BlockRegistry): FromPuckResult {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, issues: ['data must be an object'] }
   const structural = structuralIssues(data)
   if (structural.length > 0) return { ok: false, issues: structural }
-  const copy = structuredClone(data) as Record<string, unknown>
+  const copy = cloneAsTree(data) as Record<string, unknown>
   const issues: string[] = []
   if (Object.hasOwn(copy, 'zones')) {
     const z = copy.zones

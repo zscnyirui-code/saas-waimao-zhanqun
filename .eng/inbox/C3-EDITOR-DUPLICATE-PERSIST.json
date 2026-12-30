@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-DUPLICATE-PERSIST",
+      "title": "Fix block duplicate persistence in storefront editor",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "M-C3",
+      "deps": [],
+      "accept": "Duplicating a block in the Puck storefront editor persists through 2s autosave, manual Save draft, and DB reload; true circular references remain rejected."
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-DUPLICATE-PERSIST",
+      "text": "MWG guide consulted: forms. Root cause: @puckeditor/core duplicateAction shallow-spreads item.props so nested object/array props are shared between original and copy; React Flight preserves shared references across Server Actions; fromPuckData structuralIssues treated any shared non-cyclic reference as a circular reference before structuredClone. Verified in PGlite (not verified on production PostgreSQL)."
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-29",
+      "task": "C3-EDITOR-DUPLICATE-PERSIST",
+      "title": "Fix block duplicate persistence in storefront editor",
+      "summary": "Track active ancestor path in fromPuckData structuralIssues so shared non-cyclic prop references from Puck duplicate persist through autosave, manual save, and reload while true cycles remain rejected."
+    }
+  ]
+}
