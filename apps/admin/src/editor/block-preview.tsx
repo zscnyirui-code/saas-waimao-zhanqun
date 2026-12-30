@@ -119,7 +119,8 @@ export function buildCanvasStylesheet(): string {
   padding: 12px 16px;
   border: 1.5px dashed var(--color-focus-ring);
   background: var(--color-brand-soft);
-  color: var(--color-ink);
+  /* the shop's own text color: the admin's is unreadable on a dark look */
+  color: inherit;
   font-size: 13px;
 }
 
