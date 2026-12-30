@@ -1,6 +1,7 @@
 // 真区块所见即所得画布（C3-PUCK-DND-CANVAS）：全部区块用买家站自己的标记与样式渲染（storefront-block.tsx），
 // 三个容器在此接上拖放插槽；零第三方外链脚本（C1-05），视频仅显示点击加载占位（C1-07），异常属性安全回退到占位视图。
 import { SHADOW_TOKENS } from '@platform/design-tokens'
+import { lookClass } from '@platform/renderer/block-looks'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { scaleFontSizes } from '@platform/renderer/font-scale'
 import { buildEditorCss, FONT_STACK } from '@platform/renderer/storefront-css'
@@ -253,6 +254,7 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
           blockId={blockId}
           ratio={ratio}
           stackOrder={asString(props.stackOrder, 'first')}
+          look={lookClass('Columns', props.look)}
           editable={(props.puck as { isEditing?: boolean } | undefined)?.isEditing === true}
           locale={locale}
         >
@@ -269,7 +271,7 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
       const cols = typeof props.columns === 'number' ? props.columns : 3
       const label = locale === 'zh-CN' ? '把内容拖到这里' : 'Drag a section here'
       return layout(
-        <section className={`block-grid cols-${cols}`} data-gap={asString(props.gap, 'md')}>
+        <section className={['block-grid', `cols-${cols}`, lookClass('Grid', props.look)].filter(Boolean).join(' ')} data-gap={asString(props.gap, 'md')}>
           <GridHeading def={def} props={props} />
           {renderSlotBox('items', props.items, label, depth, containerTypes, locale, 'grid-items')}
         </section>,

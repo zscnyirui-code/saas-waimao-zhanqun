@@ -175,6 +175,7 @@ export function ColumnsRow({
   blockId,
   ratio,
   stackOrder,
+  look,
   editable,
   locale,
   children,
@@ -182,6 +183,8 @@ export function ColumnsRow({
   blockId: string
   ratio: string
   stackOrder: string
+  /** The class of the chosen look */
+  look?: string
   editable: boolean
   locale: EditorLocale
   children: ReactNode
@@ -190,7 +193,7 @@ export function ColumnsRow({
   const shown = preview ?? ratio
   return (
     <div
-      className="block-columns"
+      className={look ? `block-columns ${look}` : 'block-columns'}
       data-ratio={shown}
       data-stack-order={stackOrder}
       style={{ position: 'relative', '--columns': columnTracks(shown) } as CSSProperties}

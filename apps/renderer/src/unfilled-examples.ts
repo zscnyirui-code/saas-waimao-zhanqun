@@ -25,7 +25,7 @@ function same(a: unknown, b: unknown): boolean {
 }
 
 // how a block looks or behaves, and where it leads: none of it is the merchant saying something
-const SETTINGS = new Set(['tone', 'columns', 'limit', 'showDate', 'width', 'highlightRecommended', 'showUnitRow', 'hostedCheckoutUrl'])
+const SETTINGS = new Set(['tone', 'look', 'columns', 'limit', 'showDate', 'width', 'highlightRecommended', 'showUnitRow', 'hostedCheckoutUrl'])
 
 /** No words or media beyond what the block was created with */
 function untouched(type: string, props: Props): boolean {

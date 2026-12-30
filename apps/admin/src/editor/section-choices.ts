@@ -1,6 +1,7 @@
 // What the big buttons on a selected section can set: its look, its columns and the space above and below it. Every choice
 // is a setting the page already stores, so undo, saving and publishing need nothing new. Choices that would draw the same
 // section are left out: a button that changes nothing teaches people not to press buttons.
+import { LOOKS_BY_TYPE } from '@platform/renderer/block-looks'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { buildCanvasCss } from '@platform/renderer/storefront-css'
 import { BLOCK_SPACES, type BlockSpace, blockStyleSchema, columnShares } from '@platform/sitespec'
@@ -65,7 +66,7 @@ function pictureOf(html: string, site: ThumbnailSite): string {
 }
 
 /** Settings that are words of ours, not of the merchant */
-const NOT_TEXT = new Set(['id', 'kind', 'type', 'icon', 'align', 'level', 'provider', 'network'])
+const NOT_TEXT = new Set(['look', 'id', 'kind', 'type', 'icon', 'align', 'level', 'provider', 'network'])
 function wordsOf(value: unknown): string[] {
   if (typeof value === 'string') return value.trim().length > 1 ? [value.replace(/\s+/g, ' ').trim()] : []
   if (value === null || typeof value !== 'object') return []
@@ -98,7 +99,8 @@ function ownWords(type: string, props: Props): string[] {
 /** The looks of a section that differ from each other, those that show all of the merchant's words first. Null when it has only one. */
 export function looksOf(type: string, props: Props, locale: EditorLocale, site: ThumbnailSite = {}): Choices<Look> | null {
   const variants = FULL_BLOCK_REGISTRY.get(type)?.variants ?? []
-  const [key, values] = variants.length > 0 ? (['_variant', variants] as const) : (LOOK_SETTING[type] ?? ['', []])
+  const own = LOOKS_BY_TYPE.get(type)
+  const [key, values] = variants.length > 0 ? (['_variant', variants] as const) : own ? (['look', own] as const) : (LOOK_SETTING[type] ?? ['', []])
   if (values.length < 2) return null
   const themed = key === '_variant' ? (site.theme?.blockVariants[type] ?? values[0]) : values[0]
   const chosen = typeof props[key] === 'string' ? (props[key] as string) : themed

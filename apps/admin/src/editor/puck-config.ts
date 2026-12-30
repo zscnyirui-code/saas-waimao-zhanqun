@@ -283,6 +283,8 @@ export function fieldsForBlock(
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
     out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
+    // the looks of a section are shown as pictures of it, as named styles are
+    if (key === 'look') out[key] = { ...out[key], label: propLabel('_variant', locale), metadata: { variantPicker: true, blockType: def.type } } as Field
     // not a choice: examples end by themselves once the shop has records or facts to show
     if (key === 'examples') out[key] = { ...out[key], visible: false } as Field
   }

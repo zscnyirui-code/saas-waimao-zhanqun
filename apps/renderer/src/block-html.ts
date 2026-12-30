@@ -3,6 +3,7 @@
 import { isRtl, type SiteLocale } from '@platform/core'
 import { type ComponentData, columnTracks, type Link, type SitePageInput, type SiteSettings, type Theme } from '@platform/sitespec'
 import { applyBlockDevices } from './block-devices.ts'
+import { applyLook } from './block-looks.ts'
 import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
@@ -749,9 +750,10 @@ export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderCont
   return applyBlockDevices(shown).join('\n')
 }
 
-/** One block, with the text style it was given itself on its root element */
+/** One block, in its look and with the text style it was given itself on its root element */
 export function renderBlock(block: ComponentData, ctx: BlockRenderContext): string {
-  return applyBlockStyle(blockHtml(block, ctx), asRecord(block.props)._style, ctx.theme.tokens.font.baseSize)
+  const props = asRecord(block.props)
+  return applyBlockStyle(applyLook(blockHtml(block, ctx), block.type, props.look), props._style, ctx.theme.tokens.font.baseSize)
 }
 
 function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
