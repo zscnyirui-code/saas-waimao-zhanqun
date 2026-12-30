@@ -6,7 +6,7 @@
       "op": "task_add",
       "id": "C3-EDITOR-SECTION-LIBRARY",
       "title": "Choose a section by its real look, add it with one press, and publish it as it is",
-      "kind": "feat",
+      "kind": "feature",
       "priority": "P0",
       "module": "M-C3",
       "deps": [],
