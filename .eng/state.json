@@ -7931,7 +7931,7 @@
       }
     }
   },
-  "head": "92cce12430bc6b1e892b02814942468512ce77b0e34c5d857922be51cdb44842",
+  "head": "a21e54f014ed14ddd003011961136f25951deeca39233e862cac3a34ddd0beaf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22749,7 +22749,7 @@
     }
   },
   "schema": 1,
-  "seq": 13456,
+  "seq": 13460,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -52570,6 +52570,28 @@
       "title": "验收已发布双语企业介绍复制成展厅页，独立改稿后保留同语联系入口",
       "updated_at": "2026-12-21T22:12:43.075Z"
     },
+    "C3-ATOMIC-BLOCKS": {
+      "accept": "Merchants can insert Heading, Button, Icon and TextRow and combine them in Section, Columns and Grid; the published page renders them; untouched example text is not published.",
+      "attempts": 0,
+      "created_at": "2026-12-30T05:27:15.017Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-ATOMIC-BLOCKS",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: icons. Icon drawings are Lucide 1.96.0 path data (ISC, two icons MIT) inlined with their notices, no new dependency. visual-baselines.json regenerated because the site stylesheet gained rules. Not checked in a real browser.",
+          "ts": "2026-12-30T05:27:15.295Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Heading, button, icon and text row blocks in the storefront editor",
+      "updated_at": "2026-12-30T05:27:15.295Z"
+    },
     "C3-AUTOSAVE-LOCALE-STALENESS": {
       "accept": "C3-06、C3-15、C5-05：相同内容（含普通对象键序变化）自动保存保留译文状态。真实源文或数组顺序变化标记已有译文过期，真实译文修改只更新该语言。不改变版本、冲突和撤销。",
       "attempts": 0,
@@ -52902,6 +52924,28 @@
       "status": "ready",
       "title": "The editor canvas shows all 63 blocks as the website does",
       "updated_at": "2026-12-30T04:46:27.304Z"
+    },
+    "C3-COLUMN-WIDTHS": {
+      "accept": "Merchants drag the edge between two columns on the canvas; the width is saved and the published page uses it; pages saved with the old ratios keep them.",
+      "attempts": 0,
+      "created_at": "2026-12-30T05:27:19.324Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-COLUMN-WIDTHS",
+      "kind": "feature",
+      "module": "M-C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "MWG guides consulted: drag. The storefront had no CSS for block-columns, so columns stacked on every screen; they now stand side by side from 48rem. The dragged width is stored in the existing ratio property. visual-baselines.json regenerated because the site stylesheet gained rules. Not checked in a real browser.",
+          "ts": "2026-12-30T05:27:19.591Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Draggable column widths in the storefront editor",
+      "updated_at": "2026-12-30T05:27:19.591Z"
     },
     "C3-COMMAND-LOCALE-STALENESS": {
       "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。",
