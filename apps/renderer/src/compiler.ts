@@ -513,7 +513,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   }
   if (flags.hasForm) {
     parts.push(
-      '  document.addEventListener("click", function (ev) {',
+      '  if (typeof document.addEventListener === "function") document.addEventListener("click", function (ev) {',
       '    var el = ev.target && typeof ev.target.closest === "function" ? ev.target.closest(\'a[href="#inquiry"]\') : null;',
       '    if (!el || document.getElementById("inquiry")) return;',
       '    var localForm = document.querySelector("form[data-inquiry-form]");',
