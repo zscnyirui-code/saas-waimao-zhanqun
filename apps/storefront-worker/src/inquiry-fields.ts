@@ -76,7 +76,6 @@ const KNOWN_FIELDS: Readonly<Record<InquiryTransport, ReadonlySet<string>>> = {
 }
 
 export const MAX_MESSAGE_CHARS = MAX_INQUIRY_MESSAGE_CHARS
-export const MAX_TOKEN_CHARS = MAX_INQUIRY_TOKEN_CHARS
 
 interface TextRule {
   readonly max: number
@@ -96,9 +95,9 @@ const CONTROL: Readonly<Record<string, TextRule['ctrl']>> = {
 const TEXT_RULES: Readonly<Record<string, TextRule>> = {
   ...Object.fromEntries(Object.entries(INQUIRY_FIELD_LIMITS).map(([name, max]) => [name, { max, ctrl: CONTROL[name] }])),
   idempotencyKey: { max: 128 },
-  'cf-turnstile-response': { max: MAX_TOKEN_CHARS },
-  turnstileToken: { max: MAX_TOKEN_CHARS },
-  leadHandoffToken: { max: MAX_TOKEN_CHARS },
+  'cf-turnstile-response': { max: MAX_INQUIRY_TOKEN_CHARS },
+  turnstileToken: { max: MAX_INQUIRY_TOKEN_CHARS },
+  leadHandoffToken: { max: MAX_INQUIRY_TOKEN_CHARS },
   honeypot: { max: 512 },
   honeypotValue: { max: 512 },
   website: { max: 512 },
