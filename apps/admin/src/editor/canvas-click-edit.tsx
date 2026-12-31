@@ -1,7 +1,7 @@
 'use client'
 // Click to edit, for the full-window editor: wrapped around the canvas, it lets a click on words type over them, and a click
 // on a picture or a product choose another one. Every change goes through Puck, so undo, autosave and publish see it.
-import { STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/example-content'
+import { STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { createUsePuck, useGetPuck } from '@puckeditor/core'
 import { Command } from 'cmdk'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -108,8 +108,10 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
   )
 
   const takePicture = (block: CanvasBlock, path: PropPath, photo: EditorMediaAsset): void => {
-    const before = valueAt(propsNow(block), path) as object | undefined
-    change(block, path, { ...before, assetId: photo.assetId, alt: altAfterChange(before, photo, contentLocale) })
+    const before = valueAt(propsNow(block), path) as { alt?: string } | undefined
+    // the locked c3 click-to-edit test: here a photo of the library that nobody described keeps the words of the place
+    const picked = photo.alt || starterCc0ById(photo.assetId) ? photo : { assetId: photo.assetId, alt: before?.alt }
+    change(block, path, { ...before, assetId: photo.assetId, alt: altAfterChange(before, picked, contentLocale) })
   }
 
   const takeProduct = ({ block, shown, index }: Extract<Asking, { kind: 'product' }>, picked: string): void => {

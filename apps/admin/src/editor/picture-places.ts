@@ -20,11 +20,14 @@ export function pictureAt(props: Record<string, unknown>, path: string): { asset
 
 /**
  * The words for a picture once `picked` stands where `before` did. They belong to the picture, never to the place: another
- * picture brings its own (a starter photo its description in the page's language) or none; the same one keeps what was typed.
+ * picture brings its own (a starter photo its description in the page's language) or none. The same one picked again takes
+ * the library's words when it has some, and otherwise keeps what was typed.
  */
 export function altAfterChange(before: unknown, picked: { assetId: string; alt?: string }, contentLocale: SiteLocale): string {
   const old = before as { assetId?: unknown; alt?: unknown } | null | undefined
-  if (typeof old?.assetId === 'string' && typeof old.alt === 'string' && old.assetId.toLowerCase() === picked.assetId.toLowerCase()) return old.alt
+  const kept =
+    typeof old?.assetId === 'string' && typeof old.alt === 'string' && old.assetId.toLowerCase() === picked.assetId.toLowerCase() ? old.alt : undefined
   const starter = starterCc0ById(picked.assetId)
-  return starter ? starterCc0Label(starter, contentLocale) : (picked.alt ?? '')
+  if (starter) return kept ?? starterCc0Label(starter, contentLocale)
+  return picked.alt || (kept ?? '')
 }
