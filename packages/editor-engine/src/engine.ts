@@ -99,6 +99,8 @@ const NON_PROSE_PROP_KEYS = new Set([
   '_variant',
   '_style',
   '_devices',
+  '_place',
+  '_motion',
   'hidden',
   'align',
   'width',

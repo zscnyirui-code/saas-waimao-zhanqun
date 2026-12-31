@@ -1,6 +1,8 @@
 // @platform/sitespec：站点配置的结构定义。AI 生成、拖拽编辑、对话改站，改的都是这同一份结构。
 export * from './block.ts'
 export * from './block-devices.ts'
+export * from './block-motion.ts'
+export * from './block-place.ts'
 export * from './block-style.ts'
 export * from './blocks/index.ts'
 export * from './json-schema.ts'
