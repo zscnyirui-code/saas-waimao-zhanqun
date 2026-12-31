@@ -500,7 +500,35 @@
       "baseline2": "Renders only human-confirmed facts from the Fact Ledger; unverified or expired certificates automatically suppress active badges.",
       "baseline3": "Includes built-in privacy, cookie notice, and data-subject request routes for export storefront compliance.",
       "ctaCases": "View industry examples",
-      "ctaJoin": "Sign up free"
+      "ctaJoin": "Sign up free",
+      "demos": {
+        "heading": "Twenty designs to start from",
+        "intro": "Each one is a whole website with sample words and pictures. Open one to look around it on a computer or a phone.",
+        "filterLabel": "Show designs for",
+        "all": "All trades",
+        "sample": "Sample",
+        "open": "Look at this design",
+        "alt": "Home page of the {name} design",
+        "use": "Use this design",
+        "back": "All designs",
+        "deviceLabel": "Screen size",
+        "desktop": "Computer",
+        "phone": "Phone",
+        "frameTitle": "Sample website in the {name} design",
+        "note": "Everything on this sample website is example content. Its forms send nothing.",
+        "trades": {
+          "lighting": "Lighting",
+          "small_appliance": "Small appliances",
+          "machinery": "Machinery",
+          "building_materials": "Building materials",
+          "auto_parts": "Auto parts",
+          "electronics": "Electronics",
+          "packaging": "Packaging",
+          "furniture": "Furniture",
+          "beauty_personal_care": "Beauty and personal care",
+          "textiles": "Textiles"
+        }
+      }
     },
     "help": {
       "eyebrow": "Public Documentation",

@@ -500,7 +500,35 @@
       "baseline2": "仅渲染事实账本中人工确认的字段，未确认或已过期证书自动隐藏有效徽章。",
       "baseline3": "内置隐私、Cookie 与数据主体权利页面入口，符合公开外贸合规要求。",
       "ctaCases": "查看行业经营示例",
-      "ctaJoin": "免费注册"
+      "ctaJoin": "免费注册",
+      "demos": {
+        "heading": "二十套现成设计",
+        "intro": "每一套都是带示例文字和图片的完整网站。打开任意一套，看看它在电脑和手机上的样子。",
+        "filterLabel": "按行业查看",
+        "all": "全部行业",
+        "sample": "示例",
+        "open": "查看这套设计",
+        "alt": "{name}设计的首页",
+        "use": "使用这个设计",
+        "back": "全部设计",
+        "deviceLabel": "屏幕大小",
+        "desktop": "电脑",
+        "phone": "手机",
+        "frameTitle": "{name}设计的示例网站",
+        "note": "本示例网站上的内容全部是示例，表单不会发送任何信息。",
+        "trades": {
+          "lighting": "照明灯具",
+          "small_appliance": "小家电",
+          "machinery": "机械设备",
+          "building_materials": "建材",
+          "auto_parts": "汽车配件",
+          "electronics": "电子产品",
+          "packaging": "包装",
+          "furniture": "家具",
+          "beauty_personal_care": "美妆个护",
+          "textiles": "纺织品"
+        }
+      }
     },
     "help": {
       "eyebrow": "公开帮助文档",
