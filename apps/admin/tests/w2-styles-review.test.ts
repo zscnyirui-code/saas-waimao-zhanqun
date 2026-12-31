@@ -219,11 +219,13 @@ describe('a look on a coloured section', () => {
       expect(faint('CtaBanner', undefined, background), background).toEqual([])
       expect(faint('Testimonials', undefined, background), background).toEqual([])
     }
-    // the plain bar of the Header section has the page's ground and the section's words: known, and not a matter of its looks
-    expect(faint('Header', undefined, 'primary')).not.toEqual([])
   })
 
-  // the ground of the Header section is the one of its first look, which stays as it is
+  it('the plain bar of the Header section can be read on every background', () => {
+    for (const background of ['default', 'surface', 'primary']) expect(faint('Header', undefined, background), background).toEqual([])
+  })
+
+  // the looks of the Header section are looked at in every theme in w2-styles-review2.test.ts
   it.each(CASES.filter(([type]) => type !== 'Header'))('%s %s can be read on every background', (type, look) => {
     for (const background of ['default', 'surface', 'primary']) {
       // the stripes of a plain table have this fault already: it is not laid to the new look

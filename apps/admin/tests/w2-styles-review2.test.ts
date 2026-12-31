@@ -304,9 +304,14 @@ describe('on a section of the primary colour, in every theme', () => {
     onPrimary('Header', looked('Header', 'mega-menu'), 'section')
     expect(texts(THEME).map(([text]) => text)).toEqual(expect.arrayContaining(['Products', 'Track lights', 'Contact']))
   })
-  it.each(['section', 'column'] as const)('the title, the text and the button of the floating chat card can be read in a %s', (place) => {
-    onPrimary('ChatLauncher', looked('ChatLauncher', 'floating'), place)
-    expect(document.querySelector('.chat-launcher-floating')).not.toBeNull()
+  it.each([
+    ['launchers', 'section'],
+    ['launchers', 'column'],
+    ['floating', 'section'],
+    ['floating', 'column'],
+  ] as const)('the title, the text and the button of ChatLauncher %s can be read in a %s', (look, place) => {
+    onPrimary('ChatLauncher', looked('ChatLauncher', look), place)
+    expect(document.querySelectorAll('.chat-launcher-floating')).toHaveLength(look === 'floating' ? 1 : 0)
     const found = THEMES.flatMap((theme) => {
       const all = texts(theme)
       expect(all.length).toBeGreaterThanOrEqual(3)
