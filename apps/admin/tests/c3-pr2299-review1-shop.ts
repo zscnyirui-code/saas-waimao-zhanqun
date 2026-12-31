@@ -198,9 +198,11 @@ export const press = async (name: 'preview' | 'publish' | 'close' | 'advanced') 
   if (!button) throw new Error(`no button for ${name}`)
   await act(async () => button.click())
 }
+/** The frame of the preview: these two sandboxes and no other, so never one that shares the address of the admin */
+export const PREVIEW_FRAME = 'iframe[sandbox="allow-scripts"][srcdoc], iframe[sandbox="allow-scripts allow-forms"][srcdoc]'
 /** The page of the preview, and what its dialog and the toasts say beside it */
 export const preview = async () => {
-  const shown = () => document.querySelector<HTMLIFrameElement>('iframe[sandbox="allow-scripts allow-forms"][srcdoc]')
+  const shown = () => document.querySelector<HTMLIFrameElement>(PREVIEW_FRAME)
   await press('preview')
   await eventually(() => shown() !== null, 'the preview', 8_000)
   const frame = shown() as HTMLIFrameElement

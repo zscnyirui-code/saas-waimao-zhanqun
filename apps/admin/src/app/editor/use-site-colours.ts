@@ -26,10 +26,10 @@ const ANSWER_WITHIN_MS = 30_000
 /** A colour that was not taken because the text on it could not be read: which way to go from it, or that it was a reset */
 export type HardColour = { key: ColourKey; darker: boolean; reset?: boolean }
 
-function hardToRead(base: ThemeTokens, key: ColourKey, hex: string): HardColour {
+function hardToRead(base: ThemeTokens, key: ColourKey): HardColour {
   const on = key === 'primary' ? base.color.onPrimary : base.color.onAccent
-  // away from the colour of the text on it
-  return { key, darker: contrastRatio(on, '#000000') > contrastRatio(hex, '#000000') }
+  // towards the end of the scale on which this text can be read, wherever the refused colour stands
+  return { key, darker: contrastRatio(on, '#000000') > contrastRatio(on, '#ffffff') }
 }
 
 export type Look = { themeId: string; overrides: ThemeOverrides }
@@ -192,7 +192,7 @@ export function useSiteColours(options: {
           const [key, hex] = Object.entries(batch).find(([, value]) => value !== null) ?? Object.entries(batch)[0] ?? []
           if (edit.contrast.length > 0) {
             const base = baseOf(now.themeId)
-            setHard(!key ? null : hex ? hardToRead(base, key as ColourKey, hex) : { key: key as ColourKey, darker: false, reset: true })
+            setHard(!key ? null : hex ? hardToRead(base, key as ColourKey) : { key: key as ColourKey, darker: false, reset: true })
             return refuseColour('contrast')
           }
           const result = await saveThemeAction(now.siteId, edit.overrides, now.updatedAt)
@@ -251,7 +251,7 @@ export function useSiteColours(options: {
       if (!next) return
       if (hex !== null && themePreview(base, next).contrast.length > 0) {
         // the canvas keeps the last readable colour, and that one is still stored
-        setHard(hardToRead(base, key, hex))
+        setHard(hardToRead(base, key))
         setStatus('contrast')
         return
       }
