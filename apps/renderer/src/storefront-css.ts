@@ -126,18 +126,61 @@ const SHELL_CSS: readonly string[] = [
   `.block-cookie-notice { font-size: 0.8125rem; color: var(--color-text-muted); padding-block: 0.45rem; border-top: 1px solid var(--color-border); }`,
 ]
 
+/** A grid with a sized item, its own or in the section around a form; two selectors, as not every DOM reads one */
+const SIZED_GRIDS = ['.grid-items:has(> [data-place])', '.grid-items:has(> .inquiry-anchor > [data-place])']
+
+/** Roots that draw a box or a background of their own: what is inside them keeps its distance from the edge */
+const BOXED_ROOTS = [
+  '.bg-surface',
+  '.bg-primary',
+  '.block-announcement',
+  '.header-classic',
+  '.header-centered',
+  '.header-split',
+  '.header-mega-menu',
+  '.header-with-search',
+  '.page-header-banded',
+  '.hero-full-bleed',
+  '.purchase-sticky-bar',
+  '.subscribe-band',
+]
+  .map((look) => `:not(${look})`)
+  .join('')
+
 /**
  * Items of a grid with more than one cell (`data-place="CxR"`), from a tablet up; a phone has one column in page order.
  * The canvas builds its rules with this too, as its own elements stand between the grid and the block: `sized` selects a
- * grid with such an item, `cell` the element that stands in the grid, `block` the block's root tag.
+ * grid with such an item, `cell` the element that stands in the grid, `block` the block's root tag. `wrap` is what stands
+ * in the grid around a sized block's root tag, `items` the root tag of every item of a sized grid.
  */
-export function gridPlaceCss({ sized, cell, block }: { sized: string; cell: (mark: string) => readonly string[]; block: readonly string[] }): string[] {
+export function gridPlaceCss({
+  sized,
+  cell,
+  block,
+  wrap = [],
+  items = [],
+}: {
+  sized: string
+  cell: (mark: string) => readonly string[]
+  block: readonly string[]
+  wrap?: readonly string[]
+  items?: readonly string[]
+}): string[] {
   const root = `:is(${block.join(', ')})`
   const rules = [
     `${sized} { grid-auto-rows: minmax(6rem, auto); }`,
     ...[2, 3, 4].map((n) => `${cell(`[data-place^="${n}x"]`).join(', ')} { grid-column: span ${n}; }`),
     ...[2, 3].map((n) => `${cell(`[data-place$="x${n}"]`).join(', ')} { grid-row: span ${n}; }`),
-    `${cell('[data-place]').join(', ')} { display: flex; flex-direction: column; min-inline-size: 0; }`,
+    // the block's own tag keeps its own layout inside; only what stands around it hands the cells on
+    ...(wrap.length ? [`${wrap.join(', ')} { display: flex; flex-direction: column; min-inline-size: 0; }`] : []),
+    // all items start at the edge of their column: the page's 16 px at the sides go, also in a container inside a root
+    // that draws nothing of its own
+    ...(items.length
+      ? [
+          `${items.map((item) => `${item}.container`).join(', ')} { padding-inline: 0; }`,
+          `${items.map((item) => `${item}${BOXED_ROOTS} > .container`).join(', ')} { padding-inline: 0; }`,
+        ]
+      : []),
     `${root} { flex: 1 0 auto; margin: 0; inline-size: auto; max-inline-size: none; min-inline-size: 0; justify-self: stretch; align-self: stretch; overflow-wrap: anywhere; }`,
     // a picture covers its cells: it asks for a height of its own, never more than it is wide, and is cropped to the rest
     `${root}.block-image { display: flex; flex-direction: column; padding: 0; container-type: inline-size; }`,
@@ -173,9 +216,11 @@ const BLOCK_CSS: readonly string[] = [
   `@media (min-width: 48rem) { .grid-items { grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); } }`,
   // the items of a grid that take more than one cell; after a form's anchor section it is that section that takes them
   ...gridPlaceCss({
-    sized: '.grid-items:has(> [data-place], > .inquiry-anchor > [data-place])',
+    sized: SIZED_GRIDS.join(', '),
     cell: (mark) => [`.grid-items > ${mark}`, `.grid-items > .inquiry-anchor:has(> ${mark})`],
     block: ['.grid-items > [data-place]', '.grid-items > .inquiry-anchor > [data-place]'],
+    wrap: ['.grid-items > .inquiry-anchor:has(> [data-place])'],
+    items: SIZED_GRIDS.flatMap((grid) => [`${grid} > *`, `${grid} > .inquiry-anchor > *`]),
   }),
   // side by side from a tablet up; on a phone the columns stack, the first one last when the merchant chose so
   `.block-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; inline-size: 100%; max-inline-size: var(--container-max); margin-inline: auto; padding: 1rem; }`,
