@@ -515,7 +515,10 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
     parts.push(
       '  if (typeof document.addEventListener === "function") document.addEventListener("click", function (ev) {',
       '    var el = ev.target && typeof ev.target.closest === "function" ? ev.target.closest(\'a[href="#inquiry"]\') : null;',
-      '    if (!el || document.getElementById("inquiry")) return;',
+      '    if (!el) return;',
+      // the line the shell adds under #inquiry only links on to the form: the script goes there at once
+      '    var anchor = document.getElementById("inquiry");',
+      '    if (anchor && !(anchor.getAttribute && anchor.getAttribute("data-inquiry-fallback"))) return;',
       '    var localForm = document.querySelector("form[data-inquiry-form]");',
       '    if (localForm) {',
       '      ev.preventDefault();',
@@ -2367,6 +2370,7 @@ export function compileSinglePageForLocale(
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${effectiveMainHtml}</main>`,
+    inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml),
     consentHtml,
     chatWidgetHtml,
     footerHtml + scriptTag + chatScriptTag,
@@ -2406,6 +2410,20 @@ export function compileSinglePageForLocale(
     route,
     searchDoc,
   }
+}
+
+/**
+ * `#inquiry` where no element carries that id (a page without a form, or with one that has its own id): one visible line
+ * under the page that leads to the form, so that the link also works without the script.
+ */
+function inquiryFallbackHtml(ctx: CompileContext, headerHtml: string, mainHtml: string, footerHtml: string): string {
+  const shell = `${headerHtml}${mainHtml}${footerHtml}`
+  if (!shell.includes('href="#inquiry"') || /\sid="inquiry"(?=[\s>])/.test(shell)) return ''
+  const formAt = mainHtml.indexOf('data-inquiry-form="true"')
+  // already escaped, as it stands in the page
+  const ownForm = formAt < 0 ? undefined : [...mainHtml.slice(0, formAt).matchAll(/<section\b[^>]*?\sid="([^"]+)"/g)].pop()?.[1]
+  const href = ownForm ? `#${ownForm}` : escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale))
+  return `<p id="inquiry" class="inquiry-fallback" data-inquiry-fallback="true"><a href="${href}">${escapeHtml(siteChrome(ctx.locale).inquireNow)}</a></p>`
 }
 
 export interface SiteShellDocumentOptions {
@@ -2475,6 +2493,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main">${mainHtml}</main>`,
+    inquiryFallbackHtml(ctx, headerHtml, mainHtml, footerHtml),
     consentHtml,
     footerHtml + scriptTag + extraEnd,
     '</body>',

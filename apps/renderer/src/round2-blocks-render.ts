@@ -6,6 +6,7 @@
 
 import type { SiteLocale } from '@platform/core'
 import type { ComponentData, Link } from '@platform/sitespec'
+import type { SiteChrome } from './block-html.ts'
 import { blockIconSvg } from './block-icons.ts'
 import { EXAMPLE_REF, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
 
@@ -37,7 +38,11 @@ export interface Round2RenderHelpers {
     imageInput: unknown,
     opts: { isLcpCandidate?: boolean; isSecondaryHidden?: boolean; isLogo?: boolean; className?: string },
   ) => string
-  readonly renderButton: (btnInput: unknown, className?: string) => string
+  readonly renderButton: (btnInput: unknown, className?: string, keepAnchor?: boolean) => string
+  /** Where "inquire" leads from this page; works without a script */
+  readonly inquiryHref: string
+  /** The fixed words of the forms in the page's language */
+  readonly words: SiteChrome
   readonly renderRichText: (docInput: unknown) => string
   readonly localizedRoute: (route: string) => string
   readonly siteMenu: () => readonly SiteMenuItem[]
@@ -51,10 +56,6 @@ const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
 
 function renderTurnstile(h: Round2RenderHelpers): string {
   return h.turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${h.escapeHtml(h.turnstileSiteKey)}" data-turnstile-container="true"></div>` : ''
-}
-
-function inquiryHref(_h: Round2RenderHelpers): string {
-  return '#inquiry'
 }
 
 function asString(value: unknown, fallback = ''): string {
@@ -169,9 +170,13 @@ function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round
     const emailId = h.escapeHtml(`${blockId}:sample-email`)
     const addrId = h.escapeHtml(`${blockId}:sample-addr`)
     const msgId = h.escapeHtml(`${blockId}:sample-msg`)
-    const consentCopy = asString(props.consentText, 'I agree to the processing of my sample inquiry and shipping details.')
-    const submitCopy = asString(props.submitLabel, 'Request sample checkout link')
-    body = `<div class="sample-checkout-grid"><form method="post" action="/_api/inquiry" data-inquiry-form="true" class="sample-shipping-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${addrId}">Shipping address</label><textarea id="${addrId}" name="address" rows="3" required autocomplete="street-address"></textarea></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="2" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentCopy)}</span></label></div><p class="purchase-safety-note">${h.escapeHtml(safetyNote || 'Hosted secure checkout only. No card details are collected on this page.')}</p>${renderTurnstile(h)}<div class="purchase-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(submitCopy)}</button>${checkoutAction}</div><p class="form-status" role="status" aria-live="polite"></p></form><aside class="card sample-summary">${metaHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}</aside></div>`
+    const consentCopy = asString(props.consentText, h.words.sampleConsent)
+    const submitCopy = asString(props.submitLabel, h.words.sampleSubmit)
+    // beside the order form, not in it: it leaves the site and sends nothing
+    const sampleCheckoutLink = hostedCheckoutUrl
+      ? `<a class="btn btn-secondary" href="${h.escapeHtml(hostedCheckoutUrl)}"${EXTERNAL_ATTRS}>${h.escapeHtml(h.words.hostedCheckout)}</a>`
+      : ''
+    body = `<div class="sample-checkout-grid"><form method="post" action="/_api/inquiry" data-inquiry-form="true" class="sample-shipping-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${addrId}">${h.escapeHtml(h.words.shippingAddress)}</label><textarea id="${addrId}" name="address" rows="3" required autocomplete="street-address"></textarea></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="2" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentCopy)}</span></label></div><p class="purchase-safety-note">${h.escapeHtml(safetyNote || h.words.hostedCheckoutNotice)}</p>${renderTurnstile(h)}<div class="purchase-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(submitCopy)}</button></div><p class="form-status" role="status" aria-live="polite"></p></form><aside class="card sample-summary">${metaHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}${sampleCheckoutLink}</aside></div>`
   } else if (variant === 'quick-view') {
     const dlgId = h.escapeHtml(`${blockId}:quick-view-dialog`)
     const titleId = h.escapeHtml(`${blockId}:quick-view-title`)
@@ -215,14 +220,14 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
         const photo = rep.photo ? h.renderResolvedImage(rep.photo, { className: 'rep-photo' }) : ''
         const contactUrl = asString(rep.contactUrl).trim()
         const sanitized = contactUrl ? h.sanitizeHref(contactUrl) : ''
-        const href = sanitized && sanitized !== '#' ? sanitized : inquiryHref(h)
+        const href = sanitized && sanitized !== '#' ? sanitized : h.inquiryHref
         const ext = href.startsWith('https://') ? EXTERNAL_ATTRS : ''
         return `<article class="card sales-rep-card">${photo}<h3>${h.escapeHtml(asString(rep.name))}</h3><p class="rep-region">${h.escapeHtml(asString(rep.region))}</p><p class="rep-langs">${h.escapeHtml(asString(rep.languages))}</p><p class="rep-hours">${h.escapeHtml(asString(rep.hours))}</p><a class="btn btn-secondary" href="${h.escapeHtml(href)}"${ext}>Contact</a></article>`
       })
       .join('')
     body = `<div class="sales-reps-grid">${reps}</div>`
   } else if (variant === 'contact-dock') {
-    const fallbackHref = inquiryHref(h)
+    const fallbackHref = h.inquiryHref
     const channels = asArray(props.channels)
       .map((raw) => {
         const ch = asRecord(raw)
@@ -236,17 +241,19 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
   } else if (variant === 'callback') {
     const phoneId = h.escapeHtml(`${blockId}:phone`)
     body = renderCoreForm(
-      `<div class="form-field"><label for="${phoneId}">Phone number</label><input id="${phoneId}" name="phone" type="tel" required autocomplete="tel"></div>`,
+      `<div class="form-field"><label for="${phoneId}">${h.escapeHtml(h.locale === 'en' ? 'Phone number' : h.words.phone)}</label><input id="${phoneId}" name="phone" type="tel" required autocomplete="tel"></div>`,
     )
   } else if (variant === 'book-a-call') {
     const slots = asArray(props.slots)
       .map(
-        (s, idx) =>
-          `<label class="slot-chip"><input type="radio" name="slot" value="${h.escapeHtml(asString(s))}"${idx === 0 ? ' checked' : ''}><span>${h.escapeHtml(asString(s))}</span></label>`,
+        (s) =>
+          `<label class="slot-chip"><input type="radio" name="slot" value="${h.escapeHtml(asString(s))}" required><span>${h.escapeHtml(asString(s))}</span></label>`,
       )
       .join('')
     body = renderCoreForm(
-      slots ? `<fieldset class="consult-slots"><legend>Preferred time slot</legend><div class="variant-chips">${slots}</div></fieldset>` : '',
+      slots
+        ? `<fieldset class="consult-slots"><legend>${h.escapeHtml(h.words.preferredCallTime)}</legend><div class="variant-chips">${slots}</div></fieldset>`
+        : '',
     )
   } else if (variant === 'rfq-wizard') {
     const steps = asArray(props.wizardSteps)
@@ -256,11 +263,11 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
       )
       .join('')
     const qtyId = h.escapeHtml(`${blockId}:quantity`)
-    body = `${steps ? `<ol class="rfq-steps">${steps}</ol>` : ''}${renderCoreForm(`<div class="form-field"><label for="${qtyId}">Estimated quantity</label><input id="${qtyId}" name="quantity" type="text" inputmode="numeric"></div>`)}`
+    body = `${steps ? `<ol class="rfq-steps">${steps}</ol>` : ''}${renderCoreForm(`<div class="form-field"><label for="${qtyId}">${h.escapeHtml(h.words.estimatedQuantity)}</label><input id="${qtyId}" name="quantity" type="text" inputmode="numeric"></div>`)}`
   } else {
     const companyId = h.escapeHtml(`${blockId}:company`)
     body = renderCoreForm(
-      `<div class="form-field"><label for="${companyId}">Company & website</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div>`,
+      `<div class="form-field"><label for="${companyId}">${h.escapeHtml(h.words.companyAndWebsite)}</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div>`,
     )
   }
 
@@ -352,7 +359,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         return `<li class="compare-chip">${h.escapeHtml(asString(item.name))}</li>`
       })
       .join('')
-    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${chips}</ul><a class="btn btn-primary" href="${h.escapeHtml(inquiryHref(h))}">Compare &amp; request quote</a></aside>`
+    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${chips}</ul><a class="btn btn-primary" href="${h.escapeHtml(h.inquiryHref)}">Compare &amp; request quote</a></aside>`
   } else {
     const rows = items
       .map((raw) => {
@@ -415,7 +422,7 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
     const msgId = h.escapeHtml(`${blockId}:dist-message`)
     const consent = asString(props.consentText, 'I agree that my distributor application details may be processed.')
     const submitLabel = asString(props.submitLabel, 'Send application')
-    body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${companyId}">Company</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form>`
+    body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${companyId}">${h.escapeHtml(h.words.company)}</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form>`
   } else if (variant === 'export-map') {
     const regions = asArray(props.regions)
       .map((r) => `<li class="region-tag">${h.escapeHtml(asString(r))}</li>`)
@@ -726,7 +733,8 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
     }
     case 'Button': {
       const style = props.style === 'secondary' || props.style === 'accent' ? props.style : 'primary'
-      const btn = h.renderButton(props.action, `btn btn-${style}`)
+      // the button block keeps the in-page address; the shell answers it with a link to the form where the page has none
+      const btn = h.renderButton(props.action, `btn btn-${style}`, true)
       return btn ? `<div${idAttr} class="${atomClass('button', props, h)}">${btn}</div>` : ''
     }
     case 'Icon': {
