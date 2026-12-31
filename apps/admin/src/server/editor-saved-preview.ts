@@ -66,12 +66,22 @@ export function selfContained(
     const script = /<meta name="site-motion-layer" content="([^"]+)">/.exec(html)?.[1]
     return `${script ? `<script src="${script}"></script>` : ''}</body>`
   })
-  return inlineAssets(oneCopy(moving, file), words).replace(PICTURE, (address, before: string, path: string) => {
+  return fontsInside(inlineAssets(oneCopy(moving, file), words), file).replace(PICTURE, (address, before: string, path: string) => {
     const found = file(path)
     if (!found?.contentType || typeof found.content === 'string') return address
     return `${before}data:${found.contentType.split(';')[0]};base64,${Buffer.from(found.content).toString('base64')}`
   })
 }
+
+/** The font files of a stylesheet that now stands in the page: its addresses no longer lead anywhere */
+function fontsInside(html: string, file: (path: string) => { readonly content: string | Uint8Array } | undefined): string {
+  return html.replace(FONT, (address, _quote: string, name: string) => {
+    const found = file(`assets/fonts/${name}`)?.content
+    if (!found || typeof found === 'string') return address
+    return `url(data:font/woff2;base64,${Buffer.from(found).toString('base64')})`
+  })
+}
+const FONT = /url\((["']?)(?:\/assets\/)?fonts\/([A-Za-z0-9._-]+\.woff2)\1\)/g
 
 // only where an address of this site begins: share and search tags name the same file with a host in front, and nothing
 // in the frame reads those
@@ -85,7 +95,8 @@ function oneCopy(html: string, file: (path: string) => { readonly content: strin
   }
   return html.replace(/<(img|source|link)\b[^>]*>/g, (tag, element: string) => {
     if (element === 'img') return carried(tag, 'src') ? tag.replace(/\ssrcset="[^"]*,[^"]*"/, '') : tag
-    if (element === 'link') return tag.includes('rel="preload"') && tag.includes('as="image"') ? '' : tag
+    // nothing to fetch early: what the page needs is in it
+    if (element === 'link') return tag.includes('rel="preload"') && /as="(image|font)"/.test(tag) ? '' : tag
     // a source for another screen size shows another picture; one that only offers formats and sizes can go
     return tag.includes(' media=') || !carried(tag, 'srcset') ? tag : ''
   })
@@ -100,27 +111,115 @@ export interface SavedPreview {
 }
 type Site = Readonly<Record<string, File>>
 
-/** Changes whenever any page or the settings of the site are saved */
+/**
+ * Changes whenever any page or the settings of the site are saved. Asked before anything that is kept is served: it is
+ * refused to whoever may no longer read the pages.
+ */
 async function siteStamp(db: Db, session: AdminSession, pageId: string): Promise<string> {
-  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+  const stamp = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ stamp: string }>(
       `SELECT s.updated_at::text || string_agg(p.id::text || ':' || p.draft_version, ',' ORDER BY p.id) AS stamp
          FROM page o
          JOIN site s ON s.id = o.site_id AND s.tenant_id = o.tenant_id
          JOIN page p ON p.site_id = o.site_id AND p.tenant_id = o.tenant_id
-        WHERE o.id = $1::uuid AND o.tenant_id = $2::uuid
+        WHERE o.id = $1::uuid AND o.tenant_id = $2::uuid AND app_member_can(o.tenant_id, 'page.edit', 'read')
         GROUP BY s.updated_at`,
       [pageId, session.tenantId],
     )
-    return res.rows[0]?.stamp ?? ''
+    return res.rows[0]?.stamp
   })
+  if (!stamp) throw new AppError('not_found', 'page not found')
+  return stamp
 }
 
-// Following links asks for the same site several times
-const KEPT_MS = 60_000
-const sites = new Map<string, { at: number; files: Promise<Site> }>()
+type OnRequest = Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
 
-async function compileSavedSite(db: Db, session: AdminSession, preview: SavedPreview): Promise<Site> {
+/**
+ * The page self-contained, with the photos that the compile only listed (filesOnRequest) read now: those the page names,
+ * so that a compiled site that is kept holds no photo.
+ */
+export async function selfContainedWithPhotos(session: AdminSession, html: string, files: Site | StringFiles, onRequest: OnRequest = {}): Promise<string> {
+  const publishing = resolveEffectiveStorefrontPublishTarget()
+  const read: Record<string, File> = {}
+  await Promise.all(
+    Object.entries(onRequest)
+      .filter(([name, wanted]) => wanted.contentType.startsWith('image/') && html.includes(name))
+      .map(async ([name, wanted]) => {
+        const input = { tenantId: session.tenantId, path: wanted.storageKey }
+        const stored = publishing?.storage ? await publishing.storage.getObject(input) : await publishing?.siteEngine.readObject?.(input)
+        if (stored) read[name] = { content: stored.body, contentType: wanted.contentType }
+      }),
+  )
+  return selfContained(html, (path) => (Object.hasOwn(files, path) ? files[path] : read[path]))
+}
+type StringFiles = Readonly<Record<string, { readonly content: string | Uint8Array; readonly contentType?: string }>>
+
+// Following links asks for the same site several times. Each member has one kept (the last that was looked at), and all
+// together they are few and of bounded size: a site with its fonts and downloads is large.
+const KEPT_MS = 60_000
+const KEPT_SITES = 2
+const KEPT_BYTES = 256 * 1024 * 1024
+interface Compiled {
+  readonly files: Site
+  readonly onRequest: OnRequest
+}
+interface Kept {
+  readonly key: string
+  readonly at: number
+  readonly compiled: Promise<Compiled>
+  bytes: number
+  timer?: ReturnType<typeof setTimeout>
+}
+const sites = new Map<string, Kept>()
+
+function drop(member: string): void {
+  clearTimeout(sites.get(member)?.timer)
+  sites.delete(member)
+}
+
+function keptSite(member: string, key: string, compile: () => Promise<Compiled>): Promise<Compiled> {
+  for (const [who, entry] of sites) if (Date.now() - entry.at >= KEPT_MS) drop(who)
+  const found = sites.get(member)
+  drop(member)
+  if (found?.key === key) {
+    // put back as the last one looked at
+    sites.set(member, found)
+    expire(member, found)
+    return found.compiled
+  }
+  for (const who of sites.keys()) if (sites.size >= KEPT_SITES) drop(who)
+  const fresh: Kept = { key, at: Date.now(), compiled: compile(), bytes: 0 }
+  sites.set(member, fresh)
+  expire(member, fresh)
+  fresh.compiled.then(
+    ({ files }) => {
+      fresh.bytes = Object.values(files).reduce((sum, file) => sum + file.content.length, 0)
+      let total = [...sites.values()].reduce((sum, entry) => sum + entry.bytes, 0)
+      for (const [who, entry] of sites) {
+        if (total <= KEPT_BYTES) break
+        total -= entry.bytes
+        drop(who)
+      }
+    },
+    () => {
+      if (sites.get(member) === fresh) drop(member)
+    },
+  )
+  return fresh.compiled
+}
+
+/** Lets go of it when its time is over, also when nobody asks again */
+function expire(member: string, entry: Kept): void {
+  entry.timer = setTimeout(
+    () => {
+      if (sites.get(member) === entry) drop(member)
+    },
+    entry.at + KEPT_MS - Date.now(),
+  )
+  ;(entry.timer as { unref?: () => void }).unref?.()
+}
+
+async function compileSavedSite(db: Db, session: AdminSession, preview: SavedPreview): Promise<Compiled> {
   const page = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const res = await tx.query<{ site_id: string; route: string; page_type: PageType }>(
       `SELECT site_id, route, page_type FROM page WHERE id = $1::uuid AND tenant_id = $2::uuid`,
@@ -151,6 +250,7 @@ async function compileSavedSite(db: Db, session: AdminSession, preview: SavedPre
     siteId: page.site_id,
     activeLocale: preview.locale,
     storefrontTarget: target,
+    filesOnRequest: true,
     ...(document
       ? page.page_type === 'HOME'
         ? { activeHomePage: document, activeHomePageId: preview.pageId, activeHomeRoute: page.route }
@@ -170,7 +270,7 @@ async function compileSavedSite(db: Db, session: AdminSession, preview: SavedPre
       siteSpec: { ...assembled.siteSpec, settings: { ...settings, theme: { id: settings.theme.id, ...(overrides ? { overrides } : {}) } } },
     },
   })
-  return files
+  return { files, onRequest: assembled.filesOnRequest ?? {} }
 }
 
 /**
@@ -178,19 +278,12 @@ async function compileSavedSite(db: Db, session: AdminSession, preview: SavedPre
  * of a basket link, put into the basket page as the published site does.
  */
 export async function savedPreviewPage(db: Db, session: AdminSession, preview: SavedPreview, address: string, add?: string): Promise<string | null> {
-  const key = JSON.stringify([session.tenantId, session.userId, preview, await siteStamp(db, session, preview.pageId)])
-  let site = sites.get(key)
-  if (!site || Date.now() - site.at > KEPT_MS) {
-    site = { at: Date.now(), files: compileSavedSite(db, session, preview) }
-    if (sites.size >= 10) sites.clear()
-    sites.set(key, site)
-    site.files.catch(() => sites.delete(key))
-  }
-  const files = await site.files
+  const key = JSON.stringify([preview, await siteStamp(db, session, preview.pageId)])
+  const { files, onRequest } = await keptSite(`${session.tenantId}:${session.userId}`, key, () => compileSavedSite(db, session, preview))
   const wanted = address.replace(/^\/+|\/+$/g, '')
   const name = [wanted, wanted ? `${wanted}/index.html` : 'index.html', `${wanted}.html`].find((path) => path && Object.hasOwn(files, path))
   const file = name ? files[name] : undefined
   if (!file?.contentType.startsWith('text/html') || typeof file.content !== 'string') return null
   const html = add ? applyBasketAdd(file.content, add) : file.content
-  return selfContained(html, (path) => (Object.hasOwn(files, path) ? files[path] : undefined))
+  return selfContainedWithPhotos(session, html, files, onRequest)
 }

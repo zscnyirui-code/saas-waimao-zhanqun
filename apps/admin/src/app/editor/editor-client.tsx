@@ -117,7 +117,7 @@ type PreviewRequest = {
   previous?: PreviewShown
 }
 type PreviewShown =
-  | { kind: 'preview'; html: string; source: PreviewSource; made: number; edit: number; overrides: ThemeOverrides }
+  | { kind: 'preview'; html: string; source: PreviewSource; older: boolean; made: number; edit: number; overrides: ThemeOverrides }
   | { kind: 'previewError'; message: string }
 type PublishFeedback =
   | {
@@ -289,6 +289,9 @@ export function EditorClient({
   const lastValidDataRef = useRef<Data>(data)
   // what the server holds: it judges the next save against this
   const savedDataRef = useRef<Data>(data)
+  // Puck may keep an earlier render's buttons: Preview reads the conflict from here
+  const manualConflictRef = useRef(manualConflict)
+  manualConflictRef.current = manualConflict
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   const savingForPreviewRef = useRef(false)
   const previewsMadeRef = useRef(0)
@@ -619,8 +622,11 @@ export function EditorClient({
     setBusyKind('preview')
     setBusy(true)
     const d = lastValidDataRef.current
-    if (hasRealSite && !isReadOnlyRef.current) {
-      const refused = await saveForPreview()
+    if (hasRealSite) {
+      // a preview that lacks the newest edits is not shown as if it had them
+      const words = previewCopy(zh)
+      const lost = manualConflictRef.current ? words.conflict : isReadOnlyRef.current && !deepEqual(d, savedDataRef.current) ? words.lockedOut : null
+      const refused = lost ? words.notSaved.replace('{reason}', lost) : isReadOnlyRef.current ? null : await saveForPreview()
       if (refused) return finish({ kind: 'previewError', message: refused })
     }
     const stored = hasRealSite && persistedPageId ? (autosaveRef.current?.getVersion() ?? version) : 0
@@ -632,7 +638,8 @@ export function EditorClient({
     ).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
     if (!r.ok) return finish({ kind: 'previewError', message: t('previewFailed', { message: r.message }) })
     const source = hasRealSite && persistedPageId && stored > 0 ? { pageId: persistedPageId, version: stored, locale, overrides } : null
-    finish({ kind: 'preview', html: r.html, source, made: ++previewsMadeRef.current, edit: request.edit, overrides })
+    const older = 'older' in r && r.older === true
+    finish({ kind: 'preview', html: r.html, source, older, made: ++previewsMadeRef.current, edit: request.edit, overrides })
   }
 
   const acceptData = (next: Data): void => {
@@ -818,8 +825,8 @@ export function EditorClient({
     })
     // typing on while it is saved is fine: the preview shows what was stored and says so
     const state = controller.getState()
-    if (state.kind === 'conflict') return previewCopy(zh).conflict
-    return state.kind === 'error' ? previewCopy(zh).notSaved.replace('{reason}', () => state.message) : null
+    const why = state.kind === 'conflict' ? previewCopy(zh).conflict : state.kind === 'error' ? state.message : null
+    return why === null ? null : previewCopy(zh).notSaved.replace('{reason}', () => why)
   }
 
   /** The easy editor has no separate step for saving: publishing stores the page first. */
@@ -856,6 +863,7 @@ export function EditorClient({
     setBusy(true)
     // stored as it is, to stay: pressing Save draft again adds nothing
     if (deepEqual(d, savedDataRef.current) && (await draftStateOf(version)) === 'kept') {
+      autosaveRef.current?.resetVersion(version, true)
       setBusy(false)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version }) })
@@ -869,7 +877,8 @@ export function EditorClient({
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setManualConflict(null)
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
-      autosaveRef.current?.resetVersion(r.draftVersion)
+      // what waited to be saved by itself is in this save: Preview must not store it once more
+      autosaveRef.current?.resetVersion(r.draftVersion, true)
       if (editRef.current > editAtStart) {
         autosaveRef.current?.schedule(lastValidDataRef.current)
       }
@@ -1245,7 +1254,7 @@ export function EditorClient({
             <h2 id="editor-dialog-title" className="text-base font-semibold">
               {panel?.kind === 'publish' ? t('publish') : t('previewTitle')}
             </h2>
-            <Button type="button" variant="outline" className="min-h-10" onClick={() => setPanel(null)}>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setPanel(null)}>
               {t('closeEdit')}
             </Button>
           </div>
@@ -1257,6 +1266,7 @@ export function EditorClient({
               title={t('previewTitle')}
               html={panel.html}
               source={panel.source}
+              older={panel.older}
               stale={panel.edit !== edit || !deepEqual(panel.overrides, overrides)}
               refreshing={busy && busyKind === 'preview'}
               onRefresh={() => void doPreview(panel)}

@@ -21,6 +21,8 @@ export interface PreviewFrameProps {
   title: string
   html: string
   source: PreviewSource
+  /** a newer version than this one has been stored */
+  older?: boolean
   /** the page was changed after this preview was asked for */
   stale: boolean
   refreshing: boolean
@@ -28,8 +30,14 @@ export interface PreviewFrameProps {
   onClose: () => void
 }
 
-type Note = keyof Pick<Copy, 'opening' | 'outside' | 'form' | 'chat' | 'filter' | 'search' | 'lookup' | 'file' | 'noPage' | 'linkFailed' | 'practiceLink'>
-const SILENCE_MS = 1000
+type Note = keyof Pick<
+  Copy,
+  'opening' | 'outside' | 'form' | 'chat' | 'filter' | 'search' | 'lookup' | 'file' | 'noPage' | 'linkFailed' | 'practiceLink' | 'stopped'
+>
+// between the frame's load event and the page's own word that it has loaded: either may come first
+const GRACE_MS = 1000
+// after so many redraws of a page that keeps leaving, it is not drawn again
+const REDRAWS = 2
 interface Opened {
   html: string
   hash: string
@@ -38,7 +46,7 @@ interface Opened {
 type PreviewDevice = 'desktop' | 'tablet' | 'phone'
 const PREVIEW_WIDTH: Record<PreviewDevice, string> = { desktop: '100%', tablet: '820px', phone: '390px' }
 
-export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRefresh, onClose }: PreviewFrameProps) {
+export function PreviewFrame({ zh, title, html, source, older, stale, refreshing, onRefresh, onClose }: PreviewFrameProps) {
   const copy = previewCopy(zh)
   const [device, setDevice] = useState<PreviewDevice>('desktop')
   // the previewed page first, then the pages opened from it
@@ -47,13 +55,26 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
   // drawn again when something took the frame somewhere else after all
   const [again, setAgain] = useState(0)
   const frame = useRef<HTMLIFrameElement>(null)
-  // when the page last said that it is there; null until it has
-  const alive = useRef<number | null>(null)
+  // whether the page in the frame has said that it is there, and how many loads it has not answered
+  const alive = useRef(false)
+  const unanswered = useRef(0)
+  const redraws = useRef(0)
+  const [stopped, setStopped] = useState(false)
+  const bar = useRef<HTMLDivElement>(null)
+  // the frame or the page in it changes: the keyboard is put somewhere sensible afterwards
+  const moved = useRef(false)
   const asked = useRef(0)
   const shown = pages[pages.length - 1] as Opened
 
+  const fresh = (): void => {
+    alive.current = false
+    unanswered.current = 0
+    moved.current = true
+  }
   const show = (next: readonly Opened[]): void => {
-    alive.current = null
+    fresh()
+    redraws.current = 0
+    setStopped(false)
     setPages(next)
     setNote(null)
   }
@@ -82,7 +103,8 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
     const message = readPreviewMessage(event, frame.current?.contentWindow)
     if (message?.kind === 'link') void follow(message.href)
     else if (message?.kind === 'close') onClose()
-    else if (message?.kind === 'ready') alive.current = Date.now()
+    else if (message?.kind === 'ready') alive.current = true
+    else if (message?.kind === 'loaded') unanswered.current--
     else if (message) setNote(message.kind)
   }
   useEffect(() => {
@@ -91,11 +113,35 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
     return () => window.removeEventListener('message', listen)
   }, [])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each change of what the frame shows
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    ;(bar.current?.querySelector<HTMLElement>('[data-preview-back]') ?? frame.current)?.focus()
+  }, [pages, again, stopped])
+
+  /** A load that the page does not answer is another document in its place */
+  const judge = (loaded: HTMLIFrameElement): void => {
+    unanswered.current++
+    setTimeout(() => {
+      if (frame.current !== loaded || !alive.current || unanswered.current <= 0) return
+      fresh()
+      if (redraws.current >= REDRAWS) {
+        setStopped(true)
+        setNote('stopped')
+        return
+      }
+      redraws.current++
+      setAgain((n) => n + 1)
+      setNote('outside')
+    }, GRACE_MS)
+  }
+
   const version = String(source?.version ?? '')
   return (
     <>
-      <div className="flex min-h-11 flex-wrap items-center gap-3 text-sm text-ink-muted">
-        {pages.length > 1 ? (
+      <div ref={bar} className="flex min-h-11 flex-wrap items-center gap-3 text-sm text-ink-muted">
+        {pages.length > 1 || stopped ? (
           <Button
             type="button"
             variant="outline"
@@ -103,13 +149,13 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
             data-preview-back=""
             onClick={() => {
               asked.current++
-              show(pages.slice(0, -1))
+              show(pages.length > 1 ? pages.slice(0, -1) : [...pages])
             }}
           >
             {copy.back}
           </Button>
         ) : null}
-        <p data-preview-version={version}>{source ? copy.version.replace('{version}', version) : copy.practice}</p>
+        <p data-preview-version={version}>{source ? (older ? copy.older : copy.version).replace('{version}', version) : copy.practice}</p>
         <fieldset className="ml-auto inline-flex rounded-[var(--radius-control)] border border-line bg-canvas p-0.5">
           <legend className="sr-only">{copy.device}</legend>
           {(['desktop', 'tablet', 'phone'] as const).map((kind) => (
@@ -146,25 +192,19 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
         </p>
       ) : null}
       {/* 给 allow-scripts allow-forms 以便触发原生表单校验与预览拦截事件，绝不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储 */}
-      <iframe
-        // a frame of its own for each page: a changed srcDoc would add steps to the browser's history
-        key={`${pages.length}:${again}`}
-        ref={frame}
-        title={title}
-        sandbox="allow-scripts allow-forms"
-        srcDoc={withPreviewBridge(shown.html, shown.hash)}
-        // a page of ours says so while it loads; another one, which a script opened, does not
-        onLoad={({ currentTarget }) =>
-          setTimeout(() => {
-            if (frame.current !== currentTarget || alive.current === null || Date.now() - alive.current < 2 * SILENCE_MS) return
-            alive.current = null
-            setAgain((n) => n + 1)
-            setNote('outside')
-          }, SILENCE_MS)
-        }
-        style={{ width: PREVIEW_WIDTH[device], maxWidth: '100%' }}
-        className="mx-auto min-h-0 flex-1 rounded-[var(--radius-control)] border border-line bg-white transition-[width] duration-200"
-      />
+      {stopped ? null : (
+        <iframe
+          // a frame of its own for each page: a changed srcDoc would add steps to the browser's history
+          key={`${pages.length}:${again}`}
+          ref={frame}
+          title={title}
+          sandbox="allow-scripts allow-forms"
+          srcDoc={withPreviewBridge(shown.html, shown.hash)}
+          onLoad={({ currentTarget }) => judge(currentTarget)}
+          style={{ width: PREVIEW_WIDTH[device], maxWidth: '100%' }}
+          className="mx-auto min-h-0 flex-1 rounded-[var(--radius-control)] border border-line bg-white transition-[width] duration-200"
+        />
+      )}
     </>
   )
 }

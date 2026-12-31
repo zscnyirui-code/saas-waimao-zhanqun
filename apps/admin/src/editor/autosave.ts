@@ -26,7 +26,8 @@ export interface AutosaveControllerOptions<TPayload> {
 export interface AutosaveController<TPayload> {
   schedule(payload: TPayload): void
   flush(): Promise<void>
-  resetVersion(version: number): void
+  /** `saved`: what was waiting is stored as this version already */
+  resetVersion(version: number, saved?: boolean): void
   getState(): AutosaveState
   getVersion(): number
   dispose(): void
@@ -123,8 +124,9 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
         await runSave()
       }
     },
-    resetVersion(nextVersion) {
+    resetVersion(nextVersion, saved) {
       version = nextVersion
+      if (saved) pending = null
       clearTimer()
       emit({ kind: 'idle', version })
     },

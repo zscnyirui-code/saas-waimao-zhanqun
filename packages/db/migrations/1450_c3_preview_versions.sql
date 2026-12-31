@@ -38,8 +38,9 @@ BEGIN
          SELECT 1 FROM site_release rel
           WHERE rel.tenant_id = v_tenant AND rel.site_id = p.site_id
             AND rel.created_at >= r.created_at
-            AND rel.created_at < coalesce((SELECT min(n.created_at) FROM page_version n
-                                            WHERE n.tenant_id = v_tenant AND n.page_id = r.page_id AND n.version > r.version), 'infinity'))
+            AND rel.created_at < coalesce((SELECT n.created_at FROM page_version n
+                                            WHERE n.tenant_id = v_tenant AND n.page_id = r.page_id AND n.version > r.version
+                                            ORDER BY n.version LIMIT 1), 'infinity'))
        AND NOT EXISTS (SELECT 1 FROM translation_status ts WHERE ts.tenant_id = v_tenant AND ts.source_version_id = r.id)
     RETURNING v.id
   ), used AS (

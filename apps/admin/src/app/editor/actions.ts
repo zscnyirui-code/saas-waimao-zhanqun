@@ -22,7 +22,7 @@ import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer
 import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
-import { selfContained, storedPageVersion } from '@/server/editor-saved-preview'
+import { draftState, selfContained, selfContainedWithPhotos, storedPageVersion } from '@/server/editor-saved-preview'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import {
   assembleMerchantSiteSpecFromDb,
@@ -36,8 +36,8 @@ import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 import { executeEditorAtomicPublish, type PublishReleaseResult } from './static-root-publish'
 
-/** version: the stored version of the page that is drawn */
-export type PreviewResult = { ok: true; html: string; version?: number } | { ok: false; message: string }
+/** version: the stored version of the page that is drawn; older: a newer one has been stored since */
+export type PreviewResult = { ok: true; html: string; version?: number; older?: boolean } | { ok: false; message: string }
 export type ThemeColors = { primary: string; accent: string; background: string; surface: string; text: string; textMuted: string; onPrimary: string }
 export type ThemeEditActionResult =
   | { ok: true; overrides: ThemeOverrides; colors: ThemeColors; fonts: { heading: string; body: string }; contrast: ContrastProblem[] }
@@ -254,6 +254,10 @@ export async function previewAction(
       const version = z.number().int().positive().safeParse(versionInput).data
       const stored =
         version && merchantSiteContext.targetPage ? await storedPageVersion(merchantDb, session, merchantSiteContext.targetPage.pageId, version, locale) : null
+      const older =
+        stored && merchantSiteContext.targetPage
+          ? (await draftState(merchantDb, session, merchantSiteContext.targetPage.pageId, version as number)) === 'other'
+          : false
       const document = stored ?? parsed.page
       const { targetPage: opened } = merchantSiteContext
       const assembled = await assembleMerchantSiteSpecFromDb({
@@ -261,6 +265,7 @@ export async function previewAction(
         session,
         siteId: merchantSiteContext.siteId,
         activeLocale: locale,
+        filesOnRequest: true,
         ...(opened && opened.pageType !== 'HOME'
           ? { activePage: { pageId: opened.pageId, pageType: opened.pageType, route: opened.route, document } }
           : {
@@ -314,8 +319,9 @@ export async function previewAction(
         files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
         files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
       }
-      const html = selfContained(out.html, (path) => files[path] ?? assembled.binaryFiles?.[path])
-      return { ok: true, html, ...(stored ? { version } : {}) }
+      const carried = { ...files, ...plan.fonts?.binaryFiles, ...assembled.binaryFiles }
+      const html = await selfContainedWithPhotos(session, out.html, carried, assembled.filesOnRequest)
+      return { ok: true, html, ...(stored ? { version, older } : {}) }
     }
 
     const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
@@ -353,7 +359,13 @@ export async function previewAction(
     if (!out) return { ok: false, message: 'page not compiled' }
     const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
     if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
-    return { ok: true, html: inlineAssets(out.html, files) }
+    files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
+    if (plan.chatAssets) {
+      files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
+      files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
+    }
+    const carried = { ...files, ...plan.fonts?.binaryFiles }
+    return { ok: true, html: selfContained(inlineAssets(out.html, files), (path) => carried[path]) }
   } catch (e) {
     return { ok: false, message: toAppError(e).message }
   }

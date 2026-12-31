@@ -299,11 +299,21 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
-/** Migration 1450. Housekeeping must not cost the merchant the save it follows. */
+const CLEARING_LIMIT = '2s'
+const setLimits = (tx: Tx, statement: string, lock: string) =>
+  tx.query(`SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)`, [statement, lock])
+
+/** Migration 1450. Housekeeping must not cost the merchant the save it follows, nor keep it waiting. */
 async function clearOldPreviews(tx: Tx): Promise<void> {
+  const before = (
+    await tx.query<{ statement: string; lock: string }>(`SELECT current_setting('statement_timeout') AS statement, current_setting('lock_timeout') AS lock`)
+  ).rows[0]
+  // rolling back to here gives the earlier limits back by itself; after success they are set back
   await tx.query('SAVEPOINT clear_previews')
   try {
+    await setLimits(tx, CLEARING_LIMIT, CLEARING_LIMIT)
     await tx.query('SELECT c3_clear_preview_versions()')
+    if (before) await setLimits(tx, before.statement, before.lock)
     await tx.query('RELEASE SAVEPOINT clear_previews')
   } catch (e) {
     await tx.query('ROLLBACK TO SAVEPOINT clear_previews')

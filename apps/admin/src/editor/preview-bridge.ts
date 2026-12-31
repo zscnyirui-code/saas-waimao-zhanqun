@@ -11,15 +11,16 @@ export type PreviewMessage =
   | { kind: 'link'; href: string }
   | { kind: (typeof LIVE_ONLY)[number] }
   | { kind: 'close' }
-  /** said as the page loads, so that the dialog notices when something else took its place */
+  /** said as the page starts and when all of it is there: a document in the frame that says neither is not the page */
   | { kind: 'ready' }
+  | { kind: 'loaded' }
 
 /** A message of the page in this frame, or null when it is anybody else's */
 export function readPreviewMessage(event: MessageEvent, frame: Window | null | undefined): PreviewMessage | null {
   if (!frame || event.source !== frame) return null
   const said = (event.data as { editorPreview?: unknown } | null)?.editorPreview as Partial<Record<string, unknown>> | undefined
   if (said?.kind === 'link' && typeof said.href === 'string') return { kind: 'link', href: said.href }
-  const kind = [...LIVE_ONLY, 'close', 'ready'].find((known) => known === said?.kind) as Exclude<PreviewMessage['kind'], 'link'> | undefined
+  const kind = [...LIVE_ONLY, 'close', 'ready', 'loaded'].find((known) => known === said?.kind) as Exclude<PreviewMessage['kind'], 'link'> | undefined
   return kind ? { kind } : null
 }
 
@@ -198,7 +199,10 @@ const BRIDGE = `
     if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) say({ kind: "close" });
   });
   say({ kind: "ready" });
-  if (hash) window.addEventListener("load", function () { goTo(hash.slice(1)); });
+  window.addEventListener("load", function () {
+    say({ kind: "loaded" });
+    if (hash) goTo(hash.slice(1));
+  });
 `
 
 /** The page with the bridge as its first script, so that it is there before anything can be clicked */

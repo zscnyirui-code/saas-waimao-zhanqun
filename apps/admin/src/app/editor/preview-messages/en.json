@@ -23,5 +23,8 @@
   "filter": "Filtering works on your published site. Nothing was sent from this preview.",
   "search": "Search works on your published site. Nothing was sent from this preview.",
   "lookup": "This works on your published site. Nothing was sent from this preview.",
-  "file": "Files open on your published site. The preview does not open them."
+  "file": "Files open on your published site. The preview does not open them.",
+  "older": "This is saved version {version}. A newer one has been saved since: open the page again to see it.",
+  "stopped": "This page keeps leaving the preview, so it is not shown. Press Back.",
+  "lockedOut": "Someone else is editing this page now."
 }
