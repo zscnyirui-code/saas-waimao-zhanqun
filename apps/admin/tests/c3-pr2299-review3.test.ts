@@ -3,13 +3,18 @@
 // beside the words opens the words of that place or none, never their neighbour. T3: a look that was stored leaves no word
 // about a colour that was refused before it. T4: no line break is stored that nobody can see.
 // U1: nothing that comes or goes in the panel moves the colour that is being picked.
-// T1, T3 and U1 run on the real server functions, routes and tables, with one more look or colour stored the way another tab does.
+// X1: the sheet of a tablet keeps its height while colours are picked. X2: the advice about a colour that is hard to read names the
+// way that ends in a readable one.
+// All but T2 and T4 run on the real server functions, routes and tables, with one more look or colour stored the way another tab does.
+import { MESSAGES } from '@platform/i18n'
 import { act } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import looks from '@/app/editor/one-click-theme/en.json'
 import copy from '@/app/editor/window-messages/en.json'
+import zhCopy from '@/app/editor/window-messages/zh-CN.json'
 import { hero, pageOf, section } from './c3-pr2299-review1-box.ts'
 import {
+  ACCENT,
   asPlatform,
   closeDb,
   MAIN,
@@ -29,8 +34,8 @@ import {
   tokensOf,
   words,
 } from './c3-pr2299-review1-shop.ts'
-import { calls, counted, endPauses, stoppedPauses } from './c3-pr2299-review2-doors.ts'
-import { click, closeEditor, content, loadParts, openEditor, settle, until } from './c3-pr2299-window.ts'
+import { calls, counted, endPauses, hold, isHeld, letGo, pass, stoppedPauses } from './c3-pr2299-review2-doors.ts'
+import { click, closeEditor, content, loadParts, openEditor, settle, tool, until } from './c3-pr2299-window.ts'
 
 const env = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn(), offline: false }))
 vi.mock('@/server/db', () => ({ getDb: env.getDb }))
@@ -72,6 +77,7 @@ beforeEach(() => {
   env.offline = false
 })
 afterEach(async () => {
+  letGo()
   await closeEditor()
   vi.unstubAllGlobals()
 })
@@ -96,7 +102,13 @@ describe('the style of the site', () => {
   beforeEach(async () => {
     await serveRoutes()
     const serve = globalThis.fetch as unknown as (path: string, init?: RequestInit) => Promise<Response>
-    vi.stubGlobal('fetch', (path: string, init?: RequestInit) => counted(() => serve(path, init)))
+    vi.stubGlobal('fetch', (path: string, init?: RequestInit) =>
+      counted(async () => {
+        if (init?.method !== 'PUT') return serve(path, init)
+        await pass('look')
+        return env.offline ? Response.json({ code: 'internal' }, { status: 500 }) : serve(path, init)
+      }),
+    )
     const pauses = stoppedPauses()
     vi.stubGlobal('setTimeout', pauses.setTimeout)
     vi.stubGlobal('clearTimeout', pauses.clearTimeout)
@@ -118,10 +130,10 @@ describe('the style of the site', () => {
       seen = calls.moves
     }
   }
-  const openWith = async (slug: string, options: Parameters<typeof openShop>[1] = {}) => {
+  const openWith = async (slug: string, options: Parameters<typeof openShop>[1] = {}, look = LOOK) => {
     const shop = await newShop(slug)
     env.session = shop.owner
-    await store(shop, { id: LOOK })
+    await store(shop, { id: look })
     await openShop(shop, options)
     await showLooks()
     await quiet()
@@ -251,6 +263,109 @@ describe('the style of the site', () => {
     },
     60_000,
   )
+
+  describe('X1: on a tablet', () => {
+    const sheet = () => document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-state="open"]') as HTMLElement
+    // happy-dom has no layout, so this reads what decides the height: the style and the classes that hold in every state
+    const sizes = (kind: 'h' | 'max-h') => [
+      ...[...sheet().classList].flatMap((name) => new RegExp(`^${kind}-\\[(.+)\\]$`).exec(name)?.[1] ?? []),
+      ...[kind === 'h' ? sheet().style.height : sheet().style.maxHeight].filter(Boolean),
+    ]
+
+    it('the sheet with the colours has one height, whatever a choice brings, and what is in it scrolls', async () => {
+      await openWith('sheet-height', { width: 900 })
+      const isStill = () => {
+        expect(sizes('h')).toEqual(['85dvh'])
+        const body = [...sheet().children].find((part) => part.contains(swatches()[MAIN] as HTMLElement))
+        expect([...(body?.classList ?? [])]).toEqual(expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']))
+        expect([...sheet().classList]).toEqual(expect.arrayContaining(['flex', 'flex-col', 'bottom-0']))
+      }
+      isStill()
+      await pickColour()
+      expect(besideColours()).toBe(words.themeSaved)
+      isStill()
+    }, 60_000)
+
+    it.each([
+      ['add', '50dvh'],
+      ['templates', '85dvh'],
+      ['motion', '85dvh'],
+      ['pages', '85dvh'],
+    ])(
+      'the sheet of the tool "%s" is as high as what is in it, up to %s',
+      async (name, limit) => {
+        await openEditor({ page: pageOf(hero), width: 900 })
+        await tool(name)
+        await quiet()
+        expect(sheet()).not.toBeNull()
+        expect({ height: sizes('h'), limit: sizes('max-h') }).toEqual({ height: [], limit: [limit] })
+      },
+      20_000,
+    )
+  })
+
+  describe('X2: the advice about a colour that is hard to read', () => {
+    /** The text on both of its colours is dark; on those of LOOK it is white */
+    const DARK_TEXT = 'lighting-industrial'
+    const light = '#fde68a'
+    const advice = (locale: 'en' | 'zh-CN', way: 'colourDarker' | 'colourLighter', key: 'themeColorPrimary' | 'themeColorAccent') =>
+      (locale === 'en' ? copy : zhCopy)[way].replace('{name}', MESSAGES[locale].editor[key])
+    const open = (slug: string, locale: 'en' | 'zh-CN', look: string) =>
+      openWith(`${slug}-${locale.toLowerCase()}`, { locale, props: { uiLocale: locale } }, look)
+
+    it.each([
+      ['en', MAIN, 'themeColorPrimary'],
+      ['en', ACCENT, 'themeColorAccent'],
+      ['zh-CN', MAIN, 'themeColorPrimary'],
+      ['zh-CN', ACCENT, 'themeColorAccent'],
+    ] as const)(
+      'is a lighter one for black and nearly black under dark text: %s, swatch %i',
+      async (locale, at, key) => {
+        const shop = await open(`dark-text-${at}`, locale, DARK_TEXT)
+        for (const dark of ['#000000', '#171002']) {
+          await pick(at, dark)
+          await quiet()
+          expect([dark, besideColours()]).toEqual([dark, advice(locale, 'colourLighter', key)])
+          // and that is true: a light one is stored
+          await pick(at, light)
+          await quiet()
+          expect(besideColours()).toBe(MESSAGES[locale].editor.themeSaved)
+        }
+        expect(await storedTheme(shop)).toEqual({ id: DARK_TEXT, overrides: { color: { [at === MAIN ? 'primary' : 'accent']: light } } })
+      },
+      60_000,
+    )
+
+    it.each(['en', 'zh-CN'] as const)(
+      'is a darker one for a light colour under white text: %s',
+      async (locale) => {
+        const shop = await open('white-text', locale, LOOK)
+        await pick(MAIN, light)
+        await quiet()
+        expect(besideColours()).toBe(advice(locale, 'colourDarker', 'themeColorPrimary'))
+        await pick(ACCENT, light)
+        await quiet()
+        expect(besideColours()).toBe(advice(locale, 'colourDarker', 'themeColorAccent'))
+        expect(await storedTheme(shop)).toEqual({ id: LOOK })
+      },
+      60_000,
+    )
+
+    it('goes by the look the site has, when the one the colour was picked for could not be stored', async () => {
+      const shop = await openWith('look-refused', {}, DARK_TEXT)
+      env.offline = true
+      hold('look')
+      await click(document.querySelector(`[data-theme-id="${LOOK}"]`))
+      await until(isHeld, 'the look on its way', 15_000)
+      await pick(MAIN, '#171002')
+      expect(besideColours()).toBe(words.themeSaving)
+      letGo()
+      await quiet()
+      expect(besideLooks()).toContain(looks.failed)
+      expect(besideColours()).toBe(advice('en', 'colourLighter', 'themeColorPrimary'))
+      expect(await storedTheme(shop)).toEqual({ id: DARK_TEXT })
+    }, 60_000)
+  })
 })
 
 describe('words on the canvas', () => {
