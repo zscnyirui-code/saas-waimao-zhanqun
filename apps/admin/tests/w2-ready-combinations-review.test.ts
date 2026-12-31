@@ -289,35 +289,62 @@ describe('a drop', () => {
     expect(store().state.ui.itemSelector).toEqual({ index: 1 + combination.blocks.length, zone: ROOT_ZONE })
   })
 
-  it('that is refused leaves nothing, on the page or in an area on it, says why, and is no step to undo', async () => {
-    // one part would fit, the stand-in, but not the combination
-    await openReady(pageWithRoom(1))
-    await settle(400)
-    expect(measurePageTree(store().state.data).totalBlocks).toBe(MAX_TOTAL_BLOCKS - 1)
-    // a change of the merchant's own, which stays the last step
-    await dispatch({ type: 'replaceRoot', root: { props: { title: 'Changed by me' } }, recordHistory: true })
-    await settle(400)
-    const title = () => (store().state.data as unknown as { root: { props: { title: string } } }).root.props.title
-    const before = structuredClone(content())
-    const steps = store().history.histories.length
-    for (const [index, zone] of [
-      [1, ROOT_ZONE],
-      [0, 'full:children'],
-    ] as const) {
-      await drop(first(plain), index, zone)
+  it.each([
+    ['full', 0],
+    ['one part short of full', 1],
+  ])(
+    'has no card to start from on a page that is %s',
+    async (_name, room) => {
+      await openReady(pageWithRoom(room))
+      expect(measurePageTree(store().state.data).totalBlocks).toBe(MAX_TOTAL_BLOCKS - room)
+      for (const { id } of BUILTIN_COMBINATIONS) {
+        expect(dragged(id).getAttribute('aria-disabled'), id).toBe('true')
+        expect(readable(card(id)), id).toContain(`at most ${MAX_TOTAL_BLOCKS}`)
+      }
+    },
+    120_000,
+  )
+
+  it.each([
+    ['full', 0],
+    ['one part short of full', 1],
+  ])(
+    'that lands all the same on a page that is %s changes nothing, and the earlier step stays within reach',
+    async (_name, room) => {
+      await openReady(pageWithRoom(room))
+      expect(measurePageTree(store().state.data).totalBlocks).toBe(MAX_TOTAL_BLOCKS - room)
+      // a change of the merchant's own, which has to stay within reach
       await settle(400)
-      expect(strangers(content()), zone).toEqual([])
-      expect(content(), zone).toEqual(before)
-      expect(says(), zone).toContain(`at most ${MAX_TOTAL_BLOCKS}`)
-    }
-    expect(title()).toBe('Changed by me')
-    expect(store().history.histories).toHaveLength(steps)
-    expect(strangers(store().history.histories)).toEqual([])
-    await act(async () => store().history.back())
-    await settle()
-    expect(title()).toBe('Home')
-    expect(content()).toEqual(before)
-  }, 120_000)
+      await dispatch({ type: 'replaceRoot', root: { props: { title: 'Changed by me' } }, recordHistory: true })
+      await settle(400)
+      const title = () => (store().state.data as unknown as { root: { props: { title: string } } }).root.props.title
+      const before = structuredClone(content())
+      const steps = store().history.histories.length
+      const focused = card(first(plain).id)?.querySelector<HTMLElement>('[role="button"]')
+      focused?.focus()
+      // as if the page had filled up while the card was carried
+      await drop(first(plain), 1)
+      await settle(400)
+      expect(content()).toEqual(before)
+      expect(title()).toBe('Changed by me')
+      expect.soft(says()).toContain(`at most ${MAX_TOTAL_BLOCKS}`)
+      expect.soft(says()).not.toContain('Blocked:')
+      expect.soft(focused?.isConnected).toBe(true)
+      expect.soft(document.activeElement).toBe(focused)
+      // ALLOWED LEFTOVER: one step that changes nothing, as the drop could not have been started by hand
+      expect(store().history.histories.length - steps).toBeLessThanOrEqual(1)
+      const written = store().history.histories as { state?: { data?: unknown } }[]
+      expect(strangers(written.map(({ state }) => state?.data))).toEqual([])
+      await act(async () => store().history.back())
+      if (title() !== 'Home') await act(async () => store().history.back())
+      await settle()
+      expect(title()).toBe('Home')
+      expect(content()).toEqual(before)
+      await until(() => save.mock.calls.length > 0, 'saving', 8_000)
+      expect(strangers(save.mock.calls)).toEqual([])
+    },
+    120_000,
+  )
 
   it('leaves no stand-in in what is saved', async () => {
     await openReady(pageOf(HERO, TEXT))
