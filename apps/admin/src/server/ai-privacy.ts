@@ -255,32 +255,55 @@ export function maskAddress(text: string, address: string | null | undefined): s
   return redact(text, addressSpans(text, address))
 }
 
+/**
+ * What `shown.matchAll(pattern)` finds for one of the e-mail rules, in linear time. Each begins with a run of the characters
+ * of a local part, and none of these may follow that run: every start inside it reaches the same place, so after a failed
+ * try the next one is behind the run. A find may end inside a run; the walk goes on there.
+ */
+function* emailsIn(text: string, pattern: RegExp): Generator<RegExpExecArray> {
+  // the same flags: under `i` a few more characters count as letters
+  const run = new RegExp('[\\p{L}\\p{N}._%+-]+', pattern.flags)
+  const here = new RegExp(pattern.source, pattern.flags.replace('g', 'y'))
+  for (let next = run.exec(text); next; next = run.exec(text)) {
+    here.lastIndex = next.index
+    const found = here.exec(text)
+    if (!found) continue
+    yield found
+    run.lastIndex = here.lastIndex
+  }
+}
+
 export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = [], address?: string | null): string {
   // the address is looked for in the text as written, so neither it nor a contact rule can hide a piece from the other
   const spans = addressSpans(text, address)
   // what the next rule reads: earlier finds blanked, at the same length, by a character no rule takes for part of a detail
   let shown = text
-  const take = (pattern: RegExp, mark: string, takes: (found: string) => boolean = () => true, labelled = false) => {
-    shown = shown.replace(pattern, (found: string, ...rest: unknown[]) => {
-      if (!takes(found)) return found
+  const take = (found: Iterable<RegExpExecArray>, mark: string, takes: (found: string) => boolean = () => true, labelled = false) => {
+    let next = ''
+    let done = 0
+    for (const match of found) {
+      if (!takes(match[0])) continue
       // the first group of a labelled rule is the label, which stays
-      const label = labelled ? String(rest[0]) : ''
-      const start = (rest.find((value) => typeof value === 'number') as number) + label.length
-      spans.push({ start, end: start + found.length - label.length, mark })
-      return label + '\u0000'.repeat(found.length - label.length)
-    })
+      const start = match.index + (labelled ? (match[1] ?? '').length : 0)
+      const end = match.index + match[0].length
+      spans.push({ start, end, mark })
+      next += shown.slice(done, start) + '\u0000'.repeat(end - start)
+      done = end
+    }
+    shown = next + shown.slice(done)
   }
-  for (const value of contacts) if (value?.trim()) take(new RegExp(escapeRegExp(value.trim()), 'gi'), REMOVED)
-  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER]) take(pattern, REMOVED)
-  for (const pattern of [LABELLED, BANK_CODE]) take(pattern, REMOVED, undefined, true)
-  for (const pattern of [PHONE, DOTTED_PHONE]) take(pattern, REMOVED, (found) => !DATE.test(found))
-  take(GROUPED_PHONE, REMOVED, (found) => !DATE.test(found) && found.replace(/\D/g, '').length >= 8)
+  for (const value of contacts) if (value?.trim()) take(shown.matchAll(new RegExp(escapeRegExp(value.trim()), 'gi')), REMOVED)
+  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL]) take(emailsIn(shown, pattern), REMOVED)
+  for (const pattern of [IBAN, CARD, VAT_NUMBER]) take(shown.matchAll(pattern), REMOVED)
+  for (const pattern of [LABELLED, BANK_CODE]) take(shown.matchAll(pattern), REMOVED, undefined, true)
+  for (const pattern of [PHONE, DOTTED_PHONE]) take(shown.matchAll(pattern), REMOVED, (found) => !DATE.test(found))
+  take(shown.matchAll(GROUPED_PHONE), REMOVED, (found) => !DATE.test(found) && found.replace(/\D/g, '').length >= 8)
   // longest first, so a company that carries a person's name is taken whole
   const parts = parties
     .flatMap((party) => variants(party).map((part) => ({ mark: party.mark, part: part.trim() })))
     .filter(({ part }) => part.length > 1)
     .sort((a, b) => b.part.length - a.part.length)
-  for (const { mark, part } of parts) take(nameRule(part), mark)
+  for (const { mark, part } of parts) take(shown.matchAll(nameRule(part)), mark)
   return redact(text, spans)
 }
 
