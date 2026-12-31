@@ -9,9 +9,18 @@ const HEADERS = {
   'Referrer-Policy': 'no-referrer',
 }
 
+const plain = (status: number, text: string, more: Record<string, string> = {}) =>
+  new Response(text, { status, headers: { ...HEADERS, ...more, 'Content-Type': 'text/plain; charset=utf-8' } })
+
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string; path?: string[] }> }): Promise<Response> {
   const { slug, path = [] } = await params
-  const file = demoSiteFile(slug, path)
-  if (!file) return new Response('Not found', { status: 404, headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } })
+  let file: ReturnType<typeof demoSiteFile>
+  try {
+    file = demoSiteFile(slug, path)
+  } catch {
+    // logged where it happened; the visitor learns nothing about this server, and nobody keeps the answer
+    return plain(503, 'This sample website is not available right now. Please try again in a minute.', { 'Cache-Control': 'no-store' })
+  }
+  if (!file) return plain(404, 'Not found')
   return new Response(file.body, { headers: { ...HEADERS, 'Content-Type': file.type, 'Cache-Control': 'public, max-age=300' } })
 }

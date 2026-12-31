@@ -98,6 +98,23 @@ function compileInput(demo: BuiltinDemo): CompileInput {
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Every address of a compiled page stays below the demo's own, and nothing leads or posts anywhere else */
+/** Said once on every page, above everything else: a demo opened by itself must not pass for a company's own site */
+const SAMPLE_LINE: Words = [
+  'Sample website: all words and pictures here are examples.',
+  '示例网站：这里的文字和图片都是示例。',
+  '示例網站：這裡的文字和圖片都是示例。',
+  'موقع نموذجي: النصوص والصور هنا أمثلة فقط.',
+]
+const SAMPLE_STYLE = 'margin:0;padding:8px 16px;background:CanvasText;color:Canvas;font:500 13px/1.4 system-ui,sans-serif;text-align:center'
+
+/** `name` is the file in the release: the other languages live below a folder of their own name */
+function withSampleLine(html: string, name: string): string {
+  const locale = LOCALES.find((l) => name.startsWith(`${l}/`)) ?? 'en'
+  const line = `<p data-demo-sample style="${SAMPLE_STYLE}">${words(SAMPLE_LINE)[locale]}</p>`
+  if (!/<body\b[^>]*>/.test(html)) throw new Error(`demo page ${name} has no body`)
+  return html.replace(/<body\b[^>]*>/, (body) => `${body}\n${line}`)
+}
+
 function atDemoAddress(html: string, base: string, origin: string): string {
   const address = (value: string): string => {
     const local = value.startsWith(origin) ? value.slice(origin.length) || '/' : value
@@ -133,7 +150,7 @@ function build(demo: BuiltinDemo): ReadonlyMap<string, DemoFile> {
   for (const [name, file] of Object.entries(release.files)) {
     const content = String(file.content)
     const body = name.endsWith('.html')
-      ? atDemoAddress(content, base, origin)
+      ? withSampleLine(atDemoAddress(content, base, origin), name)
       : name.endsWith('.css')
         ? content.replace(/url\((["']?)\/(?!\/)/g, `url($1${base}/`)
         : name.endsWith('.json')
@@ -152,16 +169,32 @@ function build(demo: BuiltinDemo): ReadonlyMap<string, DemoFile> {
 }
 
 const built = new Map<string, ReadonlyMap<string, DemoFile>>()
+/** A build that failed is not started again by every visitor: its error is kept this long */
+const RETRY_AFTER_MS = 60_000
+const failed = new Map<string, { readonly at: number; readonly error: unknown }>()
+
+function buildOnce(demo: BuiltinDemo): ReadonlyMap<string, DemoFile> {
+  const known = built.get(demo.id)
+  if (known) return known
+  const failure = failed.get(demo.id)
+  if (failure && Date.now() - failure.at < RETRY_AFTER_MS) throw failure.error
+  try {
+    const files = build(demo)
+    built.set(demo.id, files)
+    failed.delete(demo.id)
+    return files
+  } catch (error) {
+    console.error(`[www] demo site ${demo.id} could not be built`, error)
+    failed.set(demo.id, { at: Date.now(), error })
+    throw error
+  }
+}
 
 /** The file at an address below /templates/demoN/site, or undefined when the demo or the file does not exist */
 export function demoSiteFile(slug: string, segments: readonly string[]): DemoFile | undefined {
   const demo = BUILTIN_DEMOS.find((d) => d.id === slug)
   if (!demo) return undefined
-  let files = built.get(demo.id)
-  if (!files) {
-    files = build(demo)
-    built.set(demo.id, files)
-  }
+  const files = buildOnce(demo)
   const name = segments.join('/')
   return files.get(name) ?? files.get(name ? `${name}/index.html` : 'index.html')
 }

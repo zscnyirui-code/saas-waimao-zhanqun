@@ -55,6 +55,7 @@ const config: NextConfig = {
         headers: [
           { key: 'Content-Security-Policy', value: DEMO_SITE_CSP },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
         ],
       },
     ]
