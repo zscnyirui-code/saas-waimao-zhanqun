@@ -8,6 +8,7 @@ import { type CompileInput, createStaticSiteRenderer } from '../src/index.ts'
 
 interface El {
   getAttribute(name: string): string | null
+  closest(sel: string): El | null
   querySelector(sel: string): El | null
   dispatchEvent(event: unknown): boolean
   scrollIntoView?: () => void
@@ -72,7 +73,7 @@ describe('the script of an #inquiry link', () => {
     const page = open([BUTTON, CART])
     expect(page.click('main a[href="#inquiry"]').defaultPrevented).toBe(false)
     expect(page.assign).not.toHaveBeenCalled()
-    expect(page.document.getElementById('cart')?.querySelector('#inquiry')).toBeTruthy()
+    expect(page.document.getElementById('cart')?.closest('#inquiry')).toBeTruthy()
     // without the script the browser lands at that form itself: the id stands around it, once, and no extra line is added
     expect(page.document.getElementById('inquiry')?.querySelector('form[data-inquiry-form]')).toBeTruthy()
     expect(page.document.querySelector('[data-inquiry-fallback]')).toBeNull()

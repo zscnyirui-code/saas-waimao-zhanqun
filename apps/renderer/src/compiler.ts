@@ -2451,11 +2451,18 @@ function placeInquiryAnchor(mainHtml: string): string {
       return tag.replace(new RegExp(INQUIRY_ID.source), blockId && blockId !== 'inquiry' ? ` id="${blockId}"` : '')
     })
   if (own && new RegExp(INQUIRY_ID.source).test(own.tag)) return unnamed(mainHtml.slice(0, own.at)) + own.tag + unnamed(mainHtml.slice(own.at + own.tag.length))
-  // else an element around the form itself; a form in a dialog is out of sight, so around its dialog
-  const dialogAt = mainHtml.lastIndexOf('<dialog', formAt)
-  const [tag, start] = dialogAt > mainHtml.lastIndexOf('</dialog>', formAt) ? ['dialog', dialogAt] : ['form', formAt]
-  const end = mainHtml.indexOf(`</${tag}>`, formAt) + tag.length + 3
-  return `${unnamed(mainHtml.slice(0, start))}<div id="inquiry">${unnamed(mainHtml.slice(start, end))}</div>${unnamed(mainHtml.slice(end))}`
+  // else a section around the form's block, so that the buyer lands at its heading and the block keeps its own id
+  const start = own?.at ?? formAt
+  let end = mainHtml.indexOf('</form>', formAt) + '</form>'.length
+  if (own) {
+    let depth = 0
+    for (const found of mainHtml.slice(own.at).matchAll(/<section\b|<\/section>/g)) {
+      depth += found[0] === '</section>' ? -1 : 1
+      end = own.at + found.index + found[0].length
+      if (depth === 0) break
+    }
+  }
+  return `${unnamed(mainHtml.slice(0, start))}<section id="inquiry" class="inquiry-anchor">${unnamed(mainHtml.slice(start, end))}</section>${unnamed(mainHtml.slice(end))}`
 }
 
 /** On a page without any inquiry form, `#inquiry` is a line that links on to the form. */
