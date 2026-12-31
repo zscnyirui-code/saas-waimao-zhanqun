@@ -9,14 +9,26 @@ const ACTION =
   'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
 const NAMES = { primary: 'themeColorPrimary', accent: 'themeColorAccent' } as const
 
-export function CustomColours({ colours, title, copy }: { colours: SiteColours; title: string; copy: { colourDarker: string; colourLighter: string } }) {
+export function CustomColours({
+  colours,
+  title,
+  copy,
+  active,
+}: {
+  colours: SiteColours
+  title: string
+  copy: { colourDarker: string; colourLighter: string }
+  /** Puck keeps every panel mounted: the site is asked only once the colours are on screen */
+  active: boolean
+}) {
   const t = useTranslations('editor')
   const { open, status, hard, flush } = colours
   useEffect(() => {
+    if (!active) return
     open()
     // closing this part (the sheet of a tablet, another tool) does not wait for the pause
     return () => void flush()
-  }, [open, flush])
+  }, [active, open, flush])
   return (
     <div data-editor-custom-colors="" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-canvas p-3">
       <p className="text-xs font-semibold text-ink">{title}</p>

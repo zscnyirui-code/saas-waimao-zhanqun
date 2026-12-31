@@ -21,15 +21,16 @@
 
 .editor-window .ew-liquid-glass {
   background-color: rgb(255 255 255 / 0.8);
-  backdrop-filter: saturate(180%) blur(20px);
+  /* the prefixed one first: the CSS build keeps only the last of the two */
   -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .editor-window .ew-liquid-glass {
     background-color: var(--color-surface);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

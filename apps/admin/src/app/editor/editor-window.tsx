@@ -265,7 +265,8 @@ function WindowInside({ children }: { children: ReactNode }) {
             onInteractOutside={(event) => {
               if (sheetTool === 'add') event.preventDefault()
             }}
-            className={`gap-0 p-0 [&>button:last-child]:size-11 ${sheetTool === 'add' ? 'max-h-[50dvh]' : ''}`}
+            // the sheet has the title already; and a card as wide as a tablet would be dragged at that width
+            className={`gap-0 p-0 [&>button:last-child]:size-11 [&_section>h2]:sr-only [&_[data-section-library]_section]:max-w-80 ${sheetTool === 'add' ? 'max-h-[50dvh]' : ''}`}
           >
             <SheetHeader className="min-h-16 justify-center border-b border-line px-4">
               <SheetTitle>{toolTitle(sheetTool)}</SheetTitle>
@@ -369,10 +370,11 @@ function AddPanel() {
 function StylePanel() {
   const { place, stylePanel, colours } = useWindowProps()
   const copy = copyOf(place.uiLocale)
+  const isOpen = useEditorWindow()?.tool === 'style'
   return (
     <Panel title={copy.style}>
       {stylePanel}
-      {place.canEdit ? <CustomColours colours={colours} title={copy.colours} copy={copy} /> : null}
+      {place.canEdit ? <CustomColours colours={colours} title={copy.colours} copy={copy} active={isOpen} /> : null}
     </Panel>
   )
 }
@@ -615,7 +617,7 @@ function TopBar() {
     <header
       role="toolbar"
       aria-label={copy.barLabel}
-      className="ew-liquid-glass grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line px-3 py-2 shadow-[var(--shadow-card)]"
+      className="ew-liquid-glass flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:grid lg:grid-cols-[1fr_auto_1fr] border-b border-line px-3 py-2 shadow-[var(--shadow-card)]"
     >
       <div data-toolbar-group="leading" className="flex min-w-0 items-center gap-3">
         <Button type="button" variant="ghost" data-editor-close="" className="min-h-11 shrink-0 text-ink-muted hover:text-ink" onClick={onClose}>
@@ -625,7 +627,7 @@ function TopBar() {
         <span
           data-autosave-status={draft.kind}
           role={alarming ? 'alert' : 'status'}
-          className={`min-w-0 text-sm ${alarming ? 'font-medium text-danger' : 'truncate text-ink-muted'}`}
+          className={`text-sm ${alarming ? 'min-w-0 font-medium text-danger' : 'whitespace-nowrap text-ink-muted'}`}
         >
           {words}
         </span>
@@ -646,7 +648,7 @@ function TopBar() {
           </button>
         ))}
       </fieldset>
-      <div data-toolbar-group="trailing" className="flex items-center justify-end gap-2">
+      <div data-toolbar-group="trailing" className="flex items-center justify-end gap-2 max-lg:ml-auto">
         <button
           type="button"
           data-editor-advanced=""
