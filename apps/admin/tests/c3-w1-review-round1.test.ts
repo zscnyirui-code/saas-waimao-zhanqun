@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // #2297, review round 1, in the editor itself: the real settings fields, the picture window of the canvas and simple mode.
-// R1: the description belongs to the picture that is there now, in the language of the page.
+// R1: a new picture brings its own description, a starter photo in the language of the page. When it has none, the words the
+// merchant typed stay, and words that were only the old picture's own description do not.
 // R2: "Clear" stands only where a section can do without its picture.
 // R5: the words of the photo gallery are in both languages, true, and large enough to read and to touch.
 // The language of the page is given as the editor gives it: to the Puck config, to the editor window and to simple mode.
@@ -161,14 +162,42 @@ const PLACES = [
 /** The places where a starter photo may be picked by hand */
 const FREE = PLACES.filter(([type]) => type === 'PageHeader' || type === 'CategoryGrid')
 
+/** Whose words the old picture carries, and what is left of them once a photo without a description stands there */
+const OLD_WORDS = [
+  ['words the merchant typed', 'stay'],
+  ['its starter description in en', 'go'],
+  ['its starter description in zh-CN', 'go'],
+  ['its starter description in zh-TW', 'go'],
+  ['its description in the library', 'go'],
+] as const
+type OldWords = (typeof OLD_WORDS)[number][0]
+/** `each` over the places given, once for each kind of old words */
+const withOldWords = <T extends readonly unknown[]>(places: readonly T[]) => places.flatMap((one) => OLD_WORDS.map((words) => [...words, ...one] as const))
+/** Gives the picture at `path` such words; returns the ones that must be there after the change */
+const dress = (props: Props, path: string, words: OldWords): string => {
+  const picture = at(props, path) as { assetId: string; alt: string }
+  if (words === 'words the merchant typed') {
+    expect(picture.alt).toMatch(/^Old words/)
+    return picture.alt
+  }
+  if (words === 'its description in the library') Object.assign(picture, { assetId: DESCRIBED.assetId, alt: DESCRIBED.alt })
+  else {
+    const starter = STARTER_CC0_MEDIA.find((item) => item.assetId === picture.assetId) as StarterCc0MediaItem
+    picture.alt = starterCc0Label(starter, words.split(' ').at(-1) as 'en' | 'zh-CN' | 'zh-TW')
+  }
+  expect(picture.alt).not.toBe('')
+  return ''
+}
+
 describe('R1, settings: the description is that of the new picture', () => {
-  it.each(PLACES)('%s: a photo without a description leaves none, not the one of the picture before (%s, %s)', async (type, field, path) => {
-    const { props, onChange, changed } = await showField(type, field)
+  it.each(withOldWords(PLACES))('a photo without a description: %s %s (%s, %s, %s)', async (words, _what, type, field, path) => {
+    const start = fullSample(type)
+    const alt = dress(start, path, words)
+    const { props, onChange, changed } = await showField(type, field, { props: start })
     const n = picturePaths({ [field]: props[field] }).indexOf(path)
-    expect(at(props, `${path}.alt`)).toMatch(/^Old words/)
     await press(all(`[data-asset-option="${UNDESCRIBED.assetId}"]`)[n])
     expect(onChange).toHaveBeenCalledTimes(1)
-    expectPicture(type, props, changed(), path, { assetId: UNDESCRIBED.assetId, alt: '' })
+    expectPicture(type, props, changed(), path, { assetId: UNDESCRIBED.assetId, alt })
   })
 
   it.each(LANGS.flatMap(([ui, content]) => FREE.map((one) => [ui, content, ...one] as const)))(
@@ -192,21 +221,33 @@ describe('R1, settings: the description is that of the new picture', () => {
   it.each([
     ['a starter photo', STARTER.assetId, starterCc0Label(STARTER, 'zh-CN')],
     ['a photo of the library', DESCRIBED.assetId, DESCRIBED.alt as string],
-    ['a photo without a description', UNDESCRIBED.assetId, ''],
-    ['a photo the list does not have', 'cccccccc-1111-4111-8111-111111111111', ''],
-  ])('the number of %s typed in: its description, or none', async (_what, assetId, alt) => {
+  ])('the number of %s typed in: its description', async (_what, assetId, alt) => {
     const { props, changed } = await showField('PageHeader', 'image', { ui: 'en', content: 'zh-CN' })
     await typeInto(host.querySelector('#f-image-asset') as HTMLInputElement, assetId)
     expectPicture('PageHeader', props, changed(), 'image', { assetId, alt })
   })
 
-  it('the example picture does not take over the description either', async () => {
-    const { props, changed } = await showField('PageHeader', 'image')
+  it.each(
+    withOldWords([
+      ['a photo without a description', UNDESCRIBED.assetId],
+      ['a photo the list does not have', 'cccccccc-1111-4111-8111-111111111111'],
+    ] as const),
+  )('%s %s when the number of another picture is typed in (%s)', async (words, _what, _which, assetId) => {
+    const start = fullSample('PageHeader')
+    const alt = dress(start, 'image', words)
+    const { props, changed } = await showField('PageHeader', 'image', { props: start })
+    await typeInto(host.querySelector('#f-image-asset') as HTMLInputElement, assetId)
+    expectPicture('PageHeader', props, changed(), 'image', { assetId, alt })
+  })
+
+  it.each(OLD_WORDS)('%s %s when the example picture is taken', async (words) => {
+    const start = fullSample('PageHeader')
+    const alt = dress(start, 'image', words)
+    const { props, changed } = await showField('PageHeader', 'image', { props: start })
     await press(all('button').find((button) => button.textContent === 'Use example image'))
-    const image = changed().image as { assetId: string; alt: string }
-    expect(image.assetId).not.toBe((props.image as { assetId: string }).assetId)
-    expect(image.alt).not.toBe((props.image as { alt: string }).alt)
-    expect(issuesOf('PageHeader', changed())).toEqual([])
+    const { assetId } = changed().image as { assetId: string }
+    expect(assetId).not.toBe((props.image as { assetId: string }).assetId)
+    expectPicture('PageHeader', props, changed(), 'image', { assetId, alt })
   })
 
   it('what the merchant wrote about a picture stays while other words of its entry change', async () => {
@@ -247,8 +288,8 @@ describe('R1, a click on a picture of the page', () => {
     })
     await settle()
   }
-  const open = async (type: string, n: number, ui: Lang, content: Lang) => {
-    const props = { ...fullSample(type, content), id: 'clicked' }
+  const open = async (type: string, n: number, ui: Lang, content: Lang, start = fullSample(type, content)) => {
+    const props: Props = { ...start, id: 'clicked' }
     await act(async () =>
       root.render(
         h(
@@ -276,14 +317,18 @@ describe('R1, a click on a picture of the page', () => {
   }
   const tile = (assetId: string) => document.querySelector(`dialog[open] [data-tile="${assetId}"]`)
 
-  it.each([
-    ['Image', 0, 'image'],
-    ['FactoryGallery', 1, 'items.1.image'],
-    ['CategoryGrid', 1, 'items.1.image'],
-  ])('%s: a photo without a description leaves none, not the one of the picture before (picture %i, %s)', async (type, n, path) => {
-    const props = await open(type, n, 'en', 'en')
+  it.each(
+    withOldWords([
+      ['Image', 0, 'image'],
+      ['FactoryGallery', 1, 'items.1.image'],
+      ['CategoryGrid', 1, 'items.1.image'],
+    ] as const),
+  )('a photo without a description: %s %s (%s, picture %i, %s)', async (words, _what, type, n, path) => {
+    const start = fullSample(type)
+    const alt = dress(start, path, words)
+    const props = await open(type, n, 'en', 'en', start)
     await click(tile(UNDESCRIBED.assetId))
-    expectPicture(type, props, held(), path, { assetId: UNDESCRIBED.assetId, alt: '' })
+    expectPicture(type, props, held(), path, { assetId: UNDESCRIBED.assetId, alt })
   })
 
   it.each(LANGS)('console %s, page %s: a starter photo brings its own description, in the language of the page', async (ui, content) => {
@@ -304,12 +349,15 @@ describe('R1, a click on a picture of the page', () => {
 })
 
 describe('R1, simple mode on the phone', () => {
-  it.each([
-    ['Image', 'image'],
-    ['FactoryGallery', 'items.1.image'],
-    ['CategoryGrid', 'items.1.image'],
-  ])('%s: a photo without a description leaves none, not the one of the picture before (%s)', async (type, path) => {
+  it.each(
+    withOldWords([
+      ['Image', 'image'],
+      ['FactoryGallery', 'items.1.image'],
+      ['CategoryGrid', 'items.1.image'],
+    ] as const),
+  )('a photo without a description: %s %s (%s, %s)', async (words, _what, type, path) => {
     const props: Props = { ...fullSample(type), id: 'phone', _v: def(type).version }
+    const alt = dress(props, path, words)
     const page = { root: { props: { title: 'Home' } }, content: [{ type, props }] } as unknown as PageData
     const onChange = vi.fn<(page: PageData) => void>()
     await act(async () =>
@@ -317,7 +365,7 @@ describe('R1, simple mode on the phone', () => {
         h(
           NextIntlClientProvider,
           { locale: 'en', messages: MESSAGES.en, timeZone: 'UTC' } as never,
-          h(SimpleMode, { page, locale: 'en', contentLocale: 'en', requiredBlockIds: [], onChange, mediaAssets: [UNDESCRIBED] }),
+          h(SimpleMode, { page, locale: 'en', contentLocale: 'en', requiredBlockIds: [], onChange, mediaAssets: [UNDESCRIBED, DESCRIBED] }),
         ),
       ),
     )
@@ -326,7 +374,7 @@ describe('R1, simple mode on the phone', () => {
     await press(all(`[data-asset-option="${UNDESCRIBED.assetId}"]`)[0])
     expect(onChange).toHaveBeenCalledTimes(1)
     const [after] = onChange.mock.calls[0]?.[0].content as unknown as Block[]
-    expectPicture(type, props, after?.props as Props, path, { assetId: UNDESCRIBED.assetId, alt: '' })
+    expectPicture(type, props, after?.props as Props, path, { assetId: UNDESCRIBED.assetId, alt })
   })
 })
 

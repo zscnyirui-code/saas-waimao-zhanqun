@@ -1,10 +1,12 @@
 // #2297, review round 1, on the server (no browser here, which is why it is a file of its own): real drafts, the real
 // publish, menus, checklist, canvas and previews on PGlite; only the web server that receives the files is replaced.
 // R3: a starter photo is published as a file of the release however its number is written.
+// R8: a starter photo nobody described is described in the language of the page it is on.
 // R4: one starter file that cannot be read stops what buyers or a preview would show, and nothing else.
 import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { STARTER_CC0_MEDIA, type StarterCc0MediaItem } from '@platform/renderer/example-content'
+import { compileStaticSiteRelease } from '@platform/renderer/compiler'
+import { STARTER_CC0_MEDIA, type StarterCc0MediaItem, starterCc0Label } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { idSchema, type PageData } from '@platform/sitespec'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,7 +45,7 @@ import { toPuckData } from '@/editor/puck-data'
 import { sampleProps } from '@/editor/section-catalog'
 import { readCanvasSite } from '@/server/canvas-site'
 import { runPublishRelease } from '@/server/editor-publish'
-import type { StorefrontPublishTarget } from '@/server/merchant-site-compile'
+import { assembleMerchantSiteSpecFromDb, type StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import { generateOnboardingDraft } from '@/server/onboarding-generate'
 import { saveDraft } from '@/server/pages'
 import { loadSiteMenus } from '@/server/site-menus'
@@ -187,6 +189,73 @@ describe('R3: the number of a starter photo in any spelling', () => {
     const leaking = [...files].filter(([, content]) => typeof content === 'string' && content.includes('/starter-media/')).map(([name]) => name)
     expect(leaking).toEqual([])
   }, 120_000)
+})
+
+describe('R8: a starter photo nobody described', () => {
+  const LOCALES = ['en', 'zh-CN', 'zh-TW'] as const
+  /** The home page in the three languages, as the compiler builds it from the saved drafts of a site whose own language is `own` */
+  const homePages = async (own: (typeof LOCALES)[number]) => {
+    const { shop, siteId, pageId } = await openShop([])
+    // the picture of the page for shared links, too
+    const root = { props: { title: 'Home', ogImage: { assetId: photo(5).assetId, alt: '' } } }
+    const grid = section('CategoryGrid', 'grid', {})
+    const items = (grid.props.items as object[]).map((item, n) => (n === 1 ? { ...item, image: { assetId: photo(4).assetId, alt: '' } } : item))
+    const content = [
+      imageSection('undescribed', photo(3).assetId, ''),
+      { ...grid, props: { ...grid.props, items } },
+      imageSection('described', photo(6).assetId, 'Typed by hand'),
+    ]
+    const document = { schemaVersion: 1, locales: Object.fromEntries(LOCALES.map((locale) => [locale, { root, content }])) }
+    await asPlatform(
+      `UPDATE site SET default_locale = $2, locales = $3::text[],
+              settings = settings || jsonb_build_object('defaultLocale', $2::text, 'locales', to_jsonb($3::text[])) WHERE tenant_id = $1`,
+      [shop.tenantId, own, [own, ...LOCALES.filter((l) => l !== own)]],
+    )
+    await asPlatform('UPDATE page SET draft_data = $2::jsonb, draft_version = draft_version + 1 WHERE id = $1', [pageId, JSON.stringify(document)])
+    const assembled = await assembleMerchantSiteSpecFromDb({ db, session: shop as never, siteId, activeLocale: own })
+    const { files } = compileStaticSiteRelease(
+      {
+        tenantId: shop.tenantId,
+        releaseId: randomUUID(),
+        baseUrl: 'https://shop.example.test',
+        trustLevel: assembled.trustLevel,
+        servingState: assembled.servingState,
+        today: '2026-01-01',
+        site: assembled.siteSpec,
+        theme: assembled.theme,
+        confirmedFacts: new Map(),
+        assets: assembled.assets,
+        buyerPages: assembled.buyerPages,
+        inquiryForm: assembled.inquiryForm,
+      },
+      FULL_BLOCK_REGISTRY,
+    )
+    return (locale: (typeof LOCALES)[number]) => String(files[locale === own ? 'index.html' : `${locale}/index.html`]?.content ?? '')
+  }
+  const altOf = (html: string, n: number) =>
+    html.match(new RegExp(`<img\\b[^>]*\\bsrc="/assets/starter/${photo(n).slug}\\.[^>]*>`))?.[0].match(/\balt="([^"]*)"/)?.[1]
+
+  it.each(['en', 'zh-CN'] as const)(
+    'on a site whose own language is %s, each page says what it shows in its own language',
+    async (own) => {
+      const page = await homePages(own)
+      const shown = Object.fromEntries(
+        LOCALES.map((locale) => {
+          const html = page(locale)
+          const shared = html.match(/<meta property="og:image:alt" content="([^"]*)">/)?.[1]
+          return [locale, { alone: altOf(html, 3), inAList: altOf(html, 4), shared, typed: altOf(html, 6) }]
+        }),
+      )
+      const wanted = Object.fromEntries(
+        LOCALES.map((locale) => {
+          const says = (n: number) => starterCc0Label(photo(n), locale)
+          return [locale, { alone: says(3), inAList: says(4), shared: says(5), typed: 'Typed by hand' }]
+        }),
+      )
+      expect(shown).toEqual(wanted)
+    },
+    60_000,
+  )
 })
 
 describe.each(['gone', 'empty'] as const)('R4: a starter file on the page is %s', (kind) => {
