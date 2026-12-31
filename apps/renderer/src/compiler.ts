@@ -2231,7 +2231,7 @@ export function compileSinglePageForLocale(
   ]
   const ogImgRef = resolvedPage.root.props.ogImage ?? resolvedSettings.seo.ogImage
   if (ogImgRef?.assetId) {
-    const ogAsset = input.assets.get(ogImgRef.assetId)
+    const ogAsset = input.assets.get(ogImgRef.assetId) ?? input.assets.get(ogImgRef.assetId.toLowerCase())
     if (ogAsset) {
       const rawPath = ogAsset.publicPath
       const ogImageUrl = /^https?:\/\//i.test(rawPath) ? rawPath : `${plan.baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`

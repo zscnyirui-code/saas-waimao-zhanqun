@@ -26,7 +26,7 @@ import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
-import { starterCc0Label } from '@platform/renderer/example-content'
+import { starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { shopListingOf } from '@platform/renderer/shop-content'
@@ -2120,6 +2120,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
    * one when it is asked for. A photo's address is then made from its storage key, not from its bytes.
    */
   readonly filesOnRequest?: boolean
+  /** For the editor canvas, which only reads the records: a starter photo file that cannot be read is logged, not fatal */
+  readonly starterFilesOptional?: boolean
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
@@ -3430,19 +3432,30 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   for (const placedId of imageAssetIds([...pages.map((p) => p.document), ...(params.carriedDocs ?? [])])) {
     if (assets.has(placedId)) continue
-    const starterCc0 = await readStarterCc0Bytes(placedId)
-    if (!starterCc0) continue
-    const contentSha256 = createHash('sha256').update(starterCc0.bytes).digest('hex')
-    const relPath = `assets/starter/${starterCc0.item.slug}.${contentSha256.slice(0, 16)}.webp`
+    const item = starterCc0ById(placedId)
+    if (!item) continue
+    // a check that builds no release needs no bytes, so a missing file is left for the publish and the preview to report
+    let bytes: Uint8Array | undefined
     if (!params.filesUnread) {
-      binaryFiles[relPath] = { content: starterCc0.bytes, contentType: 'image/webp' }
+      try {
+        bytes = (await readStarterCc0Bytes(placedId))?.bytes
+      } catch (error) {
+        if (!params.starterFilesOptional) throw error
+        console.error('[canvas] starter photo left out:', error instanceof Error ? error.message : error)
+      }
     }
-    assets.set(starterCc0.item.assetId, {
-      id: starterCc0.item.assetId,
+    // without bytes the address is made from the file name, as a preview's photos are from their storage keys
+    const contentSha256 = createHash('sha256')
+      .update(bytes ?? item.file)
+      .digest('hex')
+    const relPath = `assets/starter/${item.slug}.${contentSha256.slice(0, 16)}.webp`
+    if (bytes) binaryFiles[relPath] = { content: bytes, contentType: 'image/webp' }
+    assets.set(item.assetId, {
+      id: item.assetId,
       publicPath: `/${relPath}`,
-      width: starterCc0.item.width,
-      height: starterCc0.item.height,
-      altText: sanitizePlainText(starterCc0Label(starterCc0.item, defaultLocale), 200),
+      width: item.width,
+      height: item.height,
+      altText: sanitizePlainText(starterCc0Label(item, defaultLocale), 200),
       contentSha256,
     })
   }

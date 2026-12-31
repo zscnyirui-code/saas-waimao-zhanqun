@@ -2,7 +2,7 @@
 import { AppError } from '@platform/core'
 import type { BlockRegistry, PageData } from '@platform/sitespec'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, isFactualPhotoSlot } from './factual-photo-guard.ts'
-import { pictureAt, picturePaths } from './picture-places.ts'
+import { altAfterChange, pictureAt, picturePaths } from './picture-places.ts'
 
 export interface SimpleBlockRow {
   id: string
@@ -63,7 +63,14 @@ export function factualPhotoFieldOf(block: { type: string; props: Record<string,
 }
 
 /** 手机简易模式更换一张图片：fieldName 是图片的点路径（或只含一张图片的字段名）；实拍位先经守卫校验来源 */
-export function applyBlockImageEdit(page: PageData, blockId: string, fieldName: string, asset: EditorMediaAsset, locale: 'zh-CN' | 'en' = 'zh-CN'): PageData {
+export function applyBlockImageEdit(
+  page: PageData,
+  blockId: string,
+  fieldName: string,
+  asset: EditorMediaAsset,
+  locale: 'zh-CN' | 'en' = 'zh-CN',
+  contentLocale: 'zh-CN' | 'en' = 'en',
+): PageData {
   const i = indexOf(page, blockId)
   const next = structuredClone(page)
   const block = tops(next)[i] as Top
@@ -77,7 +84,7 @@ export function applyBlockImageEdit(page: PageData, blockId: string, fieldName: 
   }
   const picture = pictureAt(block.props, path) as { assetId: string; alt?: string }
   // never the label: it is the file name, and the description is public
-  Object.assign(picture, { assetId: asset.assetId, alt: asset.alt || picture.alt || '' })
+  Object.assign(picture, { assetId: asset.assetId, alt: altAfterChange(picture, asset, contentLocale) })
   return next
 }
 

@@ -95,7 +95,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
       return
     }
     clearGuardError(blockId)
-    run(() => applyBlockImageEdit(page, blockId, path, asset, locale))
+    run(() => applyBlockImageEdit(page, blockId, path, asset, locale, contentLocale))
   }
 
   // onChange 返回不代表父组件接受了移动（例如他人持锁）。只核对本轮实际渲染的顺序。

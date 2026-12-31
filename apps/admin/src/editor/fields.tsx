@@ -16,6 +16,7 @@ import {
   isFactualPhotoSlot,
   NOT_APPROVED_COPY,
 } from './factual-photo-guard.ts'
+import { altAfterChange } from './picture-places.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -55,6 +56,7 @@ const TEXT = {
     addImage: '设置图片',
     samplePreset: '使用示例图片',
     library: '从素材库选择',
+    starterLibrary: (n: number) => `内置行业场景图库（${n} 张 CC0 免费商用 WebP）`,
     libraryEmpty: '素材库里还没有照片。',
     libraryUpload: '去上传 →',
     notInLibrary: '素材库里没有这张图片（可能已删除），网站会略去它。请换一张。',
@@ -136,6 +138,7 @@ const TEXT = {
     addImage: 'Add image',
     samplePreset: 'Use example image',
     library: 'Choose from your photos',
+    starterLibrary: (n: number) => `Starter B2B scene photos (${n} CC0 WebP images)`,
     libraryEmpty: 'There are no photos in your library yet.',
     libraryUpload: 'Upload photos →',
     notInLibrary: 'This picture is not in your library (it may have been deleted), so the site leaves it out. Choose another one.',
@@ -419,6 +422,7 @@ function ImageEditorBody({
   idPrefix,
   factualPhotoSlot = false,
   mediaAssets,
+  contentLocale = 'en',
 }: {
   value: unknown
   onChange: (next: unknown) => void
@@ -428,6 +432,8 @@ function ImageEditorBody({
   idPrefix: string
   factualPhotoSlot?: boolean
   mediaAssets?: readonly EditorMediaAsset[]
+  /** The language of the page, which a starter photo is described in */
+  contentLocale?: EditorLocale
 }): ReactElement {
   const t = TEXT[locale]
   const guardCopy = getFactualPhotoGuardCopy(locale, 'desktop')
@@ -444,35 +450,24 @@ function ImageEditorBody({
       return
     }
     setGuardError(null)
-    onChange({ assetId: asset.assetId, alt: asset.alt ?? alt })
+    onChange({ assetId: asset.assetId, alt: altAfterChange(img, asset, contentLocale) })
   }
 
   const handleManualAssetId = (nextRaw: string): void => {
     const nextId = nextRaw.trim()
-    if (factualPhotoSlot && nextId !== '') {
-      const cc0Hit = starterCc0ById(nextId)
-      const matched: EditorMediaAsset | undefined =
-        mediaAssets?.find((a) => a.assetId === nextId) ??
-        (cc0Hit
-          ? {
-              assetId: cc0Hit.assetId,
-              label: starterCc0Label(cc0Hit, locale),
-              origin: 'STOCK_LICENSED',
-              isFactualDepiction: false,
-              publicReady: true,
-              thumbnailUrl: cc0Hit.publicPath,
-            }
-          : undefined)
-      if (matched) {
-        const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset: matched, locale, surface: 'desktop' })
-        if (!decision.allowed) {
-          setGuardError(decision.detail)
-          return
-        }
+    const cc0Hit = starterCc0ById(nextId)
+    const matched: EditorMediaAsset | undefined =
+      mediaAssets?.find((a) => a.assetId.toLowerCase() === nextId.toLowerCase()) ??
+      (cc0Hit ? { assetId: cc0Hit.assetId, origin: 'STOCK_LICENSED', isFactualDepiction: false, publicReady: true } : undefined)
+    if (factualPhotoSlot && matched) {
+      const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset: matched, locale, surface: 'desktop' })
+      if (!decision.allowed) {
+        setGuardError(decision.detail)
+        return
       }
     }
     setGuardError(null)
-    onChange({ assetId: nextId, alt })
+    onChange({ assetId: nextId, alt: altAfterChange(img, { assetId: nextId, alt: matched?.alt }, contentLocale) })
   }
 
   const photoList = !mediaAssets ? null : mediaAssets.length === 0 ? (
@@ -527,14 +522,14 @@ function ImageEditorBody({
               >
                 {asset.label || asset.alt || asset.assetId.slice(0, 13)}
               </span>
-              <span style={{ display: 'block', fontSize: 11, color: 'var(--color-ink-muted)' }}>{sourceLabel}</span>
+              <span style={{ display: 'block', fontSize: 12, color: 'var(--color-ink-muted)' }}>{sourceLabel}</span>
             </span>
             <span
               style={{
                 flexShrink: 0,
                 padding: '2px 6px',
                 borderRadius: 999,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 600,
                 background: blocked ? 'var(--color-danger-soft)' : notPublic ? 'var(--color-warn-soft)' : 'var(--color-ok-soft)',
                 color: blocked ? 'var(--color-danger)' : notPublic ? 'var(--color-warn)' : 'var(--color-ok)',
@@ -582,8 +577,19 @@ function ImageEditorBody({
         data-starter-cc0-gallery="true"
         style={{ border: '1px solid var(--color-line)', borderRadius: 6, padding: '6px 8px', background: 'var(--color-surface)' }}
       >
-        <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--color-ink)' }}>
-          {locale === 'zh-CN' ? '内置行业场景图库（30 张 CC0 免费商用 WebP）' : 'Starter B2B scene photos (30 CC0 WebP images)'}
+        <summary
+          style={{
+            cursor: 'pointer',
+            minHeight: 44,
+            padding: '12px 0',
+            lineHeight: '20px',
+            boxSizing: 'border-box',
+            fontSize: 12,
+            fontWeight: 600,
+            color: 'var(--color-ink)',
+          }}
+        >
+          {t.starterLibrary(STARTER_CC0_MEDIA.length)}
         </summary>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 8, maxHeight: 220, overflowY: 'auto' }}>
           {STARTER_CC0_MEDIA.map((item) => {
@@ -598,7 +604,7 @@ function ImageEditorBody({
                   selectAsset({
                     assetId: item.assetId,
                     label,
-                    alt: alt || label,
+                    alt: label,
                     origin: 'STOCK_LICENSED',
                     isFactualDepiction: false,
                     publicReady: true,
@@ -619,7 +625,7 @@ function ImageEditorBody({
                 <img src={item.publicPath} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 4 }} />
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: 12,
                     lineHeight: 1.25,
                     color: 'var(--color-ink-muted)',
                     overflow: 'hidden',
@@ -714,7 +720,12 @@ function ImageEditorBody({
             {assetId ? assetId.slice(0, 13) : t.empty}
           </div>
         </div>
-        <button type="button" disabled={readOnly} style={btnStyle} onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: alt || 'Factory showcase' })}>
+        <button
+          type="button"
+          disabled={readOnly}
+          style={btnStyle}
+          onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: altAfterChange(img, { assetId: SAMPLE_ASSET_ID }, contentLocale) })}
+        >
           {t.samplePreset}
         </button>
         {allowClear ? (
@@ -763,7 +774,14 @@ function ImageEditorBody({
 
 export function makeImageField(
   locale: EditorLocale,
-  opts: { allowClear?: boolean; factualPhotoSlot?: boolean; mediaAssets?: readonly EditorMediaAsset[] } = {},
+  opts: {
+    allowClear?: boolean
+    /** what Clear leaves: null where the schema takes one, otherwise nothing at all */
+    cleared?: null | undefined
+    factualPhotoSlot?: boolean
+    mediaAssets?: readonly EditorMediaAsset[]
+    contentLocale?: EditorLocale
+  } = {},
 ): PlatformField {
   const factualPhotoSlot = opts.factualPhotoSlot === true
   return {
@@ -774,8 +792,9 @@ export function makeImageField(
       <div data-field={name} data-kind="readonly-json" data-editor-kind="image" data-factual-photo-slot={factualPhotoSlot ? 'true' : 'false'}>
         <ImageEditorBody
           value={value}
-          onChange={onChange}
+          onChange={(next) => onChange(next === null && 'cleared' in opts ? opts.cleared : next)}
           locale={locale}
+          contentLocale={opts.contentLocale}
           allowClear={opts.allowClear ?? true}
           readOnly={readOnly}
           idPrefix={id || name}
@@ -976,7 +995,10 @@ export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boole
 
 // ---------------------------------------------------------------- Hero Media 编辑器
 
-export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlot?: boolean; mediaAssets?: readonly EditorMediaAsset[] } = {}): PlatformField {
+export function makeHeroMediaField(
+  locale: EditorLocale,
+  opts: { factualPhotoSlot?: boolean; mediaAssets?: readonly EditorMediaAsset[]; contentLocale?: EditorLocale } = {},
+): PlatformField {
   const t = TEXT[locale]
   const factualPhotoSlot = opts.factualPhotoSlot === true
   return {
@@ -1032,6 +1054,7 @@ export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlo
               idPrefix={`${id || name}-img`}
               factualPhotoSlot={factualPhotoSlot}
               mediaAssets={opts.mediaAssets}
+              contentLocale={opts.contentLocale}
             />
           ) : null}
           {kind === 'carousel' && Array.isArray(m.images) ? (
@@ -1082,6 +1105,7 @@ export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlo
                     idPrefix={`${id || name}-slide-${idx}`}
                     factualPhotoSlot={factualPhotoSlot}
                     mediaAssets={opts.mediaAssets}
+                    contentLocale={opts.contentLocale}
                   />
                 </div>
               ))}
@@ -1141,6 +1165,7 @@ export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlo
                 idPrefix={`${id || name}-poster`}
                 factualPhotoSlot={factualPhotoSlot}
                 mediaAssets={opts.mediaAssets}
+                contentLocale={opts.contentLocale}
               />
             </div>
           ) : null}
@@ -1193,6 +1218,10 @@ export interface ArrayFieldSchemaHint {
   blockType?: string
   mediaAssets?: readonly EditorMediaAsset[]
   itemProperties?: Record<string, { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }>
+  /** the item schema's `required`: a picture named here cannot be cleared */
+  itemRequired?: readonly string[]
+  /** the language of the page, which a starter photo is described in */
+  contentLocale?: EditorLocale
 }
 
 const isImagePropSchema = (s: { properties?: Record<string, unknown>; anyOf?: unknown[] } | undefined): boolean => {
@@ -1329,6 +1358,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                       idPrefix={`${name}-item-${idx}`}
                       factualPhotoSlot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name })}
                       mediaAssets={schema.mediaAssets}
+                      contentLocale={schema.contentLocale}
                     />
                   </div>
                 ) : obj ? (
@@ -1359,11 +1389,12 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                               onChange(updateListItem(list, idx, nextObj))
                             }}
                             locale={locale}
-                            allowClear={propKey !== 'logo'}
+                            allowClear={!schema.itemRequired?.includes(propKey)}
                             readOnly={readOnly}
                             idPrefix={`${name}-${idx}-${propKey}`}
                             factualPhotoSlot={nestedFactual}
                             mediaAssets={schema.mediaAssets}
+                            contentLocale={schema.contentLocale}
                           />
                         </div>
                       )

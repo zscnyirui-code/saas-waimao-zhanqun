@@ -13,6 +13,7 @@ import { type EditorPlaceProps, useEditorWindow } from './editor-window-context.
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, isFactualPhotoSlot, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
 import type { EditorLocale } from './fields.tsx'
 import { applyPropEdit, type PropPath, valueAt } from './inline-edit.ts'
+import { altAfterChange } from './picture-places.ts'
 import { useCanvasProducts } from './storefront-block.tsx'
 
 const COPY = {
@@ -27,6 +28,7 @@ const COPY = {
     noProducts: 'You have no live products yet.',
     upload: 'Upload a new picture',
     current: 'In use',
+    starterNote: 'Built-in B2B scene (CC0)',
     loading: 'Loading…',
     failed: 'Your pictures could not be loaded.',
     retry: 'Try again',
@@ -47,6 +49,7 @@ const COPY = {
     noProducts: '还没有已上架的产品。',
     upload: '上传新图片',
     current: '正在使用',
+    starterNote: '内置行业场景图（CC0）',
     loading: '正在读取…',
     failed: '没能读取你的图片。',
     retry: '重试',
@@ -105,8 +108,8 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
   )
 
   const takePicture = (block: CanvasBlock, path: PropPath, photo: EditorMediaAsset): void => {
-    const before = valueAt(propsNow(block), path) as { alt?: string } | undefined
-    change(block, path, { ...before, assetId: photo.assetId, alt: photo.alt ?? before?.alt ?? '' })
+    const before = valueAt(propsNow(block), path) as object | undefined
+    change(block, path, { ...before, assetId: photo.assetId, alt: altAfterChange(before, photo, contentLocale) })
   }
 
   const takeProduct = ({ block, shown, index }: Extract<Asking, { kind: 'product' }>, picked: string): void => {
@@ -278,7 +281,7 @@ function PictureChoice({
     id: asset.assetId,
     name: asset.label ?? '',
     picture: asset.thumbnailUrl,
-    note: locale === 'zh-CN' ? '内置行业场景图（CC0）' : 'Built-in B2B scene (CC0)',
+    note: t.starterNote,
     off: false,
   }))
   // what cannot be used is still there, after what can

@@ -1,3 +1,6 @@
+import type { SiteLocale } from '@platform/core'
+import { starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
+
 // Where the pictures of a section are. A picture is any object that carries an assetId, however deep it sits; its place is
 // written with dots ('image', 'media.images.1', 'items.0.logo'). Sections held in a slot keep their own pictures.
 
@@ -13,4 +16,15 @@ export function pictureAt(props: Record<string, unknown>, path: string): { asset
   return path.split('.').reduce<unknown>((value, key) => (value as Record<string, unknown> | undefined)?.[key], props) as
     | { assetId: string; alt?: string }
     | undefined
+}
+
+/**
+ * The words for a picture once `picked` stands where `before` did. They belong to the picture, never to the place: another
+ * picture brings its own (a starter photo its description in the page's language) or none; the same one keeps what was typed.
+ */
+export function altAfterChange(before: unknown, picked: { assetId: string; alt?: string }, contentLocale: SiteLocale): string {
+  const old = before as { assetId?: unknown; alt?: unknown } | null | undefined
+  if (typeof old?.assetId === 'string' && typeof old.alt === 'string' && old.assetId.toLowerCase() === picked.assetId.toLowerCase()) return old.alt
+  const starter = starterCc0ById(picked.assetId)
+  return starter ? starterCc0Label(starter, contentLocale) : (picked.alt ?? '')
 }

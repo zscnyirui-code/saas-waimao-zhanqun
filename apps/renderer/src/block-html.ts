@@ -144,7 +144,8 @@ export function renderResolvedImage(
   const imgObj = asRecord(imageInput)
   const assetId = asString(imgObj.assetId)
   if (!assetId) return ''
-  const asset = ctx.assets.get(assetId)
+  // an id may be written in capitals; the pictures of a release are listed in small letters
+  const asset = ctx.assets.get(assetId) ?? ctx.assets.get(assetId.toLowerCase())
   if (ctx.pictureUrl) {
     return `<img src="${escapeHtml(ctx.pictureUrl(assetId))}" alt="${escapeHtml(resolvedImageAlt(imgObj.alt, asset))}"${opts.className ? ` class="${escapeHtml(opts.className)}"` : ''}${opts.isLogo ? ' data-brand-logo="true"' : ''}>`
   }

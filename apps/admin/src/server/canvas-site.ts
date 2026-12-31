@@ -19,7 +19,7 @@ async function readRecords(session: AdminSession, locale: EditorLocale): Promise
     return res.rows[0]?.id
   })
   if (!siteId) return null
-  const assembled = await assembleMerchantSiteSpecFromDb({ db, session, siteId, activeLocale: locale, filesOnRequest: true })
+  const assembled = await assembleMerchantSiteSpecFromDb({ db, session, siteId, activeLocale: locale, filesOnRequest: true, starterFilesOptional: true })
   const site = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
   const listing = assembled.shopListing
   const referenced = await loadConfirmedFactsForSiteSpec({ repos: createPgDatabaseRepositories(db), session, siteSpec: { ...site, listing } as typeof site })
