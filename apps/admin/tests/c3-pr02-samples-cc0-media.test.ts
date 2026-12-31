@@ -173,10 +173,10 @@ describe('PR-02: Bundled CC0-1.0 B2B WebP starter media pack & factual photo gua
       locale: 'en',
       rearrangeBlocks: true,
     })
-    const headerBlock = pageData.content.find((b) => b.type === 'PageHeader')
-    expect(headerBlock).toBeDefined()
-    if (headerBlock) {
-      ;(headerBlock.props as Record<string, unknown>).image = starterCc0PictureForIndustry('machinery', 'studio', 'en')
+    const tradeBlock = pageData.content.find((b) => b.type === 'GlobalTrade')
+    expect(tradeBlock).toBeDefined()
+    if (tradeBlock) {
+      ;(tradeBlock.props as Record<string, unknown>).image = starterCc0PictureForIndustry('machinery', 'logistics', 'en')
     }
 
     const demo = buildDemoCompileInput()
