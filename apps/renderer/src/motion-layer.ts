@@ -273,10 +273,34 @@ function keyframesCss(name: keyof typeof MOTION_KEYFRAMES): string {
 
 /** Sections whose parts come in one after another; the others come in as a whole. */
 const PARTED = ':is([data-motion-preset="stagger"], [data-motion-preset="hover-lift"], [data-motion-preset="count-up"], [data-motion-preset="parallax"])'
-const ROWS =
-  ':is(.card-grid, .grid-strip, .stats-grid, .cert-list, .partner-logos-grid, .social-posts, .pricing-tiers, .case-list, .gallery-grid, .trade-shows-list)'
+const ROW_CLASSES = [
+  ...['.card-grid', '.grid-strip', '.stats-grid', '.cert-list', '.partner-logos-grid'],
+  ...['.social-posts', '.pricing-tiers', '.case-list', '.gallery-grid', '.trade-shows-list'],
+]
+const ROWS = `:is(${ROW_CLASSES.join(', ')})`
 /** The parts: the heading, and what stands in a row or grid. */
 export const MOTION_PARTS = `:is(h2, ${ROWS} > *)`
+/** The same parts as a plain list, for the players */
+export const MOTION_PART_LIST = ['h2', ...ROW_CLASSES.map((row) => `${row} > *`)].join(', ')
+/** The row that scrolls when a section is told to */
+export const MOTION_ROW_LIST = ROW_CLASSES.join(', ')
+
+/**
+ * Added to the stylesheet of a site on which a section chose: that section is moved by the motion script, not by the rules
+ * above. Nothing here hides anything, so without the script it stands still in full view.
+ */
+export const MOTION_CHOSEN_CSS: readonly string[] = [
+  `[data-motion-chosen][data-motion-chosen]:not([data-motion-preset="marquee"]), [data-motion-chosen][data-motion-chosen] > *, [data-motion-chosen][data-motion-chosen] :is(h2, ${ROWS} > *, img) { animation: none; }`,
+  `[data-motion-chosen][data-motion-preset="hover-lift"] .card:hover { transform: translateY(calc(var(--motion-lift) * -2)); }`,
+  `[data-motion-preset]:not([data-motion-preset="marquee"]) .marquee-controls { display: none; }`,
+  // a line that was told to move otherwise, or not at all, stands, with all of it in view
+  `[data-motion-preset]:not([data-motion-preset="marquee"]) .marquee-track { animation: none; flex-wrap: wrap; width: auto; }`,
+  `.motion-line { min-inline-size: 0; overflow: hidden; }`,
+  `.motion-line > .marquee-track { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 1.5rem; margin: 0; }`,
+  `.motion-line > .marquee-track > * { flex: none; min-inline-size: 12rem; }`,
+  `[dir="rtl"] .motion-line > .marquee-track { animation-name: motion-marquee-loop-rtl; }`,
+  `.motion-frame { display: block; overflow: hidden; overflow: clip; }`,
+]
 
 /** 仅放入 @media (prefers-reduced-motion: no-preference) 内的 8 预设动效规则 */
 export const MOTION_NO_PREF_CSS: readonly string[] = [
@@ -384,12 +408,178 @@ export function motionPresetForBlock(blockType: string, variant?: string): Motio
   }
 }
 
+export type ChosenMotion = MotionPresetId | 'none'
+
+/** Sections that have no motion to choose */
+const NEVER_MOVES: ReadonlySet<string> = new Set(['Header', 'Spacer', 'Divider', 'CookieNotice', 'UtilityMessage'])
+/** Sections that hold other sections */
+export const MOTION_CONTAINERS: ReadonlySet<string> = new Set(['Section', 'Columns', 'Grid'])
+/** The list a section draws in a row or grid; null where that list comes from the shop's records */
+const ROW_OF: Readonly<Record<string, string | null>> = Object.freeze({
+  FeatureStrip: 'items',
+  CertificateWall: null,
+  CustomerLogos: 'items',
+  Testimonials: 'items',
+  TeamGrid: 'members',
+  SocialFeed: 'posts',
+  TradeShows: 'events',
+  ProductGrid: null,
+  CategoryGrid: 'items',
+  RelatedProducts: 'productIds',
+  CaseStudies: 'items',
+  Pricing: null,
+  FactoryStats: 'items',
+  FactoryGallery: 'items',
+  ProductGallery: 'images',
+  ArticleList: 'items',
+})
+const WITH_CARDS: ReadonlySet<string> = new Set([
+  ...['ProductGrid', 'CategoryGrid', 'RelatedProducts', 'CaseStudies', 'Pricing'],
+  ...['Testimonials', 'TeamGrid', 'TradeShows', 'SocialFeed', 'ArticleList'],
+])
+const SCROLLING_ROWS: ReadonlySet<string> = new Set(['CustomerLogos', 'CertificateWall', 'FeatureStrip'])
+
+const listed = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : [])
+
+function hasPicture(type: string, look: string | undefined, props: Record<string, unknown>): boolean {
+  switch (type) {
+    case 'Hero': {
+      const kind = (props.media as { kind?: unknown } | undefined)?.kind
+      return kind === 'image' || kind === 'carousel'
+    }
+    case 'PageHeader':
+      return look === 'image' && Boolean(props.image)
+    case 'Image':
+      return Boolean(props.image)
+    case 'ProductGallery':
+      return props.examples === true || listed(props.images).length > 0
+    case 'FactoryGallery':
+      return props.examples === true || listed(props.items).length > 0
+    default:
+      return false
+  }
+}
+
+/** A figure above zero, or a confirmed fact that will be one */
+const hasFigure = (props: Record<string, unknown>): boolean =>
+  listed(props.items).some((item) => {
+    const value = (item as { value?: unknown } | null)?.value
+    return typeof value === 'string' ? /[1-9]/.test(value) : Boolean(value && typeof value === 'object' && '$fact' in value)
+  })
+
+/** Whether a section of this kind has a motion to choose at all */
+export const canChooseMotion = (type: string): boolean => !NEVER_MOVES.has(type)
+
+/** The motions that would show something on this section, by its stored props; `none` is always possible and not listed. */
+export function offeredMotions(type: string, look: string | undefined, props: Record<string, unknown>): readonly MotionPresetId[] {
+  if (NEVER_MOVES.has(type)) return []
+  // What a section holds moves by itself: a motion of the box around it would play on top, so it can only stand still.
+  if (MOTION_CONTAINERS.has(type)) return []
+  const list = Object.hasOwn(ROW_OF, type) ? ROW_OF[type] : undefined
+  const row = list === null ? props.limit !== 1 : list !== undefined && (props.examples === true || listed(props[list]).length >= 2)
+  const ownLine = motionPresetForBlock(type, look) === 'marquee'
+  const can: Record<MotionPresetId, boolean> = {
+    'fade-up': true,
+    stagger: row,
+    'count-up': type === 'FactoryStats' && hasFigure(props),
+    marquee: ownLine || (row && SCROLLING_ROWS.has(type)),
+    parallax: hasPicture(type, look, props),
+    'reveal-mask': true,
+    'page-transition': true,
+    'hover-lift': WITH_CARDS.has(type) && (list === null || props.examples === true || listed(props[list ?? '']).length > 0),
+  }
+  return MOTION_PRESETS.map((preset) => preset.id).filter((id) => can[id])
+}
+
+/** What one page has said so far about motion; the compiler reads `chosen` afterwards. */
+export interface MotionPageState {
+  /** The published page: a section that chose its motion is told apart, for the motion script to play it */
+  mark?: boolean
+  chosen?: boolean
+  carried?: boolean
+  still?: boolean
+}
+
+/** The motion a section has on the page, and whether it is one the merchant chose. */
+export function resolveBlockMotion(
+  type: string,
+  look: string | undefined,
+  props: Record<string, unknown>,
+  page: MotionPageState,
+): { preset: ChosenMotion | null; chosen: boolean } {
+  const own = motionPresetForBlock(type, look)
+  const wanted = props._motion as ChosenMotion | undefined
+  if (wanted === 'none' && !NEVER_MOVES.has(type)) return { preset: 'none', chosen: false }
+  // inside a section that was told to stand still, only a choice of its own moves
+  if (wanted === undefined || wanted === 'none') return { preset: page.still && own ? 'none' : own, chosen: false }
+  if (!offeredMotions(type, look, props).includes(wanted)) return { preset: page.still && own ? 'none' : own, chosen: false }
+  // one section of a page carries the change of pages: two of the same name would cancel it
+  if (wanted === 'page-transition') {
+    if (page.carried) return { preset: own, chosen: false }
+    page.carried = true
+  }
+  return { preset: wanted, chosen: true }
+}
+
+/** One movement of a chosen motion: what moves (the section, its parts, its cards), how, and how long after the one before. */
+export interface MotionStep {
+  readonly of: 'root' | 'parts' | 'cards'
+  readonly frames: Keyframe[]
+  readonly duration: number
+  readonly delay: number
+  readonly step: number
+  readonly easing: string
+  readonly rise?: boolean
+}
+
+/** The movements of a chosen motion, the same in the editor and on the published page. Marquee and parallax have their own. */
+export function chosenMotionSteps(preset: MotionPresetId, motion: SiteMotion = DEFAULT_SITE_MOTION): MotionStep[] {
+  const v = motionValues(motion)
+  const far = Math.max(v.distance * 2, 32)
+  const apart = Math.max(v.step * 2, 120)
+  const seen = { opacity: '1', transform: 'none' }
+  const rising = [{ opacity: '0', transform: `translateY(${far}px)` }, seen]
+  const move = (of: MotionStep['of'], frames: Keyframe[], step = 0, duration = v.reveal): MotionStep => ({
+    ...{ of, frames, duration, delay: 0, step, easing: v.enter },
+  })
+  switch (preset) {
+    case 'stagger':
+    case 'count-up':
+      return [move('parts', rising, apart)]
+    case 'hover-lift':
+      return [
+        move('parts', rising, apart),
+        {
+          ...{ of: 'cards', frames: [{ transform: 'none' }, { transform: `translateY(${-v.lift * 2}px)` }], rise: true },
+          // a short bob, each card as soon as it has arrived, so that the whole wave is over soon
+          ...{ duration: 250, delay: v.reveal + apart, step: apart, easing: v.ease },
+        },
+      ]
+    case 'reveal-mask':
+      return [
+        move(
+          'root',
+          MOTION_KEYFRAMES['motion-reveal-mask'].map((frame) => ({ ...frame })),
+          0,
+          Math.max(v.reveal * 1.5, 800),
+        ),
+      ]
+    case 'page-transition':
+      // no overshoot: growing past its own size would let the page scroll sideways
+      return [{ ...move('root', [{ opacity: '0', transform: 'scale(0.94)' }, seen]), easing: 'cubic-bezier(0.2, 0, 0, 1)' }]
+    case 'fade-up':
+      return [move('root', rising)]
+    default:
+      return []
+  }
+}
+
 /** 将 data-motion-preset 注入区块根标签（id 与 class 原样保留） */
-export function annotateBlockMotionHtml(html: string, preset: MotionPresetId | null): string {
+export function annotateBlockMotionHtml(html: string, preset: ChosenMotion | null, chosen = false): string {
   if (!preset || !html.startsWith('<')) return html
   const closeIdx = html.indexOf('>')
   if (closeIdx < 0 || html.slice(0, closeIdx).includes('data-motion-preset=')) return html
-  return `${html.slice(0, closeIdx)} data-motion-preset="${preset}"${html.slice(closeIdx)}`
+  return `${html.slice(0, closeIdx)} data-motion-preset="${preset}"${chosen ? ' data-motion-chosen' : ''}${html.slice(closeIdx)}`
 }
 
 /** 轮播/跑马灯暂停播放控制的三语文案（en / zh-CN / zh-TW） */
@@ -420,8 +610,100 @@ export const MOTION_CONTROL_COPY = Object.freeze({
   },
 })
 
+/**
+ * The part of the motion script for sections that chose their motion: each plays once, when it comes into view, and stays.
+ * Nothing is hidden before that; what a movement hides it hides only while it runs.
+ */
+function chosenPlayer(motion: SiteMotion): string[] {
+  const steps = Object.fromEntries(
+    (['fade-up', 'stagger', 'count-up', 'reveal-mask', 'page-transition', 'hover-lift'] as const).map((id) => [id, chosenMotionSteps(id, motion)]),
+  )
+  const far = motionValues(motion).parallax
+  return [
+    '  if (!reducedMotion && "IntersectionObserver" in window && typeof Element.prototype.animate === "function") (function () {',
+    `    var STEPS = ${JSON.stringify(steps)};`,
+    '    var running = [];',
+    '    function play(sec) {',
+    '      (STEPS[sec.getAttribute("data-motion-preset")] || []).forEach(function (step) {',
+    `        var list = step.of === "root" ? [sec] : sec.querySelectorAll(step.of === "cards" ? ".card" : ${JSON.stringify(MOTION_PART_LIST)});`,
+    '        if (!list.length && step.of === "parts") list = [sec];',
+    '        Array.prototype.forEach.call(list, function (el, i) {',
+    '          var timing = { duration: step.duration, delay: step.delay + Math.min(i, 7) * step.step, easing: step.easing, fill: "backwards" };',
+    '          if (step.rise) { timing.iterations = 2; timing.direction = "alternate"; timing.fill = "none"; }',
+    '          running.push(el.animate(step.frames, timing));',
+    '        });',
+    '      });',
+    '    }',
+    '    var seen = new IntersectionObserver(function (entries) {',
+    '      entries.forEach(function (entry) {',
+    '        if (!entry.isIntersecting) return;',
+    '        seen.unobserve(entry.target);',
+    '        play(entry.target);',
+    '      });',
+    '    }, { rootMargin: "0px 0px -5% 0px" });',
+    '    var pictures = [];',
+    '    document.querySelectorAll("[data-motion-chosen]").forEach(function (sec) {',
+    '      var preset = sec.getAttribute("data-motion-preset");',
+    '      if (preset === "parallax") {',
+    '        sec.querySelectorAll("img").forEach(function (img) {',
+    '          var frame = img.parentElement;',
+    '          if (frame.tagName === "PICTURE") { img = frame; frame = frame.parentElement; }',
+    // a frame of its own where something stands beside the picture, so that it cannot move over it
+    '          if (frame.children.length > 1) {',
+    '            frame = document.createElement("span");',
+    '            frame.className = "motion-frame";',
+    '            img.parentNode.insertBefore(frame, img);',
+    '            frame.appendChild(img);',
+    '          } else frame.style.overflow = "clip";',
+    '          pictures.push(img);',
+    '        });',
+    '      } else if (preset === "marquee") {',
+    `        var row = sec.querySelector("[data-marquee-root]") ? null : sec.matches(${JSON.stringify(MOTION_ROW_LIST)}) ? sec : sec.querySelector(${JSON.stringify(MOTION_ROW_LIST)});`,
+    '        if (!row || sec.matches(".block-announcement") || row === sec) return;',
+    '        var line = document.createElement("div");',
+    '        line.className = "motion-line";',
+    '        line.setAttribute("data-marquee-root", "true");',
+    // the page below must not jump when rows become one line
+    '        line.style.minBlockSize = row.offsetHeight + "px";',
+    '        row.parentNode.insertBefore(line, row);',
+    '        line.appendChild(row);',
+    '        row.classList.add("marquee-track");',
+    '        var controls = document.createElement("div");',
+    '        controls.className = "marquee-controls";',
+    '        line.appendChild(controls);',
+    '        var button = document.createElement("button");',
+    '        button.type = "button";',
+    '        button.className = "btn btn-secondary marquee-toggle";',
+    '        button.setAttribute("data-marquee-toggle", "true");',
+    '        controls.appendChild(button);',
+    '      } else seen.observe(sec);',
+    '    });',
+    // a picture drifts inside its frame as the page goes by, grown by as much as it travels so that no edge shows
+    '    var waiting = false;',
+    '    function drift() {',
+    '      waiting = false;',
+    '      pictures.forEach(function (img) {',
+    '        var box = img.parentElement.getBoundingClientRect();',
+    '        if (!box.height || box.bottom < 0 || box.top > innerHeight) return;',
+    '        var at = Math.min(1, Math.max(0, (innerHeight - box.top) / (innerHeight + box.height)));',
+    `        img.style.translate = "0 " + ((at - 0.5) * ${far * 2}).toFixed(1) + "px";`,
+    `        img.style.scale = String(1 + ${far * 2} / box.height);`,
+    '      });',
+    '    }',
+    '    if (pictures.length) {',
+    '      var later = function () { if (!waiting) { waiting = true; requestAnimationFrame(drift); } };',
+    '      addEventListener("scroll", later, { passive: true });',
+    '      addEventListener("resize", later);',
+    '      drift();',
+    '    }',
+    // paper does not scroll, so nothing may wait for it
+    '    addEventListener("beforeprint", function () { running.splice(0).forEach(function (a) { a.cancel(); }); });',
+    '  })();',
+  ]
+}
+
 /** 首屏后延迟加载的自托管动效脚本（<= 120 KB，零第三方 URL；prefers-reduced-motion: reduce 时禁用自动动效，轮播/跑马灯默认静止并支持手动恢复） */
-export function buildDeferredMotionJs(): string {
+export function buildDeferredMotionJs(chosen?: SiteMotion): string {
   const copyJson = JSON.stringify(MOTION_CONTROL_COPY)
   return [
     '(function () {',
@@ -436,6 +718,7 @@ export function buildDeferredMotionJs(): string {
     '    return COPY_MAP.en;',
     '  }',
     '  var copy = resolveCopy();',
+    ...(chosen ? chosenPlayer(chosen) : []),
     '  function ensureLiveStatus(container) {',
     '    var existing = container.querySelector("[data-motion-status]");',
     '    if (existing) return existing;',
@@ -596,7 +879,9 @@ export function buildDeferredMotionJs(): string {
     '    });',
     '  });',
     // An announcement is one line of text in the page; here it gets the scrolling line and the pause button that goes with it
-    '  if (!reducedMotion) document.querySelectorAll(".block-announcement[data-motion-preset]").forEach(function (sec) {',
+    chosen
+      ? `  if (!reducedMotion) document.querySelectorAll('.block-announcement[data-motion-preset="marquee"]').forEach(function (sec) {`
+      : '  if (!reducedMotion) document.querySelectorAll(".block-announcement[data-motion-preset]").forEach(function (sec) {',
     '    var inner = sec.querySelector(".announcement-inner");',
     '    if (!inner || !inner.firstElementChild || sec.querySelector("[data-marquee-root]")) return;',
     // the page below must not jump when a text of two lines becomes one line
@@ -625,6 +910,8 @@ export function buildDeferredMotionJs(): string {
     '  });',
     '  document.querySelectorAll("[data-motion-preset=\\"marquee\\"], .motion-preset-marquee, .showcase-logo-marquee").forEach(function (sec) {',
     '    if (sec.getAttribute("data-marquee-motion-bound") === "true") return;',
+    // a section told to move otherwise, or not at all, keeps its line still
+    ...(chosen ? ['    if ((sec.getAttribute("data-motion-preset") || "marquee") !== "marquee") return;'] : []),
     '    sec.setAttribute("data-marquee-motion-bound", "true");',
     '    var vp = sec.querySelector("[data-marquee-root]") || sec;',
     '    var existingBtn = sec.querySelector("[data-marquee-toggle]");',

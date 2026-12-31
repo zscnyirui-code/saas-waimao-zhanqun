@@ -31,6 +31,7 @@ import {
   makeWordsField,
 } from './fields.tsx'
 import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
+import { SectionArrivals } from './section-motion.tsx'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 import { ShopListingContext, useShopListing } from './storefront-block.tsx'
 
@@ -463,8 +464,14 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         title: { type: 'text', label: propLabel('title', opts.locale) },
         description: { type: 'textarea', label: propLabel('description', opts.locale) },
       },
-      render: ({ children }: { children?: ReactNode }) =>
-        createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+      render: ({ children, puck }: { children?: ReactNode; puck?: { isEditing?: boolean } }) =>
+        createElement(
+          Fragment,
+          null,
+          // inside the editor a section that arrives plays its motion once
+          puck?.isEditing ? createElement(SectionArrivals) : null,
+          createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+        ),
     },
   } as unknown as Config
 }
