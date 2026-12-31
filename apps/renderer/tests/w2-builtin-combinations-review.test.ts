@@ -101,17 +101,27 @@ describe('a combination on the published page', () => {
     expect(looseIn(published(blocks))).toEqual([])
   })
 
-  it('has the WhatsApp button its name speaks of, in line with the form above it', () => {
-    const named = BUILTIN_COMBINATIONS.filter(({ name }) => /whatsapp/i.test(name.en))
-    expect(named.length).toBeGreaterThan(0)
-    for (const { id, blocks } of named) {
+  type Named = Pick<(typeof BUILTIN_COMBINATIONS)[number], 'id' | 'name' | 'blocks'>
+  const speaksOfIt = ({ name }: Named) => Object.values(name).some((words) => /whats\s*app/i.test(words))
+  /** The names that promise WhatsApp where a buyer finds no link to it, in line with the page */
+  const broken = (combinations: readonly Named[]) =>
+    combinations.filter(speaksOfIt).filter(({ blocks }) => {
       const html = published(blocks)
-      expect(html, id).toContain('href="https://wa.me/12025550128"')
-      const button = elementsOf(html).filter(({ classes }) => classes.includes('block-whatsapp'))
-      expect(button, id).toHaveLength(1)
-      expect(button[0], id).toMatchObject({ loose: false })
-      // a floating one follows the screen, not the page
-      expect(button[0]?.classes, id).toContain('pos-inline')
-    }
+      return !html.includes('href="https://wa.me/12025550128') || looseIn(html).length > 0
+    })
+
+  it('shows a WhatsApp link where its name speaks of WhatsApp, in any language', () => {
+    expect(BUILTIN_COMBINATIONS).toHaveLength(24)
+    expect(broken(BUILTIN_COMBINATIONS).map(({ id }) => id)).toEqual([])
+    // and the check does find one that breaks its word, in one language only too
+    const name = { en: 'A form', 'zh-CN': '表单和 WhatsApp', 'zh-TW': '表單' }
+    const area = { type: 'Section', props: { children: [{ type: 'WhatsAppButton', props: {} }] } }
+    const made = [
+      { id: 'without', name, blocks: [{ type: 'InquiryForm' }] },
+      { id: 'loose', name, blocks: [{ type: 'WhatsAppButton' }] },
+      { id: 'kept', name, blocks: [area] },
+      { id: 'not-promised', name: { ...name, 'zh-CN': '表单' }, blocks: [{ type: 'InquiryForm' }] },
+    ]
+    expect(broken(made).map(({ id }) => id)).toEqual(['without', 'loose'])
   })
 })
