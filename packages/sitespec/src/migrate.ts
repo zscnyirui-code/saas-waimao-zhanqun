@@ -3,6 +3,8 @@
 
 import type { BlockRegistry } from './block.ts'
 import type { BlockDevices } from './block-devices.ts'
+import type { BlockMotion } from './block-motion.ts'
+import type { BlockPlace } from './block-place.ts'
 import type { BlockStyle } from './block-style.ts'
 import type { ComponentData, PageData } from './page.ts'
 
@@ -25,12 +27,14 @@ export function migratePageData(input: PageData, registry: BlockRegistry): { dat
   const upgrade = (block: ComponentData): ComponentData => {
     const def = registry.get(block.type)
     if (!def) return block
-    const { id, _v, _variant, _style, _devices, ...rest } = block.props as Record<string, unknown> & {
+    const { id, _v, _variant, _style, _devices, _place, _motion, ...rest } = block.props as Record<string, unknown> & {
       id: string
       _v?: number
       _variant?: string
       _style?: BlockStyle
       _devices?: BlockDevices
+      _place?: BlockPlace
+      _motion?: BlockMotion
     }
     const from = _v ?? 1
     let props: Record<string, unknown> = rest
@@ -56,6 +60,8 @@ export function migratePageData(input: PageData, registry: BlockRegistry): { dat
         ...(_variant === undefined ? {} : { _variant }),
         ...(_style === undefined ? {} : { _style }),
         ...(_devices === undefined ? {} : { _devices }),
+        ...(_place === undefined ? {} : { _place }),
+        ...(_motion === undefined ? {} : { _motion }),
       },
     }
   }

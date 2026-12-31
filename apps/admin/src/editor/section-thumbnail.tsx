@@ -122,8 +122,8 @@ export function thumbnailBlock(
   if (!def) return null
   const start = opts.start ?? sampleProps(def, locale)
   const own = { ...(opts.content ?? start), ...(opts.look ? { _variant: opts.look } : {}) }
-  // hidden and per-device settings are about the page, not about the look
-  const { hidden: _hidden, _devices, ...rest } = filledForThumbnail(def, own, locale)
+  // hidden, per-device settings, the room in a grid and motion are about the page, not about the look
+  const { hidden: _hidden, _devices, _place, _motion, ...rest } = filledForThumbnail(def, own, locale)
   return { type, props: { ...rest, id: 'thumbnail' } }
 }
 

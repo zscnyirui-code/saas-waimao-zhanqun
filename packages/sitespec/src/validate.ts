@@ -113,7 +113,7 @@ export function validatePageData(input: unknown, registry: BlockRegistry): PageV
       if (version > def.version) err('future_block_version', `${pointer}/props/_v`, `${block.type} is at version ${def.version}, data says ${version}`, block)
       else if (version < def.version) err('outdated_block', `${pointer}/props/_v`, `${block.type} data is at version ${version}, current is ${def.version}; migrate first`, block)
 
-      const { id: _id, _v, _variant, _style, _devices, ...rest } = block.props as Record<string, unknown>
+      const { id: _id, _v, _variant, _style, _devices, _place, _motion, ...rest } = block.props as Record<string, unknown>
       if (_variant !== undefined && !(def.variants ?? []).includes(_variant as string)) {
         err('unknown_variant', `${pointer}/props/_variant`, `${block.type} has no style ${String(_variant)}`, block)
       }

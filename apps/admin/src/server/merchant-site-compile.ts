@@ -1935,7 +1935,7 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
   if (rawProps.hidden === true) return null
-  const { id, _v, _variant, _style, _devices, hidden: _hidden, ...rest } = rawProps
+  const { id, _v, _variant, _style, _devices, _place, _motion, hidden: _hidden, ...rest } = rawProps
   const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
   const parsed = def ? def.props.safeParse(rest) : null
   const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
@@ -1956,6 +1956,8 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
       ...(_variant !== undefined ? { _variant } : {}),
       ...(_style !== undefined ? { _style } : {}),
       ...(_devices !== undefined ? { _devices } : {}),
+      ...(_place !== undefined ? { _place } : {}),
+      ...(_motion !== undefined ? { _motion } : {}),
     } as PageData['content'][number]['props'],
   }
 }
