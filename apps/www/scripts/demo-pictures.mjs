@@ -1,20 +1,33 @@
 // The gallery pictures of the twenty demos: a screenshot of the top of each demo's real home page, 640 x 400 webp, in
-// public/demo-pictures/. Run it again whenever a demo changes:
-//   pnpm --filter @platform/www run dev                      (in another terminal)
-//   node apps/www/scripts/demo-pictures.mjs http://127.0.0.1:3200
-// Needs a Playwright with Chromium: PLAYWRIGHT_MODULE says where it is installed when `playwright` cannot be found.
+// public/demo-pictures/. Run it again whenever a demo, a theme or how a section is drawn changes; it needs no server:
+//   node apps/www/scripts/demo-pictures.mjs
+// Needs Node 22.18 or later (it loads the TypeScript the site serves the demos with) and a Playwright with Chromium:
+// PLAYWRIGHT_MODULE says where it is installed when `playwright` cannot be found.
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
-const origin = process.argv[2] ?? 'http://127.0.0.1:3200'
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/demo-pictures')
+const WWW = join(dirname(fileURLToPath(import.meta.url)), '..')
+const OUT = join(WWW, 'public/demo-pictures')
+// the starter photos are looked for from the app's folder, as when it serves
+process.chdir(WWW)
+const { demoSiteFile } = await import('../src/server/demo-site.ts')
 const MAX_EACH = 150_000
 const MAX_ALL = 1_500_000
 
 mkdirSync(OUT, { recursive: true })
+// the same files the route answers with
+const server = createServer((request, response) => {
+  const [, , slug, , ...rest] = new URL(request.url ?? '/', 'http://localhost').pathname.split('/')
+  const file = demoSiteFile(slug, rest.filter(Boolean))
+  response.writeHead(file ? 200 : 404, { 'content-type': file?.type ?? 'text/plain' })
+  response.end(file?.body ?? 'Not found')
+})
+await new Promise((done) => server.listen(0, '127.0.0.1', done))
+const origin = `http://127.0.0.1:${server.address().port}`
 const browser = await chromium.launch()
 try {
   // still pictures: without motion every section stands where it ends up
@@ -49,4 +62,5 @@ try {
   if (total >= MAX_ALL) throw new Error('the gallery is too heavy')
 } finally {
   await browser.close()
+  server.close()
 }

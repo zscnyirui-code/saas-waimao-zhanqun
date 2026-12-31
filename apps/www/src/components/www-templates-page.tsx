@@ -27,8 +27,8 @@ export function WwwTemplatesPage({
       industry: demo.industry,
       name,
       trade: copy.demos.trades[demo.industry as keyof typeof copy.demos.trades],
-      // STEP 2: replace with `/demo-pictures/${demo.id}.webp`, made by scripts/demo-pictures.mjs
-      picture: '/demo-pictures/placeholder.svg',
+      // made by scripts/demo-pictures.mjs
+      picture: `/demo-pictures/${demo.id}.webp`,
       alt: copy.demos.alt.replace('{name}', name),
     }
   })

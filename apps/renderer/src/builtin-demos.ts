@@ -142,7 +142,7 @@ const PAGES: readonly Pages[] = [
     oem: oemPage('OemProcess:numbered', [k('DataTable')]),
     certifications: certificationsPage('CertificateWall:plain-list', [k('DownloadList:list')]),
     resources: resourcesPage([k('ArticleList:list')]),
-    contact: [k('PageHeader:simple'), k('Columns', { children: { first: [k('StaticMap:map-card')], second: [k('ContactForm')] } })],
+    contact: [k('PageHeader:simple'), k('Columns', { children: { first: [k('StaticMap:map-card')], second: [k('InquiryForm')] } })],
   },
   // demo3: a warm living room
   {
@@ -150,7 +150,7 @@ const PAGES: readonly Pages[] = [
       k('Hero:split', { ...pics(11), props: { align: 'center' } }),
       grid(3, [tile('Image', 2, 2, pics(12)), k('TextRow'), k('Image', pics(10)), k('FeatureStrip:rows', set({ _place: { cols: 3 } }))]),
       k('CustomerLogos:logo-row'),
-      k('ProductGrid:image-top'),
+      k('ProductGrid:image-top', move('reveal-mask')),
       k('CompanyTimeline:year-line'),
       k('Testimonials:quote-list', move('fade-up')),
       k('ContactForm'),
@@ -182,16 +182,18 @@ const PAGES: readonly Pages[] = [
     oem: oemPage('OemProcess:arrows', [k('GlobalTrade:packaging-shipping')]),
     certifications: certificationsPage('CertificateWall:plain-list', [k('Accordion')]),
     resources: resourcesPage([k('Tabs')]),
-    contact: [k('PageHeader:simple'), k('RichText'), k('ContactForm'), k('SocialFollow:icons')],
+    contact: [k('PageHeader:simple'), k('RichText'), k('InquiryForm'), k('SocialFollow:icons')],
   },
   // demo5: signals on a dark board
   {
     home: [
       k('Announcement:split'),
-      grid(3, [tile('Hero:boxed', 2, 2, set({ media: { kind: 'none' }, align: 'center' })), k('Image', pics(19)), k('Image', pics(20))], { gap: 'sm' }),
+      grid(3, [tile('Hero:boxed', 2, 1, set({ media: { kind: 'none' }, align: 'center' })), tile('Image', 1, 2, pics(20)), tile('Image', 2, 1, pics(19))], {
+        gap: 'sm',
+      }),
       k('FeatureStrip:panel'),
       k('ProductGrid:side-by-side', set({ columns: 3 })),
-      k('SpecTable:value-tiles'),
+      k('SpecTable:value-tiles', move('reveal-mask')),
       k('DownloadList:gated'),
       k('ArticleList:list'),
       k('ContactForm'),
@@ -228,16 +230,16 @@ const PAGES: readonly Pages[] = [
     oem: oemPage('OemProcess:cards', [k('FeatureStrip:columns')]),
     certifications: certificationsPage('CertificateWall:badges', [k('Image', pics(28))]),
     resources: resourcesPage([k('ArticleList:card-grid')]),
-    contact: [k('PageHeader:simple'), k('SocialFollow:cards'), k('Consult:contact-dock')],
+    contact: [k('PageHeader:simple'), k('SocialFollow:cards'), k('InquiryForm')],
   },
   // demo7: poured concrete
   {
     home: [
       grid(3, [tile('Hero:boxed', 1, 2, set({ media: { kind: 'none' } })), tile('Image', 2, 2, pics(23))]),
-      k('FactoryStats:ledger'),
+      k('FactoryStats:ledger', move('stagger')),
       k('CaseStudies:featured'),
       k('Image:wide', pics(24)),
-      k('CompanyTimeline:milestones'),
+      k('CompanyTimeline:milestones', move('reveal-mask')),
       k('TradeShows:next-up'),
       k('CtaBanner:boxed', move('reveal-mask')),
       k('InquiryForm:intro-beside'),
@@ -254,9 +256,9 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:split'),
-      k('Hero:full-bleed', pics(17)),
+      k('Hero:full-bleed', move('parallax', pics(17))),
       k('CategoryGrid:sidebar'),
-      k('ProductGrid:side-by-side'),
+      k('ProductGrid:side-by-side', move('stagger')),
       k('FactoryStats:ribbon'),
       k('Showcase:logo-marquee'),
       k('CaseStudies:alternating'),
@@ -275,7 +277,7 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Hero:boxed', set({ media: { kind: 'none' } })),
-      k('OemProcess:cards'),
+      k('OemProcess:cards', move('reveal-mask')),
       grid(3, [tile('Image', 2, 2, pics(27)), k('TextRow'), k('Button'), tile('Image', 3, 1, pics(25))], { gap: 'sm' }),
       k('Pricing:table'),
       k('CertificateWall:badges'),
@@ -294,9 +296,9 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Hero:boxed', set({ align: 'center' }, pics(5))),
-      k('ProductGrid:image-top', set({ columns: 4, limit: 8 })),
+      k('ProductGrid:image-top', move('stagger', set({ columns: 4, limit: 8 }))),
       k('Purchase:quick-view'),
-      k('FeatureStrip'),
+      k('FeatureStrip', move('marquee')),
       k('Testimonials:cards'),
       k('SocialFeed:grid'),
       k('InquiryForm'),
@@ -328,7 +330,7 @@ const PAGES: readonly Pages[] = [
     oem: oemPage('OemProcess:arrows', [k('GlobalTrade:factory-tour')]),
     certifications: certificationsPage('CertificateWall:plain-list', [k('GlobalTrade:warranty-support')]),
     resources: resourcesPage([k('Tabs'), k('OverlayPanel:lightbox')]),
-    contact: [k('PageHeader:banded'), k('Consult:regional-sales'), k('StaticMap:offices')],
+    contact: [k('PageHeader:banded'), k('InquiryForm'), k('StaticMap:offices')],
   },
   // demo12: the drawing board
   {
@@ -357,7 +359,7 @@ const PAGES: readonly Pages[] = [
       k('Hero:split', set({ align: 'center' }, pics(10))),
       grid(4, [tile('Image', 2, 2, pics(10)), tile('Image', 2, 1, pics(11)), k('Image', pics(12)), k('TextRow')], { gap: 'lg' }),
       k('Testimonials:lead-quote', move('fade-up')),
-      k('Image:wide', pics(11)),
+      k('Image:wide', move('parallax', pics(11))),
       k('ArticleList:article'),
       k('InquiryCart:page'),
     ],
@@ -394,7 +396,7 @@ const PAGES: readonly Pages[] = [
     home: [
       k('Hero:split', pics(21)),
       k('FeatureStrip:rows'),
-      k('CategoryGrid:tiles'),
+      k('CategoryGrid:tiles', move('stagger')),
       k('ComparisonTable:products'),
       k('Accordion'),
       k('ArticleList:featured'),
@@ -429,13 +431,13 @@ const PAGES: readonly Pages[] = [
     oem: oemPage('OemProcess:vertical', [k('Image:caption-beside', pics(30))]),
     certifications: certificationsPage('CertificateWall:badges', [k('Testimonials:quote-list')]),
     resources: resourcesPage([k('ArticleList:article')]),
-    contact: [k('PageHeader:banded'), k('Consult:sample-request'), k('SocialFollow:bar')],
+    contact: [k('PageHeader:banded'), k('InquiryForm'), k('SocialFollow:bar')],
   },
   // demo17: fired clay
   {
     home: [
       grid(3, [tile('Hero:boxed', 3, 1, set({ media: { kind: 'none' } })), tile('Image', 2, 1, pics(22)), k('TextRow'), tile('Image', 3, 1, pics(23))]),
-      k('CaseStudies:cards'),
+      k('CaseStudies:cards', move('stagger')),
       k('StaticMap:offices'),
       k('TradeShows:list'),
       k('CompanyTimeline:year-line'),
@@ -456,7 +458,7 @@ const PAGES: readonly Pages[] = [
       k('Announcement:split'),
       k('Hero:boxed', set({ media: { kind: 'none' } })),
       k('Catalog:filter-sidebar'),
-      k('FeatureStrip:panel'),
+      k('FeatureStrip:panel', move('marquee')),
       k('Image:wide', pics(18)),
 
       k('DownloadList:cards'),
@@ -488,10 +490,10 @@ const PAGES: readonly Pages[] = [
         { gap: 'lg' },
       ),
       grid(3, [tile('Image', 2, 2, pics(25)), k('TextRow'), k('Button'), tile('Image', 1, 1, pics(27))]),
-      k('CategoryGrid:tiles'),
+      k('CategoryGrid:tiles', move('reveal-mask')),
       k('Showcase:event-countdown'),
       k('SocialFeed:carousel'),
-      k('Pricing:cards'),
+      k('Pricing:cards', move('stagger')),
       k('ChatLauncher:floating'),
       k('InquiryForm:intro-beside'),
     ],
@@ -512,7 +514,7 @@ const PAGES: readonly Pages[] = [
       k('ComparisonTable:us-vs-others'),
       k('Video'),
       k('DataTable'),
-      k('CertificateWall:plain-list'),
+      k('CertificateWall:plain-list', move('marquee')),
       k('ChatLauncher:launchers'),
       k('InquiryForm'),
     ],
