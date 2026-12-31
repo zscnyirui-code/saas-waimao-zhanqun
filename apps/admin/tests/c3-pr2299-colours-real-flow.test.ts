@@ -403,12 +403,22 @@ describe('a colour picked in the easy editor', () => {
 })
 
 describe('a colour that is not stored', () => {
-  it('is refused with the message there is when its text could not be read on it', async () => {
+  it('is refused in a plain sentence when its text could not be read on it', async () => {
     const shop = await newShop('colour-pale')
     await openShop(shop)
     await showColours()
     await pick(MAIN, BAD)
-    await until(() => said(words.themeContrastWarn), 'saying that the colour is hard to read')
+    /** What stands beside the colours */
+    const beside = () =>
+      [...document.querySelectorAll('[data-editor-custom-colors] :is([role="status"], [role="alert"])')].map((part) => part.textContent?.trim()).join(' ')
+    const notSaved = /\bnot\b[^.]*\b(?:saved?|stored?)\b/i
+    await until(() => beside() !== '', 'saying something about the colour')
+    expect(beside()).toMatch(notSaved)
+    // which pair: the colour, and the text on it
+    expect(beside()).toMatch(/brand|main/i)
+    expect(beside()).toMatch(/text|words|letters/i)
+    // not the header of a list that does not follow
+    expect(said(words.themeContrastWarn)).toBe(false)
     await settle(1_500)
     const button = buttonNamed(new RegExp(`^${words.themeSave}`))
     if (button) await click(button)
@@ -419,7 +429,7 @@ describe('a colour that is not stored', () => {
 
     // and a good one after it is stored as usual
     await pickAndStore(shop, MAIN, GOOD)
-    expect(said(words.themeContrastWarn)).toBe(false)
+    await until(() => beside() === words.themeSaved, 'saying only that the good colour was saved')
     expect(await colours(shop)).toEqual({ primary: GOOD })
   }, 60_000)
 

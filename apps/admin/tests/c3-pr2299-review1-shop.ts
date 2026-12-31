@@ -1,7 +1,7 @@
 // A shop with a site, and its colours in the easy editor, for the tests of review round 1 of PR #2299: real server functions
 // and routes on migrated tables. The test file replaces the signed-in member and the database handle.
 import { MESSAGES } from '@platform/i18n'
-import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
+import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { act } from 'react'
 import { vi } from 'vitest'
@@ -35,9 +35,6 @@ export const BAD = {
   primary: CANDIDATES.find((primary) => !readable({ color: { primary } })) as string,
   accent: CANDIDATES.find((accent) => !readable({ color: { accent } })) as string,
 }
-/** Another look, with other colours than the first one */
-export const NEXT = ALL_BUILTIN_THEMES.find(({ tokens: { color } }) => color.primary.toLowerCase() !== own.primary && color.accent.toLowerCase() !== own.accent)
-  ?.id as string
 
 let tdb: TestDb
 export let db: ReturnType<typeof createEntryDb>
@@ -47,7 +44,6 @@ export const openDb = async () => {
   return db
 }
 export const closeDb = async () => tdb?.close()
-export const asOwnerOfTables = (sql: string) => tdb.admin.query(sql)
 export const asPlatform = <T>(sql: string, params: unknown[] = []) =>
   tdb.admin.transaction(async (tx) => {
     await tx.query('SET LOCAL ROLE app_platform')
