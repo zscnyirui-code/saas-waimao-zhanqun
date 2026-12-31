@@ -3,7 +3,7 @@
 // and the plus button that opens it for one place. What a section is called and starts with is in section-catalog.ts.
 import { BUILTIN_COMBINATIONS, type BuiltinCombination, COMBINATION_GROUPS } from '@platform/renderer/builtin-combinations'
 import type { PageData } from '@platform/sitespec'
-import { type ComponentData, createUsePuck, type Data, Drawer, useGetPuck } from '@puckeditor/core'
+import { type ComponentData, type Config, createUsePuck, type Data, Drawer, useGetPuck } from '@puckeditor/core'
 import { createContext, type PointerEvent, type ReactElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type CombinationsResult, listCombinationsAction } from '@/app/editor/saved-combinations-action'
 import { Button } from '@/components/ui/button'
@@ -58,8 +58,6 @@ const COPY = {
 } as const
 
 const ZONE = 'root:default-zone'
-/** Longer than Puck waits before it records a step */
-const HISTORY_PAUSE_MS = 400
 
 // ---------------------------------------------------------------- where a new section goes
 
@@ -115,6 +113,8 @@ interface LibraryState {
   canEdit: boolean
   add: (type: string) => void
   addReady: (combination: BuiltinCombination) => void
+  /** ids of the ready-made combinations the page has no room for */
+  noRoom: ReadonlySet<string>
 }
 const LibraryContext = createContext<LibraryState | null>(null)
 const usePuck = createUsePuck()
@@ -208,7 +208,7 @@ function DrawerCard({ name: type }: { name: string }): ReactElement {
 }
 
 function ReadyCard({ name: item }: { name: string }): ReactElement {
-  const { uiLocale, contentLocale, canEdit, addReady } = useContext(LibraryContext) as LibraryState
+  const { uiLocale, contentLocale, canEdit, addReady, noRoom } = useContext(LibraryContext) as LibraryState
   const { ref, real } = useDragged()
   const config = usePuck((s) => s.config)
   const combination = readyOf(item)
@@ -222,7 +222,8 @@ function ReadyCard({ name: item }: { name: string }): ReactElement {
   // the same words as on the card of each section; examples to replace say more than example pictures do
   const needs = new Set(combination.blocks.flatMap(({ type }) => sectionNeeds(type) ?? []))
   if (needs.size > 1) needs.delete('pictures')
-  const note = [...needs].map((need) => NEEDS_NOTE[need][uiLocale]).join(uiLocale === 'en' ? '. ' : '；')
+  // with no room, the card says what a click on it says
+  const note = noRoom.has(combination.id) ? COPY[uiLocale].full : [...needs].map((need) => NEEDS_NOTE[need][uiLocale]).join(uiLocale === 'en' ? '. ' : '；')
   return (
     <div ref={ref} data-ready-combination={real ? combination.id : undefined} aria-hidden={real ? undefined : true}>
       <Card name={name} label={COPY[uiLocale].add(name)} note={note || undefined} onAdd={real && canEdit ? () => addReady(combination) : undefined}>
@@ -267,6 +268,15 @@ function useAddSection(uiLocale: EditorLocale) {
   return { add, done }
 }
 
+/** What a ready-made combination would put on this page, and whether there is room for it */
+function readyParts(data: Data, combination: BuiltinCombination, config: Config): { blocks: ComponentData[]; formLeft: boolean; fits: boolean } {
+  const all = readyBlocks(combination, config)
+  // a form that some buyers cannot see is not the form of the page
+  const blocks = shownBlocks(data.content).some((block) => isBuyerForm(block.type)) ? all.filter((block) => !isBuyerForm(block.type)) : all
+  const fits = measurePageTree(data).totalBlocks + measurePageTree({ content: blocks }).totalBlocks <= MAX_TOTAL_BLOCKS
+  return { blocks, formLeft: blocks.length < all.length, fits }
+}
+
 /** Several blocks at once, for a saved or a ready-made combination: one step of undo, all of them or none. */
 function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]) {
   const c = COPY[uiLocale]
@@ -300,27 +310,10 @@ function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]
       at = data.content[holder]?.props.id === dropped ? holder : holder + 1
       data = { ...data, content: withoutBlock(data.content, dropped) }
     }
-    const all = readyBlocks(combination, config)
-    // a form that some buyers cannot see is not the form of the page
-    const blocks = shownBlocks(data.content).some((block) => isBuyerForm(block.type)) ? all.filter((block) => !isBuyerForm(block.type)) : all
-    const added = addBlocks(combination.name[uiLocale], blocks, data, at, blocks.length < all.length ? c.formLeft : undefined)
-    if (!added && dropped) takeBack(data)
-  }
-  /**
-   * A refused drop is no step to undo. Puck records after a pause and keeps only the last state, so recording the page
-   * without the stand-in replaces the record that held it; what is then recorded twice is dropped again.
-   */
-  const takeBack = (data: Data): void => {
-    getPuck().dispatch({ type: 'setData', data, recordHistory: true })
-    setTimeout(() => {
-      const { history, appState, dispatch } = getPuck()
-      const [before, last] = history.histories.slice(-2)
-      if (!before || !last || JSON.stringify(before.state?.data) !== JSON.stringify(last.state?.data)) return
-      const { ui } = appState
-      history.setHistories(history.histories.slice(0, -1))
-      // going to a step brings back how the window looked then
-      dispatch({ type: 'setUi', ui })
-    }, HISTORY_PAUSE_MS)
+    const { blocks, formLeft } = readyParts(data, combination, config)
+    const added = addBlocks(combination.name[uiLocale], blocks, data, at, formLeft ? c.formLeft : undefined)
+    // a card with no room is not draggable, so this is only if the page filled up under a drag
+    if (!added && dropped) getPuck().dispatch({ type: 'setData', data, recordHistory: true })
   }
   return { addBlocks, addReady }
 }
@@ -367,6 +360,16 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const { add } = useAddSection(uiLocale)
   const { addBlocks, addReady } = useAddGroup(uiLocale, requiredBlockIds)
 
+  // the cards with no room on the page as it is now, said before anything is dragged
+  const full = usePuck((s) =>
+    shown === 'ready'
+      ? BUILTIN_COMBINATIONS.filter((item) => !readyParts(s.appState.data, item, s.config).fits)
+          .map((item) => item.id)
+          .join()
+      : '',
+  )
+  const noRoom = new Set(full.split(','))
+
   // Before the next paint, and before a sheet on a phone closes over the library
   const dropped = usePuck((s) => findDeep(s.appState.data.content, (block) => readyOf(block.type) !== undefined)?.props.id)
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each drop
@@ -403,7 +406,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   }
 
   return (
-    <LibraryContext.Provider value={{ uiLocale, contentLocale, canEdit, add, addReady }}>
+    <LibraryContext.Provider value={{ uiLocale, contentLocale, canEdit, add, addReady, noRoom }}>
       <div data-section-library="" className="flex flex-col gap-4 p-4">
         <p className="text-sm text-ink-muted">{canEdit ? c.hint : c.readOnly}</p>
         {canEdit && note ? (
@@ -463,7 +466,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
                     <h3 className="type-body-strong">{group.name[uiLocale]}</h3>
                     <Drawer>
                       {here.map((item) => (
-                        <Drawer.Item key={item.id} name={readyName(item)} isDragDisabled={!canEdit}>
+                        <Drawer.Item key={item.id} name={readyName(item)} isDragDisabled={!canEdit || noRoom.has(item.id)}>
                           {ReadyCard}
                         </Drawer.Item>
                       ))}
