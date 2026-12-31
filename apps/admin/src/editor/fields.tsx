@@ -510,6 +510,11 @@ function ImageEditorBody({
               gap: 8,
               textAlign: 'left',
               padding: '6px 8px',
+              // as tall as its words: a shrunk row spills over the next one, which then takes its clicks
+              flexShrink: 0,
+              minHeight: 44,
+              // in a narrow panel the badge goes below, so that no word is broken apart
+              flexWrap: 'wrap',
               borderColor: blocked ? 'var(--color-danger-soft)' : asset.assetId === assetId ? 'var(--color-info)' : 'var(--color-line-strong)',
               background: blocked ? 'var(--color-danger-soft)' : 'var(--color-surface)',
             }}
@@ -518,7 +523,7 @@ function ImageEditorBody({
               // biome-ignore lint/performance/noImgElement: a signed-in, per-tenant file the image optimizer cannot read
               <img src={asset.thumbnailUrl} alt="" loading="lazy" style={{ width: 40, height: 30, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />
             ) : null}
-            <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ minWidth: 0, flex: '1 1 112px', overflowWrap: 'anywhere' }}>
               <span
                 style={{ display: 'block', fontWeight: 500, color: 'var(--color-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
               >
@@ -593,7 +598,17 @@ function ImageEditorBody({
         >
           {t.starterLibrary(STARTER_CC0_MEDIA.length)}
         </summary>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 8, maxHeight: 220, overflowY: 'auto' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))',
+            gridAutoRows: 'max-content',
+            gap: 6,
+            marginTop: 8,
+            maxHeight: 220,
+            overflowY: 'auto',
+          }}
+        >
           {STARTER_CC0_MEDIA.map((item) => {
             const label = starterCc0Label(item, locale)
             return (
@@ -618,6 +633,9 @@ function ImageEditorBody({
                   padding: 4,
                   display: 'flex',
                   flexDirection: 'column',
+                  alignItems: 'stretch',
+                  justifyContent: 'flex-start',
+                  minWidth: 0,
                   gap: 4,
                   textAlign: 'left',
                   borderColor: item.assetId === assetId ? 'var(--color-info)' : 'var(--color-line)',
@@ -631,6 +649,7 @@ function ImageEditorBody({
                     lineHeight: 1.25,
                     color: 'var(--color-ink-muted)',
                     overflow: 'hidden',
+                    overflowWrap: 'anywhere',
                     display: '-webkit-box',
                     WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical',
