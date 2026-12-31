@@ -52,9 +52,9 @@ function variants({ name, person }: NamedParty): string[] {
   return [full, full.replace(COMPANY_SUFFIX, ''), full.replace(HAN_SUFFIX, '')]
 }
 
-function mask(text: string, mark: string, part: string): string {
+function nameRule(part: string): RegExp {
   // Han and Kana run on without spaces: there is no letter boundary to ask for
-  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(part)) return text.replaceAll(part, mark)
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(part)) return new RegExp(escapeRegExp(part), 'gu')
   const ordinary = ORDINARY.has(part.toLowerCase())
   const written = ordinary
     ? `(?:${escapeRegExp(part[0]?.toUpperCase() + part.slice(1).toLowerCase())}|${escapeRegExp(part.toUpperCase())})`
@@ -63,14 +63,22 @@ function mask(text: string, mark: string, part: string): string {
         .split(/[\s-]+/)
         .map(escapeRegExp)
         .join('[\\s-]*')
-  return text.replace(new RegExp(`(?<![\\p{L}])${written}(?![\\p{L}])`, ordinary ? 'gu' : 'giu'), mark)
+  return new RegExp(`(?<![\\p{L}])${written}(?![\\p{L}])`, ordinary ? 'gu' : 'giu')
 }
 
 const HAN_OR_KANA = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
 // a Han or Kana character is a word of its own (those scripts run on without spaces); else a run of letters and digits
 const WORD = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])[\p{L}\p{M}\p{N}])+/gu
 
-type Span = readonly [start: number, end: number]
+/** What stands in place of a detail taken out. A text written for the buyer must not show it. */
+export const REMOVED = '[removed]'
+
+/** A stretch of a text and what takes its place. */
+interface Span {
+  readonly start: number
+  readonly end: number
+  readonly mark: string
+}
 
 interface Word {
   readonly key: string
@@ -111,70 +119,133 @@ function isCountry(keys: readonly string[]): boolean {
 /** Words of an address that can be taken out of a message on their own: not a single word, not a country. */
 const specific = (keys: readonly string[]) => keys.length >= (keys.some((key) => HAN_OR_KANA.test(key)) ? 4 : 2) && !isCountry(keys)
 
+/** A node of the word tree of the needles, read from their last word to their first (Aho-Corasick). */
+interface Node {
+  readonly next: Map<string, Node>
+  readonly depth: number
+  fail: Node | undefined
+  /** words of the longest needle that starts at the word that led here; 0 for none */
+  longest: number
+}
+
+const node = (depth: number): Node => ({ next: new Map(), depth, fail: undefined, longest: 0 })
+
+/** Adds a sequence backwards, so that all its endings lie on one path; `wanted` says which of them are looked for. */
+function add(root: Node, keys: readonly string[], wanted: (from: number) => boolean): void {
+  let at = root
+  for (let from = keys.length - 1; from >= 0; from--) {
+    const key = keys[from] as string
+    let child = at.next.get(key)
+    if (!child) {
+      child = node(at.depth + 1)
+      at.next.set(key, child)
+    }
+    at = child
+    if (wanted(from)) at.longest = at.depth
+  }
+}
+
+function link(root: Node): void {
+  const queue = [root]
+  for (const at of queue)
+    for (const [key, child] of at.next) {
+      let back = at.fail
+      while (back && !back.next.has(key)) back = back.fail
+      child.fail = back?.next.get(key) ?? root
+      child.longest ||= child.fail.longest
+      queue.push(child)
+    }
+}
+
+const ROAD_AFTER = /^[省市区區县縣镇鎮]$/u
+
 /**
- * The word sequences of an address to look for. The whole of it, in its own order; and, in any order where words are
- * written with spaces, each line or comma-separated part and what follows a Chinese province, city or district (the road
- * and the house).
+ * What to look for. In their own order: the whole address, each Chinese line or comma-separated part, and what follows a
+ * province, city or district in it (the road and the house). In any order: each other part, known by a sum of one random
+ * number per word, under its number of words.
  */
-function addressNeedles(address: string): { whole: string[]; parts: string[][] } {
-  const parts = address.split(/[\n\r,;，、；]+/u)
-  const roads = parts.flatMap((part) =>
-    HAN_OR_KANA.test(part)
-      ? Array.from(part.matchAll(/[省市区區县縣镇鎮]/gu), (found) => part.slice(found.index + 1)).filter((road) => /\p{N}/u.test(road))
-      : [],
-  )
+function addressNeedles(address: string) {
+  const root = node(0)
+  const weights = new Map<string, number>()
+  const anyOrder = new Map<number, Set<number>>()
   const keysOf = (part: string) => words(part).map((word) => word.key)
-  const needles = [...parts, ...roads].map(keysOf).filter(specific)
-  return { whole: keysOf(address), parts: [...new Map(needles.map((keys) => [keys.join(' '), keys])).values()] }
+  const whole = keysOf(address)
+  if (specific(whole)) add(root, whole, (from) => from === 0)
+  for (const part of address.split(/[\n\r,;，、；]+/u)) {
+    const keys = keysOf(part)
+    if (keys.some((key) => HAN_OR_KANA.test(key))) {
+      // the position of the last word holding a digit: an ending that starts behind it names no house
+      const house = keys.findLastIndex((key) => /\p{N}/u.test(key))
+      const whole = specific(keys)
+      add(root, keys, (from) => (from === 0 ? whole : from <= house && keys.length - from >= 4 && ROAD_AFTER.test(keys[from - 1] as string)))
+    } else if (specific(keys)) {
+      let sum = 0
+      for (const key of keys) {
+        let weight = weights.get(key)
+        if (weight === undefined) {
+          weight = 1 + Math.floor(Math.random() * 0xffffffff)
+          weights.set(key, weight)
+        }
+        sum += weight
+      }
+      const sums = anyOrder.get(keys.length) ?? new Set<number>()
+      anyOrder.set(keys.length, sums.add(sum))
+    }
+  }
+  link(root)
+  return { root, weights, anyOrder }
 }
 
-/** Where the words stand next to each other, in the order given or (`anyOrder`) in any order. */
-function findWords(text: readonly Word[], needle: readonly string[], anyOrder: boolean): Span[] {
-  const spans: Span[] = []
-  const take = (from: number) => spans.push([(text[from] as Word).start, (text[from + needle.length - 1] as Word).end])
-  if (!anyOrder || needle.some((key) => HAN_OR_KANA.test(key))) {
-    for (let from = 0; from + needle.length <= text.length; from++) if (needle.every((key, i) => (text[from + i] as Word).key === key)) take(from)
-    return spans
-  }
-  // one window moved along the text, counting how many of each word are still missing from it
-  const missing = new Map<string, number>()
-  for (const key of needle) missing.set(key, (missing.get(key) ?? 0) + 1)
-  let wrong = missing.size
-  const count = (key: string | undefined, by: number) => {
-    const before = key === undefined ? undefined : missing.get(key)
-    if (before === undefined) return
-    missing.set(key as string, before - by)
-    if (before === 0) wrong++
-    else if (before - by === 0) wrong--
-  }
-  for (let at = 0; at < text.length; at++) {
-    count(text[at]?.key, 1)
-    if (at >= needle.length) count(text[at - needle.length]?.key, -1)
-    // every word of the needle is there the right number of times, so the window holds nothing else
-    if (wrong === 0) take(at - needle.length + 1)
-  }
-  return spans
-}
-
-// Best effort beyond spacing, punctuation, case, accents, width and word order: an abbreviated, translated or reworded
-// address is not recognised.
+// One pass over the message for the sequences in order, and one for each number of words of those in any order (an address
+// of 512 characters allows about twenty), so the time grows with the length of the message and of the address, not their
+// product. Best effort beyond spacing, punctuation, case, accents, width and word order: an abbreviated, translated or
+// reworded address is not recognised.
 function addressSpans(text: string, address: string | null | undefined): Span[] {
   if (!address) return []
   const read = words(text)
-  const { whole, parts } = addressNeedles(address)
-  return [...(specific(whole) ? findWords(read, whole, false) : []), ...parts.flatMap((part) => findWords(read, part, true))]
+  const { root, weights, anyOrder } = addressNeedles(address)
+  /** the last word of the longest find that starts at each word */
+  const reach = read.map(() => -1)
+  const found = (from: number, length: number) => {
+    reach[from] = Math.max(reach[from] as number, from + length - 1)
+  }
+
+  let state = root
+  for (let at = read.length - 1; at >= 0; at--) {
+    const { key } = read[at] as Word
+    while (state !== root && !state.next.has(key)) state = state.fail as Node
+    state = state.next.get(key) ?? root
+    if (state.longest) found(at, state.longest)
+  }
+
+  const weighed = read.map((word) => weights.get(word.key) ?? 0)
+  for (const [length, sums] of anyOrder) {
+    let sum = 0
+    // words in a row, up to here, that stand in some part; the window must hold no other
+    let known = 0
+    for (let at = 0; at < read.length; at++) {
+      const weight = weighed[at] as number
+      known = weight ? known + 1 : 0
+      sum += weight - (at >= length ? (weighed[at - length] as number) : 0)
+      if (known >= length && sums.has(sum)) found(at - length + 1, length)
+    }
+  }
+  return reach.flatMap((last, at) => (last < 0 ? [] : [{ start: (read[at] as Word).start, end: (read[last] as Word).end, mark: REMOVED }]))
 }
 
-/** What stands in place of a detail taken out. A text written for the buyer must not show it. */
-export const REMOVED = '[removed]'
-
-/** Replaces the spans, those that overlap as one. */
-function redact(text: string, spans: readonly Span[]): string {
+/** Replaces the spans, those that overlap as one; where one of them is a detail taken out, so is all of it. */
+function redact(text: string, spans: Span[]): string {
   let out = ''
   let done = 0
-  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
-    if (start >= done) out += text.slice(done, start) + REMOVED
-    done = Math.max(done, end)
+  spans.sort((a, b) => a.start - b.start)
+  for (let i = 0; i < spans.length; ) {
+    let { start, end, mark } = spans[i] as Span
+    for (i++; i < spans.length && (spans[i] as Span).start < end; i++) {
+      end = Math.max(end, (spans[i] as Span).end)
+      if ((spans[i] as Span).mark === REMOVED) mark = REMOVED
+    }
+    out += text.slice(done, start) + mark
+    done = end
   }
   return out + text.slice(done)
 }
@@ -184,33 +255,33 @@ export function maskAddress(text: string, address: string | null | undefined): s
   return redact(text, addressSpans(text, address))
 }
 
-/** Where the text holds a contact detail; a label in front of it stays. */
-function contactSpans(text: string, contacts: readonly (string | null)[]): Span[] {
-  const spans: Span[] = []
-  const find = (pattern: RegExp, keep: (found: string) => boolean = () => true) => {
-    for (const found of text.matchAll(pattern)) {
-      // the first group, where there is one, is the label
-      const label = found[1]?.length ?? 0
-      if (keep(found[0])) spans.push([found.index + label, found.index + found[0].length])
-    }
-  }
-  for (const value of contacts) if (value?.trim()) find(new RegExp(escapeRegExp(value.trim()), 'gi'))
-  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER, LABELLED, BANK_CODE]) find(pattern)
-  for (const pattern of [PHONE, DOTTED_PHONE]) find(pattern, (found) => !DATE.test(found))
-  find(GROUPED_PHONE, (found) => !DATE.test(found) && found.replace(/\D/g, '').length >= 8)
-  return spans
-}
-
 export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = [], address?: string | null): string {
-  // the address and every contact rule read the text as written, so neither can hide a piece from the other
-  let out = redact(text, [...addressSpans(text, address), ...contactSpans(text, contacts)])
+  // the address is looked for in the text as written, so neither it nor a contact rule can hide a piece from the other
+  const spans = addressSpans(text, address)
+  // what the next rule reads: earlier finds blanked, at the same length, by a character no rule takes for part of a detail
+  let shown = text
+  const take = (pattern: RegExp, mark: string, takes: (found: string) => boolean = () => true, labelled = false) => {
+    shown = shown.replace(pattern, (found: string, ...rest: unknown[]) => {
+      if (!takes(found)) return found
+      // the first group of a labelled rule is the label, which stays
+      const label = labelled ? String(rest[0]) : ''
+      const start = (rest.find((value) => typeof value === 'number') as number) + label.length
+      spans.push({ start, end: start + found.length - label.length, mark })
+      return label + '\u0000'.repeat(found.length - label.length)
+    })
+  }
+  for (const value of contacts) if (value?.trim()) take(new RegExp(escapeRegExp(value.trim()), 'gi'), REMOVED)
+  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER]) take(pattern, REMOVED)
+  for (const pattern of [LABELLED, BANK_CODE]) take(pattern, REMOVED, undefined, true)
+  for (const pattern of [PHONE, DOTTED_PHONE]) take(pattern, REMOVED, (found) => !DATE.test(found))
+  take(GROUPED_PHONE, REMOVED, (found) => !DATE.test(found) && found.replace(/\D/g, '').length >= 8)
   // longest first, so a company that carries a person's name is taken whole
   const parts = parties
     .flatMap((party) => variants(party).map((part) => ({ mark: party.mark, part: part.trim() })))
     .filter(({ part }) => part.length > 1)
     .sort((a, b) => b.part.length - a.part.length)
-  for (const { mark, part } of parts) out = mask(out, mark, part)
-  return out
+  for (const { mark, part } of parts) take(nameRule(part), mark)
+  return redact(text, spans)
 }
 
 export function unmask(text: string, parties: readonly NamedParty[]): string {
