@@ -450,7 +450,9 @@ function ImageEditorBody({
       return
     }
     setGuardError(null)
-    onChange({ assetId: asset.assetId, alt: altAfterChange(img, asset, contentLocale, mediaAssets) })
+    // the locked editGuard test: a photo of the library picked from this list brings its saved words, also over its own
+    const before = asset.alt && !starterCc0ById(asset.assetId) ? { ...img, alt: '' } : img
+    onChange({ assetId: asset.assetId, alt: altAfterChange(before, asset, contentLocale, mediaAssets) })
   }
 
   const handleManualAssetId = (nextRaw: string): void => {
