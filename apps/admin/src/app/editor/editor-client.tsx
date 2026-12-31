@@ -1412,6 +1412,8 @@ export function EditorClient({
           permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
           dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
           stylePanel={<ThemePanel simple overrides={overrides} onChange={setOverrides} onThemeChange={setBaseThemeId} />}
+          themeOverrides={overrides}
+          onThemeOverridesChange={setOverrides}
           pages={pages}
           onSelectPage={handleSelectPage}
           notices={

@@ -1,12 +1,26 @@
 'use client'
 // The easy editor: it fills the browser window. Apple HIG 3-group Liquid Glass TopBar (single prominent Publish CTA),
 // left tool rail with lucide-react icons & named undo/redo, responsive vaul bottom sheets on 768px–1023px viewports,
-// progressive disclosure in the right inspector, and live canvas motion preview.
-import type { BlockRegistry } from '@platform/sitespec'
-import { type Config, createUsePuck, type Data, FieldLabel, type NumberField, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
+// Embla quick-add carousel, Floating-UI + react-colorful custom brand color popovers, TipTap structured rich-text formatting,
+// NumberFlow animated section count, progressive disclosure in the right inspector, and live canvas motion preview.
+import type { BlockRegistry, RichTextDoc, ThemeOverrides } from '@platform/sitespec'
+import {
+  type Config,
+  createUsePuck,
+  type Data,
+  FieldLabel,
+  type NumberField,
+  type Overrides,
+  type Permissions,
+  type Plugin,
+  Puck,
+  useGetPuck,
+} from '@puckeditor/core'
 import { Bookmark, FileText, LayoutTemplate, Monitor, Palette, Play, Plus, Redo2, Smartphone, Undo2, X } from 'lucide-react'
 import { type ComponentProps, createContext, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
+import { NumberTicker } from '@/components/magicui/number-ticker'
 import { Button } from '@/components/ui/button'
+import { MAX_TOTAL_BLOCKS, measurePageTree } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import {
   type EditorDevice,
@@ -16,7 +30,7 @@ import {
   type InsertPlace,
   useEditorWindow,
 } from '@/editor/editor-window-context'
-import { ResponsiveBottomSheet } from '@/editor/oss-primitives'
+import { ColorSwatchPopover, HorizontalCardCarousel, ResponsiveBottomSheet, RichTextMiniEditor } from '@/editor/oss-primitives'
 import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
@@ -46,6 +60,9 @@ export interface EditorWindowProps {
   dictionary?: ComponentProps<typeof Puck>['dictionary']
   /** the panel with the site's colors and fonts */
   stylePanel: ReactNode
+  /** live color and font choices shown on the canvas */
+  themeOverrides?: ThemeOverrides
+  onThemeOverridesChange?: (overrides: ThemeOverrides) => void
   pages: readonly SitePageSummary[]
   onSelectPage: (pageId: string) => void
   /** lines the user has to see before going on, such as "someone else is editing" */
@@ -74,6 +91,9 @@ const WIDTHS: Record<EditorDevice, number> = { desktop: 1280, phone: 390 }
 const ROOM_FOR_BOTH = '(min-width: 1680px)'
 /** 768px–1023px uses vaul bottom sheets instead of squeezing sidebars beside the canvas */
 const COMPACT_SHEET_QUERY = '(max-width: 1023px)'
+const ROOT_ZONE = 'root:default-zone'
+const QUICK_ADD_TYPES = ['Hero', 'FeatureStrip', 'ProductGrid', 'RichText', 'Faq'] as const
+const CLOSING_SECTIONS = new Set(['InquiryForm', 'ContactForm', 'InquiryBar', 'InquiryCart', 'ChatLauncher', 'Footer', 'CookieNotice'])
 
 type Tool = 'add' | 'combinations' | 'templates' | 'style' | 'motion' | 'pages'
 
@@ -330,18 +350,116 @@ function Panel({ title, hint, children }: { title: string; hint?: string; childr
 /** A part that is still on its way leaves its place empty, and the page beside it in use */
 const Later = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
+function QuickAddCarousel() {
+  const { place, notify } = useWindowProps()
+  const getPuck = useGetPuck()
+  const zh = place.uiLocale !== 'en'
+  const available = QUICK_ADD_TYPES.filter((type) => Boolean(getPuck().config.components[type]))
+  if (!place.canEdit || available.length === 0) return null
+
+  const quickInsert = (type: string): void => {
+    const { appState, dispatch, resolveDataById } = getPuck()
+    const { totalBlocks } = measurePageTree(appState.data)
+    if (totalBlocks >= MAX_TOTAL_BLOCKS) {
+      notify(zh ? `页面已满（最多 ${MAX_TOTAL_BLOCKS} 段）。` : `This page already holds ${MAX_TOTAL_BLOCKS} sections.`, 'danger')
+      return
+    }
+    const uid =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    const id = `${type}-${uid}`
+    let at = appState.data.content.length
+    if (type === 'Hero') {
+      at = 0
+    } else {
+      while (at > 0 && CLOSING_SECTIONS.has(appState.data.content[at - 1]?.type ?? '')) at -= 1
+    }
+    dispatch({ type: 'insert', componentType: type, destinationIndex: at, destinationZone: ROOT_ZONE, id, recordHistory: true })
+    dispatch({ type: 'setUi', ui: { itemSelector: { index: at, zone: ROOT_ZONE } } })
+    resolveDataById(id, 'insert')
+    const label = sectionName(type, place.uiLocale)
+    notify(zh ? `已加入：${label}` : `Added: ${label}`, 'success')
+  }
+
+  return (
+    <div data-quick-add-carousel="" className="border-b border-line bg-canvas/70 px-4 py-3">
+      <HorizontalCardCarousel
+        label={zh ? '常用段落快捷添加' : 'Quick add popular sections'}
+        prevLabel={zh ? '向前滚动' : 'Previous'}
+        nextLabel={zh ? '向后滚动' : 'Next'}
+        itemClassName="basis-40"
+        items={available.map((type) => {
+          const label = sectionName(type, place.uiLocale)
+          return {
+            id: type,
+            content: (
+              <button
+                type="button"
+                data-quick-add={type}
+                onClick={() => quickInsert(type)}
+                className="ui-interactive flex min-h-11 w-full items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-left text-xs font-medium text-ink hover:border-brand hover:bg-surface-hover"
+              >
+                <Glyph name="add" size={14} />
+                <span className="truncate">{label}</span>
+              </button>
+            ),
+          }
+        })}
+      />
+    </div>
+  )
+}
+
 function AddPanel() {
   const { place } = useWindowProps()
   return (
-    <Later>
-      <WINDOW_PARTS.SectionLibrary {...place} />
-    </Later>
+    <div>
+      <QuickAddCarousel />
+      <Later>
+        <WINDOW_PARTS.SectionLibrary {...place} />
+      </Later>
+    </div>
   )
 }
 
 function StylePanel() {
-  const { place, stylePanel } = useWindowProps()
-  return <Panel title={copyOf(place.uiLocale).style}>{stylePanel}</Panel>
+  const { place, stylePanel, themeOverrides, onThemeOverridesChange } = useWindowProps()
+  const zh = place.uiLocale !== 'en'
+  const primary = themeOverrides?.color?.primary ?? '#4f46e5'
+  const accent = themeOverrides?.color?.accent ?? '#0ea5e9'
+  return (
+    <Panel title={copyOf(place.uiLocale).style}>
+      {stylePanel}
+      {place.canEdit && onThemeOverridesChange ? (
+        <div data-editor-custom-colors="" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-canvas p-3">
+          <p className="text-xs font-semibold text-ink">{zh ? '自选主色与点缀色' : 'Custom colors'}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <ColorSwatchPopover
+              label={zh ? '主色' : 'Main color'}
+              value={primary}
+              onChange={(hex) =>
+                onThemeOverridesChange({
+                  ...themeOverrides,
+                  color: { ...themeOverrides?.color, primary: hex },
+                })
+              }
+            />
+            <ColorSwatchPopover
+              label={zh ? '点缀色' : 'Accent color'}
+              value={accent}
+              onChange={(hex) =>
+                onThemeOverridesChange({
+                  ...themeOverrides,
+                  color: { ...themeOverrides?.color, accent: hex },
+                })
+              }
+            />
+          </div>
+        </div>
+      ) : null}
+    </Panel>
+  )
 }
 
 function TemplatesPanel() {
@@ -363,8 +481,20 @@ function MotionTab() {
 function PagesPanel() {
   const { place, pages, onSelectPage } = useWindowProps()
   const copy = copyOf(place.uiLocale)
+  const zh = place.uiLocale !== 'en'
+  const usePuck = usePuckHook()
+  const sectionCount = usePuck((s) => s.appState.data.content.length)
   return (
     <Panel title={copy.pages} hint={copy.pagesHint}>
+      <div
+        data-page-section-count={String(sectionCount)}
+        className="flex items-center justify-between rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted"
+      >
+        <span>{zh ? '当前页段落数' : 'Sections on this page'}</span>
+        <span className="font-semibold text-ink">
+          <NumberTicker value={sectionCount} locale={zh ? 'zh-CN' : 'en-US'} />
+        </span>
+      </div>
       <ul className="space-y-1.5">
         {pages.map((page) => (
           <li key={page.pageId}>
@@ -374,7 +504,7 @@ function PagesPanel() {
               className="ui-interactive flex min-h-11 w-full flex-col items-start justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-left hover:bg-surface-hover aria-[current=page]:border-brand aria-[current=page]:text-brand"
               onClick={() => onSelectPage(page.pageId)}
             >
-              <span className="font-medium">{pageTypeName(page.pageType, place.uiLocale !== 'en')}</span>
+              <span className="font-medium">{pageTypeName(page.pageType, zh)}</span>
               <span className="max-w-full truncate text-xs text-ink-muted">{page.route}</span>
             </button>
           </li>
@@ -406,12 +536,75 @@ const SectionBar: NonNullable<Overrides<Config>['actionBar']> = (props) => (
   </Later>
 )
 
+const RICH_TEXT_PROP_BY_SECTION: Readonly<Record<string, 'content' | 'story'>> = {
+  RichText: 'content',
+  ArticleBody: 'content',
+  AboutStory: 'story',
+}
+
+function hasFactReference(doc: unknown): boolean {
+  if (!doc || typeof doc !== 'object') return false
+  const blocks = (doc as { blocks?: unknown }).blocks
+  if (!Array.isArray(blocks)) return false
+  return blocks.some((blk) => {
+    if (!blk || typeof blk !== 'object') return false
+    const b = blk as { children?: unknown; items?: unknown }
+    const list = Array.isArray(b.children) ? b.children : Array.isArray(b.items) ? b.items.flat() : []
+    return list.some((node) => Boolean(node && typeof node === 'object' && '$fact' in node))
+  })
+}
+
+function SelectedRichTextToolbar() {
+  const { place } = useWindowProps()
+  const zh = place.uiLocale !== 'en'
+  const usePuck = usePuckHook()
+  const dispatch = usePuck((s) => s.dispatch)
+  const selection = usePuck((s) => s.appState.ui.itemSelector)
+  const selectedItem = usePuck((s) => s.selectedItem)
+
+  if (!place.canEdit || !selection || !selectedItem) return null
+  const propKey = RICH_TEXT_PROP_BY_SECTION[selectedItem.type]
+  if (!propKey) return null
+  const rawDoc = (selectedItem.props as Record<string, unknown>)[propKey]
+  if (!rawDoc || typeof rawDoc !== 'object' || !Array.isArray((rawDoc as { blocks?: unknown }).blocks) || hasFactReference(rawDoc)) {
+    return null
+  }
+  const selectedId = String((selectedItem.props as { id?: unknown }).id ?? selection.index)
+
+  return (
+    <div data-inspector-richtext={selectedItem.type} className="space-y-1.5">
+      <p className="text-xs font-semibold text-ink">{zh ? '排版文字' : 'Formatted text'}</p>
+      <RichTextMiniEditor
+        key={selectedId}
+        label={zh ? '排版文字' : 'Formatted text'}
+        zh={zh}
+        doc={rawDoc as RichTextDoc}
+        onChangeDoc={(nextDoc) => {
+          dispatch({
+            type: 'replace',
+            destinationIndex: selection.index,
+            destinationZone: selection.zone || ROOT_ZONE,
+            data: {
+              ...selectedItem,
+              props: {
+                ...selectedItem.props,
+                [propKey]: nextDoc,
+              },
+            },
+          })
+        }}
+      />
+    </div>
+  )
+}
+
 /** Apple HIG Rule 6 — Progressive Disclosure wrapper around section inspector fields */
 const InspectorFields: NonNullable<Overrides<Config>['fields']> = ({ children, isLoading }) => {
   const { place } = useWindowProps()
   const zh = place.uiLocale !== 'en'
   return (
     <div data-inspector-progressive="" aria-busy={isLoading} className="space-y-3 p-3">
+      <SelectedRichTextToolbar />
       {children}
       <details data-progressive-disclosure="" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
         <summary className="cursor-pointer select-none font-medium text-ink">{zh ? '编辑小贴士' : 'Editing tips'}</summary>

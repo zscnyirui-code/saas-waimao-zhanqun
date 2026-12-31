@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // Wave 1 PR-03: Verify MIT/ISC OSS UI primitives (react-dropzone, @number-flow/react, @floating-ui/react, react-colorful,
-// @tiptap/react, embla-carousel-react, vaul, lucide-react) and all 9 Apple HIG rules in EditorWindow & EditorFrame.
-import { readFileSync } from 'node:fs'
+// @tiptap/react, @tiptap/starter-kit, embla-carousel-react, vaul, lucide-react) are all directly imported and user-visibly
+// wired into the live editor with zero dead dependencies, alongside all 9 Apple HIG rules.
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { COLOR_TOKENS } from '@platform/design-tokens'
 import { MESSAGES } from '@platform/i18n'
-import type { PageData } from '@platform/sitespec'
+import { type PageData, richTextSchema } from '@platform/sitespec'
 import { NextIntlClientProvider } from 'next-intl'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -14,7 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditorClient } from '@/app/editor/editor-client'
 import { EASY_EDITOR_WIDTH, EditorFrame, EditorTools } from '@/app/editor/editor-frame'
 import { ToastProvider } from '@/components/ui/toast-viewport'
-import { ColorSwatchPopover, HorizontalCardCarousel, ResponsiveBottomSheet, RichTextMiniEditor } from '@/editor/oss-primitives'
+import {
+  ColorSwatchPopover,
+  HorizontalCardCarousel,
+  ResponsiveBottomSheet,
+  RichTextMiniEditor,
+  richTextDocToTipTap,
+  tipTapToRichTextDoc,
+} from '@/editor/oss-primitives'
 
 const { save, publish } = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn() }))
 vi.mock('@/app/editor/saved-combinations-action', () => ({ listCombinationsAction: async () => ({ ok: true, combinations: [] }) }))
@@ -53,7 +61,8 @@ vi.mock('@/app/editor/lifecycle-actions', () => ({
 vi.mock('@/app/editor/theme-panel', () => ({ ThemePanel: () => null }))
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const WINDOW_CSS_PATH = path.resolve(HERE, '../src/app/editor/editor-window.css')
+const ADMIN_ROOT = path.resolve(HERE, '..')
+const WINDOW_CSS_PATH = path.resolve(ADMIN_ROOT, 'src/app/editor/editor-window.css')
 
 function contrastRatio(fgHex: string, bgHex: string): number {
   const toLum = (hex: string) => {
@@ -67,6 +76,16 @@ function contrastRatio(fgHex: string, bgHex: string): number {
   const l1 = toLum(fgHex)
   const l2 = toLum(bgHex)
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+}
+
+function walkTsFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = path.join(dir, entry)
+    if (statSync(full).isDirectory()) out.push(...walkTsFiles(full))
+    else if (/\.(ts|tsx)$/.test(entry)) out.push(full)
+  }
+  return out
 }
 
 const PAGE = {
@@ -142,6 +161,31 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     expect(css).toContain('--color-ok: #047857')
   })
 
+  it('has zero dead dependencies: removes redundant subpackages and imports all 8 kept OSS packages in live production source', () => {
+    const pkg = JSON.parse(readFileSync(path.join(ADMIN_ROOT, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    for (const removed of ['@tiptap/extension-link', '@tiptap/pm', 'embla-carousel', 'number-flow']) {
+      expect(pkg.dependencies).not.toHaveProperty(removed)
+    }
+
+    const allSrc = walkTsFiles(path.join(ADMIN_ROOT, 'src'))
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n')
+
+    for (const kept of [
+      '@floating-ui/react',
+      '@number-flow/react',
+      '@tiptap/react',
+      '@tiptap/starter-kit',
+      'embla-carousel-react',
+      'lucide-react',
+      'react-colorful',
+      'vaul',
+    ]) {
+      expect(pkg.dependencies, `${kept} in package.json`).toHaveProperty(kept)
+      expect(allSrc, `${kept} imported in src/`).toMatch(new RegExp(`from ['"]${kept.replace('/', '\\/')}['"]`))
+    }
+  })
+
   it('renders 3-group Liquid Glass TopBar with 1 prominent Publish CTA, named undo, progressive disclosure, and live motion preview state', async () => {
     await mountEditor(1440)
     const win = host.querySelector('[data-editor-window]') as HTMLElement
@@ -154,20 +198,17 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     expect(bar.querySelector('[data-toolbar-group="trailing"]')).not.toBeNull()
     expect(bar.querySelectorAll('[data-prominent-cta="publish"]')).toHaveLength(1)
 
-    // Liquid Glass is restricted to functional chrome (TopBar & Rail), never applied to canvas content blocks
     expect(win.querySelector('[data-editor-rail]')?.className).toContain('ew-liquid-glass')
     for (const block of win.querySelectorAll('.ec-block')) {
       expect(block.className).not.toContain('ew-liquid-glass')
     }
 
-    // Motion tab activates live canvas motion preview attribute
     expect(win.getAttribute('data-canvas-motion-preview')).toBe('idle')
     const motionBtn = win.querySelector('[data-editor-tool="motion"]') as HTMLButtonElement
     await act(async () => motionBtn.click())
     await settle()
     expect(win.getAttribute('data-canvas-motion-preview')).toBe('active')
 
-    // Selecting a block exposes progressive disclosure in the right inspector and updates named undo after an edit
     const puckStore = (
       window as unknown as {
         __PUCK_INTERNAL_DO_NOT_USE: { appStore: { getState: () => { dispatch: (a: unknown) => void } } }
@@ -180,12 +221,56 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     const addBtn = win.querySelector('[data-editor-tool="add"]') as HTMLButtonElement
     await act(async () => addBtn.click())
     await settle()
-    const heroCard = win.querySelector('[data-section-card="Hero"] [role="button"]') as HTMLElement
-    await act(async () => heroCard.click())
+    const quickHero = win.querySelector('[data-quick-add="Hero"]') as HTMLButtonElement
+    expect(quickHero).not.toBeNull()
+    await act(async () => quickHero.click())
     await settle()
     const undoBtn = win.querySelector('[data-editor-undo]') as HTMLButtonElement
     expect(undoBtn.disabled).toBe(false)
     expect(undoBtn.getAttribute('data-undo-step')).toMatch(/^Undo:\s+\S+/)
+  })
+
+  it('wires Embla QuickAddCarousel, TipTap RichTextMiniEditor, Floating-UI + react-colorful ColorSwatchPopover, and NumberFlow section counter into live EditorWindow workflows', async () => {
+    await mountEditor(1440)
+    const win = host.querySelector('[data-editor-window]') as HTMLElement
+
+    // 1. Embla QuickAddCarousel inserts a RichText section onto the live Puck canvas
+    expect(win.querySelector('[data-quick-add-carousel] [data-embla-carousel]')).not.toBeNull()
+    const quickRichText = win.querySelector('[data-quick-add="RichText"]') as HTMLButtonElement
+    expect(quickRichText).not.toBeNull()
+    await act(async () => quickRichText.click())
+    await settle(120)
+
+    // 2. Selecting the inserted RichText section mounts TipTap RichTextMiniEditor in Section settings
+    expect(win.querySelector('[data-inspector-richtext="RichText"] [data-tiptap-editor]')).not.toBeNull()
+
+    // Round-trip RichTextDoc <-> TipTap ProseMirror JSON validates against SiteSpec richTextSchema
+    const sampleDoc = {
+      blocks: [
+        { type: 'h' as const, level: 3 as const, children: [{ text: 'Export terms', bold: true }] },
+        { type: 'ul' as const, items: [[{ text: 'FOB Ningbo', italic: true }]] },
+      ],
+    }
+    const roundTripped = tipTapToRichTextDoc(richTextDocToTipTap(sampleDoc))
+    expect(richTextSchema.safeParse(roundTripped).success).toBe(true)
+    expect(roundTripped).toEqual(sampleDoc)
+
+    // 3. Style tool renders live Floating-UI + react-colorful ColorSwatchPopovers for Main & Accent colors
+    const styleBtn = win.querySelector('[data-editor-tool="style"]') as HTMLButtonElement
+    await act(async () => styleBtn.click())
+    await settle(80)
+    const mainColorTrigger = win.querySelector('[data-editor-custom-colors] [data-color-swatch-trigger]') as HTMLButtonElement
+    expect(mainColorTrigger).not.toBeNull()
+    await act(async () => mainColorTrigger.click())
+    await settle(80)
+    expect(document.querySelector('[data-floating-popover] .react-colorful')).not.toBeNull()
+
+    // 4. Pages tool displays live NumberFlow section count (now 3 sections after inserting RichText)
+    const pagesBtn = win.querySelector('[data-editor-tool="pages"]') as HTMLButtonElement
+    await act(async () => pagesBtn.click())
+    await settle(80)
+    expect(win.querySelector('[data-page-section-count]')?.getAttribute('data-page-section-count')).toBe('3')
+    expect(win.querySelector('[data-page-section-count] number-flow-react')).not.toBeNull()
   })
 
   it('removes the <1024px cliff at 820px tablet width and opens tools inside a vaul bottom sheet', async () => {

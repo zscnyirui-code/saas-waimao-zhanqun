@@ -3,6 +3,7 @@
 import { FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ColorSwatchPopover } from '@/editor/oss-primitives'
 import { loadThemeAction, saveThemeAction, type ThemeEditActionResult, themeEditAction } from './actions'
 import { OneClickTheme } from './one-click-theme'
 
@@ -238,9 +239,17 @@ function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {
           const isOverridden = Object.hasOwn(overrides.color ?? {}, k)
           return (
             <div key={k} className="flex flex-col gap-1">
-              <label htmlFor={`theme-color-${k}`} className="text-sm font-medium">
-                {label}
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={`theme-color-${k}`} className="text-sm font-medium">
+                  {label}
+                </label>
+                <ColorSwatchPopover
+                  label={`${label} picker`}
+                  value={(draft && !invalid ? draft : (eff?.colors[k] ?? '')).toLowerCase().replace(/^(?!#[0-9a-f]{6}$).*$/, '#000000')}
+                  disabled={!eff}
+                  onChange={(hex) => sendColorDebounced(k, hex)}
+                />
+              </div>
               <div className="flex items-center gap-2">
                 <input
                   id={`theme-color-${k}`}
