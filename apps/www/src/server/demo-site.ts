@@ -10,6 +10,7 @@ import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { STARTER_CC0_MEDIA } from '@platform/renderer/starter-cc0-media'
 import { type PageData, SITESPEC_SCHEMA_VERSION, type SitePageInput, type SiteSettings } from '@platform/sitespec'
+import { dressDemoPage } from './demo-showcase.ts'
 
 export interface DemoFile {
   readonly body: string | Uint8Array<ArrayBuffer>
@@ -107,9 +108,12 @@ const SAMPLE_LINE: Words = [
 ]
 const SAMPLE_STYLE = 'margin:0;padding:8px 16px;background:CanvasText;color:Canvas;font:500 13px/1.4 system-ui,sans-serif;text-align:center'
 
-/** `name` is the file in the release: the other languages live below a folder of their own name */
+/** The other languages live below a folder of their own name */
+const localeOf = (name: string) => LOCALES.find((l) => name.startsWith(`${l}/`)) ?? 'en'
+
+/** `name` is the file in the release */
 function withSampleLine(html: string, name: string): string {
-  const locale = LOCALES.find((l) => name.startsWith(`${l}/`)) ?? 'en'
+  const locale = localeOf(name)
   const line = `<p data-demo-sample style="${SAMPLE_STYLE}">${words(SAMPLE_LINE)[locale]}</p>`
   if (!/<body\b[^>]*>/.test(html)) throw new Error(`demo page ${name} has no body`)
   return html.replace(/<body\b[^>]*>/, (body) => `${body}\n${line}`)
@@ -150,7 +154,7 @@ function build(demo: BuiltinDemo): ReadonlyMap<string, DemoFile> {
   for (const [name, file] of Object.entries(release.files)) {
     const content = String(file.content)
     const body = name.endsWith('.html')
-      ? withSampleLine(atDemoAddress(content, base, origin), name)
+      ? withSampleLine(atDemoAddress(dressDemoPage(content, demo, localeOf(name)), base, origin), name)
       : name.endsWith('.css')
         ? content.replace(/url\((["']?)\/(?!\/)/g, `url($1${base}/`)
         : name.endsWith('.json')

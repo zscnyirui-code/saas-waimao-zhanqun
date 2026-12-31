@@ -38,8 +38,10 @@ try {
     const address = `${origin}/templates/demo${n}/site`
     const answer = await page.goto(address, { waitUntil: 'networkidle' })
     if (!answer?.ok()) throw new Error(`${address} answered ${answer?.status()}`)
-    // the card says "Sample" itself
-    await page.evaluate(() => document.querySelector('[data-demo-sample]')?.remove())
+    // the card says "Sample" itself; a chat button that floats over the page would cover a photo in so small a picture
+    await page.evaluate(() => {
+      for (const extra of document.querySelectorAll('[data-demo-sample], .chat-launcher-floating, .buyer-chat-fab')) extra.remove()
+    })
     await page.evaluate(() => document.fonts.ready)
     const shot = (await page.screenshot({ type: 'png' })).toString('base64')
     const webp = await shrink.evaluate(async (png) => {
