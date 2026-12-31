@@ -2,6 +2,8 @@
 // PR #2299, review round 2, S2: the other orders of choices made quickly after each other (see
 // c3-pr2299-review2-look-after-colour.test.ts), the way back from a look, a panel that closes meanwhile, and a refusal, which
 // is told and stays told. Real functions, routes and tables.
+// No fixed waits: the pause before a save ends when the test says so, and the test goes on once no call is on its way.
+import { act } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import looks from '@/app/editor/one-click-theme/en.json'
 import {
@@ -18,14 +20,14 @@ import {
   type Shop,
   said,
   serveRoutes,
-  showLooks,
+  showColours,
   storedTheme,
   storeElsewhere,
   swatches,
   tokensOf,
   words,
 } from './c3-pr2299-review1-shop.ts'
-import { type Call, hold, isHeld, letGo, pass } from './c3-pr2299-review2-doors.ts'
+import { type Call, calls, counted, endPauses, hold, isHeld, letGo, pass, stoppedPauses } from './c3-pr2299-review2-doors.ts'
 import { click, closeEditor, loadParts, settle, until } from './c3-pr2299-window.ts'
 
 const env = vi.hoisted(() => ({
@@ -35,30 +37,35 @@ const env = vi.hoisted(() => ({
   put: null as null | (() => Response),
   realSave: null as null | ((...args: unknown[]) => Promise<unknown>),
 }))
+// the list of sections to add is most of what the window draws, and has nothing to do with a colour or a look
+vi.mock('@/editor/section-library', async (original) => ({ ...(await original<object>()), SectionAddPanel: () => null }))
 vi.mock('@/server/db', () => ({ getDb: env.getDb }))
 vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/app/editor/actions', async (original) => {
   const real = await original<typeof import('@/app/editor/actions')>()
-  const { pass } = await import('./c3-pr2299-review2-doors.ts')
+  const { counted, pass } = await import('./c3-pr2299-review2-doors.ts')
   env.realSave = real.saveThemeAction as never
   return {
     ...real,
-    loadThemeAction: async (...args: []) => {
-      await pass('read')
-      return real.loadThemeAction(...args)
-    },
-    themeEditAction: async (...args: [unknown, unknown]) => {
-      await pass('check')
-      return real.themeEditAction(...args)
-    },
-    saveThemeAction: async (...args: unknown[]) => {
-      await pass('save')
-      const result = await env.save(...args)
-      await pass('saved')
-      return result
-    },
+    loadThemeAction: (...args: []) =>
+      counted(async () => {
+        await pass('read')
+        return real.loadThemeAction(...args)
+      }),
+    themeEditAction: (...args: [unknown, unknown]) =>
+      counted(async () => {
+        await pass('check')
+        return real.themeEditAction(...args)
+      }),
+    saveThemeAction: (...args: unknown[]) =>
+      counted(async () => {
+        await pass('save')
+        const result = await env.save(...args)
+        await pass('saved')
+        return result
+      }),
   }
 })
 vi.mock('@/app/editor/publish-action', () => ({ publishReleaseAction: vi.fn() }))
@@ -72,13 +79,18 @@ beforeEach(async () => {
   env.put = null
   await serveRoutes()
   const serve = globalThis.fetch
-  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
-    if (init.method !== 'PUT') return serve(path, init)
-    await pass('look')
-    const answer = env.put ? env.put() : await serve(path, init)
-    await pass('look saved')
-    return answer
-  })
+  vi.stubGlobal('fetch', (path: string, init: RequestInit = {}) =>
+    counted(async () => {
+      if (init.method !== 'PUT') return serve(path, init)
+      await pass('look')
+      const answer = env.put ? env.put() : await serve(path, init)
+      await pass('look saved')
+      return answer
+    }),
+  )
+  const pauses = stoppedPauses()
+  vi.stubGlobal('setTimeout', pauses.setTimeout)
+  vi.stubGlobal('clearTimeout', pauses.clearTimeout)
 })
 afterEach(async () => {
   letGo()
@@ -103,6 +115,30 @@ const shopWith = async (slug: string) => {
   ])
   return shop
 }
+/** No pause is left, and no call but the one that is held; and it stays like that while the window draws what came of it */
+const quiet = async () => {
+  const end = Date.now() + 20_000
+  for (let still = 0, seen = -1; still < 5; await settle(10)) {
+    if (Date.now() > end) throw new Error('the window never came to rest')
+    let paused = false
+    await act(async () => {
+      paused = endPauses()
+    })
+    const busy = calls.open > (isHeld() ? 1 : 0)
+    still = paused || busy || calls.moves !== seen ? 0 : still + 1
+    seen = calls.moves
+  }
+}
+/** The call `at` is on its way, and stopped there */
+const heldAt = async (at: Call) => {
+  await act(async () => void endPauses())
+  await until(isHeld, `the call "${at}"`, 15_000)
+}
+const showLooks = async () => {
+  await showColours()
+  await until(() => document.querySelector('[data-theme-id]') !== null, 'showing the looks', 15_000)
+  await quiet()
+}
 const resetButton = () =>
   document.querySelector<HTMLButtonElement>(`[data-editor-custom-colors] [aria-label="${words.themeResetColor.replace('{label}', words.themeColorPrimary)}"]`)
 const lookButton = (id: string) => document.querySelector<HTMLButtonElement>(`[data-theme-id="${id}"]`)
@@ -111,12 +147,12 @@ const backButton = () => [...document.querySelectorAll<HTMLButtonElement>('[data
 const ready = async (button: () => HTMLButtonElement | null | undefined) => {
   if (!button() || button()?.disabled) {
     letGo()
-    await until(() => Boolean(button()) && !button()?.disabled, 'taking the next choice')
+    await until(() => Boolean(button()) && !button()?.disabled, 'taking the next choice', 15_000)
   }
   return button()
 }
 const yes = async () => {
-  await settle(100)
+  await quiet()
   await click(document.querySelector('[data-look-question] button') ?? document.body)
 }
 type Choice = 'colour' | 'reset' | 'look' | 'look back'
@@ -150,12 +186,12 @@ const wanted = (choices: readonly Choice[]) => {
 const primaryOf = ({ id, overrides }: { id: string; overrides?: { color?: { primary?: string } } }) => overrides?.color?.primary ?? main(id)
 /** Stored, shown and there after a reload: one and the same */
 const agrees = async (shop: Shop, expected: ReturnType<typeof wanted>) => {
-  for (const end = Date.now() + 5_000; Date.now() < end; await settle(100)) {
-    // a question that waited for the call before it
-    if (document.querySelector('[data-look-question]')) await yes()
-    if (JSON.stringify(await storedTheme(shop)) === JSON.stringify(expected)) break
+  await quiet()
+  // a question that waited for the call before it
+  if (document.querySelector('[data-look-question]')) {
+    await yes()
+    await quiet()
   }
-  await settle(1_200)
   const primary = primaryOf(expected)
   expect({ stored: await storedTheme(shop), swatch: painted(MAIN), canvas: onCanvas() }).toEqual({ stored: expected, swatch: primary, canvas: primary })
   // nobody else changed anything and nothing went wrong
@@ -170,13 +206,13 @@ const inOrder = async (shop: Shop, choices: readonly Choice[], at: Call | null) 
   if (at) hold(at)
   const [first, ...others] = choices
   await choose[first as Choice]()
-  if (at) await until(isHeld, `the call "${at}"`)
+  if (at) await heldAt(at)
   for (const [n, next] of others.entries()) {
-    // long enough for the choice before it to be on its way
-    if (n > 0) await settle(1_000)
+    // the choice before it is on its way, as far as it gets
+    if (n > 0) await quiet()
     await choose[next]()
   }
-  await settle(1_000)
+  await quiet()
   letGo()
   await agrees(shop, wanted(choices))
 }
@@ -222,8 +258,8 @@ describe('the way back from a look', () => {
   const afterLook = async () => {
     const shop = await openNew()
     await choose.look()
-    await until(() => Boolean(backButton()), 'offering the way back')
-    await settle(300)
+    await until(() => Boolean(backButton()), 'offering the way back', 15_000)
+    await quiet()
     return shop
   }
   it.each(['read', 'check', 'save', 'saved'] as const)(
@@ -232,11 +268,11 @@ describe('the way back from a look', () => {
       const shop = await afterLook()
       hold(at)
       await choose.colour()
-      await until(isHeld, `the call "${at}"`)
+      await heldAt(at)
       // once a colour was picked there may be no way back any more: then the colour is the last choice
       const offered = Boolean(backButton())
       if (offered) await choose['look back']()
-      await settle(1_000)
+      await quiet()
       letGo()
       await agrees(shop, wanted(offered ? ['look', 'look back'] : ['look', 'colour']))
     },
@@ -249,9 +285,9 @@ describe('the way back from a look', () => {
       const shop = await afterLook()
       hold(at)
       await choose['look back']()
-      await until(isHeld, `the call "${at}"`)
+      await heldAt(at)
       await choose.colour()
-      await settle(1_000)
+      await quiet()
       letGo()
       await agrees(shop, { id: LOOK, overrides: { color: { primary: PICKED } } })
     },
@@ -271,14 +307,14 @@ describe('a sheet that is closed while a choice is on its way', () => {
       const shop = await openNew({ width: 900 })
       hold(at)
       for (const [n, choice] of choices.entries()) {
-        if (n > 0) await until(isHeld, `the call "${at}"`)
+        if (n > 0) await heldAt(at)
         await choose[choice]()
       }
-      await until(isHeld, `the call "${at}"`)
+      await heldAt(at)
       await click([...document.querySelectorAll('[data-slot="sheet-content"] > button')].at(-1))
-      await settle(1_000)
+      await quiet()
       letGo()
-      await settle(1_000)
+      await quiet()
       expect(onCanvas()).toBe(primaryOf(wanted(choices)))
       await showLooks()
       await agrees(shop, wanted(choices))
@@ -290,9 +326,9 @@ describe('a sheet that is closed while a choice is on its way', () => {
 describe('a refusal', () => {
   /** Told now, and still told when every answer is there; the window shows what the site has */
   const staysTold = async (shop: Shop, message: string, expected: ReturnType<typeof wanted>) => {
-    await until(() => said().includes(message), 'telling the merchant', 6_000)
+    await until(() => said().includes(message), 'telling the merchant', 15_000)
     letGo()
-    await settle(1_500)
+    await quiet()
     expect(said()).toContain(message)
     expect({ stored: await storedTheme(shop), swatch: painted(MAIN), canvas: onCanvas() }).toEqual({
       stored: expected,
@@ -306,10 +342,10 @@ describe('a refusal', () => {
     const colleague = await join(shop.slug, 'ADMIN')
     hold('saved')
     await choose.colour()
-    await until(isHeld, 'the save')
+    await heldAt('saved')
     await storeElsewhere(shop, { primary: '#1e3a8a' }, colleague)
     await choose.look()
-    await settle(1_000)
+    await quiet()
     letGo()
     await staysTold(shop, looks.conflict, { id: LOOK, overrides: { color: { primary: '#1e3a8a' } } })
   }, 60_000)
@@ -319,9 +355,9 @@ describe('a refusal', () => {
     env.put = () => Response.json({ code: 'internal' }, { status: 500 })
     hold('saved')
     await choose.colour()
-    await until(isHeld, 'the save')
+    await heldAt('saved')
     await choose.look()
-    await settle(1_000)
+    await quiet()
     letGo()
     await staysTold(shop, looks.failed, { id: LOOK, overrides: { color: { primary: PICKED } } })
   }, 60_000)
@@ -331,9 +367,9 @@ describe('a refusal', () => {
     env.save.mockReset().mockRejectedValue(new Error('offline'))
     hold('look saved')
     await choose.look()
-    await until(isHeld, 'the look')
+    await heldAt('look saved')
     await choose.colour()
-    await settle(1_500)
+    await quiet()
     letGo()
     await staysTold(shop, words.themeSaveFailed, { id: OTHER_LOOK })
   }, 60_000)
