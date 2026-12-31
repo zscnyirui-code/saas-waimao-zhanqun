@@ -1653,9 +1653,8 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const brandHtml = `<a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a>`
   const menuHtml = `<nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>`
   const actionsHtml = `${langHtml}${basketBtnHtml}${inquiryBtnHtml}`
-  // split shows menu, name, buttons, and is written in that order so that the keyboard goes the way the eye does
-  const headerHtml =
-    theme.layout.header === 'split' ? `${menuHtml}${brandHtml}<div class="header-actions">${actionsHtml}</div>` : `${brandHtml}${menuHtml}${actionsHtml}`
+  // every layout writes the name first; split moves the menu before it on wide screens (stylesheet), buttons are one group there
+  const headerHtml = `${brandHtml}${menuHtml}${theme.layout.header === 'split' ? `<div class="header-actions">${actionsHtml}</div>` : actionsHtml}`
 
   return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner">${headerHtml}</div></header>`
 }
