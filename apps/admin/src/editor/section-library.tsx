@@ -3,7 +3,7 @@
 // and the plus button that opens it for one place. What a section is called and starts with is in section-catalog.ts.
 import { BUILTIN_COMBINATIONS, type BuiltinCombination, COMBINATION_GROUPS } from '@platform/renderer/builtin-combinations'
 import type { PageData } from '@platform/sitespec'
-import { type ComponentData, createUsePuck, Drawer, useGetPuck } from '@puckeditor/core'
+import { type ComponentData, createUsePuck, type Data, Drawer, useGetPuck } from '@puckeditor/core'
 import { createContext, type PointerEvent, type ReactElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type CombinationsResult, listCombinationsAction } from '@/app/editor/saved-combinations-action'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { withCombination } from './editor-plugins.tsx'
 import { type EditorPlaceProps, type InsertPlace, useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { shownBlocks } from './puck-data.ts'
 import { QuickAdd } from './quick-add.tsx'
 import { findDeep, isBuyerForm, readyBlocks, readyName, readyOf, withoutBlock } from './ready-combinations.tsx'
 import { NEEDS_NOTE, SECTION_CATEGORIES, SECTION_TYPES, type SectionCategory, sectionCategory, sectionName, sectionNeeds } from './section-catalog.ts'
@@ -57,6 +58,8 @@ const COPY = {
 } as const
 
 const ZONE = 'root:default-zone'
+/** Longer than Puck waits before it records a step */
+const HISTORY_PAUSE_MS = 400
 
 // ---------------------------------------------------------------- where a new section goes
 
@@ -216,9 +219,13 @@ function ReadyCard({ name: item }: { name: string }): ReactElement {
   )
   if (!combination) return <div />
   const name = combination.name[uiLocale]
+  // the same words as on the card of each section; examples to replace say more than example pictures do
+  const needs = new Set(combination.blocks.flatMap(({ type }) => sectionNeeds(type) ?? []))
+  if (needs.size > 1) needs.delete('pictures')
+  const note = [...needs].map((need) => NEEDS_NOTE[need][uiLocale]).join(uiLocale === 'en' ? '. ' : '；')
   return (
     <div ref={ref} data-ready-combination={real ? combination.id : undefined} aria-hidden={real ? undefined : true}>
-      <Card name={name} label={COPY[uiLocale].add(name)} onAdd={real && canEdit ? () => addReady(combination) : undefined}>
+      <Card name={name} label={COPY[uiLocale].add(name)} note={note || undefined} onAdd={real && canEdit ? () => addReady(combination) : undefined}>
         <SectionThumbnail type={blocks[0]?.type ?? ''} contentLocale={contentLocale} blocks={blocks as readonly ThumbnailBlock[]} maxHeight={240} />
       </Card>
     </div>
@@ -284,7 +291,7 @@ function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]
 
   /** `dropped`: the stand-in a dragged card left on the page, which the combination takes the place of */
   const addReady = (combination: BuiltinCombination, dropped?: string): void => {
-    const { appState, config, dispatch } = getPuck()
+    const { appState, config } = getPuck()
     let { data } = appState
     let at: number | undefined
     if (dropped) {
@@ -294,9 +301,26 @@ function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]
       data = { ...data, content: withoutBlock(data.content, dropped) }
     }
     const all = readyBlocks(combination, config)
-    const blocks = findDeep(data.content, (block) => isBuyerForm(block.type)) ? all.filter((block) => !isBuyerForm(block.type)) : all
+    // a form that some buyers cannot see is not the form of the page
+    const blocks = shownBlocks(data.content).some((block) => isBuyerForm(block.type)) ? all.filter((block) => !isBuyerForm(block.type)) : all
     const added = addBlocks(combination.name[uiLocale], blocks, data, at, blocks.length < all.length ? c.formLeft : undefined)
-    if (!added && dropped) dispatch({ type: 'setData', data, recordHistory: true })
+    if (!added && dropped) takeBack(data)
+  }
+  /**
+   * A refused drop is no step to undo. Puck records after a pause and keeps only the last state, so recording the page
+   * without the stand-in replaces the record that held it; what is then recorded twice is dropped again.
+   */
+  const takeBack = (data: Data): void => {
+    getPuck().dispatch({ type: 'setData', data, recordHistory: true })
+    setTimeout(() => {
+      const { history, appState, dispatch } = getPuck()
+      const [before, last] = history.histories.slice(-2)
+      if (!before || !last || JSON.stringify(before.state?.data) !== JSON.stringify(last.state?.data)) return
+      const { ui } = appState
+      history.setHistories(history.histories.slice(0, -1))
+      // going to a step brings back how the window looked then
+      dispatch({ type: 'setUi', ui })
+    }, HISTORY_PAUSE_MS)
   }
   return { addBlocks, addReady }
 }

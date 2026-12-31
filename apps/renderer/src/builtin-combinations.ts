@@ -65,10 +65,11 @@ export const BUILTIN_COMBINATIONS: readonly BuiltinCombination[] = [
     b('CategoryGrid', 'icon-list'),
   ),
   combination(
-    'framed-welcome-logos',
+    'notice-guide-logos',
     'opening',
-    words('Framed headline and customer logos', '框式标题和客户标志', '框式標題與客戶標誌'),
-    b('Hero', 'boxed', { align: 'center' }),
+    words('Notice, short guide and customer logos', '公告、分类导览和客户标志', '公告、分類導覽與客戶標誌'),
+    b('Announcement', 'centered'),
+    b('Showcase', 'tabs'),
     b('CustomerLogos'),
   ),
 
@@ -147,17 +148,17 @@ export const BUILTIN_COMBINATIONS: readonly BuiltinCombination[] = [
     'packing-and-shipping',
     'process',
     words('Packing, shipping and what to send', '包装运输和所需资料', '包裝運輸與所需資料'),
-    b('GlobalTrade', 'packaging-shipping'),
     b('DataTable', undefined, { striped: true }),
+    b('GlobalTrade', 'packaging-shipping'),
     b('Accordion'),
   ),
 
   combination(
-    'order-sizes-and-terms',
+    'order-sizes-and-questions',
     'prices',
-    words('Order sizes and trade terms', '订购数量和贸易条款', '訂購數量與貿易條款'),
+    words('Order sizes and common questions', '订购数量和常见问题', '訂購數量與常見問題'),
     b('Pricing', 'cards'),
-    b('Purchase', 'trade-terms'),
+    b('Faq'),
   ),
   combination(
     'ask-for-a-sample',
@@ -178,20 +179,18 @@ export const BUILTIN_COMBINATIONS: readonly BuiltinCombination[] = [
   ),
 
   combination(
-    'contact-page',
+    'address-and-message',
     'contact',
-    words('Contact page with your address', '联系页面与地址', '聯絡頁面與地址'),
-    b('PageHeader', 'simple'),
-    b('ContactForm'),
+    words('Your address and a contact form', '地址和联系表单', '地址與聯絡表單'),
     b('StaticMap', 'offices'),
+    b('ContactForm'),
   ),
   combination(
-    'inquiry-and-whatsapp',
+    'points-then-inquiry',
     'contact',
-    words('Inquiry form with WhatsApp', '询盘表单和 WhatsApp', '詢盤表單與 WhatsApp'),
+    words('Three points, then the inquiry form', '三个要点和询盘表单', '三個要點與詢盤表單'),
     b('FeatureStrip'),
     b('InquiryForm'),
-    b('WhatsAppButton', undefined, { position: 'inline' }),
   ),
 
   combination(
@@ -217,12 +216,5 @@ export const BUILTIN_COMBINATIONS: readonly BuiltinCombination[] = [
     b('CtaBanner'),
     b('SocialFollow', 'cards'),
   ),
-  combination(
-    'stay-in-touch',
-    'closing',
-    words('Newsletter sign-up and sharing', '订阅和分享', '訂閱與分享'),
-    b('Divider', undefined, { style: 'subtle', spacing: 'lg' }),
-    b('Subscribe', 'card'),
-    b('ShareBar'),
-  ),
+  combination('stay-in-touch', 'closing', words('Newsletter sign-up and sharing', '订阅和分享', '訂閱與分享'), b('Subscribe', 'card'), b('ShareBar')),
 ]

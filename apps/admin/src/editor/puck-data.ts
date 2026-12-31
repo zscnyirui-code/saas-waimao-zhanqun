@@ -140,7 +140,7 @@ const hiddenOnSomeDevice = (devices: unknown): boolean => Object.values(blockDev
 const shown = (block: AnyBlock): boolean => block.props.hidden !== true && !hiddenOnSomeDevice(block.props._devices)
 
 /** The sections a visitor sees on every device: nothing inside a hidden section counts. */
-function shownBlocks(blocks: readonly unknown[]): AnyBlock[] {
+export function shownBlocks(blocks: readonly unknown[]): AnyBlock[] {
   return blocks.flatMap((block) => {
     if (!isBlockLike(block) || !shown(block)) return []
     return [block, ...Object.values(block.props).flatMap((value) => (Array.isArray(value) ? shownBlocks(value) : []))]
