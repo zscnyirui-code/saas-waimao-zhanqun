@@ -1,6 +1,7 @@
 'use client'
 // Click to edit, for the full-window editor: wrapped around the canvas, it lets a click on words type over them, and a click
 // on a picture or a product choose another one. Every change goes through Puck, so undo, autosave and publish see it.
+import { STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/example-content'
 import { createUsePuck, useGetPuck } from '@puckeditor/core'
 import { Command } from 'cmdk'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -259,8 +260,26 @@ function PictureChoice({
       off: !decision.allowed || photo.cannotUse !== undefined,
     }
   })
+  const cc0Assets: EditorMediaAsset[] = realPhotosOnly
+    ? []
+    : STARTER_CC0_MEDIA.map((item) => ({
+        assetId: item.assetId,
+        label: starterCc0Label(item, contentLocale),
+        alt: starterCc0Label(item, contentLocale),
+        origin: 'STOCK_LICENSED',
+        isFactualDepiction: false,
+        publicReady: true,
+        thumbnailUrl: item.dataUri,
+      }))
+  const cc0Tiles: Tile[] = cc0Assets.map((asset) => ({
+    id: asset.assetId,
+    name: asset.label ?? '',
+    picture: asset.thumbnailUrl,
+    note: locale === 'zh-CN' ? '内置行业场景图（CC0）' : 'Built-in B2B scene (CC0)',
+    off: false,
+  }))
   // what cannot be used is still there, after what can
-  const sorted = [...tiles.filter((tile) => !tile.off), ...tiles.filter((tile) => tile.off)]
+  const sorted = [...tiles.filter((tile) => !tile.off), ...cc0Tiles, ...tiles.filter((tile) => tile.off)]
 
   return (
     <Dialog
@@ -291,7 +310,7 @@ function PictureChoice({
           current={current}
           none={t.noPictures}
           onPick={(id) => {
-            const photo = photos.find((one) => one.assetId === id)
+            const photo = photos.find((one) => one.assetId === id) ?? cc0Assets.find((one) => one.assetId === id)
             if (photo && id !== current) onPick(photo)
             onClose()
           }}

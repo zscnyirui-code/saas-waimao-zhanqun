@@ -4,6 +4,7 @@ import { AppError, isSiteLocale, type SiteLocale, scanFactRefs } from '@platform
 import type { Db, Tx } from '@platform/db'
 import { type BuiltinSiteTemplate, FULL_BUILTIN_SITE_TEMPLATES, type SiteTemplateId, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
+import { starterCc0PictureForIndustry } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import {
   applyOverrides,
@@ -165,6 +166,19 @@ function starterContent(params: StarterParams): Record<string, unknown> | null {
     content.headline = opening ? opening[isZh ? 1 : 0] : pageName
   }
   if (blockType === 'CertificateWall') content.title ??= isZh ? '资质认证' : 'Certifications'
+  if (industry) {
+    if (blockType === 'PageHeader') content.image = starterCc0PictureForIndustry(industry, 'studio', locale)
+    if (blockType === 'GlobalTrade') content.image = starterCc0PictureForIndustry(industry, 'logistics', locale)
+    if (blockType === 'Video') content.poster = starterCc0PictureForIndustry(industry, 'application', locale)
+    if (blockType === 'ArticleList' && Array.isArray(content.items)) {
+      const roles = ['studio', 'application', 'logistics'] as const
+      content.items = content.items.map((item, idx) =>
+        item && typeof item === 'object'
+          ? { ...(item as Record<string, unknown>), image: starterCc0PictureForIndustry(industry, roles[idx % 3] ?? 'studio', locale) }
+          : item,
+      )
+    }
+  }
   return content
 }
 

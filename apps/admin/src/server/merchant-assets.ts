@@ -112,7 +112,12 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
 export async function readMerchantAsset(db: Db, session: AdminSession, assetId: string) {
   // the drawings new sections start with are in nobody's library; the editor canvas asks for them like for any picture
   const drawing = examplePictureSrc(assetId)
-  if (drawing) return { body: Buffer.from(decodeURIComponent(drawing.slice(drawing.indexOf(',') + 1))), mimeType: 'image/svg+xml', fileName: 'example.svg' }
+  if (drawing) {
+    if (drawing.startsWith('data:image/webp;base64,')) {
+      return { body: Buffer.from(drawing.slice('data:image/webp;base64,'.length), 'base64'), mimeType: 'image/webp', fileName: 'starter-cc0.webp' }
+    }
+    return { body: Buffer.from(decodeURIComponent(drawing.slice(drawing.indexOf(',') + 1))), mimeType: 'image/svg+xml', fileName: 'example.svg' }
+  }
   const storage = getDefaultStorefrontPublishBundle()?.storage
   if (!UUID_RE.test(assetId) || !storage) return null
   const row = await asMember(db, session, async (tx) => (await tx.query<AssetRow>(`${SELECT_ASSET} AND a.id=$2`, [session.tenantId, assetId])).rows[0])

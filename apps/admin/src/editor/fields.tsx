@@ -2,7 +2,7 @@
 // 1. 事实绑定字段（platformKind: 'fact'）：严格只读，永不调用 onChange，对齐 Figma E1 [116:628]；
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
-import { examplePictureSrc } from '@platform/renderer/example-content'
+import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
 import { AutoField, type CustomField, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
@@ -551,12 +551,66 @@ function ImageEditorBody({
         </span>
       ) : null}
     </div>
-  ) : photoList ? (
-    <div data-photo-library="true" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--color-ink)' }}>{t.library}</div>
-      {photoList}
+  ) : (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {photoList ? (
+        <div data-photo-library="true" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--color-ink)' }}>{t.library}</div>
+          {photoList}
+        </div>
+      ) : null}
+      <details
+        data-starter-cc0-gallery="true"
+        style={{ border: '1px solid var(--color-line)', borderRadius: 6, padding: '6px 8px', background: 'var(--color-surface)' }}
+      >
+        <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--color-ink)' }}>
+          {locale === 'zh-CN' ? '内置行业场景图库（30 张 CC0 免费商用 WebP）' : 'Starter B2B scene photos (30 CC0 WebP images)'}
+        </summary>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 8, maxHeight: 220, overflowY: 'auto' }}>
+          {STARTER_CC0_MEDIA.map((item) => {
+            const label = starterCc0Label(item, locale)
+            return (
+              <button
+                key={item.assetId}
+                type="button"
+                disabled={readOnly}
+                data-cc0-starter-option={item.assetId}
+                onClick={() => {
+                  setGuardError(null)
+                  onChange({ assetId: item.assetId, alt: alt || label })
+                }}
+                style={{
+                  ...btnStyle,
+                  padding: 4,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  textAlign: 'left',
+                  borderColor: item.assetId === assetId ? 'var(--color-info)' : 'var(--color-line)',
+                }}
+              >
+                {/* biome-ignore lint/performance/noImgElement: inline CC0 WebP data URI preview */}
+                <img src={item.dataUri} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 4 }} />
+                <span
+                  style={{
+                    fontSize: 10,
+                    lineHeight: 1.25,
+                    color: 'var(--color-ink-muted)',
+                    overflow: 'hidden',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                  }}
+                >
+                  {label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </details>
     </div>
-  ) : null
+  )
 
   const chosen = mediaAssets?.find((asset) => asset.assetId === assetId)
   // the list holds the 200 newest pictures; a full one cannot tell that an older picture is gone

@@ -2,6 +2,16 @@
 // goes there. It is published as it stands on the canvas, so nothing here may pass for a fact about a shop: no name, figure
 // or certificate, only "Your number" or "Certificate name". The editor runs this in the browser: no node modules here.
 import type { SiteLocale } from '@platform/core'
+import {
+  STARTER_CC0_MEDIA,
+  type StarterCc0MediaItem,
+  type StarterCc0Role,
+  starterCc0Drawing,
+  starterCc0Label,
+  starterCc0PictureForIndustry,
+} from './starter-cc0-media.ts'
+
+export { STARTER_CC0_MEDIA, type StarterCc0MediaItem, type StarterCc0Role, starterCc0Drawing, starterCc0Label, starterCc0PictureForIndustry }
 
 const big = (body: string) => ({ width: 800, height: 600, body })
 
@@ -56,7 +66,7 @@ const DRAWING_BY_ID = new Map(Object.entries(DRAWINGS).map(([name, drawing]) => 
 
 /** An example drawing with its size, or undefined for a picture of the merchant's */
 export const exampleDrawing = (assetId: string): { src: string; width: number; height: number } | undefined =>
-  DRAWING_BY_ID.get(assetId.replaceAll('-', '').toLowerCase())
+  DRAWING_BY_ID.get(assetId.replaceAll('-', '').toLowerCase()) ?? starterCc0Drawing(assetId)
 export const examplePictureSrc = (assetId: string): string | undefined => exampleDrawing(assetId)?.src
 
 const words = (en: string, cn: string, tw: string) => ({ en, 'zh-CN': cn, 'zh-TW': tw })

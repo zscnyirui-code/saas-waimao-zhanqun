@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 1,
+  "packId": "b2b-starter-cc0-webp-v1",
+  "spdxLicense": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+  "provenance": "Original procedural studio and architectural B2B starter scenes authored in-repo and dedicated to the public domain under CC0-1.0. Zero third-party stock, Unsplash, or Pexels restrictions.",
+  "factualPhotoPolicy": "Restricted strictly to non-factual / decorative / editorial / banner starter slots; blocked in factual SKU/product/factory photo slots by factual-photo-guard.ts.",
+  "count": 30,
+  "totalBytes": 120870,
+  "assets": [
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0001",
+      "file": "cc0-lighting-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-lighting-studio.webp",
+      "industry": "lighting",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4964,
+      "sha256": "e9b8e9c8b2b694b4bf816ca0f29a5dc540e51687d8cd99a31d24f5a6df608e72",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Architectural & Industrial Lighting — Studio Overview (CC0)",
+        "zh-CN": "建筑与工业照明 · 展厅与场景概览（CC0）",
+        "zh-TW": "建築與工業照明 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0002",
+      "file": "cc0-lighting-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-lighting-application.webp",
+      "industry": "lighting",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4618,
+      "sha256": "c165da2de4e2f9fed10357727a69a6b7cb3bb7682f47f6eec2f098ca8620ba94",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Architectural & Industrial Lighting — Project Environment (CC0)",
+        "zh-CN": "建筑与工业照明 · 应用空间场景（CC0）",
+        "zh-TW": "建築與工業照明 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0003",
+      "file": "cc0-lighting-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-lighting-logistics.webp",
+      "industry": "lighting",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 5836,
+      "sha256": "d85a3e7899ebabd8ec290a51ebec50328729fc86f5d98af288cd68b871c7a089",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Architectural & Industrial Lighting — Export & Dispatch Scene (CC0)",
+        "zh-CN": "建筑与工业照明 · 出口交付场景（CC0）",
+        "zh-TW": "建築與工業照明 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0004",
+      "file": "cc0-small-appliance-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-small-appliance-studio.webp",
+      "industry": "small_appliance",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4434,
+      "sha256": "4e2f1e6ce9e5eae967bd591ab433eb34ff7f96222e76aa9c858ef0582305de4e",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Smart Kitchen & Home Appliances — Studio Overview (CC0)",
+        "zh-CN": "智能厨房与小家电 · 展厅与场景概览（CC0）",
+        "zh-TW": "智慧廚房與小家電 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0005",
+      "file": "cc0-small-appliance-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-small-appliance-application.webp",
+      "industry": "small_appliance",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4070,
+      "sha256": "951e063eb055d567667d0a6391cb83022f3b8c1ea13170adc6ad6c61271e5e6c",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Smart Kitchen & Home Appliances — Project Environment (CC0)",
+        "zh-CN": "智能厨房与小家电 · 应用空间场景（CC0）",
+        "zh-TW": "智慧廚房與小家電 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0006",
+      "file": "cc0-small-appliance-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-small-appliance-logistics.webp",
+      "industry": "small_appliance",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4766,
+      "sha256": "98f9b396affbb00d13f52c0674a84779e771741dff1d5162c606f1031a979cbe",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Smart Kitchen & Home Appliances — Export & Dispatch Scene (CC0)",
+        "zh-CN": "智能厨房与小家电 · 出口交付场景（CC0）",
+        "zh-TW": "智慧廚房與小家電 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0007",
+      "file": "cc0-machinery-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-machinery-studio.webp",
+      "industry": "machinery",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4608,
+      "sha256": "9f7389ae84a7cb3cb8b9b7a6f79c5acc89821cdd8d513e65b3d7ee72f53ab640",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Precision CNC & Industrial Machinery — Studio Overview (CC0)",
+        "zh-CN": "精密机床与工业机械 · 展厅与场景概览（CC0）",
+        "zh-TW": "精密機床與工業機械 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0008",
+      "file": "cc0-machinery-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-machinery-application.webp",
+      "industry": "machinery",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4350,
+      "sha256": "6124e51ffaa8936dc547af8bb7f4387124e6e6b3cd7033db5cfda88d706798bb",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Precision CNC & Industrial Machinery — Project Environment (CC0)",
+        "zh-CN": "精密机床与工业机械 · 应用空间场景（CC0）",
+        "zh-TW": "精密機床與工業機械 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0009",
+      "file": "cc0-machinery-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-machinery-logistics.webp",
+      "industry": "machinery",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 5292,
+      "sha256": "a2c4c829dd966783e6ea852222f8fe865721d4bb5a30bf2e9eec1c9908f1034d",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Precision CNC & Industrial Machinery — Export & Dispatch Scene (CC0)",
+        "zh-CN": "精密机床与工业机械 · 出口交付场景（CC0）",
+        "zh-TW": "精密機床與工業機械 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0010",
+      "file": "cc0-furniture-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-furniture-studio.webp",
+      "industry": "furniture",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3382,
+      "sha256": "3f6fa642ba99433f63a42da4bae88d49e9da64f41d4139c1dcdc7cbb24d13344",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Commercial & Workspace Furniture — Studio Overview (CC0)",
+        "zh-CN": "商用与办公家具 · 展厅与场景概览（CC0）",
+        "zh-TW": "商用與辦公家具 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0011",
+      "file": "cc0-furniture-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-furniture-application.webp",
+      "industry": "furniture",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3030,
+      "sha256": "216b1cf187c8813c13f016c8e282e757d22635e26e3c7119d14cfb9a344c8b63",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Commercial & Workspace Furniture — Project Environment (CC0)",
+        "zh-CN": "商用与办公家具 · 应用空间场景（CC0）",
+        "zh-TW": "商用與辦公家具 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0012",
+      "file": "cc0-furniture-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-furniture-logistics.webp",
+      "industry": "furniture",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3642,
+      "sha256": "8e7cabf0aed286b3a2032e78a778d03675c262a62013c9cc0ff1d0e7aadb4571",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Commercial & Workspace Furniture — Export & Dispatch Scene (CC0)",
+        "zh-CN": "商用与办公家具 · 出口交付场景（CC0）",
+        "zh-TW": "商用與辦公家具 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0013",
+      "file": "cc0-textiles-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-textiles-studio.webp",
+      "industry": "textiles",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3638,
+      "sha256": "9d47180067415f92ac4b6cd66af51a74fb24d99e077b05c968f4c60abd27a83d",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Technical & Apparel Textiles — Studio Overview (CC0)",
+        "zh-CN": "功能性与服装纺织面料 · 展厅与场景概览（CC0）",
+        "zh-TW": "功能性與服裝紡織面料 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0014",
+      "file": "cc0-textiles-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-textiles-application.webp",
+      "industry": "textiles",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3306,
+      "sha256": "5f00b1f3fc4bb4f880952ef3ded9fd99e6c06025ce3ee7c6bf3e98dd67a5595a",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Technical & Apparel Textiles — Project Environment (CC0)",
+        "zh-CN": "功能性与服装纺织面料 · 应用空间场景（CC0）",
+        "zh-TW": "功能性與服裝紡織面料 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0015",
+      "file": "cc0-textiles-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-textiles-logistics.webp",
+      "industry": "textiles",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4012,
+      "sha256": "873140379ee90e01c0e53fcd304913d044739c218e3323576eddcaa23f906bea",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Technical & Apparel Textiles — Export & Dispatch Scene (CC0)",
+        "zh-CN": "功能性与服装纺织面料 · 出口交付场景（CC0）",
+        "zh-TW": "功能性與服裝紡織面料 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0016",
+      "file": "cc0-auto-parts-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-auto-parts-studio.webp",
+      "industry": "auto_parts",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3698,
+      "sha256": "47bd1bd54261054a97a4fcab9e78897b22c67e814a8d7208e94258e92cdde1fe",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Precision Automotive Components — Studio Overview (CC0)",
+        "zh-CN": "精密汽车零部件 · 展厅与场景概览（CC0）",
+        "zh-TW": "精密汽車零組件 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0017",
+      "file": "cc0-auto-parts-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-auto-parts-application.webp",
+      "industry": "auto_parts",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3462,
+      "sha256": "c3a24b10ee4af950d26a0bbd61d0b8636a4bd5f6ceffe9ecf5cc8e0bd27ca52c",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Precision Automotive Components — Project Environment (CC0)",
+        "zh-CN": "精密汽车零部件 · 应用空间场景（CC0）",
+        "zh-TW": "精密汽車零組件 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0018",
+      "file": "cc0-auto-parts-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-auto-parts-logistics.webp",
+      "industry": "auto_parts",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4356,
+      "sha256": "40b1f837dd32895fd2804554281e8cd73eaea9123f768febe937eb0029c28d1d",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Precision Automotive Components — Export & Dispatch Scene (CC0)",
+        "zh-CN": "精密汽车零部件 · 出口交付场景（CC0）",
+        "zh-TW": "精密汽車零組件 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0019",
+      "file": "cc0-packaging-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-packaging-studio.webp",
+      "industry": "packaging",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3832,
+      "sha256": "26fa03e672187aa579a1792a49ff522e5710d7db1e32525ce3073ab210efb20d",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Sustainable Export Packaging — Studio Overview (CC0)",
+        "zh-CN": "环保出口包装制品 · 展厅与场景概览（CC0）",
+        "zh-TW": "環保出口包裝製品 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0020",
+      "file": "cc0-packaging-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-packaging-application.webp",
+      "industry": "packaging",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3354,
+      "sha256": "32a5c37b7da849aa500ca97d50f259b31e3b96cc21f6ae139c2dda528c5fc4a2",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Sustainable Export Packaging — Project Environment (CC0)",
+        "zh-CN": "环保出口包装制品 · 应用空间场景（CC0）",
+        "zh-TW": "環保出口包裝製品 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0021",
+      "file": "cc0-packaging-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-packaging-logistics.webp",
+      "industry": "packaging",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4150,
+      "sha256": "ebad22034f4bd38e2449b099ed663c3457b4f0a74f93277fc930a6e72dccaebd",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Sustainable Export Packaging — Export & Dispatch Scene (CC0)",
+        "zh-CN": "环保出口包装制品 · 出口交付场景（CC0）",
+        "zh-TW": "環保出口包裝製品 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0022",
+      "file": "cc0-electronics-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-electronics-studio.webp",
+      "industry": "electronics",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4100,
+      "sha256": "9effd50ca264bc7f10b596fa2821ca0351e8df9ba97c4809960c73234c2706d5",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Embedded & Consumer Electronics — Studio Overview (CC0)",
+        "zh-CN": "嵌入式与消费电子 · 展厅与场景概览（CC0）",
+        "zh-TW": "嵌入式與消費電子 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0023",
+      "file": "cc0-electronics-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-electronics-application.webp",
+      "industry": "electronics",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3856,
+      "sha256": "3c9dfa9065c1df61f1e0b4034615966e5073c3a07b55546347bb639233112e18",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Embedded & Consumer Electronics — Project Environment (CC0)",
+        "zh-CN": "嵌入式与消费电子 · 应用空间场景（CC0）",
+        "zh-TW": "嵌入式與消費電子 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0024",
+      "file": "cc0-electronics-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-electronics-logistics.webp",
+      "industry": "electronics",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4828,
+      "sha256": "4e2c51c3a5f89ccc076dfc4b834d1fc34acd61f30b33a3fa443d4323306d1cdd",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Embedded & Consumer Electronics — Export & Dispatch Scene (CC0)",
+        "zh-CN": "嵌入式与消费电子 · 出口交付场景（CC0）",
+        "zh-TW": "嵌入式與消費電子 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0025",
+      "file": "cc0-building-materials-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-building-materials-studio.webp",
+      "industry": "building_materials",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3840,
+      "sha256": "1510d40db5184bb3d5f7bd8736ad8c91cde1c1084c7ccb62e1c2b20bc8af38e0",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Architectural Facade & Building Materials — Studio Overview (CC0)",
+        "zh-CN": "建筑幕墙与工程建材 · 展厅与场景概览（CC0）",
+        "zh-TW": "建築幕牆與工程建材 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0026",
+      "file": "cc0-building-materials-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-building-materials-application.webp",
+      "industry": "building_materials",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3318,
+      "sha256": "a5e8563879f0276554b8d7fad622084561a18fa1de7d97a514dd8e7c9af2cda0",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Architectural Facade & Building Materials — Project Environment (CC0)",
+        "zh-CN": "建筑幕墙与工程建材 · 应用空间场景（CC0）",
+        "zh-TW": "建築幕牆與工程建材 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0027",
+      "file": "cc0-building-materials-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-building-materials-logistics.webp",
+      "industry": "building_materials",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 4108,
+      "sha256": "b6ddc3d95c07031ddfa0b8575eb26167715609c2b8a8a97141c017c0863b28ec",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Architectural Facade & Building Materials — Export & Dispatch Scene (CC0)",
+        "zh-CN": "建筑幕墙与工程建材 · 出口交付场景（CC0）",
+        "zh-TW": "建築幕牆與工程建材 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0028",
+      "file": "cc0-beauty-personal-care-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-beauty-personal-care-studio.webp",
+      "industry": "beauty_personal_care",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3294,
+      "sha256": "2e06d2517917cb4a401b81582e8c16bb804c3e4b93d789693ad5a7d99ae67ac4",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Cosmetic Packaging & Personal Care — Studio Overview (CC0)",
+        "zh-CN": "美妆包材与个护用品 · 展厅与场景概览（CC0）",
+        "zh-TW": "美妝包材與個護用品 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0029",
+      "file": "cc0-beauty-personal-care-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-beauty-personal-care-application.webp",
+      "industry": "beauty_personal_care",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3034,
+      "sha256": "bb291ad27f3ce8b2cfa067238fc5bdeee5d7f3112574ae3c122552260b324ea3",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Cosmetic Packaging & Personal Care — Project Environment (CC0)",
+        "zh-CN": "美妆包材与个护用品 · 应用空间场景（CC0）",
+        "zh-TW": "美妝包材與個護用品 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0030",
+      "file": "cc0-beauty-personal-care-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-beauty-personal-care-logistics.webp",
+      "industry": "beauty_personal_care",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 3692,
+      "sha256": "30aa9d234e8010261ed37e70576f04049075bdf3629b5ddde3f2030160513765",
+      "license": "CC0-1.0",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Cosmetic Packaging & Personal Care — Export & Dispatch Scene (CC0)",
+        "zh-CN": "美妆包材与个护用品 · 出口交付场景（CC0）",
+        "zh-TW": "美妝包材與個護用品 · 出口交付場景（CC0）"
+      }
+    }
+  ]
+}
