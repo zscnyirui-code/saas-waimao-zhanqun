@@ -67,6 +67,8 @@
       "country": "国家/地区",
       "email": "邮箱",
       "phone": "电话",
+      "shippingAddress": "收货地址",
+      "preferredCallTime": "预约通话时间",
       "channel": "来源渠道",
       "status": "当前状态",
       "assignee": "处理人"
@@ -95,7 +97,7 @@
     "aiLinkProductLabel": "产品",
     "aiLinkProduct": "关联产品",
     "aiProductLinked": "已关联产品。",
-    "aiPrivacyNote": "买家来信会发送给 AI 服务商。联系方式和已知姓名会遮盖，信中提到的其他人名和街道地址不会遮盖。",
+    "aiPrivacyNote": "买家来信会发送给 AI 服务商。系统识别出的联系方式、已知姓名和买家填写的收货地址会遮盖；其他人的姓名和其他街道地址不会遮盖。",
     "aiPriceAction": "AI 起草：查看价格",
     "aiDraftAction": "用 AI 起草回复",
     "aiOfferTitle": "AI 草稿。回复框里已有文字，要替换吗？",

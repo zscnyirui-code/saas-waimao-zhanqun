@@ -91,6 +91,7 @@ export function thumbnailHtml(blocks: readonly ThumbnailBlock[], locale: EditorL
     theme,
     canonicalUrl: '',
     hasPageInquiryForm: false,
+    keepInquiryAnchor: true,
     inquiryAnchorAssigned: false,
     lcpAssigned: false,
   }

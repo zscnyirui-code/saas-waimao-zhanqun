@@ -19,6 +19,7 @@ import { type BuyerOutcomeAcPageInput, type BuyerOutcomeAcState, renderBuyerOutc
 import { type BuyerQuoteAcPageInput, renderBuyerQuoteAcPage } from './buyer-quote-ac-states.ts'
 import { type BuyerThemePresetId, buildBuyerThemeCss } from './buyer-site-themes.ts'
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
+import { limitInquiryFields, REFUSED_FIELD_JS } from './inquiry-field-limits.ts'
 import { MAX_COMPRESSED_SCRIPT_BYTES } from './perf-audit.ts'
 
 export type BuyerPageTemplateId =
@@ -1377,7 +1378,7 @@ function renderDocument(params: {
     headerHtml,
     `<main id="main-content" class="bt-main bt-shell">`,
     `<div class="bt-container">`,
-    params.mainHtml,
+    limitInquiryFields(params.mainHtml),
     `</div>`,
     `</main>`,
     footerHtml,
@@ -1428,6 +1429,7 @@ const QUICK_INQUIRY_JS = [
   'const st=f.querySelector("[data-form-status]");let sent="",key="";',
   'const el=n=>f.querySelector("[name=\\""+n+"\\"]");const val=n=>{const x=el(n);return x?String(x.value||"").trim():"";};',
   'const show=(state,text)=>{st.setAttribute("data-state",state);st.textContent=text;};',
+  REFUSED_FIELD_JS,
   // A confirmed receipt takes the place of the form, so nothing is left to send twice; focus reads it out.
   'const settle=(text,ref)=>{if(typeof f.before!=="function")return;const done=document.createElement("div");done.className="bt-alert bt-alert-success";done.setAttribute("data-inquiry-done","");done.setAttribute("tabindex","-1");',
   'const head=document.createElement("strong");head.textContent=f.dataset.msgDone;const body=document.createElement("p");body.textContent=text.replace(ref,"");const code=document.createElement("bdi");code.textContent=ref;code.style.whiteSpace="nowrap";body.appendChild(code);done.appendChild(head);done.appendChild(body);',
@@ -1471,7 +1473,7 @@ const QUICK_INQUIRY_JS = [
   'if(files.length){const fd=new FormData();fd.append("payload",data);files.forEach(x=>fd.append("attachments",x));data=fd;headers["X-Inquiry-Attachments"]="1";}else headers["content-type"]="application/json";',
   'fetch(f.getAttribute("action"),{method:"POST",headers,body:data})',
   '.then(r=>r.json().catch(()=>null).then(d=>{renew();',
-  'if(!r.ok){const code=why(d&&d.code)?d.code:r.status===413&&why("attachment_too_large")?"attachment_too_large":"";if(code)refuseFiles(code);else show("error",r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected);return;}',
+  'if(!r.ok){const code=why(d&&d.code)?d.code:r.status===413&&why("attachment_too_large")?"attachment_too_large":"";if(code)refuseFiles(code);else show("error",refusedField(f,d)||(r.status===403?f.dataset.msgForbidden:r.status===429?f.dataset.msgRatelimited:f.dataset.msgRejected));return;}',
   'const ref=d&&typeof d.receiptRef==="string"&&/^INQ-[0-9A-F]{16}$/.test(d.receiptRef)?d.receiptRef:"";',
   'if(ref){sent="";if(picker){picker.value="";paint();}if(f.basketSent)f.basketSent();const msg=f.dataset.msgAccepted.replace("{ref}",ref);show("accepted",msg);settle(msg,ref);}else show("unconfirmed",f.dataset.msgUnconfirmed);}))',
   '.catch(()=>{renew();show("unconfirmed",f.dataset.msgUnconfirmed);});',

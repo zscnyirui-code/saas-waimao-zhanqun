@@ -89,7 +89,9 @@ const SHELL_CSS: readonly string[] = [
   `.lang-switcher a[aria-current="page"] { font-weight: 700; }`,
   `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
   `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
-  `.site-main > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
+  `.site-main > section, .site-main > :where(.inquiry-anchor) > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
+  // the section around the first form only carries the id; the space is the form's own
+  `.site-main > section.inquiry-anchor { padding-block: 0; }`,
   // no heading, figure, category or product in it yet: the padding above would leave a blank strip
   `.block-factory-stats:not(:has(h2, .stat-card)), :is(.block-categorygrid, .block-relatedproducts):not(:has(h2, .card)) { display: none; }`,
   `.btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
@@ -113,11 +115,15 @@ const SHELL_CSS: readonly string[] = [
   // Right-to-left pages: Latin names and typed text keep their own direction; addresses and numbers stay left to right
   `[dir="rtl"] :is(.brand-link span, input, textarea) { unicode-bidi: plaintext; }`,
   `[dir="rtl"] :is(input[type="email"], input[type="tel"]) { direction: ltr; text-align: end; }`,
-  `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
+  `.inquiry-fallback { margin: 0; padding-block: 0.25rem; text-align: center; }`,
+  `.inquiry-fallback a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; color: var(--color-text); text-decoration: underline; }`,
+  `.cookie-consent-bar { position: fixed; inset-inline: 1rem; bottom: 1rem; z-index: 20; max-inline-size: 26rem; margin-inline-start: auto; background: color-mix(in srgb, var(--color-surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 0.6rem 0.85rem; box-shadow: var(--shadow-card); }`,
   `.cookie-consent-bar[hidden] { display: none; }`,
-  `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
-  `.consent-text { margin: 0; font-size: 0.9rem; color: var(--color-text); }`,
-  `.consent-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }`,
+  `.cookie-consent-bar .container { padding-inline: 0; max-inline-size: none; }`,
+  `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }`,
+  `.consent-text { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--color-text-muted); }`,
+  `.consent-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }`,
+  `.block-cookie-notice { font-size: 0.8125rem; color: var(--color-text-muted); padding-block: 0.45rem; border-top: 1px solid var(--color-border); }`,
 ]
 
 const BLOCK_CSS: readonly string[] = [

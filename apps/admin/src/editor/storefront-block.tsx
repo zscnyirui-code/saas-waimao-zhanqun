@@ -165,6 +165,7 @@ function blockHtml(def: BlockDefinition, props: Props, theme: Theme, state: Canv
     theme,
     canonicalUrl: '',
     hasPageInquiryForm: false,
+    keepInquiryAnchor: true,
     inquiryAnchorAssigned: false,
     ...(records?.inquiryForm ? { inquiryForm: records.inquiryForm } : {}),
     lcpAssigned: false,

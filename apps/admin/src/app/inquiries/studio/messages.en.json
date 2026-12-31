@@ -58,6 +58,8 @@
     "countryLabel": "Country / Region",
     "emailLabel": "Buyer Email",
     "phoneLabel": "Phone",
+    "shippingAddressLabel": "Shipping Address",
+    "preferredCallTimeLabel": "Preferred Call Time",
     "channelLabel": "Intake Channel",
     "assigneeLabel": "Assignee",
     "receivedAtLabel": "Received At",

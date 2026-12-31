@@ -12,6 +12,7 @@ import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import { classifyHighRiskCategory, isInternalFact } from '@/lib/fact-evidence-rule'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
+import { maskAddress, REMOVED } from './ai-privacy'
 import { companyNameFor } from './company-names'
 import { isProductMentionedInMessage } from './f5-interactions-pg'
 import { assertClaimed } from './inquiry-claim'
@@ -528,6 +529,7 @@ export async function loadReplyContext(
     requested_quantity: string | null
     buyer_email: string | null
     buyer_phone: string | null
+    shipping_address: string | null
   }>(
     `SELECT id,
               buyer_name,
@@ -537,6 +539,7 @@ export async function loadReplyContext(
               assignee_id,
               buyer_email,
               buyer_phone,
+              shipping_address,
               CASE
                 WHEN jsonb_typeof(intake_signals->'requestedQuantity') = 'number'
                 THEN intake_signals->>'requestedQuantity'
@@ -622,8 +625,10 @@ export async function generateMerchantInquiryBilingualDraft(
     const companyDisplay = inq.buyer_company?.trim() || null
     const sellerName = companyNameFor(ctx, buyerSiteLocale)
 
-    const quantities = extractQuantities(inq.message, inq.requested_quantity)
-    const focusSnippet = sanitizeMessageFocus(inq.message)
+    // the draft quotes the buyer back; the delivery address is not repeated in it, and no mark stands in its place
+    const message = maskAddress(inq.message, inq.shipping_address).replaceAll(REMOVED, '…')
+    const quantities = extractQuantities(message, inq.requested_quantity)
+    const focusSnippet = sanitizeMessageFocus(message)
     const pendingFields = buildPendingCommercialFields(usableFacts, merchantLocale)
 
     const subject = composeBuyerSubject({
@@ -640,7 +645,7 @@ export async function generateMerchantInquiryBilingualDraft(
       sellerName,
       quantities,
       focusSnippet,
-      message: inq.message,
+      message,
       facts: usableFacts,
     }).slice(0, 20_000)
 

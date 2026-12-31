@@ -11,6 +11,7 @@ export function isErasedBuyer(row: {
   readonly buyer_company?: string | null
   readonly buyer_email?: string | null
   readonly buyer_phone?: string | null
+  readonly shipping_address?: string | null
 }): boolean {
-  return row.message === '[erased]' && !row.buyer_name && !row.buyer_company && !row.buyer_email && !row.buyer_phone
+  return row.message === '[erased]' && !row.buyer_name && !row.buyer_company && !row.buyer_email && !row.buyer_phone && !row.shipping_address
 }
