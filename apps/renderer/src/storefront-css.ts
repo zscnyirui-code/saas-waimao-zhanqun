@@ -132,7 +132,9 @@ const SHELL_CSS: readonly string[] = [
  */
 const LOOK_CSS: readonly string[] = [
   // ---- the site's header: centered, split
-  `.site-header[data-layout="centered"] .header-inner { flex-direction: column; justify-content: center; text-align: center; gap: 0.75rem; }`,
+  // the menu takes a line of its own; the name stands above it, language and buttons share the line below
+  `.site-header[data-layout="centered"] .header-inner { flex-wrap: wrap; justify-content: center; text-align: center; gap: 0.75rem 1rem; }`,
+  `.site-header[data-layout="centered"] nav { flex: 0 0 100%; }`,
   `.site-header[data-layout="centered"] .nav-list { justify-content: center; }`,
   `.site-header[data-layout="split"] .header-inner { flex-direction: column; justify-content: center; text-align: center; gap: 0.75rem; }`,
   `.site-header[data-layout="split"] :is(.nav-list, .header-actions) { justify-content: center; }`,
