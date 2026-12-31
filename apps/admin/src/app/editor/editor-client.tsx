@@ -294,6 +294,7 @@ export function EditorClient({
   manualConflictRef.current = manualConflict
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   const savingForPreviewRef = useRef(false)
+  const savingByHandRef = useRef(false)
   const previewsMadeRef = useRef(0)
   const editRef = useRef(edit)
   editRef.current = edit
@@ -452,6 +453,7 @@ export function EditorClient({
         if (r.ok) {
           savedDataRef.current = payload
           setVersion(r.draftVersion)
+          setManualConflict(null)
           setCleanEdit((prev) => Math.max(prev, editAtSaveStart))
           void loadVersions(persistedPageId)
           return { ok: true, draftVersion: r.draftVersion }
@@ -854,23 +856,37 @@ export function EditorClient({
     else await doPublish(d, autosaveRef.current?.getVersion() ?? version)
   }
 
-  const doSave = async (d: Data): Promise<void> => {
-    if (!persisted || isReadOnlyRef.current) return
-    const editAtStart = editRef.current
-    // 清除防抖计时器，避免手动保存与自动保存并发竞争同一版本号
-    autosaveRef.current?.resetVersion(version)
+  /** Save draft. The autosave waits meanwhile, and takes up whatever was typed since. */
+  const doSave = async (): Promise<void> => {
+    if (!persisted || isReadOnlyRef.current || savingByHandRef.current) return
+    savingByHandRef.current = true
+    const controller = autosaveRef.current
     setBusyKind('save')
     setBusy(true)
-    // stored as it is, to stay: pressing Save draft again adds nothing
-    if (deepEqual(d, savedDataRef.current) && (await draftStateOf(version)) === 'kept') {
-      autosaveRef.current?.resetVersion(version, true)
+    try {
+      await controller?.hold()
+      await saveByHand(persisted.pageId, lastValidDataRef.current, controller)
+    } finally {
+      savingByHandRef.current = false
+      const newest = lastValidDataRef.current
+      controller?.resume(deepEqual(newest, savedDataRef.current) ? null : newest)
       setBusy(false)
+    }
+  }
+
+  const saveByHand = async (pageId: string, d: Data, controller: AutosaveController<Data> | null): Promise<void> => {
+    const editAtStart = editRef.current
+    // the version of the autosave that was waited for, which this render may not know yet
+    const base = controller?.getVersion() ?? version
+    // stored as it is, to stay: pressing Save draft again adds nothing
+    if (deepEqual(d, savedDataRef.current) && (await draftStateOf(base)) === 'kept') {
+      controller?.resetVersion(base, true)
+      setManualConflict(null)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
-      setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version }) })
+      setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: base }) })
       return
     }
-    const r = await saveDraftAction(persisted.pageId, locale, version, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
-    setBusy(false)
+    const r = await saveDraftAction(pageId, locale, base, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     if (r.ok) {
       savedDataRef.current = d
       setVersion(r.draftVersion)
@@ -878,16 +894,13 @@ export function EditorClient({
       setManualConflict(null)
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
       // what waited to be saved by itself is in this save: Preview must not store it once more
-      autosaveRef.current?.resetVersion(r.draftVersion, true)
-      if (editRef.current > editAtStart) {
-        autosaveRef.current?.schedule(lastValidDataRef.current)
-      }
-      void loadVersions(persisted.pageId)
+      controller?.resetVersion(r.draftVersion, true)
+      void loadVersions(pageId)
     } else if ('conflict' in r) {
-      setManualConflict({ base: version, current: r.currentVersion })
+      setManualConflict({ base, current: r.currentVersion })
       setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
       // 读取真实版本记录，供冲突卡片做只读比较
-      void loadVersions(persisted.pageId)
+      void loadVersions(pageId)
     } else {
       setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
     }
@@ -1140,7 +1153,7 @@ export function EditorClient({
   const actions = (d: Data) => (
     <>
       {persisted ? (
-        <Button type="button" variant="outline" className="min-h-10" disabled={busy || isReadOnly} onClick={() => void doSave(d)}>
+        <Button type="button" variant="outline" className="min-h-10" disabled={busy || isReadOnly} onClick={() => void doSave()}>
           {t('saveDraft')}
         </Button>
       ) : null}
@@ -1721,7 +1734,7 @@ export function EditorClient({
                   initialValueByLocale={{}}
                   valueByLocale={{ [locale]: stored }}
                   onChangeValueByLocale={writeHero}
-                  onSaveBlockProps={persisted ? () => void doSave(data) : undefined}
+                  onSaveBlockProps={persisted ? () => void doSave() : undefined}
                   facts={ledgerFacts}
                   utcToday={new Date().toISOString().slice(0, 10)}
                 />

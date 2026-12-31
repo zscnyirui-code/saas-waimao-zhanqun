@@ -2,7 +2,7 @@
 // The previewed page inside the dialog: which saved version it is, the pages behind its links with a way back, and a notice
 // when the page was changed since. The dialog itself, with its title and Close button, belongs to editor-client.tsx.
 import type { ThemeOverrides } from '@platform/sitespec'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { addressOf, placeOf, readPreviewMessage, withPreviewBridge } from '@/editor/preview-bridge'
 import type { EditorLocale } from './demo-page'
@@ -66,6 +66,10 @@ export function PreviewFrame({ zh, title, html, source, older, stale, refreshing
   const asked = useRef(0)
   const shown = pages[pages.length - 1] as Opened
 
+  // a secret for each frame that is drawn, and the same while it stays: another srcDoc would load the page anew
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new one exactly when the frame is drawn anew
+  const token = useMemo(() => crypto.randomUUID(), [shown, again, stopped])
+
   const fresh = (): void => {
     alive.current = false
     unanswered.current = 0
@@ -100,7 +104,7 @@ export function PreviewFrame({ zh, title, html, source, older, stale, refreshing
 
   const heard = useRef<(event: MessageEvent) => void>(() => {})
   heard.current = (event) => {
-    const message = readPreviewMessage(event, frame.current?.contentWindow)
+    const message = readPreviewMessage(event, frame.current?.contentWindow, token)
     if (message?.kind === 'link') void follow(message.href)
     else if (message?.kind === 'close') onClose()
     else if (message?.kind === 'ready') alive.current = true
@@ -199,7 +203,7 @@ export function PreviewFrame({ zh, title, html, source, older, stale, refreshing
           ref={frame}
           title={title}
           sandbox="allow-scripts allow-forms"
-          srcDoc={withPreviewBridge(shown.html, shown.hash)}
+          srcDoc={withPreviewBridge(shown.html, shown.hash, token)}
           onLoad={({ currentTarget }) => judge(currentTarget)}
           style={{ width: PREVIEW_WIDTH[device], maxWidth: '100%' }}
           className="mx-auto min-h-0 flex-1 rounded-[var(--radius-control)] border border-line bg-white transition-[width] duration-200"

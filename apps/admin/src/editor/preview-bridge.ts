@@ -16,9 +16,11 @@ export type PreviewMessage =
   | { kind: 'loaded' }
 
 /** A message of the page in this frame, or null when it is anybody else's */
-export function readPreviewMessage(event: MessageEvent, frame: Window | null | undefined): PreviewMessage | null {
+export function readPreviewMessage(event: MessageEvent, frame: Window | null | undefined, token = ''): PreviewMessage | null {
   if (!frame || event.source !== frame) return null
   const said = (event.data as { editorPreview?: unknown } | null)?.editorPreview as Partial<Record<string, unknown>> | undefined
+  // only the page knows its frame's secret: another document in its place cannot say that it is the page
+  if ((said?.kind === 'ready' || said?.kind === 'loaded') && said.token !== token) return null
   if (said?.kind === 'link' && typeof said.href === 'string') return { kind: 'link', href: said.href }
   const kind = [...LIVE_ONLY, 'close', 'ready', 'loaded'].find((known) => known === said?.kind) as Exclude<PreviewMessage['kind'], 'link'> | undefined
   return kind ? { kind } : null
@@ -198,16 +200,16 @@ const BRIDGE = `
   window.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) say({ kind: "close" });
   });
-  say({ kind: "ready" });
+  say({ kind: "ready", token: token });
   window.addEventListener("load", function () {
-    say({ kind: "loaded" });
+    say({ kind: "loaded", token: token });
     if (hash) goTo(hash.slice(1));
   });
 `
 
 /** The page with the bridge as its first script, so that it is there before anything can be clicked */
-export function withPreviewBridge(html: string, hash = ''): string {
+export function withPreviewBridge(html: string, hash = '', token = ''): string {
   const consent = html.includes('sp_buyer_consent') ? NO_COOKIES : ''
-  const script = `<script>(function (hash) {${consent}var WORDS = ${JSON.stringify(WORDS)};${BRIDGE}})(${JSON.stringify(hash).replace(/</g, '\\u003c')})</script>`
+  const script = `<script>(function (hash) {var token = ${JSON.stringify(token)};${consent}var WORDS = ${JSON.stringify(WORDS)};${BRIDGE}})(${JSON.stringify(hash).replace(/</g, '\\u003c')})</script>`
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + script) : script + html
 }
