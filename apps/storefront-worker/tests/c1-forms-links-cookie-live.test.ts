@@ -250,7 +250,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
     const worker = createStorefrontWorker({ runtime })
 
     const contactHtml = artifact.files['contact/index.html']?.content ?? ''
-    expect(contactHtml).toContain('id="inquiry"')
+    expect(contactHtml).toContain('data-inquiry-form="true"')
     const doc = parseHtml(contactHtml)
     const forms = [...doc.querySelectorAll('form[data-inquiry-form="true"]')]
     expect(forms).toHaveLength(4)
@@ -344,7 +344,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
     }
   })
 
-  it('eliminates dead href="#", empty href="", and orphan href="#inquiry" on form-free pages', () => {
+  it('eliminates dead href="#" and empty href="", and routes #inquiry clicks on form-free pages to /contact#inquiry', () => {
     const { artifact } = buildMultiFormSite()
     const homeHtml = artifact.files['index.html']?.content ?? ''
     const doc = parseHtml(homeHtml)
@@ -356,15 +356,29 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
       const href = a.getAttribute('href') ?? ''
       expect(href, `Empty href on link "${a.textContent}"`).not.toBe('')
       expect(href, `Dead href="#" on link "${a.textContent}"`).not.toBe('#')
-      expect(href, `Orphan href="#inquiry" on form-free page link "${a.textContent}"`).not.toBe('#inquiry')
     }
-    const barLink = doc.querySelector('.block-inquiry-bar a')?.getAttribute('href')
-    const trayLink = doc.querySelector('.compare-tray-bar a')?.getAttribute('href')
-    const repLink = doc.querySelector('.sales-rep-card a')?.getAttribute('href')
-    expect(barLink).toBe('/contact#inquiry')
-    expect(trayLink).toBe('/contact#inquiry')
-    expect(repLink).toBe('/contact#inquiry')
+    expect(doc.querySelector('header.site-header a.btn-primary')?.getAttribute('href')).toBe('/contact#inquiry')
+    expect(doc.querySelector('meta[name="inquiry-fallback"]')?.getAttribute('content')).toBe('/contact#inquiry')
+    expect(doc.querySelector('.block-inquiry-bar a')?.getAttribute('href')).toBe('#inquiry')
+    expect(doc.querySelector('.compare-tray-bar a')?.getAttribute('href')).toBe('#inquiry')
+    expect(doc.querySelector('.sales-rep-card a')?.getAttribute('href')).toBe('#inquiry')
     expect(doc.querySelector('.cert-verify-card a')?.getAttribute('href')).toBe('https://cert.tuv.example/ce-2026-9910')
+
+    const jsPath = artifact.hashedInteractiveJsPath ?? ''
+    const js = artifact.files[jsPath]?.content ?? ''
+    const assigned: string[] = []
+    runInNewContext(
+      js,
+      {
+        document: doc,
+        window: { location: { pathname: '/', assign: (u: string) => assigned.push(u) } },
+        fetch: () => Promise.reject(new Error('no fetch')),
+      },
+      { timeout: 1000 },
+    )
+    const barAnchor = doc.querySelector('.block-inquiry-bar a') as unknown as { click: () => void }
+    barAnchor.click()
+    expect(assigned).toEqual(['/contact#inquiry'])
   })
 
   it('keeps the cookie consent bar subtle and auto-hidden on subsequent page loads after buyer choice', () => {

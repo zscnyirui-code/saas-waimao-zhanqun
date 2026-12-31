@@ -513,6 +513,25 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   }
   if (flags.hasForm) {
     parts.push(
+      '  document.addEventListener("click", function (ev) {',
+      '    var el = ev.target && typeof ev.target.closest === "function" ? ev.target.closest(\'a[href="#inquiry"]\') : null;',
+      '    if (!el || document.getElementById("inquiry")) return;',
+      '    var localForm = document.querySelector("form[data-inquiry-form]");',
+      '    if (localForm) {',
+      '      ev.preventDefault();',
+      '      var dlg = typeof localForm.closest === "function" ? localForm.closest("dialog") : null;',
+      '      if (dlg && typeof dlg.showModal === "function" && !dlg.open) { dlg.showModal(); return; }',
+      '      var target = (typeof localForm.closest === "function" && localForm.closest("section")) || localForm;',
+      '      if (typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: "smooth", block: "start" });',
+      '      return;',
+      '    }',
+      '    var meta = document.querySelector(\'meta[name="inquiry-fallback"]\');',
+      '    var fb = meta && meta.getAttribute("content");',
+      '    if (fb && typeof window !== "undefined" && window.location && typeof window.location.assign === "function") {',
+      '      ev.preventDefault();',
+      '      window.location.assign(fb);',
+      '    }',
+      '  });',
       // 202 只认 /inquiry 页面同款耐久回执；重试沿用同一幂等键，改过内容才换新键。
       '  function extractPlainVerifiedInquiryId(httpStatus, parsedOk, data) {',
       '    if (!parsedOk || !data || typeof data !== "object" || Array.isArray(data)) return "";',
@@ -2340,6 +2359,9 @@ export function compileSinglePageForLocale(
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
+    !ctx.hasPageInquiryForm
+      ? `<meta name="inquiry-fallback" content="${escapeHtml(resolveReachableContactInquiryHref(ctx) ?? localizedRoute('/inquiry', locale, resolvedSettings.defaultLocale))}">`
+      : '',
     motionLayerMeta(plan),
     '</head>',
     '<body>',

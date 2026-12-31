@@ -45,8 +45,6 @@ export interface Round2RenderHelpers {
   /** "Add to Basket" for a catalog item, empty when it cannot be ordered */
   readonly basketLink: (itemId: string) => string
   readonly turnstileSiteKey?: string
-  readonly reachableInquiryHref?: () => string
-  readonly assignInquiryAnchor?: () => string
 }
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
@@ -55,8 +53,8 @@ function renderTurnstile(h: Round2RenderHelpers): string {
   return h.turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${h.escapeHtml(h.turnstileSiteKey)}" data-turnstile-container="true"></div>` : ''
 }
 
-function inquiryHref(h: Round2RenderHelpers): string {
-  return h.reachableInquiryHref ? h.reachableInquiryHref() : '#inquiry'
+function inquiryHref(_h: Round2RenderHelpers): string {
+  return '#inquiry'
 }
 
 function asString(value: unknown, fallback = ''): string {
@@ -184,8 +182,7 @@ function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round
     body = `<div class="purchase-buy-grid">${imgHtml}<div class="purchase-copy">${subtitle ? `<p class="purchase-subtitle">${h.escapeHtml(subtitle)}</p>` : ''}${metaHtml}${optionsHtml}${actionsHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}${safetyNote ? `<p class="purchase-safety-note">${h.escapeHtml(safetyNote)}</p>` : ''}</div></div>`
   }
 
-  const anchorHtml = variant === 'sample-checkout' ? (h.assignInquiryAnchor?.() ?? '') : ''
-  return `<section${idAttr} class="block-purchase purchase-${h.escapeHtml(variant)}">${anchorHtml}<div class="container"><h2>${h.escapeHtml(title)}</h2>${body}</div></section>`
+  return `<section${idAttr} class="block-purchase purchase-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${body}</div></section>`
 }
 
 function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -267,9 +264,7 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
     )
   }
 
-  const hasConsultForm = variant !== 'regional-sales' && variant !== 'contact-dock'
-  const anchorHtml = hasConsultForm ? (h.assignInquiryAnchor?.() ?? '') : ''
-  return `<section${idAttr} class="block-consult consult-${h.escapeHtml(variant)}">${anchorHtml}<div class="container"><h2>${h.escapeHtml(title)}</h2>${intro && variant !== 'modal' ? `<p class="consult-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
+  return `<section${idAttr} class="block-consult consult-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${intro && variant !== 'modal' ? `<p class="consult-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
 }
 
 function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -436,8 +431,7 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
     body = `${imgHtml}${checks ? `<ol class="trade-checkpoints">${checks}</ol>` : ''}${actionHtml}`
   }
 
-  const anchorHtml = variant === 'distributor-program' ? (h.assignInquiryAnchor?.() ?? '') : ''
-  return `<section${idAttr} class="block-global-trade global-trade-${h.escapeHtml(variant)}">${anchorHtml}<div class="container"><h2>${h.escapeHtml(title)}</h2>${intro ? `<p class="trade-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
+  return `<section${idAttr} class="block-global-trade global-trade-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${intro ? `<p class="trade-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
 }
 
 function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
