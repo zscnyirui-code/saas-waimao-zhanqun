@@ -27,9 +27,7 @@ export const SEVENTEEN_SAMPLE_BLOCKS = [
 ] as const
 
 function shouldPublishStarterAsIs(props: Props): boolean {
-  if (props.publishSample === true || props.examples === true) return true
-  const id = typeof props.id === 'string' ? props.id : ''
-  return id.startsWith('tpl-')
+  return props.publishSample === true || props.examples === true
 }
 
 export function hydrateStarterSampleBlock(type: string, props: Props, locale: SiteLocale): Props {

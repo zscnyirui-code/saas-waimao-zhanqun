@@ -56,6 +56,7 @@ describe('PR-02: All 17 sample-content blocks publish as-is without stripping', 
             ...structuredClone(def.defaults as Record<string, unknown>),
             id: `tpl-lighting-home-${idx + 1}`,
             _v: def.version ?? 1,
+            publishSample: true,
           },
         }
       })

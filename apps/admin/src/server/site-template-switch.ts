@@ -247,7 +247,10 @@ function isUntouchedStarter(block: PageData['content'][number], pageMeta: Templa
     })
   if (typeof id !== 'string' || !id.startsWith('tpl-')) return false
   // every template opens the home page with its own headline, so any of them may be the one that wrote it
-  const industries = block.type === 'Hero' && pageMeta.kind === 'home' ? Object.keys(HOME_HEADLINES) : [undefined]
+  const industries =
+    (block.type === 'Hero' && pageMeta.kind === 'home') || ['PageHeader', 'GlobalTrade', 'Video', 'ArticleList'].includes(block.type)
+      ? Object.keys(HOME_HEADLINES)
+      : [undefined]
   const styles = block.type === 'Announcement' ? [undefined, 'Notice', 'Promo'] : [undefined, looksOf(block.type).find((l) => l === _variant)]
   return styles.some((figmaStyle) => {
     const params = { blockType: block.type, figmaStyle, baseId: '', usedIds: new Set<string>(), pageMeta, locale }
