@@ -19,7 +19,8 @@ export type Refusal = { of: 'colour'; why: 'conflict' | 'failed' } | { of: 'look
 
 /** How long after the last change the colour is stored */
 const SAVE_AFTER_MS = 800
-/** A write that has had no answer by now counts as failed: the choices after it do not wait for it */
+/** A write with no answer by now counts as failed and leaves the queue. A server action that never answers still holds back
+ * the server actions after it: Next runs them one at a time. */
 const ANSWER_WITHIN_MS = 30_000
 
 /** A colour that was not taken because the text on it could not be read: which way to go from it, or that it was a reset */
@@ -304,7 +305,8 @@ export function useSiteColours(options: {
       }
       setNews(null)
       setBusy(to.themeId)
-      if (said.current === 'saved' || said.current === 'contrast') setStatus('idle')
+      // what was said about an earlier colour, a refusal too, is over with another look; a colour still on its way is not
+      if (said.current !== 'saving') setStatus('idle')
       enqueue({ of: 'look', apply: () => to }, run, () => refuse('failed'))
       show(to)
     },
@@ -328,7 +330,7 @@ export function useSiteColours(options: {
     setCanEdit(read.canEdit)
     seen.current ??= { themeId: read.themeId, overrides: read.overrides }
     if (fresh() && Object.keys(latest.current.overrides).length === 0 && Object.keys(read.overrides).length > 0)
-      show({ themeId: latest.current.themeId, overrides: read.overrides })
+      show({ themeId: read.themeId, overrides: read.overrides })
   }, [mark, show])
 
   /** Called when the colours are shown */
@@ -342,7 +344,7 @@ export function useSiteColours(options: {
     const read = await readTheme().catch(() => null)
     if (!read) return setStatus('failed')
     seen.current = { themeId: read.themeId, overrides: read.overrides }
-    show({ themeId: latest.current.themeId, overrides: read.overrides })
+    show({ themeId: read.themeId, overrides: read.overrides })
     setStatus('idle')
   }, [cancel, show, setStatus])
 

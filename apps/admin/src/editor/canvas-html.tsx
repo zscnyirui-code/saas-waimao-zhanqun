@@ -64,9 +64,19 @@ const wordsOf = (nodes: Iterable<Node>): string => [...nodes].map((node) => (nod
 
 /** How far into the words of this target a place on screen is; undefined when it is not in them */
 function offsetIn({ parts, start, end }: TextTarget, caret: { node: Node; offset: number } | null): number | undefined {
-  const k = caret ? parts.indexOf(caret.node as ChildNode) : -1
-  if (!caret || k < 0 || (k === 0 && caret.offset < start) || (k === parts.length - 1 && caret.offset > end)) return undefined
-  return wordsOf(parts.slice(0, k)).length + caret.offset - start
+  if (!caret) return undefined
+  let { node, offset } = caret
+  // on a line without words the cursor stands in the element itself, counted in its child nodes
+  if (node === parts[0]?.parentNode) {
+    const next = node.childNodes[offset]
+    const at = next ?? node.lastChild
+    if (!at) return undefined
+    offset = next ? 0 : (at.textContent?.length ?? 0)
+    node = at
+  }
+  const k = parts.indexOf(node as ChildNode)
+  if (k < 0 || (k === 0 && offset < start) || (k === parts.length - 1 && offset > end)) return undefined
+  return Math.max(wordsOf(parts.slice(0, k)).length + offset - start, 0)
 }
 
 /** Lets the merchant type over one text where it stands. The markup is put back as it was before `done` gets the new words. */
@@ -103,6 +113,12 @@ function startTyping({
     host = doc.createElement('span')
     ;(shown[0] as ChildNode).before(host)
     host.append(...shown)
+  }
+  /** words or a break behind these ones in the same line, without which a break at their end cannot be seen */
+  const followed = (): boolean => {
+    for (let at: Element = host; at !== root && /^(?:SPAN|STRONG|EM|A)$/.test(at.nodeName); at = at.parentElement as Element)
+      for (let next = at.nextSibling; next; next = next.nextSibling) if (next.nodeName === 'BR' || next.textContent?.trim()) return true
+    return false
   }
   /** what is put back when the typing is over */
   const before = shown.map((node) => node.cloneNode(true))
@@ -180,7 +196,9 @@ function startTyping({
     if (finished) return
     finished = true
     each('removeEventListener')
-    const next = typed().replaceAll('\u00a0', ' ')
+    let next = typed().replaceAll('\u00a0', ' ')
+    // typed over and left at the end of its line: a last line that was emptied leaves no unseen break to be stored
+    if (next !== words && !followed()) next = next.replace(/\n+$/, '')
     if (host === parent) {
       for (const name of ['contenteditable', 'role', 'aria-label', 'data-ec-typing']) host.removeAttribute(name)
       host.replaceChildren(...before)
@@ -299,8 +317,10 @@ export function CanvasHtml({
     const top = stack[0] as Element
     const texts = targets().filter((target): target is TextTarget => target.value.kind !== 'picture' && (target as TextTarget).parts[0]?.parentNode === top)
     if (texts[0]) {
-      const caret = texts.length > 1 ? caretAt(doc, event.clientX, event.clientY) : null
+      const caret = caretAt(doc, event.clientX, event.clientY)
       const exact = caret && texts.find((target) => offsetIn(target, caret) !== undefined)
+      // a place that is known and is in none of these words opens nothing, rather than the words beside it
+      if (!exact && caret && (caret.node === top || texts.length > 1)) return null
       return { kind: 'text', element: top, target: exact ?? texts[0] }
     }
     const product = top.closest('[data-product-id]')
