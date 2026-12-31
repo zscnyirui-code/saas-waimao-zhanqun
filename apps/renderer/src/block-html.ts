@@ -3,6 +3,7 @@
 import { isRtl, type SiteLocale } from '@platform/core'
 import { type ComponentData, columnTracks, type Link, type SitePageInput, type SiteSettings, type Theme } from '@platform/sitespec'
 import { applyBlockDevices } from './block-devices.ts'
+import { blockIconSvg } from './block-icons.ts'
 import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
@@ -305,6 +306,33 @@ const SHARE_PREFIX: Record<string, string> = {
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
 
+/** The class of a look that was chosen. None for today's drawing, so that a section on which nobody chose stays as it was. */
+const lookClass = (prefix: string, look: unknown, first: string): string => {
+  const name = asString(look)
+  return name && name !== first ? ` ${prefix}-${escapeHtml(name)}` : ''
+}
+
+/** The title and intro of the inquiry form as one part, where the form stands beside them */
+function besideIntro(look: unknown, words: string): string {
+  return look === 'intro-beside' ? `<div class="look-intro">${words}</div>` : words
+}
+
+/** A table that is laid out as a grid keeps being read as a table: the roles say what the display no longer does */
+const asTable = (html: string): string =>
+  html
+    .replaceAll('<tbody>', '<tbody role="rowgroup">')
+    .replaceAll('<tr', '<tr role="row"')
+    .replaceAll('<th scope="row">', '<th scope="row" role="rowheader">')
+    .replaceAll('<td>', '<td role="cell">')
+
+/** Said under the files of the look `gated`: the files stay linked, more of them come by inquiry */
+const ASK_FILES: Partial<Record<SiteLocale, readonly [sentence: string, link: string]>> = {
+  en: ['Need other files or documents? Ask for them in an inquiry.', 'Ask by inquiry'],
+  'zh-CN': ['需要其他文件或资料？请在询盘中注明。', '发送询盘'],
+  'zh-TW': ['需要其他檔案或資料？請在詢價中註明。', '送出詢價'],
+  ar: ['هل تحتاج إلى ملفات أو مستندات أخرى؟ اذكرها في استفسارك.', 'أرسل استفسارا'],
+}
+
 function socialName(network: string): string {
   return SOCIAL_NAMES[network] ?? network
 }
@@ -491,6 +519,8 @@ export interface SiteChrome {
   readonly hostedCheckoutNotice: string
   readonly distributorConsent: string
   readonly distributorSubmit: string
+  readonly previousPicture: string
+  readonly nextPicture: string
 }
 
 export const SITE_CHROME = {
@@ -529,6 +559,8 @@ export const SITE_CHROME = {
     hostedCheckoutNotice: 'Hosted secure checkout only. No card details are collected on this page.',
     distributorConsent: 'I agree that my distributor application details may be processed.',
     distributorSubmit: 'Send application',
+    previousPicture: 'Previous picture',
+    nextPicture: 'Next picture',
   },
   'zh-CN': {
     home: '首页',
@@ -565,6 +597,8 @@ export const SITE_CHROME = {
     hostedCheckoutNotice: '仅使用托管安全收银台，本页不收集任何银行卡信息。',
     distributorConsent: '我同意为处理经销申请而使用我提交的信息。',
     distributorSubmit: '提交经销申请',
+    previousPicture: '上一张图片',
+    nextPicture: '下一张图片',
   },
   'zh-TW': {
     home: '首頁',
@@ -601,6 +635,8 @@ export const SITE_CHROME = {
     hostedCheckoutNotice: '僅使用代管安全結帳頁，本頁不收集任何銀行卡資訊。',
     distributorConsent: '我同意為處理經銷申請而使用我提交的資訊。',
     distributorSubmit: '送出經銷申請',
+    previousPicture: '上一張圖片',
+    nextPicture: '下一張圖片',
   },
   ar: {
     home: 'الرئيسية',
@@ -637,6 +673,8 @@ export const SITE_CHROME = {
     hostedCheckoutNotice: 'الدفع عبر صفحة آمنة مستضافة فقط. لا تُجمع أي بيانات بطاقة في هذه الصفحة.',
     distributorConsent: 'أوافق على معالجة تفاصيل طلب التوزيع الخاص بي.',
     distributorSubmit: 'إرسال الطلب',
+    previousPicture: 'الصورة السابقة',
+    nextPicture: 'الصورة التالية',
   },
 } as const satisfies Partial<Record<SiteLocale, SiteChrome>>
 
@@ -904,14 +942,16 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       return `<section${idAttr} class="block-hero hero-${escapeHtml(variant)} align-${escapeHtml(align)}"><div class="container hero-inner"><div class="hero-copy">${eyebrow ? `<p class="eyebrow">${escapeHtml(eyebrow)}</p>` : ''}<h1>${escapeHtml(headline)}</h1>${subheadline ? `<p class="subheadline">${escapeHtml(subheadline)}</p>` : ''}${actionsHtml}</div>${mediaHtml}</div></section>`
     }
     case 'FeatureStrip': {
+      const look = lookClass('feature-strip', props.look, 'columns')
+      const wrap = (inner: string) => (props.look === 'rows' ? `<div class="feature-body">${inner}</div>` : inner)
       const items = asArray(props.items)
         .map((raw) => {
           const item = asRecord(raw)
           const text = asString(item.text)
-          return `<div class="feature-item" data-icon="${escapeHtml(asString(item.icon))}"><h3>${escapeHtml(asString(item.title))}</h3>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>`
+          return `<div class="feature-item" data-icon="${escapeHtml(asString(item.icon))}">${look ? blockIconSvg(asString(item.icon)) : ''}${wrap(`<h3>${escapeHtml(asString(item.title))}</h3>${text ? `<p>${escapeHtml(text)}</p>` : ''}`)}</div>`
         })
         .join('')
-      return `<section${idAttr} class="block-feature-strip"><div class="container grid-strip">${items}</div></section>`
+      return `<section${idAttr} class="block-feature-strip${look}"><div class="container grid-strip">${items}</div></section>`
     }
     case 'FactoryStats': {
       const title = asString(props.title)
@@ -927,19 +967,24 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
               3,
             )
           : ''
-      return `<section${idAttr} class="block-factory-stats"${certificateBlockAttr(asArray(props.items).map((i) => asRecord(i).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items || examples}</dl></div></section>`
+      return `<section${idAttr} class="block-factory-stats${lookClass('factory-stats', props.look, 'tiles')}"${certificateBlockAttr(asArray(props.items).map((i) => asRecord(i).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items || examples}</dl></div></section>`
     }
     case 'SpecTable': {
       const title = asString(props.title)
       const source = asRecord(props.source)
       const striped = props.striped === true ? ' is-striped' : ''
+      const look = lookClass('spec-table', props.look, 'table')
+      const tableHtml = (body: string) => {
+        const html = `<table class="spec-table${striped}"><tbody>${body}</tbody></table>`
+        return look ? asTable(html).replace('<table ', '<table role="table" ') : html
+      }
       if (source.kind === 'product') {
         const resolvedRows = ctx.productSpecRows(asString(source.productId))
         if (resolvedRows.length === 0) return ''
         const rowsHtml = resolvedRows
           .map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${isolatedValue(row.value, ctx.locale)}</td></tr>`)
           .join('')
-        return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rowsHtml}</tbody></table></div></section>`
+        return `<section${idAttr} class="block-spec-table${look}"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${tableHtml(rowsHtml)}</div></section>`
       }
       const rows =
         source.kind === 'rows'
@@ -957,7 +1002,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
                 )
                 .join('')
             : ''
-      return `<section${idAttr} class="block-spec-table"${certificateBlockAttr(asArray(source.rows).map((r) => asRecord(r).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
+      return `<section${idAttr} class="block-spec-table${look}"${certificateBlockAttr(asArray(source.rows).map((r) => asRecord(r).certMark))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${tableHtml(rows)}</div></section>`
     }
     case 'CertificateWall': {
       const title = asString(props.title)
@@ -972,7 +1017,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         if (certItems.length === 0 && props.examples === true) certItems = Array(3).fill(`<li>${escapeHtml(exampleWord('certificate', ctx.locale))}</li>`)
       }
       if (certItems.length === 0) return ''
-      return `<section${idAttr} class="block-certificate-wall"${certificateBlockAttr(asArray(source.certificates).map((v) => asRecord(props.certMarks)[asString(v)]))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
+      return `<section${idAttr} class="block-certificate-wall${lookClass('certificate-wall', props.look, 'plain-list')}"${certificateBlockAttr(asArray(source.certificates).map((v) => asRecord(props.certMarks)[asString(v)]))}><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
     }
     case 'RichText': {
       const width = asString(props.width, 'normal')
@@ -983,7 +1028,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const caption = asString(props.caption)
       const wrapped =
         props.link && typeof props.link === 'object' ? `<a href="${escapeHtml(resolveLinkHref(props.link as Link, ctx).href)}">${imgHtml}</a>` : imgHtml
-      return `<figure${idAttr} class="block-image container">${wrapped}${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`
+      return `<figure${idAttr} class="block-image container${lookClass('image', props.look, 'plain')}">${wrapped}${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`
     }
     case 'Video': {
       const title = asString(props.title, 'Video')
@@ -1042,7 +1087,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
             return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
           })
           .join('')
-        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${extraFields.includes('attachment') ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+        return `<section${sectionIdAttr} class="block-inquiry-form${lookClass('inquiry-form', props.look, 'stacked')}" data-block-id="${escapeHtml(blockId)}"><div class="container">${besideIntro(props.look, `<h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}`)}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${extraFields.includes('attachment') ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
       }
 
       const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
@@ -1111,7 +1156,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const translatedSuccess = ctx.locale === 'ar' ? inquiryCfg.postSubmitMessageAr : undefined
       const effectiveSuccessMsg = ctx.locale === 'zh-TW' || ctx.locale === 'ar' ? translatedSuccess || successMsg : configuredSuccess || successMsg
 
-      return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${fileField}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${sectionIdAttr} class="block-inquiry-form${lookClass('inquiry-form', props.look, 'stacked')}" data-block-id="${escapeHtml(blockId)}"><div class="container">${besideIntro(props.look, `<h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}`)}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${fileField}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const chrome = siteChrome(ctx.locale)
@@ -1123,7 +1168,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-contact-form"><div class="container">${besideIntro(props.look, `<h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}`)}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
@@ -1134,7 +1179,8 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'CtaBanner': {
       const headline = asString(props.headline)
       const text = asString(props.text)
-      return `<section${idAttr} class="block-cta-banner"><div class="container"><h2>${escapeHtml(headline)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}${renderButton(props.action, ctx, 'btn btn-accent')}</div></section>`
+      const words = `<h2>${escapeHtml(headline)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}`
+      return `<section${idAttr} class="block-cta-banner${lookClass('cta-banner', props.look, 'stacked')}"><div class="container">${props.look === 'button-beside' ? `<div class="look-intro">${words}</div>` : words}${renderButton(props.action, ctx, 'btn btn-accent')}</div></section>`
     }
     case 'InquiryCart': {
       const chrome = siteChrome(ctx.locale)
@@ -1146,7 +1192,10 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      const cartLook = lookClass('inquiry-cart', resolveVariant(block.type, props, ctx), 'drawer')
+      const cartWords = `<h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p>`
+      const cartIntro = cartLook ? `<div class="look-intro">${cartWords}</div>` : cartWords
+      return `<section${idAttr} class="block-inquiry-cart${cartLook}" data-inquiry-cart="true"><div class="container">${cartIntro}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
@@ -1256,7 +1305,10 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'FactoryGallery': {
       const title = asString(props.title)
       const row = props.examples === true
-      const figure = row ? '<figure style="margin:0">' : '<figure>'
+      const look = block.type === 'FactoryGallery' ? resolveVariant(block.type, props, ctx) : ''
+      const carousel = look === 'carousel'
+      const lookName = lookClass('gallery', look, 'grid')
+      const figure = `<figure${carousel ? ' class="carousel-slide"' : ''}${row ? ' style="margin:0"' : ''}>`
       const list = block.type === 'ProductGallery' ? asArray(props.images) : asArray(props.items)
       const imgs = list
         .map((raw) => {
@@ -1270,7 +1322,18 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         .join('')
       // C2-06: nothing to show, so no section (a heading over an empty grid reads as a promise)
       if (!imgs.replaceAll(`${figure}</figure>`, '')) return ''
-      return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid"${row ? pictureRow(list.length, 'photos') : ''}>${imgs}</div></section>`
+      // another look lays the pictures out itself: the row of the examples would hold them where they are
+      const pictures = `<div class="gallery-grid${carousel ? ' carousel-track" tabindex="0" role="group' : ''}"${row && !lookName ? pictureRow(list.length, 'photos') : ''}>${imgs}</div>`
+      // data-carousel-motion-bound: the pictures scroll, so the motion script must not slide them as well
+      const names = siteChrome(ctx.locale)
+      const body = carousel
+        ? `<div class="gallery-frame" data-carousel="true" data-carousel-scroll="true" data-carousel-motion-bound="true">${pictures}${
+            list.length > 1
+              ? `<div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="${escapeHtml(names.previousPicture)}">&lsaquo;</button><button type="button" class="carousel-next" aria-label="${escapeHtml(names.nextPicture)}">&rsaquo;</button></div>`
+              : ''
+          }</div>`
+        : pictures
+      return `<section${idAttr} class="block-gallery container${lookName}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${body}</section>`
     }
     case 'ComparisonTable':
     case 'DataTable': {
@@ -1292,7 +1355,8 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
             .join('')}</tr>`
         })
         .join('')
-      return `<section${idAttr} class="block-table container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table>${thead}<tbody>${tbody}</tbody></table></section>`
+      const tableLook = block.type === 'ComparisonTable' ? lookClass('comparison', resolveVariant(block.type, props, ctx), 'products') : ''
+      return `<section${idAttr} class="block-table container${tableLook}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table>${thead}<tbody>${tbody}</tbody></table></section>`
     }
     case 'DownloadList': {
       const title = asString(props.title)
@@ -1303,13 +1367,28 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
           return `<li><a href="${escapeHtml(href)}">${escapeHtml(asString(item.title))} (${escapeHtml(asString(item.fileType))})</a></li>`
         })
         .join('')
-      return `<section${idAttr} class="block-downloads container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul>${items}</ul></section>`
+      const look = resolveVariant(block.type, props, ctx)
+      const [sentence, ask] = ASK_FILES[ctx.locale] ?? (ASK_FILES.en as readonly [string, string])
+      const askHtml =
+        look === 'gated'
+          ? `<div class="downloads-ask"><p>${escapeHtml(sentence)}</p><a class="btn btn-secondary" href="${escapeHtml(inquiryLinkHref(ctx))}">${escapeHtml(ask)}</a></div>`
+          : ''
+      return `<section${idAttr} class="block-downloads container${lookClass('downloads', look, 'list')}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul>${items}</ul>${askHtml}</section>`
     }
     case 'AboutStory': {
       const title = asString(props.title)
       const summary = asString(props.summary)
       const img = props.image ? renderResolvedImage(props.image, ctx, { className: 'about-img' }) : ''
-      return `<section${idAttr} class="block-about container"><h2>${escapeHtml(title)}</h2><p class="lead">${escapeHtml(summary)}</p>${img}<div class="prose">${renderRichText(props.story, ctx)}</div></section>`
+      const head = `<h2>${escapeHtml(title)}</h2><p class="lead">${escapeHtml(summary)}</p>`
+      const prose = `<div class="prose">${renderRichText(props.story, ctx)}</div>`
+      // side by side, what is read first stands first: the picture after the whole text, or above the story
+      const body =
+        props.look === 'picture-beside' && img
+          ? `<div class="look-cols"><div class="look-intro">${head}${prose}</div>${img}</div>`
+          : props.look === 'summary-beside'
+            ? `<div class="look-cols"><div class="look-intro">${head}</div><div class="look-main">${img}${prose}</div></div>`
+            : `${head}${img}${prose}`
+      return `<section${idAttr} class="block-about container${lookClass('about', props.look, 'stacked')}">${body}</section>`
     }
     case 'OemProcess': {
       const title = asString(props.title)
@@ -1319,13 +1398,13 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
           return `<li><strong>${escapeHtml(String(s.stepNumber ?? ''))}. ${escapeHtml(asString(s.title))}</strong><p>${escapeHtml(asString(s.description))}</p></li>`
         })
         .join('')
-      return `<section${idAttr} class="block-oem container"><h2>${escapeHtml(title)}</h2><ol>${steps}</ol></section>`
+      return `<section${idAttr} class="block-oem container${lookClass('oem', resolveVariant(block.type, props, ctx), 'numbered')}"><h2>${escapeHtml(title)}</h2><ol>${steps}</ol></section>`
     }
     case 'StaticMap': {
       const title = asString(props.title)
       const address = asString(props.address)
       const img = props.mapImage ? renderResolvedImage(props.mapImage, ctx, { className: 'map-img' }) : ''
-      return `<section${idAttr} class="block-map container"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(address)}</p>${img}</section>`
+      return `<section${idAttr} class="block-map container${lookClass('map', resolveVariant(block.type, props, ctx), 'map-card')}"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(address)}</p>${img}</section>`
     }
     case 'LegalDocument': {
       const title = asString(props.title)

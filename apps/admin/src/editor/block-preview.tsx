@@ -73,6 +73,8 @@ export function buildCanvasStylesheet(): string {
 .ec-page { min-height: 100%; -webkit-font-smoothing: auto; }
 .ec-block { position: relative; }
 .ec-block[data-hidden="true"] { opacity: 0.45; }
+/* a card that floats on the site stays where it stands in the page, so that it can be selected and moved */
+.ec-page .ec-block .chat-launcher-floating { position: static; inline-size: auto; }
 .ec-badge-row {
   position: absolute;
   top: 8px;

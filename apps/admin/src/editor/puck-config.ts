@@ -308,6 +308,16 @@ export function fieldsForBlock(
       metadata: { variantPicker: true, blockType: def.type },
     } as Field
   }
+  // the layout of sections without variants of their own: the same picture cards, and no slugs to read
+  if (out.look && props.look) {
+    const values = (props.look.enum ?? []) as string[]
+    out.look = {
+      ...out.look,
+      type: 'select',
+      options: values.map((v) => ({ label: v, value: v })),
+      metadata: { variantPicker: true, blockType: def.type },
+    } as Field
+  }
   out._style = blockStyleField(locale) as unknown as Field
   out._devices = blockDevicesField(locale) as unknown as Field
   return out
