@@ -5,6 +5,8 @@
 import { SITE_LOCALES } from '@platform/core'
 import { z } from 'zod'
 import { blockDevicesSchema } from './block-devices.ts'
+import { blockMotionSchema } from './block-motion.ts'
+import { blockPlaceSchema } from './block-place.ts'
 import { blockStyleSchema } from './block-style.ts'
 import { imageSchema, plainText } from './primitives.ts'
 
@@ -84,6 +86,10 @@ export const componentSchema = z.strictObject({
     _style: blockStyleSchema.optional(),
     /** 这个区块实例在手机、平板、电脑上各自的隐藏和前后位置；没写的各设备一样 */
     _devices: blockDevicesSchema.optional(),
+    /** How many columns and rows this block takes inside a Grid; absent = one of each */
+    _place: blockPlaceSchema.optional(),
+    /** The motion chosen for this block; absent = as the site and the kind of block decide */
+    _motion: blockMotionSchema.optional(),
   }),
 })
 export type ComponentData = z.infer<typeof componentSchema>

@@ -10,7 +10,7 @@ export function toPuckData(page: PageData): Data {
   return rest as unknown as Data
 }
 
-const RESERVED = new Set(['id', '_v', '_variant', '_style', '_devices', 'hidden'])
+const RESERVED = new Set(['id', '_v', '_variant', '_style', '_devices', '_place', '_motion', 'hidden'])
 
 export type FromPuckResult = { ok: true; page: PageData } | { ok: false; issues: string[] }
 
