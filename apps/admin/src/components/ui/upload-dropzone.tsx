@@ -2,7 +2,6 @@
 
 // Figma 0:1 节点 2287:316 Upload（default / dragover / uploading / error / done）。
 // Wave 1 PR-03：接入 react-dropzone (useDropzone) 管理嵌套拖拽深度与投放生命周期，保留原生 <label> + <input type="file"> 键盘与辅助技术可达性及 lucide-react Upload 图标。
-import { Upload } from 'lucide-react'
 import * as React from 'react'
 import { useDropzone } from 'react-dropzone'
 import { cn } from '@/lib/utils'
@@ -125,14 +124,24 @@ export function UploadDropzone({
         onChange={handleChange}
         className="sr-only"
       />
-      <Upload
+      <svg
         aria-hidden="true"
         focusable="false"
-        size={20}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         className={cn(
+          'size-5',
           effectiveState === 'dragover' ? 'text-brand' : effectiveState === 'error' ? 'text-danger' : effectiveState === 'done' ? 'text-ok' : 'text-ink-muted',
         )}
-      />
+      >
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" x2="12" y1="3" y2="15" />
+      </svg>
       <span className="text-sm font-medium leading-[1.375rem] text-ink">{title}</span>
       {hint ? (
         <span role={feedbackRole} className={cn('text-xs leading-[1.125rem]', HINT_CLASS[effectiveState])}>
