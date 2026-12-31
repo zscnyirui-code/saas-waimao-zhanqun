@@ -61,6 +61,7 @@ const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
 }
 
 interface Json {
+  required?: string[]
   type?: string
   format?: string
   const?: unknown
@@ -154,6 +155,8 @@ function fieldFor(
   locale: EditorLocale,
   factValues: Readonly<Record<string, string>> | undefined,
   mediaAssets: readonly EditorMediaAsset[] | undefined,
+  contentLocale: EditorLocale,
+  required: boolean,
 ): Field {
   if ((def.slots ?? []).includes(key)) return { type: 'slot' }
   if (def.type === 'Columns' && key === 'ratio') return makeColumnsRatioField(locale)
@@ -191,14 +194,16 @@ function fieldFor(
   const imgCheck = isImageSchema(schema)
   if (imgCheck.match) {
     return makeImageField(locale, {
-      allowClear: imgCheck.nullable || !Object.hasOwn(def.defaults, key),
+      allowClear: imgCheck.nullable || !required,
+      cleared: imgCheck.nullable ? null : undefined,
       factualPhotoSlot,
       mediaAssets,
+      contentLocale,
     }) as unknown as Field
   }
   if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
   if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
-  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets }) as unknown as Field
+  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets, contentLocale }) as unknown as Field
   if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
   if (isVideoSchema(schema)) return makeVideoField(locale, { nullable: schema.anyOf !== undefined }) as unknown as Field
   const kinds = catalogSourceKinds(schema)
@@ -224,6 +229,10 @@ function fieldFor(
         {
           minItems: schema.minItems,
           maxItems: schema.maxItems,
+          blockType: def.type,
+          mediaAssets,
+          contentLocale,
+          itemRequired: schema.items.required,
           itemProperties: schema.items.properties as Record<
             string,
             { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }
@@ -277,12 +286,17 @@ export function fieldsForBlock(
   locale: EditorLocale,
   factValues?: Readonly<Record<string, string>>,
   mediaAssets?: readonly EditorMediaAsset[],
+  contentLocale: EditorLocale = 'en',
 ): Record<string, Field> {
-  const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
+  const json = blockPropsJsonSchema(def) as Json
+  const props = (json.properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
-    out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
+    out[key] = {
+      ...fieldFor(key, schema, def, locale, factValues, mediaAssets, contentLocale, json.required?.includes(key) === true),
+      label: propLabel(key, locale),
+    } as Field
     // not a choice: examples end by themselves once the shop has records or facts to show
     if (key === 'examples') out[key] = { ...out[key], visible: false } as Field
   }
@@ -408,7 +422,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
             }),
           }
         : {}),
-      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
+      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets, contentLocale),
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
         const curProps = data.props ?? {}

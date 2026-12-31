@@ -1,6 +1,7 @@
 'use client'
 // Click to edit, for the full-window editor: wrapped around the canvas, it lets a click on words type over them, and a click
 // on a picture or a product choose another one. Every change goes through Puck, so undo, autosave and publish see it.
+import { STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/example-content'
 import { createUsePuck, useGetPuck } from '@puckeditor/core'
 import { Command } from 'cmdk'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -12,6 +13,7 @@ import { type EditorPlaceProps, useEditorWindow } from './editor-window-context.
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, isFactualPhotoSlot, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
 import type { EditorLocale } from './fields.tsx'
 import { applyPropEdit, type PropPath, valueAt } from './inline-edit.ts'
+import { altAfterChange } from './picture-places.ts'
 import { useCanvasProducts } from './storefront-block.tsx'
 
 const COPY = {
@@ -26,6 +28,7 @@ const COPY = {
     noProducts: 'You have no live products yet.',
     upload: 'Upload a new picture',
     current: 'In use',
+    starterNote: 'Built-in B2B scene (CC0)',
     loading: 'Loading…',
     failed: 'Your pictures could not be loaded.',
     retry: 'Try again',
@@ -46,6 +49,7 @@ const COPY = {
     noProducts: '还没有已上架的产品。',
     upload: '上传新图片',
     current: '正在使用',
+    starterNote: '内置行业场景图（CC0）',
     loading: '正在读取…',
     failed: '没能读取你的图片。',
     retry: '重试',
@@ -103,9 +107,9 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
     [editing, uiLocale],
   )
 
-  const takePicture = (block: CanvasBlock, path: PropPath, photo: EditorMediaAsset): void => {
-    const before = valueAt(propsNow(block), path) as { alt?: string } | undefined
-    change(block, path, { ...before, assetId: photo.assetId, alt: photo.alt ?? before?.alt ?? '' })
+  const takePicture = (block: CanvasBlock, path: PropPath, photo: EditorMediaAsset, library: readonly EditorMediaAsset[]): void => {
+    const before = valueAt(propsNow(block), path) as object | undefined
+    change(block, path, { ...before, assetId: photo.assetId, alt: altAfterChange(before, photo, contentLocale, library) })
   }
 
   const takeProduct = ({ block, shown, index }: Extract<Asking, { kind: 'product' }>, picked: string): void => {
@@ -129,8 +133,11 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
           locale={uiLocale}
           contentLocale={contentLocale}
           current={String(valueAt(asking.block.props, [...asking.path, 'assetId']) ?? '')}
-          realPhotosOnly={isFactualPhotoSlot({ blockType: asking.block.def.type, fieldName: String(asking.path[0]) })}
-          onPick={(photo) => takePicture(asking.block, asking.path, photo)}
+          realPhotosOnly={isFactualPhotoSlot({
+            blockType: asking.block.def.type,
+            fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
+          })}
+          onPick={(photo, library) => takePicture(asking.block, asking.path, photo, library)}
           onClose={() => setAsking(null)}
         />
       ) : null}
@@ -223,7 +230,8 @@ function PictureChoice({
   current: string
   /** the place shows a product or the factory, so a generated picture may not go there */
   realPhotosOnly: boolean
-  onPick: (photo: EditorMediaAsset) => void
+  /** `library` is the list the choice was made from, with what is saved about the picture that stood there */
+  onPick: (photo: EditorMediaAsset, library: readonly EditorMediaAsset[]) => void
   onClose: () => void
 }): ReactNode {
   const t = COPY[locale]
@@ -259,8 +267,26 @@ function PictureChoice({
       off: !decision.allowed || photo.cannotUse !== undefined,
     }
   })
+  const cc0Assets: EditorMediaAsset[] = realPhotosOnly
+    ? []
+    : STARTER_CC0_MEDIA.map((item) => ({
+        assetId: item.assetId,
+        label: starterCc0Label(item, contentLocale),
+        alt: starterCc0Label(item, contentLocale),
+        origin: 'STOCK_LICENSED',
+        isFactualDepiction: false,
+        publicReady: true,
+        thumbnailUrl: item.publicPath,
+      }))
+  const cc0Tiles: Tile[] = cc0Assets.map((asset) => ({
+    id: asset.assetId,
+    name: asset.label ?? '',
+    picture: asset.thumbnailUrl,
+    note: t.starterNote,
+    off: false,
+  }))
   // what cannot be used is still there, after what can
-  const sorted = [...tiles.filter((tile) => !tile.off), ...tiles.filter((tile) => tile.off)]
+  const sorted = [...tiles.filter((tile) => !tile.off), ...cc0Tiles, ...tiles.filter((tile) => tile.off)]
 
   return (
     <Dialog
@@ -291,8 +317,11 @@ function PictureChoice({
           current={current}
           none={t.noPictures}
           onPick={(id) => {
-            const photo = photos.find((one) => one.assetId === id)
-            if (photo && id !== current) onPick(photo)
+            const photo = photos.find((one) => one.assetId === id) ?? cc0Assets.find((one) => one.assetId === id)
+            if (photo && id !== current) {
+              const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: realPhotosOnly, asset: photo, locale, surface: 'desktop' })
+              if (decision.allowed) onPick(photo, photos)
+            }
             onClose()
           }}
         />

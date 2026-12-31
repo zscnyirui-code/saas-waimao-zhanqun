@@ -7,7 +7,7 @@ import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
 import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.ts'
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
-import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
+import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow, starterCc0ById, starterCc0Label } from './example-content.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import { limitInquiryFields } from './inquiry-field-limits.ts'
 import { annotateBlockMotionHtml, motionPresetForBlock } from './motion-layer.ts'
@@ -146,9 +146,12 @@ export function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 
-export function resolvedImageAlt(input: unknown, asset: RenderAssetMeta | undefined): string {
+/** The page's words for a picture, or the picture's own; a starter photo has its own in the language of the page */
+export function resolvedImageAlt(input: unknown, asset: RenderAssetMeta | undefined, locale: SiteLocale, assetId = asset?.id ?? ''): string {
   const alt = asString(input)
-  return alt.trim() ? alt : (asset?.altText ?? '')
+  if (alt.trim()) return alt
+  const starter = starterCc0ById(assetId)
+  return starter ? starterCc0Label(starter, locale) : (asset?.altText ?? '')
 }
 
 export function renderResolvedImage(
@@ -159,16 +162,17 @@ export function renderResolvedImage(
   const imgObj = asRecord(imageInput)
   const assetId = asString(imgObj.assetId)
   if (!assetId) return ''
-  const asset = ctx.assets.get(assetId)
+  // an id may be written in capitals; the pictures of a release are listed in small letters
+  const asset = ctx.assets.get(assetId) ?? ctx.assets.get(assetId.toLowerCase())
   if (ctx.pictureUrl) {
-    return `<img src="${escapeHtml(ctx.pictureUrl(assetId))}" alt="${escapeHtml(resolvedImageAlt(imgObj.alt, asset))}"${opts.className ? ` class="${escapeHtml(opts.className)}"` : ''}${opts.isLogo ? ' data-brand-logo="true"' : ''}>`
+    return `<img src="${escapeHtml(ctx.pictureUrl(assetId))}" alt="${escapeHtml(resolvedImageAlt(imgObj.alt, asset, ctx.locale, assetId))}"${opts.className ? ` class="${escapeHtml(opts.className)}"` : ''}${opts.isLogo ? ' data-brand-logo="true"' : ''}>`
   }
   const drawing = asset ? undefined : exampleDrawing(assetId)
   if (!asset && !drawing && (opts.requireAsset || ctx.omitMissingImages)) return ''
   const src = asset ? asset.publicPath : (drawing?.src ?? `/media/${assetId}.webp`)
   const width = asset ? Math.max(1, Math.trunc(asset.width)) : (drawing?.width ?? 800)
   const height = asset ? Math.max(1, Math.trunc(asset.height)) : (drawing?.height ?? 600)
-  const alt = resolvedImageAlt(imgObj.alt, asset)
+  const alt = resolvedImageAlt(imgObj.alt, asset, ctx.locale, assetId)
   const attrs: string[] = [`src="${escapeHtml(src)}"`, `alt="${escapeHtml(alt)}"`, `width="${width}"`, `height="${height}"`, 'decoding="async"']
   if (opts.className) {
     attrs.push(`class="${escapeHtml(opts.className)}"`)
