@@ -1,13 +1,13 @@
 // Tokens v2 单一来源（01 Slate Daylight），与 Figma 变量集合 VariableCollectionId:2:8 1:1 对应。
 // 依据：docs/engineering/DESIGN-STANDARD-UNIFY-2026-12-11.md 与 DISPATCH-2026-12-15.md §4。
-// Apple HIG 对比度升级（Wave 1 PR-03）：--color-ink-subtle 提升至 #526075（对 #ffffff 对比度 6.35:1，对 #f8fafc 对比度 5.96:1，满足 >= 4.5:1）。
+// 纯搬迁：不修改任何色值、字号、圆角、阴影或动效参数。
 
 export const FONT_TOKENS = {
   '--font-sans': '"Inter", ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
 } as const
 
 export const COLOR_TOKENS = {
-  // 表面与文字（shadcn/ui Slate · WCAG AA >= 4.5:1）
+  // 表面与文字（shadcn/ui Slate）
   '--color-canvas': '#f8fafc',
   '--color-surface': '#ffffff',
   '--color-surface-muted': '#f1f5f9',
@@ -16,7 +16,7 @@ export const COLOR_TOKENS = {
   '--color-line-strong': 'rgb(15 23 42 / 0.16)',
   '--color-ink': '#0f172a',
   '--color-ink-muted': '#475569',
-  '--color-ink-subtle': '#526075',
+  '--color-ink-subtle': '#94a3b8',
   '--color-sidebar': '#090d16',
   '--color-sidebar-ink': '#cbd5e1',
 

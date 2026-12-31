@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // Wave 1 PR-03: Verify MIT/ISC OSS UI primitives (react-dropzone, @number-flow/react, @floating-ui/react, react-colorful,
 // @tiptap/react, @tiptap/starter-kit, embla-carousel-react, vaul, lucide-react) are all directly imported and user-visibly
-// wired into the live editor with zero dead dependencies, alongside all 9 Apple HIG rules.
+// wired into the live editor with zero dead dependencies, and that >= 4.5:1 contrast overrides remain strictly editor-scoped
+// (zero diff in @platform/design-tokens shared tokens).
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -62,7 +63,9 @@ vi.mock('@/app/editor/theme-panel', () => ({ ThemePanel: () => null }))
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ADMIN_ROOT = path.resolve(HERE, '..')
+const REPO_ROOT = path.resolve(ADMIN_ROOT, '..', '..')
 const WINDOW_CSS_PATH = path.resolve(ADMIN_ROOT, 'src/app/editor/editor-window.css')
+const SHARED_TOKENS_CSS_PATH = path.resolve(REPO_ROOT, 'packages/design-tokens/src/tokens.css')
 
 function contrastRatio(fgHex: string, bgHex: string): number {
   const toLum = (hex: string) => {
@@ -148,17 +151,35 @@ async function mountEditor(width: number) {
 }
 
 describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
-  it('enforces >= 4.5:1 WCAG AA contrast on ink, ink-muted, ink-subtle, and editor-window status tokens, plus reduced-transparency fallback', () => {
+  it('keeps site-wide @platform/design-tokens untouched (#94a3b8) while enforcing >= 4.5:1 WCAG AA contrast strictly within editor-scoped containers and portals', () => {
+    // Site-wide shared tokens stay untouched at baseline Slate-400 (#94a3b8) & Emerald-600 (#059669)
+    expect(COLOR_TOKENS['--color-ink-subtle']).toBe('#94a3b8')
+    expect(COLOR_TOKENS['--color-ok']).toBe('#059669')
+    const sharedTokensCss = readFileSync(SHARED_TOKENS_CSS_PATH, 'utf8')
+    expect(sharedTokensCss).toContain('--color-ink-subtle: #94a3b8;')
+    expect(sharedTokensCss).not.toContain('#526075')
+
+    // Editor-scoped CSS overrides achieve >= 4.5:1 contrast across editor shell & portaled popovers/sheets
+    const css = readFileSync(WINDOW_CSS_PATH, 'utf8')
+    expect(css).toContain('[data-editor-frame]')
+    expect(css).toContain('.editor-window')
+    expect(css).toContain('[data-editor-portal]')
+    expect(css).toContain('[data-vaul-editor-sheet]')
+    expect(css).not.toMatch(/(^|\n)\s*:root\s*\{/)
+
+    const subtleHex = /--color-ink-subtle:\s*(#[0-9a-fA-F]{6})/.exec(css)?.[1] ?? ''
+    const okHex = /--color-ok:\s*(#[0-9a-fA-F]{6})/.exec(css)?.[1] ?? ''
+    expect(subtleHex).toBe('#526075')
+    expect(okHex).toBe('#047857')
+
     expect(contrastRatio(COLOR_TOKENS['--color-ink'], COLOR_TOKENS['--color-surface'])).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(COLOR_TOKENS['--color-ink-muted'], COLOR_TOKENS['--color-surface'])).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(COLOR_TOKENS['--color-ink-subtle'], COLOR_TOKENS['--color-surface'])).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(COLOR_TOKENS['--color-ink-subtle'], COLOR_TOKENS['--color-canvas'])).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio('#047857', COLOR_TOKENS['--color-surface'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(subtleHex, COLOR_TOKENS['--color-surface'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(subtleHex, COLOR_TOKENS['--color-canvas'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(okHex, COLOR_TOKENS['--color-surface'])).toBeGreaterThanOrEqual(4.5)
 
-    const css = readFileSync(WINDOW_CSS_PATH, 'utf8')
     expect(css).toContain('prefers-reduced-transparency: reduce')
     expect(css).toContain('prefers-reduced-motion: no-preference')
-    expect(css).toContain('--color-ok: #047857')
   })
 
   it('has zero dead dependencies: removes redundant subpackages and imports all 8 kept OSS packages in live production source', () => {
@@ -188,6 +209,7 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
 
   it('renders 3-group Liquid Glass TopBar with 1 prominent Publish CTA, named undo, progressive disclosure, and live motion preview state', async () => {
     await mountEditor(1440)
+    expect(host.querySelector('[data-editor-frame]')).not.toBeNull()
     const win = host.querySelector('[data-editor-window]') as HTMLElement
     expect(win).not.toBeNull()
 
@@ -255,7 +277,7 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     expect(richTextSchema.safeParse(roundTripped).success).toBe(true)
     expect(roundTripped).toEqual(sampleDoc)
 
-    // 3. Style tool renders live Floating-UI + react-colorful ColorSwatchPopovers for Main & Accent colors
+    // 3. Style tool renders live Floating-UI + react-colorful ColorSwatchPopovers tagged with data-editor-portal
     const styleBtn = win.querySelector('[data-editor-tool="style"]') as HTMLButtonElement
     await act(async () => styleBtn.click())
     await settle(80)
@@ -263,7 +285,10 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     expect(mainColorTrigger).not.toBeNull()
     await act(async () => mainColorTrigger.click())
     await settle(80)
-    expect(document.querySelector('[data-floating-popover] .react-colorful')).not.toBeNull()
+    const pop = document.querySelector('[data-floating-popover]') as HTMLElement
+    expect(pop).not.toBeNull()
+    expect(pop.hasAttribute('data-editor-portal')).toBe(true)
+    expect(pop.querySelector('.react-colorful')).not.toBeNull()
 
     // 4. Pages tool displays live NumberFlow section count (now 3 sections after inserting RichText)
     const pagesBtn = win.querySelector('[data-editor-tool="pages"]') as HTMLButtonElement
@@ -273,7 +298,7 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     expect(win.querySelector('[data-page-section-count] number-flow-react')).not.toBeNull()
   })
 
-  it('removes the <1024px cliff at 820px tablet width and opens tools inside a vaul bottom sheet', async () => {
+  it('removes the <1024px cliff at 820px tablet width and opens tools inside an editor-portal-tagged vaul bottom sheet', async () => {
     expect(EASY_EDITOR_WIDTH).toBe('(min-width: 768px)')
     await mountEditor(820)
     const win = host.querySelector('[data-editor-window]') as HTMLElement
@@ -285,6 +310,7 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     await settle(100)
     const sheet = document.querySelector('[data-vaul-editor-sheet]') as HTMLElement
     expect(sheet).not.toBeNull()
+    expect(sheet.hasAttribute('data-editor-portal')).toBe(true)
     expect(sheet.textContent).toContain('/contact')
   })
 
@@ -321,6 +347,7 @@ describe('PR-03: Apple HIG 9 Rules & OSS Primitives', () => {
     await settle()
     const pop = document.querySelector('[data-floating-popover]') as HTMLElement
     expect(pop).not.toBeNull()
+    expect(pop.hasAttribute('data-editor-portal')).toBe(true)
     expect(pop.querySelector('.react-colorful')).not.toBeNull()
   })
 })

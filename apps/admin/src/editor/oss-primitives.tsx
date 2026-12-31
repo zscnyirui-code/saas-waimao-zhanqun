@@ -70,6 +70,7 @@ export function FloatingPopover({
               style={floatingStyles}
               aria-label={label}
               data-floating-popover=""
+              data-editor-portal=""
               className={cn(
                 'z-50 rounded-[var(--radius-card)] border border-line bg-surface p-3 text-sm text-ink shadow-[var(--shadow-floating)] outline-none',
                 className,
@@ -388,9 +389,10 @@ export function ResponsiveBottomSheet({
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-scrim" />
+        <Drawer.Overlay data-editor-portal="" className="fixed inset-0 z-50 bg-scrim" />
         <Drawer.Content
           data-vaul-editor-sheet=""
+          data-editor-portal=""
           aria-describedby={undefined}
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[78dvh] flex-col rounded-t-[var(--radius-card)] border-t border-line bg-surface text-ink shadow-[var(--shadow-floating)] outline-none"
         >

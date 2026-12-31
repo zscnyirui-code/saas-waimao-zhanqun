@@ -60,20 +60,22 @@ export function EditorFrame({
   )
   return (
     <EditorFrameContext.Provider value={state}>
-      {hasCanvas ? null : (
-        <a
-          href="/site"
-          className="ui-interactive mb-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-          onClick={(event) => {
-            if (!window.opener) return
-            event.preventDefault()
-            window.close()
-          }}
-        >
-          {closeLabel}
-        </a>
-      )}
-      {children}
+      <div data-editor-frame="" className="contents">
+        {hasCanvas ? null : (
+          <a
+            href="/site"
+            className="ui-interactive mb-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            onClick={(event) => {
+              if (!window.opener) return
+              event.preventDefault()
+              window.close()
+            }}
+          >
+            {closeLabel}
+          </a>
+        )}
+        {children}
+      </div>
     </EditorFrameContext.Provider>
   )
 }

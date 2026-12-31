@@ -1,10 +1,14 @@
 /* Apple HIG Editor Shell Styles (Wave 1 PR-03 — github.com/dickwu/apple-design-skill):
-   1. >= 4.5:1 text contrast across all labels, subtle text, and status banners.
+   1. >= 4.5:1 text contrast across all editor labels, subtle text, status banners, and portaled editor popovers/sheets
+      without altering site-wide shared @platform/design-tokens colors.
    2. Functional-layer Liquid Glass strictly on top toolbar & left tool rail (never on canvas content cards/forms/tables),
       with automatic solid fallback under prefers-reduced-transparency: reduce.
    3. Live canvas motion entrance preview when the Motion tool is open, respecting prefers-reduced-motion. */
 
-.editor-window {
+[data-editor-frame],
+.editor-window,
+[data-editor-portal],
+[data-vaul-editor-sheet] {
   --color-ink-subtle: #526075;
   --color-ok: #047857;
 }
