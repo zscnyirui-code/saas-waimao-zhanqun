@@ -36,6 +36,18 @@ const LOOK_SETTING: Readonly<Record<string, readonly [key: string, values: reado
   Heading: ['align', ['start', 'center', 'end']],
   TextRow: ['align', ['start', 'center', 'end']],
   Icon: ['size', ['sm', 'md', 'lg']],
+  // how the same content is laid out; absent is the first of them
+  FeatureStrip: ['look', ['columns', 'rows', 'panel']],
+  CtaBanner: ['look', ['stacked', 'button-beside', 'boxed']],
+  FactoryStats: ['look', ['tiles', 'ribbon', 'ledger']],
+  CertificateWall: ['look', ['plain-list', 'badges']],
+  Testimonials: ['look', ['cards', 'lead-quote', 'quote-list']],
+  CustomerLogos: ['look', ['plain-list', 'logo-tiles', 'logo-row']],
+  CompanyTimeline: ['look', ['stacked', 'year-line', 'milestones']],
+  AboutStory: ['look', ['stacked', 'picture-beside', 'summary-beside']],
+  InquiryForm: ['look', ['stacked', 'two-columns', 'intro-beside']],
+  Image: ['look', ['plain', 'wide', 'caption-beside']],
+  SpecTable: ['look', ['table', 'two-columns', 'value-tiles']],
 }
 
 export interface Look extends Choice {
@@ -65,7 +77,7 @@ function pictureOf(html: string, site: ThumbnailSite): string {
 }
 
 /** Settings that are words of ours, not of the merchant */
-const NOT_TEXT = new Set(['id', 'kind', 'type', 'icon', 'align', 'level', 'provider', 'network'])
+const NOT_TEXT = new Set(['id', 'kind', 'type', 'icon', 'align', 'level', 'provider', 'network', 'look'])
 function wordsOf(value: unknown): string[] {
   if (typeof value === 'string') return value.trim().length > 1 ? [value.replace(/\s+/g, ' ').trim()] : []
   if (value === null || typeof value !== 'object') return []
