@@ -38,6 +38,8 @@ export interface CanvasEdit {
   readonly chooseIcon?: (block: CanvasBlock, path: PropPath) => void
   /** the click was on a link that is not the block's own, which is changed elsewhere */
   readonly explainLink?: (from: ForeignLink) => void
+  /** Enter on a section that has the focus chooses it, which opens the list of its links and icons to the keyboard */
+  readonly selectSection?: (blockId: string) => void
   /** lets the editor find where a block on screen shows one of its links or icons */
   readonly register?: (blockId: string, find: (path: string) => Element | undefined) => () => void
 }
@@ -342,6 +344,20 @@ export function CanvasHtml({
   finder.current = (path) => parts().find(({ part }) => part.path.join('.') === path)?.nodes[0]
   const register = edit?.register
   useLayoutEffect(() => register?.(block.id, (path) => finder.current(path)), [register, block.id])
+  const select = edit?.selectSection
+  useLayoutEffect(() => {
+    const section = root.current?.closest('[data-puck-component]')
+    if (!select || !section) return
+    const enter = (event: Event): void => {
+      if ((event as KeyboardEvent).key !== 'Enter' || event.target !== section) return
+      event.preventDefault()
+      event.stopPropagation()
+      select(block.id)
+    }
+    // before Puck, for which Enter picks the section up to drag it
+    section.ownerDocument.addEventListener('keydown', enter, true)
+    return () => section.ownerDocument.removeEventListener('keydown', enter, true)
+  }, [select, block.id])
 
   const targets = (): CanvasTarget[] => {
     if (!root.current) return []

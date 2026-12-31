@@ -6,7 +6,18 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { type BlockDefinition, idSchema, isSafeUrl } from '@platform/sitespec'
 import { createUsePuck, useGetPuck } from '@puckeditor/core'
 import { Command } from 'cmdk'
-import { type ReactNode, type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { editorPhotosAction } from '@/app/editor/photo-actions'
 import { Dialog } from '@/components/ui/dialog'
@@ -162,9 +173,13 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
             chooseIcon: (block, path) => latest.current.openPanel({ kind: 'icon', blockId: block.id, path, from: 'canvas' }),
             explainLink: (from) => latest.current.say(from),
             register,
+            selectSection: (blockId) => {
+              const at = getPuck().getSelectorForId(blockId)
+              if (at) getPuck().dispatch({ type: 'setUi', ui: { itemSelector: at }, recordHistory: false })
+            },
           }
         : null,
-    [editing, uiLocale, register],
+    [editing, uiLocale, register, getPuck],
   )
 
   /** The block with this id as the page holds it now */
@@ -302,7 +317,11 @@ function partsOfSection(selected: { type: string; props: Record<string, unknown>
 
 /** A click in here is not a click on the canvas, which would take the choice of the section away */
 const keep = (event: SyntheticEvent): void => event.stopPropagation()
-const KEEP = { onClick: keep, onPointerDown: keep, onMouseDown: keep, onKeyDown: keep }
+/** Nor its keys (Delete would delete the section), but for undo and redo outside a field */
+const keepKeys = (event: ReactKeyboardEvent): void => {
+  if (!(event.ctrlKey || event.metaKey) || (event.target as Element).closest('input, select, textarea')) event.stopPropagation()
+}
+const KEEP = { onClick: keep, onPointerDown: keep, onMouseDown: keep, onKeyDown: keepKeys }
 
 /** Where an element is in the window, also one in the canvas frame, which may be scaled */
 function placeOf(element: Element): { left: number; top: number; width: number; height: number } {
@@ -360,14 +379,17 @@ function LinkOffer({
   onOpen: () => void
 }): ReactNode {
   const at = usePlace(anchor)
+  const { left = 0, top = 0, width = 0, height = 0 } = at ?? {}
+  // beside the words, so that what stands under them stays in reach; under them where there is no room
+  const beside = left + width + 8 + 80 <= window.innerWidth
   return createPortal(
     <div
       {...KEEP}
       style={{
         position: 'fixed',
         zIndex: 40,
-        left: within(at?.left ?? 0, 72, window.innerWidth),
-        top: within((at?.top ?? 0) + (at?.height ?? 0) + 8, 44, window.innerHeight),
+        left: within(beside ? left + width + 8 : left, 72, window.innerWidth),
+        top: within(beside ? top + height / 2 - 22 : top + height + 8, 44, window.innerHeight),
       }}
     >
       <button ref={button} type="button" data-ec-link-open="" data-ec-path={path} onClick={onOpen} className={`${FLOATING} shadow-[var(--shadow-floating)]`}>
