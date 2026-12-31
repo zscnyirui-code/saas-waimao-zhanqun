@@ -201,10 +201,19 @@ beforeAll(async () => {
   tdb = await createTestDb()
   db = createEntryDb(tdb.appDriver, 'admin')
   env.getDb.mockResolvedValue(db)
-  // an industry added later, for which there are no photos yet
-  await sql(`INSERT INTO industry_pack (code, names) VALUES ('toys', '{"zh-CN":"玩具","en":"Toys"}')`)
-  await sql(`INSERT INTO pack_version (pack_id, version, status, changelog, published_at)
-             SELECT id, '1.0', 'PUBLISHED', '{"zh-CN":"初始版本","en":"Initial release"}', now() FROM industry_pack WHERE code = 'toys'`)
+  // industries added later: one of which there are no photos, and one of which there are
+  for (const [code, zh, en] of [
+    ['toys', '玩具', 'Toys'],
+    ['electronics', '电子产品', 'Electronics'],
+  ]) {
+    await sql('INSERT INTO industry_pack (code, names) VALUES ($1, $2::jsonb) ON CONFLICT (code) DO NOTHING', [code, JSON.stringify({ 'zh-CN': zh, en })])
+    await sql(
+      `INSERT INTO pack_version (pack_id, version, status, changelog, published_at)
+       SELECT id, '1.0', 'PUBLISHED', '{"zh-CN":"初始版本","en":"Initial release"}', now() FROM industry_pack WHERE code = $1
+       ON CONFLICT (pack_id, version) DO NOTHING`,
+      [code],
+    )
+  }
 }, 120_000)
 afterAll(async () => {
   await tdb?.close()
@@ -257,7 +266,10 @@ describe('taking a demo', () => {
           if (fresh.length > 1 && new Set(fresh).size === 1) wrong.push(`${where}: the same photo ${fresh.length} times`)
         })
       }
-      const everything = pages.map((page) => wordsStored(page.doc.locales[locale]?.content ?? [])).join()
+      // the headline names the trade, which may be the word for its goods; no card or line below it may
+      const belowHeadline = (page: StoredPage) =>
+        flat(page.doc.locales[locale]?.content ?? []).map((b) => (b.type === 'Hero' ? ({ ...b, props: { ...b.props, headline: '' } } as Section) : b))
+      const everything = pages.map((page) => wordsStored(belowHeadline(page).filter((b) => !FULL_BLOCK_REGISTRY.get(b.type)?.slots?.length))).join()
       if (EXAMPLE_NAMES.test(everything)) wrong.push(`${demo.id} ${locale}: stores ${EXAMPLE_NAMES.exec(everything)}`)
     }
     expect(wrong).toEqual([])
@@ -284,6 +296,32 @@ describe('taking a demo', () => {
     await choose(shop, 'demo8')
     expect(await check(shop, demo, 'small_appliance')).toBeGreaterThan(0)
   })
+
+  it.each([
+    ['machinery', 'cc0-machinery-logistics'],
+    ['electronics', 'cc0-electronics-application'],
+  ])(
+    'a shop of %s never gets %s, a museum piece, for its goods, stories or works',
+    async (industry, slug) => {
+      const wrong: string[] = []
+      let photos = 0
+      for (const demo of (await loadDemos()).demos) {
+        const shop = await openShop(industry)
+        await choose(shop, demo.id)
+        const theme = await themeOf(demo.id)
+        for (const page of await pagesOf(shop)) {
+          for (const block of flat(contentOf([page], page.route)).filter((b) => SECTIONS_WITH_PHOTOS.includes(b.type))) {
+            const shown = draw(block, theme, 'en').pictures.flatMap(({ src }) => photoOf(src)?.slug ?? [])
+            photos += shown.length
+            if (shown.includes(slug)) wrong.push(`${demo.id} ${page.route} ${block.type}`)
+          }
+        }
+      }
+      expect(photos).toBeGreaterThan(5)
+      expect(wrong).toEqual([])
+    },
+    60_000,
+  )
 
   it('in Chinese the words stay the library’s and the photos are described in Chinese', async () => {
     const demo = await demoOf('demo8')
@@ -314,6 +352,7 @@ describe('buyers and the panel see what was saved', () => {
       let photos = 0
       for (const page of await pagesOf(shop)) {
         const html = files.get(page.route === '/' ? 'index.html' : `${page.route.slice(1)}/index.html`) as Element
+        for (const el of html.querySelectorAll('h1')) el.remove()
         expect(html.textContent, page.route).not.toMatch(EXAMPLE_NAMES)
         for (const block of flat(contentOf([page], page.route)).filter((b) => SECTIONS_WITH_PHOTOS.includes(b.type))) {
           const drawn = html.querySelector(`#${CSS.escape(String(block.props.id))}, [id$="${block.props.id}"]`)
@@ -452,6 +491,80 @@ describe('from one design to the next', () => {
     for (const themeId of ['demo8', LIGHTING, 'demo1']) {
       await choose(shop, themeId)
       expect(JSON.stringify(contentOf(await pagesOf(shop), '/')).split(mine), themeId).toHaveLength(2)
+    }
+  })
+})
+
+describe('the headline of a demo', () => {
+  const LOCALES: Language[] = ['en', 'zh-CN', 'zh-TW']
+  const PROMISE =
+    /\p{Nd}|\bwe(?: will|['’]ll| make| build| produce| guarantee)\b|\b(?:made|built|printed|cut|tailored) (?:to|from) your\b|guarantee|warrant|certified|\b(?:ISO|CE|RoHS|UL|FDA)\b|我们|我們|保证|保證|承诺|承諾|质保|保固|认证|認證/iu
+  /** The first words of a home page: the headline of its first Hero, or the title of the page header it opens with */
+  const opening = (content: readonly Section[]) => {
+    const block = flat(content).find((b) => b.type === 'Hero' || b.type === 'PageHeader') as Section
+    const field = block?.type === 'Hero' ? 'headline' : 'title'
+    return { block, field, text: String((block?.props as Record<string, unknown>)?.[field] ?? '') }
+  }
+  /** What www says for the same demo, read from the page it serves */
+  async function publicHeadline(id: string, locale: Language): Promise<string> {
+    const { demoSiteFile } = await import('../../www/src/server/demo-site.ts')
+    const file = demoSiteFile(id, locale === 'en' ? [] : [locale])
+    const box = document.createElement('div')
+    box.innerHTML = /<main[^>]*>([\s\S]*)<\/main>/.exec(String(file?.body))?.[1] ?? ''
+    return box.querySelector('h1')?.textContent?.trim() ?? ''
+  }
+
+  it('is its own in every language, promises nothing, and is the one www shows for it', async () => {
+    const said: Record<string, string[]> = { en: [], 'zh-CN': [], 'zh-TW': [] }
+    for (const id of DEMO_IDS) {
+      const shop = await openShop('lighting', {}, LOCALES)
+      await choose(shop, id)
+      const pages = await pagesOf(shop)
+      for (const locale of LOCALES) {
+        const { text } = opening(contentOf(pages, '/', locale))
+        expect(text, `${id} ${locale}`).toMatch(locale === 'en' ? /^[^\p{Script=Han}]+$/u : /\p{Script=Han}/u)
+        expect(text, `${id} ${locale}`).not.toMatch(PROMISE)
+        expect(text, `${id} ${locale}`).toBe(await publicHeadline(id, locale))
+        said[locale]?.push(text)
+      }
+    }
+    for (const locale of LOCALES)
+      expect(
+        said[locale]?.filter((text, n, all) => all.indexOf(text) !== n),
+        `${locale}: said by two demos`,
+      ).toEqual([])
+  }, 120_000)
+
+  it('gives way to the next one while untouched, also between the two demos of a trade', async () => {
+    const shop = await openShop('lighting')
+    let before = ''
+    for (const id of ['demo1', 'demo11', 'demo8', 'demo18', 'demo1']) {
+      await choose(shop, id)
+      const fresh = await openShop('lighting')
+      await choose(fresh, id)
+      const [now, wanted] = [contentOf(await pagesOf(shop), '/'), opening(contentOf(await pagesOf(fresh), '/')).text]
+      expect(opening(now).text, id).toBe(wanted)
+      expect(wanted, id).not.toBe(before)
+      if (before) expect(wordsStored(now), id).not.toContain(before)
+      before = wanted
+    }
+  })
+
+  it('stays when the owner has edited it, once, through every switch', async () => {
+    const shop = await openShop('lighting')
+    // demo8 opens with a Hero of its own, not one inside a grid
+    await choose(shop, 'demo8')
+    const page = (await pagesOf(shop)).find((p) => p.route === '/') as StoredPage
+    const { block, field } = opening(page.doc.locales.en?.content as Section[])
+    ;(block.props as Record<string, unknown>)[field] = 'Lamps from Penang'
+    await sql('UPDATE page SET draft_data = $1::jsonb, draft_version = draft_version + 1 WHERE id = $2', [JSON.stringify(page.doc), page.id])
+    for (const id of ['demo18', 'demo1', 'demo2', 'demo8']) {
+      await choose(shop, id)
+      const kept = flat(contentOf(await pagesOf(shop), '/')).filter((b) => (b.props as Record<string, unknown>)[field] === 'Lamps from Penang')
+      expect(
+        kept.map((b) => b.props.id),
+        id,
+      ).toEqual([block.props.id])
     }
   })
 })

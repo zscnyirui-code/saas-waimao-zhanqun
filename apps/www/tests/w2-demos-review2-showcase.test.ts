@@ -297,6 +297,25 @@ describe('the opening of the twenty demos', () => {
     240_000,
   )
 
+  it.each(LANGUAGES)(
+    '%s: every demo has a headline of its own, without a promise, a number or a certificate',
+    async (language) => {
+      const { demos } = await loadDemos()
+      const said = new Map<string, string>()
+      for (const demo of demos) {
+        const { headline } = await openingOf(demo, language)
+        expect(headline, demo.id).not.toBe('')
+        expect(said.get(headline), `${demo.id} is headed "${headline}" too`).toBeUndefined()
+        said.set(headline, demo.id)
+        expect(headline, demo.id).not.toMatch(PROMISES[language])
+        expect(headline, demo.id).not.toMatch(CERTIFICATES)
+        expect(headline, demo.id).not.toMatch(/\p{Nd}/u)
+      }
+      expect(said.size).toBe(20)
+    },
+    240_000,
+  )
+
   it('a button of its own in English is one in every language', async () => {
     const { demos } = await loadDemos()
     const shared: string[] = []
