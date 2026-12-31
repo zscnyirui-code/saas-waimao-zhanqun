@@ -52,6 +52,7 @@ import {
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
 import { pageTypeName } from './page-type-names'
+import { draftStateAction } from './preview-actions'
 import { PreviewFrame, type PreviewSource, previewCopy } from './preview-frame'
 import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
 import { waitForRelease } from './publish-check'
@@ -788,11 +789,19 @@ export function EditorClient({
     }
   }
 
+  const draftStateOf = async (of: number) => (persistedPageId ? await draftStateAction(persistedPageId, of).catch(() => 'other' as const) : 'other')
+
   /** Saves what is on the canvas, after a save that is still on its way; false when it is not stored. */
   const saveNow = async (): Promise<boolean> => {
     const controller = autosaveRef.current
     if (!controller || isReadOnlyRef.current) return false
+    const unsent = controller.getState().kind !== 'saved' && controller.getState().kind !== 'idle'
     await controller.flush()
+    // nothing new to send, but what Preview stored would be cleared again: it is saved once more, to stay
+    if (!unsent && (await draftStateOf(controller.getVersion())) !== 'kept') {
+      controller.schedule(lastValidDataRef.current)
+      await controller.flush()
+    }
     const { kind } = controller.getState()
     if (kind !== 'saved' && kind !== 'idle') return false
     setManualConflict(null)
@@ -845,6 +854,13 @@ export function EditorClient({
     autosaveRef.current?.resetVersion(version)
     setBusyKind('save')
     setBusy(true)
+    // stored as it is, to stay: pressing Save draft again adds nothing
+    if (deepEqual(d, savedDataRef.current) && (await draftStateOf(version)) === 'kept') {
+      setBusy(false)
+      setCleanEdit((prev) => Math.max(prev, editAtStart))
+      setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version }) })
+      return
+    }
     const r = await saveDraftAction(persisted.pageId, locale, version, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
     if (r.ok) {

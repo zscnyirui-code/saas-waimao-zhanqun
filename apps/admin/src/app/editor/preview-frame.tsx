@@ -4,7 +4,7 @@
 import type { ThemeOverrides } from '@platform/sitespec'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { placeOf, readPreviewMessage, withPreviewBridge } from '@/editor/preview-bridge'
+import { addressOf, placeOf, readPreviewMessage, withPreviewBridge } from '@/editor/preview-bridge'
 import type { EditorLocale } from './demo-page'
 import { previewLinkAction } from './preview-actions'
 import en from './preview-messages/en.json'
@@ -28,7 +28,7 @@ export interface PreviewFrameProps {
   onClose: () => void
 }
 
-type Note = keyof Pick<Copy, 'opening' | 'outside' | 'form' | 'noPage' | 'linkFailed' | 'practiceLink'>
+type Note = keyof Pick<Copy, 'opening' | 'outside' | 'form' | 'chat' | 'filter' | 'search' | 'lookup' | 'file' | 'noPage' | 'linkFailed' | 'practiceLink'>
 const SILENCE_MS = 1000
 interface Opened {
   html: string
@@ -59,12 +59,18 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
   }
 
   const follow = async (href: string): Promise<void> => {
-    const place = placeOf(href)
+    const from = addressOf(shown.html)
+    const place = placeOf(href, from)
     if (!place) return setNote('outside')
     if (!source) return setNote('practiceLink')
     const ask = ++asked.current
     setNote('opening')
-    const result = await previewLinkAction({ ...source, address: place.address }).catch(() => ({ ok: false as const, reason: 'failed' as const }))
+    // the basket page is asked for with the product of its "add" link
+    const add = new URL(href, from ?? 'https://preview.invalid').searchParams.get('add')
+    const result = await previewLinkAction({ ...source, address: place.address, ...(add ? { add } : {}) }).catch(() => ({
+      ok: false as const,
+      reason: 'failed' as const,
+    }))
     // of several clicks the last one counts, and none after Back
     if (ask !== asked.current) return
     if (result.ok) show([...pages, { html: result.html, hash: place.hash }])
@@ -75,9 +81,9 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
   heard.current = (event) => {
     const message = readPreviewMessage(event, frame.current?.contentWindow)
     if (message?.kind === 'link') void follow(message.href)
-    else if (message?.kind === 'form') setNote('form')
     else if (message?.kind === 'close') onClose()
     else if (message?.kind === 'ready') alive.current = Date.now()
+    else if (message) setNote(message.kind)
   }
   useEffect(() => {
     const listen = (event: MessageEvent) => heard.current(event)
@@ -105,7 +111,7 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
         ) : null}
         <p data-preview-version={version}>{source ? copy.version.replace('{version}', version) : copy.practice}</p>
         <fieldset className="ml-auto inline-flex rounded-[var(--radius-control)] border border-line bg-canvas p-0.5">
-          <legend className="sr-only">Preview device</legend>
+          <legend className="sr-only">{copy.device}</legend>
           {(['desktop', 'tablet', 'phone'] as const).map((kind) => (
             <button
               key={kind}
@@ -113,7 +119,7 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
               data-preview-device={kind}
               aria-pressed={device === kind}
               onClick={() => setDevice(kind)}
-              className="ui-interactive min-h-9 rounded-[var(--radius-control)] px-2.5 text-xs font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-[var(--shadow-card)]"
+              className="ui-interactive min-h-11 rounded-[var(--radius-control)] px-2.5 text-xs font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-[var(--shadow-card)]"
             >
               {copy[kind]}
             </button>

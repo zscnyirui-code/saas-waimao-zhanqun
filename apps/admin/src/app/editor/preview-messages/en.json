@@ -17,5 +17,11 @@
   "practiceLink": "The practice page has no other pages to open.",
   "left": "The preview was stopped because you opened another page or language. Press Preview to see this one.",
   "notSaved": "Your last changes could not be saved, so there is no preview of them yet: {reason}",
-  "conflict": "Someone else saved this page. Open it again to see their version, then press Preview."
+  "conflict": "Someone else saved this page. Open it again to see their version, then press Preview.",
+  "device": "Preview device",
+  "chat": "Chat works on your published site. Nothing was sent from this preview.",
+  "filter": "Filtering works on your published site. Nothing was sent from this preview.",
+  "search": "Search works on your published site. Nothing was sent from this preview.",
+  "lookup": "This works on your published site. Nothing was sent from this preview.",
+  "file": "Files open on your published site. The preview does not open them."
 }

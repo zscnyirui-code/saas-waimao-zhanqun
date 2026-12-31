@@ -310,6 +310,10 @@ export async function previewAction(
       const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
       if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
       files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
+      if (plan.chatAssets) {
+        files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
+        files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
+      }
       const html = selfContained(out.html, (path) => files[path] ?? assembled.binaryFiles?.[path])
       return { ok: true, html, ...(stored ? { version } : {}) }
     }
