@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { Theme } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
+import { blockIconSvg } from '../src/block-icons.ts'
 import { ALL_BUILTIN_THEMES } from '../src/builtin-themes.ts'
 import { annotateBlockMotionHtml, motionPresetForBlock } from '../src/motion-layer.ts'
 import { buildCanvasCss, CHAT_LAUNCHER_CSS } from '../src/storefront-css.ts'
@@ -30,9 +31,77 @@ import {
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16)
 const headings = (html: string) => [...html.matchAll(/<h([1-6])\b/g)].map((m) => m[1]).sort()
-/** What a reader does not see until they do something */
-const closed = (html: string) =>
-  (html.match(/<details(?![^>]* open)|<dialog|<[^>]+ (?:hidden|inert|popover|aria-hidden="true")[\s=>]|display:\s*none|visibility:\s*hidden/g) ?? []).length
+const VOID = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+/** What somebody would miss if it were hidden: a link, a field, a picture, something that plays or takes the focus */
+const CONTENT = new Set(['a', 'area', 'audio', 'button', 'embed', 'iframe', 'img', 'input', 'object', 'select', 'summary', 'textarea', 'video'])
+/**
+ * What a reader does not see, or does not hear, until they do something. Hidden, closed and folded parts count whatever is
+ * in them. aria-hidden is for drawings only: it counts as soon as there is one word, link, field or picture in it.
+ */
+function closed(html: string): string[] {
+  const found: string[] = []
+  const open: { tag: string; silent: string | null }[] = []
+  for (const [, comment, end, name = '', attrs = '', text = ''] of html.matchAll(
+    /(<!--[\s\S]*?-->)|<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|([^<]+)/g,
+  )) {
+    if (comment) continue
+    const silent = open.findLast((element) => element.silent)?.silent
+    if (!name) {
+      if (silent && text.trim()) found.push(`${silent}: ${text.trim()}`)
+      continue
+    }
+    const tag = name.toLowerCase()
+    if (end) {
+      const at = open.findLastIndex((element) => element.tag === tag)
+      if (at >= 0) open.length = at
+      continue
+    }
+    const has = (attribute: string) => new RegExp(`\\s${attribute}(?=[\\s=/]|$)`, 'i').test(attrs.replace(/=\s*("[^"]*"|'[^']*')/g, '='))
+    if (
+      (tag === 'details' && !has('open')) ||
+      tag === 'dialog' ||
+      ['hidden', 'inert', 'popover'].some(has) ||
+      /display:\s*none|visibility:\s*hidden/i.test(attrs)
+    )
+      found.push(`<${tag}> closed`)
+    const own = /\saria-hidden\s*=\s*["']?true/i.test(attrs) ? `<${tag}> aria-hidden` : null
+    if ((silent || own) && (CONTENT.has(tag) || has('tabindex') || has('contenteditable'))) found.push(`${silent ?? own}: <${tag}>`)
+    if (!VOID.has(tag) && !/\/\s*$/.test(attrs)) open.push({ tag, silent: own })
+  }
+  return found
+}
+
+describe('the check for hidden parts', () => {
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18"/><circle cx="1" cy="1" r="1"></circle></svg>'
+  it.each([
+    ['a drawing', ICON],
+    ['a drawing in a wrapper, with words after it', `<div><span aria-hidden="true"> ${ICON} </span><h3>Packing</h3><a href="/x">More</a></div>`],
+    ['aria-hidden that is off', '<p aria-hidden="false">Packing</p>'],
+    ['an open fold', '<details open><summary>Packing</summary></details>'],
+    ['the word hidden in a value', '<img alt="a hidden door" src="x"><p class="hidden-x">Packing</p>'],
+  ])('lets %s pass', (_name, html) => {
+    expect(closed(html)).toEqual([])
+  })
+  it.each([
+    ['a word', '<span aria-hidden="true">Packing</span>'],
+    ['a word deep inside', '<div aria-hidden="true"><div><br><b>Packing</b></div></div>'],
+    ['a drawing with a title', '<svg aria-hidden="true"><title>Packing</title><path d="M3 9h18"/></svg>'],
+    ['a drawing with letters', '<svg aria-hidden="true"><text x="1">Packing</text></svg>'],
+    ['a link without words', '<div aria-hidden="true"><a href="/x"></a></div>'],
+    ['a field', '<div aria-hidden="true"><input name="email" required></div>'],
+    ['a picture', '<img aria-hidden="true" src="x" alt="Hall">'],
+    ['something to focus', '<span aria-hidden="true" tabindex="0"></span>'],
+    ['a hidden part', '<p hidden>Packing</p>'],
+    ['a hidden field', '<div hidden=""><input name="email"></div>'],
+    ['a part that is not drawn', '<p style="display:none">Packing</p>'],
+    ['a part that cannot be seen', '<a href="/x" style="visibility: hidden">Packing</a>'],
+    ['a closed fold', '<details><summary>Packing</summary></details>'],
+    ['a dialog', '<dialog>Packing</dialog>'],
+    ['an inert part', '<div inert>Packing</div>'],
+  ])('finds %s', (_name, html) => {
+    expect(closed(html)).toHaveLength(1)
+  })
+})
 
 // ---------------------------------------------------------------- nothing changes by itself
 
@@ -86,7 +155,10 @@ describe('another look', () => {
       expect(now_.alts, `${locale}: alternative texts`).toEqual(attributes(plain, 'alt'))
       expect(now_.fields, `${locale}: fields`).toEqual(expect.arrayContaining(controls(plain)))
       expect(headings(html), `${locale}: headings`).toEqual(headings(plain))
-      expect(closed(html), `${locale}: hidden parts`).toBeLessThanOrEqual(closed(plain))
+      // what is closed in the present look may stay so; nothing else may
+      const left = closed(plain)
+      const more = closed(html).filter((part) => !left.includes(part) || left.splice(left.indexOf(part), 1).length === 0)
+      expect(more, `${locale}: hidden parts`).toEqual([])
       // the id that links on the page lead to
       expect(attributes(html, 'id'), `${locale}: ids`).toEqual(expect.arrayContaining(attributes(plain, 'id')))
       expect(new Set(attributes(html, 'id')).size, `${locale}: ids stay unique`).toBe(attributes(html, 'id').length)
@@ -146,6 +218,29 @@ describe('another look', () => {
 })
 
 // ---------------------------------------------------------------- looks that promise something
+
+describe('FeatureStrip', () => {
+  it.each([
+    ['rows', true],
+    ['panel', true],
+    ['columns', false],
+    [undefined, false],
+  ])('%s: draws the icon the merchant chose for each point: %s', (look, drawn) => {
+    const icons = ['ruler', 'globe', 'factory', 'globe', 'clock', 'award'] as const
+    const shapes = icons.map((icon) => blockIconSvg(icon))
+    expect(new Set(shapes).size).toBe(5)
+    const props = { items: icons.map((icon, n) => ({ icon, title: `Point ${n}.`, text: `Words ${n}.` })) }
+    const html = draw('FeatureStrip', look ? withLook('FeatureStrip', props, look) : props)
+    // one piece of markup for each point, from its opening tag to that of the next
+    const points = html.split(/(?=<[a-z]+ class="feature-item)/).slice(1)
+    expect(points.map((point) => textOf(point))).toEqual(icons.map((_, n) => `Point ${n}. Words ${n}.`))
+    expect(points.map((point) => point.match(/<svg[\s\S]*?<\/svg>/g) ?? [])).toEqual(shapes.map((shape) => (drawn ? [shape] : [])))
+    expect(html.match(/<svg/g) ?? []).toHaveLength(drawn ? icons.length : 0)
+    // only a drawing: the title beside it says the same
+    for (const [svg] of html.matchAll(/<svg[^>]*>/g)) expect(svg).toContain('aria-hidden="true"')
+    expect(closed(html)).toEqual([])
+  })
+})
 
 describe('DownloadList gated', () => {
   it.each(LOCALES)('asks for an inquiry and says so, and does not claim that the files are locked (%s)', (locale) => {
