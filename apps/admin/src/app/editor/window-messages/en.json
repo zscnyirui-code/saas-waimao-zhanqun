@@ -62,5 +62,8 @@
   "rtBlocked": "The text in “{name}” is not saved yet. Open that section and correct it, then publish.",
   "colourDarker": "Text on the “{name}” would be hard to read, so this color was not saved. Choose a darker one.",
   "colourLighter": "Text on the “{name}” would be hard to read, so this color was not saved. Choose a lighter one.",
-  "colourNotPreviewed": "The new color was not saved. This preview shows the saved colors."
+  "colourNotPreviewed": "The new color was not saved. This preview shows the saved colors.",
+  "rtBlockedAdvanced": "The text in “{name}” is not saved yet. Switch to “{simple}”, correct it there, then publish.",
+  "rtDropped": "That text in “{name}” was changed, so the words that could not be saved were dropped.",
+  "colourResetRefused": "{name} was not reset: the text on it could not be read with the color of the look."
 }

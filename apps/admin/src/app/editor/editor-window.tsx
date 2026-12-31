@@ -266,7 +266,7 @@ function WindowInside({ children }: { children: ReactNode }) {
               if (sheetTool === 'add') event.preventDefault()
             }}
             // the sheet has the title already; and a card as wide as a tablet would be dragged at that width
-            className={`gap-0 p-0 [&>button:last-child]:size-11 [&_section>h2]:sr-only [&_[data-section-library]_section]:max-w-80 ${sheetTool === 'add' ? 'max-h-[50dvh]' : ''}`}
+            className={`gap-0 p-0 [&>button:last-child]:size-11 [&_[data-panel-title]]:sr-only [&_[data-section-library]_section]:max-w-80 ${sheetTool === 'add' ? 'max-h-[50dvh]' : ''}`}
           >
             <SheetHeader className="min-h-16 justify-center border-b border-line px-4">
               <SheetTitle>{toolTitle(sheetTool)}</SheetTitle>
@@ -348,7 +348,9 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-3 p-4 text-sm">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <h2 data-panel-title="" className="text-base font-semibold text-ink">
+        {title}
+      </h2>
       {hint ? <p className="text-ink-muted">{hint}</p> : null}
       {children}
     </section>

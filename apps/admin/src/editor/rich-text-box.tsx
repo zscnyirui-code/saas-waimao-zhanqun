@@ -125,6 +125,8 @@ export function RichTextBox({
   })
   const [problem, setProblem] = useState<RichTextProblem | null>(kept?.problem ?? null)
   const [linkLeftOut, setLinkLeftOut] = useState(false)
+  /** what the paste that is being put in has left out; the next change takes the word about it away */
+  const pastedLink = useRef(false)
   const around = useRef<HTMLDivElement>(null)
   const change = useRef(onChange)
   change.current = onChange
@@ -140,7 +142,7 @@ export function RichTextBox({
     editorProps: {
       transformPastedHTML: (html) => {
         const page = new DOMParser().parseFromString(html, 'text/html')
-        setLinkLeftOut([...page.querySelectorAll('a[href]')].some((a) => !allowedLink(a.getAttribute('href') ?? '')))
+        pastedLink.current = [...page.querySelectorAll('a[href]')].some((a) => !allowedLink(a.getAttribute('href') ?? ''))
         if (!page.querySelector('table')) return html
         tablesAsLines(page)
         return page.body.innerHTML
@@ -153,6 +155,8 @@ export function RichTextBox({
       },
     },
     onUpdate: ({ editor: box }) => {
+      setLinkLeftOut(pastedLink.current)
+      pastedLink.current = false
       const next = tipTapToRichTextDoc(box.getJSON())
       const found = richTextProblem(next)
       setProblem(found)
@@ -174,8 +178,8 @@ export function RichTextBox({
     const now = JSON.stringify(doc)
     if (!editor || now === held.current) return
     held.current = now
-    refused?.drop(blockId, field)
     setProblem(null)
+    setLinkLeftOut(false)
     const { from } = editor.state.selection
     editor
       .chain()
@@ -186,7 +190,7 @@ export function RichTextBox({
       .setContent(richTextDocToTipTap(doc), { emitUpdate: false })
       .setTextSelection(Math.min(from, editor.state.doc.content.size))
       .run()
-  }, [editor, doc, refused, blockId, field])
+  }, [editor, doc])
 
   useEffect(() => {
     const box = around.current

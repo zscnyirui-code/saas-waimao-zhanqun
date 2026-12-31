@@ -40,7 +40,7 @@ export const CanvasEditContext = createContext<CanvasEdit | null>(null)
 
 const LABEL: Record<EditorLocale, string> = { en: 'Edit this text', 'zh-CN': '修改这段文字' }
 
-type TextTarget = Extract<CanvasTarget, { node: Text }>
+type TextTarget = Extract<CanvasTarget, { parts: readonly ChildNode[] }>
 type Spot =
   | { kind: 'text'; element: Element; target: TextTarget }
   | { kind: 'picture'; element: Element; path: PropPath }
@@ -59,9 +59,19 @@ function caretAt(doc: Document, x: number, y: number): { node: Node; offset: num
   return range && { node: range.startContainer, offset: range.startOffset }
 }
 
+/** The words of these nodes, a line break as the one it was typed as */
+const wordsOf = (nodes: Iterable<Node>): string => [...nodes].map((node) => (node.nodeName === 'BR' ? '\n' : (node.textContent ?? ''))).join('')
+
+/** How far into the words of this target a place on screen is; undefined when it is not in them */
+function offsetIn({ parts, start, end }: TextTarget, caret: { node: Node; offset: number } | null): number | undefined {
+  const k = caret ? parts.indexOf(caret.node as ChildNode) : -1
+  if (!caret || k < 0 || (k === 0 && caret.offset < start) || (k === parts.length - 1 && caret.offset > end)) return undefined
+  return wordsOf(parts.slice(0, k)).length + caret.offset - start
+}
+
 /** Lets the merchant type over one text where it stands. The markup is put back as it was before `done` gets the new words. */
 function startTyping({
-  target: { node, start, end },
+  target: { parts, start, end },
   root,
   limit,
   label,
@@ -72,25 +82,37 @@ function startTyping({
   root: Element
   limit: number
   label: string
-  /** where the cursor goes, counted from the start of the text */
-  offset: number
+  /** where the cursor goes, counted from the start of the text; the end when undefined */
+  offset: number | undefined
   done: (words: string | null) => void
 }): Typing {
   const doc = root.ownerDocument
-  const words = node.data.slice(start, end)
-  const parent = node.parentElement as HTMLElement
+  const first = parts[0] as ChildNode
+  const last = parts.at(-1) as ChildNode
+  const parent = first.parentElement as HTMLElement
+  const whole = start === 0 && (last.nodeName === 'BR' || end === (last as Text).length)
   // a button or a fold-out heading acts on the space key itself, so there the words get an element of their own
   const pressable = parent.closest('button, summary')
   let host = parent
-  if (parent === root || pressable || parent.childNodes.length > 1 || words !== node.data) {
-    const piece = start > 0 ? node.splitText(start) : node
-    if (piece.length > words.length) piece.splitText(words.length)
+  let shown: Node[] = [...parts]
+  if (parent === root || pressable || parent.childNodes.length > parts.length || !whole) {
+    // the words are cut free of what stands before and behind them in the same node
+    if (last.nodeType === 3 && end < (last as Text).length) (last as Text).splitText(end)
+    if (first.nodeType === 3 && start > 0) shown[0] = (first as Text).splitText(start)
+    if (parts.length === 1) shown = [shown[0] as Node]
     host = doc.createElement('span')
-    piece.replaceWith(host)
-    host.append(piece)
+    ;(shown[0] as ChildNode).before(host)
+    host.append(...shown)
   }
+  /** what is put back when the typing is over */
+  const before = shown.map((node) => node.cloneNode(true))
+  const words = wordsOf(shown)
 
-  const typed = (): string => host.textContent ?? ''
+  const typed = (): string => {
+    const text = wordsOf(host.childNodes)
+    // behind a last line that was emptied a browser keeps one break more, to hold the cursor
+    return text.endsWith('\n\n') && !words.endsWith('\n\n') ? text.slice(0, -1) : text
+  }
   const selected = (): string => doc.getSelection()?.toString() ?? ''
   const insert = (text: string): void => {
     const room = limit - (typed().length - selected().length)
@@ -98,8 +120,17 @@ function startTyping({
     if (room > 0) doc.execCommand('insertText', false, text.slice(0, room))
   }
   const putCaret = (at: number): void => {
-    const text = host.firstChild
-    if (text) doc.getSelection()?.collapse(text, Math.min(Math.max(at, 0), text.nodeValue?.length ?? 0))
+    let left = Math.max(at, 0)
+    let spot: [Node, number] | undefined
+    for (const node of host.childNodes) {
+      const length = node.nodeName === 'BR' ? 1 : (node.textContent?.length ?? 0)
+      if (node.nodeType === 3) {
+        spot = [node, Math.min(left, length)]
+        if (left <= length) break
+      }
+      left = Math.max(left - length, 0)
+    }
+    if (spot) doc.getSelection()?.collapse(...spot)
   }
 
   const listeners: { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void } = {
@@ -122,7 +153,12 @@ function startTyping({
     },
     compositionend: () => {
       if (typed().length <= limit) return
-      host.textContent = typed().slice(0, limit)
+      host.replaceChildren(
+        ...typed()
+          .slice(0, limit)
+          .split('\n')
+          .flatMap((line, n) => [...(n ? [doc.createElement('br')] : []), doc.createTextNode(line)]),
+      )
       putCaret(limit)
     },
     paste: (event) => {
@@ -147,9 +183,9 @@ function startTyping({
     const next = typed().replaceAll('\u00a0', ' ')
     if (host === parent) {
       for (const name of ['contenteditable', 'role', 'aria-label', 'data-ec-typing']) host.removeAttribute(name)
-      host.replaceChildren(words)
+      host.replaceChildren(...before)
     } else {
-      host.replaceWith(words)
+      host.replaceWith(...before)
       parent.normalize()
     }
     done(save && next !== words ? (next.trim() === '' ? '' : next) : null)
@@ -162,7 +198,7 @@ function startTyping({
   host.setAttribute('data-ec-typing', '')
   each('addEventListener')
   host.focus({ preventScroll: true })
-  putCaret(offset)
+  putCaret(offset ?? words.length)
   return { finish }
 }
 
@@ -261,16 +297,16 @@ export function CanvasHtml({
       typeof doc.elementsFromPoint === 'function' ? doc.elementsFromPoint(event.clientX, event.clientY).filter((element) => home.contains(element)) : []
     const stack = under.length > 0 ? under : [event.target as Element]
     const top = stack[0] as Element
-    const texts = targets().filter((target): target is TextTarget => target.value.kind !== 'picture' && target.node.parentNode === top)
+    const texts = targets().filter((target): target is TextTarget => target.value.kind !== 'picture' && (target as TextTarget).parts[0]?.parentNode === top)
     if (texts[0]) {
       const caret = texts.length > 1 ? caretAt(doc, event.clientX, event.clientY) : null
-      const exact = caret && texts.find(({ node, start, end }) => node === caret.node && start <= caret.offset && caret.offset <= end)
+      const exact = caret && texts.find((target) => offsetIn(target, caret) !== undefined)
       return { kind: 'text', element: top, target: exact ?? texts[0] }
     }
     const product = top.closest('[data-product-id]')
     if (product && home.contains(product)) return { kind: 'product', element: product }
     for (const element of stack) {
-      const picture = targets().find((target) => target.node === element)
+      const picture = targets().find((target) => target.value.kind === 'picture' && (target as { node: Element }).node === element)
       if (picture) return { kind: 'picture', element, path: picture.value.path }
     }
     return null
@@ -286,7 +322,7 @@ export function CanvasHtml({
       root: home,
       limit: textLimit(block.def, block.props, path) ?? Number.POSITIVE_INFINITY,
       label: LABEL[edit.locale],
-      offset: caret?.node === target.node ? caret.offset - target.start : target.end,
+      offset: offsetIn(target, caret),
       done: (words) => {
         typing.current = null
         found.current = null

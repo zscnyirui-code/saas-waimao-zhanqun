@@ -17,7 +17,7 @@ export function CustomColours({
 }: {
   colours: SiteColours
   title: string
-  copy: { colourDarker: string; colourLighter: string }
+  copy: { colourDarker: string; colourLighter: string; colourResetRefused: string }
   /** Puck keeps every panel mounted: the site is asked only once the colours are on screen */
   active: boolean
 }) {
@@ -58,7 +58,9 @@ export function CustomColours({
         {status === 'saving' ? <p className="text-ink-muted">{t('themeSaving')}</p> : null}
         {status === 'saved' ? <p className="font-medium text-ok">{t('themeSaved')}</p> : null}
         {status === 'contrast' && hard ? (
-          <p className="font-medium text-warn">{(hard.darker ? copy.colourDarker : copy.colourLighter).replace('{name}', () => t(NAMES[hard.key]))}</p>
+          <p className="font-medium text-warn">
+            {(hard.reset ? copy.colourResetRefused : hard.darker ? copy.colourDarker : copy.colourLighter).replace('{name}', () => t(NAMES[hard.key]))}
+          </p>
         ) : null}
         {status === 'failed' ? <p className="font-medium text-danger">{t('themeSaveFailed')}</p> : null}
         {status === 'conflict' ? (

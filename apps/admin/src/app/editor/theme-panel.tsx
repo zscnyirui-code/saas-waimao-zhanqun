@@ -1,11 +1,13 @@
 'use client'
 // 整站样式面板（C3-11 / C3-PUCK-D）：品牌色等颜色、标题与正文字体、恢复默认、对比度提示与入库保存（带乐观锁与只读提示）。
 import { FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { defaultBaseTheme } from '@/editor/block-preview'
 import { loadThemeAction, saveThemeAction, type ThemeEditActionResult, themeEditAction } from './actions'
 import { OneClickTheme } from './one-click-theme'
-import type { SavedColours } from './use-site-colours'
+import { type SiteColours, useSiteColours } from './use-site-colours'
 
 const BTN =
   'ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
@@ -41,17 +43,41 @@ type PanelProps = Props & {
   simple?: boolean
   /** a ready-made look was chosen. Without it the page is read again from the server. */
   onThemeChange?: (themeId: string) => void
-  /** colours stored beside the looks, such as the easy editor's own two */
-  savedColours?: SavedColours | null
-  colourMark?: () => () => boolean
+  /** the theme writes of the easy editor, which the ready-made looks share with its colours; without it the looks have their own */
+  colours?: SiteColours
 }
 
-export function ThemePanel({ simple = false, onThemeChange, savedColours, colourMark, ...props }: PanelProps) {
-  return simple ? (
-    <OneClickTheme onChange={props.onChange} onThemeChange={onThemeChange} savedColours={savedColours} colourMark={colourMark} />
-  ) : (
-    <ThemeTuning {...props} />
-  )
+export function ThemePanel({ simple = false, colours, onThemeChange, ...props }: PanelProps) {
+  if (!simple) return <ThemeTuning {...props} />
+  return colours ? <OneClickTheme colours={colours} /> : <LooksAlone {...props} onThemeChange={onThemeChange} />
+}
+
+/** The ready-made looks with no colours beside them: they keep the theme themselves and write it in the same way */
+function LooksAlone({ overrides, onChange, onThemeChange }: Props & Pick<PanelProps, 'onThemeChange'>) {
+  const router = useRouter()
+  // the theme of the site is not known before it is read
+  const [look, setLook] = useState({ themeId: '', overrides })
+  const colours = useSiteColours({
+    siteId: null,
+    themeId: look.themeId,
+    base: defaultBaseTheme(look.themeId).tokens,
+    overrides: look.overrides,
+    onChange: (next) => {
+      setLook((now) => ({ ...now, overrides: next }))
+      onChange(next)
+    },
+    onThemeChange: (themeId) => {
+      setLook((now) => ({ ...now, themeId }))
+      onThemeChange?.(themeId)
+    },
+    // nobody draws the new look: the page is read again from the server
+    onThemeStored: () => {
+      if (!onThemeChange) router.refresh()
+    },
+    // said in the panel, which is all there is
+    onRefused: () => {},
+  })
+  return <OneClickTheme colours={colours} />
 }
 
 function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {

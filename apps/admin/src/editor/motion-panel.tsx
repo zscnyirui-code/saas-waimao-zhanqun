@@ -160,7 +160,9 @@ export function MotionPanel({ uiLocale, canEdit, siteId, onSiteChange }: MotionP
   return (
     <section aria-label={copy.title} data-motion-panel="" className="space-y-4 p-4">
       <div>
-        <h2 className="text-base font-semibold text-ink">{copy.title}</h2>
+        <h2 data-panel-title="" className="text-base font-semibold text-ink">
+          {copy.title}
+        </h2>
         <p className="mt-1 text-sm text-ink-muted">{copy.intro}</p>
       </div>
       {status === 'loading' ? (

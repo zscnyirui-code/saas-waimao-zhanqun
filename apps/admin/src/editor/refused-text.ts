@@ -3,6 +3,7 @@
 import type { Data } from '@puckeditor/core'
 import type { JSONContent } from '@tiptap/react'
 import type { RichTextProblem } from './rich-text-tiptap.ts'
+import { type AnyBlock, walkAll } from './tree.ts'
 
 export interface RefusedText {
   blockId: string
@@ -21,13 +22,26 @@ export interface RefusedTexts {
 
 export const refusedKey = (blockId: string, field: string): string => `${blockId}\n${field}`
 
+/** Each refused text beside what its section holds in this page; a section may sit in another one, at any depth */
+function inPage(refused: ReadonlyMap<string, RefusedText>, data: Data): { block: AnyBlock | undefined; stored: string | undefined; text: RefusedText }[] {
+  if (refused.size === 0) return []
+  const blocks: AnyBlock[] = []
+  walkAll([...data.content, ...Object.values(data.zones ?? {}).flat()], (block) => blocks.push(block))
+  return [...refused.values()].map((text) => {
+    const block = blocks.find((each) => each.props.id === text.blockId)
+    return { block, stored: block && JSON.stringify(block.props[text.field]), text }
+  })
+}
+
 /** The refused texts whose section is still on the page with the text they were typed over, each with its section's type */
 export function pendingRefusals(refused: ReadonlyMap<string, RefusedText>, data: Data): { type: string; text: RefusedText }[] {
-  if (refused.size === 0) return []
-  const blocks = [...data.content, ...Object.values(data.zones ?? {}).flat()]
-  return [...refused.values()].flatMap((text) => {
-    const block = blocks.find((each) => each.props.id === text.blockId)
-    const stored = (block?.props as Record<string, unknown> | undefined)?.[text.field]
-    return block && JSON.stringify(stored) === text.base ? [{ type: block.type, text }] : []
-  })
+  return inPage(refused, data).flatMap(({ block, stored, text }) => (block && stored === text.base ? [{ type: block.type, text }] : []))
+}
+
+/** The refused texts whose stored text was changed between these two states of the page, by undo or by typing on the canvas */
+export function overtakenRefusals(refused: ReadonlyMap<string, RefusedText>, before: Data, after: Data): { type: string; text: RefusedText }[] {
+  const earlier = inPage(refused, before)
+  return inPage(refused, after).flatMap(({ block, stored, text }, at) =>
+    block && stored !== text.base && stored !== earlier[at]?.stored ? [{ type: block.type, text }] : [],
+  )
 }
