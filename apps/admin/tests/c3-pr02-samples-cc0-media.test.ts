@@ -110,7 +110,15 @@ describe('PR-02: Bundled CC0-1.0 B2B WebP starter media pack, disk serving & fac
       expect(entry.height).toBe(600)
       expect(entry.sourceTitle.trim()).not.toBe('')
       expect(new URL(entry.sourceUrl).protocol).toBe('https:')
+      // the pages these photos were checked on; another site is a decision, not an oversight
+      expect(['collection.cooperhewitt.org', 'commons.wikimedia.org', 'n2t.net', 'pxhere.com', 'stocksnap.io', 'wordpress.org']).toContain(
+        new URL(entry.sourceUrl).host,
+      )
+      if (new URL(entry.sourceUrl).host === 'commons.wikimedia.org') expect(entry.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
       expect(new URL(entry.directUrl).protocol).toBe('https:')
+      expect(['commons.wikimedia.org', 'raw.githubusercontent.com', 'smithsonian-open-access.s3-us-west-2.amazonaws.com']).toContain(
+        new URL(entry.directUrl).host,
+      )
       expect(entry.licenseEvidence.trim().length).toBeGreaterThan(20)
       expect(entry.author.length).toBeGreaterThan(0)
       expect(entry.bytes).toBeGreaterThan(4000)
