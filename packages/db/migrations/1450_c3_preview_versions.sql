@@ -1,6 +1,6 @@
 -- C3: pressing Preview stores the page first and shows that stored version. Such a version is marked, so that it can be
 -- cleared again and previews do not pile up: for each page the newest five stay, for at most seven days. A version that is
--- the page's draft, that went online or that a translation was made from stays, and so does every version saved in the
+-- the page's draft, that a release was made from (in any state) or that a translation was made from stays, and so does every version saved in the
 -- ordinary way.
 ALTER TABLE page_version ADD COLUMN for_preview boolean NOT NULL DEFAULT false;
 CREATE INDEX page_version_for_preview ON page_version (tenant_id, page_id, version DESC) WHERE for_preview;
@@ -32,11 +32,11 @@ BEGIN
        AND (r.newest > 5 OR r.created_at < now() - interval '7 days')
        AND r.version <> p.draft_version
        AND NOT EXISTS (SELECT 1 FROM release_page rp WHERE rp.tenant_id = v_tenant AND rp.page_version_id = r.id)
-       -- a release keeps its own copy of the pages; the version that went online with it stays in the page's history too:
-       -- the one that was the draft while the release was made
+       -- a release keeps its own copy of the pages; the version it was made from stays in the page's history too, whatever
+       -- became of the release: the one that was the draft while the release was made
        AND NOT EXISTS (
          SELECT 1 FROM site_release rel
-          WHERE rel.tenant_id = v_tenant AND rel.site_id = p.site_id AND rel.status IN ('LIVE', 'SUPERSEDED')
+          WHERE rel.tenant_id = v_tenant AND rel.site_id = p.site_id
             AND rel.created_at >= r.created_at
             AND rel.created_at < coalesce((SELECT min(n.created_at) FROM page_version n
                                             WHERE n.tenant_id = v_tenant AND n.page_id = r.page_id AND n.version > r.version), 'infinity'))

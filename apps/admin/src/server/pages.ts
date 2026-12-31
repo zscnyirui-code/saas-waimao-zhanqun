@@ -299,6 +299,18 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
+/** Migration 1450. Housekeeping must not cost the merchant the save it follows. */
+async function clearOldPreviews(tx: Tx): Promise<void> {
+  await tx.query('SAVEPOINT clear_previews')
+  try {
+    await tx.query('SELECT c3_clear_preview_versions()')
+    await tx.query('RELEASE SAVEPOINT clear_previews')
+  } catch (e) {
+    await tx.query('ROLLBACK TO SAVEPOINT clear_previews')
+    console.error('[editor] old preview versions could not be cleared:', (e as { code?: string }).code, (e as Error).message)
+  }
+}
+
 const isVersionConflict = (e: unknown): boolean => {
   const x = e as { code?: string; message?: string } | null
   return x?.code === '23514' && typeof x.message === 'string' && x.message.includes('版本冲突')
@@ -384,10 +396,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       ])
       await insertVersion(tx, session, input.pageId, next, doc, input.forPreview)
       await markTranslationsStale(tx, session.tenantId, input.pageId, input.locale, old, parsed.page)
-      const cleanupFn = await tx.query<{ ok: boolean }>(`SELECT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'c3_clear_preview_versions') AS ok`)
-      if (cleanupFn.rows[0]?.ok) {
-        await tx.query('SELECT c3_clear_preview_versions()')
-      }
+      await clearOldPreviews(tx)
       return { ok: true, draftVersion: next }
     })
   } catch (e) {
