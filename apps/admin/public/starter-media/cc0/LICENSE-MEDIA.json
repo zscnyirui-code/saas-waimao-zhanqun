@@ -3,10 +3,10 @@
   "packId": "b2b-starter-cc0-webp-v1",
   "spdxLicense": "CC0-1.0",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
-  "provenance": "Verified CC0-1.0 public-domain DSLR photographs sourced from Wikimedia Commons (Category:Images from Unsplash, pre-June 2017 CC0-1.0 dedication) with per-file SHA-256, sourceTitle, sourceUrl, and photographer attribution.",
+  "provenance": "CC0-1.0 photographs from Wikimedia Commons, Smithsonian Open Access and pictures shipped by openly licensed themes. Each entry names its source and, in licenseEvidence, how its licence was checked.",
   "factualPhotoPolicy": "Sample sections publish with these photos wherever they stand. A merchant cannot pick one by hand for a factual product or factory slot (factual-photo-guard.ts).",
   "count": 30,
-  "totalBytes": 1385620,
+  "totalBytes": 1526366,
   "assets": [
     {
       "assetId": "00000000-0000-4000-8000-000000cc0001",
@@ -25,10 +25,12 @@
       "author": "Siarhei Horbach horbach",
       "factualSlotAllowed": false,
       "label": {
-        "en": "White pendant lamp with a compact fluorescent bulb, seen from below against a white ceiling",
-        "zh-CN": "从下方看白色天花板上装节能灯泡的白色吊灯",
-        "zh-TW": "從下方看白色天花板上裝省電燈泡的白色吊燈"
-      }
+        "en": "White pendant lamp with a bare bulb, seen from below against a white ceiling",
+        "zh-CN": "从下方仰视白色天花板上的白色吊灯，灯泡外露",
+        "zh-TW": "從下方仰視白色天花板上的白色吊燈，燈泡外露"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Bulb_in_white_lamp_and_room_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0002",
@@ -39,18 +41,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 46202,
-      "sha256": "bc8122159161227d16a19692cd9c141359ccc2c13fb5bcd167326becb8213eed",
+      "bytes": 12526,
+      "sha256": "3d67f3eeb536789b6734ce7fc94c9941414c4b58ac456971c9e4fdc5f012e574",
       "license": "CC0-1.0",
-      "sourceTitle": "File:LIGHTING (I) 2017.jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:LIGHTING_(I)_2017.jpg",
-      "author": "Pavlensky",
+      "sourceTitle": "Experimental Compact Fluorescent Lamp",
+      "sourceUrl": "https://n2t.net/ark:/65665/ng49ca746a8-8c82-704b-e053-15f76fa0b4fa",
+      "author": "Smithsonian, National Museum of American History (object by Donald Hollister)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural & Industrial Lighting — Project Environment (CC0)",
-        "zh-CN": "建筑与工业照明 · 应用空间场景（CC0）",
-        "zh-TW": "建築與工業照明 · 應用空間場景（CC0）"
-      }
+        "en": "Lamp with a white glass globe and a ribbed black base lying on a black background",
+        "zh-CN": "黑色背景上横放的灯泡，白色玻璃球罩配带棱纹的黑色灯座",
+        "zh-TW": "黑色背景上橫放的燈泡，白色玻璃球罩配帶稜紋的黑色燈座"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/nmah/NMAH-RWS2019-01492.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0003",
@@ -61,18 +65,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 126030,
-      "sha256": "a312a412f841f9f87393e850e632df443c1f30d5b45150a35108076571f15c91",
+      "bytes": 23288,
+      "sha256": "e95efc43083d880a5a6055e1ae03e9434299d9d05b931d6181d3c5a2ec20dc98",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Shipping container pattern (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shipping_container_pattern_(Unsplash).jpg",
-      "author": "Guillaume Bolduc guibolduc",
+      "sourceTitle": "pxhere photo 1161740",
+      "sourceUrl": "https://pxhere.com/en/photo/1161740",
+      "author": "Direct Media",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural & Industrial Lighting — Export & Dispatch Scene (CC0)",
-        "zh-CN": "建筑与工业照明 · 出口交付场景（CC0）",
-        "zh-TW": "建築與工業照明 · 出口交付場景（CC0）"
-      }
+        "en": "Two harbour cranes on the waterfront under a clear pale sky",
+        "zh-CN": "晴朗的浅色天空下，岸边的两台港口起重机",
+        "zh-TW": "晴朗的淺色天空下，岸邊的兩台港口起重機"
+      },
+      "directUrl": "https://raw.githubusercontent.com/WordPressBugBounty/themes-contrax-lite/239623652a8b41813da0fa47e2a1a5e51e2d035f/contrax-lite/assets/img/sea-sunrise-vehicle-tower.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/WordPressBugBounty/themes-contrax-lite/239623652a8b41813da0fa47e2a1a5e51e2d035f/contrax-lite/readme.txt line 126. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0004",
@@ -91,10 +97,12 @@
       "author": "TheHolyCessna553",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Espresso tools, a kitchen scale, a milk jug and coffee beans laid out on a white table",
-        "zh-CN": "白色桌面上摆放的意式咖啡器具、厨房秤、奶缸和咖啡豆",
-        "zh-TW": "白色桌面上擺放的義式咖啡器具、廚房秤、奶壺和咖啡豆"
-      }
+        "en": "Coffee tools with a portafilter, tamper, scale, milk jug and scattered coffee beans",
+        "zh-CN": "咖啡器具：冲煮手柄、压粉器、电子秤、奶缸和散落的咖啡豆",
+        "zh-TW": "咖啡器具：沖煮把手、填壓器、電子秤、奶缸和散落的咖啡豆"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Espresso_Coffee_Gear.jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0005",
@@ -105,18 +113,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 32734,
-      "sha256": "9924030cff9e285e18650d672a31a12cad2cb9326d3e6b88545ad12bfecf4825",
+      "bytes": 41602,
+      "sha256": "1a1ccd3a56b42a7c6edfe3422b787bc9f7e1ff8f73a8628243842832295c2793",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Blue white kitchen interior (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_white_kitchen_interior_(Unsplash).jpg",
-      "author": "NeONBRAND neonbrand",
+      "sourceTitle": "pxhere photo 1681390",
+      "sourceUrl": "https://pxhere.com/en/photo/1681390",
+      "author": "Not named (readme gives source link only)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "White kitchen with a turquoise island, three chairs, two pendant lamps and a built-in refrigerator",
-        "zh-CN": "白色厨房，配青绿色中岛、三把椅子、两盏吊灯和嵌入式冰箱",
-        "zh-TW": "白色廚房，配青綠色中島、三把椅子、兩盞吊燈和嵌入式冰箱"
-      }
+        "en": "Kitchen with a built-in oven, a gas hob, dark cabinets and a marble-look worktop",
+        "zh-CN": "配有嵌入式烤箱、燃气灶、深色橱柜和仿大理石台面的厨房",
+        "zh-TW": "配有嵌入式烤箱、瓦斯爐、深色櫥櫃和仿大理石檯面的廚房"
+      },
+      "directUrl": "https://raw.githubusercontent.com/WordPressBugBounty/themes-kitchio-lite/9fa69d7f6fdf22965daaaa90622232388160fd6b/kitchio-lite/assets/img/kitchen-tap-kitchen-sink-sink-cabinetry-countertop-new.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/WordPressBugBounty/themes-kitchio-lite/9fa69d7f6fdf22965daaaa90622232388160fd6b/kitchio-lite/readme.txt line 108. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0006",
@@ -135,10 +145,12 @@
       "author": "Samuel Zeller samuelzeller",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Storage aisle with shelves of labelled boxes and binders",
-        "zh-CN": "两侧货架上放满带标签纸箱和文件夹的库房通道",
-        "zh-TW": "兩側貨架上放滿附標籤紙箱和資料夾的庫房走道"
-      }
+        "en": "Narrow aisle between tall metal shelves filled with files and cardboard boxes",
+        "zh-CN": "高大金属货架之间的狭窄通道，架上摆满文件盒和纸箱",
+        "zh-TW": "高大金屬貨架之間的狹窄通道，架上擺滿檔案盒和紙箱"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Archive_storage_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0007",
@@ -149,18 +161,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 28144,
-      "sha256": "f0fda05d5349fb14bb4cf8de6595eb721b0b24fc00915171aaf5c74a4353d32d",
+      "bytes": 17512,
+      "sha256": "d0a80aeb59121c2bc3ff5623a6d4147b6943fef4473007b67d4ad2eae9eb3286",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Wheel and gears of bicycle (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wheel_and_gears_of_bicycle_(Unsplash).jpg",
-      "author": "Wayne Bishop wayneb250",
+      "sourceTitle": "Worthington Direct-Acting Steam Pump, Patent Model",
+      "sourceUrl": "https://n2t.net/ark:/65665/ng49ca746a8-f18d-704b-e053-15f76fa0b4fa",
+      "author": "Smithsonian, National Museum of American History (object: Worthington steam pump patent model, 1855)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "CNC & Industrial Machinery — Studio Overview (CC0)",
-        "zh-CN": "数控与工业机械 · 展厅与场景概览（CC0）",
-        "zh-TW": "數控與工業機械 · 展廳與場景概覽（CC0）"
-      }
+        "en": "Small dark metal patent model of a steam pump from 1855 on a plain grey background",
+        "zh-CN": "1855 年的深色金属蒸汽泵专利模型，纯灰背景",
+        "zh-TW": "1855 年的深色金屬蒸汽泵專利模型，純灰背景"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/nmah/NMAH-RWS2011-00578.jpg",
+      "licenseEvidence": "Official Smithsonian Open Access metadata for this record says access \"CC0\" for the object and its media (metadata read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0008",
@@ -171,18 +185,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 54218,
-      "sha256": "b8014c8bc235d2ea9fcbdca2acd44febc89d59f1af6e86af7fea62714c19dbaa",
+      "bytes": 89030,
+      "sha256": "9b7f9366204859330a3e61290767704cf52112c3300378b3619ee6a55f55382f",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Craft Workshop (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Craft_Workshop_(Unsplash).jpg",
-      "author": "Igor Ovsyannykov igorovsyannykov",
+      "sourceTitle": "pxhere photo 506968",
+      "sourceUrl": "https://pxhere.com/en/photo/506968",
+      "author": "Not named (readme gives source link only)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Hands marking a wooden board with a pencil beside lengths of timber",
-        "zh-CN": "双手在木板上用铅笔划线，旁边放着木料",
-        "zh-TW": "雙手在木板上用鉛筆畫線，旁邊放著木料"
-      }
+        "en": "Old steelworks with rusty towers, tanks and large pipes under a deep blue sky",
+        "zh-CN": "深蓝天空下的老炼钢厂，可见锈迹斑斑的塔架、罐体和粗大管道",
+        "zh-TW": "深藍天空下的老煉鋼廠，可見鏽跡斑斑的塔架、槽體和粗大管道"
+      },
+      "directUrl": "https://raw.githubusercontent.com/WordPressBugBounty/themes-hypebiz/b72784278e3e6dda824813fb35cc6c86caabba7d/hypebiz/assets/img/architecture-building-old-monument-steel-recreation-506968-pxhere.com.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/WordPressBugBounty/themes-hypebiz/b72784278e3e6dda824813fb35cc6c86caabba7d/hypebiz/readme.txt line 121. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0009",
@@ -193,18 +209,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 16780,
-      "sha256": "21c61d7882c48e1caec481ed685e124d7fa5856e7ef09af6b836fbecaecd36d2",
+      "bytes": 23160,
+      "sha256": "e51d3c866e800459f2c873032dc349587b5e16d5ff402b88a752065da3b203c1",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Industrial crane (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Industrial_crane_(Unsplash).jpg",
-      "author": "Alex Ronsdorf alex13",
+      "sourceTitle": "Baldwin's Patent Model of a Flexible Beam Locomotive - ca 1842",
+      "sourceUrl": "https://n2t.net/ark:/65665/ng49ca746a6-854d-704b-e053-15f76fa0b4fa",
+      "author": "Smithsonian, National Museum of American History (object by Matthias W. Baldwin)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "CNC & Industrial Machinery — Export & Dispatch Scene (CC0)",
-        "zh-CN": "数控与工业机械 · 出口交付场景（CC0）",
-        "zh-TW": "數控與工業機械 · 出口交付場景（CC0）"
-      }
+        "en": "Small patent model of a steam locomotive with brass wheels on a short track",
+        "zh-CN": "短轨道上的蒸汽机车小型专利模型，带黄铜车轮",
+        "zh-TW": "短軌道上的蒸汽機車小型專利模型，帶黃銅車輪"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/nmah/NMAH-JN2015-5132.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0010",
@@ -223,10 +241,12 @@
       "author": "Breather breather",
       "factualSlotAllowed": false,
       "label": {
-        "en": "White table with two potted succulents and a glass of pencils, chairs and a grey sofa behind",
-        "zh-CN": "白色桌上放着两盆多肉植物和一杯铅笔，后面是椅子和灰色沙发",
-        "zh-TW": "白色桌上放著兩盆多肉植物和一杯鉛筆，後面是椅子和灰色沙發"
-      }
+        "en": "White table with two potted succulents and a glass of pencils, a grey sofa behind",
+        "zh-CN": "白色桌面上有两盆多肉植物和一杯铅笔，后方是灰色沙发",
+        "zh-TW": "白色桌面上有兩盆多肉植物和一杯鉛筆，後方是灰色沙發"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Chairs,_sofa,_plants,_pencils_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0011",
@@ -237,18 +257,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 16030,
-      "sha256": "b9b3052435a9f1a58e94a1320b8472b14d0991a1832f91809beeb04d8e33c1cc",
+      "bytes": 49012,
+      "sha256": "eec3950bca25b87d1bec8925ccd313aafd448ff1e6fd9bb8dca31ee9d1675afa",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Wacom Cintiq 22HD workspace 2 (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wacom_Cintiq_22HD_workspace_2_(Unsplash).jpg",
-      "author": "Norbert Levajsics levajsics",
+      "sourceTitle": "WordPress Photo Directory 95867dd383",
+      "sourceUrl": "https://wordpress.org/photos/photo/95867dd383/",
+      "author": "Nilo Velez",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Commercial & Contract Furniture — Project Environment (CC0)",
-        "zh-CN": "商用与工程家具 · 应用空间场景（CC0）",
-        "zh-TW": "商用與工程家具 · 應用空間場景（CC0）"
-      }
+        "en": "Round tables with upholstered chairs in a sunlit dining room, a lit wall lamp on the left",
+        "zh-CN": "阳光充足的餐厅里摆放着圆桌和软包椅，左侧亮着一盏壁灯",
+        "zh-TW": "陽光充足的餐廳裡擺放著圓桌和軟包椅，左側亮著一盞壁燈"
+      },
+      "directUrl": "https://raw.githubusercontent.com/WordPressBugBounty/themes-shapely/7b715074d0bf93a6b7efb0fbfefba0dbb451b8d1/shapely/assets/images/patterns/dining-room.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/WordPressBugBounty/themes-shapely/7b715074d0bf93a6b7efb0fbfefba0dbb451b8d1/shapely/readme.txt line 90. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (wordpress.org) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0012",
@@ -259,18 +281,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 41578,
-      "sha256": "5b55501cff98e9acc2c923ddeb8db19df282b51bee3d9306229efa998f6a7d60",
+      "bytes": 48556,
+      "sha256": "fd595256938c9092c9aa79f4d32945ec9d7099ba9f850b63a508a4949dc510b9",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Art hanging in wood building (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Art_hanging_in_wood_building_(Unsplash).jpg",
-      "author": "Clark Street Mercantile mercantile",
+      "sourceTitle": "Side chair",
+      "sourceUrl": "https://collection.cooperhewitt.org/view/objects/asitem/id/42891",
+      "author": "Cooper Hewitt, Smithsonian Design Museum (object: side chairs, ca. 1812, style of Duncan Phyfe)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Shop wall with a hanging jacket, framed pictures and folded clothes on a wooden bench",
-        "zh-CN": "店内墙上挂着外套和画框，木长台上摆着叠好的衣物",
-        "zh-TW": "店內牆上掛著外套和畫框，木長檯上擺著摺好的衣物"
-      }
+        "en": "Two matching antique wooden side chairs with cane seats on a white background",
+        "zh-CN": "白色背景前两把成对的古董木椅，座面为藤编",
+        "zh-TW": "白色背景前兩把成對的古董木椅，座面為藤編"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-CHA855.jpg",
+      "licenseEvidence": "Official Smithsonian Open Access metadata for this record says access \"CC0\" for the object and its media (metadata read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0013",
@@ -281,18 +305,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 14438,
-      "sha256": "2f043903103aafdf764f9eaf9978ba66277548daa2457d3d9f44e7bea9ff8528",
+      "bytes": 87896,
+      "sha256": "cf7405f27ab7e51830620a401212eeb8d6250bf5f6d625b5151a62edbf18a970",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Teal mug over gingham cloth (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Teal_mug_over_gingham_cloth_(Unsplash).jpg",
-      "author": "Alejandra Parejo lady_smirnoff",
+      "sourceTitle": "Sample book",
+      "sourceUrl": "https://collection.cooperhewitt.org/view/objects/asitem/id/70701",
+      "author": "Cooper Hewitt, Smithsonian Design Museum (object: Japanese sample book, 19th century, maker unknown)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Apparel & Technical Textiles — Studio Overview (CC0)",
-        "zh-CN": "服装与功能面料 · 展厅与场景概览（CC0）",
-        "zh-TW": "服裝與功能面料 · 展廳與場景概覽（CC0）"
-      }
+        "en": "Page of an old Japanese sample book with six patterned silk swatches and handwritten numbers",
+        "zh-CN": "一本日本旧样本册的内页，贴有六块带花纹的丝绸小样和手写编号",
+        "zh-TW": "一本日本舊樣本冊的內頁，貼有六塊帶花紋的絲綢小樣和手寫編號"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-62EF6B1B4A592_004-000001.jpg",
+      "licenseEvidence": "Official Smithsonian Open Access metadata for this record says access \"CC0\" for the object and its media (metadata read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0014",
@@ -303,18 +329,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 31882,
-      "sha256": "669c608e4e75c1358b52e5ae10c821fe6168031e4fb4f1cea8d416fa776a3046",
+      "bytes": 88282,
+      "sha256": "6251060e76701b651f94f46a3725beeb75f5b686672e741414874d7992b02044",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Antique sewing machine (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Antique_sewing_machine_(Unsplash).jpg",
-      "author": "Annie Spratt anniespratt",
+      "sourceTitle": "Kimono",
+      "sourceUrl": "https://collection.cooperhewitt.org/view/objects/asitem/id/44479",
+      "author": "Cooper Hewitt, Smithsonian Design Museum (maker unknown)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Black vintage hand-crank sewing machine with a spool of orange thread",
-        "zh-CN": "装着橙色线轴的黑色老式手摇缝纫机",
-        "zh-TW": "裝著橘色線軸的黑色老式手搖縫紉機"
-      }
+        "en": "Lower part of a cream silk kimono embroidered with red blossoms, birds and bamboo leaves",
+        "zh-CN": "米白色丝绸和服的下摆，绣有红色花朵、鸟和竹叶",
+        "zh-TW": "米白色絲綢和服的下擺，繡有紅色花朵、鳥和竹葉"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-1931-4-65backMattFlynn.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0015",
@@ -333,10 +361,12 @@
       "author": "Artificial Photography artificialphotography",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Clothes on wooden hangers along a rail at an outdoor stall",
-        "zh-CN": "户外摊位衣杆上挂着一排木衣架上的衣服",
-        "zh-TW": "戶外攤位衣桿上掛著一排木衣架上的衣服"
-      }
+        "en": "Clothes on wooden hangers on an outdoor rail, blurred street behind",
+        "zh-CN": "户外衣架上用木质衣架挂着的衣服，背景街道虚化",
+        "zh-TW": "戶外衣架上用木質衣架掛著的衣服，背景街道虛化"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Hangers_in_a_clothes_store_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0016",
@@ -347,18 +377,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 37416,
-      "sha256": "06982536bc45e4942fd37ce34a247655d83f8508d87310c683d0c77e060e627c",
+      "bytes": 29772,
+      "sha256": "87d7cb071540800f48214d606112a4c636ba64cc79b96cf7ca4605ece8c8b283",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Antique car spare wheel (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Antique_car_spare_wheel_(Unsplash).jpg",
-      "author": "Kate kateanne",
+      "sourceTitle": "Simler Turn Signal for Automobile",
+      "sourceUrl": "https://n2t.net/ark:/65665/ng49ca746ad-ec81-704b-e053-15f76fa0b4fa",
+      "author": "Smithsonian, National Museum of American History (object by Oscar J. Simler)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Spare wheel with a whitewall tyre and yellow spokes on the back of a classic blue car",
-        "zh-CN": "蓝色老爷车尾部装着白边轮胎、黄色轮辐的备胎",
-        "zh-TW": "藍色老爺車尾部裝著白邊輪胎、黃色輪輻的備胎"
-      }
+        "en": "Early car signal light with a red stop panel, two arrows and a round red lens",
+        "zh-CN": "早期汽车信号灯，带红色停车灯板、两个箭头和圆形红色透镜",
+        "zh-TW": "早期汽車信號燈，帶紅色停車燈板、兩個箭頭和圓形紅色透鏡"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/nmah/NMAH-2003-19266.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0017",
@@ -377,10 +409,12 @@
       "author": "Igor Ovsyannykov igorovsyannykov",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Steering wheel, gauges and dashboard inside an old truck cab",
-        "zh-CN": "旧卡车驾驶室内的方向盘、仪表和仪表台",
-        "zh-TW": "舊卡車駕駛室內的方向盤、儀表和儀表板"
-      }
+        "en": "Worn steering wheel and dashboard inside an old green vehicle",
+        "zh-CN": "老旧绿色车辆内磨损的方向盘和仪表台",
+        "zh-TW": "老舊綠色車輛內磨損的方向盤和儀表板"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Blue_car_dashboard_and_wheel_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0018",
@@ -391,18 +425,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 88674,
-      "sha256": "9e82dba55c96d47bd405ff7b28b3da61cd6700c52767c531ccdcf29238538c17",
+      "bytes": 114280,
+      "sha256": "95004228167fcabc3d7905455211cc8dbce5a67a4489e29f7adefdee350aea26",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Back of a truck in Boston (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Back_of_a_truck_in_Boston_(Unsplash).jpg",
-      "author": "Alice Donovan Rouse alicekat",
+      "sourceTitle": "Cars parking",
+      "sourceUrl": "https://stocksnap.io/photo/cars-parking-S94BRAQHKJ",
+      "author": "Joe deSousa",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Automotive Components & Parts — Export & Dispatch Scene (CC0)",
-        "zh-CN": "汽车零部件 · 出口交付场景（CC0）",
-        "zh-TW": "汽車零部件 · 出口交付場景（CC0）"
-      }
+        "en": "Rows of parked cars on a large open lot, seen from above",
+        "zh-CN": "俯视大型露天停车场上成排停放的汽车",
+        "zh-TW": "俯視大型露天停車場上成排停放的汽車"
+      },
+      "directUrl": "https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/categorical/assets/images/cars.jpg",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/categorical/readme.txt line 77. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (stocksnap.io) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0019",
@@ -421,10 +457,12 @@
       "author": "Jan Helebrant",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Close-up of a green circuit board with a small chip and surface-mounted components",
-        "zh-CN": "装有小芯片和贴片元件的绿色电路板特写",
-        "zh-TW": "裝有小晶片和貼片元件的綠色電路板特寫"
-      }
+        "en": "Close-up of small chips and solder joints on a green circuit board",
+        "zh-CN": "绿色电路板上小型芯片和焊点的特写",
+        "zh-TW": "綠色電路板上小型晶片和焊點的特寫"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Electronics_PCB_circuit_board_005_(51131208022).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0020",
@@ -435,18 +473,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 14008,
-      "sha256": "5cc31424016f96011cf983e422c126c3f680e63f140dc6df1fe7efc4e2541fdc",
+      "bytes": 21148,
+      "sha256": "af414e00ab2e655c1133f0628658ae58e8f75e54fd7bd5c8452d5f1b3b0b4f2c",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Colorful MacBook keyboard (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colorful_MacBook_keyboard_(Unsplash).jpg",
-      "author": "Wesson Wang wesson",
+      "sourceTitle": "Alexander Graham Bell Experimental Telephone",
+      "sourceUrl": "https://n2t.net/ark:/65665/ng49ca746a5-1e5f-704b-e053-15f76fa0b4fa",
+      "author": "Smithsonian, National Museum of American History (object by Alexander Graham Bell)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Electronic Hardware & PCBA — Project Environment (CC0)",
-        "zh-CN": "电子硬件与电路模块 · 应用空间场景（CC0）",
-        "zh-TW": "電子硬體與電路模組 · 應用空間場景（CC0）"
-      }
+        "en": "Experimental telephone from 1876 with a black horn and brass fittings on a wooden base",
+        "zh-CN": "1876 年的实验电话机，黑色喇叭筒和黄铜配件装在木质底座上",
+        "zh-TW": "1876 年的實驗電話機，黑色喇叭筒和黃銅配件裝在木質底座上"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/nmah/NMAH-JN2014-3618.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0021",
@@ -465,10 +505,12 @@
       "author": "Javils00",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Green and aqua cables plugged into a stack of servers in a rack",
-        "zh-CN": "机架上一叠服务器插着绿色和浅蓝色线缆",
-        "zh-TW": "機架上一疊伺服器插著綠色和淺藍色線纜"
-      }
+        "en": "Rack of servers connected with green network cables",
+        "zh-CN": "用绿色网线连接的一排机架服务器",
+        "zh-TW": "用綠色網路線連接的一排機架伺服器"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Cables_Infiniband.jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0022",
@@ -479,18 +521,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 98978,
-      "sha256": "a81dbe37238d7772e0c253d54279abe9e9a7032e4232a4726f077d73903e0e17",
+      "bytes": 40298,
+      "sha256": "0d7a1a07e7b7744dd0e9aef6e7287e407bd84fe474f7b02145fcba9aef2f7557",
       "license": "CC0-1.0",
-      "sourceTitle": "File:\"Together, we create!” on brick wall (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%22Together,_we_create!%E2%80%9D_on_brick_wall_(Unsplash).jpg",
-      "author": "\"My Life Through A Lens\" bamagal",
+      "sourceTitle": "Tile",
+      "sourceUrl": "https://collection.cooperhewitt.org/view/objects/asitem/id/177980",
+      "author": "Cooper Hewitt, Smithsonian Design Museum (object by J. & J. G. Low Art Tile Works)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Red brick wall with arched windows and the painted words Together We Create",
-        "zh-CN": "带拱形窗、墙面写着 Together We Create 字样的红砖墙",
-        "zh-TW": "帶拱形窗、牆面寫著 Together We Create 字樣的紅磚牆"
-      }
+        "en": "Square amber glazed tile with a raised flower pattern on a grey background",
+        "zh-CN": "灰色背景上的方形琥珀色釉面砖，带浮雕花卉图案",
+        "zh-TW": "灰色背景上的方形琥珀色釉面磚，帶浮雕花卉圖案"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-70C1A92660E52-000001.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0023",
@@ -509,10 +553,12 @@
       "author": "PICSELI picseli",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Looking up at high-rise facades with rows of windows, in black and white",
-        "zh-CN": "黑白照片：仰望高层建筑外墙和成排的窗户",
-        "zh-TW": "黑白照片：仰望高樓外牆和成排的窗戶"
-      }
+        "en": "Tall building facades seen from the ground up, in black and white",
+        "zh-CN": "自下而上仰视的高楼外墙，黑白照片",
+        "zh-TW": "由下而上仰視的高樓外牆，黑白照片"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/City_skyscraper_architecture_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0024",
@@ -523,18 +569,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 62532,
-      "sha256": "08e963c1a78106833b0d8b97a947718ed1cbfd133e79956767a39edff2af38b4",
+      "bytes": 62400,
+      "sha256": "ee97fb9c50c8afca2568ae6e4e0effd3667cc37fb96a51542c31a8c62b3b345f",
       "license": "CC0-1.0",
-      "sourceTitle": "File:High Steel Bridge, Shelton.jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:High_Steel_Bridge,_Shelton.jpg",
-      "author": "Greg Rakozy",
+      "sourceTitle": "pxhere photo 769229",
+      "sourceUrl": "https://pxhere.com/en/photo/769229",
+      "author": "Direct Media",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural & Building Materials — Export & Dispatch Scene (CC0)",
-        "zh-CN": "建筑幕墙与工程建材 · 出口交付场景（CC0）",
-        "zh-TW": "建築幕牆與工程建材 · 出口交付場景（CC0）"
-      }
+        "en": "Construction cranes next to a multi-storey building wrapped in scaffolding",
+        "zh-CN": "建筑起重机旁一栋搭满脚手架的多层建筑",
+        "zh-TW": "建築起重機旁一棟搭滿鷹架的多層建築"
+      },
+      "directUrl": "https://raw.githubusercontent.com/WordPressBugBounty/themes-contrax-lite/239623652a8b41813da0fa47e2a1a5e51e2d035f/contrax-lite/assets/img/sea-dock-air-building-ship-transport.jpg",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/WordPressBugBounty/themes-contrax-lite/239623652a8b41813da0fa47e2a1a5e51e2d035f/contrax-lite/readme.txt line 121. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0025",
@@ -545,18 +593,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 10858,
-      "sha256": "7f3d8d7f6e9d2508bbbe63dd138955a2052735fc8f2b672be2a53da6e84e7bd4",
+      "bytes": 36640,
+      "sha256": "d6f49a0cb4ea7f5e9781905d12702af408bb84672c17ce100d51946428755736",
       "license": "CC0-1.0",
-      "sourceTitle": "File:A notebook.jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_notebook.jpg",
-      "author": "Jan Kahánek",
+      "sourceTitle": "pxhere photo 611730",
+      "sourceUrl": "https://pxhere.com/en/photo/611730",
+      "author": "Monika Stawowy",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Custom Industrial Packaging — Studio Overview (CC0)",
-        "zh-CN": "工业与定制包装 · 展厅与场景概览（CC0）",
-        "zh-TW": "工業與客製包裝 · 展廳與場景概覽（CC0）"
-      }
+        "en": "Unlabelled brown glass bottles with white caps among pink and white flowers",
+        "zh-CN": "粉色和白色花朵间几只无标签、带白盖的棕色玻璃瓶",
+        "zh-TW": "粉色和白色花朵間幾只無標籤、帶白蓋的棕色玻璃瓶"
+      },
+      "directUrl": "https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/assets/img/liquid-flower-petal-aroma-food-relax-611730-pxhere.com.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/readme.txt line 56. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0026",
@@ -575,10 +625,12 @@
       "author": "Lacey Williams laceyj",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Green glass bottles standing in a yellow crate, seen from above",
-        "zh-CN": "从上方看黄色周转箱里的绿色玻璃瓶",
-        "zh-TW": "從上方看黃色周轉箱裡的綠色玻璃瓶"
-      }
+        "en": "Open green glass bottles in a yellow crate, seen from above",
+        "zh-CN": "俯视黄色周转箱中的敞口绿色玻璃瓶",
+        "zh-TW": "俯視黃色周轉箱中的開口綠色玻璃瓶"
+      },
+      "directUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Bottles_in_Venice_(Unsplash).jpg",
+      "licenseEvidence": "Carried over from the existing record of this photo (Wikimedia Commons file page, CC0-1.0). The page was not opened again in this change; the direct link is the Commons redirect for that file name and was not fetched."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0027",
@@ -589,18 +641,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 52180,
-      "sha256": "62866cc6cec742a63b5fe509074c70919fa1c8ed38597a9fc8e2998f735a8c28",
+      "bytes": 68432,
+      "sha256": "0bcd47245636dec0ddd6f00ab6051ac1610d4593601e485d210b3b8108da8002",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Parcel and letter post boxes - 2 October 2025.jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Parcel_and_letter_post_boxes_-_2_October_2025.jpg",
-      "author": "Aethonatic",
+      "sourceTitle": "Bandbox and lid",
+      "sourceUrl": "https://collection.cooperhewitt.org/view/objects/asitem/id/19493",
+      "author": "Cooper Hewitt, Smithsonian Design Museum (maker unknown)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Custom Industrial Packaging — Export & Dispatch Scene (CC0)",
-        "zh-CN": "工业与定制包装 · 出口交付场景（CC0）",
-        "zh-TW": "工業與客製包裝 · 出口交付場景（CC0）"
-      }
+        "en": "Old oval cardboard box with a lid, covered in yellow paper printed with a camel and trees",
+        "zh-CN": "带盖的旧式椭圆形纸板盒，外裱黄色印花纸，图案为骆驼和树木",
+        "zh-TW": "帶蓋的舊式橢圓形紙板盒，外裱黃色印花紙，圖案為駱駝和樹木"
+      },
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/chsdm/CHSDM-19493_01.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record for this object says access \"CC0\" (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0028",
@@ -611,18 +665,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 17024,
-      "sha256": "467c15a13af3d7b2468ebc5b270e88bce35644d60cf929c3ccfe6c6986060c3c",
+      "bytes": 38408,
+      "sha256": "96d8378ec50147813d2d50e3d768f6559457a8e366dea629104cf359a24a82a3",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Frost glistens on a frozen soap bubble (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Frost_glistens_on_a_frozen_soap_bubble_(Unsplash).jpg",
-      "author": "Aaron Burden aaronburden",
+      "sourceTitle": "Aromatherapy spa",
+      "sourceUrl": "https://stocksnap.io/photo/aromatherapy-spa-5A5JLDXM4R",
+      "author": "Marina Pershina",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Frozen soap bubble with feather-like ice crystals against a dark background",
-        "zh-CN": "深色背景前结着羽状冰晶的冰冻肥皂泡",
-        "zh-TW": "深色背景前結著羽狀冰晶的冰凍肥皂泡"
-      }
+        "en": "Two small corked glass bottles among blue bath salt crystals and white flowers",
+        "zh-CN": "蓝色浴盐晶体和白色小花间的两只软木塞小玻璃瓶",
+        "zh-TW": "藍色浴鹽晶體和白色小花間的兩只軟木塞小玻璃瓶"
+      },
+      "directUrl": "https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/assets/img/StockSnap_5A5JLDXM4R.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/readme.txt line 206. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (stocksnap.io) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0029",
@@ -633,18 +689,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 56128,
-      "sha256": "6a92408f52aeea2c77de29392256cfc0a65f91ea8a6ea4ebd917f355fee1bae7",
+      "bytes": 56622,
+      "sha256": "cabd5ea6818ad38889e907739ca02ccc66231c7695d16e20263f2cc9baa726b4",
       "license": "CC0-1.0",
-      "sourceTitle": "File:View, Hotel Spa Hospital de Benasque (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:View,_Hotel_Spa_Hospital_de_Benasque_(Unsplash).jpg",
-      "author": "pablo sánchez pablosng",
+      "sourceTitle": "pxhere photo 764487",
+      "sourceUrl": "https://pxhere.com/en/photo/764487",
+      "author": "Not named (readme gives source link only)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Cosmetic Packaging & Personal Care — Project Environment (CC0)",
-        "zh-CN": "美妆包材与个护用品 · 应用空间场景（CC0）",
-        "zh-TW": "美妝包材與個護用品 · 應用空間場景（CC0）"
-      }
+        "en": "Folded orange towel with a white orchid and smooth stones on a white towel",
+        "zh-CN": "白色毛巾上叠放的橙色毛巾、一朵白色兰花和光滑石子",
+        "zh-TW": "白色毛巾上疊放的橙色毛巾、一朵白色蘭花和光滑石子"
+      },
+      "directUrl": "https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/assets/img/flower-food-relax-produce-rest-material-764487-pxhere.com.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/readme.txt line 61. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0030",
@@ -655,18 +713,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4080,
-      "sha256": "78046132b812156345d099a64569b767f50f4e92f6e6f9ed1397a085f5a51e5b",
+      "bytes": 41796,
+      "sha256": "d544e5ad2a4d1645b4dd0699697bb414c0a798bede6ceb399650ed1d6baf9988",
       "license": "CC0-1.0",
-      "sourceTitle": "File:Candle 1 (Unsplash).jpg",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Candle_1_(Unsplash).jpg",
-      "author": "David Monje davidmonje",
+      "sourceTitle": "Aromatherapy spa",
+      "sourceUrl": "https://stocksnap.io/photo/aromatherapy-spa-SJX0UPY4VO",
+      "author": "Marina Pershina",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Cosmetic Packaging & Personal Care — Export & Dispatch Scene (CC0)",
-        "zh-CN": "美妆包材与个护用品 · 出口交付场景（CC0）",
-        "zh-TW": "美妝包材與個護用品 · 出口交付場景（CC0）"
-      }
+        "en": "Two white dishes of orange and blue bath salt with small white flowers",
+        "zh-CN": "两只白色小碟分别盛有橙色和蓝色浴盐，旁边有白色小花",
+        "zh-TW": "兩只白色小碟分別盛有橙色和藍色浴鹽，旁邊有白色小花"
+      },
+      "directUrl": "https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/assets/img/StockSnap_SJX0UPY4VO.webp",
+      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/ellatrix/block-themes-directory/5eca2d9cd2d82d5a0b0f75eb2dfed6951d6ae3c4/themes/waterlava/readme.txt line 211. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (stocksnap.io) is not reachable from here and was NOT opened."
     }
   ]
 }

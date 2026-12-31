@@ -85,6 +85,8 @@ describe('PR-02: Bundled CC0-1.0 B2B WebP starter media pack, disk serving & fac
         license: string
         sourceTitle: string
         sourceUrl: string
+        directUrl: string
+        licenseEvidence: string
         author: string
         factualSlotAllowed: boolean
       }[]
@@ -106,8 +108,10 @@ describe('PR-02: Bundled CC0-1.0 B2B WebP starter media pack, disk serving & fac
       expect(entry.factualSlotAllowed).toBe(false)
       expect(entry.width).toBe(800)
       expect(entry.height).toBe(600)
-      expect(entry.sourceTitle.startsWith('File:')).toBe(true)
-      expect(entry.sourceUrl.startsWith('https://commons.wikimedia.org/wiki/File:')).toBe(true)
+      expect(entry.sourceTitle.trim()).not.toBe('')
+      expect(new URL(entry.sourceUrl).protocol).toBe('https:')
+      expect(new URL(entry.directUrl).protocol).toBe('https:')
+      expect(entry.licenseEvidence.trim().length).toBeGreaterThan(20)
       expect(entry.author.length).toBeGreaterThan(0)
       expect(entry.bytes).toBeGreaterThan(4000)
 
