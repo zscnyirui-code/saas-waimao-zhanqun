@@ -1,7 +1,7 @@
 'use client'
 // Click to edit, for the full-window editor: wrapped around the canvas, it lets a click on words type over them, and a click
 // on a picture or a product choose another one. Every change goes through Puck, so undo, autosave and publish see it.
-import { STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
+import { STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/example-content'
 import { createUsePuck, useGetPuck } from '@puckeditor/core'
 import { Command } from 'cmdk'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
@@ -107,11 +107,9 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
     [editing, uiLocale],
   )
 
-  const takePicture = (block: CanvasBlock, path: PropPath, photo: EditorMediaAsset): void => {
-    const before = valueAt(propsNow(block), path) as { alt?: string } | undefined
-    // the locked c3 click-to-edit test: here a photo of the library that nobody described keeps the words of the place
-    const picked = photo.alt || starterCc0ById(photo.assetId) ? photo : { assetId: photo.assetId, alt: before?.alt }
-    change(block, path, { ...before, assetId: photo.assetId, alt: altAfterChange(before, picked, contentLocale) })
+  const takePicture = (block: CanvasBlock, path: PropPath, photo: EditorMediaAsset, library: readonly EditorMediaAsset[]): void => {
+    const before = valueAt(propsNow(block), path) as object | undefined
+    change(block, path, { ...before, assetId: photo.assetId, alt: altAfterChange(before, photo, contentLocale, library) })
   }
 
   const takeProduct = ({ block, shown, index }: Extract<Asking, { kind: 'product' }>, picked: string): void => {
@@ -139,7 +137,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
             blockType: asking.block.def.type,
             fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
           })}
-          onPick={(photo) => takePicture(asking.block, asking.path, photo)}
+          onPick={(photo, library) => takePicture(asking.block, asking.path, photo, library)}
           onClose={() => setAsking(null)}
         />
       ) : null}
@@ -232,7 +230,8 @@ function PictureChoice({
   current: string
   /** the place shows a product or the factory, so a generated picture may not go there */
   realPhotosOnly: boolean
-  onPick: (photo: EditorMediaAsset) => void
+  /** `library` is the list the choice was made from, with what is saved about the picture that stood there */
+  onPick: (photo: EditorMediaAsset, library: readonly EditorMediaAsset[]) => void
   onClose: () => void
 }): ReactNode {
   const t = COPY[locale]
@@ -321,7 +320,7 @@ function PictureChoice({
             const photo = photos.find((one) => one.assetId === id) ?? cc0Assets.find((one) => one.assetId === id)
             if (photo && id !== current) {
               const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: realPhotosOnly, asset: photo, locale, surface: 'desktop' })
-              if (decision.allowed) onPick(photo)
+              if (decision.allowed) onPick(photo, photos)
             }
             onClose()
           }}

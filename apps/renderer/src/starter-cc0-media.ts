@@ -82,9 +82,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'Kitchen with a built-in oven, a gas hob, dark cabinets and a marble-look worktop',
-    labelZh: '配有嵌入式烤箱、燃气灶、深色橱柜和仿大理石台面的厨房',
-    labelZhTw: '配有嵌入式烤箱、瓦斯爐、深色櫥櫃和仿大理石檯面的廚房',
+    labelEn: 'Front of a stainless steel microwave oven from 1955 with a dark window and a small drawer',
+    labelZh: '1955 年的不锈钢微波炉正面，带深色观察窗和小抽屉',
+    labelZhTw: '1955 年的不鏽鋼微波爐正面，帶深色觀察窗和小抽屜',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0006',

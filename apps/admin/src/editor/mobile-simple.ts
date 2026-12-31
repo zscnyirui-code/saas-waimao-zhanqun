@@ -70,6 +70,7 @@ export function applyBlockImageEdit(
   asset: EditorMediaAsset,
   locale: 'zh-CN' | 'en' = 'zh-CN',
   contentLocale: 'zh-CN' | 'en' = 'en',
+  library: readonly EditorMediaAsset[] = [],
 ): PageData {
   const i = indexOf(page, blockId)
   const next = structuredClone(page)
@@ -84,7 +85,7 @@ export function applyBlockImageEdit(
   }
   const picture = pictureAt(block.props, path) as { assetId: string; alt?: string }
   // never the label: it is the file name, and the description is public
-  Object.assign(picture, { assetId: asset.assetId, alt: altAfterChange(picture, asset, contentLocale) })
+  Object.assign(picture, { assetId: asset.assetId, alt: altAfterChange(picture, asset, contentLocale, library) })
   return next
 }
 

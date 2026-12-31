@@ -450,7 +450,7 @@ function ImageEditorBody({
       return
     }
     setGuardError(null)
-    onChange({ assetId: asset.assetId, alt: altAfterChange(img, asset, contentLocale) })
+    onChange({ assetId: asset.assetId, alt: altAfterChange(img, asset, contentLocale, mediaAssets) })
   }
 
   const handleManualAssetId = (nextRaw: string): void => {
@@ -467,7 +467,7 @@ function ImageEditorBody({
       }
     }
     setGuardError(null)
-    onChange({ assetId: nextId, alt: altAfterChange(img, { assetId: nextId, alt: matched?.alt }, contentLocale) })
+    onChange({ assetId: nextId, alt: altAfterChange(img, { assetId: nextId, alt: matched?.alt }, contentLocale, mediaAssets) })
   }
 
   const photoList = !mediaAssets ? null : mediaAssets.length === 0 ? (
@@ -724,7 +724,7 @@ function ImageEditorBody({
           type="button"
           disabled={readOnly}
           style={btnStyle}
-          onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: altAfterChange(img, { assetId: SAMPLE_ASSET_ID }, contentLocale) })}
+          onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: altAfterChange(img, { assetId: SAMPLE_ASSET_ID }, contentLocale, mediaAssets) })}
         >
           {t.samplePreset}
         </button>

@@ -1520,7 +1520,7 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' })
     : `<span>${escapeHtml(localizeText(settings.header.name, locale, defLoc, HOME_LINK_LABEL[locale]))}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
-  const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
+  const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId), locale).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const saved = settings.header.nav.map((item) => ({
     label: localizeText(item.label, locale, defLoc, 'Link'),
     href: resolveLinkHref(item.link, ctx).href,
@@ -2236,7 +2236,7 @@ export function compileSinglePageForLocale(
       const rawPath = ogAsset.publicPath
       const ogImageUrl = /^https?:\/\//i.test(rawPath) ? rawPath : `${plan.baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`
       ogTags.push(`<meta property="og:image" content="${escapeHtml(ogImageUrl)}">`)
-      const ogAlt = ogImgRef.alt.trim().length > 0 ? ogImgRef.alt : (ogAsset.altText ?? '')
+      const ogAlt = resolvedImageAlt(ogImgRef.alt, ogAsset, locale)
       if (ogAlt.length > 0) {
         ogTags.push(`<meta property="og:image:alt" content="${escapeHtml(ogAlt)}">`)
       }

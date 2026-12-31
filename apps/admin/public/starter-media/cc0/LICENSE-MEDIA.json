@@ -6,7 +6,7 @@
   "provenance": "CC0-1.0 photographs from Wikimedia Commons, Smithsonian Open Access and pictures shipped by openly licensed themes. Each entry names its source and, in licenseEvidence, how its licence was checked.",
   "factualPhotoPolicy": "Sample sections publish with these photos wherever they stand. A merchant cannot pick one by hand for a factual product or factory slot (factual-photo-guard.ts).",
   "count": 30,
-  "totalBytes": 1526366,
+  "totalBytes": 1556694,
   "assets": [
     {
       "assetId": "00000000-0000-4000-8000-000000cc0001",
@@ -113,20 +113,20 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 41602,
-      "sha256": "1a1ccd3a56b42a7c6edfe3422b787bc9f7e1ff8f73a8628243842832295c2793",
+      "bytes": 71930,
+      "sha256": "34a1c43756f6817afacbfa98ebf0edb1b6a63e86bbe6768a642890ab1d990e81",
       "license": "CC0-1.0",
-      "sourceTitle": "pxhere photo 1681390",
-      "sourceUrl": "https://pxhere.com/en/photo/1681390",
-      "author": "Not named (readme gives source link only)",
+      "sourceTitle": "Tappan Model RL-1 Microwave Oven",
+      "sourceUrl": "https://n2t.net/ark:/65665/ng49ca746a9-3a4c-704b-e053-15f76fa0b4fa",
+      "author": "Smithsonian, National Museum of American History (object by Tappan)",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Kitchen with a built-in oven, a gas hob, dark cabinets and a marble-look worktop",
-        "zh-CN": "配有嵌入式烤箱、燃气灶、深色橱柜和仿大理石台面的厨房",
-        "zh-TW": "配有嵌入式烤箱、瓦斯爐、深色櫥櫃和仿大理石檯面的廚房"
+        "en": "Front of a stainless steel microwave oven from 1955 with a dark window and a small drawer",
+        "zh-CN": "1955 年的不锈钢微波炉正面，带深色观察窗和小抽屉",
+        "zh-TW": "1955 年的不鏽鋼微波爐正面，帶深色觀察窗和小抽屜"
       },
-      "directUrl": "https://raw.githubusercontent.com/WordPressBugBounty/themes-kitchio-lite/9fa69d7f6fdf22965daaaa90622232388160fd6b/kitchio-lite/assets/img/kitchen-tap-kitchen-sink-sink-cabinetry-countertop-new.webp",
-      "licenseEvidence": "Read in the readme of the distributing theme at a fixed commit: https://raw.githubusercontent.com/WordPressBugBounty/themes-kitchio-lite/9fa69d7f6fdf22965daaaa90622232388160fd6b/kitchio-lite/readme.txt line 108. The readme names this file (or its photo number in the file name) with source link and CC0 1.0. The original page (pxhere.com) is not reachable from here and was NOT opened."
+      "directUrl": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/media/nmah/NMAH-RWS2012-04353.jpg",
+      "licenseEvidence": "Item-level: the official Smithsonian Open Access metadata record says access \"CC0\" for the object and for this image (read from the Smithsonian S3 bucket). The collection page itself was not opened."
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0006",
