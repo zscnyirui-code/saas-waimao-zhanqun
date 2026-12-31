@@ -1,9 +1,56 @@
-/* The easy editor has a rail of its own, with real buttons: Puck's is left out. Its class names carry a hash, so they are
-   matched by the part that says what they are (Puck 0.24.0). */
+/* Apple HIG Editor Shell Styles (Wave 1 PR-03 — github.com/dickwu/apple-design-skill):
+   1. >= 4.5:1 text contrast across all editor labels, subtle text, status banners, and portaled editor popovers/sheets
+      without altering site-wide shared @platform/design-tokens colors.
+   2. Functional-layer Liquid Glass strictly on top toolbar & left tool rail (never on canvas content cards/forms/tables),
+      with automatic solid fallback under prefers-reduced-transparency: reduce. */
+
+[data-editor-frame],
+.editor-window,
+[data-editor-portal] {
+  --color-ink-subtle: #526075;
+  --color-ok: #047857;
+}
+
 .editor-window [class*="_PuckLayout-nav_"] {
   display: none;
 }
 
 .editor-window [class*="_PuckLayout-inner_"] {
   --puck-pluginbar-width: 0px;
+}
+
+.editor-window .ew-liquid-glass {
+  background-color: rgb(255 255 255 / 0.8);
+  /* the prefixed one first: the CSS build keeps only the last of the two */
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .editor-window .ew-liquid-glass {
+    background-color: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The formatted text box shows its lists, quotes, headings and links as such */
+[data-editor-frame] .ew-rich-text ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+[data-editor-frame] .ew-rich-text ol {
+  list-style: decimal;
+  padding-inline-start: 1.25rem;
+}
+[data-editor-frame] .ew-rich-text blockquote {
+  border-inline-start: 3px solid var(--color-line-strong);
+  padding-inline-start: 0.75rem;
+}
+[data-editor-frame] .ew-rich-text :is(h2, h3, h4) {
+  font-weight: 600;
+}
+[data-editor-frame] .ew-rich-text a {
+  color: var(--color-brand);
+  text-decoration: underline;
 }

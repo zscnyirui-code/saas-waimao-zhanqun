@@ -23,7 +23,7 @@ interface WindowParts {
 const library = () => import('@/editor/section-library')
 
 export const WINDOW_PARTS: WindowParts = {
-  SectionLibrary: lazy(async () => ({ default: (await library()).SectionLibrary })),
+  SectionLibrary: lazy(async () => ({ default: (await library()).SectionAddPanel })),
   SectionPlus: lazy(async () => ({ default: (await library()).SectionPlus })),
   CanvasClickEdit: lazy(async () => ({ default: (await import('@/editor/canvas-click-edit')).CanvasClickEdit })),
   SectionToolbar: lazy(async () => ({ default: (await import('@/editor/section-toolbar')).SectionToolbar })),

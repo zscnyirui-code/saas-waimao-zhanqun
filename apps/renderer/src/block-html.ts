@@ -197,7 +197,8 @@ function renderInlineNodes(nodes: readonly unknown[], ctx: BlockRenderContext): 
       const obj = asRecord(node)
       const text = asString(obj.text)
       if (!text) return ''
-      let html = escapeHtml(text)
+      // a line break typed inside a paragraph (Shift+Enter) stays one
+      let html = escapeHtml(text).replace(/\r?\n/g, '<br>')
       if (obj.bold === true) html = `<strong>${html}</strong>`
       if (obj.italic === true) html = `<em>${html}</em>`
       if (obj.link && typeof obj.link === 'object') {

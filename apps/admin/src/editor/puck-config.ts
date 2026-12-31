@@ -204,7 +204,7 @@ function fieldFor(
   if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
   if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
   if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets, contentLocale }) as unknown as Field
-  if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
+  if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues, def.type) as unknown as Field
   if (isVideoSchema(schema)) return makeVideoField(locale, { nullable: schema.anyOf !== undefined }) as unknown as Field
   const kinds = catalogSourceKinds(schema)
   if (kinds) return makeCatalogField(locale, { kinds, maxItems: 48 }, factValues) as unknown as Field

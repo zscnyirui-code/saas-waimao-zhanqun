@@ -7,13 +7,16 @@ const OPEN = '\uE000'
 const READ = '\uE001'
 const CLOSE = '\uE002'
 const TEXT_MARK = /\uE000(\d+)\uE001([^\uE000\uE002]*)\uE002/g
+/** One end of a marked value: words with a line break are drawn as several nodes, so their two ends may lie apart */
+const MARK_END = /\uE000(\d+)\uE001|\uE002/g
 const PICTURE_MARK = /ecpicture(\d+)x/g
 
 /** Draws the block with these values in place of its own */
 export type DrawWith = (replacements: readonly { value: EditableValue; as: string }[]) => string
 
+/** `parts`: the text nodes and line breaks, side by side, that show the value: from `start` in the first to `end` in the last */
 export type CanvasTarget =
-  | { readonly value: EditableValue & { kind: 'text' | 'fact' }; readonly node: Text; readonly start: number; readonly end: number }
+  | { readonly value: EditableValue & { kind: 'text' | 'fact' }; readonly parts: readonly ChildNode[]; readonly start: number; readonly end: number }
   | { readonly value: EditableValue & { kind: 'picture' }; readonly node: Element }
 
 const pictureInUrl = (assetId: string): string => encodeURIComponent(assetId.replaceAll('-', ''))
@@ -57,30 +60,58 @@ export function canvasTargets(
   const twin = root.ownerDocument.implementation.createHTMLDocument('').createElement('div')
   twin.innerHTML = copy
   const out: CanvasTarget[] = []
-  const pair = (there: Node, here: Node | undefined): void => {
-    if (!here || here.nodeType !== there.nodeType) return
-    if (there.nodeType === 3) {
-      const text = there.nodeValue ?? ''
-      if (!text.includes(OPEN) || text.replace(TEXT_MARK, '$2') !== here.nodeValue) return
-      let taken = 0
-      for (const mark of text.matchAll(TEXT_MARK)) {
-        const words = mark[2] ?? ''
-        const start = mark.index - taken
-        taken += mark[0].length - words.length
-        const value = values[Number(mark[1])]
-        if (value && value.kind !== 'picture') out.push({ value, node: here as Text, start, end: start + words.length })
+  /** `there` is an element of the marked copy, `here` the one on screen that stands at its place */
+  const pair = (there: Node, here: Node): void => {
+    let at = 0
+    let open: { value: EditableValue; parts: ChildNode[]; start: number } | null = null
+    for (const child of there.childNodes) {
+      if (child.nodeType !== 3) {
+        const shownThere = here.childNodes[at++]
+        if (!shownThere || shownThere.nodeName !== child.nodeName) {
+          open = null
+          continue
+        }
+        if (open && child.nodeName === 'BR') open.parts.push(shownThere)
+        else {
+          open = null
+          element(child as Element, shownThere as Element)
+        }
+        continue
       }
-      return
+      const text = child.nodeValue ?? ''
+      const words = text.replace(MARK_END, '')
+      // a mark alone, beside a line break, has no node on screen
+      const node = words === '' ? undefined : here.childNodes[at++]
+      if (words !== '' && (node?.nodeType !== 3 || node.nodeValue !== words)) {
+        open = null
+        continue
+      }
+      let removed = 0
+      for (const mark of text.matchAll(MARK_END)) {
+        const position = mark.index - removed
+        removed += mark[0].length
+        if (mark[1] !== undefined) {
+          const value = values[Number(mark[1])]
+          open = value ? { value, parts: [], start: position } : null
+          continue
+        }
+        if (open && open.value.kind !== 'picture') {
+          if (node) open.parts.push(node)
+          const last = open.parts.at(-1)
+          const end = node ? position : (last?.nodeValue?.length ?? 0)
+          if (last) out.push({ value: open.value, parts: open.parts, start: open.start, end })
+        }
+        open = null
+      }
+      if (open && node) open.parts.push(node)
     }
-    const index = there.nodeName === 'IMG' ? /ecpicture(\d+)x/.exec((there as Element).getAttribute('src') ?? '')?.[1] : undefined
-    const value = index === undefined ? undefined : values[Number(index)]
-    if (value?.kind === 'picture') out.push({ value, node: here as Element })
-    there.childNodes.forEach((child, n) => {
-      pair(child, here.childNodes[n])
-    })
   }
-  twin.childNodes.forEach((child, n) => {
-    pair(child, root.childNodes[n])
-  })
+  const element = (there: Element, here: Element): void => {
+    const index = there.nodeName === 'IMG' ? /ecpicture(\d+)x/.exec(there.getAttribute('src') ?? '')?.[1] : undefined
+    const value = index === undefined ? undefined : values[Number(index)]
+    if (value?.kind === 'picture') out.push({ value, node: here })
+    pair(there, here)
+  }
+  pair(twin, root)
   return out
 }

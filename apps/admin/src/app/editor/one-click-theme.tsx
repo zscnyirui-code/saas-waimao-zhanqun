@@ -3,8 +3,7 @@
 // Colors the owner chose are replaced only after a yes, and the look before is one tap away.
 import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import type { PageData, Theme, ThemeOverrides } from '@platform/sitespec'
-import { useRouter } from 'next/navigation'
+import type { PageData, Theme } from '@platform/sitespec'
 import { useLocale } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -12,8 +11,9 @@ import { defaultBaseTheme } from '@/editor/block-preview'
 import { LookThumbnail } from '@/editor/look-thumbnail'
 import en from './one-click-theme/en.json'
 import zhCN from './one-click-theme/zh-CN.json'
-import { readSiteLook, type SiteLook, saveSiteLook } from './site-look'
+import { readSiteLook } from './site-look'
 import { fill, hasOwnLook } from './template-start/words'
+import type { Look, SiteColours } from './use-site-colours'
 
 type Sections = PageData['content'][number][]
 
@@ -28,40 +28,23 @@ function sampleSections(copy: typeof en): Sections {
   ]
 }
 
-interface Props {
-  readonly onChange: (overrides: ThemeOverrides) => void
-  readonly onThemeChange?: (themeId: string) => void
-}
-
-export function OneClickTheme({ onChange, onThemeChange }: Props) {
+export function OneClickTheme({ colours }: { colours: SiteColours }) {
   const uiLocale = useLocale() === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
-  const router = useRouter()
-  const [look, setLook] = useState<SiteLook | 'loading' | 'failed'>('loading')
-  const [previous, setPrevious] = useState<Pick<SiteLook, 'themeId' | 'overrides'> | null>(null)
+  const [site, setSite] = useState<{ canEdit: boolean } | 'loading' | 'failed'>('loading')
   const [asking, setAsking] = useState<Theme | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null)
-  const working = useRef(false)
   const question = useRef<HTMLDivElement>(null)
   const sample = useMemo(() => sampleSections(copy), [copy])
 
-  const report = useRef({ onChange, onThemeChange, refresh: () => router.refresh() })
-  report.current = { onChange, onThemeChange, refresh: () => router.refresh() }
-  /** the canvas draws the page in this look from now on */
-  const show = useCallback((next: Pick<SiteLook, 'themeId' | 'overrides'>, before: string | null) => {
-    const { onChange, onThemeChange, refresh } = report.current
-    onChange(next.overrides)
-    if (next.themeId === before) return
-    if (onThemeChange) onThemeChange(next.themeId)
-    else if (before !== null) refresh()
-  }, [])
-
+  const shared = useRef(colours)
+  shared.current = colours
   const load = useCallback(async (): Promise<void> => {
+    const fresh = shared.current.mark()
     const read = await readSiteLook()
-    setLook(read ?? 'failed')
-    if (read) show(read, null)
-  }, [show])
+    // an answer that a choice has overtaken changes nothing on the canvas
+    if (read && fresh()) shared.current.adopt(read)
+    setSite(read ?? 'failed')
+  }, [])
   useEffect(() => {
     void load()
   }, [load])
@@ -69,14 +52,14 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
     if (asking) question.current?.focus()
   }, [asking])
 
-  if (look === 'loading') {
+  if (site === 'loading') {
     return (
       <p role="status" className="text-sm text-ink-muted">
         {copy.loading}
       </p>
     )
   }
-  if (look === 'failed') {
+  if (site === 'failed') {
     return (
       <div className="space-y-3">
         <p role="alert" className="text-sm text-danger">
@@ -86,7 +69,7 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
           type="button"
           variant="outline"
           onClick={() => {
-            setLook('loading')
+            setSite('loading')
             void load()
           }}
         >
@@ -96,41 +79,25 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
     )
   }
 
+  const look = colours.theme
+  const { news, previous, busy } = colours.looks
   const own = hasOwnLook(look.overrides)
   const nameOf = (theme: Theme) => theme.name[uiLocale]
-
-  const change = async (to: { themeId: string; overrides: ThemeOverrides }, done: string, undoable: boolean) => {
-    if (working.current) return
-    working.current = true
-    setBusyId(to.themeId)
+  const choose = (to: Look, done: 'done' | 'restored') => {
     setAsking(null)
-    setMessage(null)
-    const saved = await saveSiteLook(look, { ...to, rearrangeBlocks: false })
-    if (saved.ok) {
-      setPrevious(undoable ? { themeId: look.themeId, overrides: look.overrides } : null)
-      setLook({ ...look, themeId: saved.themeId, overrides: saved.overrides, updatedAt: saved.updatedAt })
-      show(saved, look.themeId)
-      setMessage({ text: done })
-    } else {
-      if (saved.reason === 'conflict') {
-        setPrevious(null)
-        await load()
-      }
-      setMessage({ text: copy[saved.reason], bad: true })
-    }
-    working.current = false
-    setBusyId(null)
+    colours.chooseLook(to, done)
   }
-
   const pick = (theme: Theme) => {
     if (theme.id === look.themeId && !own) return
     if (own) setAsking(theme)
-    else void change({ themeId: theme.id, overrides: {} }, fill(copy.done, { name: nameOf(theme) }), true)
+    else choose({ themeId: theme.id, overrides: {} }, 'done')
   }
+  const bad = news !== null && news.key !== 'done' && news.key !== 'restored'
+  const newsText = news && (news.key === 'done' ? fill(copy.done, { name: nameOf(defaultBaseTheme(news.themeId)) }) : copy[news.key])
 
   return (
-    <section aria-label={copy.title} data-one-click-theme="" className="space-y-3" aria-busy={busyId !== null}>
-      <p className="text-sm text-ink-muted">{look.canEdit ? copy.intro : copy.readOnly}</p>
+    <section aria-label={copy.title} data-one-click-theme="" className="space-y-3" aria-busy={busy !== null}>
+      <p className="text-sm text-ink-muted">{site.canEdit ? copy.intro : copy.readOnly}</p>
 
       {own ? (
         <div className="flex items-center gap-3 rounded-[var(--radius-card)] border-2 border-brand p-2" data-own-look="">
@@ -142,10 +109,10 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
       ) : null}
 
       <div aria-live="polite" className="space-y-2 empty:hidden">
-        {busyId ? <p className="text-sm text-ink-muted">{copy.saving}</p> : null}
-        {message ? <p className={`text-sm font-medium ${message.bad ? 'text-danger' : 'text-ok'}`}>{message.text}</p> : null}
-        {previous && !busyId ? (
-          <Button type="button" variant="outline" className="w-full whitespace-normal" onClick={() => void change(previous, copy.restored, false)}>
+        {busy ? <p className="text-sm text-ink-muted">{copy.saving}</p> : null}
+        {newsText ? <p className={`text-sm font-medium ${bad ? 'text-danger' : 'text-ok'}`}>{newsText}</p> : null}
+        {previous && !busy ? (
+          <Button type="button" variant="outline" className="w-full whitespace-normal" onClick={() => choose(previous, 'restored')}>
             {copy.back}
           </Button>
         ) : null}
@@ -155,7 +122,7 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
         <div ref={question} tabIndex={-1} data-look-question="" className="space-y-3 rounded-[var(--radius-card)] bg-warn-soft p-3 outline-none">
           <p className="text-sm font-medium">{fill(copy.ask, { name: nameOf(asking) })}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => void change({ themeId: asking.id, overrides: {} }, fill(copy.done, { name: nameOf(asking) }), true)}>
+            <Button type="button" onClick={() => choose({ themeId: asking.id, overrides: {} }, 'done')}>
               {copy.replace}
             </Button>
             <Button type="button" variant="outline" onClick={() => setAsking(null)}>
@@ -174,7 +141,7 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
                 type="button"
                 data-theme-id={theme.id}
                 aria-pressed={current}
-                disabled={!look.canEdit || busyId !== null}
+                disabled={!site.canEdit}
                 onClick={() => pick(theme)}
                 className={`ui-interactive flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border-2 bg-surface text-left hover:bg-surface-hover ${current ? 'border-brand' : 'border-line'}`}
               >

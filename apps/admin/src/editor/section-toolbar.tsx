@@ -306,14 +306,26 @@ function Buttons({
     if (!element || !view) return
     const place = (): void => {
       element.style.translate = ''
+      element.style.maxWidth = ''
+      const scale = element.getBoundingClientRect().width / element.offsetWidth || 1
+      // the canvas of a tablet is narrower on screen than the bar: it then takes more lines. The canvas itself is scaled
+      // down, the bar is scaled back, so what counts is how wide the canvas is on screen.
+      const screen = view.frameElement?.getBoundingClientRect().width
+      if (screen) element.style.maxWidth = `${screen - 8}px`
       const rect = element.getBoundingClientRect()
-      const scale = rect.width / element.offsetWidth || 1
       const by = rect.left < 4 ? 4 - rect.left : Math.min(0, view.innerWidth - 4 - rect.right)
       if (by !== 0) element.style.translate = `${by / scale}px 0`
     }
     place()
     view.addEventListener('resize', place)
-    return () => view.removeEventListener('resize', place)
+    // the canvas is scaled again when a panel beside it opens or closes: its frame's parent carries the scale
+    const scaled = view.frameElement?.parentElement
+    const watch = scaled ? new MutationObserver(() => view.requestAnimationFrame(place)) : null
+    if (scaled) watch?.observe(scaled, { attributes: true, attributeFilter: ['style'] })
+    return () => {
+      view.removeEventListener('resize', place)
+      watch?.disconnect()
+    }
   }, [index, zone, hasLooks, columns === null, spaces.length === 0])
 
   if (!item || !props || zone === undefined || index === undefined) return null

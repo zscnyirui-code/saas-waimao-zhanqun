@@ -188,7 +188,9 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
 
   return (
     <section data-template-start="" className="space-y-3 p-4">
-      <h2 className="text-lg font-semibold">{copy.title}</h2>
+      <h2 data-panel-title="" className="text-lg font-semibold">
+        {copy.title}
+      </h2>
       <p className="text-sm text-ink-muted">{copy.intro}</p>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
         {choices.choices.map((choice) => {
