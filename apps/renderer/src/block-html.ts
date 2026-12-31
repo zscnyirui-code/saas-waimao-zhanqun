@@ -312,6 +312,11 @@ const lookClass = (prefix: string, look: unknown, first: string): string => {
   return name && name !== first ? ` ${prefix}-${escapeHtml(name)}` : ''
 }
 
+/** The title and intro of the inquiry form as one part, where the form stands beside them */
+function besideIntro(look: unknown, words: string): string {
+  return look === 'intro-beside' ? `<div class="look-intro">${words}</div>` : words
+}
+
 /** A table that is laid out as a grid keeps being read as a table: the roles say what the display no longer does */
 const asTable = (html: string): string =>
   html
@@ -322,10 +327,10 @@ const asTable = (html: string): string =>
 
 /** Said under the files of the look `gated`: the files stay linked, more of them come by inquiry */
 const ASK_FILES: Partial<Record<SiteLocale, readonly [sentence: string, link: string]>> = {
-  en: ['Need other files or documents? Send an inquiry and we will send them to you.', 'Ask by inquiry'],
-  'zh-CN': ['需要其他文件或资料？请发送询盘，我们发给您。', '发送询盘'],
-  'zh-TW': ['需要其他檔案或資料？請送出詢價，我們寄給您。', '送出詢價'],
-  ar: ['هل تحتاج إلى ملفات أو مستندات أخرى؟ أرسل استفسارا وسنرسلها إليك.', 'أرسل استفسارا'],
+  en: ['Need other files or documents? Ask for them in an inquiry.', 'Ask by inquiry'],
+  'zh-CN': ['需要其他文件或资料？请在询盘中注明。', '发送询盘'],
+  'zh-TW': ['需要其他檔案或資料？請在詢價中註明。', '送出詢價'],
+  ar: ['هل تحتاج إلى ملفات أو مستندات أخرى؟ اذكرها في استفسارك.', 'أرسل استفسارا'],
 }
 
 function socialName(network: string): string {
@@ -938,11 +943,12 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     }
     case 'FeatureStrip': {
       const look = lookClass('feature-strip', props.look, 'columns')
+      const wrap = (inner: string) => (props.look === 'rows' ? `<div class="feature-body">${inner}</div>` : inner)
       const items = asArray(props.items)
         .map((raw) => {
           const item = asRecord(raw)
           const text = asString(item.text)
-          return `<div class="feature-item" data-icon="${escapeHtml(asString(item.icon))}">${look ? blockIconSvg(asString(item.icon)) : ''}<h3>${escapeHtml(asString(item.title))}</h3>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>`
+          return `<div class="feature-item" data-icon="${escapeHtml(asString(item.icon))}">${look ? blockIconSvg(asString(item.icon)) : ''}${wrap(`<h3>${escapeHtml(asString(item.title))}</h3>${text ? `<p>${escapeHtml(text)}</p>` : ''}`)}</div>`
         })
         .join('')
       return `<section${idAttr} class="block-feature-strip${look}"><div class="container grid-strip">${items}</div></section>`
@@ -1081,7 +1087,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
             return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
           })
           .join('')
-        return `<section${sectionIdAttr} class="block-inquiry-form${lookClass('inquiry-form', props.look, 'stacked')}" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${extraFields.includes('attachment') ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+        return `<section${sectionIdAttr} class="block-inquiry-form${lookClass('inquiry-form', props.look, 'stacked')}" data-block-id="${escapeHtml(blockId)}"><div class="container">${besideIntro(props.look, `<h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}`)}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${extraFields.includes('attachment') ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
       }
 
       const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
@@ -1150,7 +1156,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const translatedSuccess = ctx.locale === 'ar' ? inquiryCfg.postSubmitMessageAr : undefined
       const effectiveSuccessMsg = ctx.locale === 'zh-TW' || ctx.locale === 'ar' ? translatedSuccess || successMsg : configuredSuccess || successMsg
 
-      return `<section${sectionIdAttr} class="block-inquiry-form${lookClass('inquiry-form', props.look, 'stacked')}" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${fileField}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${sectionIdAttr} class="block-inquiry-form${lookClass('inquiry-form', props.look, 'stacked')}" data-block-id="${escapeHtml(blockId)}"><div class="container">${besideIntro(props.look, `<h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}`)}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div>${fileField}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const chrome = siteChrome(ctx.locale)
@@ -1162,7 +1168,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-contact-form"><div class="container">${besideIntro(props.look, `<h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}`)}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
@@ -1173,7 +1179,8 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'CtaBanner': {
       const headline = asString(props.headline)
       const text = asString(props.text)
-      return `<section${idAttr} class="block-cta-banner${lookClass('cta-banner', props.look, 'stacked')}"><div class="container"><h2>${escapeHtml(headline)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}${renderButton(props.action, ctx, 'btn btn-accent')}</div></section>`
+      const words = `<h2>${escapeHtml(headline)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}`
+      return `<section${idAttr} class="block-cta-banner${lookClass('cta-banner', props.look, 'stacked')}"><div class="container">${props.look === 'button-beside' ? `<div class="look-intro">${words}</div>` : words}${renderButton(props.action, ctx, 'btn btn-accent')}</div></section>`
     }
     case 'InquiryCart': {
       const chrome = siteChrome(ctx.locale)
@@ -1186,7 +1193,9 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
       const cartLook = lookClass('inquiry-cart', resolveVariant(block.type, props, ctx), 'drawer')
-      return `<section${idAttr} class="block-inquiry-cart${cartLook}" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      const cartWords = `<h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p>`
+      const cartIntro = cartLook ? `<div class="look-intro">${cartWords}</div>` : cartWords
+      return `<section${idAttr} class="block-inquiry-cart${cartLook}" data-inquiry-cart="true"><div class="container">${cartIntro}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
@@ -1370,7 +1379,16 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const title = asString(props.title)
       const summary = asString(props.summary)
       const img = props.image ? renderResolvedImage(props.image, ctx, { className: 'about-img' }) : ''
-      return `<section${idAttr} class="block-about container${lookClass('about', props.look, 'stacked')}"><h2>${escapeHtml(title)}</h2><p class="lead">${escapeHtml(summary)}</p>${img}<div class="prose">${renderRichText(props.story, ctx)}</div></section>`
+      const head = `<h2>${escapeHtml(title)}</h2><p class="lead">${escapeHtml(summary)}</p>`
+      const prose = `<div class="prose">${renderRichText(props.story, ctx)}</div>`
+      // side by side, what is read first stands first: the picture after the whole text, or above the story
+      const body =
+        props.look === 'picture-beside' && img
+          ? `<div class="look-cols"><div class="look-intro">${head}${prose}</div>${img}</div>`
+          : props.look === 'summary-beside'
+            ? `<div class="look-cols"><div class="look-intro">${head}</div><div class="look-main">${img}${prose}</div></div>`
+            : `${head}${img}${prose}`
+      return `<section${idAttr} class="block-about container${lookClass('about', props.look, 'stacked')}">${body}</section>`
     }
     case 'OemProcess': {
       const title = asString(props.title)

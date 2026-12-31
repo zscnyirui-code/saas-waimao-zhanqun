@@ -661,7 +661,8 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const items = asArray(props.milestones)
         .map((raw) => {
           const m = asRecord(raw)
-          return `<li class="card timeline-item"><span class="timeline-year">${h.escapeHtml(asString(m.year))}</span><h3>${h.escapeHtml(asString(m.headline))}</h3>${m.detail ? `<p>${h.escapeHtml(asString(m.detail))}</p>` : ''}</li>`
+          const words = `<h3>${h.escapeHtml(asString(m.headline))}</h3>${m.detail ? `<p>${h.escapeHtml(asString(m.detail))}</p>` : ''}`
+          return `<li class="card timeline-item"><span class="timeline-year">${h.escapeHtml(asString(m.year))}</span>${props.look === 'year-line' ? `<div class="timeline-body">${words}</div>` : words}</li>`
         })
         .join('')
       return `<section${idAttr} class="block-company-timeline${h.escapeHtml(lookClass('company-timeline', props.look, 'stacked'))}"><div class="container"><h2>${h.escapeHtml(title)}</h2><ol class="timeline-list">${items}</ol></div></section>`
@@ -705,10 +706,12 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const variant = h.resolveVariant('TeamGrid', props)
       const title = asString(props.title)
       const items = asArray(props.members)
-        .map((raw) => {
+        .map((raw, at) => {
           const m = asRecord(raw)
           const photo = m.photo ? h.renderResolvedImage(m.photo, { className: 'team-photo' }) : ''
-          return `<article class="card team-card">${photo}<h3>${h.escapeHtml(asString(m.name))}</h3><p class="team-role">${h.escapeHtml(asString(m.role))}</p>${m.bio ? `<p>${h.escapeHtml(asString(m.bio))}</p>` : ''}</article>`
+          const words = `<h3>${h.escapeHtml(asString(m.name))}</h3><p class="team-role">${h.escapeHtml(asString(m.role))}</p>${m.bio ? `<p>${h.escapeHtml(asString(m.bio))}</p>` : ''}`
+          // where the words stand beside the picture they are one part
+          return `<article class="card team-card">${photo}${photo && (variant === 'sales-contacts' || (at === 0 && variant === 'leader-quote')) ? `<div class="team-words">${words}</div>` : words}</article>`
         })
         .join('')
       return `<section${idAttr} class="block-team-grid team-grid-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2><div class="card-grid">${items}</div></div></section>`
