@@ -264,7 +264,7 @@ const LOOK_CSS: readonly string[] = [
   `.oem-arrows li { position: relative; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }`,
   `.oem-arrows li:not(:last-child)::after { content: ""; position: absolute; inset-block-end: -1.25rem; inset-inline-start: calc(50% - 0.3rem); inline-size: 0.6rem; block-size: 0.6rem; border-inline-end: 2px solid var(--color-text); border-block-end: 2px solid var(--color-text); transform: rotate(45deg); }`,
   `[dir="rtl"] .oem-arrows li:not(:last-child)::after { transform: rotate(-45deg); }`,
-  `.oem-arrows { container-type: inline-size; }`,
+  `.oem-arrows { container-type: inline-size; overflow-x: clip; }`,
   `@container (min-width: 52rem) { .oem-arrows ol { flex-direction: row; flex-wrap: wrap; } .oem-arrows li { flex: 1 1 12rem; } .oem-arrows li:not(:last-child)::after { inset-block: calc(50% - 0.3rem) auto; inset-inline: auto -1.25rem; border-block-end: 0; border-block-start: 2px solid var(--color-text); } [dir="rtl"] .oem-arrows li:not(:last-child)::after { transform: rotate(-45deg); } }`,
   // ---- on a coloured section: a box with its own ground keeps its own words, what has none takes the section's,
   // muted ones too: not every theme has a muted mix that can be read on its primary colour
