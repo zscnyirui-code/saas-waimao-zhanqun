@@ -43,8 +43,9 @@ const SHARED_FIELDS = [
 ]
 
 const KNOWN_FIELDS: Readonly<Record<InquiryTransport, ReadonlySet<string>>> = {
-  // `attachment(s)`: the file picker of a form, allowed only while empty (files travel with the page script)
-  form: new Set([...SHARED_FIELDS, 'attachment', 'attachments']),
+  // `attachment(s)`: the file picker of a form, allowed only while empty (files travel with the page script).
+  // `productId(s)`: a form post never chooses the product; a forged one is left unread, the published page decides.
+  form: new Set([...SHARED_FIELDS, 'attachment', 'attachments', 'productId', 'productIds']),
   json: new Set([
     ...SHARED_FIELDS,
     'entryKind',
