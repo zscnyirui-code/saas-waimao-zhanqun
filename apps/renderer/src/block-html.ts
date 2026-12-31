@@ -11,7 +11,7 @@ import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow, starterCc0ById, starterCc0Label } from './example-content.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import { limitInquiryFields } from './inquiry-field-limits.ts'
-import { annotateBlockMotionHtml, motionPresetForBlock } from './motion-layer.ts'
+import { annotateBlockMotionHtml, MOTION_CONTAINERS, type MotionPageState, resolveBlockMotion } from './motion-layer.ts'
 import { renderRound2OrExtendedBlock, type SiteMenuItem } from './round2-blocks-render.ts'
 import type { CompileInquiryFormFieldConfig, CompileInquiryFormSettings, RenderAssetMeta } from './types.ts'
 
@@ -72,6 +72,8 @@ export interface BlockRenderContext {
   readonly inquiryForm?: CompileInquiryFormSettings
   readonly turnstileSiteKey?: string
   lcpAssigned: boolean
+  /** Motion of the page so far (renderBlockList) */
+  motion?: MotionPageState
   // Per-page/locale, and absent unless this is an indexable FAQ page.
   readonly annotatedFaqQuestions?: Set<string>
 }
@@ -854,13 +856,20 @@ function markPlace(html: string, raw: unknown, columns: number): string {
 }
 
 export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderContext, gridColumns?: number): string {
+  ctx.motion ??= {}
+  const page = ctx.motion
   const shown = blocks.flatMap((raw) => {
     const blk = raw as ComponentData
-    const html = renderBlock(blk, ctx)
-    if (!html) return []
     const props = asRecord(blk.props)
-    const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
-    const drawn = annotateBlockMotionHtml(html, preset)
+    const still = page.still
+    if (MOTION_CONTAINERS.has(blk.type) && props._motion === 'none') page.still = true
+    const html = renderBlock(blk, ctx)
+    page.still = still
+    if (!html) return []
+    const { preset, chosen } = resolveBlockMotion(blk.type, resolveVariant(blk.type, props, ctx), props, page)
+    const marked = chosen && page.mark === true
+    if (marked) page.chosen = true
+    const drawn = annotateBlockMotionHtml(html, preset, marked)
     return [{ html: gridColumns ? markPlace(drawn, props._place, gridColumns) : drawn, devices: props._devices }]
   })
   return applyBlockDevices(shown).join('\n')

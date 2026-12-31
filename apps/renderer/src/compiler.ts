@@ -20,6 +20,7 @@ import {
   applyOverrides,
   type BlockRegistry,
   type ComponentData,
+  DEFAULT_SITE_MOTION,
   type Link,
   type PageData,
   type SitePageInput,
@@ -1109,6 +1110,19 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
+/** Whether any section of the site chose its motion, and whether any of those choices moves */
+function motionChoices(pages: readonly SitePageInput[]): { any: boolean; moving: boolean } {
+  const chosen = new Set<unknown>()
+  const walk = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return
+    const own = (value as { _motion?: unknown })._motion
+    if (own !== undefined) chosen.add(own)
+    for (const item of Object.values(value)) walk(item)
+  }
+  for (const page of pages) walk(page.document)
+  return { any: chosen.size > 0, moving: [...chosen].some((motion) => motion !== 'none') }
+}
+
 function detectInteractiveNeeds(
   settings: SiteSettings,
   pages: readonly SitePageInput[],
@@ -1929,6 +1943,8 @@ export interface PreparedCompilePlan {
   readonly hashedCssPath: string
   readonly jsContent: string | null
   readonly hashedInteractiveJsPath: string | null
+  /** The script only loads the motion script, so only a page with a chosen motion names it */
+  readonly loaderOnly: boolean
   readonly interactiveScriptGzipBytes: number
   readonly motionJsContent: string
   readonly hashedMotionJsPath: string
@@ -1977,7 +1993,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const blockStyles = blockStylesInUse(input.site.pages, registry)
   const siteFont = chose ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
   const fonts = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
-  const themeCss = buildThemeCss(input.theme, validation.settings)
+  const choices = motionChoices(input.site.pages)
+  const themeCss = buildThemeCss(input.theme, validation.settings, choices.any)
   const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (blockStyles.devices ? `\n${DEVICE_CSS}\n` : '') + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
@@ -1985,13 +2002,16 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   let jsContent: string | null = null
   let hashedInteractiveJsPath: string | null = null
   let interactiveScriptGzipBytes = 0
-  if (hasAnyInteractiveNeed(needs)) {
+  // a section that chose a motion needs the script that loads the motion script, also where nothing else needs one
+  const interactive = hasAnyInteractiveNeed(needs)
+  const loaderOnly = !interactive && choices.moving && validation.settings.motion?.enabled !== false
+  if (interactive || loaderOnly) {
     jsContent = buildInteractiveJs(needs)
     hashedInteractiveJsPath = `assets/site.${sha256Short(jsContent)}.js`
     interactiveScriptGzipBytes = gzipSync(Buffer.from(jsContent, 'utf8')).byteLength
   }
 
-  const motionJsContent = buildDeferredMotionJs()
+  const motionJsContent = buildDeferredMotionJs(choices.any ? (validation.settings.motion ?? DEFAULT_SITE_MOTION) : undefined)
   const hashedMotionJsPath = `assets/motion.${sha256Short(motionJsContent)}.js`
   const motionScriptGzipBytes = gzipSync(Buffer.from(motionJsContent, 'utf8')).byteLength
 
@@ -2013,6 +2033,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     hashedCssPath,
     jsContent,
     hashedInteractiveJsPath,
+    loaderOnly,
     interactiveScriptGzipBytes,
     motionJsContent,
     hashedMotionJsPath,
@@ -2301,6 +2322,7 @@ export function compileSinglePageForLocale(
     inquiryForm: input.inquiryForm,
     turnstileSiteKey: input.turnstileSiteKey?.trim() || undefined,
     lcpAssigned: false,
+    motion: { mark: resolvedSettings.motion?.enabled !== false },
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
 
@@ -2364,7 +2386,10 @@ export function compileSinglePageForLocale(
     : renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+  const scriptTag =
+    plan.hashedInteractiveJsPath && (!plan.loaderOnly || ctx.motion?.chosen)
+      ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>`
+      : ''
 
   const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
   const shouldInjectChat = Boolean(plan.chatAssets && (input.enableStorefrontChat === true || chatBlockProps !== null))
@@ -2565,7 +2590,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const headerHtml = renderHeader(ctx, route)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+  const scriptTag = plan.hashedInteractiveJsPath && !plan.loaderOnly ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
   const extraEnd = extraBodyEndHtml ? `\n${extraBodyEndHtml}` : ''
 
   return [

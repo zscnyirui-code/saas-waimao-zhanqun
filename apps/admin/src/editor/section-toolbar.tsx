@@ -2,6 +2,7 @@
 // The bar on the selected section of the full-window editor: drag it, move it up or down, change its look, columns and
 // space, copy it or delete it. Puck draws the bar's place, moves the section and keeps the undo steps; every button here
 // goes through Puck's own actions. What can be chosen is in section-choices.ts.
+import { canChooseMotion } from '@platform/renderer/motion-layer'
 import { placeInGrid } from '@platform/sitespec'
 import { ActionBar, createUsePuck, type Overrides, useGetPuck } from '@puckeditor/core'
 import {
@@ -21,8 +22,11 @@ import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
 import { GRID_WORDS, gridColumnsOf, resizeGridItem, SizePicture, sizeId, sizeOptions } from './grid-resize.tsx'
 import { LookPictures, useHasLooks } from './look-pictures.tsx'
+import en from './motion-panel/en.json'
+import zhCN from './motion-panel/zh-CN.json'
 import { sectionName } from './section-catalog.ts'
 import { type Choice, type ColumnChoice, columnsOf, type SpaceChoice, type SpaceGroup, type SpaceSize, spacesOf } from './section-choices.ts'
+import { SectionMotion } from './section-motion.tsx'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 import { type AnyBlock, isBlockLike } from './tree.ts'
 
@@ -91,7 +95,7 @@ const COPY = {
   },
 } as const
 
-type Panel = 'look' | 'columns' | 'space' | 'size'
+type Panel = 'look' | 'columns' | 'space' | 'size' | 'motion'
 type Icon = 'drag' | 'up' | 'down' | Panel | 'copy' | 'remove'
 
 const ICONS: Record<Icon, ReactElement> = {
@@ -102,6 +106,7 @@ const ICONS: Record<Icon, ReactElement> = {
   columns: <path d="M4 5h16v14H4zM9.3 5v14M14.7 5v14" />,
   space: <path d="M4 3h16M4 21h16M12 7v10M9 9.5L12 7l3 2.5M9 14.5l3 2.5 3-2.5" />,
   size: <path d="M4 4h16v16H4zM12 12l5 5M17 12v5h-5" />,
+  motion: <path d="M12 8a6 6 0 1 0 6 6M18 14a6 6 0 1 0-6-6M3 8h5M2 12h3M3 16h2" />,
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   remove: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
 }
@@ -282,6 +287,7 @@ function Buttons({
   dragHandleRef?: (element: Element | null) => void
 }): ReactElement | null {
   const c = COPY[uiLocale]
+  const motionCopy = (uiLocale === 'en' ? en : zhCN).section
   const editor = useEditorWindow()
   const getPuck = useGetPuck()
   const item = usePuck((s) => s.selectedItem) as AnyBlock | null
@@ -452,6 +458,7 @@ function Buttons({
               {columns ? opener('columns', c.columns, c.columnsLong) : null}
               {spaces.length > 0 ? opener('space', c.space, c.spaceLong) : null}
               {gridColumns ? opener('size', GRID_WORDS[uiLocale].tool, GRID_WORDS[uiLocale].toolLong) : null}
+              {canChooseMotion(type) ? opener('motion', motionCopy.tool, motionCopy.toolLong) : null}
             </div>
             <div className={group}>
               <Tool icon="copy" name={c.copy} label={c.copyLong} off={needed} onPress={copy} />
@@ -466,11 +473,12 @@ function Buttons({
       {panel ? (
         <section
           id={panelId}
-          aria-label={{ look: c.lookLong, columns: c.columnsLong, space: c.spaceLong, size: GRID_WORDS[uiLocale].toolLong }[panel]}
+          aria-label={{ look: c.lookLong, columns: c.columnsLong, space: c.spaceLong, size: GRID_WORDS[uiLocale].toolLong, motion: motionCopy.toolLong }[panel]}
           data-section-panel={panel}
           className="absolute end-0 top-full z-10 mt-2 flex max-h-[60vh] w-[min(26rem,calc(100vw-8px))] flex-col gap-4 overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-3 text-sm text-ink shadow-[var(--shadow-floating)]"
         >
           {panel === 'look' ? <LookPictures type={type} props={props} uiLocale={uiLocale} contentLocale={contentLocale} onChoose={choose} /> : null}
+          {panel === 'motion' ? <SectionMotion id={id} type={type} props={props} uiLocale={uiLocale} onChoose={choose} /> : null}
           {panel === 'columns' && columns ? (
             <>
               <div className="grid grid-cols-2 gap-2">
