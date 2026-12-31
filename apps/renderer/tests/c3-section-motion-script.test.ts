@@ -65,6 +65,8 @@ describe('the motion script and a section that chose', () => {
   type Played = { el: Element; frames: Keyframe[]; timing: KeyframeAnimationOptions }
   let played: Played[] = []
   let arrive: (el: Element) => void = () => {}
+  /** The first call, which a browser makes by itself: the section is still below the window */
+  let below: (el: Element) => void = () => {}
   beforeEach(() => {
     played = []
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {} }))
@@ -72,6 +74,13 @@ describe('the motion script and a section that chose', () => {
     vi.stubGlobal('IntersectionObserver', function observer(tell: IntersectionObserverCallback) {
       return { observe: (el: Element) => watched.set(el, tell), unobserve: (el: Element) => watched.delete(el) }
     })
+    below = (el) => {
+      if (!watched.has(el)) throw new Error('the section is not watched')
+      watched.get(el)?.(
+        [{ isIntersecting: false, target: el, boundingClientRect: new DOMRect(0, 3000, 360, 300) } as unknown as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+    }
     arrive = (el) => watched.get(el)?.([{ isIntersecting: true, target: el } as IntersectionObserverEntry], {} as IntersectionObserver)
     Element.prototype.animate = function (this: Element, frames, timing) {
       played.push({ el: this, frames: frames as Keyframe[], timing: timing as KeyframeAnimationOptions })
@@ -89,6 +98,7 @@ describe('the motion script and a section that chose', () => {
     document.body.innerHTML = '<section id="a" class="block-faq" data-motion-preset="fade-up" data-motion-chosen><p>So.</p></section>'
     const section = document.getElementById('a') as Element
     run()
+    below(section)
     expect(played).toEqual([])
     expect(section.getAttribute('style')).toBeNull()
     arrive(section)
@@ -101,6 +111,8 @@ describe('the motion script and a section that chose', () => {
     document.body.innerHTML =
       '<section id="a" class="block-logos" data-motion-preset="stagger" data-motion-chosen><h2>T</h2><ul class="partner-logos-grid"><li>1</li><li>2</li></ul></section>'
     run()
+    below(document.getElementById('a') as Element)
+    expect(played).toEqual([])
     arrive(document.getElementById('a') as Element)
     expect(played.map((p) => p.timing.delay)).toEqual([0, 120, 240])
   })
