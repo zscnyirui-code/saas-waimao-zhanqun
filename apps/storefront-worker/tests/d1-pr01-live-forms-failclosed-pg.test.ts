@@ -1,5 +1,5 @@
 // Wave 1 PR-01 (#2296): Real PostgreSQL (PGlite + full migrations + app_public RLS) live storefront intake test
-// verifying Purchase/sample-checkout shipping_address, Consult/book-a-call preferred_call_time, merchant extraFields,
+// verifying Purchase/sample-checkout shipping_address, Consult/book-a-call preferred_call_time, the closed list of merchant fields,
 // and fail-closed HTTP 400 (never 200/202 accepted) on unrecognized, malformed, or unpersistable fields.
 
 import { type FactRecord, factRef } from '@platform/core'
@@ -178,7 +178,7 @@ async function buildLivePgWorker() {
       fields: [
         { key: 'name', labelEn: 'Name', labelZh: '姓名', required: true },
         { key: 'email', labelEn: 'Email', labelZh: '邮箱', required: true },
-        { key: 'target_port', labelEn: 'Destination Port', labelZh: '目的港', required: false },
+        { key: 'company', labelEn: 'Company', labelZh: '公司', required: false },
         { key: 'message', labelEn: 'Message', labelZh: '需求', required: true },
       ],
       postSubmitMessageEn: 'Thank you.',
@@ -230,12 +230,11 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
     ])
   })
 
-  it('persists Purchase/sample-checkout shipping_address, Consult/book-a-call preferred_call_time, and merchant extraFields end-to-end into PostgreSQL', async () => {
+  it('persists Purchase/sample-checkout shipping_address, Consult/book-a-call preferred_call_time, and the merchant form fields end-to-end into PostgreSQL', async () => {
     const { worker, baseUrl, artifact } = await buildLivePgWorker()
     const contactHtml = artifact.files['contact/index.html']?.content ?? ''
     expect(contactHtml).toContain('name="address"')
     expect(contactHtml).toContain('name="slot"')
-    expect(contactHtml).toContain('name="target_port"')
 
     // 1. Purchase/sample-checkout form POST -> dedicated inquiry.shipping_address column (NOT leaked into inquiry.message)
     const sampleFd = new FormData()
@@ -291,7 +290,7 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
     )
     expect(consultRes.status).toBe(202)
 
-    // 3. Merchant InquiryForm with custom published field target_port + built-in extraFields (company, phone, country, quantity)
+    // 3. Merchant InquiryForm with every optional field of the designer (company, phone, country, quantity)
     const customParams = new URLSearchParams({
       idempotencyKey: 'pr01-pg-custom-extra-003',
       name: 'Henrik Larsen',
@@ -300,7 +299,6 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
       phone: '+45-33-112233',
       country: 'Denmark',
       quantity: '400',
-      target_port: 'Aarhus Container Terminal',
       message: 'CIF Aarhus quotation for 400 marine floodlights.',
       consent: 'on',
       'cf-turnstile-response': 'test-turnstile-pass',
@@ -319,7 +317,7 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
     )
     expect(customRes.status).toBe(202)
 
-    // 4. JSON submission with shippingAddress, preferredCallTime, and explicit extraFields object
+    // 4. JSON submission with shippingAddress and preferredCallTime
     const jsonRes = await worker.fetch(
       new Request(`${baseUrl}/_api/inquiry`, {
         method: 'POST',
@@ -335,7 +333,6 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
           buyerEmail: 'nadia@casalumina.example.invalid',
           shippingAddress: 'Zone Industrielle Ain Sebaa, Lot 18, Casablanca',
           preferredCallTime: '09:30 UTC',
-          extraFields: { incoterm: 'CIF Casablanca', voltage: '230V 50Hz' },
           message: 'Sample kit plus 15-minute engineering review.',
           consent: true,
           turnstileToken: 'test-turnstile-pass',
@@ -373,16 +370,14 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
       buyer_country: 'DK',
     })
     expect(customRow?.intake_signals).toMatchObject({ requestedQuantity: 400 })
-    expect(customRow?.message).toContain('target_port: Aarhus Container Terminal')
-    expect(customRow?.message).toContain('CIF Aarhus quotation for 400 marine floodlights.')
+    expect(customRow?.message).toBe('CIF Aarhus quotation for 400 marine floodlights.')
 
     const jsonRow = rows.find((r) => r.idempotency_key === 'pr01-pg-json-both-004')
     expect(jsonRow).toMatchObject({
       shipping_address: 'Zone Industrielle Ain Sebaa, Lot 18, Casablanca',
       preferred_call_time: '09:30 UTC',
     })
-    expect(jsonRow?.message).toContain('incoterm: CIF Casablanca')
-    expect(jsonRow?.message).toContain('voltage: 230V 50Hz')
+    expect(jsonRow?.message).toBe('Sample kit plus 15-minute engineering review.')
   })
 
   it('fails closed with HTTP 400 (never 200/202 accepted) and writes zero rows if any submitted field is unrecognized, malformed, or unpersistable', async () => {
@@ -509,12 +504,12 @@ describe('PR-01 (#2296) live PostgreSQL persistence & fail-closed HTTP 400 contr
         },
       },
       {
-        label: 'malformed extraFields value in JSON',
+        label: 'extraFields object in JSON (there is no column for it)',
         payload: {
           idempotencyKey: 'pr01-bad-json-extra-04',
           buyerName: 'JSON Buyer',
           buyerEmail: 'jb4@corp.example.invalid',
-          extraFields: { target_port: '   ' },
+          extraFields: { incoterm: 'CIF Casablanca' },
           message: 'Hello',
           consent: true,
           turnstileToken: 'test-turnstile-pass',

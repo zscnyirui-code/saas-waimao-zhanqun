@@ -264,7 +264,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
           address: 'Industriestr. 14, 80331 Munich, Germany',
           message: '2x HB-150 4000K DALI2 engineering samples',
         },
-        expectedSubstring: 'Shipping address: Industriestr. 14, 80331 Munich, Germany',
+        record: { shippingAddress: 'Industriestr. 14, 80331 Munich, Germany' },
       },
       {
         selector: '.block-global-trade form[data-inquiry-form]',
@@ -274,7 +274,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
           email: 'tariq@gulflumina.example',
           message: 'UAE & Oman distribution, USD 450k annual volume',
         },
-        expectedSubstring: 'UAE & Oman distribution',
+        record: { companyName: 'Gulf Lumina Trading LLC' },
       },
       {
         selector: '.block-consult form[data-inquiry-form]',
@@ -284,7 +284,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
           slot: '15:00 UTC',
           message: 'Need photometric IES files for warehouse tender',
         },
-        expectedSubstring: 'Preferred time slot: 15:00 UTC',
+        record: { preferredCallTime: '15:00 UTC' },
       },
       {
         selector: '.block-inquiry-cart form[data-inquiry-form]',
@@ -293,7 +293,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
           email: 'sato@tokyofacility.example',
           message: '500 pcs HB-150 FOB Ningbo quotation',
         },
-        expectedSubstring: '500 pcs HB-150 FOB Ningbo quotation',
+        record: {},
       },
     ] as const
 
@@ -328,7 +328,8 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
     const stored = runtime.crmInquiries.findOverdueUnrespondedInquiries(TENANT_ID, 0)
     expect(stored).toHaveLength(4)
     for (const sub of submissions) {
-      expect(stored.some((inq) => inq.message.includes(sub.expectedSubstring))).toBe(true)
+      // each value in its own field, and the message is what the buyer wrote and nothing else
+      expect(stored.find((inq) => inq.buyerEmail === sub.values.email)).toMatchObject({ ...sub.record, message: sub.values.message })
     }
   })
 
@@ -344,7 +345,7 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
     }
   })
 
-  it('eliminates dead href="#" and empty href="", and routes #inquiry clicks on form-free pages to /contact#inquiry', () => {
+  it('eliminates dead href="#" and empty href="", and links that ask for an inquiry lead to a page with a form without JavaScript', () => {
     const { artifact } = buildMultiFormSite()
     const homeHtml = artifact.files['index.html']?.content ?? ''
     const doc = parseHtml(homeHtml)
@@ -359,26 +360,16 @@ describe('PR-01: All 4 repaired inquiry forms receive inquiries end-to-end, zero
     }
     expect(doc.querySelector('header.site-header a.btn-primary')?.getAttribute('href')).toBe('/contact#inquiry')
     expect(doc.querySelector('meta[name="inquiry-fallback"]')?.getAttribute('content')).toBe('/contact#inquiry')
-    expect(doc.querySelector('.block-inquiry-bar a')?.getAttribute('href')).toBe('#inquiry')
-    expect(doc.querySelector('.compare-tray-bar a')?.getAttribute('href')).toBe('#inquiry')
-    expect(doc.querySelector('.sales-rep-card a')?.getAttribute('href')).toBe('#inquiry')
+    for (const selector of ['.block-inquiry-bar a', '.compare-tray-bar a', '.sales-rep-card a']) {
+      const href = doc.querySelector(selector)?.getAttribute('href') ?? ''
+      // without JavaScript the browser only follows the address: it names the page with the form, or a place on this page that links to it
+      const here = href.startsWith('#') ? doc.getElementById(href.slice(1)) : null
+      const next = here ? (here.getAttribute('href') ?? here.querySelector('a[href^="/"]')?.getAttribute('href') ?? '') : href
+      expect(next, `${selector} -> ${href}`).toMatch(/^\/[^/]/)
+      const target = artifact.files[`${next.split(/[?#]/)[0]?.replace(/^\/|\/$/g, '')}/index.html`]?.content ?? ''
+      expect(target, `${selector} -> ${next}`).toContain('action="/_api/inquiry"')
+    }
     expect(doc.querySelector('.cert-verify-card a')?.getAttribute('href')).toBe('https://cert.tuv.example/ce-2026-9910')
-
-    const jsPath = artifact.hashedInteractiveJsPath ?? ''
-    const js = artifact.files[jsPath]?.content ?? ''
-    const assigned: string[] = []
-    runInNewContext(
-      js,
-      {
-        document: doc,
-        window: { location: { pathname: '/', assign: (u: string) => assigned.push(u) } },
-        fetch: () => Promise.reject(new Error('no fetch')),
-      },
-      { timeout: 1000 },
-    )
-    const barAnchor = doc.querySelector('.block-inquiry-bar a') as unknown as { click: () => void }
-    barAnchor.click()
-    expect(assigned).toEqual(['/contact#inquiry'])
   })
 
   it('keeps the cookie consent bar subtle and auto-hidden on subsequent page loads after buyer choice', () => {
