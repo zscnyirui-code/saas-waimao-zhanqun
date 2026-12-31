@@ -34,5 +34,7 @@
   "demos": "示例网站",
   "demosIntro": "二十套带示例内容的成品设计。点一套，看看您的网站换上它的样子。",
   "demoPicture": "您的首页换上{name}设计后的样子",
-  "demoDone": "您的网站现在使用{name}设计。"
+  "demoDone": "您的网站现在使用{name}设计。",
+  "demosLoading": "正在读取示例设计……",
+  "demosFailed": "示例设计没有读出来，上面的模板照常可用。"
 }

@@ -34,5 +34,7 @@
   "demos": "Demos",
   "demosIntro": "Twenty finished designs with sample content. Tap one to see your site in it.",
   "demoPicture": "Your home page with the {name} design",
-  "demoDone": "Your site now uses the {name} design."
+  "demoDone": "Your site now uses the {name} design.",
+  "demosLoading": "Loading the demos…",
+  "demosFailed": "The demos could not be loaded. The templates above still work."
 }

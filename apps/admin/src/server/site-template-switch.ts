@@ -256,12 +256,23 @@ function isUntouchedStarter(block: Section, pageMeta: TemplateSuitePageDescripto
 
 /** The sections a demo may put where the shop already asks visitors to write */
 const FORM_TYPES: ReadonlySet<string> = new Set(['InquiryForm', 'ContactForm', 'Consult', 'InquiryCart'])
-const asks = (content: readonly Section[]): boolean => {
-  let found = false
-  walkAll(content as unknown[], (blk) => {
-    found ||= FORM_TYPES.has(blk.type)
+const slotsOf = (type: string): readonly string[] => FULL_BLOCK_REGISTRY.get(type)?.slots ?? []
+/** Whether a buyer sees a form here: a hidden section takes everything inside it along */
+const asks = (content: readonly Section[]): boolean =>
+  content.some((block) => {
+    const props = block.props as Record<string, unknown>
+    if (props.hidden === true) return false
+    return FORM_TYPES.has(block.type) || slotsOf(block.type).some((slot) => asks((props[slot] ?? []) as Section[]))
   })
-  return found
+
+/** A new section of a demo without its forms, for a page whose owner already asks */
+function withoutForms(section: Section): Section {
+  const props = { ...(section.props as Record<string, unknown>) }
+  for (const slot of slotsOf(section.type)) {
+    const inside = (props[slot] ?? []) as Section[]
+    props[slot] = inside.filter((child) => !FORM_TYPES.has(child.type)).map(withoutForms)
+  }
+  return { ...section, props: props as Section['props'] }
 }
 
 /** A section a design wants on a page: how a section of the merchant's takes its look, and how a new one is made */
@@ -354,7 +365,9 @@ export function buildTemplateLocalePageData(params: {
   wanted.forEach((ref, idx) => {
     const bType = ref.type
     const bucket = existingByType.get(bType)
-    const reused = bucket?.shift()
+    // for a demo, what the merchant hid stays hidden at the end and does not stand in for the demo's own section
+    const at = bucket?.findIndex((blk) => !demo || (blk.props as Record<string, unknown>).hidden !== true) ?? -1
+    const reused = at < 0 ? undefined : bucket?.splice(at, 1)[0]
     if (reused) {
       consumedRefs.add(reused)
       // Merchant content stays; the design's look is what a switch changes.
@@ -367,7 +380,7 @@ export function buildTemplateLocalePageData(params: {
     // the contact page asks through one form; more of them stay only where the merchant already has them
     if (!demo && pageMeta.kind === 'contact' && (bType === 'ContactForm' || bType === 'Consult')) return
     const created = ref.create(`tpl-${industrySlug}-${pageMeta.kind}-${idx + 1}`, usedIds)
-    if (created) content.push(created)
+    if (created) content.push(demo && merchantAsks ? withoutForms(created) : created)
   })
 
   for (const blk of existingTopLevel) {
@@ -603,7 +616,14 @@ const lookOf = (block: Section) => {
 }
 
 /** Every template and demo drawn over the merchant's own site, and what choosing it would do. Read only. */
-export async function previewSiteTemplates(db: Db, session: AdminSession, siteId: string, locale: string): Promise<TemplateChoices> {
+export async function previewSiteTemplates(
+  db: Db,
+  session: AdminSession,
+  siteId: string,
+  locale: string,
+  /** the panel asks for the two lists one after the other; without this both are worked out */
+  only?: 'templates' | 'demos',
+): Promise<TemplateChoices> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const row = (
       await tx.query<{ settings: unknown; revision: string; pack: string; writable: boolean; default_locale?: string; locales?: string[] }>(
@@ -639,10 +659,12 @@ export async function previewSiteTemplates(db: Db, session: AdminSession, siteId
       }
       return { industry: design.industry, themeId, home: pages[0]?.doc.locales[shown] as PageData, ...count }
     }
-    const choices = FULL_BUILTIN_SITE_TEMPLATES.map(
+    const choices = (only === 'demos' ? [] : FULL_BUILTIN_SITE_TEMPLATES).map(
       (template): TemplateChoice => ({ templateId: template.id, ...outcome({ industry: template.industry, template }, template.themeId) }),
     )
-    const demos = BUILTIN_DEMOS.map((demo): DemoChoice => ({ demoId: demo.id, ...outcome({ industry: demo.industry, demo }, demo.themeId) }))
+    const demos = (only === 'templates' ? [] : BUILTIN_DEMOS).map(
+      (demo): DemoChoice => ({ demoId: demo.id, ...outcome({ industry: demo.industry, demo }, demo.themeId) }),
+    )
 
     const factIds = [...new Set([...choices, ...demos].flatMap((c) => scanFactRefs(c.home).refs.map((r) => r.factId)))]
     const facts = factIds.length

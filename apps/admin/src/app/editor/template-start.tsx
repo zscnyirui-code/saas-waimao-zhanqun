@@ -16,7 +16,7 @@ import en from './template-start/en.json'
 import { IndustryIcon } from './template-start/industry-icon'
 import { fill, hasOwnLook } from './template-start/words'
 import zhCN from './template-start/zh-CN.json'
-import { templateChoicesAction } from './template-start-action'
+import { demoChoicesAction, templateChoicesAction } from './template-start-action'
 
 /** A template of a trade, or one of the demo designs: offered, explained and saved the same way */
 type Choice = TemplateChoice | DemoChoice
@@ -44,12 +44,33 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
   const heading = useRef<HTMLHeadingElement>(null)
   const cards = useRef(new Map<string, HTMLButtonElement>())
   const working = useRef(false)
+  /** the demos come in an answer of their own, unless the first one already has them */
+  const [more, setMore] = useState<TemplateChoices | 'loading' | 'failed' | null>(null)
+  const asked = useRef(0)
+
+  // only the answer to the latest question counts: the site or the language may have changed meanwhile
+  const loadDemos = useCallback(async () => {
+    if (!siteId) return
+    const turn = ++asked.current
+    setMore('loading')
+    let next: TemplateChoices | 'failed' = 'failed'
+    try {
+      const read = await demoChoicesAction(siteId, contentLocale)
+      if (read.ok) next = read
+    } catch {
+      // said below, with a way to ask again
+    }
+    if (turn === asked.current) setMore(next)
+  }, [siteId, contentLocale])
 
   const load = useCallback(async () => {
     if (!siteId) return
+    asked.current += 1
     const read = await templateChoicesAction(siteId, contentLocale).catch(() => ({ ok: false as const }))
     setChoices(read.ok ? read : 'failed')
-  }, [siteId, contentLocale])
+    setMore(null)
+    if (read.ok && !read.demos?.length) await loadDemos()
+  }, [siteId, contentLocale, loadDemos])
   useEffect(() => {
     void load()
   }, [load])
@@ -97,8 +118,11 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
   const nameOf = (choice: Choice) =>
     ('demoId' in choice ? getBuiltinDemo(choice.demoId) : findBuiltinSiteTemplate(choice.templateId))?.name[uiLocale] ?? idOf(choice)
   const mayUse = canEdit && choices.canEdit
-  // an answer from before the demos has none
-  const demos = choices.demos ?? []
+  const extra = typeof more === 'object' ? more : null
+  const demos: readonly DemoChoice[] = choices.demos?.length ? choices.demos : (extra?.demos ?? [])
+  const factValues = { ...choices.factValues, ...extra?.factValues }
+  // a demo may rewrite pages no template touches
+  const editing = [...new Map([...choices.editing, ...(extra?.editing ?? [])].map((e) => [`${e.name}${e.route}`, e])).values()]
   const picked = [...choices.choices, ...demos].find((c) => idOf(c) === pickedId)
 
   const use = async (choice: Choice) => {
@@ -141,14 +165,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
               onClick={() => setPickedId(id)}
               className="ui-interactive flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-left hover:bg-surface-hover"
             >
-              <LookThumbnail
-                sections={choice.home.content}
-                theme={look.theme}
-                overrides={look.overrides}
-                locale={uiLocale}
-                factValues={choices.factValues}
-                ratio={1}
-              />
+              <LookThumbnail sections={choice.home.content} theme={look.theme} overrides={look.overrides} locale={uiLocale} factValues={factValues} ratio={1} />
               <span className="flex min-h-11 items-center gap-2 border-t border-line px-2 py-2 text-sm font-medium">
                 <IndustryIcon industry={choice.industry} />
                 <span className="min-w-0">
@@ -202,14 +219,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
           aria-label={fill('demoId' in picked ? copy.demoPicture : copy.picture, { name: nameOf(picked) })}
           className="max-h-96 overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-line"
         >
-          <LookThumbnail
-            sections={picked.home.content}
-            theme={look.theme}
-            overrides={look.overrides}
-            locale={uiLocale}
-            factValues={choices.factValues}
-            ratio="tall"
-          />
+          <LookThumbnail sections={picked.home.content} theme={look.theme} overrides={look.overrides} locale={uiLocale} factValues={factValues} ratio="tall" />
         </div>
         <div className="space-y-2 rounded-[var(--radius-card)] bg-warn-soft p-3" data-template-changes="">
           <h3 className="text-sm font-semibold">{copy.changes}</h3>
@@ -220,7 +230,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
           </ul>
           <p className="text-sm font-medium">{copy.private}</p>
         </div>
-        {choices.editing.map((e) => (
+        {editing.map((e) => (
           <p key={`${e.name}${e.route}`} role="status" className="text-sm font-medium text-warn">
             {fill(copy.editing, { name: e.name || copy.someone, route: e.route })}
           </p>
@@ -231,7 +241,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
           </p>
         ) : null}
         {mayUse ? (
-          <Button type="button" className="min-h-12 w-full text-base" disabled={busy || choices.editing.length > 0} onClick={() => void use(picked)}>
+          <Button type="button" className="min-h-12 w-full text-base" disabled={busy || editing.length > 0} onClick={() => void use(picked)}>
             {busy ? copy.using : copy.use}
           </Button>
         ) : (
@@ -248,11 +258,26 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
       </h2>
       <p className="text-sm text-ink-muted">{copy.intro}</p>
       {grid(choices.choices)}
-      {demos.length ? (
+      {demos.length || more ? (
         <>
           <h3 className="pt-3 text-base font-semibold">{copy.demos}</h3>
           <p className="text-sm text-ink-muted">{copy.demosIntro}</p>
-          {grid(demos)}
+          {demos.length ? grid(demos) : null}
+          {more === 'loading' ? (
+            <p role="status" className="text-sm text-ink-muted">
+              {copy.demosLoading}
+            </p>
+          ) : null}
+          {more === 'failed' ? (
+            <div className="space-y-3">
+              <p role="alert" className="text-sm text-danger">
+                {copy.demosFailed}
+              </p>
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => void loadDemos()}>
+                {copy.retry}
+              </Button>
+            </div>
+          ) : null}
         </>
       ) : null}
     </section>
