@@ -30,6 +30,7 @@ import {
   makeVideoField,
   makeWordsField,
 } from './fields.tsx'
+import { GridItemFrame } from './grid-resize.tsx'
 import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 import { ShopListingContext, useShopListing } from './storefront-block.tsx'
@@ -402,7 +403,11 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         defaultTheme: opts.baseTheme,
       })
       const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
-      const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
+      const devices = withBlockDevices(styled, renderProps._devices, opts.locale)
+      // an item of a grid is drawn at its size, with its handle
+      const preview = (renderProps.puck as { isEditing?: boolean } | undefined)?.isEditing
+        ? createElement(GridItemFrame, { blockId: id, place: renderProps._place, locale: opts.locale }, devices)
+        : devices
       // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
       if (filled || !exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
       return createElement(

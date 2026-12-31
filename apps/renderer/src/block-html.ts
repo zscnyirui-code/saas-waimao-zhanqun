@@ -1,7 +1,7 @@
 // The markup of every block, shared by the published pages (compiler.ts) and the editor canvas, so both show the same
 // thing. The editor runs this in the browser: nothing here may import a node module or a file that does.
 import { isRtl, type SiteLocale } from '@platform/core'
-import { type ComponentData, columnTracks, type Link, type SitePageInput, type SiteSettings, type Theme } from '@platform/sitespec'
+import { type ComponentData, columnTracks, type Link, placeInGrid, type SitePageInput, type SiteSettings, type Theme } from '@platform/sitespec'
 import { applyBlockDevices } from './block-devices.ts'
 import { applyBlockStyle } from './block-style.ts'
 import { type BreadcrumbScope, canAnnotateBreadcrumb } from './breadcrumb.ts'
@@ -809,14 +809,21 @@ export const searchWords = (locale: SiteLocale) =>
       ? { search: '搜尋', all: '全部產品' }
       : { search: 'Search', all: 'All products' }
 
-export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderContext): string {
+/** Marks an item of a grid that takes more than one cell (`_place`) on its root tag; storefront-css.ts does the rest */
+function markPlace(html: string, raw: unknown, columns: number): string {
+  const { cols, rows } = placeInGrid(raw, columns)
+  return cols * rows > 1 ? html.replace(/^<[a-z][\w-]*/i, `$& data-place="${cols}x${rows}"`) : html
+}
+
+export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderContext, gridColumns?: number): string {
   const shown = blocks.flatMap((raw) => {
     const blk = raw as ComponentData
     const html = renderBlock(blk, ctx)
     if (!html) return []
     const props = asRecord(blk.props)
     const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
-    return [{ html: annotateBlockMotionHtml(html, preset), devices: props._devices }]
+    const drawn = annotateBlockMotionHtml(html, preset)
+    return [{ html: gridColumns ? markPlace(drawn, props._place, gridColumns) : drawn, devices: props._devices }]
   })
   return applyBlockDevices(shown).join('\n')
 }
@@ -850,7 +857,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'Grid': {
       const title = asString(props.title)
       const cols = typeof props.columns === 'number' ? props.columns : 3
-      return `<section${idAttr} class="block-grid cols-${cols}" data-gap="${escapeHtml(asString(props.gap, 'md'))}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="grid-items">${renderBlockList(asArray(props.items), ctx)}</div></section>`
+      return `<section${idAttr} class="block-grid cols-${cols}" data-gap="${escapeHtml(asString(props.gap, 'md'))}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="grid-items">${renderBlockList(asArray(props.items), ctx, cols)}</div></section>`
     }
     case 'Spacer': {
       const size = asString(props.size, 'md')

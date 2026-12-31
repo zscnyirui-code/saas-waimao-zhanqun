@@ -9,6 +9,7 @@ import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'r
 import { COLUMN_EDGE_CSS, ColumnsRow } from './columns-resize.tsx'
 import { columnsActiveSlots, disallowForSlotDepth } from './dnd-guards.ts'
 import type { EditorLocale } from './fields.tsx'
+import { GRID_ITEM_CSS } from './grid-resize.tsx'
 import { renderPlaceholder } from './placeholder.tsx'
 import { GridHeading, StorefrontBlock, useCanvasSiteRequest } from './storefront-block.tsx'
 
@@ -132,6 +133,8 @@ export function buildCanvasStylesheet(): string {
 :where(.ec-html) svg { display: inline; vertical-align: baseline; }
 
 ${COLUMN_EDGE_CSS}
+
+${GRID_ITEM_CSS}
 
 /* click to edit: what the pointer is on, and the words being typed */
 /* Puck takes the pointer away from everything inside a section; click editing has to know what is under it */

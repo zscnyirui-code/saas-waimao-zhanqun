@@ -50,6 +50,75 @@ export const COLUMN_EDGE_CSS = `
 @container (max-width: 640px) { .ec-column-edge { display: none; } }
 `
 
+/** One drag of a handle: `move` while the pointer is down, `end` once; `keep` is false when it was called off */
+export interface HandleDrag {
+  move: (event: PointerEvent) => void
+  end: (keep: boolean) => void
+}
+
+/**
+ * The pointer and keyboard work of a handle on the canvas, for the columns here and the items of a grid
+ * (grid-resize.tsx). `press` starts a drag, or returns null when there is nothing to drag; `key` gets the keys pressed
+ * while no drag runs. Escape, a lost or cancelled pointer call a drag off. Returns the cleanup.
+ */
+export function bindResizeHandle(
+  handle: HTMLElement,
+  { press, key }: { press: (down: PointerEvent) => HandleDrag | null; key: (event: KeyboardEvent) => void },
+): () => void {
+  // without this Puck takes the press as the start of moving the whole block
+  const release = registerOverlayPortal(handle, { disableDrag: true })
+  let cancel: (() => void) | undefined
+
+  const start = (down: PointerEvent): void => {
+    if (down.button !== 0 || cancel) return
+    const drag = press(down)
+    if (!drag) return
+    down.preventDefault()
+    handle.focus()
+
+    const move = (e: PointerEvent): void => {
+      if (e.pointerId !== down.pointerId) return
+      handle.dataset.dragging = ''
+      drag.move(e)
+    }
+    const stop = (keep: boolean): void => {
+      cancel = undefined
+      for (const [type, listener] of listeners) handle.removeEventListener(type, listener as EventListener)
+      delete handle.dataset.dragging
+      drag.end(keep)
+    }
+    const listeners = [
+      ['pointermove', move],
+      ['pointerup', () => stop(true)],
+      ['pointercancel', () => stop(false)],
+      ['lostpointercapture', () => stop(false)],
+    ] as const
+    for (const [type, listener] of listeners) handle.addEventListener(type, listener as EventListener)
+    cancel = () => stop(false)
+    handle.setPointerCapture(down.pointerId)
+  }
+
+  const keys = (e: KeyboardEvent): void => {
+    if (!cancel) {
+      key(e)
+      return
+    }
+    if (e.key !== 'Escape') return
+    e.stopPropagation()
+    cancel()
+  }
+
+  // capture, because the overlay portal stops the press on this element before its bubble listeners
+  handle.addEventListener('pointerdown', start, { capture: true })
+  handle.addEventListener('keydown', keys)
+  return () => {
+    cancel?.()
+    handle.removeEventListener('pointerdown', start, { capture: true })
+    handle.removeEventListener('keydown', keys)
+    release?.()
+  }
+}
+
 function ColumnEdge({
   blockId,
   ratio,
@@ -82,70 +151,38 @@ function ColumnEdge({
   useEffect(() => {
     const edge = ref.current
     if (!edge || !canEdit) return
-    // without this Puck takes the press as the start of moving the whole block
-    const release = registerOverlayPortal(edge, { disableDrag: true })
-    let cancel: (() => void) | undefined
-
-    const start = (down: PointerEvent): void => {
-      const row = edge.parentElement
-      const view = edge.ownerDocument.defaultView
-      if (down.button !== 0 || !row || !view || cancel) return
-      down.preventDefault()
-      edge.focus()
-      const from = now.current.ratio
-      const style = view.getComputedStyle(row)
-      const px = (length: string): number => Number.parseFloat(length) || 0
-      const width = row.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - (columnShares(from).length - 1) * px(style.columnGap)
-      const direction = style.direction === 'rtl' ? -1 : 1
-      let next = from
-
-      const move = (e: PointerEvent): void => {
-        if (e.pointerId !== down.pointerId || width <= 0) return
-        next = moveColumnEdge(from, index, ((e.clientX - down.clientX) * direction * 100) / width)
-        edge.dataset.dragging = ''
-        now.current.onPreview(next)
-      }
-      const stop = (keep: boolean): void => {
-        cancel = undefined
-        for (const [type, listener] of listeners) edge.removeEventListener(type, listener as EventListener)
-        delete edge.dataset.dragging
-        now.current.onPreview(null)
-        if (keep) now.current.commit(next)
-      }
-      const listeners = [
-        ['pointermove', move],
-        ['pointerup', () => stop(true)],
-        ['pointercancel', () => stop(false)],
-        ['lostpointercapture', () => stop(false)],
-      ] as const
-      for (const [type, listener] of listeners) edge.addEventListener(type, listener as EventListener)
-      cancel = () => stop(false)
-      edge.setPointerCapture(down.pointerId)
-    }
-
-    const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && cancel) {
+    return bindResizeHandle(edge, {
+      press: (down) => {
+        const row = edge.parentElement
+        const view = edge.ownerDocument.defaultView
+        if (!row || !view) return null
+        const from = now.current.ratio
+        const style = view.getComputedStyle(row)
+        const px = (length: string): number => Number.parseFloat(length) || 0
+        const width = row.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - (columnShares(from).length - 1) * px(style.columnGap)
+        const direction = style.direction === 'rtl' ? -1 : 1
+        let next = from
+        return {
+          move: (e) => {
+            if (width <= 0) return
+            next = moveColumnEdge(from, index, ((e.clientX - down.clientX) * direction * 100) / width)
+            now.current.onPreview(next)
+          },
+          end: (keep) => {
+            now.current.onPreview(null)
+            if (keep) now.current.commit(next)
+          },
+        }
+      },
+      key: (e) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+        if (step === undefined) return
+        e.preventDefault()
         e.stopPropagation()
-        cancel()
-        return
-      }
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
-      if (step === undefined || cancel) return
-      e.preventDefault()
-      e.stopPropagation()
-      const rtl = edge.parentElement && edge.ownerDocument.defaultView?.getComputedStyle(edge.parentElement).direction === 'rtl'
-      now.current.commit(moveColumnEdge(now.current.ratio, index, rtl ? -step : step))
-    }
-
-    // capture, because the overlay portal stops the press on this element before its bubble listeners
-    edge.addEventListener('pointerdown', start, { capture: true })
-    edge.addEventListener('keydown', key)
-    return () => {
-      cancel?.()
-      edge.removeEventListener('pointerdown', start, { capture: true })
-      edge.removeEventListener('keydown', key)
-      release?.()
-    }
+        const rtl = edge.parentElement && edge.ownerDocument.defaultView?.getComputedStyle(edge.parentElement).direction === 'rtl'
+        now.current.commit(moveColumnEdge(now.current.ratio, index, rtl ? -step : step))
+      },
+    })
   }, [index, canEdit])
 
   if (!canEdit) return null
