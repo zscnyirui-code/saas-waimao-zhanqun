@@ -30,5 +30,9 @@
   "conflict": "Your site changed a moment ago. Look once more, then press the button again.",
   "forbidden": "You don't have access to change this site.",
   "failed": "That didn't work. Nothing was changed. Check your connection and try again.",
-  "other": "Or start with one example page"
+  "other": "Or start with one example page",
+  "demos": "Demos",
+  "demosIntro": "Twenty finished designs with sample content. Tap one to see your site in it.",
+  "demoPicture": "Your home page with the {name} design",
+  "demoDone": "Your site now uses the {name} design."
 }

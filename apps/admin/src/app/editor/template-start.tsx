@@ -1,6 +1,7 @@
 'use client'
 // Pick a trade by its picture and get the whole site as a draft. Each picture is the shop's own home page as that template
 // would leave it, and what a template does to the shop's pages is said, with its numbers, before the button that does it.
+import { getBuiltinDemo } from '@platform/renderer/builtin-demos'
 import { findBuiltinSiteTemplate } from '@platform/renderer/builtin-site-templates'
 import { applyOverrides, checkContrast, type ThemeOverrides } from '@platform/sitespec'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { defaultBaseTheme } from '@/editor/block-preview'
 import { type EditorPlaceProps, useEditorWindow } from '@/editor/editor-window-context'
 import { LookThumbnail } from '@/editor/look-thumbnail'
-import type { TemplateChoice, TemplateChoices } from '@/server/site-template-switch'
+import type { DemoChoice, TemplateChoice, TemplateChoices } from '@/server/site-template-switch'
 import { saveSiteLook } from './site-look'
 import en from './template-start/en.json'
 import { IndustryIcon } from './template-start/industry-icon'
@@ -17,8 +18,12 @@ import { fill, hasOwnLook } from './template-start/words'
 import zhCN from './template-start/zh-CN.json'
 import { templateChoicesAction } from './template-start-action'
 
+/** A template of a trade, or one of the demo designs: offered, explained and saved the same way */
+type Choice = TemplateChoice | DemoChoice
+const idOf = (choice: Choice): string => ('demoId' in choice ? choice.demoId : choice.templateId)
+
 /** The save keeps the owner's colors and fonts only where they stay readable; the picture shows the same. */
-function lookAfter(choice: TemplateChoice, own: ThemeOverrides) {
+function lookAfter(choice: Choice, own: ThemeOverrides) {
   const theme = defaultBaseTheme(choice.themeId)
   const stays = checkContrast(applyOverrides(theme.tokens, own)).length === 0
   return { theme, stays, overrides: stays ? own : {} }
@@ -89,11 +94,14 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
     )
   }
 
-  const nameOf = (choice: TemplateChoice) => findBuiltinSiteTemplate(choice.templateId)?.name[uiLocale] ?? choice.templateId
+  const nameOf = (choice: Choice) =>
+    ('demoId' in choice ? getBuiltinDemo(choice.demoId) : findBuiltinSiteTemplate(choice.templateId))?.name[uiLocale] ?? idOf(choice)
   const mayUse = canEdit && choices.canEdit
-  const picked = choices.choices.find((c) => c.templateId === pickedId)
+  // an answer from before the demos has none
+  const demos = choices.demos ?? []
+  const picked = [...choices.choices, ...demos].find((c) => idOf(c) === pickedId)
 
-  const use = async (choice: TemplateChoice) => {
+  const use = async (choice: Choice) => {
     if (working.current) return
     working.current = true
     setBusy(true)
@@ -103,7 +111,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
       if (editorWindow && !(await editorWindow.saveNow())) return
       const saved = await saveSiteLook(choices, { themeId: choice.themeId, rearrangeBlocks: true })
       if (saved.ok) {
-        editorWindow?.notify(fill(copy.done, { name: nameOf(choice) }), 'success')
+        editorWindow?.notify(fill('demoId' in choice ? copy.demoDone : copy.done, { name: nameOf(choice) }), 'success')
         onApplied()
         return
       }
@@ -114,6 +122,48 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
       setBusy(false)
     }
   }
+
+  const grid = (offered: readonly Choice[]) => (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
+      {offered.map((choice) => {
+        const id = idOf(choice)
+        const look = lookAfter(choice, choices.overrides)
+        return (
+          <li key={id}>
+            <button
+              type="button"
+              ref={(node) => {
+                if (node) cards.current.set(id, node)
+                else cards.current.delete(id)
+              }}
+              data-template-id={'templateId' in choice ? choice.templateId : undefined}
+              data-demo-id={'demoId' in choice ? choice.demoId : undefined}
+              onClick={() => setPickedId(id)}
+              className="ui-interactive flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-left hover:bg-surface-hover"
+            >
+              <LookThumbnail
+                sections={choice.home.content}
+                theme={look.theme}
+                overrides={look.overrides}
+                locale={uiLocale}
+                factValues={choices.factValues}
+                ratio={1}
+              />
+              <span className="flex min-h-11 items-center gap-2 border-t border-line px-2 py-2 text-sm font-medium">
+                <IndustryIcon industry={choice.industry} />
+                <span className="min-w-0">
+                  {nameOf(choice)}
+                  {choice.themeId === choices.themeId && choice.addedPages === 0 ? (
+                    <span className="block text-xs font-normal text-ok">{copy.inUse}</span>
+                  ) : null}
+                </span>
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
 
   if (picked) {
     const look = lookAfter(picked, choices.overrides)
@@ -131,7 +181,12 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
           copy.undo,
         ]
     return (
-      <section data-template-picked={picked.templateId} className="max-w-2xl space-y-4 p-4" aria-busy={busy}>
+      <section
+        data-template-picked={'templateId' in picked ? picked.templateId : undefined}
+        data-demo-picked={'demoId' in picked ? picked.demoId : undefined}
+        className="max-w-2xl space-y-4 p-4"
+        aria-busy={busy}
+      >
         <Button type="button" variant="ghost" className="min-h-11 px-2" disabled={busy} onClick={goBack}>
           <Icon name="chevronRight" className="rotate-180" />
           {copy.back}
@@ -144,7 +199,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
           role="img"
           // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard must reach it
           tabIndex={0}
-          aria-label={fill(copy.picture, { name: nameOf(picked) })}
+          aria-label={fill('demoId' in picked ? copy.demoPicture : copy.picture, { name: nameOf(picked) })}
           className="max-h-96 overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-line"
         >
           <LookThumbnail
@@ -192,43 +247,14 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
         {copy.title}
       </h2>
       <p className="text-sm text-ink-muted">{copy.intro}</p>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
-        {choices.choices.map((choice) => {
-          const look = lookAfter(choice, choices.overrides)
-          return (
-            <li key={choice.templateId}>
-              <button
-                type="button"
-                ref={(node) => {
-                  if (node) cards.current.set(choice.templateId, node)
-                  else cards.current.delete(choice.templateId)
-                }}
-                data-template-id={choice.templateId}
-                onClick={() => setPickedId(choice.templateId)}
-                className="ui-interactive flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-left hover:bg-surface-hover"
-              >
-                <LookThumbnail
-                  sections={choice.home.content}
-                  theme={look.theme}
-                  overrides={look.overrides}
-                  locale={uiLocale}
-                  factValues={choices.factValues}
-                  ratio={1}
-                />
-                <span className="flex min-h-11 items-center gap-2 border-t border-line px-2 py-2 text-sm font-medium">
-                  <IndustryIcon industry={choice.industry} />
-                  <span className="min-w-0">
-                    {nameOf(choice)}
-                    {choice.themeId === choices.themeId && choice.addedPages === 0 ? (
-                      <span className="block text-xs font-normal text-ok">{copy.inUse}</span>
-                    ) : null}
-                  </span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {grid(choices.choices)}
+      {demos.length ? (
+        <>
+          <h3 className="pt-3 text-base font-semibold">{copy.demos}</h3>
+          <p className="text-sm text-ink-muted">{copy.demosIntro}</p>
+          {grid(demos)}
+        </>
+      ) : null}
     </section>
   )
 }
