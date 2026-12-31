@@ -64,6 +64,8 @@ export interface BlockRenderContext {
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
   readonly canonicalUrl: string
   readonly hasPageInquiryForm: boolean
+  /** A drawing of the block, not a page (editor canvas, library picture): inquiry links are not resolved. */
+  readonly keepInquiryAnchor?: boolean
   inquiryAnchorAssigned: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
   readonly turnstileSiteKey?: string
@@ -95,7 +97,7 @@ export function localizedRoute(route: string, locale: SiteLocale, defaultLocale:
  * the page of the same language that has one (the built-in /inquiry page when the merchant placed none).
  */
 export function inquiryLinkHref(ctx: BlockRenderContext): string {
-  if (ctx.hasPageInquiryForm) return '#inquiry'
+  if (ctx.hasPageInquiryForm || ctx.keepInquiryAnchor) return '#inquiry'
   return ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale)
 }
 
