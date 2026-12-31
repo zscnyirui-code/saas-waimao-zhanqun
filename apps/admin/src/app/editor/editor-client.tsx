@@ -657,7 +657,7 @@ export function EditorClient({
     acceptData(next)
   }
 
-  const easy = frame?.view === 'easy' && mode === 'visual'
+  const easy = frame?.view === 'easy' && frame.wide === true
 
   /** Every publish ends here, so it always ends with a message: a toast, and what happened in the dialog or the bar. */
   const showPublishResult = (result: PublishFeedback): void => {

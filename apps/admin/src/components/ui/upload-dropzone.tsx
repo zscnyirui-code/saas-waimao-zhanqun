@@ -1,8 +1,10 @@
 'use client'
 
 // Figma 0:1 节点 2287:316 Upload（default / dragover / uploading / error / done）。
-// 使用原生 <input type="file"> 保留键盘与辅助技术可达性；拖拽态走 Tokens v2，不硬编码色值。
+// Wave 1 PR-03：接入 react-dropzone (useDropzone) 管理嵌套拖拽深度与投放生命周期，保留原生 <label> + <input type="file"> 键盘与辅助技术可达性及 lucide-react Upload 图标。
+import { Upload } from 'lucide-react'
 import * as React from 'react'
+import { useDropzone } from 'react-dropzone'
 import { cn } from '@/lib/utils'
 
 export type UploadDropzoneState = 'default' | 'dragover' | 'uploading' | 'error' | 'done'
@@ -37,6 +39,15 @@ const HINT_CLASS: Record<UploadDropzoneState, string> = {
   done: 'text-ok',
 }
 
+function setMergedRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
+  if (!ref) return
+  if (typeof ref === 'function') {
+    ref(value)
+  } else {
+    ;(ref as React.MutableRefObject<T | null>).current = value
+  }
+}
+
 export function UploadDropzone({
   state: controlledState,
   title,
@@ -51,28 +62,35 @@ export function UploadDropzone({
   className,
 }: UploadDropzoneProps) {
   const inputId = React.useId()
-  const [dragging, setDragging] = React.useState(false)
-  const effectiveState: UploadDropzoneState = controlledState ?? (dragging ? 'dragover' : 'default')
+  const { getRootProps, isDragActive, rootRef } = useDropzone({
+    disabled: Boolean(disabled),
+    multiple: multiple !== false,
+    noClick: true,
+    noKeyboard: true,
+    noDragEventsBubbling: false,
+    getFilesFromEvent: async (event) => {
+      const dt = (event as DragEvent).dataTransfer
+      if (dt?.files && dt.files.length > 0) {
+        return Array.from({ length: dt.files.length }, (_, idx) => dt.files.item?.(idx)).filter((f): f is File => Boolean(f))
+      }
+      return []
+    },
+  })
+
+  const effectiveState: UploadDropzoneState = controlledState ?? (isDragActive ? 'dragover' : 'default')
   const clampedProgress = typeof progress === 'number' ? Math.max(0, Math.min(100, Math.round(progress))) : undefined
-
-  const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
-    if (disabled) return
-    e.preventDefault()
-    setDragging(true)
-  }
-
-  const handleDragLeave = () => {
-    setDragging(false)
-  }
-
-  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
-    if (disabled) return
-    e.preventDefault()
-    setDragging(false)
-    if (e.dataTransfer.files.length > 0) {
-      onFilesSelected?.(e.dataTransfer.files)
-    }
-  }
+  const rootProps = getRootProps({
+    onDragOver: (e: React.DragEvent<HTMLLabelElement>) => {
+      if (!disabled) e.preventDefault()
+    },
+    onDrop: (e: React.DragEvent<HTMLLabelElement>) => {
+      if (disabled) return
+      e.preventDefault()
+      if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+        onFilesSelected?.(e.dataTransfer.files)
+      }
+    },
+  })
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -84,12 +102,11 @@ export function UploadDropzone({
 
   return (
     <label
+      {...rootProps}
+      ref={(node) => setMergedRef(rootRef as React.Ref<HTMLLabelElement>, node)}
       htmlFor={inputId}
       data-slot="upload-dropzone"
       data-state={effectiveState}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
       className={cn(
         'ui-interactive relative flex min-h-[118px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-dashed px-6 py-5 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand',
         CONTAINER_CLASS[effectiveState],
@@ -108,25 +125,14 @@ export function UploadDropzone({
         onChange={handleChange}
         className="sr-only"
       />
-      <svg
+      <Upload
         aria-hidden="true"
         focusable="false"
-        viewBox="0 0 24 24"
-        width={20}
-        height={20}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        size={20}
         className={cn(
           effectiveState === 'dragover' ? 'text-brand' : effectiveState === 'error' ? 'text-danger' : effectiveState === 'done' ? 'text-ok' : 'text-ink-muted',
         )}
-      >
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="17 8 12 3 7 8" />
-        <line x1="12" x2="12" y1="3" y2="15" />
-      </svg>
+      />
       <span className="text-sm font-medium leading-[1.375rem] text-ink">{title}</span>
       {hint ? (
         <span role={feedbackRole} className={cn('text-xs leading-[1.125rem]', HINT_CLASS[effectiveState])}>

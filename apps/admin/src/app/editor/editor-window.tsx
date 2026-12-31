@@ -1,10 +1,11 @@
 'use client'
-// The easy editor: it fills the browser window. A bar on top, tools on the left, the page at its real width in the middle,
-// and the settings of a section on the right only while one is selected. Puck draws the canvas and does the dragging, the
-// undo steps and the selection; this file only arranges it.
+// The easy editor: it fills the browser window. Apple HIG 3-group Liquid Glass TopBar (single prominent Publish CTA),
+// left tool rail with lucide-react icons & named undo/redo, responsive vaul bottom sheets on 768px–1023px viewports,
+// progressive disclosure in the right inspector, and live canvas motion preview.
 import type { BlockRegistry } from '@platform/sitespec'
 import { type Config, createUsePuck, type Data, FieldLabel, type NumberField, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
-import { type ComponentProps, createContext, type ReactElement, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
+import { Bookmark, FileText, LayoutTemplate, Monitor, Palette, Play, Plus, Redo2, Smartphone, Undo2, X } from 'lucide-react'
+import { type ComponentProps, createContext, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import {
@@ -15,6 +16,7 @@ import {
   type InsertPlace,
   useEditorWindow,
 } from '@/editor/editor-window-context'
+import { ResponsiveBottomSheet } from '@/editor/oss-primitives'
 import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
@@ -70,53 +72,40 @@ export interface EditorWindowProps {
 const WIDTHS: Record<EditorDevice, number> = { desktop: 1280, phone: 390 }
 /** below this the window shows one side panel at a time, so the page stays readable */
 const ROOM_FOR_BOTH = '(min-width: 1680px)'
+/** 768px–1023px uses vaul bottom sheets instead of squeezing sidebars beside the canvas */
+const COMPACT_SHEET_QUERY = '(max-width: 1023px)'
 
 type Tool = 'add' | 'combinations' | 'templates' | 'style' | 'motion' | 'pages'
 
-const ICONS: Record<Tool | 'undo' | 'redo' | 'close' | 'desktop' | 'phone', ReactElement> = {
-  add: <path d="M12 5v14M5 12h14" />,
-  combinations: <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />,
-  templates: <path d="M3 4h18v5H3zM3 13h8v7H3zM15 13h6v7h-6z" />,
-  style: (
-    <>
-      <path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.1 1.4-2.2-.7-1.3.2-2.8 1.8-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z" />
-      <path d="M7.5 12h.01M10 7.5h.01M15 7.5h.01" />
-    </>
-  ),
-  motion: <path d="M5 4l14 8-14 8z" />,
-  pages: (
-    <>
-      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
-      <path d="M14 3v5h5" />
-    </>
-  ),
-  undo: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
-  redo: <path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
-  close: <path d="M18 6L6 18M6 6l12 12" />,
-  desktop: <path d="M3 4h18v12H3zM8 21h8M12 16v5" />,
-  phone: <path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2" />,
-}
+const LUCIDE_ICONS = {
+  add: Plus,
+  combinations: Bookmark,
+  templates: LayoutTemplate,
+  style: Palette,
+  motion: Play,
+  pages: FileText,
+  undo: Undo2,
+  redo: Redo2,
+  close: X,
+  desktop: Monitor,
+  phone: Smartphone,
+} as const
 
-function Glyph({ name, size = 22 }: { name: keyof typeof ICONS; size?: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {ICONS[name]}
-    </svg>
-  )
+function Glyph({ name, size = 20 }: { name: keyof typeof LUCIDE_ICONS; size?: number }) {
+  const Icon = LUCIDE_ICONS[name]
+  return <Icon aria-hidden="true" focusable="false" size={size} strokeWidth={2} />
 }
 
 /** Handed past Puck, whose overrides have to stay the same functions while the user types. */
-const WindowProps = createContext<(EditorWindowProps & { device: EditorDevice; setDevice: (device: EditorDevice) => void }) | null>(null)
+const WindowProps = createContext<
+  | (EditorWindowProps & {
+      device: EditorDevice
+      setDevice: (device: EditorDevice) => void
+      motionPreviewActive: boolean
+      setMotionPreviewActive: (active: boolean) => void
+    })
+  | null
+>(null)
 
 function useWindowProps() {
   const props = useContext(WindowProps)
@@ -127,21 +116,47 @@ function useWindowProps() {
 const copyOf = (locale: string) => (locale === 'en' ? en : zhCN)
 const usePuckHook = () => useState(() => createUsePuck())[0]
 
-/** Everything inside Puck: the rail of tools beside Puck's own panels and canvas. */
+function useCompactSheetViewport(): boolean {
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    const mql = window.matchMedia(COMPACT_SHEET_QUERY)
+    setCompact(mql.matches)
+    const onChange = (event: MediaQueryListEvent) => setCompact(event.matches)
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange)
+      return () => mql.removeEventListener('change', onChange)
+    }
+    return undefined
+  }, [])
+  return compact
+}
+
+/** Everything inside Puck: the rail of tools beside Puck's own panels and canvas, plus vaul bottom sheets on 768px–1023px. */
 function WindowInside({ children }: { children: ReactNode }) {
   const props = useWindowProps()
-  const { place, device, setDevice, onSave, notify } = props
+  const { place, device, setDevice, onSave, notify, plugins, setMotionPreviewActive } = props
+  const copy = copyOf(place.uiLocale)
+  const compactSheet = useCompactSheetViewport()
   const usePuck = usePuckHook()
   const dispatch = usePuck((s) => s.dispatch)
-  const current = usePuck((s) => (s.appState.ui.leftSideBarVisible ? s.appState.ui.plugin.current : null)) as Tool | null
+  const sidebarTool = usePuck((s) => (s.appState.ui.leftSideBarVisible ? s.appState.ui.plugin.current : null)) as Tool | null
   const selection = usePuck((s) => s.appState.ui.itemSelector)
+  const [sheetTool, setSheetTool] = useState<Tool | null>(null)
   const [insertPlace, setInsertPlace] = useState<InsertPlace>('sensible')
+  const current = compactSheet ? sheetTool : sidebarTool
 
-  // the settings follow the selection; pressing a section a second time brings them back
   useEffect(() => {
+    setMotionPreviewActive(current === 'motion')
+  }, [current, setMotionPreviewActive])
+
+  useEffect(() => {
+    if (compactSheet) {
+      dispatch({ type: 'setUi', ui: { leftSideBarVisible: false, rightSideBarVisible: Boolean(selection) } })
+      return
+    }
     const both = window.matchMedia(ROOM_FOR_BOTH).matches
     dispatch({ type: 'setUi', ui: selection ? { rightSideBarVisible: true, ...(both ? {} : { leftSideBarVisible: false }) } : { rightSideBarVisible: false } })
-  }, [selection, dispatch])
+  }, [selection, dispatch, compactSheet])
 
   useEffect(() => {
     dispatch({
@@ -152,6 +167,11 @@ function WindowInside({ children }: { children: ReactNode }) {
 
   const state = useMemo<EditorWindowState & { show: (tool: Tool | null) => void; current: Tool | null }>(() => {
     const show = (tool: Tool | null): void => {
+      if (compactSheet) {
+        setSheetTool(tool)
+        dispatch({ type: 'setUi', ui: { leftSideBarVisible: false } })
+        return
+      }
       const both = window.matchMedia(ROOM_FOR_BOTH).matches
       dispatch({
         type: 'setUi',
@@ -174,7 +194,32 @@ function WindowInside({ children }: { children: ReactNode }) {
       saveNow: onSave,
       notify,
     }
-  }, [place, current, dispatch, insertPlace, device, setDevice, onSave, notify])
+  }, [place, current, dispatch, insertPlace, device, setDevice, onSave, notify, compactSheet])
+
+  const toolTitle = (tool: Tool | null): string => {
+    if (!tool) return ''
+    const map: Record<Tool, string> = {
+      add: copy.add,
+      combinations: copy.kept,
+      templates: copy.templates,
+      style: copy.style,
+      motion: copy.motion,
+      pages: copy.pages,
+    }
+    return map[tool]
+  }
+
+  const renderCompactToolBody = (tool: Tool | null): ReactNode => {
+    if (!tool) return null
+    if (tool === 'add') return <AddPanel />
+    if (tool === 'templates') return <TemplatesPanel />
+    if (tool === 'style') return <StylePanel />
+    if (tool === 'motion') return <MotionTab />
+    if (tool === 'pages') return <PagesPanel />
+    const external = plugins.find((p) => p.name === tool)
+    const Render = external?.render
+    return Render ? <Render /> : null
+  }
 
   return (
     <EditorWindowProvider value={state}>
@@ -182,13 +227,24 @@ function WindowInside({ children }: { children: ReactNode }) {
         <Rail
           current={current}
           onPick={(tool) => {
-            // the library opened from here puts a section wherever it suits; a plus button names the place
             setInsertPlace('sensible')
             state.show(tool === current ? null : tool)
           }}
         />
         <div className="min-w-0 flex-1">{children}</div>
       </div>
+      {compactSheet ? (
+        <ResponsiveBottomSheet
+          open={sheetTool !== null}
+          onOpenChange={(open) => {
+            if (!open) setSheetTool(null)
+          }}
+          title={toolTitle(sheetTool)}
+          closeLabel={copy.closePanel}
+        >
+          {renderCompactToolBody(sheetTool)}
+        </ResponsiveBottomSheet>
+      ) : null}
     </EditorWindowProvider>
   )
 }
@@ -198,6 +254,14 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
   const copy = copyOf(place.uiLocale)
   const usePuck = usePuckHook()
   const history = usePuck((s) => s.history)
+  const selectedLabel = usePuck((s) => {
+    const sel = s.appState.ui.itemSelector
+    const item = sel ? s.appState.data.content[sel.index] : s.appState.data.content[0]
+    return item ? sectionName(item.type, place.uiLocale) : ''
+  })
+  const undoStepTitle = history.hasPast && selectedLabel ? `${copy.undo}: ${selectedLabel}` : copy.undo
+  const redoStepTitle = history.hasFuture && selectedLabel ? `${copy.redo}: ${selectedLabel}` : copy.redo
+
   const tools: { tool: Tool; label: string }[] = [
     { tool: 'add', label: copy.add },
     ...(plugins.some((plugin) => plugin.name === 'combinations') ? [{ tool: 'combinations' as const, label: copy.kept }] : []),
@@ -209,7 +273,7 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
   const item =
     'ui-interactive flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] px-1 py-1.5 text-center text-xs font-medium leading-tight text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-40'
   return (
-    <nav aria-label={copy.tools} data-editor-rail="" className="flex w-22 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-1.5">
+    <nav aria-label={copy.tools} data-editor-rail="" className="ew-liquid-glass flex w-22 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line p-1.5">
       {tools.map(({ tool, label }) => (
         <button
           key={tool}
@@ -224,11 +288,27 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
         </button>
       ))}
       <div className="mt-auto space-y-1">
-        <button type="button" data-editor-undo="" className={item} disabled={!history.hasPast} onClick={() => history.back()}>
+        <button
+          type="button"
+          data-editor-undo=""
+          data-undo-step={undoStepTitle}
+          title={undoStepTitle}
+          className={item}
+          disabled={!history.hasPast}
+          onClick={() => history.back()}
+        >
           <Glyph name="undo" />
           {copy.undo}
         </button>
-        <button type="button" data-editor-redo="" className={item} disabled={!history.hasFuture} onClick={() => history.forward()}>
+        <button
+          type="button"
+          data-editor-redo=""
+          data-redo-step={redoStepTitle}
+          title={redoStepTitle}
+          className={item}
+          disabled={!history.hasFuture}
+          onClick={() => history.forward()}
+        >
           <Glyph name="redo" />
           {copy.redo}
         </button>
@@ -326,6 +406,25 @@ const SectionBar: NonNullable<Overrides<Config>['actionBar']> = (props) => (
   </Later>
 )
 
+/** Apple HIG Rule 6 — Progressive Disclosure wrapper around section inspector fields */
+const InspectorFields: NonNullable<Overrides<Config>['fields']> = ({ children, isLoading }) => {
+  const { place } = useWindowProps()
+  const zh = place.uiLocale !== 'en'
+  return (
+    <div data-inspector-progressive="" aria-busy={isLoading} className="space-y-3 p-3">
+      {children}
+      <details data-progressive-disclosure="" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
+        <summary className="cursor-pointer select-none font-medium text-ink">{zh ? '编辑小贴士' : 'Editing tips'}</summary>
+        <p className="mt-1.5 leading-relaxed">
+          {zh
+            ? '也可以直接在页面上点击文字或图片立即修改，拖动手柄调整上下顺序。'
+            : 'Click any text or picture directly on the page to change it in place, or drag the handle to reorder sections.'}
+        </p>
+      </details>
+    </div>
+  )
+}
+
 /** How many: two large buttons instead of a box to type a number in */
 const NumberSteps: NonNullable<NonNullable<Overrides<Config>['fieldTypes']>['number']> = ({ field, value, onChange, name, readOnly }) => {
   const { place } = useWindowProps()
@@ -370,11 +469,11 @@ const WINDOW_PLUGINS: Plugin[] = [
 export function EditorWindow(props: EditorWindowProps) {
   const { place, registry, depthByBlockId, plugins } = props
   const [device, setDevice] = useState<EditorDevice>('desktop')
+  const [motionPreviewActive, setMotionPreviewActive] = useState(false)
   const copy = copyOf(place.uiLocale)
   const { uiLocale, requiredBlockIds } = place
 
   const overrides = useMemo<Partial<Overrides<Config>>>(() => {
-    // the names the library gives the sections, also on the outline around one
     const named: BlockRegistry = {
       size: registry.size,
       has: (type) => registry.has(type),
@@ -388,6 +487,7 @@ export function EditorWindow(props: EditorWindowProps) {
     const base = createEditorOverrides({ locale: uiLocale, requiredBlockIds, registry: named, depthByBlockId })
     return {
       ...base,
+      fields: InspectorFields,
       fieldTypes: { ...base.fieldTypes, number: NumberSteps },
       header: NoHeader,
       puck: WindowInside,
@@ -404,7 +504,7 @@ export function EditorWindow(props: EditorWindowProps) {
       actionBar: SectionBar,
     }
   }, [uiLocale, requiredBlockIds, registry, depthByBlockId])
-  // and above the settings on the right
+
   const config = useMemo<Config>(
     () => ({
       ...props.config,
@@ -424,8 +524,13 @@ export function EditorWindow(props: EditorWindowProps) {
   }))
 
   return (
-    <WindowProps.Provider value={{ ...props, device, setDevice }}>
-      <div data-editor-window="" aria-busy={props.busy !== null} className="editor-window fixed inset-0 z-40 flex flex-col bg-canvas text-ink">
+    <WindowProps.Provider value={{ ...props, device, setDevice, motionPreviewActive, setMotionPreviewActive }}>
+      <div
+        data-editor-window=""
+        data-canvas-motion-preview={motionPreviewActive ? 'active' : 'idle'}
+        aria-busy={props.busy !== null}
+        className="editor-window fixed inset-0 z-40 flex flex-col bg-canvas text-ink"
+      >
         <TopBar />
         <div className="min-h-0 empty:hidden [&>*]:m-2">{props.notices}</div>
         <PublishResultLine />
@@ -469,10 +574,10 @@ function TopBar() {
     <header
       role="toolbar"
       aria-label={copy.barLabel}
-      className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
+      className="ew-liquid-glass grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line px-3 py-2 shadow-[var(--shadow-card)]"
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <Button type="button" variant="outline" data-editor-close="" className="min-h-11 shrink-0" onClick={onClose}>
+      <div data-toolbar-group="leading" className="flex min-w-0 items-center gap-3">
+        <Button type="button" variant="ghost" data-editor-close="" className="min-h-11 shrink-0 text-ink-muted hover:text-ink" onClick={onClose}>
           <Glyph name="close" size={18} />
           {copy.close}
         </Button>
@@ -484,7 +589,7 @@ function TopBar() {
           {words}
         </span>
       </div>
-      <fieldset className="flex rounded-[var(--radius-control)] border border-line bg-canvas p-0.5">
+      <fieldset data-toolbar-group="center" className="flex rounded-[var(--radius-pill)] border border-line bg-surface-muted/80 p-0.5">
         <legend className="sr-only">{copy.device}</legend>
         {(['desktop', 'phone'] as const).map((kind) => (
           <button
@@ -492,7 +597,7 @@ function TopBar() {
             type="button"
             data-editor-device={kind}
             aria-pressed={device === kind}
-            className="ui-interactive inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-[var(--shadow-card)]"
+            className="ui-interactive inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] px-3.5 text-sm font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-[var(--shadow-card)]"
             onClick={() => setDevice(kind)}
           >
             <Glyph name={kind} size={18} />
@@ -500,7 +605,7 @@ function TopBar() {
           </button>
         ))}
       </fieldset>
-      <div className="flex items-center justify-end gap-2">
+      <div data-toolbar-group="trailing" className="flex items-center justify-end gap-2">
         <button
           type="button"
           data-editor-advanced=""
@@ -509,7 +614,13 @@ function TopBar() {
         >
           {copy.advanced}
         </button>
-        <Button type="button" variant="outline" className="min-h-11" disabled={busy !== null || !canSave} onClick={() => void onSave()}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 text-ink-muted hover:text-ink"
+          disabled={busy !== null || !canSave}
+          onClick={() => void onSave()}
+        >
           {copy.save}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" disabled={busy !== null} onClick={onPreview}>
@@ -517,7 +628,8 @@ function TopBar() {
         </Button>
         <Button
           type="button"
-          className="min-h-11"
+          data-prominent-cta="publish"
+          className="min-h-11 px-5 font-semibold shadow-[var(--shadow-card)]"
           disabled={busy !== null || !canPublish}
           aria-describedby={canPublish ? undefined : 'editor-publish-who'}
           onClick={onPublish}
