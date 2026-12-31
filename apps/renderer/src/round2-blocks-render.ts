@@ -54,6 +54,9 @@ export interface Round2RenderHelpers {
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
 
+/** The class of a chosen look; none for today's drawing */
+const lookClass = (prefix: string, look: unknown, first: string): string => (typeof look === 'string' && look && look !== first ? ` ${prefix}-${look}` : '')
+
 function renderTurnstile(h: Round2RenderHelpers): string {
   return h.turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${h.escapeHtml(h.turnstileSiteKey)}" data-turnstile-container="true"></div>` : ''
 }
@@ -661,7 +664,7 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
           return `<li class="card timeline-item"><span class="timeline-year">${h.escapeHtml(asString(m.year))}</span><h3>${h.escapeHtml(asString(m.headline))}</h3>${m.detail ? `<p>${h.escapeHtml(asString(m.detail))}</p>` : ''}</li>`
         })
         .join('')
-      return `<section${idAttr} class="block-company-timeline"><div class="container"><h2>${h.escapeHtml(title)}</h2><ol class="timeline-list">${items}</ol></div></section>`
+      return `<section${idAttr} class="block-company-timeline${h.escapeHtml(lookClass('company-timeline', props.look, 'stacked'))}"><div class="container"><h2>${h.escapeHtml(title)}</h2><ol class="timeline-list">${items}</ol></div></section>`
     }
     case 'CustomerLogos': {
       const title = asString(props.title)
@@ -673,7 +676,8 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
         })
         .join('')
       if (!items) return ''
-      return `<section${idAttr} class="block-customer-logos"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid"${props.examples === true ? pictureRow(asArray(props.items).length, 'logos') : ''}>${items}</ul></div></section>`
+      const logoLook = lookClass('customer-logos', props.look, 'plain-list')
+      return `<section${idAttr} class="block-customer-logos${h.escapeHtml(logoLook)}"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid"${props.examples === true && !logoLook ? pictureRow(asArray(props.items).length, 'logos') : ''}>${items}</ul></div></section>`
     }
     case 'Testimonials': {
       const title = asString(props.title)
@@ -684,7 +688,7 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
         })
         .join('')
       if (!items) return ''
-      return `<section${idAttr} class="block-testimonials"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></div></section>`
+      return `<section${idAttr} class="block-testimonials${h.escapeHtml(lookClass('testimonials', props.look, 'cards'))}"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></div></section>`
     }
     case 'TradeShows': {
       const variant = h.resolveVariant('TradeShows', props)
