@@ -40,5 +40,22 @@
   "readOnly": "You cannot publish now: someone else is editing this page.",
   "unknownHelp": "The connection was lost while publishing. Open your site to look, or check again. Publishing once more is safe.",
   "fewer": "One fewer",
-  "more": "One more"
+  "more": "One more",
+  "richText": "Formatted text",
+  "rtBold": "Bold",
+  "rtItalic": "Italic",
+  "rtHeading": "Small heading",
+  "rtBullets": "Bulleted list",
+  "rtNumbers": "Numbered list",
+  "rtQuote": "Quote",
+  "rtHtml": "Not saved: text such as <b> looks like code. Remove the < sign before the word.",
+  "rtCharacters": "Not saved: the text holds hidden control characters. Delete the last thing you pasted.",
+  "rtTooLong": "Not saved: this text is too long or has too many parts. Delete some of it.",
+  "quickAdd": "Quick add popular sections",
+  "quickPrev": "Scroll back",
+  "quickNext": "Scroll on",
+  "colours": "Your own colors",
+  "sectionsOnPage": "Sections on this page",
+  "tipsTitle": "Editing tips",
+  "tips": "Click any text or picture directly on the page to change it in place, or drag the handle to reorder sections."
 }

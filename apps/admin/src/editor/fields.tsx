@@ -3,12 +3,16 @@
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { examplePictureSrc } from '@platform/renderer/example-content'
-import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
+import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, type RichTextDoc } from '@platform/sitespec'
 import { AutoField, type CustomField, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
+import windowEn from '@/app/editor/window-messages/en.json'
+import windowZhCN from '@/app/editor/window-messages/zh-CN.json'
 import { MultiSelect } from '@/components/ui/multi-select'
+import { useEditorWindow } from './editor-window-context.tsx'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
+import { RichTextBox } from './rich-text-box.tsx'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -1319,107 +1323,134 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
 
 // ---------------------------------------------------------------- 结构化富文本编辑器（保留事实引用只读）
 
-export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Record<string, string>> = {}): PlatformField {
-  const t = TEXT[locale]
+export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Record<string, string>> = {}, blockType?: string): PlatformField {
   return {
     type: 'custom',
     platformKind: 'readonly-json',
     editorKind: 'richtext',
-    render: ({ value, onChange, name, readOnly }) => {
-      const blocks =
-        value !== null && typeof value === 'object' && Array.isArray((value as { blocks?: unknown }).blocks)
-          ? (value as { blocks: Record<string, unknown>[] }).blocks
-          : []
-      const hasFacts = blocks.some((b) => Array.isArray(b.children) && b.children.some(isFactRefObj))
-      if (hasFacts) {
-        const factIds = blocks.flatMap((b) => (Array.isArray(b.children) ? b.children.filter(isFactRefObj).map((f) => f.$fact) : []))
+    render: ({ value, onChange, name, readOnly }) => (
+      <RichTextFieldView locale={locale} factValues={factValues} blockType={blockType} value={value} onChange={onChange} name={name} readOnly={readOnly} />
+    ),
+  }
+}
+
+interface RichTextFieldViewProps {
+  locale: EditorLocale
+  factValues: Readonly<Record<string, string>>
+  blockType: string | undefined
+  value: unknown
+  onChange: (next: unknown) => void
+  name: string
+  readOnly: boolean | undefined
+}
+
+/** In the full window the text is edited in the formatted-text box; the advanced editor keeps one field per paragraph. */
+function RichTextFieldView({ locale, factValues, blockType, value, onChange, name, readOnly }: RichTextFieldViewProps) {
+  const editorWindow = useEditorWindow()
+  const t = TEXT[locale]
+  const blocks =
+    value !== null && typeof value === 'object' && Array.isArray((value as { blocks?: unknown }).blocks)
+      ? (value as { blocks: Record<string, unknown>[] }).blocks
+      : []
+  // the lines of a paragraph, heading or quote, and of every item of a list
+  const linesOf = (b: Record<string, unknown>): unknown[] => (Array.isArray(b.children) ? b.children : Array.isArray(b.items) ? b.items.flat() : [])
+  const hasFacts = blocks.some((b) => linesOf(b).some(isFactRefObj))
+  if (hasFacts) {
+    const factIds = blocks.flatMap((b) =>
+      linesOf(b)
+        .filter(isFactRefObj)
+        .map((f) => f.$fact),
+    )
+    return (
+      <div data-field={name} data-kind="readonly-json" data-editor-kind="richtext" style={factBoxStyle}>
+        <span>{summarizeValue(value, locale)}</span>
+        {stableListEntries(factIds, 'rtfact').map(({ item: fid, key: fKey }) => (
+          <FactPillReadonly key={fKey} factId={fid} locale={locale} factValues={factValues} />
+        ))}
+      </div>
+    )
+  }
+  if (editorWindow && value !== null && typeof value === 'object') {
+    return (
+      <div data-field={name} data-kind="readonly-json" data-editor-kind="richtext" data-inspector-richtext={blockType} className="space-y-1.5">
+        <p className="text-xs font-semibold text-ink">{(locale === 'en' ? windowEn : windowZhCN).richText}</p>
+        <RichTextBox doc={value as RichTextDoc} onChange={onChange} editable={editorWindow.canEdit && !readOnly} locale={locale} />
+      </div>
+    )
+  }
+  return (
+    <div data-field={name} data-kind="readonly-json" data-editor-kind="richtext" style={cardStyle}>
+      {stableListEntries(blocks, 'rtblk').map(({ item: blk, key: blkKey, pos: idx }) => {
+        const type = typeof blk.type === 'string' ? blk.type : 'p'
+        const text = Array.isArray(blk.children)
+          ? blk.children.map((c) => (typeof (c as { text?: unknown })?.text === 'string' ? (c as { text: string }).text : '')).join('')
+          : ''
         return (
-          <div data-field={name} data-kind="readonly-json" data-editor-kind="richtext" style={factBoxStyle}>
-            <span>{summarizeValue(value, locale)}</span>
-            {stableListEntries(factIds, 'rtfact').map(({ item: fid, key: fKey }) => (
-              <FactPillReadonly key={fKey} factId={fid} locale={locale} factValues={factValues} />
-            ))}
+          <div key={blkKey} style={{ display: 'flex', flexDirection: 'column', gap: 4, border: '1px solid var(--color-line)', borderRadius: 6, padding: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+              <span style={{ color: 'var(--color-ink-muted)' }}>{type === 'h' ? t.heading : type === 'quote' ? t.quote : t.paragraph}</span>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button
+                  type="button"
+                  data-list-action="move-up"
+                  aria-label={`${t.moveUp} #${idx + 1}`}
+                  disabled={readOnly || idx === 0}
+                  style={btnStyle}
+                  onClick={() => onChange({ blocks: moveListItem(blocks, idx, 'up') })}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  data-list-action="move-down"
+                  aria-label={`${t.moveDown} #${idx + 1}`}
+                  disabled={readOnly || idx === blocks.length - 1}
+                  style={btnStyle}
+                  onClick={() => onChange({ blocks: moveListItem(blocks, idx, 'down') })}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  data-list-action="remove"
+                  aria-label={`${t.remove} #${idx + 1}`}
+                  disabled={readOnly || blocks.length <= 1}
+                  style={btnStyle}
+                  onClick={() => onChange({ blocks: removeListItem(blocks, idx, 1) })}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+            <textarea
+              rows={2}
+              disabled={readOnly}
+              style={inputStyle}
+              value={text}
+              onChange={(e) => {
+                const nextBlk =
+                  type === 'h'
+                    ? { type: 'h', level: blk.level === 2 || blk.level === 4 ? blk.level : 3, children: [{ text: e.target.value || ' ' }] }
+                    : type === 'quote'
+                      ? { type: 'quote', children: [{ text: e.target.value || ' ' }] }
+                      : { type: 'p', children: [{ text: e.target.value || ' ' }] }
+                onChange({ blocks: updateListItem(blocks, idx, nextBlk) })
+              }}
+            />
           </div>
         )
-      }
-      return (
-        <div data-field={name} data-kind="readonly-json" data-editor-kind="richtext" style={cardStyle}>
-          {stableListEntries(blocks, 'rtblk').map(({ item: blk, key: blkKey, pos: idx }) => {
-            const type = typeof blk.type === 'string' ? blk.type : 'p'
-            const text = Array.isArray(blk.children)
-              ? blk.children.map((c) => (typeof (c as { text?: unknown })?.text === 'string' ? (c as { text: string }).text : '')).join('')
-              : ''
-            return (
-              <div
-                key={blkKey}
-                style={{ display: 'flex', flexDirection: 'column', gap: 4, border: '1px solid var(--color-line)', borderRadius: 6, padding: 6 }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
-                  <span style={{ color: 'var(--color-ink-muted)' }}>{type === 'h' ? t.heading : type === 'quote' ? t.quote : t.paragraph}</span>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    <button
-                      type="button"
-                      data-list-action="move-up"
-                      aria-label={`${t.moveUp} #${idx + 1}`}
-                      disabled={readOnly || idx === 0}
-                      style={btnStyle}
-                      onClick={() => onChange({ blocks: moveListItem(blocks, idx, 'up') })}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      data-list-action="move-down"
-                      aria-label={`${t.moveDown} #${idx + 1}`}
-                      disabled={readOnly || idx === blocks.length - 1}
-                      style={btnStyle}
-                      onClick={() => onChange({ blocks: moveListItem(blocks, idx, 'down') })}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      data-list-action="remove"
-                      aria-label={`${t.remove} #${idx + 1}`}
-                      disabled={readOnly || blocks.length <= 1}
-                      style={btnStyle}
-                      onClick={() => onChange({ blocks: removeListItem(blocks, idx, 1) })}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-                <textarea
-                  rows={2}
-                  disabled={readOnly}
-                  style={inputStyle}
-                  value={text}
-                  onChange={(e) => {
-                    const nextBlk =
-                      type === 'h'
-                        ? { type: 'h', level: blk.level === 2 || blk.level === 4 ? blk.level : 3, children: [{ text: e.target.value || ' ' }] }
-                        : type === 'quote'
-                          ? { type: 'quote', children: [{ text: e.target.value || ' ' }] }
-                          : { type: 'p', children: [{ text: e.target.value || ' ' }] }
-                    onChange({ blocks: updateListItem(blocks, idx, nextBlk) })
-                  }}
-                />
-              </div>
-            )
-          })}
-          <button
-            type="button"
-            data-list-action="add"
-            disabled={readOnly}
-            style={btnSoftStyle}
-            onClick={() => onChange({ blocks: addListItem(blocks, { type: 'p', children: [{ text: 'Text' }] }, 400) })}
-          >
-            {t.addBlock}
-          </button>
-        </div>
-      )
-    },
-  }
+      })}
+      <button
+        type="button"
+        data-list-action="add"
+        disabled={readOnly}
+        style={btnSoftStyle}
+        onClick={() => onChange({ blocks: addListItem(blocks, { type: 'p', children: [{ text: 'Text' }] }, 400) })}
+      >
+        {t.addBlock}
+      </button>
+    </div>
+  )
 }
 
 export { ICONS }
