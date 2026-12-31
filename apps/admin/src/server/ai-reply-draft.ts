@@ -1,6 +1,7 @@
 // D3-01 to D3-03 with a model: a reply draft in the buyer's language with a reference in the merchant's, written from the
 // confirmed facts, the named products and an issued quote only, screened by program (D3-02) and never saved or sent by
-// itself. Charged through the shared metered path. The buyer's e-mail and phone stay here; the name goes as a placeholder.
+// itself. Charged through the shared metered path. The buyer's e-mail, phone and delivery
+// address stay here; the name goes as a placeholder.
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { z } from 'zod'
@@ -152,7 +153,7 @@ async function readContext(db: Db, session: AdminSession, inquiryId: string, req
     ...loaded.usableFacts.map((f) => f.owner ?? ''),
     ...loaded.models,
   ].filter(Boolean)
-  const message = maskPeople(loaded.inq.message, parties, [loaded.inq.buyer_email, loaded.inq.buyer_phone])
+  const message = maskPeople(loaded.inq.message, parties, [loaded.inq.buyer_email, loaded.inq.buyer_phone], loaded.inq.shipping_address)
   const aliasesOf = (f: (typeof loaded.usableFacts)[number]): string[] => {
     if (f.variantModel) return [f.variantModel]
     const product = loaded.products.find((p) => p.id === f.productId)

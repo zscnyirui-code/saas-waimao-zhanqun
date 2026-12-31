@@ -66,8 +66,45 @@ function mask(text: string, mark: string, part: string): string {
   return text.replace(new RegExp(`(?<![\\p{L}])${written}(?![\\p{L}])`, ordinary ? 'gu' : 'giu'), mark)
 }
 
-export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = []): string {
-  let out = text
+const HAN_OR_KANA = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+
+/** A piece of an address that can be taken out of a message on its own: not a bare country or town. */
+const specific = (part: string) => (HAN_OR_KANA.test(part) ? [...part].length >= 4 : part.length >= 4 && (/\p{N}/u.test(part) || part.split(/\s+/).length > 1))
+
+/** The address as written, and its lines and comma-separated parts that are specific enough, the longest first. */
+function addressParts(address: string): string[] {
+  const parts = address.split(/[\n\r,;，、；]+/u).map((part) => part.trim())
+  // a Chinese address has no commas: what follows the district is the street and the house
+  const streets = parts.flatMap((part) =>
+    HAN_OR_KANA.test(part)
+      ? [
+          part
+            .split(/[市区區县縣镇鎮]/u)
+            .at(-1)
+            ?.trim() ?? '',
+        ]
+      : [],
+  )
+  return [address.trim(), ...[...parts, ...streets.filter((street) => /\p{N}/u.test(street))].filter(specific)].sort((a, b) => b.length - a.length)
+}
+
+/** Takes a delivery address out of a text however the buyer spaced, broke or capitalised it. */
+export function maskAddress(text: string, address: string | null | undefined): string {
+  if (!address?.trim()) return text
+  return addressParts(address).reduce((out, part) => {
+    const tokens = part.match(/[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]/gu) ?? []
+    // full stops and commas may be left out or added by the buyer
+    const written = tokens.map((token) => (/^[.,，。、]$/u.test(token) ? '[.,，。、]?' : escapeRegExp(token))).join('[\\s.,，。、]*')
+    // a Latin part is a whole word: "Unit 5" is not the start of "Unit 50"
+    const before = !HAN_OR_KANA.test(part) && /^[\p{L}\p{N}]/u.test(part) ? '(?<![\\p{L}\\p{N}])' : ''
+    const after = !HAN_OR_KANA.test(part) && /[\p{L}\p{N}]$/u.test(part) ? '(?![\\p{L}\\p{N}])' : ''
+    return written ? out.replace(new RegExp(`${before}${written}${after}`, 'giu'), '[removed]') : out
+  }, text)
+}
+
+export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = [], address?: string | null): string {
+  // first: an address holds names and numbers that the rules below would break it apart by
+  let out = maskAddress(text, address)
   for (const value of contacts) if (value?.trim()) out = out.replace(new RegExp(escapeRegExp(value.trim()), 'gi'), '[removed]')
   for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER]) out = out.replace(pattern, '[removed]')
   out = out.replace(LABELLED, '$1[removed]').replace(BANK_CODE, '$1[removed]')
