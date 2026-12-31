@@ -97,7 +97,7 @@
     "aiLinkProductLabel": "Product",
     "aiLinkProduct": "Link product",
     "aiProductLinked": "Product linked.",
-    "aiPrivacyNote": "The buyer’s message is sent to the AI provider. Contacts and known names are masked; names of other people and street addresses in it are not.",
+    "aiPrivacyNote": "The buyer’s message is sent to the AI provider. Contacts, known names and the shipping address the buyer gave are masked where they are recognised; names of other people and other street addresses are not.",
     "aiPriceAction": "AI draft: see the price",
     "aiDraftAction": "Write a draft with AI",
     "aiOfferTitle": "AI draft. The box already has text: replace it?",

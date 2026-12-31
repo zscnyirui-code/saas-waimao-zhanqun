@@ -18,12 +18,14 @@ const WORDED_EMAIL = /[\p{L}\p{N}._%+-]+\s+at\s+[\p{L}\p{N}-]+(?:\s+dot\s+[\p{L}
 const LABELLED = new RegExp(
   '((?<![\\p{L}])(?:account|acct|a/c|konto(?:nummer)?|kto\\.?|blz|bankleitzahl|sort code|routing|vat|ust-?idnr\\.?|uid|tax (?:id|number)|' +
     'tel\\.?|telephone|phone|mobile|cell ?phone|fax|handy|telefon|tel[eé]fono|whats ?app|we ?chat|weixin|skype|telegram|line id|' +
-    '账号|帳號|账户|帳戶|税号|稅號|电话|電話|手机|手機|微信)(?![\\p{L}])\\s*(?:id|no\\.?|number|nr\\.?)?\\s*[:：#]?\\s*)' +
+    '账号|帳號|账户|帳戶|税号|稅號|电话|電話|手机|手機|微信)(?![\\p{L}])' +
+    // white space around these parts matches in one way only, so a long run of it is read once
+    '\\s*(?:(?:id|no\\.?|number|nr\\.?)\\s*)?(?:[:：#]\\s*)?)' +
     // the value itself holds a digit or an underscore
     '((?=[\\w+./()-]*[\\d_])[\\w+(][\\w+./()-]{2,}(?:[ \\t/-]+\\d[\\d./-]*)*)',
   'giu',
 )
-const BANK_CODE = /(?<![A-Za-z])((?:SWIFT|BIC|Swift|Bic)(?:\s*code)?\s*[:：]?\s*)[A-Z]{6}[A-Z0-9]{2,5}(?![A-Z0-9])/g
+const BANK_CODE = /(?<![A-Za-z])((?:SWIFT|BIC|Swift|Bic)\s*(?:code\s*)?(?:[:：]\s*)?)[A-Z]{6}[A-Z0-9]{2,5}(?![A-Z0-9])/g
 const VAT_NUMBER = /(?<![A-Z0-9])(?:ATU|DE|FR|GB|NL|IT|ES|PL|BE)\s?\d{8,12}(?![A-Z0-9])/g
 // telephone numbers written in groups after a leading 0: "01 23 45 67 89", "0151/23456789"
 const GROUPED_PHONE = /(?<![\p{L}\p{N}.])0\d{0,4}(?:[ ./-]\d{2,9}){1,6}(?![\p{L}\p{N}])/gu
@@ -61,6 +63,8 @@ function nameRule(part: string): RegExp {
     : // "Weber Licht" is also written Weber-Licht and WeberLicht
       part
         .split(/[\s-]+/)
+        // a free dash at either end of a name is not looked for
+        .filter(Boolean)
         .map(escapeRegExp)
         .join('[\\s-]*')
   return new RegExp(`(?<![\\p{L}])${written}(?![\\p{L}])`, ordinary ? 'gu' : 'giu')
@@ -177,7 +181,7 @@ function addressNeedles(address: string) {
       // the position of the last word holding a digit: an ending that starts behind it names no house
       const house = keys.findLastIndex((key) => /\p{N}/u.test(key))
       const whole = specific(keys)
-      add(root, keys, (from) => (from === 0 ? whole : from <= house && keys.length - from >= 4 && ROAD_AFTER.test(keys[from - 1] as string)))
+      add(root, keys, (from) => (from === 0 ? whole : from <= house && ROAD_AFTER.test(keys[from - 1] as string) && specific(keys.slice(from))))
     } else if (specific(keys)) {
       let sum = 0
       for (const key of keys) {
@@ -301,7 +305,8 @@ export function maskPeople(text: string, parties: readonly NamedParty[], contact
   // longest first, so a company that carries a person's name is taken whole
   const parts = parties
     .flatMap((party) => variants(party).map((part) => ({ mark: party.mark, part: part.trim() })))
-    .filter(({ part }) => part.length > 1)
+    // a piece without a letter or a digit names nobody
+    .filter(({ part }) => part.length > 1 && /[\p{L}\p{N}]/u.test(part))
     .sort((a, b) => b.part.length - a.part.length)
   for (const { mark, part } of parts) take(shown.matchAll(nameRule(part)), mark)
   return redact(text, spans)

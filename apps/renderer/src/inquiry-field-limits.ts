@@ -74,7 +74,9 @@ export const REFUSED_FIELD_JS = [
   'var label=(id&&form.querySelector(\'label[for="\'+id+\'"]\'))||best.closest("label");',
   'var name=(label?label.textContent:best.getAttribute("name")).replace(/[*＊]/g,"").trim();',
   'var lang=(document.documentElement.getAttribute("lang")||"en").toLowerCase();',
-  'var hint=/^zh-(tw|hk|mo|hant)/.test(lang)?"請縮短或修改「{f}」後重新送出。":lang.indexOf("zh")===0?"请缩短或修改“{f}”后重新提交。":lang.indexOf("ar")===0?"يرجى تقصير أو تصحيح «{f}» ثم الإرسال مرة أخرى.":"Please shorten or correct “{f}” and send again.";',
+  // a refused quantity is not too long for the buyer: it is not a number
+  'var zhHant=/^zh-(tw|hk|mo|hant)/.test(lang),zh=lang.indexOf("zh")===0,ar=lang.indexOf("ar")===0;',
+  'var hint=best.getAttribute("name")==="quantity"?(zhHant?"請在「{f}」中填寫數字，例如 500。":zh?"请在“{f}”中填写数字，例如 500。":ar?"يرجى كتابة رقم في «{f}»، مثل 500.":"Please enter a number for “{f}”, for example 500."):zhHant?"請縮短或修改「{f}」後重新送出。":zh?"请缩短或修改“{f}”后重新提交。":ar?"يرجى تقصير أو تصحيح «{f}» ثم الإرسال مرة أخرى.":"Please shorten or correct “{f}” and send again.";',
   'best.setAttribute("aria-invalid","true");',
   'if(best.focus)best.focus();',
   'if(best.addEventListener)best.addEventListener("input",function(){best.removeAttribute("aria-invalid");},{once:true});',

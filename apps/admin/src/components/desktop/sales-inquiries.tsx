@@ -1195,7 +1195,12 @@ export function SalesInquiriesDesktop({
         <DataRow label={t.panes.buyerFields.company} value={selected?.company ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.email} value={selected?.email ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.phone} value={selected?.phone ?? copy.common.dash} />
-        {selected?.shippingAddress ? <DataRow label={locale === 'en' ? 'Shipping address' : '收货地址'} value={selected.shippingAddress} /> : null}
+        {selected?.shippingAddress ? (
+          <DataRow
+            label={locale === 'en' ? 'Shipping address' : '收货地址'}
+            value={<span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{selected.shippingAddress}</span>}
+          />
+        ) : null}
         {selected?.preferredCallTime ? <DataRow label={locale === 'en' ? 'Preferred call time' : '预约通话时间'} value={selected.preferredCallTime} /> : null}
         <DataRow label={t.panes.buyerFields.source} value={selected?.source ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.history} value={selected?.history ?? copy.common.dash} />

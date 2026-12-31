@@ -1761,7 +1761,11 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   {selectedInquiry.shippingAddress || selectedInquiry.hasShippingAddress ? (
                     <DataRow
                       label={copy.detail.shippingAddressLabel}
-                      value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : (selectedInquiry.shippingAddress ?? '—')}
+                      value={
+                        <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {selectedInquiry.piiRedacted ? copy.detail.redactedValue : (selectedInquiry.shippingAddress ?? '—')}
+                        </span>
+                      }
                     />
                   ) : null}
                   {selectedInquiry.preferredCallTime ? <DataRow label={copy.detail.preferredCallTimeLabel} value={selectedInquiry.preferredCallTime} /> : null}

@@ -1122,7 +1122,7 @@ export function MobileInquiryDetail({
               {detail.inquiry.shippingAddress || detail.inquiry.hasShippingAddress ? (
                 <div className="flex flex-wrap justify-between gap-2 py-2" data-inquiry-shipping-address="">
                   <dt className="text-ink-muted">{copy.fields.shippingAddress}</dt>
-                  <dd className="min-w-0 break-words font-medium text-ink">
+                  <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] font-medium text-ink">
                     {detail.inquiry.piiRedacted ? copy.redactedValue : (detail.inquiry.shippingAddress ?? '—')}
                   </dd>
                 </div>
