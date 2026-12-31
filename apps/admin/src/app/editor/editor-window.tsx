@@ -375,8 +375,9 @@ function StylePanel() {
   const isOpen = useEditorWindow()?.tool === 'style'
   return (
     <Panel title={copy.style}>
-      {stylePanel}
+      {/* first: what a pick shows or removes among the looks would push the open picker away from the pointer */}
       {place.canEdit ? <CustomColours colours={colours} title={copy.colours} copy={copy} active={isOpen} /> : null}
+      {stylePanel}
     </Panel>
   )
 }
