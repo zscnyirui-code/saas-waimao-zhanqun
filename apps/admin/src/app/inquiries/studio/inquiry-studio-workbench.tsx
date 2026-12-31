@@ -1758,6 +1758,13 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   <DataRow label={copy.detail.countryLabel} value={selectedInquiry.buyerCountry} />
                   <DataRow label={copy.detail.emailLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail} />
                   <DataRow label={copy.detail.phoneLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerPhone} />
+                  {selectedInquiry.shippingAddress || selectedInquiry.hasShippingAddress ? (
+                    <DataRow
+                      label={copy.detail.shippingAddressLabel}
+                      value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : (selectedInquiry.shippingAddress ?? '—')}
+                    />
+                  ) : null}
+                  {selectedInquiry.preferredCallTime ? <DataRow label={copy.detail.preferredCallTimeLabel} value={selectedInquiry.preferredCallTime} /> : null}
                   <DataRow label={copy.detail.channelLabel} value={inquiryChannelText(selectedInquiry.channel, locale)} />
                   <DataRow
                     label={copy.detail.assigneeLabel}

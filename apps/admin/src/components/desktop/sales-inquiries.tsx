@@ -146,6 +146,9 @@ export interface LiveInquiryListItem {
   readonly buyerCountry: string | null
   readonly buyerEmail: string | null
   readonly buyerPhone: string | null
+  readonly shippingAddress?: string | null
+  readonly hasShippingAddress?: boolean
+  readonly preferredCallTime?: string | null
   readonly channel: string
   readonly status: string
   readonly assigneeId: string | null
@@ -197,6 +200,12 @@ function toDesktopRow(item: LiveInquiryListItem, locale: string): DesktopInquiry
     ...(item.sellerNameSeen ? { sellerNameSeen: item.sellerNameSeen } : {}),
     email: item.piiRedacted ? redactedLabel : (item.buyerEmail ?? '—'),
     phone: item.piiRedacted ? redactedLabel : (item.buyerPhone ?? '—'),
+    ...(item.piiRedacted && item.hasShippingAddress
+      ? { shippingAddress: redactedLabel }
+      : item.shippingAddress
+        ? { shippingAddress: item.shippingAddress }
+        : {}),
+    ...(item.preferredCallTime ? { preferredCallTime: item.preferredCallTime } : {}),
     channel: item.channel,
     source: channelText(item.channel, locale),
     history: en ? 'Direct intake' : '站点直达进件',
@@ -1186,6 +1195,8 @@ export function SalesInquiriesDesktop({
         <DataRow label={t.panes.buyerFields.company} value={selected?.company ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.email} value={selected?.email ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.phone} value={selected?.phone ?? copy.common.dash} />
+        {selected?.shippingAddress ? <DataRow label={locale === 'en' ? 'Shipping address' : '收货地址'} value={selected.shippingAddress} /> : null}
+        {selected?.preferredCallTime ? <DataRow label={locale === 'en' ? 'Preferred call time' : '预约通话时间'} value={selected.preferredCallTime} /> : null}
         <DataRow label={t.panes.buyerFields.source} value={selected?.source ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.history} value={selected?.history ?? copy.common.dash} />
         <DataRow label={t.panes.buyerFields.owner} value={selected?.owner ?? copy.common.dash} />

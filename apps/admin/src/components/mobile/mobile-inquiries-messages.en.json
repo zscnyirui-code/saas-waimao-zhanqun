@@ -67,6 +67,8 @@
       "country": "Country / Region",
       "email": "Email",
       "phone": "Phone",
+      "shippingAddress": "Shipping address",
+      "preferredCallTime": "Preferred call time",
       "channel": "Channel",
       "status": "Status",
       "assignee": "Assignee"

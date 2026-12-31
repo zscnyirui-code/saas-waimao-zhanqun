@@ -67,6 +67,8 @@
       "country": "国家/地区",
       "email": "邮箱",
       "phone": "电话",
+      "shippingAddress": "收货地址",
+      "preferredCallTime": "预约通话时间",
       "channel": "来源渠道",
       "status": "当前状态",
       "assignee": "处理人"

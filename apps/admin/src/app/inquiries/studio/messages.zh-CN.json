@@ -58,6 +58,8 @@
     "countryLabel": "国家或地区",
     "emailLabel": "联系邮箱",
     "phoneLabel": "联系电话",
+    "shippingAddressLabel": "收货地址",
+    "preferredCallTimeLabel": "预约通话时间",
     "channelLabel": "进件渠道",
     "assigneeLabel": "当前负责人",
     "receivedAtLabel": "收件时间",
