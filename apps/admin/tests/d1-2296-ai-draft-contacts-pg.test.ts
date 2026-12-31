@@ -27,9 +27,17 @@ const REPEATED = [
   { language: 'de', address: 'Industriestr. 14\n80331 Munich', message: 'Bitte 500 pcs FL-200 an Industriestr. 14, 80331 Munich senden, danke.' },
   { language: 'zh-CN', address: '宁波市北仑区明州路88号', message: 'FL-200 报价 500 件，请寄到宁波市北仑区明州路88号，谢谢' },
 ] as const
+/** Round 2 (K1): Chinese text runs on without spaces, so the details touch each other and the words around them. */
+const RUN_ON = [
+  { address: null, message: 'FL-200 报价500件，邮箱jonas@buyer.example.test电话13800138000谢谢' },
+  { address: null, message: 'FL-200 报价500件，请联系anna@licht.test手机13800138000或微信wx_anna88' },
+  { address: '深圳市南山区科技园路12号', message: 'FL-200 报价500件，寄到科技园路12号，邮箱anna@licht.test電話0912-345-678' },
+  { address: '.', message: 'FL-200 报价500件，anna@licht.test+49 151 2345678' },
+] as const
 const INQUIRIES: readonly { readonly address: string | null; readonly message: string; readonly language: string }[] = [
   ...[null, ...NO_ADDRESS].map((address) => ({ address, message: WITH_CONTACTS, language: 'en' })),
   ...REPEATED,
+  ...RUN_ON.map((one) => ({ ...one, language: 'zh-CN' })),
 ]
 const inquiryOf = (i: number) => uid(100 + i)
 
@@ -133,6 +141,26 @@ describe('S2: the prompt of the AI draft', () => {
       expect(prompt).toContain(FOR_MODEL)
     },
   )
+})
+
+describe('K1: a telephone number that follows without a space', () => {
+  const cases = RUN_ON.map(({ message }, i) => [message, inquiryOf(1 + NO_ADDRESS.length + REPEATED.length + i)] as const)
+  const PIECES = ['13800138000', '0912', '345-678', '2345678', 'anna', 'jonas@', 'licht.test', 'example.test']
+
+  it.each(cases)('is not in the prompt of the AI draft: %s', async (_message, inquiryId) => {
+    const res = await ask(aiDraft, inquiryId, { requestKey: crypto.randomUUID(), language: 'zh-CN', tone: 'DETAILED', uiLocale: 'zh-CN' })
+    expect(res.status).toBe(200)
+    expect(sent).toHaveLength(1)
+    const prompt = (JSON.parse(sent[0] ?? '{}') as { messages: { content: string }[] }).messages.map((m) => m.content).join('\n')
+    expect(prompt).toContain('报价500件')
+    expect(PIECES.filter((piece) => prompt.includes(piece))).toEqual([])
+  })
+
+  it.each(cases)('the draft written without a model asks no model: %s', async (_message, inquiryId) => {
+    const res = await ask(bilingualDraft, inquiryId, { mode: 'generate', language: 'zh-CN', tone: 'DETAILED', uiLocale: 'zh-CN' })
+    expect(res.status).toBe(200)
+    expect(sent).toEqual([])
+  })
 })
 
 describe('S5: the reply written without a model', () => {
