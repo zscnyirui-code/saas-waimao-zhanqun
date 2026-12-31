@@ -850,7 +850,14 @@ async function handleFormInquiry(
   }
   const baseMessage = requireFormString(fields, 'message')
   const subject = optionalFormString(fields, 'subject')
-  const message = subject ? `Subject: ${subject}\n\n${baseMessage}` : baseMessage
+  const shippingAddress = optionalFormString(fields, 'address')
+  const preferredSlot = optionalFormString(fields, 'slot')
+  const extraLines = [
+    subject ? `Subject: ${subject}` : '',
+    preferredSlot ? `Preferred time slot: ${preferredSlot}` : '',
+    shippingAddress ? `Shipping address: ${shippingAddress}` : '',
+  ].filter(Boolean)
+  const message = extraLines.length > 0 ? `${extraLines.join('\n')}\n\n${baseMessage}` : baseMessage
 
   const buyerPhone = optionalFormString(fields, 'phone')
   const companyName = optionalFormString(fields, 'company')
@@ -1113,7 +1120,11 @@ async function handleInquiry(
   const buyerEmail = body.buyerEmail !== undefined || body.email === undefined ? requireStringField(body, 'buyerEmail') : requireStringField(body, 'email')
   const buyerPhone = optionalStringField(body, 'buyerPhone') ?? optionalStringField(body, 'phone')
   const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'company')
-  const message = requireStringField(body, 'message')
+  const rawJsonMessage = requireStringField(body, 'message')
+  const jsonAddress = optionalStringField(body, 'address')
+  const jsonSlot = optionalStringField(body, 'slot')
+  const jsonExtras = [jsonSlot ? `Preferred time slot: ${jsonSlot}` : '', jsonAddress ? `Shipping address: ${jsonAddress}` : ''].filter(Boolean)
+  const message = jsonExtras.length > 0 ? `${jsonExtras.join('\n')}\n\n${rawJsonMessage}` : rawJsonMessage
   const typedCountry = [body.buyerCountry, body.country].find((value): value is string => typeof value === 'string' && value.trim() !== '')
   const honeypotValue = optionalStringField(body, 'honeypotValue') ?? optionalStringField(body, 'honeypot')
   const utmObj = body.utm !== null && typeof body.utm === 'object' && !Array.isArray(body.utm) ? (body.utm as Record<string, unknown>) : undefined

@@ -1021,8 +1021,18 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
     parts.push(
       '  }',
       // 把买家的选择写进一方 Cookie，买家站服务只在统计项为开时记事件。
+      '  function readSavedConsent() {',
+      '    if (typeof window !== "object" || !window || !window.location) return null;',
+      '    var raw = typeof document.cookie === "string" ? document.cookie : "";',
+      '    var m = /(?:^|;\\s*)sp_buyer_consent=([^;]+)/.exec(raw);',
+      '    if (!m) return null;',
+      '    try { var parsed = JSON.parse(decodeURIComponent(m[1])); return parsed && parsed.v === 1 ? parsed : null; } catch (_e) { return null; }',
+      '  }',
       '  function rememberConsent(on) { document.cookie = "sp_buyer_consent=" + encodeURIComponent(JSON.stringify({ v: 1, n: 1, a: on ? 1 : 0 })) + "; Path=/; Max-Age=15552000; SameSite=Lax"; }',
+      '  var priorConsent = readSavedConsent();',
+      '  if (priorConsent && priorConsent.a === 1) loadConsentedAnalytics();',
       '  document.querySelectorAll("[data-cookie-consent-banner]").forEach(function (banner) {',
+      '    if (priorConsent) { banner.setAttribute("hidden", ""); return; }',
       '    var rejectBtn = banner.querySelector("[data-consent-reject]");',
       '    var acceptBtn = banner.querySelector("[data-consent-accept]");',
       '    if (rejectBtn) {',
@@ -1045,7 +1055,13 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
-function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry, hasTurnstile = false): InteractiveNeeds {
+function detectInteractiveNeeds(
+  settings: SiteSettings,
+  pages: readonly SitePageInput[],
+  registry: BlockRegistry,
+  hasTurnstile = false,
+  activeTheme?: Theme,
+): InteractiveNeeds {
   let hasForm = false
   let hasSubscribe = false
   let hasCatalogFilter = false
@@ -1061,22 +1077,25 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
   const ga4MeasurementId = ga4Raw.length > 0 ? ga4Raw : null
   const metaPixelId = pixelRaw.length > 0 ? pixelRaw : null
 
+  const effectiveVariant = (type: string, props: Record<string, unknown>, fallback: string): string =>
+    asString(props._variant) || activeTheme?.blockVariants?.[type] || fallback
+
   const scanBlocks = (list: readonly unknown[]): void => {
     for (const raw of list) {
       if (!raw || typeof raw !== 'object') continue
       const blk = raw as ComponentData
       const props = asRecord(blk.props)
-      if (blk.type === 'InquiryForm' || blk.type === 'ContactForm' || blk.type === 'Consult') hasForm = true
-      if (blk.type === 'GlobalTrade' && props._variant === 'distributor-program') hasForm = true
+      if (blockRendersInquiryForm(blk, activeTheme)) hasForm = true
       if (blk.type === 'Subscribe') hasSubscribe = true
       if (blk.type === 'Catalog' && asArray(props.filterGroups).length > 0) hasCatalogFilter = true
       if (blk.type === 'OverlayPanel') {
         hasDialogFallback = true
-        if (props._variant === 'subscribe-popup') hasSubscribe = true
-        if (props._variant === 'video-modal' && props.video) hasVideoTrigger = true
+        const ovVar = effectiveVariant('OverlayPanel', props, 'mobile-menu')
+        if (ovVar === 'subscribe-popup') hasSubscribe = true
+        if (ovVar === 'video-modal' && props.video) hasVideoTrigger = true
       }
-      if (blk.type === 'Consult' && props._variant === 'modal') hasDialogFallback = true
-      if (blk.type === 'Purchase' && props._variant === 'quick-view') hasDialogFallback = true
+      if (blk.type === 'Consult' && effectiveVariant('Consult', props, 'modal') === 'modal') hasDialogFallback = true
+      if (blk.type === 'Purchase' && effectiveVariant('Purchase', props, 'buy-box') === 'quick-view') hasDialogFallback = true
       if ((blk.type === 'GlobalTrade' || blk.type === 'Showcase') && props.video) hasVideoTrigger = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'video' && parseValidVideoEmbed(asRecord(props.media).video) !== null) {
         hasVideoTrigger = true
@@ -1182,14 +1201,32 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
 
 const LAYOUT_SLOT_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
 
-function blocksHaveInquiryForm(blocks: readonly unknown[]): boolean {
+function blockRendersInquiryForm(blk: ComponentData, theme?: Theme): boolean {
+  const props = asRecord(blk.props)
+  if (blk.type === 'InquiryForm' || blk.type === 'ContactForm' || blk.type === 'InquiryCart') return true
+  if (blk.type === 'Consult') {
+    const v = asString(props._variant) || theme?.blockVariants?.Consult || 'modal'
+    return v !== 'regional-sales' && v !== 'contact-dock'
+  }
+  if (blk.type === 'Purchase') {
+    const v = asString(props._variant) || theme?.blockVariants?.Purchase || 'buy-box'
+    return v === 'sample-checkout'
+  }
+  if (blk.type === 'GlobalTrade') {
+    const v = asString(props._variant) || theme?.blockVariants?.GlobalTrade || 'export-map'
+    return v === 'distributor-program'
+  }
+  return false
+}
+
+function blocksHaveInquiryForm(blocks: readonly unknown[], theme?: Theme): boolean {
   for (const raw of blocks) {
     if (!raw || typeof raw !== 'object') continue
     const blk = raw as ComponentData
-    if (blk.type === 'InquiryForm') return true
+    if (blockRendersInquiryForm(blk, theme)) return true
     const props = asRecord(blk.props)
     for (const slotKey of LAYOUT_SLOT_KEYS) {
-      if (Array.isArray(props[slotKey]) && blocksHaveInquiryForm(props[slotKey] as unknown[])) {
+      if (Array.isArray(props[slotKey]) && blocksHaveInquiryForm(props[slotKey] as unknown[], theme)) {
         return true
       }
     }
@@ -1247,21 +1284,25 @@ function resolveLinkHrefForLocale(
   defaultLocale: SiteLocale,
   pagesById: ReadonlyMap<string, SitePageInput>,
 ): { href: string; external: boolean } {
-  if (!link) return { href: '#', external: false }
+  const fallbackInquiry = localizedRoute('/inquiry', locale, defaultLocale)
+  if (!link) return { href: fallbackInquiry, external: false }
   switch (link.kind) {
     case 'page': {
       const target = pagesById.get(link.pageId)
-      if (!target) return { href: '#', external: false }
+      if (!target) return { href: localizedRoute('/', locale, defaultLocale), external: false }
       return { href: localizedRoute(target.route, locale, defaultLocale), external: false }
     }
     case 'product':
       return { href: localizedRoute(`/products/${link.productId}`, locale, defaultLocale), external: false }
     case 'category':
       return { href: localizedRoute(`/categories/${link.categoryId}`, locale, defaultLocale), external: false }
-    case 'url':
-      return { href: sanitizeHref(link.href), external: Boolean(link.newTab) }
+    case 'url': {
+      const clean = sanitizeHref(link.href)
+      if (clean === '#') return { href: fallbackInquiry, external: false }
+      return { href: clean, external: Boolean(link.newTab) }
+    }
     case 'inquiry':
-      return { href: '#inquiry', external: false }
+      return { href: fallbackInquiry, external: false }
   }
 }
 
@@ -1872,7 +1913,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (blockStyles.devices ? `\n${DEVICE_CSS}\n` : '') + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
-  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))
+  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()), input.theme)
   let jsContent: string | null = null
   let hashedInteractiveJsPath: string | null = null
   let interactiveScriptGzipBytes = 0

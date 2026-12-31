@@ -90,22 +90,37 @@ export function localizedRoute(route: string, locale: SiteLocale, defaultLocale:
   return clean === '/' ? `/${locale}` : `/${locale}${clean}`
 }
 
+export function resolveReachableInquiryHref(ctx: BlockRenderContext): string {
+  if (ctx.hasPageInquiryForm) return '#inquiry'
+  return ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale)
+}
+
+function claimInnerInquiryAnchor(blockId: string, ctx: BlockRenderContext): string {
+  if (ctx.inquiryAnchorAssigned) return ''
+  ctx.inquiryAnchorAssigned = true
+  if (blockId === 'inquiry') return ''
+  return '<span id="inquiry" class="inquiry-anchor" aria-hidden="true"></span>'
+}
+
 export function resolveLinkHref(link: Link | undefined, ctx: BlockRenderContext): { href: string; external: boolean } {
-  if (!link) return { href: '#', external: false }
+  if (!link) return { href: resolveReachableInquiryHref(ctx), external: false }
   switch (link.kind) {
     case 'page': {
       const target = ctx.pagesById.get(link.pageId)
-      if (!target) return { href: '#', external: false }
+      if (!target) return { href: localizedRoute('/', ctx.locale, ctx.settings.defaultLocale), external: false }
       return { href: localizedRoute(target.route, ctx.locale, ctx.settings.defaultLocale), external: false }
     }
     case 'product':
       return { href: localizedRoute(`/products/${link.productId}`, ctx.locale, ctx.settings.defaultLocale), external: false }
     case 'category':
       return { href: localizedRoute(`/categories/${link.categoryId}`, ctx.locale, ctx.settings.defaultLocale), external: false }
-    case 'url':
-      return { href: sanitizeHref(link.href), external: Boolean(link.newTab) }
+    case 'url': {
+      const clean = sanitizeHref(link.href)
+      if (clean === '#') return { href: resolveReachableInquiryHref(ctx), external: false }
+      return { href: clean, external: Boolean(link.newTab) }
+    }
     case 'inquiry':
-      return { href: '#inquiry', external: false }
+      return { href: resolveReachableInquiryHref(ctx), external: false }
   }
 }
 
@@ -1048,15 +1063,17 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const intro = asString(props.intro)
       const submitLabel = asString(props.submitLabel, 'Send Message')
       const consentText = asString(props.consentText)
+      const anchorHtml = claimInnerInquiryAnchor(blockId, ctx)
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-contact-form">${anchorHtml}<div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">${escapeHtml(chrome.phone)}</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">${escapeHtml(chrome.subject)}</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div>${props.showFiles ? attachmentFieldHtml(ctx.attachmentCopy, blockId) : ''}<div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
       const btnLabel = asString(props.buttonLabel)
-      return `<aside${idAttr} class="block-inquiry-bar"><div class="container bar-inner"><span>${escapeHtml(text)}</span><a href="#inquiry" class="btn btn-accent">${escapeHtml(btnLabel)}</a></div></aside>`
+      const href = resolveReachableInquiryHref(ctx)
+      return `<aside${idAttr} class="block-inquiry-bar"><div class="container bar-inner"><span>${escapeHtml(text)}</span><a href="${escapeHtml(href)}" class="btn btn-accent">${escapeHtml(btnLabel)}</a></div></aside>`
     }
     case 'CtaBanner': {
       const headline = asString(props.headline)
@@ -1064,21 +1081,24 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       return `<section${idAttr} class="block-cta-banner"><div class="container"><h2>${escapeHtml(headline)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}${renderButton(props.action, ctx, 'btn btn-accent')}</div></section>`
     }
     case 'InquiryCart': {
+      const chrome = siteChrome(ctx.locale)
+      const blockId = asString(props.id, 'inquiry-cart')
       const title = asString(props.title, 'Inquiry List')
       const emptyText = asString(props.emptyText)
       const submitLabel = asString(props.submitLabel, 'Request Quote')
       const consentText = asString(props.consentText)
+      const anchorHtml = claimInnerInquiryAnchor(blockId, ctx)
       const turnstileHtml = ctx.turnstileSiteKey
         ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(ctx.turnstileSiteKey)}" data-turnstile-container="true"></div>`
         : ''
-      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><label><input type="checkbox" name="consent" required> ${escapeHtml(consentText)}</label>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true">${anchorHtml}<div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(chrome.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(chrome.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${escapeHtml(blockId)}-msg">${escapeHtml(chrome.message)}</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div>${turnstileHtml}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
       const wa = asString(ctx.settings.contact.whatsapp)
       const message = asString(props.prefillMessage)
       const query = message ? `?${new URLSearchParams({ text: message })}` : ''
-      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}${query}` : '#inquiry'
+      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}${query}` : resolveReachableInquiryHref(ctx)
       return `<div${idAttr} class="block-whatsapp pos-${escapeHtml(asString(props.position, 'inline'))}"><a class="btn btn-accent" href="${escapeHtml(href)}">${escapeHtml(label)}</a></div>`
     }
     case 'Breadcrumb': {
@@ -1305,6 +1325,9 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
         localizedRoute: (route) => localizedRoute(route, ctx.locale, ctx.settings.defaultLocale),
         siteMenu: () => siteMenu(ctx),
         whatsapp: asString(ctx.settings.contact.whatsapp),
+        turnstileSiteKey: ctx.turnstileSiteKey,
+        reachableInquiryHref: () => resolveReachableInquiryHref(ctx),
+        assignInquiryAnchor: () => claimInnerInquiryAnchor(asString(props.id, block.type.toLowerCase()), ctx),
       })
       if (rendered !== null) return rendered
       const title = asString(props.title) || asString(props.headline)

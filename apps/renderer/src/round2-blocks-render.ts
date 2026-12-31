@@ -44,9 +44,20 @@ export interface Round2RenderHelpers {
   readonly whatsapp: string
   /** "Add to Basket" for a catalog item, empty when it cannot be ordered */
   readonly basketLink: (itemId: string) => string
+  readonly turnstileSiteKey?: string
+  readonly reachableInquiryHref?: () => string
+  readonly assignInquiryAnchor?: () => string
 }
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
+
+function renderTurnstile(h: Round2RenderHelpers): string {
+  return h.turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${h.escapeHtml(h.turnstileSiteKey)}" data-turnstile-container="true"></div>` : ''
+}
+
+function inquiryHref(h: Round2RenderHelpers): string {
+  return h.reachableInquiryHref ? h.reachableInquiryHref() : '#inquiry'
+}
 
 function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
@@ -155,9 +166,14 @@ function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round
   } else if (variant === 'trade-terms') {
     body = `${termsHtml ? `<div class="trade-terms-grid">${termsHtml}</div>` : ''}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}`
   } else if (variant === 'sample-checkout') {
+    const labels = h.formLabels ?? { name: 'Contact name', email: 'Work email', message: 'Sample model & quantity', close: 'Close' }
+    const nameId = h.escapeHtml(`${blockId}:sample-name`)
     const emailId = h.escapeHtml(`${blockId}:sample-email`)
     const addrId = h.escapeHtml(`${blockId}:sample-addr`)
-    body = `<div class="sample-checkout-grid"><form method="post" action="/_api/inquiry" data-inquiry-form="true" class="sample-shipping-form"><div class="form-field"><label for="${emailId}">Work email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${addrId}">Shipping address</label><textarea id="${addrId}" name="address" rows="3" required autocomplete="street-address"></textarea></div><p class="purchase-safety-note">${h.escapeHtml(safetyNote || 'Hosted secure checkout only. No card details are collected on this page.')}</p>${checkoutAction || '<button type="submit" class="btn btn-primary">Request sample checkout link</button>'}</form><aside class="card sample-summary">${metaHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}</aside></div>`
+    const msgId = h.escapeHtml(`${blockId}:sample-msg`)
+    const consentCopy = asString(props.consentText, 'I agree to the processing of my sample inquiry and shipping details.')
+    const submitCopy = asString(props.submitLabel, 'Request sample checkout link')
+    body = `<div class="sample-checkout-grid"><form method="post" action="/_api/inquiry" data-inquiry-form="true" class="sample-shipping-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${addrId}">Shipping address</label><textarea id="${addrId}" name="address" rows="3" required autocomplete="street-address"></textarea></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="2" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentCopy)}</span></label></div><p class="purchase-safety-note">${h.escapeHtml(safetyNote || 'Hosted secure checkout only. No card details are collected on this page.')}</p>${renderTurnstile(h)}<div class="purchase-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(submitCopy)}</button>${checkoutAction}</div><p class="form-status" role="status" aria-live="polite"></p></form><aside class="card sample-summary">${metaHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}</aside></div>`
   } else if (variant === 'quick-view') {
     const dlgId = h.escapeHtml(`${blockId}:quick-view-dialog`)
     const titleId = h.escapeHtml(`${blockId}:quick-view-title`)
@@ -168,7 +184,8 @@ function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round
     body = `<div class="purchase-buy-grid">${imgHtml}<div class="purchase-copy">${subtitle ? `<p class="purchase-subtitle">${h.escapeHtml(subtitle)}</p>` : ''}${metaHtml}${optionsHtml}${actionsHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}${safetyNote ? `<p class="purchase-safety-note">${h.escapeHtml(safetyNote)}</p>` : ''}</div></div>`
   }
 
-  return `<section${idAttr} class="block-purchase purchase-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${body}</div></section>`
+  const anchorHtml = variant === 'sample-checkout' ? (h.assignInquiryAnchor?.() ?? '') : ''
+  return `<section${idAttr} class="block-purchase purchase-${h.escapeHtml(variant)}">${anchorHtml}<div class="container"><h2>${h.escapeHtml(title)}</h2>${body}</div></section>`
 }
 
 function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -186,7 +203,7 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
     const nameId = h.escapeHtml(`${blockId}:name`)
     const emailId = h.escapeHtml(`${blockId}:email`)
     const msgId = h.escapeHtml(`${blockId}:message`)
-    return `<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${h.escapeHtml(successMessage)}"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div>${extraHtml}<div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button>${responseNote ? `<p class="consult-note">${h.escapeHtml(responseNote)}</p>` : ''}<p class="form-status" role="status" aria-live="polite"></p></form>`
+    return `<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${h.escapeHtml(successMessage)}"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div>${extraHtml}<div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentText)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button>${responseNote ? `<p class="consult-note">${h.escapeHtml(responseNote)}</p>` : ''}<p class="form-status" role="status" aria-live="polite"></p></form>`
   }
 
   let body = ''
@@ -199,23 +216,26 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
       .map((raw) => {
         const rep = asRecord(raw)
         const photo = rep.photo ? h.renderResolvedImage(rep.photo, { className: 'rep-photo' }) : ''
-        const contactUrl = asString(rep.contactUrl)
-        const href = contactUrl ? h.sanitizeHref(contactUrl) : '#inquiry'
+        const contactUrl = asString(rep.contactUrl).trim()
+        const sanitized = contactUrl ? h.sanitizeHref(contactUrl) : ''
+        const href = sanitized && sanitized !== '#' ? sanitized : inquiryHref(h)
         const ext = href.startsWith('https://') ? EXTERNAL_ATTRS : ''
         return `<article class="card sales-rep-card">${photo}<h3>${h.escapeHtml(asString(rep.name))}</h3><p class="rep-region">${h.escapeHtml(asString(rep.region))}</p><p class="rep-langs">${h.escapeHtml(asString(rep.languages))}</p><p class="rep-hours">${h.escapeHtml(asString(rep.hours))}</p><a class="btn btn-secondary" href="${h.escapeHtml(href)}"${ext}>Contact</a></article>`
       })
       .join('')
     body = `<div class="sales-reps-grid">${reps}</div>`
   } else if (variant === 'contact-dock') {
+    const fallbackHref = inquiryHref(h)
     const channels = asArray(props.channels)
       .map((raw) => {
         const ch = asRecord(raw)
-        const href = h.sanitizeHref(asString(ch.href))
+        const sanitized = h.sanitizeHref(asString(ch.href))
+        const href = sanitized && sanitized !== '#' ? sanitized : fallbackHref
         const ext = href.startsWith('https://') ? EXTERNAL_ATTRS : ''
         return `<li><a class="dock-link dock-${h.escapeHtml(asString(ch.kind))}" href="${h.escapeHtml(href)}"${ext}>${h.escapeHtml(asString(ch.label))}</a></li>`
       })
       .join('')
-    body = `<nav aria-label="Direct contact channels" class="contact-dock-nav"><ul class="contact-dock-list">${channels || `<li><a class="btn btn-primary" href="#inquiry">${h.escapeHtml(submitLabel)}</a></li>`}</ul></nav>`
+    body = `<nav aria-label="Direct contact channels" class="contact-dock-nav"><ul class="contact-dock-list">${channels || `<li><a class="btn btn-primary" href="${h.escapeHtml(fallbackHref)}">${h.escapeHtml(submitLabel)}</a></li>`}</ul></nav>`
   } else if (variant === 'callback') {
     const phoneId = h.escapeHtml(`${blockId}:phone`)
     body = renderCoreForm(
@@ -247,7 +267,9 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
     )
   }
 
-  return `<section${idAttr} class="block-consult consult-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${intro && variant !== 'modal' ? `<p class="consult-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
+  const hasConsultForm = variant !== 'regional-sales' && variant !== 'contact-dock'
+  const anchorHtml = hasConsultForm ? (h.assignInquiryAnchor?.() ?? '') : ''
+  return `<section${idAttr} class="block-consult consult-${h.escapeHtml(variant)}">${anchorHtml}<div class="container"><h2>${h.escapeHtml(title)}</h2>${intro && variant !== 'modal' ? `<p class="consult-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
 }
 
 function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -335,7 +357,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         return `<li class="compare-chip">${h.escapeHtml(asString(item.name))}</li>`
       })
       .join('')
-    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${chips}</ul><a class="btn btn-primary" href="#inquiry">Compare &amp; request quote</a></aside>`
+    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${chips}</ul><a class="btn btn-primary" href="${h.escapeHtml(inquiryHref(h))}">Compare &amp; request quote</a></aside>`
   } else {
     const rows = items
       .map((raw) => {
@@ -364,7 +386,11 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
     const certs = asArray(props.certificates)
       .map((raw) => {
         const c = asRecord(raw)
-        return `<article class="card cert-verify-card"><h3>${h.escapeHtml(asString(c.name))}</h3><p class="cert-issuer">${h.escapeHtml(asString(c.issuer))}</p><p class="cert-number">${h.escapeHtml(asString(c.number))}</p><a class="btn btn-secondary" href="${h.escapeHtml(asString(c.verifyUrl))}"${EXTERNAL_ATTRS}>Verify at issuer</a></article>`
+        const rawUrl = asString(c.verifyUrl).trim()
+        const cleanUrl = rawUrl ? h.sanitizeHref(rawUrl) : ''
+        const verifyHtml =
+          cleanUrl && cleanUrl !== '#' ? `<a class="btn btn-secondary" href="${h.escapeHtml(cleanUrl)}"${EXTERNAL_ATTRS}>Verify at issuer</a>` : ''
+        return `<article class="card cert-verify-card"><h3>${h.escapeHtml(asString(c.name))}</h3><p class="cert-issuer">${h.escapeHtml(asString(c.issuer))}</p><p class="cert-number">${h.escapeHtml(asString(c.number))}</p>${verifyHtml}</article>`
       })
       .join('')
     const example = `<article class="card cert-verify-card"><h3>${h.escapeHtml(exampleWord('certificate', h.locale))}</h3><p class="cert-issuer">${h.escapeHtml(exampleWord('certificateIssuer', h.locale))}</p><p class="cert-number">${h.escapeHtml(exampleWord('certificateNumber', h.locale))}</p></article>`
@@ -387,10 +413,14 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
       .join('')
     body = `<div class="oem-config-grid">${imgHtml}<div class="oem-config-controls">${groups}${actionHtml}</div></div>`
   } else if (variant === 'distributor-program') {
+    const labels = h.formLabels ?? { name: 'Contact name', email: 'Work email', message: 'Target region & annual volume', close: 'Close' }
+    const nameId = h.escapeHtml(`${blockId}:dist-name`)
     const companyId = h.escapeHtml(`${blockId}:dist-company`)
     const emailId = h.escapeHtml(`${blockId}:dist-email`)
+    const msgId = h.escapeHtml(`${blockId}:dist-message`)
     const consent = asString(props.consentText, 'I agree that my distributor application details may be processed.')
-    body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${companyId}">Company</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">Work email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div><button type="submit" class="btn btn-primary">Send application</button><p class="form-status" role="status" aria-live="polite"></p></form>`
+    const submitLabel = asString(props.submitLabel, 'Send application')
+    body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${companyId}">Company</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form>`
   } else if (variant === 'export-map') {
     const regions = asArray(props.regions)
       .map((r) => `<li class="region-tag">${h.escapeHtml(asString(r))}</li>`)
@@ -406,7 +436,8 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
     body = `${imgHtml}${checks ? `<ol class="trade-checkpoints">${checks}</ol>` : ''}${actionHtml}`
   }
 
-  return `<section${idAttr} class="block-global-trade global-trade-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${intro ? `<p class="trade-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
+  const anchorHtml = variant === 'distributor-program' ? (h.assignInquiryAnchor?.() ?? '') : ''
+  return `<section${idAttr} class="block-global-trade global-trade-${h.escapeHtml(variant)}">${anchorHtml}<div class="container"><h2>${h.escapeHtml(title)}</h2>${intro ? `<p class="trade-intro">${h.escapeHtml(intro)}</p>` : ''}${body}</div></section>`
 }
 
 function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -459,8 +490,11 @@ function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: R
       const links = asArray(props.items)
         .map((raw) => {
           const it = asRecord(raw)
-          const link = it.link && typeof it.link === 'object' ? h.resolveLinkHref(it.link as Link) : { href: '#', external: false }
-          return `<li><a href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${h.escapeHtml(asString(it.label))}</a></li>`
+          const link = it.link && typeof it.link === 'object' ? h.resolveLinkHref(it.link as Link) : null
+          const labelHtml = h.escapeHtml(asString(it.label))
+          return link?.href && link.href !== '#'
+            ? `<li><a href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${labelHtml}</a></li>`
+            : `<li><span>${labelHtml}</span></li>`
         })
         .join('')
       dialogInner = `<nav aria-label="Mobile menu"><ul class="mobile-menu-list">${links}</ul></nav>`
