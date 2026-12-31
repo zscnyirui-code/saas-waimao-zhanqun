@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// The previewed page inside the dialog: links open their page in the preview, with a way back; what only the published site
-// can do is said; nothing takes the frame to the console.
+// The previewed page inside the dialog: links open their page in the preview, with a way back; forms run native validation
+// first and then display clear feedback both inline on the form and in the preview header bar; nothing takes the frame to the console.
+import { runInNewContext } from 'node:vm'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -57,10 +58,11 @@ const said = (editorPreview: unknown, from: unknown = frame().contentWindow) =>
 const note = () => host.querySelector('[data-preview-note]')?.textContent
 const back = () => host.querySelector<HTMLButtonElement>('[data-preview-back]')
 
-it('names the saved version and keeps the page away from the console', async () => {
+it('names the saved version and keeps the page away from the console cookies/origin while allowing sandboxed form submit events', async () => {
   await render()
   expect(host.querySelector('[data-preview-version]')?.textContent).toBe(copy.version.replace('{version}', '7'))
-  expect(frame().getAttribute('sandbox')).toBe('allow-scripts')
+  expect(frame().getAttribute('sandbox')).toBe('allow-scripts allow-forms')
+  expect(frame().getAttribute('sandbox')).not.toContain('allow-same-origin')
   expect(back()).toBeNull()
 })
 
@@ -77,7 +79,7 @@ it('opens the page behind a link in the preview, at its place, and goes back', a
   expect(onClose).not.toHaveBeenCalled()
 })
 
-it('says why a link or a form does nothing here', async () => {
+it('says why a link or a form does not leave the preview', async () => {
   await render()
   for (const href of ['https://example.com/', 'mailto:a@example.com', '//example.com/x', 'tel:+1', '/_api/report', 'javascript:alert(1)']) {
     await said({ kind: 'link', href })
@@ -98,6 +100,74 @@ it('says why a link or a form does nothing here', async () => {
   await render({ source: null })
   await said({ kind: 'link', href: '/products' })
   expect(note()).toBe(copy.practiceLink)
+})
+
+it('runs native reportValidity first on preview form submit, then populates inline .form-status feedback and posts {kind:"form"} without touching dialog forms', () => {
+  const bridged = withPreviewBridge(
+    '<html lang="zh-CN"><head></head><body><form id="contact" method="post" action="/_api/inquiry" data-inquiry-form="true"><input name="name" required /><p class="form-status" role="status"></p></form><dialog open><form id="dlg-close" method="dialog"><button type="submit">Close</button></form></dialog></body></html>',
+  )
+  const bridgeCode = /<script>([\s\S]*?)<\/script>/.exec(bridged)?.[1] ?? ''
+  expect(bridgeCode.length).toBeGreaterThan(0)
+
+  const doc = new DOMParser().parseFromString(bridged, 'text/html')
+  const posted: unknown[] = []
+  const win = {
+    document: doc,
+    parent: { postMessage: (msg: unknown) => posted.push(msg) },
+    listeners: [] as { type: string; fn: (e: Event) => void; capture: boolean }[],
+    addEventListener(type: string, fn: (e: Event) => void, capture = false) {
+      this.listeners.push({ type, fn, capture: Boolean(capture) })
+    },
+    scrollTo: vi.fn(),
+  }
+  runInNewContext(bridgeCode, { window: win, document: doc })
+
+  const contactForm = doc.getElementById('contact') as HTMLFormElement
+  const nameInput = contactForm.querySelector('input[name="name"]') as HTMLInputElement
+  const statusEl = contactForm.querySelector('.form-status') as HTMLElement
+  const reportSpy = vi.spyOn(contactForm, 'reportValidity')
+
+  const fireSubmit = (target: HTMLFormElement) => {
+    const ev = new Event('submit', { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'target', { value: target })
+    let stopped = false
+    const origStop = ev.stopImmediatePropagation.bind(ev)
+    ev.stopImmediatePropagation = () => {
+      stopped = true
+      origStop()
+    }
+    for (const l of win.listeners.filter((x) => x.type === 'submit' && x.capture)) {
+      if (!stopped) l.fn(ev)
+    }
+    for (const l of win.listeners.filter((x) => x.type === 'submit' && !x.capture)) {
+      if (!stopped) l.fn(ev)
+    }
+    return ev
+  }
+
+  // 1. Empty required field: reportValidity runs, neither inline feedback nor postMessage('form') fires
+  posted.length = 0
+  const invalidEv = fireSubmit(contactForm)
+  expect(invalidEv.defaultPrevented).toBe(true)
+  expect(reportSpy).toHaveBeenCalledTimes(1)
+  expect(statusEl.textContent).toBe('')
+  expect(posted).toEqual([])
+
+  // 2. Valid filled field: inline localized .form-status updates AND postMessage({ editorPreview: { kind: 'form' } }) fires
+  nameInput.value = 'Buyer Alice'
+  const validEv = fireSubmit(contactForm)
+  expect(validEv.defaultPrevented).toBe(true)
+  expect(statusEl.getAttribute('data-preview-form-feedback')).toBe('true')
+  expect(statusEl.getAttribute('data-state')).toBe('preview')
+  expect(statusEl.textContent).toContain('预览模式')
+  expect(posted).toEqual([{ editorPreview: { kind: 'form' } }])
+
+  // 3. <form method="dialog"> inside modals is left untouched so dialog Close buttons work normally
+  posted.length = 0
+  const dlgForm = doc.getElementById('dlg-close') as HTMLFormElement
+  const dlgEv = fireSubmit(dlgForm)
+  expect(dlgEv.defaultPrevented).toBe(false)
+  expect(posted).toEqual([])
 })
 
 it('of two clicks shows the last one, and none after Back', async () => {

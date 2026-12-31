@@ -1,6 +1,7 @@
 // What the editor's preview says to the dialog around it. The previewed page sits in a frame without an address or rights of
 // its own, so a link that simply opened would load the console in the frame, which refuses to be framed: a dead end. Links
-// are handed to the dialog instead.
+// are handed to the dialog instead, and form submissions run native field validation first, then show clear localized
+// preview feedback both inline inside the form and in the outer preview bar without sending network traffic.
 export type PreviewMessage =
   /** a link or the language menu, as the page has it */
   | { kind: 'link'; href: string }
@@ -38,6 +39,65 @@ const BRIDGE = `
     if (place) place.scrollIntoView();
     else if (!id || id === "top") window.scrollTo(0, 0);
   };
+  var previewFormWords = function (form) {
+    var langNode = form && form.closest ? form.closest("[lang]") : null;
+    var raw = (langNode && langNode.getAttribute && langNode.getAttribute("lang")) || (document.documentElement && document.documentElement.lang) || "en";
+    var low = String(raw || "en").trim().toLowerCase();
+    if (low === "zh-tw" || low === "zh-hk" || low === "zh-mo" || low.indexOf("zh-hant") === 0) {
+      return "預覽模式：表單檢查通過。預覽中不會實際送出或儲存；發布網站後即可接收買家提交。";
+    }
+    if (low.indexOf("zh") === 0) {
+      return "预览模式：表单校验通过。预览中不会真实发送或入库；发布网站后即可接收买家询盘。";
+    }
+    if (low.indexOf("ar") === 0) {
+      return "وضع المعاينة: اكتمل التحقق من النموذج. لا يتم إرسال النماذج أو حفظها في المعاينة — انشر موقعك لاستلام الطلبات.";
+    }
+    return "Preview mode: form check passed. Test submissions aren't saved or sent—publish your site to receive real buyer inquiries.";
+  };
+  var showInlineFormFeedback = function (form) {
+    if (!form || !form.querySelector) return;
+    var status = form.querySelector(".form-status, [data-preview-form-status]");
+    if (!status && document.createElement && form.appendChild) {
+      status = document.createElement("p");
+      status.className = "form-status";
+      status.setAttribute("data-preview-form-status", "true");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      form.appendChild(status);
+    }
+    if (!status) return;
+    status.textContent = previewFormWords(form);
+    if (status.setAttribute) {
+      status.setAttribute("data-state", "preview");
+      status.setAttribute("data-preview-form-feedback", "true");
+    }
+    if (status.style) {
+      status.style.display = "block";
+      status.style.marginTop = "0.75rem";
+      status.style.padding = "0.625rem 0.875rem";
+      status.style.borderRadius = "0.5rem";
+      status.style.border = "1px solid rgba(37, 99, 235, 0.28)";
+      status.style.backgroundColor = "rgba(37, 99, 235, 0.08)";
+      status.style.color = "#1e3a8a";
+      status.style.fontWeight = "500";
+    }
+  };
+  var interceptFormSubmit = function (event, stopAll) {
+    var form = event.target;
+    if (!form || !form.getAttribute) return;
+    var method = String(form.getAttribute("method") || "").trim().toLowerCase();
+    if (method === "dialog") return;
+    if (typeof form.checkValidity === "function" && !form.checkValidity()) {
+      event.preventDefault();
+      if (stopAll && event.stopImmediatePropagation) event.stopImmediatePropagation();
+      if (typeof form.reportValidity === "function") form.reportValidity();
+      return;
+    }
+    event.preventDefault();
+    if (stopAll && event.stopImmediatePropagation) event.stopImmediatePropagation();
+    showInlineFormFeedback(form);
+    say({ kind: "form" });
+  };
   window.addEventListener("click", function (event) {
     var link = near(event, "a[href], area[href]");
     if (!link) return;
@@ -55,17 +115,16 @@ const BRIDGE = `
     if (menu.value) say({ kind: "link", href: menu.value });
   }, true);
   window.addEventListener("submit", function (event) {
-    var action = (event.target.getAttribute && event.target.getAttribute("action")) || "";
-    if (action.indexOf("/_api/") !== 0) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    say({ kind: "form" });
+    var form = event.target;
+    var action = (form && form.getAttribute && form.getAttribute("action")) || "";
+    var isApiForm = action.indexOf("/_api/") === 0 || (form && form.hasAttribute && (form.hasAttribute("data-inquiry-form") || form.hasAttribute("data-subscribe-form")));
+    if (!isApiForm) return;
+    interceptFormSubmit(event, true);
   }, true);
-  // any other form that the page itself does not answer
+  // any other non-dialog form that the page itself does not answer
   window.addEventListener("submit", function (event) {
     if (event.defaultPrevented) return;
-    event.preventDefault();
-    say({ kind: "form" });
+    interceptFormSubmit(event, false);
   });
   window.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) say({ kind: "close" });

@@ -11,7 +11,7 @@
   "phone": "Phone",
   "opening": "Opening the page…",
   "outside": "This link leads outside your site, so the preview doesn't open it. It works on your published site.",
-  "form": "Forms can't be sent from the preview. They work on your published site.",
+  "form": "Preview mode: your form works, and test submissions aren't saved or sent. Publish your site to receive real buyer inquiries.",
   "noPage": "Your site has no page at this address yet.",
   "linkFailed": "That page could not be opened. Try again.",
   "practiceLink": "The practice page has no other pages to open.",

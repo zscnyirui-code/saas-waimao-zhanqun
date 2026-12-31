@@ -139,13 +139,13 @@ export function PreviewFrame({ zh, title, html, source, stale, refreshing, onRef
           {copy[note]}
         </p>
       ) : null}
-      {/* 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储 */}
+      {/* 给 allow-scripts allow-forms 以便触发原生表单校验与预览拦截事件，绝不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储 */}
       <iframe
         // a frame of its own for each page: a changed srcDoc would add steps to the browser's history
         key={`${pages.length}:${again}`}
         ref={frame}
         title={title}
-        sandbox="allow-scripts"
+        sandbox="allow-scripts allow-forms"
         srcDoc={withPreviewBridge(shown.html, shown.hash)}
         // a page of ours says so while it loads; another one, which a script opened, does not
         onLoad={({ currentTarget }) =>
