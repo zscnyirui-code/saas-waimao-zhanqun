@@ -89,7 +89,9 @@ const SHELL_CSS: readonly string[] = [
   `.lang-switcher a[aria-current="page"] { font-weight: 700; }`,
   `.brand-link:hover, .lang-switcher a:hover { text-decoration: underline; }`,
   `.brand-link:focus-visible, .lang-switcher a:focus-visible { outline-color: var(--color-text); }`,
-  `.site-main > section:not(:where(.inquiry-anchor)), .site-main > :where(.inquiry-anchor) > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
+  `.site-main > section, .site-main > :where(.inquiry-anchor) > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
+  // the section around the first form only carries the id; the space is the form's own
+  `.site-main > section.inquiry-anchor { padding-block: 0; }`,
   // no heading, figure, category or product in it yet: the padding above would leave a blank strip
   `.block-factory-stats:not(:has(h2, .stat-card)), :is(.block-categorygrid, .block-relatedproducts):not(:has(h2, .card)) { display: none; }`,
   `.btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
