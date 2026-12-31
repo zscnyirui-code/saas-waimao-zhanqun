@@ -79,6 +79,8 @@ const WIDTHS: Record<EditorDevice, number> = { desktop: 1280, phone: 390 }
 const ROOM_FOR_BOTH = '(min-width: 1680px)'
 /** below this the tools open in a sheet instead of squeezing the page between side panels */
 const COMPACT_SHEET_QUERY = '(max-width: 1023px)'
+/** The colours keep one height: a sheet that grows with a message moves the open picker away from the pointer */
+const SHEET_HEIGHT: Partial<Record<Tool, string>> = { add: 'max-h-[50dvh]', style: 'h-[85dvh]' }
 
 type Tool = 'add' | 'combinations' | 'templates' | 'style' | 'motion' | 'pages'
 
@@ -266,7 +268,7 @@ function WindowInside({ children }: { children: ReactNode }) {
               if (sheetTool === 'add') event.preventDefault()
             }}
             // the sheet has the title already; and a card as wide as a tablet would be dragged at that width
-            className={`gap-0 p-0 [&>button:last-child]:size-11 [&_[data-panel-title]]:sr-only [&_[data-section-library]_section]:max-w-80 ${sheetTool === 'add' ? 'max-h-[50dvh]' : ''}`}
+            className={`gap-0 p-0 [&>button:last-child]:size-11 [&_[data-panel-title]]:sr-only [&_[data-section-library]_section]:max-w-80 ${sheetTool ? (SHEET_HEIGHT[sheetTool] ?? '') : ''}`}
           >
             <SheetHeader className="min-h-16 justify-center border-b border-line px-4">
               <SheetTitle>{toolTitle(sheetTool)}</SheetTitle>
