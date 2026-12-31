@@ -447,7 +447,8 @@ const BLOCK_CSS: readonly string[] = [
   `@media (min-width: 48rem) { .grid-items { grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); } }`,
   // the items of a grid that take more than one cell; after a form's anchor section it is that section that takes them
   ...gridPlaceCss({
-    sized: '.grid-items:has(> [data-place], > .inquiry-anchor > [data-place])',
+    // two selectors, not one list inside :has: the same to a browser, and the DOM the admin tests run in reads them
+    sized: '.grid-items:has(> [data-place]), .grid-items:has(> .inquiry-anchor > [data-place])',
     cell: (mark) => [`.grid-items > ${mark}`, `.grid-items > .inquiry-anchor:has(> ${mark})`],
     block: ['.grid-items > [data-place]', '.grid-items > .inquiry-anchor > [data-place]'],
   }),
