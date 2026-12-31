@@ -186,9 +186,11 @@ describe('a colour is stored before', () => {
     await showLooks()
     await pick(MAIN, GOOD)
     await closeSheet()
+    // one press opens it; another one would close it again
     await tool('style')
+    await eventually(() => painted(MAIN) === GOOD, 'showing the colour in the sheet')
     await eventually(isStored(shop, GOOD), 'storing the colour')
-    await showLooks()
+    await eventually(() => document.querySelector('[data-slot="sheet-content"][data-state="open"] [data-theme-id]') !== null, 'showing the looks')
     await agree(shop, GOOD)
   }, 60_000)
 
