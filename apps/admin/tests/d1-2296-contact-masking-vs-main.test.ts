@@ -1,4 +1,4 @@
-// #2296, review round 2 (K1, K4): whatever contact detail main's masking takes out of a buyer's message is taken out here as well, with and
+// #2296, review rounds 2 and 3 (K1, K4, K5, K6): whatever contact detail main's masking takes out of a buyer's message is taken out here as well, with and
 // without a delivery address, also where two details touch or Chinese text follows without a space. The measure is a frozen copy of main's
 // rules (d1-2296-main-masking-rules.ts), which notes every character they hide.
 import { describe, expect, it } from 'vitest'
@@ -400,5 +400,111 @@ describe('K4: the e-mail rules find what main finds, no less and no more', () =>
     })
     expect(texts.filter((text) => mainMask(text, []).out !== text).length).toBeGreaterThan(6_000)
     expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
+  })
+})
+
+/**
+ * K5: white space around the parts of a label may match in one way only, but what stands behind the label is still found.
+ * The runs stay short here: main itself needs the cube of their length.
+ */
+const LABELS = [
+  ...['account', 'acct', 'a/c', 'konto', 'Kontonummer', 'kto', 'kto.', 'BLZ', 'bankleitzahl', 'sort code', 'routing', 'VAT', 'ust-idnr', 'UStIdNr.'],
+  ...['uid', 'UID.', 'tax id', 'tax number', 'tel', 'Tel.', 'telephone', 'phone', 'mobile', 'cell phone', 'cellphone', 'fax', 'handy', 'telefon'],
+  ...['teléfono', 'telefono', 'whatsapp', 'whats app', 'wechat', 'we chat', 'weixin', 'skype', 'telegram', 'line id'],
+  ...['账号', '帳號', '账户', '帳戶', '税号', '稅號', '电话', '電話', '手机', '手機', '微信'],
+  ...['SWIFT', 'BIC', 'Swift code', 'BIC code', 'swift'],
+]
+const SPACES = ['', ' ', '\t', '\n', '\r\n', '\u00A0', '\u3000', '\u2028', ' \n\u00A0\t', ' '.repeat(40), '\u00A0 '.repeat(20), '\n'.repeat(30)]
+const WORDS_BETWEEN = ['', 'id', 'ID', 'no', 'no.', 'number', 'nr', 'nr.', 'code', 'id no.', 'number id', 'idx', 'noone']
+const SIGNS = ['', ':', '：', '#', '::', '# :', '-', '.']
+const VALUES = ['12345678', 'wx_anna88', '+49 151 2345', '(030) 12/34', 'COBADEFFXXX', 'x', 'id', '号', '']
+
+describe('K5: labels with any white space find what main finds', () => {
+  it.each(LABELS)('%s', { timeout: 60_000 }, (label) => {
+    const random = seeded(22_969)
+    const texts: string[] = []
+    for (const word of WORDS_BETWEEN)
+      for (const sign of SIGNS)
+        for (const value of VALUES) {
+          // every space in each of the three places in turn, the other two at random
+          const at = texts.length
+          const [one, two, three] = [0, 1, 2].map((place) => (at % 3 === place ? (SPACES[Math.floor(at / 3) % SPACES.length] as string) : random.pick(SPACES)))
+          texts.push(`Hi ${label}${one}${word}${two}${sign}${three}${value} ok`)
+        }
+    expect(texts.filter((text) => mainMask(text, []).out !== text).length).toBeGreaterThan(texts.length / 10)
+    expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
+  })
+
+  it('10,000 generated chains of labels, white space and values (seed 22970)', { timeout: 120_000 }, () => {
+    const random = seeded(22_970)
+    const texts = Array.from({ length: 10_000 }, () =>
+      Array.from({ length: 3 + Math.floor(random.next() * 9) }, () => random.pick(random.pick([LABELS, SPACES, SPACES, WORDS_BETWEEN, SIGNS, VALUES]))).join(
+        '',
+      ),
+    )
+    expect(texts.filter((text) => mainMask(text, []).out !== text).length).toBeGreaterThan(1_000)
+    expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
+  })
+})
+
+/** K6: a piece of a name without a letter or a digit names nobody. That is the one thing taken differently from main. */
+describe('K6: names with free-standing dashes', () => {
+  const MESSAGE = 'Dear Peter -- Weber, peter-weber, PeterWeber: 500 pcs -- FL-200 --- M8 .. (ok) && 5 – 6 — Weber -- Licht'
+
+  it.each(['--', '---', '- -', '-- --', '..', '.', '&&', '()', '–', '——', '*** ***', '😀😀', '', '   '])('the name %j masks nothing', (name) => {
+    for (const person of [true, false]) expect(maskPeople(MESSAGE, [{ mark: '[[BUYER]]', name, person }])).toBe(MESSAGE)
+  })
+
+  it.each([
+    ['Peter -- Weber', ['Peter -- Weber', 'Peter', 'Weber']],
+    ['Peter --- --- Weber', ['Peter --- --- Weber', 'Peter', 'Weber']],
+    ['Peter Weber --', ['Peter Weber', 'Peter', 'Weber']],
+    ['-- Peter Weber', ['Peter Weber', 'Peter', 'Weber']],
+    ['-- Weber --', ['Weber']],
+    ['Peter - Weber', ['Peter - Weber', 'Peter', 'Weber']],
+  ] as const)('%s is masked by its words alone', (name, words) => {
+    const texts = [MESSAGE, 'Weber', 'x -- Weber --', 'Peter\n--\nWeber', 'a -- b', '----', 'Peterweber -- Webers', '-Peter-Weber-']
+    // dashes and space that only a free dash of the name would take along may stay or go
+    const plain = (text: string) => text.replace(/[\s-]*(\[\[BUYER\]\])[\s-]*/g, '$1')
+    for (const text of texts) {
+      // main without the dash pieces: each word a party of its own
+      const main = mainMask(
+        text,
+        words.map((word) => ({ mark: '[[BUYER]]', name: word })),
+      ).out
+      expect(plain(maskPeople(text, [{ mark: '[[BUYER]]', name, person: true }])), text).toBe(plain(main))
+    }
+  })
+
+  it('every other name is taken as on main', () => {
+    const names = [
+      ...['Peter Weber', 'Anna-Lena Groß', 'Jean  Luc', "Pat O'Brien", 'J. R. Smith', 'Will Rose', 'MAY', 'X Æ A-12', '7 Eleven', 'A1', '王小明', '王 小明'],
+      ...['Weber Licht GmbH', 'Weber-Licht GmbH & Co. KG', 'Best Ltd.', 'Acme, Inc.', '深圳光明股份有限公司', 'B&W', 'C+C (EU) Co.', 'Müller\tSöhne AG', 'éé'],
+    ]
+    const random = seeded(22_971)
+    const forms = (name: string) => [
+      name,
+      name.toUpperCase(),
+      name.toLowerCase(),
+      name.replace(/\s+/g, '-'),
+      name.replace(/[\s-]+/g, ''),
+      name.replace(/\s+/g, ' - \n'),
+    ]
+    const pieces = [...names.flatMap(forms), ...names.flatMap((name) => name.split(/\s+/)), ' ', ' ', ' ', '-', '--', ', ', 's', '.', '\n']
+    const found: { text: string; out: string; main: string }[] = []
+    let masked = 0
+    for (let i = 0; i < 10_000; i++) {
+      const text = Array.from({ length: 1 + Math.floor(random.next() * 7) }, () => random.pick(pieces)).join('')
+      const parties = [
+        { mark: '[[BUYER]]', name: random.pick(names), person: true },
+        { mark: '[[COMPANY]]', name: random.pick(names) },
+      ]
+      const main = mainMask(text, parties).out
+      const out = maskPeople(text, parties)
+      if (main !== text) masked++
+      if (out !== main) found.push({ text: `${text} | ${parties.map(({ name }) => name).join(' | ')}`, out, main })
+    }
+    expect(masked).toBeGreaterThan(1_000)
+    expect(report(found)).toEqual({ differ: 0, examples: [] })
   })
 })

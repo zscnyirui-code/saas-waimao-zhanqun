@@ -1,4 +1,4 @@
-// #2296, review round 1 (S1-S4): taking a delivery address out of a buyer's message. Any address and any message end quickly, an
+// #2296, review rounds 1 and 3 (S1-S4, K7): taking a delivery address out of a buyer's message. Any address and any message end quickly, an
 // address never switches off the masking of contacts and names, everyday words stay readable, and the usual spellings are recognised.
 import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -299,5 +299,33 @@ describe('S4: the usual spellings of an address are recognised', () => {
     [ROAD, '科技园路 12 号'],
   ])('Chinese: %s written as %s', (address, written) => {
     expect(maskAddress(`报价500件，请寄到${written}，谢谢`, address)).toBe(`报价500件，请寄到${MARK}，谢谢`)
+  })
+})
+
+// ---- K7 -----------------------------------------------------------------------------------------------------------------------
+
+describe('K7: a road behind a Chinese city, in its own right', () => {
+  it.each([
+    ['上海市 Nanjing Road 100', 'ship to Nanjing Road 100', `ship to ${MARK}`],
+    ['上海市 Nanjing Road 100', 'ship to NANJING ROAD, 100 please', `ship to ${MARK} please`],
+    ['上海市Nanjing Road 100', 'ship to Nanjing Road 100', `ship to ${MARK}`],
+    ['中国上海市黄浦区 Nanjing Road 100', 'ship to Nanjing Road 100', `ship to ${MARK}`],
+    ['上海市 Nanjing Road 100, 200001', 'ship to Nanjing Road 100 today', `ship to ${MARK} today`],
+    ['深圳市 Keji 12', 'to Keji 12.', `to ${MARK}.`],
+    ['上海市 Nanjing Road 100', '送到上海市 Nanjing Road 100', `送到${MARK}`],
+    ['深圳市南山区科技园路12号', '送到科技园路12号', `送到${MARK}`],
+  ])('address %s, message %s', (address, message, expected) => {
+    expect(maskAddress(message, address)).toBe(expected)
+    expect(maskPeople(message, [], [], address)).toBe(expected)
+  })
+
+  it.each([
+    // one word, no house number, or too few Han characters: the text says nothing about where somebody lives
+    ['上海市 Nanjing Road 100', 'Road 5, Nanjing, 上海市'],
+    ['上海市 Nanjing Road', 'the Nanjing Road shop'],
+    ['上海市 100', '100 pcs'],
+    ['北京市朝阳5', '朝阳5'],
+  ])('address %s leaves %s readable', (address, message) => {
+    expect(maskAddress(message, address)).toBe(message)
   })
 })
