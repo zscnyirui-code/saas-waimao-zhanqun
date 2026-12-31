@@ -45,17 +45,28 @@ type DemoChoice = {
   addedPages: number
 }
 
-const HEADLINES: Record<string, string> = {
-  lighting: 'Lighting for your projects',
-  small_appliance: 'Home appliances for your market',
-  machinery: 'Machines for your production line',
-  building_materials: 'Building materials for your next project',
-  auto_parts: 'Auto parts for your customers',
-  electronics: 'Electronics for your product line',
-  packaging: 'Packaging for your products',
-  furniture: 'Furniture for your spaces',
-  beauty_personal_care: 'Beauty products for your brand',
-  textiles: 'Textiles for your collection',
+/** Each demo opens with its own words: English, Simplified Chinese, Traditional Chinese */
+const HEADLINES: Record<string, readonly [en: string, zh: string, zhTw: string]> = {
+  demo1: ['Lighting for your rooms', '为您的房间选灯具', '為您的房間選燈具'],
+  demo2: ['Machines for your production line', '适合您生产线的机械设备', '適合您產線的機械設備'],
+  demo3: ['Furniture for homes, cafés and hotels', '住宅、咖啡馆与酒店家具', '住宅、咖啡館與飯店家具'],
+  demo4: ['Fabrics and embroidery for your designs', '为您的设计选面料与刺绣', '為您的設計選布料與刺繡'],
+  demo5: ['Circuit boards for your products', '为您的产品选电路板', '為您的產品選電路板'],
+  demo6: ['Skin and bath care for your brand', '适合您品牌的护肤与沐浴产品', '適合您品牌的護膚與沐浴產品'],
+  demo7: ['Building materials for your next project', '为您的下一个工程选建材', '為您的下一個工程選建材'],
+  demo8: ['Parts for your fleet', '为您的车队选配件', '為您的車隊選配件'],
+  demo9: ['Bottles and boxes for your products', '为您的产品选瓶与盒', '為您的產品選瓶與盒'],
+  demo10: ['Appliances for your shelves', '为您的货架选小家电', '為您的貨架選小家電'],
+  demo11: ['Lighting for halls, streets and docks', '厂房、道路与码头照明', '廠房、道路與碼頭照明'],
+  demo12: ['Parts for the machines you run', '为您在用的设备选部件', '為您在用的設備選部件'],
+  demo13: ['Furniture for offices and lounges', '办公与休闲空间家具', '辦公與休閒空間家具'],
+  demo14: ['Silk and clothing for your season', '为您的新一季选丝绸与成衣', '為您的新一季選絲綢與成衣'],
+  demo15: ['Cabling for your server rooms', '为您的机房选布线', '為您的機房選布線'],
+  demo16: ['Serums and oils for your range', '为您的系列选精华与精油', '為您的系列選精華與精油'],
+  demo17: ['Tiles for your walls and floors', '为您的墙面和地面选瓷砖', '為您的牆面和地面選磁磚'],
+  demo18: ['Auto parts for your workshop', '为您的修理厂选配件', '為您的修車廠選配件'],
+  demo19: ['Gift packaging for your brand', '为您的品牌选礼盒包装', '為您的品牌選禮盒包裝'],
+  demo20: ['Coffee and countertop appliances', '咖啡与台面电器', '咖啡與桌面電器'],
 }
 
 let tdb: TestDb
@@ -121,6 +132,8 @@ const pagesOf = (shop: Shop) =>
 const contentOf = (pages: readonly StoredPage[], route: string, locale = 'en') => pages.find((p) => p.route === route)?.doc.locales[locale]?.content ?? []
 const storedThemeOf = async (shop: Shop) =>
   (await sql<{ theme: { id: string; overrides?: object } | null }>("SELECT settings -> 'theme' AS theme FROM site WHERE id = $1", [shop.siteId]))[0]?.theme
+/** The words a page opens with */
+const headlineOf = (content: readonly Section[]) => (flat(content).find((b) => b.type === 'Hero')?.props as Record<string, unknown> | undefined)?.headline
 /** A section without its look, which a design may change */
 const words = (b: Section | undefined) => {
   const { _variant, look, ...rest } = (b?.props ?? {}) as Record<string, unknown>
@@ -179,8 +192,37 @@ describe('a new shop', () => {
       // the design's own sections in its own order and looks, not the industry template's
       expect(contentOf(pages, DEMO_ROUTES[kind]).map(shapeOf), kind).toEqual(buildPage(demo, kind, 'en').content.map(shapeOf))
     }
-    const opening = contentOf(pages, '/').find((b) => b.type === 'Hero')?.props as Record<string, unknown> | undefined
-    if (opening) expect(opening.headline).toBe(HEADLINES[demo.industry])
+    // also where the opening stands inside a grid
+    expect(headlineOf(contentOf(pages, '/'))).toBe(HEADLINES[id]?.[0])
+  })
+
+  it.each(DEMO_IDS)('opens %s with its own headline in every language of the shop', async (id) => {
+    const shop = await openShop(null, ['en', 'zh-CN', 'zh-TW'])
+    await choose(shop, id)
+    const pages = await pagesOf(shop)
+    expect(['en', 'zh-CN', 'zh-TW'].map((l) => headlineOf(contentOf(pages, '/', l)))).toEqual(HEADLINES[id])
+  })
+
+  it('has the headline of the demo it chose last, unless its owner has written one', async () => {
+    const shop = await openShop()
+    for (const id of ['demo2', 'demo12', 'demo1', 'demo2']) {
+      await choose(shop, id)
+      const heroes = flat(contentOf(await pagesOf(shop), '/')).filter((b) => b.type === 'Hero')
+      expect(
+        heroes.map((b) => (b.props as Record<string, unknown>).headline),
+        id,
+      ).toEqual([HEADLINES[id]?.[0]])
+    }
+    const written = 'Pumps from Penang'
+    await sql("UPDATE page SET draft_version = draft_version + 1, draft_data = replace(draft_data::text, $1, $2)::jsonb WHERE tenant_id = $3 AND route = '/'", [
+      HEADLINES.demo2?.[0],
+      written,
+      shop.tenantId,
+    ])
+    for (const id of ['demo12', 'demo1', 'demo2']) {
+      await choose(shop, id)
+      expect(JSON.stringify(contentOf(await pagesOf(shop), '/')).split(written), id).toHaveLength(2)
+    }
   })
 
   it('is offered the ten templates as before and the twenty demos beside them', async () => {
