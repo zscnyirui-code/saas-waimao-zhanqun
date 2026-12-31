@@ -43,10 +43,15 @@ type PanelProps = Props & {
   onThemeChange?: (themeId: string) => void
   /** colours stored beside the looks, such as the easy editor's own two */
   savedColours?: SavedColours | null
+  colourMark?: () => () => boolean
 }
 
-export function ThemePanel({ simple = false, onThemeChange, savedColours, ...props }: PanelProps) {
-  return simple ? <OneClickTheme onChange={props.onChange} onThemeChange={onThemeChange} savedColours={savedColours} /> : <ThemeTuning {...props} />
+export function ThemePanel({ simple = false, onThemeChange, savedColours, colourMark, ...props }: PanelProps) {
+  return simple ? (
+    <OneClickTheme onChange={props.onChange} onThemeChange={onThemeChange} savedColours={savedColours} colourMark={colourMark} />
+  ) : (
+    <ThemeTuning {...props} />
+  )
 }
 
 function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {

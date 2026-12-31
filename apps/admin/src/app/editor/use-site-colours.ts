@@ -3,7 +3,7 @@
 // then saveThemeAction with the site and its stamp): once per drag, and at once before a preview, a publish or leaving.
 // The stamp covers every site setting, so it is read right before saving; what must not have changed is the look the person
 // was shown.
-import type { ThemeOverrides, ThemeTokens } from '@platform/sitespec'
+import { contrastRatio, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyThemeEdit, followPaper, themePreview } from '@/editor/theme-edit'
 import { deepEqual } from '@/editor/tree'
@@ -15,6 +15,15 @@ export type SavedColours = { overrides: ThemeOverrides; updatedAt: string }
 
 /** How long after the last change the colour is stored */
 const SAVE_AFTER_MS = 800
+
+/** A colour that was not taken because the text on it could not be read, and which way to go from it */
+export type HardColour = { key: ColourKey; darker: boolean }
+
+function hardToRead(base: ThemeTokens, key: ColourKey, hex: string): HardColour {
+  const on = key === 'primary' ? base.color.onPrimary : base.color.onAccent
+  // away from the colour of the text on it
+  return { key, darker: contrastRatio(on, '#000000') > contrastRatio(hex, '#000000') }
+}
 
 type Look = { themeId: string; overrides: ThemeOverrides }
 type Read = Look & { siteId: string; updatedAt: string; canEdit: boolean }
@@ -44,7 +53,15 @@ export function useSiteColours(options: {
 }) {
   const latest = useRef(options)
   latest.current = options
-  const [status, setStatus] = useState<ColourStatus>('idle')
+  const [status, setStatusState] = useState<ColourStatus>('idle')
+  const said = useRef<ColourStatus>('idle')
+  const setStatus = useCallback((next: ColourStatus) => {
+    said.current = next
+    setStatusState(next)
+  }, [])
+  const [hard, setHard] = useState<HardColour | null>(null)
+  /** counts the picks and the saves: what was asked of the site before one of them says nothing about it */
+  const changes = useRef(0)
   const [canEdit, setCanEdit] = useState(true)
   const [saved, setSaved] = useState<SavedColours | null>(null)
   /** the stored look the person has been shown */
@@ -69,14 +86,25 @@ export function useSiteColours(options: {
     pending.current = {}
   }, [])
 
+  /** false while a colour is still on its way to the site */
+  const settled = useCallback(() => waiting.current === 0 && Object.keys(pending.current).length === 0, [])
+
+  /** Taken before asking the site; says afterwards whether the answer is still how things are */
+  const mark = useCallback(() => {
+    const at = changes.current
+    const quiet = settled()
+    return () => quiet && changes.current === at && settled()
+  }, [settled])
+
   const load = useCallback(async (): Promise<Read | null> => {
+    const fresh = mark()
     const read = await readTheme().catch(() => null)
     if (!read) return null
     setCanEdit(read.canEdit)
     seen.current ??= { themeId: read.themeId, overrides: read.overrides }
-    if (Object.keys(latest.current.overrides).length === 0 && Object.keys(read.overrides).length > 0) show(read.overrides)
+    if (fresh() && Object.keys(latest.current.overrides).length === 0 && Object.keys(read.overrides).length > 0) show(read.overrides)
     return read
-  }, [show])
+  }, [mark, show])
 
   /** Called when the colours are shown */
   const open = useCallback(() => {
@@ -112,13 +140,21 @@ export function useSiteColours(options: {
         if (shown && (shown.themeId !== now.themeId || !deepEqual(shown.overrides, now.overrides))) return refuse('conflict', shown.overrides)
         const edit = await themeEditAction(now.overrides, { color: batch })
         if (!edit.ok) return refuse('failed', stored)
-        if (edit.contrast.length > 0) return refuse('contrast', stored)
+        const [key, hex] = Object.entries(batch).find(([, value]) => value !== null) ?? []
+        if (edit.contrast.length > 0) {
+          setHard(key && hex ? hardToRead(base, key as ColourKey, hex) : null)
+          return refuse('contrast', stored)
+        }
         const result = await saveThemeAction(now.siteId, edit.overrides, now.updatedAt)
         if (result.ok) {
+          changes.current += 1
           seen.current = { themeId: now.themeId, overrides: result.overrides }
+          // the canvas shows what is stored, with what still waits on top of it
+          const next = withColours(base, result.overrides, pending.current)
+          if (next && !deepEqual(next, latest.current.overrides)) show(next)
           setSaved({ overrides: result.overrides, updatedAt: result.updatedAt })
           // a warning about a colour that was not taken stays beside the one that was stored
-          if (Object.keys(pending.current).length === 0) setStatus((said) => (said === 'contrast' ? said : 'saved'))
+          if (Object.keys(pending.current).length === 0 && said.current !== 'contrast') setStatus('saved')
           return true
         }
         if (!('conflict' in result)) return refuse('failed', stored)
@@ -127,7 +163,7 @@ export function useSiteColours(options: {
     } catch {
       return refuse('failed', stored)
     }
-  }, [cancel, show])
+  }, [cancel, show, setStatus])
 
   /** Stores what is still waiting; false when it could not be stored */
   const flush = useCallback((): Promise<boolean> => {
@@ -144,9 +180,6 @@ export function useSiteColours(options: {
     return queue.current
   }, [save])
 
-  /** false while a colour is still on its way to the site */
-  const settled = useCallback(() => waiting.current === 0 && Object.keys(pending.current).length === 0, [])
-
   const choose = useCallback(
     (key: ColourKey, hex: string | null) => {
       const { base, siteId, overrides } = latest.current
@@ -154,18 +187,20 @@ export function useSiteColours(options: {
       if (!next) return
       if (hex !== null && themePreview(base, next).contrast.length > 0) {
         // the canvas keeps the last readable colour, and that one is still stored
+        setHard(hardToRead(base, key, hex))
         setStatus('contrast')
         return
       }
+      changes.current += 1
       show(next)
       // a page of no site has nowhere to keep them
-      if (!siteId) return
+      if (!siteId) return setStatus('idle')
       pending.current[key] = hex
       setStatus('saving')
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => void flush(), SAVE_AFTER_MS)
     },
-    [show, flush],
+    [show, flush, setStatus],
   )
 
   const reload = useCallback(async () => {
@@ -176,7 +211,7 @@ export function useSiteColours(options: {
     show(read.overrides)
     setSaved({ overrides: read.overrides, updatedAt: read.updatedAt })
     setStatus('idle')
-  }, [cancel, show])
+  }, [cancel, show, setStatus])
 
   // a ready-made look or the advanced panel changed the colours: what waited to be stored belongs to the look before
   const now = keyOf(options.themeId, options.overrides)
@@ -187,7 +222,7 @@ export function useSiteColours(options: {
     seen.current = null
     setStatus('idle')
     if (opened.current && latest.current.siteId) void load()
-  }, [now, cancel, load])
+  }, [now, cancel, load, setStatus])
 
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
@@ -210,6 +245,12 @@ export function useSiteColours(options: {
     canEdit,
     persisted: Boolean(options.siteId),
     saved,
+    hard,
+    mark,
+    /** what the canvas has now; after a refused save this is no longer what a caller was drawn with */
+    current: () => latest.current.overrides,
+    /** true when the last colour asked for did not reach the site */
+    refused: () => said.current === 'contrast' || said.current === 'conflict' || said.current === 'failed',
     open,
     choose,
     reload,

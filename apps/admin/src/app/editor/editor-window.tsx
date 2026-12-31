@@ -16,6 +16,7 @@ import {
   type InsertPlace,
   useEditorWindow,
 } from '@/editor/editor-window-context'
+import type { RefusedTexts } from '@/editor/refused-text'
 import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
@@ -49,6 +50,7 @@ export interface EditorWindowProps {
   stylePanel: ReactNode
   /** the site's main and accent colour, and how they are stored */
   colours: SiteColours
+  refused: RefusedTexts
   pages: readonly SitePageSummary[]
   onSelectPage: (pageId: string) => void
   /** lines the user has to see before going on, such as "someone else is editing" */
@@ -102,6 +104,20 @@ function Glyph({ name, size = 20 }: { name: keyof typeof LUCIDE_ICONS; size?: nu
 /** Handed past Puck, whose overrides have to stay the same functions while the user types. */
 const WindowProps = createContext<(EditorWindowProps & { device: EditorDevice; setDevice: (device: EditorDevice) => void }) | null>(null)
 
+/** The type of the section that differs between two steps of the history; null when no section does */
+function changedType(from: { state?: { data?: Data } } | undefined, to: { state?: { data?: Data } } | undefined): string | null {
+  const before = from?.state?.data?.content
+  const after = to?.state?.data?.content
+  if (!before || !after) return null
+  const was = new Map(before.map((block) => [block.props.id, JSON.stringify(block)]))
+  const stays = new Set(after.map((block) => block.props.id))
+  const hit =
+    after.find((block) => was.get(block.props.id) !== JSON.stringify(block)) ??
+    before.find((block) => !stays.has(block.props.id)) ??
+    after.find((block, at) => before[at]?.props.id !== block.props.id)
+  return hit?.type ?? null
+}
+
 function useWindowProps() {
   const props = useContext(WindowProps)
   if (!props) throw new Error('the editor window is missing')
@@ -130,7 +146,7 @@ function useCompactSheetViewport(): boolean {
 /** Everything inside Puck: the rail of tools beside Puck's own panels and canvas, plus the sheet on narrow windows. */
 function WindowInside({ children }: { children: ReactNode }) {
   const props = useWindowProps()
-  const { place, device, setDevice, onSave, notify, plugins } = props
+  const { place, device, setDevice, onSave, notify, plugins, refused } = props
   const copy = copyOf(place.uiLocale)
   const compactSheet = useCompactSheetViewport()
   const usePuck = usePuckHook()
@@ -191,8 +207,9 @@ function WindowInside({ children }: { children: ReactNode }) {
       setDevice,
       saveNow: onSave,
       notify,
+      refused,
     }
-  }, [place, current, dispatch, insertPlace, device, setDevice, onSave, notify, compactSheet])
+  }, [place, current, dispatch, insertPlace, device, setDevice, onSave, notify, refused, compactSheet])
 
   const toolTitle = (tool: Tool | null): string => {
     if (!tool) return ''
@@ -266,13 +283,11 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
   const copy = copyOf(place.uiLocale)
   const usePuck = usePuckHook()
   const history = usePuck((s) => s.history)
-  const selectedLabel = usePuck((s) => {
-    const sel = s.appState.ui.itemSelector
-    const item = sel ? s.appState.data.content[sel.index] : s.appState.data.content[0]
-    return item ? sectionName(item.type, place.uiLocale) : ''
-  })
-  const undoStepTitle = history.hasPast && selectedLabel ? `${copy.undo}: ${selectedLabel}` : copy.undo
-  const redoStepTitle = history.hasFuture && selectedLabel ? `${copy.redo}: ${selectedLabel}` : copy.redo
+  // the section the step is about, not the one that is selected
+  const undoes = usePuck((s) => changedType(s.history.histories[s.history.index - 1], s.history.histories[s.history.index]))
+  const redoes = usePuck((s) => changedType(s.history.histories[s.history.index], s.history.histories[s.history.index + 1]))
+  const undoStepTitle = history.hasPast && undoes ? `${copy.undo}: ${sectionName(undoes, place.uiLocale)}` : copy.undo
+  const redoStepTitle = history.hasFuture && redoes ? `${copy.redo}: ${sectionName(redoes, place.uiLocale)}` : copy.redo
 
   const tools: { tool: Tool; label: string }[] = [
     { tool: 'add', label: copy.add },
@@ -357,7 +372,7 @@ function StylePanel() {
   return (
     <Panel title={copy.style}>
       {stylePanel}
-      {place.canEdit ? <CustomColours colours={colours} title={copy.colours} /> : null}
+      {place.canEdit ? <CustomColours colours={colours} title={copy.colours} copy={copy} /> : null}
     </Panel>
   )
 }

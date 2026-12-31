@@ -48,7 +48,7 @@
   "rtBullets": "Bulleted list",
   "rtNumbers": "Numbered list",
   "rtQuote": "Quote",
-  "rtHtml": "Not saved: text such as <b> looks like code. Remove the < sign before the word.",
+  "rtHtml": "Not saved: text such as <b> looks like code. Remove the < sign, or put a space after it.",
   "rtCharacters": "Not saved: the text holds hidden control characters. Delete the last thing you pasted.",
   "rtTooLong": "Not saved: this text is too long or has too many parts. Delete some of it.",
   "quickAdd": "Quick add popular sections",
@@ -57,5 +57,10 @@
   "colours": "Your own colors",
   "sectionsOnPage": "Sections on this page",
   "tipsTitle": "Editing tips",
-  "tips": "Click any text or picture directly on the page to change it in place, or drag the handle to reorder sections."
+  "tips": "Click any text or picture directly on the page to change it in place, or drag the handle to reorder sections.",
+  "rtLinkLeftOut": "A link was left out: only https, mailto and tel links can be used. Its words were kept.",
+  "rtBlocked": "The text in “{name}” is not saved yet. Open that section and correct it, then publish.",
+  "colourDarker": "Text on the “{name}” would be hard to read, so this color was not saved. Choose a darker one.",
+  "colourLighter": "Text on the “{name}” would be hard to read, so this color was not saved. Choose a lighter one.",
+  "colourNotPreviewed": "The new color was not saved. This preview shows the saved colors."
 }

@@ -1,15 +1,52 @@
 'use client'
 // The box for formatted text in the settings of a section. It holds exactly what the schema can store: everything else
 // TipTap knows is switched off, so nothing is shown as kept that is not.
-import { isSafeUrl, type RichTextDoc } from '@platform/sitespec'
+import { isSafeUrl, linkSchema, type RichTextDoc } from '@platform/sitespec'
 import { EditorContent, type Mark, type Node, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Bold, Heading3, Italic, List, ListOrdered, TextQuote } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import en from '@/app/editor/window-messages/en.json'
 import zhCN from '@/app/editor/window-messages/zh-CN.json'
+import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
 import { type RichTextProblem, richTextDocToTipTap, richTextProblem, SITE_HREF, tipTapToRichTextDoc } from './rich-text-tiptap.ts'
+
+/** Where a pasted link says it goes on the site; a note that cannot be read is dropped and the address stays */
+function siteOf(element: HTMLElement): unknown {
+  if (element.getAttribute('href') !== SITE_HREF) return null
+  try {
+    const read = linkSchema.safeParse(JSON.parse(element.getAttribute('data-site-link') ?? 'null'))
+    return read.success ? read.data : null
+  } catch {
+    return null
+  }
+}
+
+const allowedLink = (url: string): boolean => url === SITE_HREF || isSafeUrl(url)
+
+/** The box has no tables: each row of a pasted one becomes a line, with a mark between its cells. */
+function tablesAsLines(page: Document): void {
+  // inner tables first
+  for (const table of [...page.querySelectorAll('table')].reverse()) {
+    const lines = [...table.querySelectorAll('caption, tr')].map((row) => {
+      const line = page.createElement('p')
+      const cells = row.matches('caption') ? [row] : [...row.querySelectorAll(':scope > td, :scope > th')]
+      cells.forEach((cell, at) => {
+        if (at > 0) line.append(' | ')
+        for (const part of cell.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, h6, br')) part.replaceWith(' ', ...part.childNodes, ' ')
+        cell.normalize()
+        const first = cell.firstChild
+        const last = cell.lastChild
+        if (first?.nodeType === 3) first.textContent = (first.textContent ?? '').trimStart()
+        if (last?.nodeType === 3) last.textContent = (last.textContent ?? '').trimEnd()
+        line.append(...cell.childNodes)
+      })
+      return line
+    })
+    table.replaceWith(...lines)
+  }
+}
 
 /** One line per quote and per list item, as the schema has it: so there are no lists in lists, and no start numbers. */
 const SchemaKit = StarterKit.extend({
@@ -33,7 +70,7 @@ const SchemaKit = StarterKit.extend({
               ...this.parent?.(),
               site: {
                 default: null,
-                parseHTML: (element: HTMLElement) => JSON.parse(element.getAttribute('data-site-link') ?? 'null') as unknown,
+                parseHTML: (element: HTMLElement) => siteOf(element),
                 renderHTML: (attrs: { site?: unknown }) => (attrs.site ? { 'data-site-link': JSON.stringify(attrs.site) } : {}),
               },
             }
@@ -54,7 +91,7 @@ const SchemaKit = StarterKit.extend({
     openOnClick: false,
     autolink: false,
     linkOnPaste: false,
-    isAllowedUri: (url: string) => url === SITE_HREF || isSafeUrl(url),
+    isAllowedUri: allowedLink,
     HTMLAttributes: { target: null, rel: 'noopener noreferrer nofollow', class: null },
   },
 })
@@ -62,19 +99,33 @@ const SchemaKit = StarterKit.extend({
 const BUTTON =
   'ui-interactive inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-40 aria-pressed:bg-brand-soft aria-pressed:text-brand'
 
+/** Puck hears these anywhere on the page: undo would take back a step of the page, Delete would remove the section. */
+const PUCK_KEYS = /^(?:Key[A-Z]|Control(?:Left|Right)|Meta(?:Left|Right)|Shift(?:Left|Right)|Delete|Backspace|AltRight)$/
+
 export function RichTextBox({
+  blockId,
+  field,
   doc,
   onChange,
   editable,
   locale,
 }: {
+  blockId: string
+  field: string
   doc: RichTextDoc
   onChange: (next: RichTextDoc) => void
   editable: boolean
   locale: EditorLocale
 }) {
   const copy = locale === 'en' ? en : zhCN
-  const [problem, setProblem] = useState<RichTextProblem | null>(null)
+  const refused = useEditorWindow()?.refused
+  const [kept] = useState(() => {
+    const draft = refused?.get(blockId, field)
+    return draft?.base === JSON.stringify(doc) ? draft : undefined
+  })
+  const [problem, setProblem] = useState<RichTextProblem | null>(kept?.problem ?? null)
+  const [linkLeftOut, setLinkLeftOut] = useState(false)
+  const around = useRef<HTMLDivElement>(null)
   const change = useRef(onChange)
   change.current = onChange
   /** the value the box holds: anything else that arrives was changed elsewhere, such as by undo */
@@ -84,9 +135,16 @@ export function RichTextBox({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     extensions: [SchemaKit],
-    content: richTextDocToTipTap(doc),
+    content: kept?.content ?? richTextDocToTipTap(doc),
     editable,
     editorProps: {
+      transformPastedHTML: (html) => {
+        const page = new DOMParser().parseFromString(html, 'text/html')
+        setLinkLeftOut([...page.querySelectorAll('a[href]')].some((a) => !allowedLink(a.getAttribute('href') ?? '')))
+        if (!page.querySelector('table')) return html
+        tablesAsLines(page)
+        return page.body.innerHTML
+      },
       attributes: {
         role: 'textbox',
         'aria-multiline': 'true',
@@ -98,7 +156,11 @@ export function RichTextBox({
       const next = tipTapToRichTextDoc(box.getJSON())
       const found = richTextProblem(next)
       setProblem(found)
-      if (found) return
+      if (found) {
+        refused?.put({ blockId, field, base: held.current, content: box.getJSON(), problem: found })
+        return
+      }
+      refused?.drop(blockId, field)
       held.current = JSON.stringify(next)
       change.current(next)
     },
@@ -112,6 +174,7 @@ export function RichTextBox({
     const now = JSON.stringify(doc)
     if (!editor || now === held.current) return
     held.current = now
+    refused?.drop(blockId, field)
     setProblem(null)
     const { from } = editor.state.selection
     editor
@@ -123,7 +186,16 @@ export function RichTextBox({
       .setContent(richTextDocToTipTap(doc), { emitUpdate: false })
       .setTextSelection(Math.min(from, editor.state.doc.content.size))
       .run()
-  }, [editor, doc])
+  }, [editor, doc, refused, blockId, field])
+
+  useEffect(() => {
+    const box = around.current
+    const keep = (event: KeyboardEvent) => {
+      if (PUCK_KEYS.test(event.code)) event.stopPropagation()
+    }
+    box?.addEventListener('keydown', keep)
+    return () => box?.removeEventListener('keydown', keep)
+  }, [])
 
   const tools = [
     { label: copy.rtBold, Icon: Bold, on: () => editor?.isActive('bold'), run: () => editor?.chain().focus().toggleBold().run() },
@@ -140,7 +212,7 @@ export function RichTextBox({
   ]
 
   return (
-    <div data-tiptap-editor="" className="rounded-[var(--radius-control)] border border-line bg-surface">
+    <div ref={around} data-tiptap-editor="" className="rounded-[var(--radius-control)] border border-line bg-surface">
       <div role="toolbar" aria-label={copy.richText} className="flex flex-wrap items-center gap-1 border-b border-line bg-canvas p-1">
         {tools.map(({ label, Icon, on, run }) => (
           <button key={label} type="button" aria-label={label} title={label} aria-pressed={on() ?? false} disabled={!editable} onClick={run} className={BUTTON}>
@@ -152,6 +224,11 @@ export function RichTextBox({
       {problem ? (
         <p role="alert" className="border-t border-line px-3 py-2 text-xs font-medium text-danger">
           {{ html: copy.rtHtml, characters: copy.rtCharacters, tooLong: copy.rtTooLong }[problem]}
+        </p>
+      ) : null}
+      {linkLeftOut ? (
+        <p role="status" className="border-t border-line px-3 py-2 text-xs font-medium text-ink">
+          {copy.rtLinkLeftOut}
         </p>
       ) : null}
     </div>

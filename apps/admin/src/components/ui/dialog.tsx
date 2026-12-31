@@ -13,6 +13,8 @@ export interface DialogProps {
   dismissOnBackdrop?: boolean
   preventDismiss?: boolean
   returnFocusRef?: RefObject<HTMLElement | null>
+  /** only where the native role does not say enough: a question that has to be answered before going on */
+  role?: 'alertdialog'
   id?: string
   className?: string
   children?: ReactNode
@@ -35,6 +37,7 @@ export function Dialog({
   preventDismiss = false,
   returnFocusRef,
   id,
+  role,
   className,
   children,
   footer,
@@ -122,6 +125,7 @@ export function Dialog({
     <dialog
       id={dialogId}
       ref={dialogRef}
+      role={role}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       className={cn(

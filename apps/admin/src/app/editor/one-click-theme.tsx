@@ -33,9 +33,11 @@ interface Props {
   readonly onThemeChange?: (themeId: string) => void
   /** colours stored from elsewhere on this page, so that the look here is the one the site has */
   readonly savedColours?: Pick<SiteLook, 'overrides' | 'updatedAt'> | null
+  /** taken before reading the site; false afterwards when a colour was picked or stored in between */
+  readonly colourMark?: () => () => boolean
 }
 
-export function OneClickTheme({ onChange, onThemeChange, savedColours }: Props) {
+export function OneClickTheme({ onChange, onThemeChange, savedColours, colourMark }: Props) {
   const uiLocale = useLocale() === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const router = useRouter()
@@ -59,8 +61,13 @@ export function OneClickTheme({ onChange, onThemeChange, savedColours }: Props) 
     else if (before !== null) refresh()
   }, [])
 
+  const colours = useRef({ savedColours, colourMark })
+  colours.current = { savedColours, colourMark }
   const load = useCallback(async (): Promise<void> => {
+    const fresh = colours.current.colourMark?.()
     const read = await readSiteLook()
+    // an answer that a picked colour has overtaken changes nothing on the canvas
+    if (fresh && !fresh()) return setLook(read ? { ...read, ...colours.current.savedColours } : 'failed')
     setLook(read ?? 'failed')
     if (read) show(read, null)
   }, [show])

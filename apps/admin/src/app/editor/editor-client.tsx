@@ -26,6 +26,8 @@ import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
+import { pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
+import { sectionName } from '@/editor/section-catalog'
 import { deepEqual } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
@@ -111,7 +113,7 @@ type PreviewRequest = {
   locale: EditorLocale
   edit: number
   overrides: ThemeOverrides
-  result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
+  result?: { kind: 'preview'; html: string; note?: string } | { kind: 'previewError'; message: string }
 }
 type PublishFeedback =
   | {
@@ -293,8 +295,24 @@ export function EditorClient({
   const initialDraftVersion = persisted?.draftVersion ?? 0
 
   const hasUnsavedChanges = edit > cleanEdit || autosaveState.kind === 'dirty' || autosaveState.kind === 'error'
+  // formatted texts the site cannot take: they wait in their sections and are part of no draft
+  const [refusedByKey, setRefusedByKey] = useState<ReadonlyMap<string, RefusedText>>(new Map())
+  const refused = useMemo<RefusedTexts>(
+    () => ({
+      get: (blockId, field) => refusedByKey.get(refusedKey(blockId, field)),
+      put: (text) => setRefusedByKey((now) => new Map(now).set(refusedKey(text.blockId, text.field), text)),
+      drop: (blockId, field) =>
+        setRefusedByKey((now) => {
+          if (!now.has(refusedKey(blockId, field))) return now
+          const next = new Map(now)
+          next.delete(refusedKey(blockId, field))
+          return next
+        }),
+    }),
+    [refusedByKey],
+  )
   const leaveGuard = useUnsavedLeaveGuard({
-    dirty: hasUnsavedChanges,
+    dirty: hasUnsavedChanges || pendingRefusals(refusedByKey, data).length > 0,
     currentPath: '/editor',
     onLeave: (targetPath) => {
       let released: Promise<unknown> = Promise.resolve()
@@ -579,17 +597,19 @@ export function EditorClient({
   }
 
   const doPreview = async (d: Data): Promise<void> => {
-    const request: PreviewRequest = { kind: 'previewRequest', pageId: persistedPageId, locale, edit, overrides }
-    setPanel(request)
     setBusyKind('preview')
     setBusy(true)
     if (!colours.settled()) await colours.flush()
-    const r = await (persisted?.openedById && persistedPageId
-      ? previewAction(d, locale, overrides, persistedPageId)
-      : previewAction(d, locale, overrides)
-    ).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    // a colour the site refused has left the canvas, and is on no preview
+    const look = colours.current()
+    const note = colours.refused() ? windowCopy.colourNotPreviewed : undefined
+    const request: PreviewRequest = { kind: 'previewRequest', pageId: persistedPageId, locale, edit, overrides: look }
+    setPanel(request)
+    const r = await (persisted?.openedById && persistedPageId ? previewAction(d, locale, look, persistedPageId) : previewAction(d, locale, look)).catch(
+      (e: unknown) => ({ ok: false as const, message: String(e) }),
+    )
     setBusy(false)
-    const result: PreviewRequest['result'] = r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message }
+    const result: PreviewRequest['result'] = r.ok ? { kind: 'preview', html: r.html, note } : { kind: 'previewError', message: r.message }
     setPanel((current) => (current === request ? { ...request, result } : current))
   }
 
@@ -697,12 +717,23 @@ export function EditorClient({
     )
   }
 
+  /** Nothing goes live while a section holds a text that is not in the page: says which one */
+  const stopForRefused = (d: Data): boolean => {
+    const waiting = pendingRefusals(refusedByKey, d)[0]
+    if (!waiting) return false
+    const why = windowCopy.rtBlocked.replace('{name}', () => sectionName(waiting.type, uiLocale))
+    setPublishLine({ kind: 'failed', why, details: false })
+    pushToast({ tone: 'danger', message: why, durationMs: RESULT_TOAST_MS })
+    return true
+  }
+
   const doPublish = async (d: Data, draftVersion = version): Promise<void> => {
     if (isReadOnlyRef.current) {
       setGuardNote(windowCopy.readOnly)
       pushToast({ tone: 'danger', message: windowCopy.readOnly })
       return
     }
+    if (stopForRefused(d)) return
     const editAtPublishStart = editRef.current
     setPublishLine(null)
     setBusyKind('publish')
@@ -767,6 +798,7 @@ export function EditorClient({
 
   /** The easy editor has no separate step for saving: publishing stores the page first. */
   const saveAndPublish = async (): Promise<void> => {
+    if (stopForRefused(lastValidDataRef.current)) return
     if (persisted && !isReadOnlyRef.current) {
       setBusyKind('save')
       setBusy(true)
@@ -1189,6 +1221,11 @@ export function EditorClient({
               {t('closeEdit')}
             </Button>
           </div>
+          {panel?.kind === 'preview' && panel.note ? (
+            <p role="alert" className="text-sm font-medium text-warn">
+              {panel.note}
+            </p>
+          ) : null}
           {panel?.kind === 'preview' ? (
             // 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储
             <iframe
@@ -1394,6 +1431,7 @@ export function EditorClient({
       ) : null}
 
       <ConfirmDialog
+        role="alertdialog"
         open={leaveGuard.leaveDialogOpen}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) leaveGuard.cancelLeave()
@@ -1431,8 +1469,18 @@ export function EditorClient({
           plugins={editorPlugins}
           permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
           dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-          stylePanel={<ThemePanel simple overrides={overrides} onChange={setOverrides} onThemeChange={setBaseThemeId} savedColours={colours.saved} />}
+          stylePanel={
+            <ThemePanel
+              simple
+              overrides={overrides}
+              onChange={setOverrides}
+              onThemeChange={setBaseThemeId}
+              savedColours={colours.saved}
+              colourMark={colours.mark}
+            />
+          }
           colours={colours}
+          refused={refused}
           pages={pages}
           onSelectPage={handleSelectPage}
           notices={
@@ -1470,7 +1518,8 @@ export function EditorClient({
             if (colours.settled()) leaveGuard.requestNavigation('/site')
             else leaveAfterColours(() => leaveGuard.requestNavigation('/site'))
           }}
-          onAdvanced={() => frame.setView('advanced')}
+          // the advanced panel reads the site: the colour is there first
+          onAdvanced={() => (colours.settled() ? frame.setView('advanced') : leaveAfterColours(() => frame.setView('advanced')))}
           publishLine={publishLine}
           onHidePublishLine={() => setPublishLine(null)}
           onShowPublishDetails={() => {
@@ -1533,7 +1582,7 @@ export function EditorClient({
           )}
 
           {frame?.wide ? (
-            <Button type="button" variant="outline" data-editor-easy="" className="min-h-10" onClick={() => frame.setView('easy')}>
+            <Button type="button" variant="outline" data-editor-easy="" className="min-h-11" onClick={() => frame.setView('easy')}>
               {windowCopy.simple}
             </Button>
           ) : null}

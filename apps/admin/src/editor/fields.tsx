@@ -4,7 +4,7 @@
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { examplePictureSrc } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, type RichTextDoc } from '@platform/sitespec'
-import { AutoField, type CustomField, type Field, FieldLabel } from '@puckeditor/core'
+import { AutoField, type CustomField, createUsePuck, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import windowEn from '@/app/editor/window-messages/en.json'
@@ -1334,6 +1334,13 @@ export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Rec
   }
 }
 
+/** A box of its own for each section and field, so that neither its history nor a refused text crosses to another. */
+function SelectedRichText(props: Omit<Parameters<typeof RichTextBox>[0], 'blockId'>) {
+  const [usePuck] = useState(() => createUsePuck())
+  const blockId = usePuck((s) => String(s.selectedItem?.props.id ?? ''))
+  return <RichTextBox key={`${blockId}\n${props.field}`} blockId={blockId} {...props} />
+}
+
 interface RichTextFieldViewProps {
   locale: EditorLocale
   factValues: Readonly<Record<string, string>>
@@ -1374,7 +1381,7 @@ function RichTextFieldView({ locale, factValues, blockType, value, onChange, nam
     return (
       <div data-field={name} data-kind="readonly-json" data-editor-kind="richtext" data-inspector-richtext={blockType} className="space-y-1.5">
         <p className="text-xs font-semibold text-ink">{(locale === 'en' ? windowEn : windowZhCN).richText}</p>
-        <RichTextBox doc={value as RichTextDoc} onChange={onChange} editable={editorWindow.canEdit && !readOnly} locale={locale} />
+        <SelectedRichText field={name} doc={value as RichTextDoc} onChange={onChange} editable={editorWindow.canEdit && !readOnly} locale={locale} />
       </div>
     )
   }
