@@ -3,10 +3,10 @@
   "packId": "b2b-starter-cc0-webp-v1",
   "spdxLicense": "CC0-1.0",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
-  "provenance": "Original procedural studio and architectural B2B starter scenes authored in-repo and dedicated to the public domain under CC0-1.0. Zero third-party stock, Unsplash, or Pexels restrictions.",
+  "provenance": "Verified CC0-1.0 public-domain DSLR photographs sourced from Wikimedia Commons (Category:Images from Unsplash, pre-June 2017 CC0-1.0 dedication) with per-file SHA-256, sourceTitle, sourceUrl, and photographer attribution.",
   "factualPhotoPolicy": "Restricted strictly to non-factual / decorative / editorial / banner starter slots; blocked in factual SKU/product/factory photo slots by factual-photo-guard.ts.",
   "count": 30,
-  "totalBytes": 120870,
+  "totalBytes": 1385620,
   "assets": [
     {
       "assetId": "00000000-0000-4000-8000-000000cc0001",
@@ -17,9 +17,12 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4964,
-      "sha256": "e9b8e9c8b2b694b4bf816ca0f29a5dc540e51687d8cd99a31d24f5a6df608e72",
+      "bytes": 10988,
+      "sha256": "d6a390a368f7f66a5dd932f0bca08199fb280e07811e5625418ef5f2704edd6a",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Bulb in white lamp and room (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bulb_in_white_lamp_and_room_(Unsplash).jpg",
+      "author": "Siarhei Horbach horbach",
       "factualSlotAllowed": false,
       "label": {
         "en": "Architectural & Industrial Lighting — Studio Overview (CC0)",
@@ -36,9 +39,12 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4618,
-      "sha256": "c165da2de4e2f9fed10357727a69a6b7cb3bb7682f47f6eec2f098ca8620ba94",
+      "bytes": 46202,
+      "sha256": "bc8122159161227d16a19692cd9c141359ccc2c13fb5bcd167326becb8213eed",
       "license": "CC0-1.0",
+      "sourceTitle": "File:LIGHTING (I) 2017.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:LIGHTING_(I)_2017.jpg",
+      "author": "Pavlensky",
       "factualSlotAllowed": false,
       "label": {
         "en": "Architectural & Industrial Lighting — Project Environment (CC0)",
@@ -55,9 +61,12 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 5836,
-      "sha256": "d85a3e7899ebabd8ec290a51ebec50328729fc86f5d98af288cd68b871c7a089",
+      "bytes": 126030,
+      "sha256": "a312a412f841f9f87393e850e632df443c1f30d5b45150a35108076571f15c91",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Shipping container pattern (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shipping_container_pattern_(Unsplash).jpg",
+      "author": "Guillaume Bolduc guibolduc",
       "factualSlotAllowed": false,
       "label": {
         "en": "Architectural & Industrial Lighting — Export & Dispatch Scene (CC0)",
@@ -74,14 +83,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4434,
-      "sha256": "4e2f1e6ce9e5eae967bd591ab433eb34ff7f96222e76aa9c858ef0582305de4e",
+      "bytes": 44956,
+      "sha256": "06c3af3987d46d71ab72358f8dfde2ad58d5f4f9705aadef91a4432e96a5f4b1",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Espresso Coffee Gear.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Espresso_Coffee_Gear.jpg",
+      "author": "TheHolyCessna553",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Smart Kitchen & Home Appliances — Studio Overview (CC0)",
-        "zh-CN": "智能厨房与小家电 · 展厅与场景概览（CC0）",
-        "zh-TW": "智慧廚房與小家電 · 展廳與場景概覽（CC0）"
+        "en": "Kitchen & Home Appliances — Studio Overview (CC0)",
+        "zh-CN": "厨房与小家电 · 展厅与场景概览（CC0）",
+        "zh-TW": "廚房與小家電 · 展廳與場景概覽（CC0）"
       }
     },
     {
@@ -93,14 +105,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4070,
-      "sha256": "951e063eb055d567667d0a6391cb83022f3b8c1ea13170adc6ad6c61271e5e6c",
+      "bytes": 32734,
+      "sha256": "9924030cff9e285e18650d672a31a12cad2cb9326d3e6b88545ad12bfecf4825",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Blue white kitchen interior (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_white_kitchen_interior_(Unsplash).jpg",
+      "author": "NeONBRAND neonbrand",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Smart Kitchen & Home Appliances — Project Environment (CC0)",
-        "zh-CN": "智能厨房与小家电 · 应用空间场景（CC0）",
-        "zh-TW": "智慧廚房與小家電 · 應用空間場景（CC0）"
+        "en": "Kitchen & Home Appliances — Project Environment (CC0)",
+        "zh-CN": "厨房与小家电 · 应用空间场景（CC0）",
+        "zh-TW": "廚房與小家電 · 應用空間場景（CC0）"
       }
     },
     {
@@ -112,14 +127,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4766,
-      "sha256": "98f9b396affbb00d13f52c0674a84779e771741dff1d5162c606f1031a979cbe",
+      "bytes": 38072,
+      "sha256": "86aad59bd620854dfb2a115134f7cf6d28796c4527526ee2bb70f969853387b0",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Archive storage (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Archive_storage_(Unsplash).jpg",
+      "author": "Samuel Zeller samuelzeller",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Smart Kitchen & Home Appliances — Export & Dispatch Scene (CC0)",
-        "zh-CN": "智能厨房与小家电 · 出口交付场景（CC0）",
-        "zh-TW": "智慧廚房與小家電 · 出口交付場景（CC0）"
+        "en": "Kitchen & Home Appliances — Export & Dispatch Scene (CC0)",
+        "zh-CN": "厨房与小家电 · 出口交付场景（CC0）",
+        "zh-TW": "廚房與小家電 · 出口交付場景（CC0）"
       }
     },
     {
@@ -131,14 +149,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4608,
-      "sha256": "9f7389ae84a7cb3cb8b9b7a6f79c5acc89821cdd8d513e65b3d7ee72f53ab640",
+      "bytes": 28144,
+      "sha256": "f0fda05d5349fb14bb4cf8de6595eb721b0b24fc00915171aaf5c74a4353d32d",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Wheel and gears of bicycle (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wheel_and_gears_of_bicycle_(Unsplash).jpg",
+      "author": "Wayne Bishop wayneb250",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Precision CNC & Industrial Machinery — Studio Overview (CC0)",
-        "zh-CN": "精密机床与工业机械 · 展厅与场景概览（CC0）",
-        "zh-TW": "精密機床與工業機械 · 展廳與場景概覽（CC0）"
+        "en": "CNC & Industrial Machinery — Studio Overview (CC0)",
+        "zh-CN": "数控与工业机械 · 展厅与场景概览（CC0）",
+        "zh-TW": "數控與工業機械 · 展廳與場景概覽（CC0）"
       }
     },
     {
@@ -150,14 +171,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4350,
-      "sha256": "6124e51ffaa8936dc547af8bb7f4387124e6e6b3cd7033db5cfda88d706798bb",
+      "bytes": 54218,
+      "sha256": "b8014c8bc235d2ea9fcbdca2acd44febc89d59f1af6e86af7fea62714c19dbaa",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Craft Workshop (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Craft_Workshop_(Unsplash).jpg",
+      "author": "Igor Ovsyannykov igorovsyannykov",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Precision CNC & Industrial Machinery — Project Environment (CC0)",
-        "zh-CN": "精密机床与工业机械 · 应用空间场景（CC0）",
-        "zh-TW": "精密機床與工業機械 · 應用空間場景（CC0）"
+        "en": "CNC & Industrial Machinery — Project Environment (CC0)",
+        "zh-CN": "数控与工业机械 · 应用空间场景（CC0）",
+        "zh-TW": "數控與工業機械 · 應用空間場景（CC0）"
       }
     },
     {
@@ -169,14 +193,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 5292,
-      "sha256": "a2c4c829dd966783e6ea852222f8fe865721d4bb5a30bf2e9eec1c9908f1034d",
+      "bytes": 16780,
+      "sha256": "21c61d7882c48e1caec481ed685e124d7fa5856e7ef09af6b836fbecaecd36d2",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Industrial crane (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Industrial_crane_(Unsplash).jpg",
+      "author": "Alex Ronsdorf alex13",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Precision CNC & Industrial Machinery — Export & Dispatch Scene (CC0)",
-        "zh-CN": "精密机床与工业机械 · 出口交付场景（CC0）",
-        "zh-TW": "精密機床與工業機械 · 出口交付場景（CC0）"
+        "en": "CNC & Industrial Machinery — Export & Dispatch Scene (CC0)",
+        "zh-CN": "数控与工业机械 · 出口交付场景（CC0）",
+        "zh-TW": "數控與工業機械 · 出口交付場景（CC0）"
       }
     },
     {
@@ -188,14 +215,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3382,
-      "sha256": "3f6fa642ba99433f63a42da4bae88d49e9da64f41d4139c1dcdc7cbb24d13344",
+      "bytes": 13620,
+      "sha256": "717112b83c05137ef04194e594c3ffd036b97ea87f9d951cf37da705a268eb56",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Chairs, sofa, plants, pencils (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chairs,_sofa,_plants,_pencils_(Unsplash).jpg",
+      "author": "Breather breather",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Commercial & Workspace Furniture — Studio Overview (CC0)",
-        "zh-CN": "商用与办公家具 · 展厅与场景概览（CC0）",
-        "zh-TW": "商用與辦公家具 · 展廳與場景概覽（CC0）"
+        "en": "Commercial & Contract Furniture — Studio Overview (CC0)",
+        "zh-CN": "商用与工程家具 · 展厅与场景概览（CC0）",
+        "zh-TW": "商用與工程家具 · 展廳與場景概覽（CC0）"
       }
     },
     {
@@ -207,14 +237,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3030,
-      "sha256": "216b1cf187c8813c13f016c8e282e757d22635e26e3c7119d14cfb9a344c8b63",
+      "bytes": 16030,
+      "sha256": "b9b3052435a9f1a58e94a1320b8472b14d0991a1832f91809beeb04d8e33c1cc",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Wacom Cintiq 22HD workspace 2 (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wacom_Cintiq_22HD_workspace_2_(Unsplash).jpg",
+      "author": "Norbert Levajsics levajsics",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Commercial & Workspace Furniture — Project Environment (CC0)",
-        "zh-CN": "商用与办公家具 · 应用空间场景（CC0）",
-        "zh-TW": "商用與辦公家具 · 應用空間場景（CC0）"
+        "en": "Commercial & Contract Furniture — Project Environment (CC0)",
+        "zh-CN": "商用与工程家具 · 应用空间场景（CC0）",
+        "zh-TW": "商用與工程家具 · 應用空間場景（CC0）"
       }
     },
     {
@@ -226,14 +259,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3642,
-      "sha256": "8e7cabf0aed286b3a2032e78a778d03675c262a62013c9cc0ff1d0e7aadb4571",
+      "bytes": 41578,
+      "sha256": "5b55501cff98e9acc2c923ddeb8db19df282b51bee3d9306229efa998f6a7d60",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Art hanging in wood building (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Art_hanging_in_wood_building_(Unsplash).jpg",
+      "author": "Clark Street Mercantile mercantile",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Commercial & Workspace Furniture — Export & Dispatch Scene (CC0)",
-        "zh-CN": "商用与办公家具 · 出口交付场景（CC0）",
-        "zh-TW": "商用與辦公家具 · 出口交付場景（CC0）"
+        "en": "Commercial & Contract Furniture — Export & Dispatch Scene (CC0)",
+        "zh-CN": "商用与工程家具 · 出口交付场景（CC0）",
+        "zh-TW": "商用與工程家具 · 出口交付場景（CC0）"
       }
     },
     {
@@ -245,14 +281,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3638,
-      "sha256": "9d47180067415f92ac4b6cd66af51a74fb24d99e077b05c968f4c60abd27a83d",
+      "bytes": 14438,
+      "sha256": "2f043903103aafdf764f9eaf9978ba66277548daa2457d3d9f44e7bea9ff8528",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Teal mug over gingham cloth (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Teal_mug_over_gingham_cloth_(Unsplash).jpg",
+      "author": "Alejandra Parejo lady_smirnoff",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Technical & Apparel Textiles — Studio Overview (CC0)",
-        "zh-CN": "功能性与服装纺织面料 · 展厅与场景概览（CC0）",
-        "zh-TW": "功能性與服裝紡織面料 · 展廳與場景概覽（CC0）"
+        "en": "Apparel & Technical Textiles — Studio Overview (CC0)",
+        "zh-CN": "服装与功能面料 · 展厅与场景概览（CC0）",
+        "zh-TW": "服裝與功能面料 · 展廳與場景概覽（CC0）"
       }
     },
     {
@@ -264,14 +303,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3306,
-      "sha256": "5f00b1f3fc4bb4f880952ef3ded9fd99e6c06025ce3ee7c6bf3e98dd67a5595a",
+      "bytes": 31882,
+      "sha256": "669c608e4e75c1358b52e5ae10c821fe6168031e4fb4f1cea8d416fa776a3046",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Antique sewing machine (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Antique_sewing_machine_(Unsplash).jpg",
+      "author": "Annie Spratt anniespratt",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Technical & Apparel Textiles — Project Environment (CC0)",
-        "zh-CN": "功能性与服装纺织面料 · 应用空间场景（CC0）",
-        "zh-TW": "功能性與服裝紡織面料 · 應用空間場景（CC0）"
+        "en": "Apparel & Technical Textiles — Project Environment (CC0)",
+        "zh-CN": "服装与功能面料 · 应用空间场景（CC0）",
+        "zh-TW": "服裝與功能面料 · 應用空間場景（CC0）"
       }
     },
     {
@@ -283,14 +325,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4012,
-      "sha256": "873140379ee90e01c0e53fcd304913d044739c218e3323576eddcaa23f906bea",
+      "bytes": 29746,
+      "sha256": "dd73b9291e23d09d18af5a12b134fb13e731e040e6e85002d60772bf7596261a",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Hangers in a clothes store (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hangers_in_a_clothes_store_(Unsplash).jpg",
+      "author": "Artificial Photography artificialphotography",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Technical & Apparel Textiles — Export & Dispatch Scene (CC0)",
-        "zh-CN": "功能性与服装纺织面料 · 出口交付场景（CC0）",
-        "zh-TW": "功能性與服裝紡織面料 · 出口交付場景（CC0）"
+        "en": "Apparel & Technical Textiles — Export & Dispatch Scene (CC0)",
+        "zh-CN": "服装与功能面料 · 出口交付场景（CC0）",
+        "zh-TW": "服裝與功能面料 · 出口交付場景（CC0）"
       }
     },
     {
@@ -302,14 +347,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3698,
-      "sha256": "47bd1bd54261054a97a4fcab9e78897b22c67e814a8d7208e94258e92cdde1fe",
+      "bytes": 37416,
+      "sha256": "06982536bc45e4942fd37ce34a247655d83f8508d87310c683d0c77e060e627c",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Antique car spare wheel (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Antique_car_spare_wheel_(Unsplash).jpg",
+      "author": "Kate kateanne",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Precision Automotive Components — Studio Overview (CC0)",
-        "zh-CN": "精密汽车零部件 · 展厅与场景概览（CC0）",
-        "zh-TW": "精密汽車零組件 · 展廳與場景概覽（CC0）"
+        "en": "Automotive Components & Parts — Studio Overview (CC0)",
+        "zh-CN": "汽车零部件 · 展厅与场景概览（CC0）",
+        "zh-TW": "汽車零部件 · 展廳與場景概覽（CC0）"
       }
     },
     {
@@ -321,14 +369,17 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3462,
-      "sha256": "c3a24b10ee4af950d26a0bbd61d0b8636a4bd5f6ceffe9ecf5cc8e0bd27ca52c",
+      "bytes": 30118,
+      "sha256": "b1cab3ac3df4bf86f80a8964f52b1b56e3f1eb1cb53d0ae9e2600668e8648f3a",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Blue car dashboard and wheel (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_car_dashboard_and_wheel_(Unsplash).jpg",
+      "author": "Igor Ovsyannykov igorovsyannykov",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Precision Automotive Components — Project Environment (CC0)",
-        "zh-CN": "精密汽车零部件 · 应用空间场景（CC0）",
-        "zh-TW": "精密汽車零組件 · 應用空間場景（CC0）"
+        "en": "Automotive Components & Parts — Project Environment (CC0)",
+        "zh-CN": "汽车零部件 · 应用空间场景（CC0）",
+        "zh-TW": "汽車零部件 · 應用空間場景（CC0）"
       }
     },
     {
@@ -340,75 +391,21 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4356,
-      "sha256": "40b1f837dd32895fd2804554281e8cd73eaea9123f768febe937eb0029c28d1d",
+      "bytes": 88674,
+      "sha256": "9e82dba55c96d47bd405ff7b28b3da61cd6700c52767c531ccdcf29238538c17",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Back of a truck in Boston (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Back_of_a_truck_in_Boston_(Unsplash).jpg",
+      "author": "Alice Donovan Rouse alicekat",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Precision Automotive Components — Export & Dispatch Scene (CC0)",
-        "zh-CN": "精密汽车零部件 · 出口交付场景（CC0）",
-        "zh-TW": "精密汽車零組件 · 出口交付場景（CC0）"
+        "en": "Automotive Components & Parts — Export & Dispatch Scene (CC0)",
+        "zh-CN": "汽车零部件 · 出口交付场景（CC0）",
+        "zh-TW": "汽車零部件 · 出口交付場景（CC0）"
       }
     },
     {
       "assetId": "00000000-0000-4000-8000-000000cc0019",
-      "file": "cc0-packaging-studio.webp",
-      "publicPath": "/starter-media/cc0/cc0-packaging-studio.webp",
-      "industry": "packaging",
-      "role": "studio",
-      "mimeType": "image/webp",
-      "width": 800,
-      "height": 600,
-      "bytes": 3832,
-      "sha256": "26fa03e672187aa579a1792a49ff522e5710d7db1e32525ce3073ab210efb20d",
-      "license": "CC0-1.0",
-      "factualSlotAllowed": false,
-      "label": {
-        "en": "Sustainable Export Packaging — Studio Overview (CC0)",
-        "zh-CN": "环保出口包装制品 · 展厅与场景概览（CC0）",
-        "zh-TW": "環保出口包裝製品 · 展廳與場景概覽（CC0）"
-      }
-    },
-    {
-      "assetId": "00000000-0000-4000-8000-000000cc0020",
-      "file": "cc0-packaging-application.webp",
-      "publicPath": "/starter-media/cc0/cc0-packaging-application.webp",
-      "industry": "packaging",
-      "role": "application",
-      "mimeType": "image/webp",
-      "width": 800,
-      "height": 600,
-      "bytes": 3354,
-      "sha256": "32a5c37b7da849aa500ca97d50f259b31e3b96cc21f6ae139c2dda528c5fc4a2",
-      "license": "CC0-1.0",
-      "factualSlotAllowed": false,
-      "label": {
-        "en": "Sustainable Export Packaging — Project Environment (CC0)",
-        "zh-CN": "环保出口包装制品 · 应用空间场景（CC0）",
-        "zh-TW": "環保出口包裝製品 · 應用空間場景（CC0）"
-      }
-    },
-    {
-      "assetId": "00000000-0000-4000-8000-000000cc0021",
-      "file": "cc0-packaging-logistics.webp",
-      "publicPath": "/starter-media/cc0/cc0-packaging-logistics.webp",
-      "industry": "packaging",
-      "role": "logistics",
-      "mimeType": "image/webp",
-      "width": 800,
-      "height": 600,
-      "bytes": 4150,
-      "sha256": "ebad22034f4bd38e2449b099ed663c3457b4f0a74f93277fc930a6e72dccaebd",
-      "license": "CC0-1.0",
-      "factualSlotAllowed": false,
-      "label": {
-        "en": "Sustainable Export Packaging — Export & Dispatch Scene (CC0)",
-        "zh-CN": "环保出口包装制品 · 出口交付场景（CC0）",
-        "zh-TW": "環保出口包裝製品 · 出口交付場景（CC0）"
-      }
-    },
-    {
-      "assetId": "00000000-0000-4000-8000-000000cc0022",
       "file": "cc0-electronics-studio.webp",
       "publicPath": "/starter-media/cc0/cc0-electronics-studio.webp",
       "industry": "electronics",
@@ -416,18 +413,21 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4100,
-      "sha256": "9effd50ca264bc7f10b596fa2821ca0351e8df9ba97c4809960c73234c2706d5",
+      "bytes": 144848,
+      "sha256": "6ed66e5f1bcfc0f45e16e8e066e6a1d25c9275b0169efaaf2d3ca7f710459b9c",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Electronics PCB circuit board 005 (51131208022).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Electronics_PCB_circuit_board_005_(51131208022).jpg",
+      "author": "Jan Helebrant",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Embedded & Consumer Electronics — Studio Overview (CC0)",
-        "zh-CN": "嵌入式与消费电子 · 展厅与场景概览（CC0）",
-        "zh-TW": "嵌入式與消費電子 · 展廳與場景概覽（CC0）"
+        "en": "Electronic Hardware & PCBA — Studio Overview (CC0)",
+        "zh-CN": "电子硬件与电路模块 · 展厅与场景概览（CC0）",
+        "zh-TW": "電子硬體與電路模組 · 展廳與場景概覽（CC0）"
       }
     },
     {
-      "assetId": "00000000-0000-4000-8000-000000cc0023",
+      "assetId": "00000000-0000-4000-8000-000000cc0020",
       "file": "cc0-electronics-application.webp",
       "publicPath": "/starter-media/cc0/cc0-electronics-application.webp",
       "industry": "electronics",
@@ -435,18 +435,21 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3856,
-      "sha256": "3c9dfa9065c1df61f1e0b4034615966e5073c3a07b55546347bb639233112e18",
+      "bytes": 14008,
+      "sha256": "5cc31424016f96011cf983e422c126c3f680e63f140dc6df1fe7efc4e2541fdc",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Colorful MacBook keyboard (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colorful_MacBook_keyboard_(Unsplash).jpg",
+      "author": "Wesson Wang wesson",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Embedded & Consumer Electronics — Project Environment (CC0)",
-        "zh-CN": "嵌入式与消费电子 · 应用空间场景（CC0）",
-        "zh-TW": "嵌入式與消費電子 · 應用空間場景（CC0）"
+        "en": "Electronic Hardware & PCBA — Project Environment (CC0)",
+        "zh-CN": "电子硬件与电路模块 · 应用空间场景（CC0）",
+        "zh-TW": "電子硬體與電路模組 · 應用空間場景（CC0）"
       }
     },
     {
-      "assetId": "00000000-0000-4000-8000-000000cc0024",
+      "assetId": "00000000-0000-4000-8000-000000cc0021",
       "file": "cc0-electronics-logistics.webp",
       "publicPath": "/starter-media/cc0/cc0-electronics-logistics.webp",
       "industry": "electronics",
@@ -454,18 +457,21 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4828,
-      "sha256": "4e2c51c3a5f89ccc076dfc4b834d1fc34acd61f30b33a3fa443d4323306d1cdd",
+      "bytes": 87600,
+      "sha256": "d32477410c4b34296446ef2047c5da2d50a43308962e3e623c1b5c3f7317bc63",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Cables Infiniband.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cables_Infiniband.jpg",
+      "author": "Javils00",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Embedded & Consumer Electronics — Export & Dispatch Scene (CC0)",
-        "zh-CN": "嵌入式与消费电子 · 出口交付场景（CC0）",
-        "zh-TW": "嵌入式與消費電子 · 出口交付場景（CC0）"
+        "en": "Electronic Hardware & PCBA — Export & Dispatch Scene (CC0)",
+        "zh-CN": "电子硬件与电路模块 · 出口交付场景（CC0）",
+        "zh-TW": "電子硬體與電路模組 · 出口交付場景（CC0）"
       }
     },
     {
-      "assetId": "00000000-0000-4000-8000-000000cc0025",
+      "assetId": "00000000-0000-4000-8000-000000cc0022",
       "file": "cc0-building-materials-studio.webp",
       "publicPath": "/starter-media/cc0/cc0-building-materials-studio.webp",
       "industry": "building_materials",
@@ -473,18 +479,21 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3840,
-      "sha256": "1510d40db5184bb3d5f7bd8736ad8c91cde1c1084c7ccb62e1c2b20bc8af38e0",
+      "bytes": 98978,
+      "sha256": "a81dbe37238d7772e0c253d54279abe9e9a7032e4232a4726f077d73903e0e17",
       "license": "CC0-1.0",
+      "sourceTitle": "File:\"Together, we create!” on brick wall (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%22Together,_we_create!%E2%80%9D_on_brick_wall_(Unsplash).jpg",
+      "author": "\"My Life Through A Lens\" bamagal",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural Facade & Building Materials — Studio Overview (CC0)",
+        "en": "Architectural & Building Materials — Studio Overview (CC0)",
         "zh-CN": "建筑幕墙与工程建材 · 展厅与场景概览（CC0）",
         "zh-TW": "建築幕牆與工程建材 · 展廳與場景概覽（CC0）"
       }
     },
     {
-      "assetId": "00000000-0000-4000-8000-000000cc0026",
+      "assetId": "00000000-0000-4000-8000-000000cc0023",
       "file": "cc0-building-materials-application.webp",
       "publicPath": "/starter-media/cc0/cc0-building-materials-application.webp",
       "industry": "building_materials",
@@ -492,18 +501,21 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3318,
-      "sha256": "a5e8563879f0276554b8d7fad622084561a18fa1de7d97a514dd8e7c9af2cda0",
+      "bytes": 76496,
+      "sha256": "c503490d7fa18a169ebe7189d4bab8cae5926666215e6d1292764e17679022b2",
       "license": "CC0-1.0",
+      "sourceTitle": "File:City skyscraper architecture (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:City_skyscraper_architecture_(Unsplash).jpg",
+      "author": "PICSELI picseli",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural Facade & Building Materials — Project Environment (CC0)",
+        "en": "Architectural & Building Materials — Project Environment (CC0)",
         "zh-CN": "建筑幕墙与工程建材 · 应用空间场景（CC0）",
         "zh-TW": "建築幕牆與工程建材 · 應用空間場景（CC0）"
       }
     },
     {
-      "assetId": "00000000-0000-4000-8000-000000cc0027",
+      "assetId": "00000000-0000-4000-8000-000000cc0024",
       "file": "cc0-building-materials-logistics.webp",
       "publicPath": "/starter-media/cc0/cc0-building-materials-logistics.webp",
       "industry": "building_materials",
@@ -511,14 +523,83 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 4108,
-      "sha256": "b6ddc3d95c07031ddfa0b8575eb26167715609c2b8a8a97141c017c0863b28ec",
+      "bytes": 62532,
+      "sha256": "08e963c1a78106833b0d8b97a947718ed1cbfd133e79956767a39edff2af38b4",
       "license": "CC0-1.0",
+      "sourceTitle": "File:High Steel Bridge, Shelton.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:High_Steel_Bridge,_Shelton.jpg",
+      "author": "Greg Rakozy",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural Facade & Building Materials — Export & Dispatch Scene (CC0)",
+        "en": "Architectural & Building Materials — Export & Dispatch Scene (CC0)",
         "zh-CN": "建筑幕墙与工程建材 · 出口交付场景（CC0）",
         "zh-TW": "建築幕牆與工程建材 · 出口交付場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0025",
+      "file": "cc0-packaging-studio.webp",
+      "publicPath": "/starter-media/cc0/cc0-packaging-studio.webp",
+      "industry": "packaging",
+      "role": "studio",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 10858,
+      "sha256": "7f3d8d7f6e9d2508bbbe63dd138955a2052735fc8f2b672be2a53da6e84e7bd4",
+      "license": "CC0-1.0",
+      "sourceTitle": "File:A notebook.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_notebook.jpg",
+      "author": "Jan Kahánek",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Custom Industrial Packaging — Studio Overview (CC0)",
+        "zh-CN": "工业与定制包装 · 展厅与场景概览（CC0）",
+        "zh-TW": "工業與客製包裝 · 展廳與場景概覽（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0026",
+      "file": "cc0-packaging-application.webp",
+      "publicPath": "/starter-media/cc0/cc0-packaging-application.webp",
+      "industry": "packaging",
+      "role": "application",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 59262,
+      "sha256": "e12d1e73149a0ad941f5249418ea40f7fcb39fa9677e3244c33c42fb603f2e28",
+      "license": "CC0-1.0",
+      "sourceTitle": "File:Bottles in Venice (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bottles_in_Venice_(Unsplash).jpg",
+      "author": "Lacey Williams laceyj",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Custom Industrial Packaging — Project Environment (CC0)",
+        "zh-CN": "工业与定制包装 · 应用空间场景（CC0）",
+        "zh-TW": "工業與客製包裝 · 應用空間場景（CC0）"
+      }
+    },
+    {
+      "assetId": "00000000-0000-4000-8000-000000cc0027",
+      "file": "cc0-packaging-logistics.webp",
+      "publicPath": "/starter-media/cc0/cc0-packaging-logistics.webp",
+      "industry": "packaging",
+      "role": "logistics",
+      "mimeType": "image/webp",
+      "width": 800,
+      "height": 600,
+      "bytes": 52180,
+      "sha256": "62866cc6cec742a63b5fe509074c70919fa1c8ed38597a9fc8e2998f735a8c28",
+      "license": "CC0-1.0",
+      "sourceTitle": "File:Parcel and letter post boxes - 2 October 2025.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Parcel_and_letter_post_boxes_-_2_October_2025.jpg",
+      "author": "Aethonatic",
+      "factualSlotAllowed": false,
+      "label": {
+        "en": "Custom Industrial Packaging — Export & Dispatch Scene (CC0)",
+        "zh-CN": "工业与定制包装 · 出口交付场景（CC0）",
+        "zh-TW": "工業與客製包裝 · 出口交付場景（CC0）"
       }
     },
     {
@@ -530,9 +611,12 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3294,
-      "sha256": "2e06d2517917cb4a401b81582e8c16bb804c3e4b93d789693ad5a7d99ae67ac4",
+      "bytes": 17024,
+      "sha256": "467c15a13af3d7b2468ebc5b270e88bce35644d60cf929c3ccfe6c6986060c3c",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Frost glistens on a frozen soap bubble (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Frost_glistens_on_a_frozen_soap_bubble_(Unsplash).jpg",
+      "author": "Aaron Burden aaronburden",
       "factualSlotAllowed": false,
       "label": {
         "en": "Cosmetic Packaging & Personal Care — Studio Overview (CC0)",
@@ -549,9 +633,12 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3034,
-      "sha256": "bb291ad27f3ce8b2cfa067238fc5bdeee5d7f3112574ae3c122552260b324ea3",
+      "bytes": 56128,
+      "sha256": "6a92408f52aeea2c77de29392256cfc0a65f91ea8a6ea4ebd917f355fee1bae7",
       "license": "CC0-1.0",
+      "sourceTitle": "File:View, Hotel Spa Hospital de Benasque (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:View,_Hotel_Spa_Hospital_de_Benasque_(Unsplash).jpg",
+      "author": "pablo sánchez pablosng",
       "factualSlotAllowed": false,
       "label": {
         "en": "Cosmetic Packaging & Personal Care — Project Environment (CC0)",
@@ -568,9 +655,12 @@
       "mimeType": "image/webp",
       "width": 800,
       "height": 600,
-      "bytes": 3692,
-      "sha256": "30aa9d234e8010261ed37e70576f04049075bdf3629b5ddde3f2030160513765",
+      "bytes": 4080,
+      "sha256": "78046132b812156345d099a64569b767f50f4e92f6e6f9ed1397a085f5a51e5b",
       "license": "CC0-1.0",
+      "sourceTitle": "File:Candle 1 (Unsplash).jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Candle_1_(Unsplash).jpg",
+      "author": "David Monje davidmonje",
       "factualSlotAllowed": false,
       "label": {
         "en": "Cosmetic Packaging & Personal Care — Export & Dispatch Scene (CC0)",

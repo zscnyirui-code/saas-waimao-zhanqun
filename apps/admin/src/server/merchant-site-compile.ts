@@ -26,6 +26,7 @@ import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
+import { starterCc0Label } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { shopListingOf } from '@platform/renderer/shop-content'
@@ -63,6 +64,7 @@ import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
+import { readStarterCc0Bytes } from './starter-cc0-disk.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
 export { writeStorefrontObjectToDisk }
@@ -3423,6 +3425,25 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height: photo.height,
       altText: sanitizePlainText(fallbackAlt, 200),
       contentSha256: photo.actualSha256,
+    })
+  }
+
+  for (const placedId of imageAssetIds([...pages.map((p) => p.document), ...(params.carriedDocs ?? [])])) {
+    if (assets.has(placedId)) continue
+    const starterCc0 = await readStarterCc0Bytes(placedId)
+    if (!starterCc0) continue
+    const contentSha256 = createHash('sha256').update(starterCc0.bytes).digest('hex')
+    const relPath = `assets/starter/${starterCc0.item.slug}.${contentSha256.slice(0, 16)}.webp`
+    if (!params.filesUnread) {
+      binaryFiles[relPath] = { content: starterCc0.bytes, contentType: 'image/webp' }
+    }
+    assets.set(starterCc0.item.assetId, {
+      id: starterCc0.item.assetId,
+      publicPath: `/${relPath}`,
+      width: starterCc0.item.width,
+      height: starterCc0.item.height,
+      altText: sanitizePlainText(starterCc0Label(starterCc0.item, defaultLocale), 200),
+      contentSha256,
     })
   }
 

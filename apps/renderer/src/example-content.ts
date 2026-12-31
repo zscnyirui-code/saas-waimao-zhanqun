@@ -6,12 +6,13 @@ import {
   STARTER_CC0_MEDIA,
   type StarterCc0MediaItem,
   type StarterCc0Role,
+  starterCc0ById,
   starterCc0Drawing,
   starterCc0Label,
   starterCc0PictureForIndustry,
 } from './starter-cc0-media.ts'
 
-export { STARTER_CC0_MEDIA, type StarterCc0MediaItem, type StarterCc0Role, starterCc0Drawing, starterCc0Label, starterCc0PictureForIndustry }
+export { STARTER_CC0_MEDIA, type StarterCc0MediaItem, type StarterCc0Role, starterCc0ById, starterCc0Drawing, starterCc0Label, starterCc0PictureForIndustry }
 
 const big = (body: string) => ({ width: 800, height: 600, body })
 

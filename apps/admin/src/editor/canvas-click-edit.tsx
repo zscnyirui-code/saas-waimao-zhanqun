@@ -130,7 +130,10 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
           locale={uiLocale}
           contentLocale={contentLocale}
           current={String(valueAt(asking.block.props, [...asking.path, 'assetId']) ?? '')}
-          realPhotosOnly={isFactualPhotoSlot({ blockType: asking.block.def.type, fieldName: String(asking.path[0]) })}
+          realPhotosOnly={isFactualPhotoSlot({
+            blockType: asking.block.def.type,
+            fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
+          })}
           onPick={(photo) => takePicture(asking.block, asking.path, photo)}
           onClose={() => setAsking(null)}
         />
@@ -269,7 +272,7 @@ function PictureChoice({
         origin: 'STOCK_LICENSED',
         isFactualDepiction: false,
         publicReady: true,
-        thumbnailUrl: item.dataUri,
+        thumbnailUrl: item.publicPath,
       }))
   const cc0Tiles: Tile[] = cc0Assets.map((asset) => ({
     id: asset.assetId,
@@ -311,7 +314,10 @@ function PictureChoice({
           none={t.noPictures}
           onPick={(id) => {
             const photo = photos.find((one) => one.assetId === id) ?? cc0Assets.find((one) => one.assetId === id)
-            if (photo && id !== current) onPick(photo)
+            if (photo && id !== current) {
+              const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: realPhotosOnly, asset: photo, locale, surface: 'desktop' })
+              if (decision.allowed) onPick(photo)
+            }
             onClose()
           }}
         />

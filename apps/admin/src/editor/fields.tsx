@@ -2,13 +2,20 @@
 // 1. 事实绑定字段（platformKind: 'fact'）：严格只读，永不调用 onChange，对齐 Figma E1 [116:628]；
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
-import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/example-content'
+import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
 import { AutoField, type CustomField, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { MultiSelect } from '@/components/ui/multi-select'
-import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
+import {
+  type EditorMediaAsset,
+  evaluateFactualPhotoSelection,
+  getFactualPhotoGuardCopy,
+  isAiOrigin,
+  isFactualPhotoSlot,
+  NOT_APPROVED_COPY,
+} from './factual-photo-guard.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -442,8 +449,20 @@ function ImageEditorBody({
 
   const handleManualAssetId = (nextRaw: string): void => {
     const nextId = nextRaw.trim()
-    if (factualPhotoSlot && mediaAssets && nextId !== '') {
-      const matched = mediaAssets.find((a) => a.assetId === nextId)
+    if (factualPhotoSlot && nextId !== '') {
+      const cc0Hit = starterCc0ById(nextId)
+      const matched: EditorMediaAsset | undefined =
+        mediaAssets?.find((a) => a.assetId === nextId) ??
+        (cc0Hit
+          ? {
+              assetId: cc0Hit.assetId,
+              label: starterCc0Label(cc0Hit, locale),
+              origin: 'STOCK_LICENSED',
+              isFactualDepiction: false,
+              publicReady: true,
+              thumbnailUrl: cc0Hit.publicPath,
+            }
+          : undefined)
       if (matched) {
         const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset: matched, locale, surface: 'desktop' })
         if (!decision.allowed) {
@@ -575,10 +594,17 @@ function ImageEditorBody({
                 type="button"
                 disabled={readOnly}
                 data-cc0-starter-option={item.assetId}
-                onClick={() => {
-                  setGuardError(null)
-                  onChange({ assetId: item.assetId, alt: alt || label })
-                }}
+                onClick={() =>
+                  selectAsset({
+                    assetId: item.assetId,
+                    label,
+                    alt: alt || label,
+                    origin: 'STOCK_LICENSED',
+                    isFactualDepiction: false,
+                    publicReady: true,
+                    thumbnailUrl: item.publicPath,
+                  })
+                }
                 style={{
                   ...btnStyle,
                   padding: 4,
@@ -589,8 +615,8 @@ function ImageEditorBody({
                   borderColor: item.assetId === assetId ? 'var(--color-info)' : 'var(--color-line)',
                 }}
               >
-                {/* biome-ignore lint/performance/noImgElement: inline CC0 WebP data URI preview */}
-                <img src={item.dataUri} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 4 }} />
+                {/* biome-ignore lint/performance/noImgElement: public static CC0 WebP starter preview */}
+                <img src={item.publicPath} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 4 }} />
                 <span
                   style={{
                     fontSize: 10,
@@ -613,6 +639,7 @@ function ImageEditorBody({
   )
 
   const chosen = mediaAssets?.find((asset) => asset.assetId === assetId)
+  const previewThumb = chosen?.thumbnailUrl ?? starterCc0ById(assetId)?.publicPath
   // the list holds the 200 newest pictures; a full one cannot tell that an older picture is gone
   const missingNote =
     mediaAssets && mediaAssets.length < 200 && assetId !== '' && assetId !== SAMPLE_ASSET_ID && !examplePictureSrc(assetId) && !assetInvalid && !chosen ? (
@@ -674,9 +701,9 @@ function ImageEditorBody({
             overflow: 'hidden',
           }}
         >
-          {chosen?.thumbnailUrl ? (
-            // biome-ignore lint/performance/noImgElement: a signed-in, per-tenant file the image optimizer cannot read
-            <img src={chosen.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          {previewThumb ? (
+            // biome-ignore lint/performance/noImgElement: a signed-in, per-tenant file or static CC0 starter asset
+            <img src={previewThumb} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
             'IMG'
           )}
@@ -1158,20 +1185,38 @@ export function makeEnumListField(locale: EditorLocale, values: readonly string[
   }
 }
 
-// ---------------------------------------------------------------- 列表数组编辑器（增删 + 上下排序 + 事实字段只读保护）
+// ---------------------------------------------------------------- 列表数组编辑器（增删 + 上下排序 + 事实字段只读保护 + 嵌套图片实拍位守卫）
 
 export interface ArrayFieldSchemaHint {
   minItems?: number
   maxItems?: number
+  blockType?: string
+  mediaAssets?: readonly EditorMediaAsset[]
   itemProperties?: Record<string, { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }>
+}
+
+const isImagePropSchema = (s: { properties?: Record<string, unknown>; anyOf?: unknown[] } | undefined): boolean => {
+  if (!s) return false
+  if (s.properties && Object.hasOwn(s.properties, 'assetId') && Object.hasOwn(s.properties, 'alt')) return true
+  if (Array.isArray(s.anyOf)) {
+    return s.anyOf.some((branch) => {
+      const bp = branch !== null && typeof branch === 'object' ? (branch as { properties?: Record<string, unknown> }).properties : undefined
+      return Boolean(bp && Object.hasOwn(bp, 'assetId') && Object.hasOwn(bp, 'alt'))
+    })
+  }
+  return false
 }
 
 function defaultNewArrayItem(schema: ArrayFieldSchemaHint): Record<string, unknown> {
   const props = schema.itemProperties ?? {}
+  if (Object.hasOwn(props, 'assetId') && Object.hasOwn(props, 'alt')) {
+    return { assetId: SAMPLE_ASSET_ID, alt: '' }
+  }
   const out: Record<string, unknown> = {}
   for (const [k, s] of Object.entries(props)) {
     if (s.properties && Object.hasOwn(s.properties, '$fact')) continue
-    if (Array.isArray(s.enum) && s.enum.length > 0) out[k] = s.enum[0]
+    if (isImagePropSchema(s)) out[k] = { assetId: SAMPLE_ASSET_ID, alt: '' }
+    else if (Array.isArray(s.enum) && s.enum.length > 0) out[k] = s.enum[0]
     else if (s.type === 'string') out[k] = k === 'question' ? 'New question' : k === 'title' ? 'New feature' : 'Item'
     else if (s.properties && Object.hasOwn(s.properties, 'blocks')) out[k] = { blocks: [{ type: 'p', children: [{ text: 'Answer' }] }] }
   }
@@ -1204,6 +1249,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
   const minItems = schema.minItems ?? 0
   const maxItems = schema.maxItems
   const itemProps = schema.itemProperties ?? {}
+  const itemIsDirectImage = Object.hasOwn(itemProps, 'assetId') && Object.hasOwn(itemProps, 'alt')
   const hasRequiredFactOnly = Object.values(itemProps).some((s) => s.properties !== undefined && Object.hasOwn(s.properties, '$fact'))
 
   return {
@@ -1272,7 +1318,20 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                   </div>
                 </div>
 
-                {obj ? (
+                {itemIsDirectImage && obj ? (
+                  <div data-factual-photo-slot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name }) ? 'true' : 'false'}>
+                    <ImageEditorBody
+                      value={obj}
+                      onChange={(nextImg) => onChange(updateListItem(list, idx, nextImg ?? { assetId: SAMPLE_ASSET_ID, alt: '' }))}
+                      locale={locale}
+                      allowClear={false}
+                      readOnly={readOnly}
+                      idPrefix={`${name}-item-${idx}`}
+                      factualPhotoSlot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name })}
+                      mediaAssets={schema.mediaAssets}
+                    />
+                  </div>
+                ) : obj ? (
                   Object.keys(Object.keys(itemProps).length > 0 ? itemProps : obj).map((propKey) => {
                     const propVal = obj[propKey]
                     const propSchema = itemProps[propKey]
@@ -1283,6 +1342,29 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                         <div key={propKey}>
                           <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
                           <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
+                        </div>
+                      )
+                    }
+                    if (isImagePropSchema(propSchema)) {
+                      const nestedFactual = isFactualPhotoSlot({ blockType: schema.blockType, fieldName: `${name}.${propKey}` })
+                      return (
+                        <div key={propKey} style={labelStyle} data-factual-photo-slot={nestedFactual ? 'true' : 'false'}>
+                          <span>{propKey === 'image' ? t.image : propKey}</span>
+                          <ImageEditorBody
+                            value={propVal}
+                            onChange={(nextImg) => {
+                              const nextObj = { ...obj }
+                              if (nextImg === null || nextImg === undefined) delete nextObj[propKey]
+                              else nextObj[propKey] = nextImg
+                              onChange(updateListItem(list, idx, nextObj))
+                            }}
+                            locale={locale}
+                            allowClear={propKey !== 'logo'}
+                            readOnly={readOnly}
+                            idPrefix={`${name}-${idx}-${propKey}`}
+                            factualPhotoSlot={nestedFactual}
+                            mediaAssets={schema.mediaAssets}
+                          />
                         </div>
                       )
                     }

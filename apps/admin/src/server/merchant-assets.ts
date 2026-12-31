@@ -6,6 +6,7 @@ import { examplePictureSrc } from '@platform/renderer/example-content'
 import type { AssetOriginKind, EditorMediaAsset } from '@/editor/factual-photo-guard'
 import { getDefaultStorefrontPublishBundle, PUBLIC_PHOTO_SQL } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { readStarterCc0Bytes } from '@/server/starter-cc0-disk'
 import { refusedByScan } from '@/server/virus-scan'
 import { shownNameSql } from './asset-name.ts'
 
@@ -110,12 +111,13 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
 }
 
 export async function readMerchantAsset(db: Db, session: AdminSession, assetId: string) {
+  const starterCc0 = await readStarterCc0Bytes(assetId)
+  if (starterCc0) {
+    return { body: Buffer.from(starterCc0.bytes), mimeType: 'image/webp', fileName: starterCc0.item.file }
+  }
   // the drawings new sections start with are in nobody's library; the editor canvas asks for them like for any picture
   const drawing = examplePictureSrc(assetId)
-  if (drawing) {
-    if (drawing.startsWith('data:image/webp;base64,')) {
-      return { body: Buffer.from(drawing.slice('data:image/webp;base64,'.length), 'base64'), mimeType: 'image/webp', fileName: 'starter-cc0.webp' }
-    }
+  if (drawing?.startsWith('data:image/svg+xml,')) {
     return { body: Buffer.from(decodeURIComponent(drawing.slice(drawing.indexOf(',') + 1))), mimeType: 'image/svg+xml', fileName: 'example.svg' }
   }
   const storage = getDefaultStorefrontPublishBundle()?.storage

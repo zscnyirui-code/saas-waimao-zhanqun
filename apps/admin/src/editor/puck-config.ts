@@ -224,6 +224,8 @@ function fieldFor(
         {
           minItems: schema.minItems,
           maxItems: schema.maxItems,
+          blockType: def.type,
+          mediaAssets,
           itemProperties: schema.items.properties as Record<
             string,
             { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }

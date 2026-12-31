@@ -1,5 +1,5 @@
 // 编辑器“产品实拍位”素材守卫（Figma 116:254 editGuard / mobGuard）：
-// 不修改已冻结的 @platform/sitespec 接口，在 apps/admin 素材选择器层识别实拍图位并按素材来源（origin / isFactualDepiction）拦截 AI 合成图。
+// 不修改已冻结的 @platform/sitespec 接口，在 apps/admin 素材选择器层识别实拍图位并按素材来源（origin / isFactualDepiction）拦截 AI 合成图与非实拍图库图。
 
 export type AssetOriginKind = 'UPLOADED' | 'MERCHANT_UPLOAD' | 'AI_GENERATED' | 'AI_EDITED' | 'LICENSED_STOCK' | 'STOCK_LICENSED'
 
@@ -51,16 +51,17 @@ export type FactualPhotoGuardDecision =
     }
 
 const FACTUAL_FIELD_RE = /(?:^|[._-])(product|gallery|hero|factory|sku|workshop|photo|mainimage)(?:[._-]|$)|(?:product|gallery|hero|factory)/i
-const FACTUAL_BLOCK_RE = /^(Hero|Image|Product|Gallery|Factory|Certificate)/i
+const FACTUAL_BLOCK_RE = /^(Hero|Image|Product|Gallery|Factory|Certificate|CustomerLogos)/i
+const FACTUAL_BLOCK_SLOT_RE = /(?:^|[._-])(image|images|media|poster|cover|items|logo|logos)(?:[._-]|$)/i
 const DECORATIVE_FIELD_RE = /(?:decorat|ambient|background|atmosphere|scene|bannerBg)/i
 
-/** 识别当前区块与字段是否属于产品/工厂/首屏实拍图位（不改动 @platform/sitespec 冻结契约） */
+/** 识别当前区块与字段（含嵌套数组项如 items.image / items.logo / media.images）是否属于产品/工厂/证书/客户标志/首屏实拍图位 */
 export function isFactualPhotoSlot(input: { blockType?: string; fieldName: string }): boolean {
   const field = input.fieldName.trim()
   if (!field) return false
   if (DECORATIVE_FIELD_RE.test(field)) return false
   if (FACTUAL_FIELD_RE.test(field)) return true
-  if (input.blockType && FACTUAL_BLOCK_RE.test(input.blockType) && /^(image|images|media|poster|cover)$/i.test(field)) {
+  if (input.blockType && FACTUAL_BLOCK_RE.test(input.blockType) && FACTUAL_BLOCK_SLOT_RE.test(field)) {
     return true
   }
   return false
