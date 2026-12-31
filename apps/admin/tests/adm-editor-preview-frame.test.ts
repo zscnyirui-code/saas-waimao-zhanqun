@@ -196,27 +196,7 @@ it('hears only its own frame, and Escape in the page closes the dialog', async (
   expect(readPreviewMessage(new MessageEvent('message', { data: null }), null)).toBeNull()
 })
 
-it('draws the page again when something took the frame elsewhere', async () => {
-  vi.useFakeTimers()
-  try {
-    await render()
-    const load = async (ms: number) => {
-      await act(async () => vi.advanceTimersByTimeAsync(ms))
-      await act(async () => frame().dispatchEvent(new Event('load')))
-      await act(async () => vi.advanceTimersByTimeAsync(1000))
-    }
-    const own = frame()
-    await said({ kind: 'ready' })
-    await load(0)
-    expect(frame()).toBe(own)
-    await load(5000)
-    expect(frame()).not.toBe(own)
-    expect(frame().getAttribute('srcdoc')).toContain('Home')
-    expect(note()).toBe(copy.outside)
-  } finally {
-    vi.useRealTimers()
-  }
-})
+// a document that takes the page's place, and slow pages that must not be taken for one: adm-editor-preview-review1-frame.test.ts
 
 it('offers to update a preview that is older than the page', async () => {
   await render({ stale: true })
