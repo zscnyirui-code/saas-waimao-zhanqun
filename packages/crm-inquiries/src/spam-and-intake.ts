@@ -561,9 +561,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         if (!mergeTarget.companyName && companyName !== undefined) {
           mergeTarget.companyName = companyName
         }
-        // the latest one a buyer gives is where to send and when to call
-        if (input.shippingAddress) mergeTarget.shippingAddress = input.shippingAddress
-        if (input.preferredCallTime) mergeTarget.preferredCallTime = input.preferredCallTime
+        // as for telephone and company, the first one stands: anyone who knows the e-mail address can post with it
+        if (!mergeTarget.shippingAddress && input.shippingAddress) mergeTarget.shippingAddress = input.shippingAddress
+        if (!mergeTarget.preferredCallTime && input.preferredCallTime) mergeTarget.preferredCallTime = input.preferredCallTime
         if (mergeTarget.intentTier === 'NORMAL' && intent.tier === 'HIGH_INTENT') {
           mergeTarget.intentTier = 'HIGH_INTENT'
         }

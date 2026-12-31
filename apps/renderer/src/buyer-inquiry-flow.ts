@@ -4,6 +4,7 @@
 
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
+import { REFUSED_FIELD_JS } from './inquiry-field-limits.ts'
 
 export interface BuyerInquiryFlowAssets {
   readonly cssPath: string
@@ -332,6 +333,7 @@ function buildInquiryFlowJs(hasTurnstile: boolean): string {
     '      if (code === 503) return root.getAttribute("data-msg-unavailable") || root.getAttribute("data-msg-error") || "";',
     '      return root.getAttribute("data-msg-error") || "";',
     '    }',
+    `    ${REFUSED_FIELD_JS}`,
     '    function showStep(name) {',
     '      var panels = { edit: stepEdit, review: stepReview, sent: stepSent };',
     '      Object.keys(panels).forEach(function (key) {',
@@ -477,7 +479,10 @@ function buildInquiryFlowJs(hasTurnstile: boolean): string {
     '          freshTurnstileCheck();',
     '          if (!result.ok) {',
     '            setButtonsBusy(false);',
-    '            setStatus(errorMessageForStatus(result.status), "error");',
+    '            var refused = refusedField(form, result.data);',
+    // the named field is on the first step
+    '            if (refused) { showStep("edit"); var bad = form.querySelector("[aria-invalid=\\"true\\"]"); if (bad && bad.focus) bad.focus(); }',
+    '            setStatus(refused || errorMessageForStatus(result.status), "error");',
     '            return;',
     '          }',
     '          var verifiedId = extractVerifiedInquiryId(result.status, result.parsedOk, result.data);',

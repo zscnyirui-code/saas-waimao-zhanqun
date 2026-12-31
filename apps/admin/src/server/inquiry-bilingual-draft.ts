@@ -12,7 +12,7 @@ import { replyLanguageFor } from '@/app/inquiries/reply-language'
 import { classifyHighRiskCategory, isInternalFact } from '@/lib/fact-evidence-rule'
 import type { MerchantReplyDraftView, pendingFieldSchema } from '@/server/merchant-inquiries-workbench'
 import type { AdminSession } from '@/server/session'
-import { maskAddress } from './ai-privacy'
+import { maskAddress, REMOVED } from './ai-privacy'
 import { companyNameFor } from './company-names'
 import { isProductMentionedInMessage } from './f5-interactions-pg'
 import { assertClaimed } from './inquiry-claim'
@@ -625,8 +625,8 @@ export async function generateMerchantInquiryBilingualDraft(
     const companyDisplay = inq.buyer_company?.trim() || null
     const sellerName = companyNameFor(ctx, buyerSiteLocale)
 
-    // the draft quotes the buyer back; the delivery address is not repeated in it
-    const message = maskAddress(inq.message, inq.shipping_address)
+    // the draft quotes the buyer back; the delivery address is not repeated in it, and no mark stands in its place
+    const message = maskAddress(inq.message, inq.shipping_address).replaceAll(REMOVED, '…')
     const quantities = extractQuantities(message, inq.requested_quantity)
     const focusSnippet = sanitizeMessageFocus(message)
     const pendingFields = buildPendingCommercialFields(usableFacts, merchantLocale)

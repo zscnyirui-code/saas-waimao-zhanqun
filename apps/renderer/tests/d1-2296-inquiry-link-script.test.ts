@@ -68,16 +68,14 @@ describe('the script of an #inquiry link', () => {
     expect(page.assign.mock.calls).toEqual([['/contact#inquiry']])
   })
 
-  it('a page whose form has an id of its own: scrolls to that form', () => {
+  it('a page whose form has an id of its own: the browser does it, too', () => {
     const page = open([BUTTON, CART])
-    const section = page.document.getElementById('cart')
-    const scroll = vi.fn()
-    if (section) section.scrollIntoView = scroll
-    expect(page.click('main a[href="#inquiry"]').defaultPrevented).toBe(true)
-    expect(scroll).toHaveBeenCalledOnce()
+    expect(page.click('main a[href="#inquiry"]').defaultPrevented).toBe(false)
     expect(page.assign).not.toHaveBeenCalled()
-    // without the script the line under the page leads down to the same form
-    expect(page.document.querySelector('#inquiry a')?.getAttribute('href')).toBe('#cart')
+    expect(page.document.getElementById('cart')?.querySelector('#inquiry')).toBeTruthy()
+    // without the script the browser lands at that form itself: the id stands around it, once, and no extra line is added
+    expect(page.document.getElementById('inquiry')?.querySelector('form[data-inquiry-form]')).toBeTruthy()
+    expect(page.document.querySelector('[data-inquiry-fallback]')).toBeNull()
   })
 
   it('a page with the anchor itself: the browser does it', () => {

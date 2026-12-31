@@ -9,6 +9,7 @@ import { type BasketCatalogEntry, basketAddLinkHtml } from './buyer-basket-add.t
 import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
+import { limitInquiryFields } from './inquiry-field-limits.ts'
 import { annotateBlockMotionHtml, motionPresetForBlock } from './motion-layer.ts'
 import { renderRound2OrExtendedBlock, type SiteMenuItem } from './round2-blocks-render.ts'
 import type { CompileInquiryFormFieldConfig, CompileInquiryFormSettings, RenderAssetMeta } from './types.ts'
@@ -483,6 +484,8 @@ export interface SiteChrome {
   readonly sampleSubmit: string
   readonly hostedCheckout: string
   readonly hostedCheckoutNotice: string
+  readonly distributorConsent: string
+  readonly distributorSubmit: string
 }
 
 export const SITE_CHROME = {
@@ -519,6 +522,8 @@ export const SITE_CHROME = {
     sampleSubmit: 'Request sample checkout link',
     hostedCheckout: 'Proceed to hosted checkout',
     hostedCheckoutNotice: 'Hosted secure checkout only. No card details are collected on this page.',
+    distributorConsent: 'I agree that my distributor application details may be processed.',
+    distributorSubmit: 'Send application',
   },
   'zh-CN': {
     home: '首页',
@@ -553,6 +558,8 @@ export const SITE_CHROME = {
     sampleSubmit: '索取样品付款链接',
     hostedCheckout: '前往托管收银台付款',
     hostedCheckoutNotice: '仅使用托管安全收银台，本页不收集任何银行卡信息。',
+    distributorConsent: '我同意为处理经销申请而使用我提交的信息。',
+    distributorSubmit: '提交经销申请',
   },
   'zh-TW': {
     home: '首頁',
@@ -587,6 +594,8 @@ export const SITE_CHROME = {
     sampleSubmit: '索取樣品付款連結',
     hostedCheckout: '前往代管結帳頁付款',
     hostedCheckoutNotice: '僅使用代管安全結帳頁，本頁不收集任何銀行卡資訊。',
+    distributorConsent: '我同意為處理經銷申請而使用我提交的資訊。',
+    distributorSubmit: '送出經銷申請',
   },
   ar: {
     home: 'الرئيسية',
@@ -621,6 +630,8 @@ export const SITE_CHROME = {
     sampleSubmit: 'اطلب رابط دفع العينة',
     hostedCheckout: 'الانتقال إلى صفحة الدفع المستضافة',
     hostedCheckoutNotice: 'الدفع عبر صفحة آمنة مستضافة فقط. لا تُجمع أي بيانات بطاقة في هذه الصفحة.',
+    distributorConsent: 'أوافق على معالجة تفاصيل طلب التوزيع الخاص بي.',
+    distributorSubmit: 'إرسال الطلب',
   },
 } as const satisfies Partial<Record<SiteLocale, SiteChrome>>
 
@@ -807,7 +818,7 @@ export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderCont
 
 /** One block, with the text style it was given itself on its root element */
 export function renderBlock(block: ComponentData, ctx: BlockRenderContext): string {
-  return applyBlockStyle(blockHtml(block, ctx), asRecord(block.props)._style, ctx.theme.tokens.font.baseSize)
+  return limitInquiryFields(applyBlockStyle(blockHtml(block, ctx), asRecord(block.props)._style, ctx.theme.tokens.font.baseSize))
 }
 
 function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {

@@ -1792,10 +1792,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       locale={locale}
                       editorOpen={false}
                       preview={openedInquiryId !== selectedInquiry.id}
-                      fallback={<p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
+                      fallback={<p className="type-body text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
                     />
                   ) : (
-                    <p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
+                    <p className="type-body text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
                   )}
                 </div>
 

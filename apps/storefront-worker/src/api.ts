@@ -25,7 +25,7 @@ import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, 
 import { sendDsarAck } from './dsar-ack.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import { readInquiryWithFiles, screenInquiryFiles } from './inquiry-attachments.ts'
-import { MAX_MESSAGE_CHARS, MAX_TOKEN_CHARS, readInquiryFields } from './inquiry-fields.ts'
+import { MAX_MESSAGE_CHARS, readInquiryFields } from './inquiry-fields.ts'
 import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 import { handleWireSlipUpload, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
@@ -206,17 +206,26 @@ function decodeFormComponent(raw: string): string {
   }
 }
 
+/** For the other forms. The inquiry post is not measured here: readInquiryFields holds its limits and names the field. */
 function enforceFormFieldLength(key: string, value: string): void {
-  const limit = key === 'message' ? MAX_MESSAGE_CHARS : key === 'cf-turnstile-response' || key === 'turnstileToken' ? MAX_TOKEN_CHARS : MAX_FORM_SCALAR_CHARS
-  if (value.length > limit) {
+  if (value.length > MAX_FORM_SCALAR_CHARS) {
     throw new AppError('invalid_input', `Form field ${key} exceeds maximum length`)
   }
+}
+
+/** The message as the buyer typed it, and under it the answers to the product questions of our own forms. */
+function withProductLines(message: string, lines: readonly string[]): string {
+  if (lines.length === 0) return message
+  const all = `${message}\n\n${lines.join('\n')}`
+  if (all.length > MAX_MESSAGE_CHARS) throw new AppError('invalid_input', 'message: message and product details together exceed the message limit')
+  return all
 }
 
 async function parseFormFields(
   request: Request,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
+  measure: (key: string, value: string) => void = enforceFormFieldLength,
 ): Promise<ReadonlyMap<string, string>> {
   const bytes = await readBoundedBytes(request, maxBytes)
   if (bytes.byteLength === 0) {
@@ -247,7 +256,7 @@ async function parseFormFields(
       if (fields.has(key)) {
         throw new AppError('invalid_input', `Duplicate form field: ${key}`)
       }
-      enforceFormFieldLength(key, val)
+      measure(key, val)
       fields.set(key, val)
     }
     return fields
@@ -284,7 +293,7 @@ async function parseFormFields(
       }
       continue
     }
-    enforceFormFieldLength(key, value)
+    measure(key, value)
     fields.set(key, value)
   }
 
@@ -825,7 +834,7 @@ async function handleFormInquiry(
   nowMs: number,
   pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
 ): Promise<Response> {
-  const fields = await parseFormFields(request, mediaType, maxBytes)
+  const fields = await parseFormFields(request, mediaType, maxBytes, () => {})
   const sent = readInquiryFields(Object.fromEntries(fields), 'form')
 
   // 同意不可推断：必须显式提供且为勾选确认值
@@ -839,7 +848,8 @@ async function handleFormInquiry(
   if (!BASIC_EMAIL_RE.test(buyerEmail)) {
     throw new AppError('validation_failed', 'email must be a valid email address')
   }
-  const message = requireFormString(fields, 'message')
+  requireFormString(fields, 'message')
+  const message = withProductLines(sent.text('message') as string, sent.productLines)
   const subject = sent.text('subject')
   const landingPath = sent.text('landingPath')
   const buyerPhone = sent.text('phone')
@@ -1086,7 +1096,8 @@ async function handleInquiry(
   const buyerEmail = body.buyerEmail !== undefined || body.email === undefined ? requireStringField(body, 'buyerEmail') : requireStringField(body, 'email')
   const buyerPhone = optionalStringField(body, 'buyerPhone') ?? optionalStringField(body, 'phone')
   const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'buyerCompany') ?? optionalStringField(body, 'company')
-  const message = requireStringField(body, 'message')
+  requireStringField(body, 'message')
+  const message = withProductLines(fields.text('message') as string, fields.productLines)
 
   const typedCountry = optionalStringField(body, 'buyerCountry') ?? optionalStringField(body, 'country')
 
@@ -1097,7 +1108,7 @@ async function handleInquiry(
     }
     for (const [uk, uv] of Object.entries(body.utm)) {
       if (!KNOWN_UTM_OBJECT_KEYS.has(uk)) {
-        throw new AppError('invalid_input', `Unsupported utm key: ${uk}`)
+        throw new AppError('invalid_input', `Unsupported utm key: ${uk.slice(0, 64)}`)
       }
       if (uv !== undefined && uv !== null && (typeof uv !== 'string' || uv.length > 256)) {
         throw new AppError('invalid_input', `Invalid utm.${uk}`)

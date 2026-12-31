@@ -1491,7 +1491,7 @@ export function SalesInquiriesDesktop({
                       <p className="type-caption text-ink-muted">
                         {selected.buyerName} · {selected.receivedLabel} · {channelText(selected.channel, locale)}
                       </p>
-                      <p className="type-body mt-2 text-ink">{selected.summary}</p>
+                      <p className="type-body mt-2 whitespace-pre-wrap text-ink">{selected.summary}</p>
                     </div>
                   )
                   // only rows read from the server have a thread
@@ -1646,7 +1646,7 @@ export function SalesInquiriesDesktop({
             {/* 左：原文与中文对照 */}
             <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
               <h3 className="type-h3 text-ink">{t.studio.originalHeading}</h3>
-              <p className="type-body text-ink">{selected ? (fullMessage ?? selected.summary) : t.studio.originalEmpty}</p>
+              <p className="type-body text-ink whitespace-pre-wrap">{selected ? (fullMessage ?? selected.summary) : t.studio.originalEmpty}</p>
             </section>
 
             {/* 中：邮件回流与内部协作 */}

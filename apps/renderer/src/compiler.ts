@@ -62,6 +62,7 @@ import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-s
 import { markCertificateOnlyPages } from './certificate-marks.ts'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import { scaleFontSizes } from './font-scale.ts'
+import { limitInquiryFields, REFUSED_FIELD_JS } from './inquiry-field-limits.ts'
 import { buildDeferredMotionJs, MOTION_LOADER_SNIPPET } from './motion-layer.ts'
 import { extractRound2PlainText } from './round2-blocks-render.ts'
 import { isolateLtrText } from './rtl-isolate.ts'
@@ -535,6 +536,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      window.location.assign(fb);',
       '    }',
       '  });',
+      REFUSED_FIELD_JS,
       // 202 只认 /inquiry 页面同款耐久回执；重试沿用同一幂等键，改过内容才换新键。
       '  function extractPlainVerifiedInquiryId(httpStatus, parsedOk, data) {',
       '    if (!parsedOk || !data || typeof data !== "object" || Array.isArray(data)) return "";',
@@ -671,7 +673,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
       '          freshCheck();',
       '          if (!status) return;',
-      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : fileFault(form, res) || statusForError(res.status); return; }',
+      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : fileFault(form, res) || refusedField(form, res.data) || statusForError(res.status); return; }',
       '          var note = (form.getAttribute("data-success-message") || fm.submitted) + (res.status === 202 ? " " + fm.reference.replace("{id}", id) : "");',
       '          status.textContent = note;',
       '          settlePlainForm(form, note.indexOf(id) < 0 ? note + " " + fm.reference.replace("{id}", id) : note, id);',
@@ -749,7 +751,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '        .then(function (res) {',
       '          if (submitBtn) submitBtn.disabled = false;',
       '          if (!res.ok) {',
-      '            setPlainFormStatus(status, fileFault(form, res) || copy.rejected, "error", "");',
+      '            setPlainFormStatus(status, fileFault(form, res) || refusedField(form, res.data) || copy.rejected, "error", "");',
       '            return;',
       '          }',
       '          var verifiedId = extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data);',
@@ -2344,9 +2346,10 @@ export function compileSinglePageForLocale(
     (page.type === 'CONTACT' || page.type === 'PRIVACY' || page.type === 'TERMS' || page.type === 'NOT_FOUND') &&
     !/<h1\b/i.test(mainHtml) &&
     rootTitle.trim().length > 0
-  const effectiveMainHtml = needsFallbackH1
+  const shownMainHtml = needsFallbackH1
     ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
     : mainHtml
+  const effectiveMainHtml = limitInquiryFields(placeInquiryAnchor(shownMainHtml))
 
   const html = [
     '<!doctype html>',
@@ -2363,7 +2366,7 @@ export function compileSinglePageForLocale(
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
     !ctx.hasPageInquiryForm
-      ? `<meta name="inquiry-fallback" content="${escapeHtml(resolveReachableContactInquiryHref(ctx) ?? localizedRoute('/inquiry', locale, resolvedSettings.defaultLocale))}">`
+      ? `<meta name="inquiry-fallback" content="${escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', locale, resolvedSettings.defaultLocale))}">`
       : '',
     motionLayerMeta(plan),
     '</head>',
@@ -2416,13 +2419,50 @@ export function compileSinglePageForLocale(
  * `#inquiry` where no element carries that id (a page without a form, or with one that has its own id): one visible line
  * under the page that leads to the form, so that the link also works without the script.
  */
+/** A form that sends an inquiry, as it stands in a page; the chat window's lead form is not one. */
+const INQUIRY_FORM_TAG = /<form\b(?![^>]*data-chat-lead-form)[^>]*(?:data-inquiry-form="true"|action="\/_api\/inquiry")/
+const INQUIRY_ID = / id="inquiry"(?=[\s/>])/g
+
+/**
+ * `#inquiry` lands at the first inquiry form of a page, whatever block draws it, and the page carries the id once. A page
+ * without a form keeps the first such anchor the merchant set.
+ */
+function placeInquiryAnchor(mainHtml: string): string {
+  const formAt = INQUIRY_FORM_TAG.exec(mainHtml)?.index
+  if (formAt === undefined) {
+    let seen = false
+    return mainHtml.replace(INQUIRY_ID, (id) => {
+      const first = !seen
+      seen = true
+      return first ? id : ''
+    })
+  }
+  // the sections still open where the form starts; the innermost is the form's own block
+  const open: { at: number; tag: string }[] = []
+  for (const found of mainHtml.slice(0, formAt).matchAll(/<section\b[^>]*>|<\/section>/g)) {
+    if (found[0] === '</section>') open.pop()
+    else open.push({ at: found.index, tag: found[0] })
+  }
+  const own = open.at(-1)
+  // another block that had the id gets its own back
+  const unnamed = (html: string) =>
+    html.replace(/<[a-z][^<>]* id="inquiry"(?=[\s/>])[^<>]*>/g, (tag) => {
+      const blockId = /\sdata-block-id="([^"]+)"/.exec(tag)?.[1]
+      return tag.replace(new RegExp(INQUIRY_ID.source), blockId && blockId !== 'inquiry' ? ` id="${blockId}"` : '')
+    })
+  if (own && new RegExp(INQUIRY_ID.source).test(own.tag)) return unnamed(mainHtml.slice(0, own.at)) + own.tag + unnamed(mainHtml.slice(own.at + own.tag.length))
+  // else an element around the form itself; a form in a dialog is out of sight, so around its dialog
+  const dialogAt = mainHtml.lastIndexOf('<dialog', formAt)
+  const [tag, start] = dialogAt > mainHtml.lastIndexOf('</dialog>', formAt) ? ['dialog', dialogAt] : ['form', formAt]
+  const end = mainHtml.indexOf(`</${tag}>`, formAt) + tag.length + 3
+  return `${unnamed(mainHtml.slice(0, start))}<div id="inquiry">${unnamed(mainHtml.slice(start, end))}</div>${unnamed(mainHtml.slice(end))}`
+}
+
+/** On a page without any inquiry form, `#inquiry` is a line that links on to the form. */
 function inquiryFallbackHtml(ctx: CompileContext, headerHtml: string, mainHtml: string, footerHtml: string): string {
   const shell = `${headerHtml}${mainHtml}${footerHtml}`
-  if (!shell.includes('href="#inquiry"') || /\sid="inquiry"(?=[\s>])/.test(shell)) return ''
-  const formAt = mainHtml.indexOf('data-inquiry-form="true"')
-  // already escaped, as it stands in the page
-  const ownForm = formAt < 0 ? undefined : [...mainHtml.slice(0, formAt).matchAll(/<section\b[^>]*?\sid="([^"]+)"/g)].pop()?.[1]
-  const href = ownForm ? `#${ownForm}` : escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale))
+  if (!shell.includes('href="#inquiry"') || INQUIRY_FORM_TAG.test(mainHtml) || new RegExp(INQUIRY_ID.source).test(shell)) return ''
+  const href = escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale))
   return `<p id="inquiry" class="inquiry-fallback" data-inquiry-fallback="true"><a href="${href}">${escapeHtml(siteChrome(ctx.locale).inquireNow)}</a></p>`
 }
 
@@ -2441,7 +2481,8 @@ export interface SiteShellDocumentOptions {
 }
 
 export function renderSiteShellDocument(options: SiteShellDocumentOptions): string {
-  const { input, plan, resolvedSettings, locale, route, title, description, mainHtml, extraHeadHtml, extraBodyEndHtml } = options
+  const { input, plan, resolvedSettings, locale, route, title, description, extraHeadHtml, extraBodyEndHtml } = options
+  const mainHtml = limitInquiryFields(placeInquiryAnchor(options.mainHtml))
   const locRoute = localizedRoute(route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${locRoute}`
   const shellHasInquiryAnchor = /\bid="inquiry"(?:\s|>)/.test(mainHtml)

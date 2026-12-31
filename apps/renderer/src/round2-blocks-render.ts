@@ -420,8 +420,8 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
     const companyId = h.escapeHtml(`${blockId}:dist-company`)
     const emailId = h.escapeHtml(`${blockId}:dist-email`)
     const msgId = h.escapeHtml(`${blockId}:dist-message`)
-    const consent = asString(props.consentText, 'I agree that my distributor application details may be processed.')
-    const submitLabel = asString(props.submitLabel, 'Send application')
+    const consent = asString(props.consentText, h.words.distributorConsent)
+    const submitLabel = asString(props.submitLabel, h.words.distributorSubmit)
     body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${companyId}">${h.escapeHtml(h.words.company)}</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form>`
   } else if (variant === 'export-map') {
     const regions = asArray(props.regions)

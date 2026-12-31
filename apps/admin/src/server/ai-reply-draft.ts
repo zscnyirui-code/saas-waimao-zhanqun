@@ -42,6 +42,8 @@ export const REPLY_DRAFT_TASK: MeteredTextTask = {
 
 const MAX_OUTPUT_TOKENS = 1600
 const TBD = '[TBD]'
+// a model may hand back the mark that stood for a masked detail; the buyer gets a gap to fill in instead
+const ECHOED_MARK = /\[\s*removed\s*\]/gi
 
 export const aiReplyRequestSchema = z.strictObject({
   requestKey: z.uuid(),
@@ -237,11 +239,11 @@ export async function draftAiReply(db: Db, session: AdminSession, inquiryId: str
       const foreign = await foreignLinks(db, session, [answer.data.subject, answer.data.body, answer.data.translation])
       const screen = (text: string, placeholder = '') => screenText(text, { ...rules, foreign }, placeholder)
       // the body alone is marked: its confirmed places are shown to the member
-      const marked = screenText(answer.data.body, { ...rules, foreign, mark: true }, TBD)
+      const marked = screenText(answer.data.body.replace(ECHOED_MARK, TBD), { ...rules, foreign, mark: true }, TBD)
       const body = { ...marked, text: takeMarks(marked.text).text }
-      const subject = screen(answer.data.subject)
+      const subject = screen(answer.data.subject.replace(ECHOED_MARK, TBD))
       // the reference is shown only when it holds the same values as the screened reply
-      const reference = screen(answer.data.translation, TBD)
+      const reference = screen(answer.data.translation.replace(ECHOED_MARK, TBD), TBD)
       const ids = (used: readonly ValueRef[]) =>
         used
           .map((v) => v.id)

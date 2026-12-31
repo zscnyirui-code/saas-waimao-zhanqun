@@ -67,49 +67,143 @@ function mask(text: string, mark: string, part: string): string {
 }
 
 const HAN_OR_KANA = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+// a Han or Kana character is a word of its own (those scripts run on without spaces); else a run of letters and digits
+const WORD = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])[\p{L}\p{M}\p{N}])+/gu
 
-/** A piece of an address that can be taken out of a message on its own: not a bare country or town. */
-const specific = (part: string) => (HAN_OR_KANA.test(part) ? [...part].length >= 4 : part.length >= 4 && (/\p{N}/u.test(part) || part.split(/\s+/).length > 1))
+type Span = readonly [start: number, end: number]
 
-/** The address as written, and its lines and comma-separated parts that are specific enough, the longest first. */
-function addressParts(address: string): string[] {
-  const parts = address.split(/[\n\r,;，、；]+/u).map((part) => part.trim())
-  // a Chinese address has no commas: what follows the district is the street and the house
-  const streets = parts.flatMap((part) =>
+interface Word {
+  readonly key: string
+  readonly start: number
+  readonly end: number
+}
+
+/** Case, accents, ß/ss and full or half width do not tell two spellings apart. */
+const fold = (word: string) => word.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ß', 'ss')
+
+const words = (text: string): Word[] =>
+  Array.from(text.matchAll(WORD), (found) => ({ key: fold(found[0]), start: found.index, end: found.index + found[0].length }))
+
+// "Trinidad & Tobago" and "Trinidad and Tobago" are one name
+const countryKey = (keys: readonly string[]) => keys.filter((key) => key !== 'and').join(' ')
+
+let countries: Set<string> | undefined
+
+/** Country names of the languages buyers write in; such a name alone says nothing about where somebody lives. */
+function isCountry(keys: readonly string[]): boolean {
+  if (!countries) {
+    const names = ['United States of America', 'Great Britain', "People's Republic of China"]
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    for (const locale of ['en', 'zh-CN', 'zh-TW', 'de', 'fr', 'es', 'pt', 'it', 'nl', 'pl', 'ru', 'tr', 'ar', 'ja', 'ko', 'vi', 'id', 'ms', 'th'])
+      for (const style of ['long', 'short'] as const) {
+        const display = new Intl.DisplayNames([locale], { type: 'region', style, fallback: 'none' })
+        for (const first of letters)
+          for (const second of letters) {
+            const name = display.of(first + second)
+            if (name) names.push(name)
+          }
+      }
+    countries = new Set(names.map((name) => countryKey(words(name).map((word) => word.key))))
+  }
+  return countries.has(countryKey(keys))
+}
+
+/** Words of an address that can be taken out of a message on their own: not a single word, not a country. */
+const specific = (keys: readonly string[]) => keys.length >= (keys.some((key) => HAN_OR_KANA.test(key)) ? 4 : 2) && !isCountry(keys)
+
+/**
+ * The word sequences of an address to look for. The whole of it, in its own order; and, in any order where words are
+ * written with spaces, each line or comma-separated part and what follows a Chinese province, city or district (the road
+ * and the house).
+ */
+function addressNeedles(address: string): { whole: string[]; parts: string[][] } {
+  const parts = address.split(/[\n\r,;，、；]+/u)
+  const roads = parts.flatMap((part) =>
     HAN_OR_KANA.test(part)
-      ? [
-          part
-            .split(/[市区區县縣镇鎮]/u)
-            .at(-1)
-            ?.trim() ?? '',
-        ]
+      ? Array.from(part.matchAll(/[省市区區县縣镇鎮]/gu), (found) => part.slice(found.index + 1)).filter((road) => /\p{N}/u.test(road))
       : [],
   )
-  return [address.trim(), ...[...parts, ...streets.filter((street) => /\p{N}/u.test(street))].filter(specific)].sort((a, b) => b.length - a.length)
+  const keysOf = (part: string) => words(part).map((word) => word.key)
+  const needles = [...parts, ...roads].map(keysOf).filter(specific)
+  return { whole: keysOf(address), parts: [...new Map(needles.map((keys) => [keys.join(' '), keys])).values()] }
+}
+
+/** Where the words stand next to each other, in the order given or (`anyOrder`) in any order. */
+function findWords(text: readonly Word[], needle: readonly string[], anyOrder: boolean): Span[] {
+  const spans: Span[] = []
+  const take = (from: number) => spans.push([(text[from] as Word).start, (text[from + needle.length - 1] as Word).end])
+  if (!anyOrder || needle.some((key) => HAN_OR_KANA.test(key))) {
+    for (let from = 0; from + needle.length <= text.length; from++) if (needle.every((key, i) => (text[from + i] as Word).key === key)) take(from)
+    return spans
+  }
+  // one window moved along the text, counting how many of each word are still missing from it
+  const missing = new Map<string, number>()
+  for (const key of needle) missing.set(key, (missing.get(key) ?? 0) + 1)
+  let wrong = missing.size
+  const count = (key: string | undefined, by: number) => {
+    const before = key === undefined ? undefined : missing.get(key)
+    if (before === undefined) return
+    missing.set(key as string, before - by)
+    if (before === 0) wrong++
+    else if (before - by === 0) wrong--
+  }
+  for (let at = 0; at < text.length; at++) {
+    count(text[at]?.key, 1)
+    if (at >= needle.length) count(text[at - needle.length]?.key, -1)
+    // every word of the needle is there the right number of times, so the window holds nothing else
+    if (wrong === 0) take(at - needle.length + 1)
+  }
+  return spans
+}
+
+// Best effort beyond spacing, punctuation, case, accents, width and word order: an abbreviated, translated or reworded
+// address is not recognised.
+function addressSpans(text: string, address: string | null | undefined): Span[] {
+  if (!address) return []
+  const read = words(text)
+  const { whole, parts } = addressNeedles(address)
+  return [...(specific(whole) ? findWords(read, whole, false) : []), ...parts.flatMap((part) => findWords(read, part, true))]
+}
+
+/** What stands in place of a detail taken out. A text written for the buyer must not show it. */
+export const REMOVED = '[removed]'
+
+/** Replaces the spans, those that overlap as one. */
+function redact(text: string, spans: readonly Span[]): string {
+  let out = ''
+  let done = 0
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
+    if (start >= done) out += text.slice(done, start) + REMOVED
+    done = Math.max(done, end)
+  }
+  return out + text.slice(done)
 }
 
 /** Takes a delivery address out of a text however the buyer spaced, broke or capitalised it. */
 export function maskAddress(text: string, address: string | null | undefined): string {
-  if (!address?.trim()) return text
-  return addressParts(address).reduce((out, part) => {
-    const tokens = part.match(/[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]/gu) ?? []
-    // full stops and commas may be left out or added by the buyer
-    const written = tokens.map((token) => (/^[.,，。、]$/u.test(token) ? '[.,，。、]?' : escapeRegExp(token))).join('[\\s.,，。、]*')
-    // a Latin part is a whole word: "Unit 5" is not the start of "Unit 50"
-    const before = !HAN_OR_KANA.test(part) && /^[\p{L}\p{N}]/u.test(part) ? '(?<![\\p{L}\\p{N}])' : ''
-    const after = !HAN_OR_KANA.test(part) && /[\p{L}\p{N}]$/u.test(part) ? '(?![\\p{L}\\p{N}])' : ''
-    return written ? out.replace(new RegExp(`${before}${written}${after}`, 'giu'), '[removed]') : out
-  }, text)
+  return redact(text, addressSpans(text, address))
+}
+
+/** Where the text holds a contact detail; a label in front of it stays. */
+function contactSpans(text: string, contacts: readonly (string | null)[]): Span[] {
+  const spans: Span[] = []
+  const find = (pattern: RegExp, keep: (found: string) => boolean = () => true) => {
+    for (const found of text.matchAll(pattern)) {
+      // the first group, where there is one, is the label
+      const label = found[1]?.length ?? 0
+      if (keep(found[0])) spans.push([found.index + label, found.index + found[0].length])
+    }
+  }
+  for (const value of contacts) if (value?.trim()) find(new RegExp(escapeRegExp(value.trim()), 'gi'))
+  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER, LABELLED, BANK_CODE]) find(pattern)
+  for (const pattern of [PHONE, DOTTED_PHONE]) find(pattern, (found) => !DATE.test(found))
+  find(GROUPED_PHONE, (found) => !DATE.test(found) && found.replace(/\D/g, '').length >= 8)
+  return spans
 }
 
 export function maskPeople(text: string, parties: readonly NamedParty[], contacts: readonly (string | null)[] = [], address?: string | null): string {
-  // first: an address holds names and numbers that the rules below would break it apart by
-  let out = maskAddress(text, address)
-  for (const value of contacts) if (value?.trim()) out = out.replace(new RegExp(escapeRegExp(value.trim()), 'gi'), '[removed]')
-  for (const pattern of [EMAIL, SPELLED_EMAIL, WORDED_EMAIL, IBAN, CARD, VAT_NUMBER]) out = out.replace(pattern, '[removed]')
-  out = out.replace(LABELLED, '$1[removed]').replace(BANK_CODE, '$1[removed]')
-  for (const pattern of [PHONE, DOTTED_PHONE]) out = out.replace(pattern, (found) => (DATE.test(found) ? found : '[removed]'))
-  out = out.replace(GROUPED_PHONE, (found) => (!DATE.test(found) && found.replace(/\D/g, '').length >= 8 ? '[removed]' : found))
+  // the address and every contact rule read the text as written, so neither can hide a piece from the other
+  let out = redact(text, [...addressSpans(text, address), ...contactSpans(text, contacts)])
   // longest first, so a company that carries a person's name is taken whole
   const parts = parties
     .flatMap((party) => variants(party).map((part) => ({ mark: party.mark, part: part.trim() })))

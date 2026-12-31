@@ -2,6 +2,13 @@
 // rate limit and the human check, and it fails closed: an unknown field or a value that does not fit is answered with a 400
 // that names the field, so nothing a buyer typed is dropped or moved somewhere it was not asked for.
 import { AppError } from '@platform/core'
+import {
+  INQUIRY_FIELD_LIMITS,
+  INQUIRY_PRODUCT_FIELDS,
+  MAX_INQUIRY_MESSAGE_CHARS,
+  MAX_INQUIRY_QUANTITY_CHARS,
+  MAX_INQUIRY_TOKEN_CHARS,
+} from '@platform/renderer/inquiry-field-limits'
 
 export type InquiryTransport = 'form' | 'json'
 
@@ -32,6 +39,9 @@ const SHARED_FIELDS = [
   'honeypotValue',
   // the basket page's trap field: a person leaves it empty
   'website',
+  // the compatibility field the human check adds next to its own; it is left unread
+  'g-recaptcha-response',
+  ...Object.keys(INQUIRY_PRODUCT_FIELDS),
   'landingPath',
   'locale',
   ...UTM_FIELDS,
@@ -65,8 +75,8 @@ const KNOWN_FIELDS: Readonly<Record<InquiryTransport, ReadonlySet<string>>> = {
   ]),
 }
 
-export const MAX_MESSAGE_CHARS = 10_000
-export const MAX_TOKEN_CHARS = 4096
+export const MAX_MESSAGE_CHARS = MAX_INQUIRY_MESSAGE_CHARS
+export const MAX_TOKEN_CHARS = MAX_INQUIRY_TOKEN_CHARS
 
 interface TextRule {
   readonly max: number
@@ -74,26 +84,18 @@ interface TextRule {
   readonly ctrl?: 'single-line' | 'multi-line'
 }
 
+/** Control characters refused on the fields a column or an own record field holds. */
+const CONTROL: Readonly<Record<string, TextRule['ctrl']>> = {
+  address: 'multi-line',
+  shippingAddress: 'multi-line',
+  slot: 'single-line',
+  callTime: 'single-line',
+  preferredCallTime: 'single-line',
+}
+
 const TEXT_RULES: Readonly<Record<string, TextRule>> = {
+  ...Object.fromEntries(Object.entries(INQUIRY_FIELD_LIMITS).map(([name, max]) => [name, { max, ctrl: CONTROL[name] }])),
   idempotencyKey: { max: 128 },
-  name: { max: 200 },
-  buyerName: { max: 200 },
-  email: { max: 320 },
-  buyerEmail: { max: 320 },
-  phone: { max: 50 },
-  buyerPhone: { max: 50 },
-  company: { max: 300 },
-  buyerCompany: { max: 300 },
-  companyName: { max: 300 },
-  country: { max: 100 },
-  buyerCountry: { max: 100 },
-  subject: { max: 300 },
-  message: { max: MAX_MESSAGE_CHARS },
-  address: { max: 512, ctrl: 'multi-line' },
-  shippingAddress: { max: 512, ctrl: 'multi-line' },
-  slot: { max: 200, ctrl: 'single-line' },
-  callTime: { max: 200, ctrl: 'single-line' },
-  preferredCallTime: { max: 200, ctrl: 'single-line' },
   'cf-turnstile-response': { max: MAX_TOKEN_CHARS },
   turnstileToken: { max: MAX_TOKEN_CHARS },
   leadHandoffToken: { max: MAX_TOKEN_CHARS },
@@ -115,7 +117,6 @@ const MULTILINE_CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u
 // biome-ignore lint/suspicious/noControlCharactersInRegex: reject all ASCII control characters on single-line fields
 const SINGLELINE_CTRL_RE = /[\u0000-\u001F\u007F]/u
 const POSITIVE_NUMBER_RE = /^\d+(?:\.\d+)?$/
-const MAX_QUANTITY_CHARS = 32
 
 export interface InquiryFields {
   /** Trimmed text of one field; undefined when it was not sent or is blank. */
@@ -123,6 +124,8 @@ export interface InquiryFields {
   readonly shippingAddress: string | undefined
   readonly preferredCallTime: string | undefined
   readonly requestedQuantity: number | undefined
+  /** the answers to our own forms' product questions, as lines the merchant reads under the message */
+  readonly productLines: readonly string[]
   /** what a bot typed into a trap field */
   readonly honeypotValue: string | undefined
 }
@@ -147,7 +150,8 @@ function quantityOf(body: Readonly<Record<string, unknown>>): number | undefined
   const raw = body.quantity
   if (raw === undefined || raw === null || raw === '') return requested
   const written = typeof raw === 'number' ? raw : typeof raw === 'string' ? raw.trim() : ''
-  const value = typeof written === 'number' ? written : written.length <= MAX_QUANTITY_CHARS && POSITIVE_NUMBER_RE.test(written) ? Number(written) : Number.NaN
+  const value =
+    typeof written === 'number' ? written : written.length <= MAX_INQUIRY_QUANTITY_CHARS && POSITIVE_NUMBER_RE.test(written) ? Number(written) : Number.NaN
   if (!fits(value)) throw refuse('quantity must be a positive finite number')
   if (requested !== undefined && requested !== value) throw refuse('Conflicting quantity and requestedQuantity values')
   return value
@@ -174,10 +178,12 @@ export function readInquiryFields(body: Readonly<Record<string, unknown>>, trans
     if (rule.ctrl && (rule.ctrl === 'multi-line' ? MULTILINE_CTRL_RE : SINGLELINE_CTRL_RE).test(raw)) {
       throw refuse(`${name} contains disallowed control characters`)
     }
-    const value = (rule.ctrl === 'multi-line' ? raw.replace(/\r\n?/g, '\n') : raw).trim()
+    // a form post carries a line break as two characters; the buyer typed one
+    const typed = raw.replace(/\r\n?/g, '\n')
+    const value = typed.trim()
     if (NOT_BLANK.has(name) && value.length === 0) throw refuse(`${name} must be 1..${rule.max} characters`)
     // the message is measured as it was sent, so blank space cannot carry it past the limit
-    if ((name === 'message' ? raw.length : value.length) > rule.max) throw refuse(`${name} exceeds maximum length of ${rule.max} characters`)
+    if ((name === 'message' ? typed.length : value.length) > rule.max) throw refuse(`${name} exceeds maximum length of ${rule.max} characters`)
     if (value) clean.set(name, value)
   }
 
@@ -186,6 +192,7 @@ export function readInquiryFields(body: Readonly<Record<string, unknown>>, trans
     shippingAddress: addressKey ? clean.get(addressKey) : undefined,
     preferredCallTime: callTimeKey ? clean.get(callTimeKey) : undefined,
     requestedQuantity: quantityOf(body),
+    productLines: Object.entries(INQUIRY_PRODUCT_FIELDS).flatMap(([name, label]) => (clean.has(name) ? [`${label}: ${clean.get(name)}`] : [])),
     honeypotValue: clean.get('honeypot') ?? clean.get('honeypotValue') ?? clean.get('website'),
   }
 }
