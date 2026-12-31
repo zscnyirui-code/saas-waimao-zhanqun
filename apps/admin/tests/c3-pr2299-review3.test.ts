@@ -164,7 +164,7 @@ describe('the style of the site', () => {
       })
       expect(besideColours()).toBe('')
       expect((await preview()).primary).toBe(primary)
-      const page = document.querySelector('iframe[sandbox="allow-scripts"][srcdoc]')?.getAttribute('srcdoc') ?? ''
+      const page = document.querySelector('iframe[sandbox="allow-scripts allow-forms"][srcdoc]')?.getAttribute('srcdoc') ?? ''
       expect(/--color-bg:\s*(#[0-9a-fA-F]{6})/.exec(page)?.[1]?.toLowerCase()).toBe(paper(theirs.id))
       // looking at it has stored nothing
       expect(await storedTheme(shop)).toEqual(theirs)

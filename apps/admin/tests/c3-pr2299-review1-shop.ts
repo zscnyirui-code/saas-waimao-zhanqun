@@ -200,7 +200,7 @@ export const press = async (name: 'preview' | 'publish' | 'close' | 'advanced') 
 }
 /** The page of the preview, and what its dialog and the toasts say beside it */
 export const preview = async () => {
-  const shown = () => document.querySelector<HTMLIFrameElement>('iframe[sandbox="allow-scripts"][srcdoc]')
+  const shown = () => document.querySelector<HTMLIFrameElement>('iframe[sandbox="allow-scripts allow-forms"][srcdoc]')
   await press('preview')
   await eventually(() => shown() !== null, 'the preview', 8_000)
   const frame = shown() as HTMLIFrameElement
