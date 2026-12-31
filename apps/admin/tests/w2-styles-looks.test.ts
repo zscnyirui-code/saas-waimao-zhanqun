@@ -83,21 +83,26 @@ describe('the looks on offer', () => {
 })
 
 describe('a section on which nobody chose a look', () => {
+  // existing sites showed each step's number twice ("1. 1."): the one accepted change to a section without a chosen look
+  const accepted = (selector: string, body: string) => selector === '.block-oem li' && /^\s*list-style:\s*none;?\s*$/.test(body)
   /** Selectors of the rules that were not there before, those inside @media too */
-  const added = () => {
+  const added = (sheet: string) => {
     const before = new Set([...baseline.rules, ...baseline.chat])
-    const css = buildEditorCss(defaultBaseTheme(), undefined, '.page')
+    const css = sheet
       .split('\n')
       .filter((rule) => !before.has(createHash('sha256').update(rule).digest('hex').slice(0, 16)))
       .join('\n')
       .replace(/\/\*[\s\S]*?\*\//g, '')
-    return [...css.matchAll(/([^{}]+)\{(?=[^{}]*\})/g)]
+    return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => !accepted((m[1] as string).trim(), m[2] as string))
       .map((m) => (m[1] as string).trim())
       .filter((selector) => selector.startsWith('.') || selector.startsWith(':') || selector.startsWith('['))
   }
 
-  it('there are rules for the looks, and none of them applies to it', () => {
-    const rules = added()
+  const SHEET = buildEditorCss(defaultBaseTheme(), undefined, '.page')
+  /** The new rules that reach a section without a chosen look */
+  function reaching(sheet: string): string[] {
+    const rules = added(sheet)
     expect(rules.length, 'rules for the looks').toBeGreaterThan(0)
     const touched: string[] = []
     for (const type of Object.keys(LOOKS)) {
@@ -110,6 +115,21 @@ describe('a section on which nobody chose a look', () => {
         if (drawn.some((element) => element.matches(plain))) touched.push(`${type}: ${selector}`)
       }
     }
-    expect(touched).toEqual([])
+    return touched
+  }
+
+  it('there are rules for the looks, and none of them applies to it', () => {
+    expect(reaching(SHEET)).toEqual([])
+  })
+
+  it.each([
+    ['.block-oem li { list-style: none; color: red; }', '.block-oem li'],
+    ['.block-oem li { list-style: square; }', '.block-oem li'],
+    ['.block-oem li { padding: 0; }', '.block-oem li'],
+    ['.block-oem li, .block-oem p { list-style: none; }', '.block-oem li, .block-oem p'],
+    ['.block-oem ol { list-style: none; }', '.block-oem ol'],
+    ['@media (min-width: 48rem) { .block-oem li { margin: 0; } }', '.block-oem li'],
+  ])('only the double number of a step may go: %s is noticed', (rule, selector) => {
+    expect(reaching(`${SHEET}\n${rule}`)).toContain(`OemProcess: ${selector}`)
   })
 })

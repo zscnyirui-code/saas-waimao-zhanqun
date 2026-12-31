@@ -7,7 +7,7 @@ import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { buildEditorCss } from '@platform/renderer/storefront-css'
 import type { Theme } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
-import { content, draw, LOOKS, publish, resolved, THEME, withLook } from '../../renderer/tests/w2-styles-fixture'
+import { content, draw, LOOKS, publish, resolved, siteHeader, THEME, themeWithLayout, withLook } from '../../renderer/tests/w2-styles-fixture'
 
 type Props = Record<string, unknown>
 type Weight = [ids: number, classes: number, elements: number]
@@ -481,5 +481,55 @@ describe('the number of a step of OemProcess', () => {
     expect(marks(sheet(''), item)).toEqual(['marker decimal'])
     expect(marks(sheet('ol { list-style: none; }'), item)).toEqual([])
     expect(marks(sheet('li { list-style: none; } li::before { content: counter(step); }'), item)).toEqual(['::before counter(step)'])
+  })
+})
+
+// ---------------------------------------------------------------- the site's own header
+
+describe('the header of the site', () => {
+  type Spot = { row: string | undefined; column: number | undefined }
+  /** Where the grid of the header puts name, menu and buttons, as far as the stylesheet says so */
+  function spots(layout: 'classic' | 'centered' | 'split', width: number) {
+    const site = publish([], themeWithLayout({ header: layout }))
+    document.body.innerHTML = siteHeader(site.html('en'))
+    const css = sheet(site.css, { width, roomy: true })
+    const bar = css.won(document.querySelector('.header-inner') as Element)
+    const areas = [...(bar.get('grid-template-areas') ?? '').matchAll(/["']([^"']+)["']/g)].map((m) => (m[1] as string).trim().split(/\s+/))
+    const spot = (name: string): Spot => {
+      const set = css.won(document.querySelector(name) as Element)
+      expect(set.has('order'), `${name}: placed by the grid, not by order`).toBe(false)
+      const area = set.get('grid-area')
+      const row = areas.findIndex((line) => line.includes(area ?? ''))
+      if (area && row >= 0) return { row: `${row + 1}`, column: (areas[row] as string[]).indexOf(area) + 1 }
+      const lines = area?.split('/').map((line) => line.trim())
+      const column = Number.parseInt(set.get('grid-column') ?? set.get('grid-column-start') ?? lines?.[1] ?? '', 10)
+      return { row: set.get('grid-row') ?? set.get('grid-row-start') ?? lines?.[0], column: Number.isNaN(column) ? undefined : column }
+    }
+    return { grid: bar.get('display') === 'grid', name: spot('.brand-link'), menu: spot('.site-header nav') }
+  }
+
+  it.each(['classic', 'centered', 'split'] as const)('%s is written name, menu, buttons', (layout) => {
+    for (const locale of ['en', 'zh-CN', 'ar'] as const) {
+      const html = siteHeader(publish([], themeWithLayout({ header: layout })).html(locale))
+      const at = ['class="brand-link"', '<nav ', 'class="btn btn-primary"'].map((part) => html.indexOf(part))
+      expect(Math.min(...at), locale).toBeGreaterThan(0)
+      expect(at, locale).toEqual([...at].sort((p, q) => p - q))
+    }
+  })
+  it('split shows the menu before the name on a wide window: the one place where the eye goes another way than the page', () => {
+    const { grid, name, menu } = spots('split', 1440)
+    expect(grid).toBe(true)
+    expect(menu.column).toBeLessThan(name.column ?? 0)
+    // the grid would put the menu, written later, on a line below
+    expect(menu.row).toBeDefined()
+    expect(menu.row).toBe(name.row)
+  })
+  it.each([
+    ['split', 390],
+    ['classic', 1440],
+    ['centered', 1440],
+  ] as const)('%s at %i px keeps the order of the page', (layout, width) => {
+    const { name, menu } = spots(layout, width)
+    expect([name.column, menu.column]).toEqual([undefined, undefined])
   })
 })
