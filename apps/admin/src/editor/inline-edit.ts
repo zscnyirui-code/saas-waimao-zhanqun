@@ -1,6 +1,6 @@
 // 行内改字（C3-09）：只能改字符串属性；id、hidden、以 _ 开头的键（_v、_variant）不许经这里改，样式只经样式网格。
 import { AppError } from '@platform/core'
-import type { BlockDefinition, PageData } from '@platform/sitespec'
+import { type BlockDefinition, ICONS, linkSchema, type PageData } from '@platform/sitespec'
 import { findBlockById } from './tree.ts'
 
 const isReserved = (propKey: string): boolean => propKey === 'id' || propKey === 'hidden' || propKey.startsWith('_')
@@ -102,4 +102,39 @@ export function applyPropEdit(def: BlockDefinition, props: Props, path: PropPath
   // emptied: words the block can do without go away altogether
   const without = withValueAt(props, path, undefined)
   return accepts(def, without) ? { ok: true, props: without } : { ok: false, reason: 'empty' }
+}
+
+/** A link or an icon that a block stores. `locked`: it stands beside a confirmed fact, so saving would refuse the change. */
+export interface BlockPart {
+  readonly kind: 'link' | 'icon'
+  readonly path: PropPath
+  readonly locked: boolean
+  /** an icon may also be "none" */
+  readonly none: boolean
+}
+
+const ICON_NAMES: readonly string[] = ICONS
+
+/** Every link and icon of a block in stored order, the links between the words of an article too */
+export function blockParts(def: BlockDefinition, props: Props): BlockPart[] {
+  const out: BlockPart[] = []
+  const takes = (path: PropPath, value: unknown) => accepts(def, withValueAt(props, path, value))
+  const visit = (value: unknown, path: PropPath, locked: boolean): void => {
+    if (typeof value === 'string') {
+      // one of the registry's icons, and nothing else: free text takes an icon's name too
+      if ((value === 'none' || ICON_NAMES.includes(value)) && takes(path, 'ship') && takes(path, 'award') && !takes(path, 'Q'))
+        out.push({ kind: 'icon', path, locked, none: takes(path, 'none') })
+    } else if (Array.isArray(value)) {
+      value.forEach((item, index) => {
+        visit(item, [...path, index], locked)
+      })
+    } else if (value !== null && typeof value === 'object') {
+      // a list of products also has a kind and an id, but takes no address
+      if (linkSchema.safeParse(value).success && takes(path, { kind: 'url', href: 'https://a.invalid/' }) && takes(path, { kind: 'inquiry' }))
+        out.push({ kind: 'link', path, locked, none: false })
+      else for (const [key, item] of Object.entries(value)) visit(item, [...path, key], locked)
+    }
+  }
+  for (const [key, value] of Object.entries(props)) if (!isReserved(key) && !(def.slots ?? []).includes(key)) visit(value, [key], holdsFact(value))
+  return out
 }

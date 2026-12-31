@@ -13,9 +13,9 @@ import {
   useReducer,
   useRef,
 } from 'react'
-import { type CanvasTarget, canvasTargets, type DrawWith } from './canvas-targets.ts'
+import { type CanvasTarget, canvasTargets, type DrawWith, type PartTarget, partTargets } from './canvas-targets.ts'
 import type { EditorLocale } from './fields.tsx'
-import { type EditableValue, type PropPath, textLimit } from './inline-edit.ts'
+import { blockParts, type EditableValue, type PropPath, textLimit, valueAt } from './inline-edit.ts'
 
 /** A block on the canvas and the properties the page stores for it */
 export interface CanvasBlock {
@@ -33,7 +33,16 @@ export interface CanvasEdit {
   readonly chooseProduct: (block: CanvasBlock, shown: readonly string[], index: number) => void
   /** the click was on a confirmed fact, which is changed in the fact ledger only */
   readonly explainFact: () => void
+  /** the click was on a link of the block's own; null: it was on no link, and what was offered goes */
+  readonly offerLink?: (at: { readonly blockId: string; readonly path: PropPath } | null) => void
+  readonly chooseIcon?: (block: CanvasBlock, path: PropPath) => void
+  /** the click was on a link that is not the block's own, which is changed elsewhere */
+  readonly explainLink?: (from: ForeignLink) => void
+  /** lets the editor find where a block on screen shows one of its links or icons */
+  readonly register?: (blockId: string, find: (path: string) => Element | undefined) => () => void
 }
+
+export type ForeignLink = 'menu' | 'inquiry'
 
 /** Set by CanvasClickEdit around the canvas; null everywhere else (advanced editor, thumbnails, a page that may not be edited) */
 export const CanvasEditContext = createContext<CanvasEdit | null>(null)
@@ -45,6 +54,8 @@ type Spot =
   | { kind: 'text'; element: Element; target: TextTarget }
   | { kind: 'picture'; element: Element; path: PropPath }
   | { kind: 'product'; element: Element }
+  | { kind: 'icon'; element: Element; path: PropPath; locked: boolean }
+  | { kind: 'link'; element: Element; path: PropPath; locked: boolean }
 interface Typing {
   finish: (save: boolean) => void
 }
@@ -266,6 +277,8 @@ export function CanvasHtml({
   values,
   draw,
   shown,
+  drawnValue,
+  foreign,
 }: {
   as?: 'div' | 'h2'
   className: string
@@ -276,12 +289,17 @@ export function CanvasHtml({
   draw: DrawWith
   /** the words a value shows on the page */
   shown: (value: EditableValue) => string
+  /** what stands at a path in the properties that were drawn; without it the block's links and icons are not looked for */
+  drawnValue?: (path: PropPath) => unknown
+  /** whose link this is, when it is not one of the block's properties */
+  foreign?: (link: Element) => ForeignLink | null
 }): ReactNode {
   const edit = useContext(CanvasEditContext)
   const root = useRef<HTMLElement | null>(null)
   const typing = useRef<Typing | null>(null)
   const view = useRef<View>({ open: new Set(), slides: new Map() })
   const found = useRef<{ html: string; targets: CanvasTarget[] } | null>(null)
+  const foundParts = useRef<{ html: string; targets: PartTarget[] } | null>(null)
   const hovered = useRef<Element | null>(null)
   const pressed = useRef<{ x: number; y: number } | null>(null)
   const [, drawAgain] = useReducer((n: number) => n + 1, 0)
@@ -296,9 +314,34 @@ export function CanvasHtml({
   // biome-ignore lint/correctness/useExhaustiveDependencies: new markup is what puts the view back
   useLayoutEffect(() => {
     hovered.current = null
+    // the elements are new, also when the markup reads as one seen before (undo)
+    found.current = null
+    foundParts.current = null
     if (editing && root.current) showView(root.current, view.current)
   }, [editing, current])
   useLayoutEffect(() => () => typing.current?.finish(true), [])
+
+  const parts = (): PartTarget[] => {
+    if (!root.current) return []
+    if (foundParts.current?.html !== current) {
+      const own = drawnValue ? blockParts(block.def, block.props) : []
+      foundParts.current = { html: current, targets: partTargets(root.current, current, own, drawnValue ?? ((path) => valueAt(block.props, path)), draw) }
+    }
+    return foundParts.current.targets
+  }
+  /** the link or icon that one of these elements is, or stands in */
+  const partAt = (kind: 'link' | 'icon', elements: readonly Element[]): Spot | null => {
+    for (const element of elements)
+      for (const { part, nodes } of parts()) {
+        const node = part.kind === kind ? nodes.find((one) => one.contains(element)) : undefined
+        if (node) return { kind, element: node, path: part.path, locked: part.locked }
+      }
+    return null
+  }
+  const finder = useRef<(path: string) => Element | undefined>(() => undefined)
+  finder.current = (path) => parts().find(({ part }) => part.path.join('.') === path)?.nodes[0]
+  const register = edit?.register
+  useLayoutEffect(() => register?.(block.id, (path) => finder.current(path)), [register, block.id])
 
   const targets = (): CanvasTarget[] => {
     if (!root.current) return []
@@ -320,7 +363,7 @@ export function CanvasHtml({
       const caret = caretAt(doc, event.clientX, event.clientY)
       const exact = caret && texts.find((target) => offsetIn(target, caret) !== undefined)
       // a place that is known and is in none of these words opens nothing, rather than the words beside it
-      if (!exact && caret && (caret.node === top || texts.length > 1)) return null
+      if (!exact && caret && (top.contains(caret.node) || texts.length > 1)) return null
       return { kind: 'text', element: top, target: exact ?? texts[0] }
     }
     const product = top.closest('[data-product-id]')
@@ -329,7 +372,7 @@ export function CanvasHtml({
       const picture = targets().find((target) => target.value.kind === 'picture' && (target as { node: Element }).node === element)
       if (picture) return { kind: 'picture', element, path: picture.value.path }
     }
-    return null
+    return partAt('icon', stack) ?? partAt('link', [top])
   }
 
   const type = (target: TextTarget, event: ReactMouseEvent): void => {
@@ -374,7 +417,18 @@ export function CanvasHtml({
     pressed.current = null
     if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) > 5) return
     typing.current?.finish(true)
+    edit.offerLink?.(null)
     const spot = spotAt(event)
+    // a link around words is offered beside them; around a picture or a product the click keeps its own meaning
+    const link =
+      spot?.kind === 'picture' || spot?.kind === 'product' || spot?.kind === 'icon' ? null : partAt('link', [spot?.element ?? (event.target as Element)])
+    const anchor = (event.target as Element).closest('a')
+    if (!link && anchor && spot?.kind !== 'product' && spot?.kind !== 'picture') {
+      const from = foreign?.(anchor)
+      if (from) edit.explainLink?.(from)
+    }
+    if (link?.kind === 'link' && !link.locked && spot?.kind !== 'link' && !(spot?.kind === 'text' && spot.target.value.kind === 'fact'))
+      edit.offerLink?.({ blockId: block.id, path: link.path })
     const moved = changeView(home, view.current, event.target as Element, spot?.kind === 'text')
     if (!spot || (moved && spot.kind !== 'text')) return
     point(null)
@@ -386,6 +440,10 @@ export function CanvasHtml({
         cards.map((card) => card.getAttribute('data-product-id') ?? ''),
         cards.indexOf(spot.element),
       )
+    } else if (spot.kind === 'icon' || spot.kind === 'link') {
+      if (spot.locked) edit.explainFact()
+      else if (spot.kind === 'icon') edit.chooseIcon?.(block, spot.path)
+      else edit.offerLink?.({ blockId: block.id, path: spot.path })
     } else if (spot.target.value.kind === 'fact') edit.explainFact()
     else type(spot.target, event)
   }

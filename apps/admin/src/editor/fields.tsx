@@ -833,7 +833,7 @@ export function makeImageField(
 
 // ---------------------------------------------------------------- 链接与按钮编辑器
 
-function LinkEditorBody({
+export function LinkEditorBody({
   value,
   onChange,
   locale,
@@ -941,6 +941,9 @@ function LinkEditorBody({
     </div>
   )
 }
+
+/** What the link control says when it refuses, for whoever asks before writing */
+export const linkRefusals = (locale: EditorLocale) => ({ href: TEXT[locale].hrefError, id: TEXT[locale].uuidError })
 
 export function makeLinkField(locale: EditorLocale, opts: { allowClear?: boolean } = {}): PlatformField {
   return {
