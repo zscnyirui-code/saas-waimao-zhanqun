@@ -18,6 +18,8 @@ const NON_PROSE_KEYS = new Set([
   '_variant',
   '_style',
   '_devices',
+  '_place',
+  '_motion',
   'kind',
   'type',
   'align',

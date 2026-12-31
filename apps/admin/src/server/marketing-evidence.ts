@@ -843,7 +843,7 @@ const CAMPAIGN_TURNAROUND_OR_PROMO_CLAIM_PATTERNS: readonly RegExp[] = [
   /\bfree\s+samples?\b/gi,
 ]
 
-const IGNORED_PAGE_PROP_KEYS = new Set(['id', '_v', '_style', 'type', 'icon', 'kind', 'align', 'width', 'extraFields', 'striped', '$fact', 'href'])
+const IGNORED_PAGE_PROP_KEYS = new Set(['id', '_v', '_style', '_motion', 'type', 'icon', 'kind', 'align', 'width', 'extraFields', 'striped', '$fact', 'href'])
 
 function collectVisibleStringsFromNode(node: unknown, out: string[]): void {
   if (typeof node === 'string') {
