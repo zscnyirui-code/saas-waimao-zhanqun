@@ -26,11 +26,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/tooltip
 import { type CanvasBlock, type CanvasEdit, CanvasEditContext } from './canvas-html.tsx'
 import { type EditorPlaceProps, useEditorWindow } from './editor-window-context.tsx'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, isFactualPhotoSlot, NOT_APPROVED_COPY } from './factual-photo-guard.ts'
-import { type EditorLocale, LinkEditorBody, linkRefusals } from './fields.tsx'
+import { type EditorLocale, LinkEditorBody, linkRefusals, SAMPLE_ASSET_ID } from './fields.tsx'
 import { IconPicker } from './icon-picker.tsx'
 import { applyPropEdit, type BlockPart, blockParts, type PropPath, valueAt } from './inline-edit.ts'
 import { altAfterChange } from './picture-places.ts'
-import { storedProps, useCanvasPages, useCanvasProducts } from './storefront-block.tsx'
+import { storedProps, useCanvasPages, useCanvasProductIds, useCanvasProducts } from './storefront-block.tsx'
 
 const COPY = {
   en: {
@@ -58,6 +58,9 @@ const COPY = {
     apply: 'Apply',
     parts: 'Links and icons of this section',
     missingPage: 'This page is not on your website any more. Choose another one.',
+    choosePage: 'Choose a page of your website first.',
+    chooseProduct: 'Choose a product of your website first.',
+    chooseCategory: 'Choose a category first.',
     menu: 'This link comes from your site’s menu. Change it in the menu settings of your site.',
     inquiry: 'This button opens your inquiry form, so it has no address to change here.',
   },
@@ -86,6 +89,9 @@ const COPY = {
     apply: '应用',
     parts: '这个区域的链接和图标',
     missingPage: '这个页面在网站上已经不存在，请另选一个。',
+    choosePage: '请先选择网站里的页面。',
+    chooseProduct: '请先选择一个产品。',
+    chooseCategory: '请先选择一个分类。',
     menu: '这个链接来自网站菜单，请到网站的菜单设置里修改。',
     inquiry: '这个按钮打开询盘表单，这里没有可改的地址。',
   },
@@ -116,11 +122,24 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
   }, [])
   const linkButton = useRef<HTMLButtonElement>(null)
 
-  // another section was chosen: what stood beside the last one goes
+  // every change of the page, also undo and delete, is looked at
+  const data = usePuck((s) => s.appState.data)
+  const lastSelected = useRef(selectedId)
+  // another section was chosen, or the chosen one let go: what stood beside it goes
   useEffect(() => {
-    setOffer((now) => (now && selectedId && now.blockId !== selectedId ? null : now))
-    setPanel((now) => (now && selectedId && now.blockId !== selectedId ? null : now))
+    const before = lastSelected.current
+    lastSelected.current = selectedId
+    const left = (blockId: string) => blockId !== selectedId && (selectedId !== null || blockId === before)
+    setOffer((now) => (now && left(now.blockId) ? null : now))
+    setPanel((now) => (now && left(now.blockId) ? null : now))
   }, [selectedId])
+  /** the section that Enter chose, whose first button is to get the focus */
+  const [wantList, setWantList] = useState<string | null>(null)
+  useEffect(() => {
+    if (!wantList || wantList !== selectedId) return
+    document.querySelector<HTMLElement>('button[data-ec-part]')?.focus({ preventScroll: true })
+    setWantList(null)
+  }, [wantList, selectedId])
   useEffect(() => {
     if (!offer) return
     // a click elsewhere in the window; clicks on the canvas come through `offerLink`
@@ -149,8 +168,10 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
     return true
   }
 
-  const openPanel = (next: Panel): void => {
-    setPanel(next)
+  const openPanel = (next: Omit<Panel, 'was'>): void => {
+    const now = blockNow(next.blockId)
+    if (!now) return
+    setPanel({ ...next, was: entryOf(now, next.path) })
     // the focus then has a button to come back to
     setOffer((now) => (next.from === 'link-button' ? now : null))
   }
@@ -175,7 +196,9 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
             register,
             selectSection: (blockId) => {
               const at = getPuck().getSelectorForId(blockId)
-              if (at) getPuck().dispatch({ type: 'setUi', ui: { itemSelector: at }, recordHistory: false })
+              if (!at) return
+              getPuck().dispatch({ type: 'setUi', ui: { itemSelector: at }, recordHistory: false })
+              setWantList(blockId)
             },
           }
         : null,
@@ -194,11 +217,20 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
   const shownAt = (blockId: string, path: PropPath) => finders.current.get(blockId)?.(path.join('.'))
   /** Where the panel hangs, and where the focus goes when it closes */
   const opener = (now: Panel): HTMLElement | null | undefined => (now.from === 'link-button' ? linkButton.current : partButton(now.path))
-  const panelBlock = panel && editing ? blockNow(panel.blockId) : null
+  const current = panel && editing ? blockNow(panel.blockId) : null
+  // a panel belongs to the entry it was opened for: moved, changed or gone, nothing is written to what stands there now
+  const panelBlock = panel && current && entryOf(current, panel.path) === panel.was ? current : null
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `data` is what says that the page changed
+  useEffect(() => {
+    if (panel && !panelBlock) setPanel(null)
+    const offered = offer && blockNow(offer.blockId)
+    if (offer && (!offered || valueAt(offered.props, offer.path) === undefined)) setOffer(null)
+  }, [data, panel, offer])
   const panelNow = useRef(panel)
   panelNow.current = panel
-  const close = (): void => {
-    const was = panelNow.current
+  /** `back`: the focus returns to what opened the panel, unless it was given to something else */
+  const close = (back = true): void => {
+    const was = back ? panelNow.current : null
     setPanel(null)
     panelNow.current = null
     // after the panel has gone, so that its focus scope does not take the focus back
@@ -228,7 +260,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
       {children}
       {editing && offer ? (
         <LinkOffer
-          key={`${offer.blockId}:${offer.path.join('.')}`}
+          key={`offer:${offer.blockId}:${offer.path.join('.')}`}
           button={linkButton}
           path={offer.path.join('.')}
           words={t.link}
@@ -241,7 +273,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
       ) : null}
       {panel && panelBlock ? (
         <PartPanel
-          key={`${panel.blockId}:${panel.path.join('.')}`}
+          key={`panel:${panel.blockId}:${panel.path.join('.')}`}
           locale={uiLocale}
           panel={panel}
           block={panelBlock}
@@ -251,8 +283,13 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
             return Boolean(node && node.nodeName.toLowerCase() !== 'svg' && !node.querySelector('svg'))
           }}
           onChange={(value) => {
-            const now = valueAt(panelBlock.props, panel.path)
-            if (JSON.stringify(now) !== JSON.stringify(value) && !change(panelBlock, panel.path, value)) return
+            const latest = blockNow(panel.blockId)
+            if (!latest || entryOf(latest, panel.path) !== panel.was) {
+              close()
+              return
+            }
+            const now = valueAt(latest.props, panel.path)
+            if (JSON.stringify(now) !== JSON.stringify(value) && !change(latest, panel.path, value)) return
             close()
           }}
           onClose={close}
@@ -284,7 +321,12 @@ interface Panel {
   path: PropPath
   /** what opened it, which gets the focus back */
   from: 'link-button' | 'list' | 'canvas'
+  /** the property it was opened for, as it read then */
+  was: string
 }
+
+/** The whole property: an entry that moved in its list, or a neighbour that came or went, reads differently */
+const entryOf = (block: CanvasBlock, path: PropPath): string => JSON.stringify(block.props[String(path[0])] ?? null)
 
 interface NamedPart extends BlockPart {
   readonly name: string
@@ -362,6 +404,37 @@ function usePlace(find: () => Element | null | undefined): ReturnType<typeof pla
 
 const within = (at: number, size: number, room: number): number => Math.max(8, Math.min(at, room - size - 8))
 
+type Place = ReturnType<typeof placeOf>
+
+/**
+ * Right of the words, so that what stands under them stays in reach; else under, left of or above them, and past the tools
+ * of the section where all of those are taken
+ */
+function beside(at: Place, tools: Place | null): { left: number; top: number } {
+  const [wide, high] = [72, 44]
+  const middle = at.top + at.height / 2 - high / 2
+  const spots: [number, number][] = [
+    [at.left + at.width + 8, middle],
+    [at.left, at.top + at.height + 8],
+    [at.left - wide - 8, middle],
+    [at.left, at.top - high - 8],
+    ...(tools
+      ? ([
+          [tools.left + tools.width + 8, middle],
+          [at.left, tools.top + tools.height + 8],
+        ] as [number, number][])
+      : []),
+  ]
+  const clear = ([left, top]: [number, number]) =>
+    left >= 8 &&
+    top >= 8 &&
+    left + wide <= window.innerWidth - 8 &&
+    top + high <= window.innerHeight - 8 &&
+    !(tools && left < tools.left + tools.width && tools.left < left + wide && top < tools.top + tools.height && tools.top < top + high)
+  const [left, top] = spots.find(clear) ?? (spots[1] as [number, number])
+  return { left: within(left, wide, window.innerWidth), top: within(top, high, window.innerHeight) }
+}
+
 const FLOATING =
   'ui-interactive inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
@@ -379,17 +452,19 @@ function LinkOffer({
   onOpen: () => void
 }): ReactNode {
   const at = usePlace(anchor)
-  const { left = 0, top = 0, width = 0, height = 0 } = at ?? {}
-  // beside the words, so that what stands under them stays in reach; under them where there is no room
-  const beside = left + width + 8 + 80 <= window.innerWidth
+  // the tools of the chosen section, which the button keeps clear of
+  const tools = usePlace(() => anchor()?.ownerDocument.querySelector('[data-section-toolbar]'))
+  // nor while the link is scrolled out of the canvas
+  const view = anchor()?.ownerDocument.defaultView?.frameElement?.getBoundingClientRect()
+  if (!at || (view && (at.top + at.height < view.top || at.top > view.bottom))) return null
+  const place = beside(at, tools)
   return createPortal(
     <div
       {...KEEP}
       style={{
         position: 'fixed',
         zIndex: 40,
-        left: within(beside ? left + width + 8 : left, 72, window.innerWidth),
-        top: within(beside ? top + height / 2 - 22 : top + height + 8, 44, window.innerHeight),
+        ...place,
       }}
     >
       <button ref={button} type="button" data-ec-link-open="" data-ec-path={path} onClick={onOpen} className={`${FLOATING} shadow-[var(--shadow-floating)]`}>
@@ -405,9 +480,23 @@ function PartList({ label, parts, onOpen }: { label: string; parts: readonly Nam
   // beside the canvas and not in it: the canvas is scaled, and the tab order stays near it
   const home = document.getElementById('puck-canvas-root')?.parentElement ?? document.body
   const at = usePlace(() => (home === document.body ? null : home))
+  // the page gets as much room at its foot as the bar covers, so that its last lines can be scrolled into sight
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe#preview-frame')
+    // the sections overflow the frame's own root, so room on `body` would not be scrolled to
+    const page = frame?.contentDocument?.querySelector<HTMLElement>('[data-puck-dropzone="root:default-zone"]')
+    if (!frame || !page || !bar.current) return
+    const scale = frame.offsetWidth ? frame.getBoundingClientRect().width / frame.offsetWidth : 1
+    page.style.paddingBottom = `${Math.ceil((bar.current.offsetHeight + 16) / scale)}px`
+    return () => {
+      page.style.paddingBottom = ''
+    }
+  }, [])
   return createPortal(
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would be announced as part of a form
     <div
+      ref={bar}
       {...KEEP}
       role="group"
       aria-label={label}
@@ -453,27 +542,37 @@ function PartPanel({
   anchor: () => Element | null | undefined
   unseen: () => boolean
   onChange: (value: unknown) => void
-  onClose: () => void
+  onClose: (back?: boolean) => void
 }): ReactNode {
   const at = usePlace(anchor)
+  /** the panel was left for something else, which keeps the focus */
+  const left = useRef(false)
   const search = useRef<HTMLInputElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const [hidden] = useState(() => panel.kind === 'icon' && unseen())
   const stored = valueAt(block.props, panel.path)
+  // without something to hang on, nothing is drawn
+  if (!at) return null
   return (
-    <Popover open onOpenChange={(open) => !open && onClose()}>
+    <Popover open onOpenChange={(open) => !open && onClose(!left.current)}>
       <PopoverTrigger asChild>
-        <span aria-hidden="true" style={{ position: 'fixed', pointerEvents: 'none', ...(at ?? { left: 0, top: 0, width: 0, height: 0 }) }} />
+        <span aria-hidden="true" style={{ position: 'fixed', pointerEvents: 'none', ...at }} />
       </PopoverTrigger>
       <PopoverContent
         {...KEEP}
         ref={content}
+        // beside the Link button, so that the words under it stay in reach
+        side={panel.from === 'link-button' ? 'right' : 'bottom'}
+        align={panel.from === 'link-button' ? 'start' : 'center'}
         collisionPadding={8}
         aria-label={panel.kind === 'link' ? COPY[locale].link : COPY[locale].icon}
         className="max-h-[var(--radix-popover-content-available-height)] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-3"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           ;(panel.kind === 'icon' ? search.current : content.current?.querySelector<HTMLElement>('select'))?.focus()
+        }}
+        onInteractOutside={() => {
+          left.current = true
         }}
         // the focus goes to what opened the panel
         onCloseAutoFocus={(event) => event.preventDefault()}
@@ -490,7 +589,7 @@ function PartPanel({
             />
           </div>
         ) : (
-          <LinkPanel locale={locale} block={block} path={panel.path} onApply={onChange} />
+          <LinkPanel locale={locale} block={block} path={panel.path} onApply={onChange} onUnchanged={() => onClose()} />
         )}
       </PopoverContent>
     </Popover>
@@ -503,25 +602,41 @@ function LinkPanel({
   block,
   path,
   onApply,
+  onUnchanged,
 }: {
   locale: EditorLocale
   block: CanvasBlock
   path: PropPath
   onApply: (value: unknown) => void
+  onUnchanged: () => void
 }): ReactNode {
   const t = COPY[locale]
   const [draft, setDraft] = useState<unknown>(() => valueAt(block.props, path))
   const [refusal, setRefusal] = useState<string | null>(null)
   const pages = useCanvasPages()
+  const products = useCanvasProductIds()
   const link = draft as { kind?: string; href?: string; pageId?: string; productId?: string; categoryId?: string } | undefined
   const missing = link?.kind === 'page' && pages && idSchema.safeParse(link.pageId).success && !pages.some((page) => page.id === link.pageId)
 
+  /** The control fills in a sample, which is no page, product or category of this website */
+  const unchosen = (): string | null => {
+    if (link?.kind === 'page') return link.pageId === SAMPLE_ASSET_ID || (pages && !pages.some((page) => page.id === link.pageId)) ? t.choosePage : null
+    if (link?.kind === 'product') return link.productId === SAMPLE_ASSET_ID || (products && !products.includes(link.productId ?? '')) ? t.chooseProduct : null
+    return link?.kind === 'category' && link.categoryId === SAMPLE_ASSET_ID ? t.chooseCategory : null
+  }
+
   const apply = (): void => {
+    // also a link to a page that has gone since: left as it is, there is nothing to refuse
+    if (JSON.stringify(draft) === JSON.stringify(valueAt(block.props, path))) {
+      onUnchanged()
+      return
+    }
     const words = linkRefusals(locale)
     const target = link?.kind === 'page' ? link.pageId : link?.kind === 'product' ? link.productId : link?.kind === 'category' ? link.categoryId : null
     // the control says by itself why a filled-in value is wrong; an emptied one is said here
     if (link?.kind === 'url' && !isSafeUrl(link.href ?? '')) setRefusal(link.href ? '' : words.href)
     else if (target !== null && !idSchema.safeParse(target).success) setRefusal(target ? '' : words.id)
+    else if (unchosen()) setRefusal(unchosen())
     else if (!applyPropEdit(block.def, block.props, path, draft).ok) setRefusal(t.refused)
     else onApply(draft)
   }

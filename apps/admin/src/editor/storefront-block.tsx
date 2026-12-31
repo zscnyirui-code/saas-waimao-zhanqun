@@ -119,6 +119,12 @@ export function useCanvasPages(): readonly { readonly id: string }[] | undefined
   return useContext(CanvasSiteContext).site?.records?.pages
 }
 
+/** The ids of the live products; undefined while they are not known */
+export function useCanvasProductIds(): readonly string[] | undefined {
+  const products = useContext(CanvasSiteContext).site?.records?.products
+  return useMemo(() => products?.map(({ id }) => id), [products])
+}
+
 /** Whose an address on the canvas is, when the block does not store it: the site's menu or its inquiry form */
 function foreignLink(state: CanvasSiteState, anchor: Element): ForeignLink | null {
   const records = state.site?.records

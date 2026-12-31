@@ -346,17 +346,19 @@ export function CanvasHtml({
   useLayoutEffect(() => register?.(block.id, (path) => finder.current(path)), [register, block.id])
   const select = edit?.selectSection
   useLayoutEffect(() => {
-    const section = root.current?.closest('[data-puck-component]')
-    if (!select || !section) return
+    const doc = root.current?.ownerDocument
+    if (!select || !doc) return
     const enter = (event: Event): void => {
-      if ((event as KeyboardEvent).key !== 'Enter' || event.target !== section) return
+      // Puck marks the section after this effect has run, so it is looked for when the key is pressed
+      const section = root.current?.closest('[data-puck-component]')
+      if ((event as KeyboardEvent).key !== 'Enter' || !section || event.target !== section) return
       event.preventDefault()
       event.stopPropagation()
       select(block.id)
     }
     // before Puck, for which Enter picks the section up to drag it
-    section.ownerDocument.addEventListener('keydown', enter, true)
-    return () => section.ownerDocument.removeEventListener('keydown', enter, true)
+    doc.addEventListener('keydown', enter, true)
+    return () => doc.removeEventListener('keydown', enter, true)
   }, [select, block.id])
 
   const targets = (): CanvasTarget[] => {
@@ -469,6 +471,8 @@ export function CanvasHtml({
       ref={root as never}
       className={className}
       onClickCapture={onClick}
+      // a middle click would open the link in a new tab
+      onAuxClickCapture={(event: ReactMouseEvent) => event.preventDefault()}
       {...(editing
         ? {
             'data-ec-on': '',

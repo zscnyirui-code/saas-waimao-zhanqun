@@ -211,7 +211,7 @@ const TEXT = {
   },
 } as const
 
-const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
+export const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
 
 /** 一份只读值的摘要，如“3 项”“图片：<alt>” */
 export function summarizeValue(value: unknown, locale: EditorLocale): string {
