@@ -139,7 +139,7 @@ const LOOK_CSS: readonly string[] = [
   `.site-header[data-layout="split"] .header-inner { flex-direction: column; justify-content: center; text-align: center; gap: 0.75rem; }`,
   `.site-header[data-layout="split"] :is(.nav-list, .header-actions) { justify-content: center; }`,
   `.site-header[data-layout="split"] .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }`,
-  `@media (min-width: 64rem) { .site-header[data-layout="split"] .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .site-header[data-layout="split"] .nav-list { justify-content: flex-start; text-align: start; } .site-header[data-layout="split"] .header-actions { justify-content: flex-end; } }`,
+  `@media (min-width: 64rem) { .site-header[data-layout="split"] .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .site-header[data-layout="split"] .nav-list { justify-content: flex-start; text-align: start; } .site-header[data-layout="split"] .header-actions { justify-content: flex-end; } .site-header[data-layout="split"] .header-inner > * { grid-row: 1; min-inline-size: 0; overflow-wrap: anywhere; } .site-header[data-layout="split"] nav { grid-column: 1; } .site-header[data-layout="split"] .brand-link { grid-column: 2; } .site-header[data-layout="split"] .header-actions { grid-column: 3; } }`,
   // ---- the site's footer: compact (one row of links), centered
   `.site-footer[data-layout="compact"] { padding-block: 1.25rem; font-size: 0.875rem; }`,
   `.site-footer[data-layout="compact"] .footer-grid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 2rem; }`,
@@ -264,7 +264,7 @@ const LOOK_CSS: readonly string[] = [
   `.oem-arrows li { position: relative; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }`,
   `.oem-arrows li:not(:last-child)::after { content: ""; position: absolute; inset-block-end: -1.25rem; inset-inline-start: calc(50% - 0.3rem); inline-size: 0.6rem; block-size: 0.6rem; border-inline-end: 2px solid var(--color-text); border-block-end: 2px solid var(--color-text); transform: rotate(45deg); }`,
   `[dir="rtl"] .oem-arrows li:not(:last-child)::after { transform: rotate(-45deg); }`,
-  `.oem-arrows { container-type: inline-size; }`,
+  `.oem-arrows { container-type: inline-size; overflow-x: clip; }`,
   `@container (min-width: 52rem) { .oem-arrows ol { flex-direction: row; flex-wrap: wrap; } .oem-arrows li { flex: 1 1 12rem; } .oem-arrows li:not(:last-child)::after { inset-block: calc(50% - 0.3rem) auto; inset-inline: auto -1.25rem; border-block-end: 0; border-block-start: 2px solid var(--color-text); } [dir="rtl"] .oem-arrows li:not(:last-child)::after { transform: rotate(-45deg); } }`,
   // ---- on a coloured section: a box with its own ground keeps its own words, what has none takes the section's,
   // muted ones too: not every theme has a muted mix that can be read on its primary colour
@@ -398,6 +398,20 @@ const LOOK_CSS: readonly string[] = [
   `.spec-table-value-tiles .spec-table tbody tr { display: flex; flex-direction: column; border-radius: var(--radius-md); padding: 0.5rem 0; background: var(--color-surface); }`,
   `.spec-table-value-tiles th { font-weight: 400; font-size: 0.875rem; color: var(--color-text-muted); }`,
   `.spec-table-value-tiles td { font-size: 1.2rem; font-weight: 700; }`,
+  // ---- second review: what stands right on the primary colour
+  // the plain bar and both launchers get the box ground, so their words keep the colours that are made for it
+  `.block-section.bg-primary .block-header, .block-section.bg-primary .block-chat-launcher .chat-launcher-card { background: var(--color-surface); color: var(--color-text); --color-text-muted: currentColor; }`,
+  `.block-section.bg-primary .block-header:not(:last-child) { margin-block-end: 1rem; }`,
+  // the arrow stands between the boxes, on the section; the box's own text colour would be lost there
+  `.block-section.bg-primary .oem-arrows li:not(:last-child)::after { border-color: var(--color-on-primary); }`,
+  // text only: the button has the hero's own colour behind it, so it gets an edge
+  `.hero-full-bleed:not(:has(.hero-media)) .btn-primary { border-color: var(--color-on-primary); }`,
+  // the title says the number already
+  `.block-oem li { list-style: none; }`,
+  // every other step stands lower, so the arrows look is not the cards look
+  `@container (min-width: 52rem) { .oem-arrows ol { align-items: flex-start; } .oem-arrows li:nth-child(even) { margin-block-start: 2.5rem; } }`,
+  // the cookie notice takes the end side of the window; the card makes way for as long as it is there
+  `@media (min-width: 48rem) { body:has(.cookie-consent-bar:not([hidden])) .chat-launcher-floating, body:has(.cookie-consent-bar:not([hidden])) .site-main > section.chat-launcher-floating { inset-inline: 1.25rem auto; inset-block-end: 1.25rem; inline-size: min(20rem, calc(100% - 29.5rem)); } }`,
 ]
 
 /**
