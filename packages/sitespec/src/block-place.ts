@@ -11,3 +11,10 @@ export const blockPlaceSchema = z.strictObject({
   rows: z.number().int().min(1).max(MAX_PLACE.rows).optional(),
 })
 export type BlockPlace = z.infer<typeof blockPlaceSchema>
+
+/** The columns and rows the block takes in a grid of `columns`; a value that is not a place is one cell */
+export function placeInGrid(raw: unknown, columns: number): { cols: number; rows: number } {
+  const parsed = blockPlaceSchema.safeParse(raw)
+  const { cols = 1, rows = 1 } = parsed.success ? parsed.data : {}
+  return { cols: Math.min(cols, columns), rows }
+}

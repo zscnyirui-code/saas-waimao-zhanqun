@@ -400,6 +400,27 @@ const LOOK_CSS: readonly string[] = [
   `.spec-table-value-tiles td { font-size: 1.2rem; font-weight: 700; }`,
 ]
 
+/**
+ * Items of a grid with more than one cell (`data-place="CxR"`), from a tablet up; a phone has one column in page order.
+ * The canvas builds its rules with this too, as its own elements stand between the grid and the block: `sized` selects a
+ * grid with such an item, `cell` the element that stands in the grid, `block` the block's root tag.
+ */
+export function gridPlaceCss({ sized, cell, block }: { sized: string; cell: (mark: string) => readonly string[]; block: readonly string[] }): string[] {
+  const root = `:is(${block.join(', ')})`
+  const rules = [
+    `${sized} { grid-auto-rows: minmax(6rem, auto); }`,
+    ...[2, 3, 4].map((n) => `${cell(`[data-place^="${n}x"]`).join(', ')} { grid-column: span ${n}; }`),
+    ...[2, 3].map((n) => `${cell(`[data-place$="x${n}"]`).join(', ')} { grid-row: span ${n}; }`),
+    `${cell('[data-place]').join(', ')} { display: flex; flex-direction: column; min-inline-size: 0; }`,
+    `${root} { flex: 1 0 auto; margin: 0; inline-size: auto; max-inline-size: none; min-inline-size: 0; justify-self: stretch; align-self: stretch; overflow-wrap: anywhere; }`,
+    // a picture covers its cells: it asks for a height of its own, never more than it is wide, and is cropped to the rest
+    `${root}.block-image { display: flex; flex-direction: column; padding: 0; container-type: inline-size; }`,
+    `${root}.block-image > a { display: flex; flex-direction: column; flex: 1 1 auto; }`,
+    `${root}.block-image img { flex: 1 1 0; block-size: 0; min-block-size: min(12rem, 100cqi); inline-size: 100%; object-fit: cover; }`,
+  ]
+  return [`@media (min-width: 48rem) { ${rules.join(' ')} }`]
+}
+
 const BLOCK_CSS: readonly string[] = [
   // 颜色类过渡可常开；位移、缩放类只在 no-preference 里
   `.btn, .card, .share-link, .social-link, .announcement-link { transition: background-color var(--motion-hover) var(--motion-ease), border-color var(--motion-hover) var(--motion-ease), color var(--motion-hover) var(--motion-ease), box-shadow var(--motion-hover) var(--motion-ease); }`,
@@ -424,6 +445,12 @@ const BLOCK_CSS: readonly string[] = [
   `.block-grid[data-gap="lg"] { --grid-gap: 1.5rem; }`,
   `.grid-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--grid-gap); }`,
   `@media (min-width: 48rem) { .grid-items { grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); } }`,
+  // the items of a grid that take more than one cell; after a form's anchor section it is that section that takes them
+  ...gridPlaceCss({
+    sized: '.grid-items:has(> [data-place], > .inquiry-anchor > [data-place])',
+    cell: (mark) => [`.grid-items > ${mark}`, `.grid-items > .inquiry-anchor:has(> ${mark})`],
+    block: ['.grid-items > [data-place]', '.grid-items > .inquiry-anchor > [data-place]'],
+  }),
   // side by side from a tablet up; on a phone the columns stack, the first one last when the merchant chose so
   `.block-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; inline-size: 100%; max-inline-size: var(--container-max); margin-inline: auto; padding: 1rem; }`,
   `:is(.block-section, .block-columns, .block-grid) .block-columns { padding-inline: 0; }`,

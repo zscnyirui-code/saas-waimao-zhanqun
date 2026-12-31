@@ -2,6 +2,7 @@
 // The bar on the selected section of the full-window editor: drag it, move it up or down, change its look, columns and
 // space, copy it or delete it. Puck draws the bar's place, moves the section and keeps the undo steps; every button here
 // goes through Puck's own actions. What can be chosen is in section-choices.ts.
+import { placeInGrid } from '@platform/sitespec'
 import { ActionBar, createUsePuck, type Overrides, useGetPuck } from '@puckeditor/core'
 import {
   type ComponentPropsWithRef,
@@ -18,6 +19,7 @@ import {
 import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { GRID_WORDS, gridColumnsOf, resizeGridItem, SizePicture, sizeId, sizeOptions } from './grid-resize.tsx'
 import { LookPictures, useHasLooks } from './look-pictures.tsx'
 import { sectionName } from './section-catalog.ts'
 import { type Choice, type ColumnChoice, columnsOf, type SpaceChoice, type SpaceGroup, type SpaceSize, spacesOf } from './section-choices.ts'
@@ -89,7 +91,7 @@ const COPY = {
   },
 } as const
 
-type Panel = 'look' | 'columns' | 'space'
+type Panel = 'look' | 'columns' | 'space' | 'size'
 type Icon = 'drag' | 'up' | 'down' | Panel | 'copy' | 'remove'
 
 const ICONS: Record<Icon, ReactElement> = {
@@ -99,6 +101,7 @@ const ICONS: Record<Icon, ReactElement> = {
   look: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   columns: <path d="M4 5h16v14H4zM9.3 5v14M14.7 5v14" />,
   space: <path d="M4 3h16M4 21h16M12 7v10M9 9.5L12 7l3 2.5M9 14.5l3 2.5 3-2.5" />,
+  size: <path d="M4 4h16v16H4zM12 12l5 5M17 12v5h-5" />,
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   remove: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
 }
@@ -205,10 +208,11 @@ function SpacePicture({ size, about }: { size: SpaceSize; about: SpaceGroup['abo
   )
 }
 
-function ChoiceButton({ pressed, onPress, children }: { pressed: boolean; onPress: () => void; children: ReactNode }): ReactElement {
+function ChoiceButton({ pressed, onPress, size, children }: { pressed: boolean; onPress: () => void; size?: string; children: ReactNode }): ReactElement {
   return (
     <button
       type="button"
+      data-size-option={size}
       aria-pressed={pressed}
       onClick={onPress}
       className="flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[var(--radius-control)] border-2 border-line bg-surface p-2 text-center text-sm text-ink-muted hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-medium aria-pressed:text-brand"
@@ -294,6 +298,7 @@ function Buttons({
   const type = item?.type ?? ''
   const props = item?.props
   const inside = zone !== undefined && !zone.startsWith('root:')
+  const gridColumns = usePuck((s) => gridColumnsOf(s.getSelectorForId(id)?.zone, s.getItemById))
   const hasLooks = useHasLooks(type, props)
   const columns = useMemo(() => (props ? columnsOf(type, props, site) : null), [type, props, site])
   const spaces = useMemo(() => (props ? spacesOf(type, props, inside) : []), [type, props, inside])
@@ -446,6 +451,7 @@ function Buttons({
               {hasLooks ? opener('look', c.look, c.lookLong) : null}
               {columns ? opener('columns', c.columns, c.columnsLong) : null}
               {spaces.length > 0 ? opener('space', c.space, c.spaceLong) : null}
+              {gridColumns ? opener('size', GRID_WORDS[uiLocale].tool, GRID_WORDS[uiLocale].toolLong) : null}
             </div>
             <div className={group}>
               <Tool icon="copy" name={c.copy} label={c.copyLong} off={needed} onPress={copy} />
@@ -460,7 +466,7 @@ function Buttons({
       {panel ? (
         <section
           id={panelId}
-          aria-label={{ look: c.lookLong, columns: c.columnsLong, space: c.spaceLong }[panel]}
+          aria-label={{ look: c.lookLong, columns: c.columnsLong, space: c.spaceLong, size: GRID_WORDS[uiLocale].toolLong }[panel]}
           data-section-panel={panel}
           className="absolute end-0 top-full z-10 mt-2 flex max-h-[60vh] w-[min(26rem,calc(100vw-8px))] flex-col gap-4 overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-3 text-sm text-ink shadow-[var(--shadow-floating)]"
         >
@@ -476,6 +482,26 @@ function Buttons({
                 ))}
               </div>
               {editor?.device === 'phone' ? <p className="text-ink-muted">{c.phone}</p> : null}
+            </>
+          ) : null}
+          {panel === 'size' && gridColumns ? (
+            <>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
+                {sizeOptions(gridColumns, uiLocale).map((option) => (
+                  <ChoiceButton
+                    key={option.id}
+                    size={option.id}
+                    pressed={option.id === sizeId(placeInGrid(props._place, gridColumns))}
+                    onPress={() => {
+                      if (resizeGridItem(getPuck, id, option)) setSaid(GRID_WORDS[uiLocale].now(option))
+                    }}
+                  >
+                    <SizePicture cols={option.cols} rows={option.rows} columns={gridColumns} />
+                    {option.label}
+                  </ChoiceButton>
+                ))}
+              </div>
+              {editor?.device === 'phone' ? <p className="text-ink-muted">{GRID_WORDS[uiLocale].phone}</p> : null}
             </>
           ) : null}
           {panel === 'space'
