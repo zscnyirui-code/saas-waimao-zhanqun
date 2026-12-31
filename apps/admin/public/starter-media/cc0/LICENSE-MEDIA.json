@@ -4,7 +4,7 @@
   "spdxLicense": "CC0-1.0",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
   "provenance": "Verified CC0-1.0 public-domain DSLR photographs sourced from Wikimedia Commons (Category:Images from Unsplash, pre-June 2017 CC0-1.0 dedication) with per-file SHA-256, sourceTitle, sourceUrl, and photographer attribution.",
-  "factualPhotoPolicy": "Restricted strictly to non-factual / decorative / editorial / banner starter slots; blocked in factual SKU/product/factory photo slots by factual-photo-guard.ts.",
+  "factualPhotoPolicy": "Sample sections publish with these photos wherever they stand. A merchant cannot pick one by hand for a factual product or factory slot (factual-photo-guard.ts).",
   "count": 30,
   "totalBytes": 1385620,
   "assets": [
@@ -25,9 +25,9 @@
       "author": "Siarhei Horbach horbach",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural & Industrial Lighting — Studio Overview (CC0)",
-        "zh-CN": "建筑与工业照明 · 展厅与场景概览（CC0）",
-        "zh-TW": "建築與工業照明 · 展廳與場景概覽（CC0）"
+        "en": "White pendant lamp with a compact fluorescent bulb, seen from below against a white ceiling",
+        "zh-CN": "从下方看白色天花板上装节能灯泡的白色吊灯",
+        "zh-TW": "從下方看白色天花板上裝省電燈泡的白色吊燈"
       }
     },
     {
@@ -91,9 +91,9 @@
       "author": "TheHolyCessna553",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Kitchen & Home Appliances — Studio Overview (CC0)",
-        "zh-CN": "厨房与小家电 · 展厅与场景概览（CC0）",
-        "zh-TW": "廚房與小家電 · 展廳與場景概覽（CC0）"
+        "en": "Espresso tools, a kitchen scale, a milk jug and coffee beans laid out on a white table",
+        "zh-CN": "白色桌面上摆放的意式咖啡器具、厨房秤、奶缸和咖啡豆",
+        "zh-TW": "白色桌面上擺放的義式咖啡器具、廚房秤、奶壺和咖啡豆"
       }
     },
     {
@@ -113,9 +113,9 @@
       "author": "NeONBRAND neonbrand",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Kitchen & Home Appliances — Project Environment (CC0)",
-        "zh-CN": "厨房与小家电 · 应用空间场景（CC0）",
-        "zh-TW": "廚房與小家電 · 應用空間場景（CC0）"
+        "en": "White kitchen with a turquoise island, three chairs, two pendant lamps and a built-in refrigerator",
+        "zh-CN": "白色厨房，配青绿色中岛、三把椅子、两盏吊灯和嵌入式冰箱",
+        "zh-TW": "白色廚房，配青綠色中島、三把椅子、兩盞吊燈和嵌入式冰箱"
       }
     },
     {
@@ -135,9 +135,9 @@
       "author": "Samuel Zeller samuelzeller",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Kitchen & Home Appliances — Export & Dispatch Scene (CC0)",
-        "zh-CN": "厨房与小家电 · 出口交付场景（CC0）",
-        "zh-TW": "廚房與小家電 · 出口交付場景（CC0）"
+        "en": "Storage aisle with shelves of labelled boxes and binders",
+        "zh-CN": "两侧货架上放满带标签纸箱和文件夹的库房通道",
+        "zh-TW": "兩側貨架上放滿附標籤紙箱和資料夾的庫房走道"
       }
     },
     {
@@ -179,9 +179,9 @@
       "author": "Igor Ovsyannykov igorovsyannykov",
       "factualSlotAllowed": false,
       "label": {
-        "en": "CNC & Industrial Machinery — Project Environment (CC0)",
-        "zh-CN": "数控与工业机械 · 应用空间场景（CC0）",
-        "zh-TW": "數控與工業機械 · 應用空間場景（CC0）"
+        "en": "Hands marking a wooden board with a pencil beside lengths of timber",
+        "zh-CN": "双手在木板上用铅笔划线，旁边放着木料",
+        "zh-TW": "雙手在木板上用鉛筆畫線，旁邊放著木料"
       }
     },
     {
@@ -223,9 +223,9 @@
       "author": "Breather breather",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Commercial & Contract Furniture — Studio Overview (CC0)",
-        "zh-CN": "商用与工程家具 · 展厅与场景概览（CC0）",
-        "zh-TW": "商用與工程家具 · 展廳與場景概覽（CC0）"
+        "en": "White table with two potted succulents and a glass of pencils, chairs and a grey sofa behind",
+        "zh-CN": "白色桌上放着两盆多肉植物和一杯铅笔，后面是椅子和灰色沙发",
+        "zh-TW": "白色桌上放著兩盆多肉植物和一杯鉛筆，後面是椅子和灰色沙發"
       }
     },
     {
@@ -267,9 +267,9 @@
       "author": "Clark Street Mercantile mercantile",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Commercial & Contract Furniture — Export & Dispatch Scene (CC0)",
-        "zh-CN": "商用与工程家具 · 出口交付场景（CC0）",
-        "zh-TW": "商用與工程家具 · 出口交付場景（CC0）"
+        "en": "Shop wall with a hanging jacket, framed pictures and folded clothes on a wooden bench",
+        "zh-CN": "店内墙上挂着外套和画框，木长台上摆着叠好的衣物",
+        "zh-TW": "店內牆上掛著外套和畫框，木長檯上擺著摺好的衣物"
       }
     },
     {
@@ -311,9 +311,9 @@
       "author": "Annie Spratt anniespratt",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Apparel & Technical Textiles — Project Environment (CC0)",
-        "zh-CN": "服装与功能面料 · 应用空间场景（CC0）",
-        "zh-TW": "服裝與功能面料 · 應用空間場景（CC0）"
+        "en": "Black vintage hand-crank sewing machine with a spool of orange thread",
+        "zh-CN": "装着橙色线轴的黑色老式手摇缝纫机",
+        "zh-TW": "裝著橘色線軸的黑色老式手搖縫紉機"
       }
     },
     {
@@ -333,9 +333,9 @@
       "author": "Artificial Photography artificialphotography",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Apparel & Technical Textiles — Export & Dispatch Scene (CC0)",
-        "zh-CN": "服装与功能面料 · 出口交付场景（CC0）",
-        "zh-TW": "服裝與功能面料 · 出口交付場景（CC0）"
+        "en": "Clothes on wooden hangers along a rail at an outdoor stall",
+        "zh-CN": "户外摊位衣杆上挂着一排木衣架上的衣服",
+        "zh-TW": "戶外攤位衣桿上掛著一排木衣架上的衣服"
       }
     },
     {
@@ -355,9 +355,9 @@
       "author": "Kate kateanne",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Automotive Components & Parts — Studio Overview (CC0)",
-        "zh-CN": "汽车零部件 · 展厅与场景概览（CC0）",
-        "zh-TW": "汽車零部件 · 展廳與場景概覽（CC0）"
+        "en": "Spare wheel with a whitewall tyre and yellow spokes on the back of a classic blue car",
+        "zh-CN": "蓝色老爷车尾部装着白边轮胎、黄色轮辐的备胎",
+        "zh-TW": "藍色老爺車尾部裝著白邊輪胎、黃色輪輻的備胎"
       }
     },
     {
@@ -377,9 +377,9 @@
       "author": "Igor Ovsyannykov igorovsyannykov",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Automotive Components & Parts — Project Environment (CC0)",
-        "zh-CN": "汽车零部件 · 应用空间场景（CC0）",
-        "zh-TW": "汽車零部件 · 應用空間場景（CC0）"
+        "en": "Steering wheel, gauges and dashboard inside an old truck cab",
+        "zh-CN": "旧卡车驾驶室内的方向盘、仪表和仪表台",
+        "zh-TW": "舊卡車駕駛室內的方向盤、儀表和儀表板"
       }
     },
     {
@@ -421,9 +421,9 @@
       "author": "Jan Helebrant",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Electronic Hardware & PCBA — Studio Overview (CC0)",
-        "zh-CN": "电子硬件与电路模块 · 展厅与场景概览（CC0）",
-        "zh-TW": "電子硬體與電路模組 · 展廳與場景概覽（CC0）"
+        "en": "Close-up of a green circuit board with a small chip and surface-mounted components",
+        "zh-CN": "装有小芯片和贴片元件的绿色电路板特写",
+        "zh-TW": "裝有小晶片和貼片元件的綠色電路板特寫"
       }
     },
     {
@@ -465,9 +465,9 @@
       "author": "Javils00",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Electronic Hardware & PCBA — Export & Dispatch Scene (CC0)",
-        "zh-CN": "电子硬件与电路模块 · 出口交付场景（CC0）",
-        "zh-TW": "電子硬體與電路模組 · 出口交付場景（CC0）"
+        "en": "Green and aqua cables plugged into a stack of servers in a rack",
+        "zh-CN": "机架上一叠服务器插着绿色和浅蓝色线缆",
+        "zh-TW": "機架上一疊伺服器插著綠色和淺藍色線纜"
       }
     },
     {
@@ -487,9 +487,9 @@
       "author": "\"My Life Through A Lens\" bamagal",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural & Building Materials — Studio Overview (CC0)",
-        "zh-CN": "建筑幕墙与工程建材 · 展厅与场景概览（CC0）",
-        "zh-TW": "建築幕牆與工程建材 · 展廳與場景概覽（CC0）"
+        "en": "Red brick wall with arched windows and the painted words Together We Create",
+        "zh-CN": "带拱形窗、墙面写着 Together We Create 字样的红砖墙",
+        "zh-TW": "帶拱形窗、牆面寫著 Together We Create 字樣的紅磚牆"
       }
     },
     {
@@ -509,9 +509,9 @@
       "author": "PICSELI picseli",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Architectural & Building Materials — Project Environment (CC0)",
-        "zh-CN": "建筑幕墙与工程建材 · 应用空间场景（CC0）",
-        "zh-TW": "建築幕牆與工程建材 · 應用空間場景（CC0）"
+        "en": "Looking up at high-rise facades with rows of windows, in black and white",
+        "zh-CN": "黑白照片：仰望高层建筑外墙和成排的窗户",
+        "zh-TW": "黑白照片：仰望高樓外牆和成排的窗戶"
       }
     },
     {
@@ -575,9 +575,9 @@
       "author": "Lacey Williams laceyj",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Custom Industrial Packaging — Project Environment (CC0)",
-        "zh-CN": "工业与定制包装 · 应用空间场景（CC0）",
-        "zh-TW": "工業與客製包裝 · 應用空間場景（CC0）"
+        "en": "Green glass bottles standing in a yellow crate, seen from above",
+        "zh-CN": "从上方看黄色周转箱里的绿色玻璃瓶",
+        "zh-TW": "從上方看黃色周轉箱裡的綠色玻璃瓶"
       }
     },
     {
@@ -619,9 +619,9 @@
       "author": "Aaron Burden aaronburden",
       "factualSlotAllowed": false,
       "label": {
-        "en": "Cosmetic Packaging & Personal Care — Studio Overview (CC0)",
-        "zh-CN": "美妆包材与个护用品 · 展厅与场景概览（CC0）",
-        "zh-TW": "美妝包材與個護用品 · 展廳與場景概覽（CC0）"
+        "en": "Frozen soap bubble with feather-like ice crystals against a dark background",
+        "zh-CN": "深色背景前结着羽状冰晶的冰冻肥皂泡",
+        "zh-TW": "深色背景前結著羽狀冰晶的冰凍肥皂泡"
       }
     },
     {

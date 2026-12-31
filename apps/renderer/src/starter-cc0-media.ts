@@ -1,6 +1,7 @@
 // Bundled CC0-1.0 B2B WebP starter media metadata (30 verified public-domain photographs across 10 industries x 3 scene roles).
 // Binary files & provenance manifest: apps/admin/public/starter-media/cc0/LICENSE-MEDIA.json (SPDX: CC0-1.0).
-// Browser-safe metadata only (zero inline base64 strings, zero Node modules). Strict policy: decorative/editorial/banner starter slots only.
+// Browser-safe metadata only (zero inline base64 strings, zero Node modules).
+// Sample sections keep these photos as published; the editor's pickers do not offer them for factual slots.
 import type { SiteLocale } from '@platform/core'
 
 export type StarterCc0Role = 'studio' | 'application' | 'logistics'
@@ -29,9 +30,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Architectural & Industrial Lighting — Studio Overview (CC0)',
-    labelZh: '建筑与工业照明 · 展厅与场景概览（CC0）',
-    labelZhTw: '建築與工業照明 · 展廳與場景概覽（CC0）',
+    labelEn: 'White pendant lamp with a compact fluorescent bulb, seen from below against a white ceiling',
+    labelZh: '从下方看白色天花板上装节能灯泡的白色吊灯',
+    labelZhTw: '從下方看白色天花板上裝省電燈泡的白色吊燈',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0002',
@@ -68,9 +69,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Kitchen & Home Appliances — Studio Overview (CC0)',
-    labelZh: '厨房与小家电 · 展厅与场景概览（CC0）',
-    labelZhTw: '廚房與小家電 · 展廳與場景概覽（CC0）',
+    labelEn: 'Espresso tools, a kitchen scale, a milk jug and coffee beans laid out on a white table',
+    labelZh: '白色桌面上摆放的意式咖啡器具、厨房秤、奶缸和咖啡豆',
+    labelZhTw: '白色桌面上擺放的義式咖啡器具、廚房秤、奶壺和咖啡豆',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0005',
@@ -81,9 +82,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'Kitchen & Home Appliances — Project Environment (CC0)',
-    labelZh: '厨房与小家电 · 应用空间场景（CC0）',
-    labelZhTw: '廚房與小家電 · 應用空間場景（CC0）',
+    labelEn: 'White kitchen with a turquoise island, three chairs, two pendant lamps and a built-in refrigerator',
+    labelZh: '白色厨房，配青绿色中岛、三把椅子、两盏吊灯和嵌入式冰箱',
+    labelZhTw: '白色廚房，配青綠色中島、三把椅子、兩盞吊燈和嵌入式冰箱',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0006',
@@ -94,9 +95,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'logistics',
     width: 800,
     height: 600,
-    labelEn: 'Kitchen & Home Appliances — Export & Dispatch Scene (CC0)',
-    labelZh: '厨房与小家电 · 出口交付场景（CC0）',
-    labelZhTw: '廚房與小家電 · 出口交付場景（CC0）',
+    labelEn: 'Storage aisle with shelves of labelled boxes and binders',
+    labelZh: '两侧货架上放满带标签纸箱和文件夹的库房通道',
+    labelZhTw: '兩側貨架上放滿附標籤紙箱和資料夾的庫房走道',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0007',
@@ -120,9 +121,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'CNC & Industrial Machinery — Project Environment (CC0)',
-    labelZh: '数控与工业机械 · 应用空间场景（CC0）',
-    labelZhTw: '數控與工業機械 · 應用空間場景（CC0）',
+    labelEn: 'Hands marking a wooden board with a pencil beside lengths of timber',
+    labelZh: '双手在木板上用铅笔划线，旁边放着木料',
+    labelZhTw: '雙手在木板上用鉛筆畫線，旁邊放著木料',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0009',
@@ -146,9 +147,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Commercial & Contract Furniture — Studio Overview (CC0)',
-    labelZh: '商用与工程家具 · 展厅与场景概览（CC0）',
-    labelZhTw: '商用與工程家具 · 展廳與場景概覽（CC0）',
+    labelEn: 'White table with two potted succulents and a glass of pencils, chairs and a grey sofa behind',
+    labelZh: '白色桌上放着两盆多肉植物和一杯铅笔，后面是椅子和灰色沙发',
+    labelZhTw: '白色桌上放著兩盆多肉植物和一杯鉛筆，後面是椅子和灰色沙發',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0011',
@@ -172,9 +173,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'logistics',
     width: 800,
     height: 600,
-    labelEn: 'Commercial & Contract Furniture — Export & Dispatch Scene (CC0)',
-    labelZh: '商用与工程家具 · 出口交付场景（CC0）',
-    labelZhTw: '商用與工程家具 · 出口交付場景（CC0）',
+    labelEn: 'Shop wall with a hanging jacket, framed pictures and folded clothes on a wooden bench',
+    labelZh: '店内墙上挂着外套和画框，木长台上摆着叠好的衣物',
+    labelZhTw: '店內牆上掛著外套和畫框，木長檯上擺著摺好的衣物',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0013',
@@ -198,9 +199,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'Apparel & Technical Textiles — Project Environment (CC0)',
-    labelZh: '服装与功能面料 · 应用空间场景（CC0）',
-    labelZhTw: '服裝與功能面料 · 應用空間場景（CC0）',
+    labelEn: 'Black vintage hand-crank sewing machine with a spool of orange thread',
+    labelZh: '装着橙色线轴的黑色老式手摇缝纫机',
+    labelZhTw: '裝著橘色線軸的黑色老式手搖縫紉機',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0015',
@@ -211,9 +212,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'logistics',
     width: 800,
     height: 600,
-    labelEn: 'Apparel & Technical Textiles — Export & Dispatch Scene (CC0)',
-    labelZh: '服装与功能面料 · 出口交付场景（CC0）',
-    labelZhTw: '服裝與功能面料 · 出口交付場景（CC0）',
+    labelEn: 'Clothes on wooden hangers along a rail at an outdoor stall',
+    labelZh: '户外摊位衣杆上挂着一排木衣架上的衣服',
+    labelZhTw: '戶外攤位衣桿上掛著一排木衣架上的衣服',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0016',
@@ -224,9 +225,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Automotive Components & Parts — Studio Overview (CC0)',
-    labelZh: '汽车零部件 · 展厅与场景概览（CC0）',
-    labelZhTw: '汽車零部件 · 展廳與場景概覽（CC0）',
+    labelEn: 'Spare wheel with a whitewall tyre and yellow spokes on the back of a classic blue car',
+    labelZh: '蓝色老爷车尾部装着白边轮胎、黄色轮辐的备胎',
+    labelZhTw: '藍色老爺車尾部裝著白邊輪胎、黃色輪輻的備胎',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0017',
@@ -237,9 +238,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'Automotive Components & Parts — Project Environment (CC0)',
-    labelZh: '汽车零部件 · 应用空间场景（CC0）',
-    labelZhTw: '汽車零部件 · 應用空間場景（CC0）',
+    labelEn: 'Steering wheel, gauges and dashboard inside an old truck cab',
+    labelZh: '旧卡车驾驶室内的方向盘、仪表和仪表台',
+    labelZhTw: '舊卡車駕駛室內的方向盤、儀表和儀表板',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0018',
@@ -263,9 +264,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Electronic Hardware & PCBA — Studio Overview (CC0)',
-    labelZh: '电子硬件与电路模块 · 展厅与场景概览（CC0）',
-    labelZhTw: '電子硬體與電路模組 · 展廳與場景概覽（CC0）',
+    labelEn: 'Close-up of a green circuit board with a small chip and surface-mounted components',
+    labelZh: '装有小芯片和贴片元件的绿色电路板特写',
+    labelZhTw: '裝有小晶片和貼片元件的綠色電路板特寫',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0020',
@@ -289,9 +290,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'logistics',
     width: 800,
     height: 600,
-    labelEn: 'Electronic Hardware & PCBA — Export & Dispatch Scene (CC0)',
-    labelZh: '电子硬件与电路模块 · 出口交付场景（CC0）',
-    labelZhTw: '電子硬體與電路模組 · 出口交付場景（CC0）',
+    labelEn: 'Green and aqua cables plugged into a stack of servers in a rack',
+    labelZh: '机架上一叠服务器插着绿色和浅蓝色线缆',
+    labelZhTw: '機架上一疊伺服器插著綠色和淺藍色線纜',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0022',
@@ -302,9 +303,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Architectural & Building Materials — Studio Overview (CC0)',
-    labelZh: '建筑幕墙与工程建材 · 展厅与场景概览（CC0）',
-    labelZhTw: '建築幕牆與工程建材 · 展廳與場景概覽（CC0）',
+    labelEn: 'Red brick wall with arched windows and the painted words Together We Create',
+    labelZh: '带拱形窗、墙面写着 Together We Create 字样的红砖墙',
+    labelZhTw: '帶拱形窗、牆面寫著 Together We Create 字樣的紅磚牆',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0023',
@@ -315,9 +316,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'Architectural & Building Materials — Project Environment (CC0)',
-    labelZh: '建筑幕墙与工程建材 · 应用空间场景（CC0）',
-    labelZhTw: '建築幕牆與工程建材 · 應用空間場景（CC0）',
+    labelEn: 'Looking up at high-rise facades with rows of windows, in black and white',
+    labelZh: '黑白照片：仰望高层建筑外墙和成排的窗户',
+    labelZhTw: '黑白照片：仰望高樓外牆和成排的窗戶',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0024',
@@ -354,9 +355,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'application',
     width: 800,
     height: 600,
-    labelEn: 'Custom Industrial Packaging — Project Environment (CC0)',
-    labelZh: '工业与定制包装 · 应用空间场景（CC0）',
-    labelZhTw: '工業與客製包裝 · 應用空間場景（CC0）',
+    labelEn: 'Green glass bottles standing in a yellow crate, seen from above',
+    labelZh: '从上方看黄色周转箱里的绿色玻璃瓶',
+    labelZhTw: '從上方看黃色周轉箱裡的綠色玻璃瓶',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0027',
@@ -380,9 +381,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
     role: 'studio',
     width: 800,
     height: 600,
-    labelEn: 'Cosmetic Packaging & Personal Care — Studio Overview (CC0)',
-    labelZh: '美妆包材与个护用品 · 展厅与场景概览（CC0）',
-    labelZhTw: '美妝包材與個護用品 · 展廳與場景概覽（CC0）',
+    labelEn: 'Frozen soap bubble with feather-like ice crystals against a dark background',
+    labelZh: '深色背景前结着羽状冰晶的冰冻肥皂泡',
+    labelZhTw: '深色背景前結著羽狀冰晶的冰凍肥皂泡',
   },
   {
     assetId: '00000000-0000-4000-8000-000000cc0029',
@@ -427,12 +428,4 @@ export function starterCc0Label(item: StarterCc0MediaItem, locale: SiteLocale): 
   if (locale === 'zh-TW') return item.labelZhTw
   if (locale.startsWith('zh')) return item.labelZh
   return item.labelEn
-}
-
-export function starterCc0PictureForIndustry(industry: string | undefined, role: StarterCc0Role, locale: SiteLocale): { assetId: string; alt: string } {
-  const found =
-    STARTER_CC0_MEDIA.find((item) => item.industry === industry && item.role === role) ??
-    STARTER_CC0_MEDIA.find((item) => item.role === role) ??
-    (STARTER_CC0_MEDIA[0] as StarterCc0MediaItem)
-  return { assetId: found.assetId, alt: starterCc0Label(found, locale) }
 }

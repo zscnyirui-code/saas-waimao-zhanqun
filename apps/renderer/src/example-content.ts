@@ -2,17 +2,9 @@
 // goes there. It is published as it stands on the canvas, so nothing here may pass for a fact about a shop: no name, figure
 // or certificate, only "Your number" or "Certificate name". The editor runs this in the browser: no node modules here.
 import type { SiteLocale } from '@platform/core'
-import {
-  STARTER_CC0_MEDIA,
-  type StarterCc0MediaItem,
-  type StarterCc0Role,
-  starterCc0ById,
-  starterCc0Drawing,
-  starterCc0Label,
-  starterCc0PictureForIndustry,
-} from './starter-cc0-media.ts'
+import { STARTER_CC0_MEDIA, type StarterCc0MediaItem, type StarterCc0Role, starterCc0ById, starterCc0Drawing, starterCc0Label } from './starter-cc0-media.ts'
 
-export { STARTER_CC0_MEDIA, type StarterCc0MediaItem, type StarterCc0Role, starterCc0ById, starterCc0Drawing, starterCc0Label, starterCc0PictureForIndustry }
+export { STARTER_CC0_MEDIA, type StarterCc0MediaItem, type StarterCc0Role, starterCc0ById, starterCc0Drawing, starterCc0Label }
 
 const big = (body: string) => ({ width: 800, height: 600, body })
 

@@ -50,21 +50,31 @@ export type FactualPhotoGuardDecision =
       readonly detail: string
     }
 
-const FACTUAL_FIELD_RE = /(?:^|[._-])(product|gallery|hero|factory|sku|workshop|photo|mainimage)(?:[._-]|$)|(?:product|gallery|hero|factory)/i
-const FACTUAL_BLOCK_RE = /^(Hero|Image|Product|Gallery|Factory|Certificate|CustomerLogos)/i
-const FACTUAL_BLOCK_SLOT_RE = /(?:^|[._-])(image|images|media|poster|cover|items|logo|logos)(?:[._-]|$)/i
-const DECORATIVE_FIELD_RE = /(?:decorat|ambient|background|atmosphere|scene|bannerBg)/i
+// The places that show real goods, a real factory or real proof, by section. A place covers everything under it
+// ('media' covers 'media.images.1'); list positions do not count. Product and Factory are the upload screen's slot kinds.
+const FACTUAL_SLOTS: Readonly<Record<string, readonly string[]>> = {
+  Hero: ['media'],
+  Image: ['image'],
+  ProductGallery: ['images'],
+  FactoryGallery: ['items'],
+  CertificateWall: ['items'],
+  CustomerLogos: ['items'],
+  Product: ['product'],
+  Factory: ['factory'],
+}
+// for a field named without its section
+const FACTUAL_FIELD_RE = /(?:product|gallery|hero|factory)|(?:^|[._-])(sku|workshop|photo|mainimage)(?:[._-]|$)/i
 
-/** 识别当前区块与字段（含嵌套数组项如 items.image / items.logo / media.images）是否属于产品/工厂/证书/客户标志/首屏实拍图位 */
+/** Whether a picture picked by hand for this place must be a real photo of the merchant */
 export function isFactualPhotoSlot(input: { blockType?: string; fieldName: string }): boolean {
-  const field = input.fieldName.trim()
+  const field = input.fieldName
+    .trim()
+    .split('.')
+    .filter((part) => !/^\d+$/.test(part))
+    .join('.')
   if (!field) return false
-  if (DECORATIVE_FIELD_RE.test(field)) return false
-  if (FACTUAL_FIELD_RE.test(field)) return true
-  if (input.blockType && FACTUAL_BLOCK_RE.test(input.blockType) && FACTUAL_BLOCK_SLOT_RE.test(field)) {
-    return true
-  }
-  return false
+  if (!input.blockType) return FACTUAL_FIELD_RE.test(field)
+  return (FACTUAL_SLOTS[input.blockType] ?? []).some((slot) => field === slot || field.startsWith(`${slot}.`))
 }
 
 /** 桌面端 editGuard 与手机端 mobGuard 守卫文案（对齐 Figma 116:254） */

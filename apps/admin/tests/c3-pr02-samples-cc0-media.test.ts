@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createStaticSiteRenderer } from '@platform/renderer'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
-import { exampleDrawing, STARTER_CC0_MEDIA, starterCc0ById, starterCc0PictureForIndustry } from '@platform/renderer/example-content'
+import { exampleDrawing, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { exampleMarks, withoutUnfilledExamples } from '@platform/renderer/unfilled-examples'
 import type { PageData } from '@platform/sitespec'
@@ -195,7 +195,9 @@ describe('PR-02: Bundled CC0-1.0 B2B WebP starter media pack, disk serving & fac
     })
     const tradeBlock = pageData.content.find((b) => b.type === 'GlobalTrade')
     expect(tradeBlock).toBeDefined()
-    const picked = starterCc0PictureForIndustry('machinery', 'logistics', 'en')
+    const scene = STARTER_CC0_MEDIA.find((item) => item.industry === 'machinery' && item.role === 'logistics')
+    if (!scene) throw new Error('Expected the machinery logistics starter photo')
+    const picked = { assetId: scene.assetId, alt: starterCc0Label(scene, 'en') }
     if (tradeBlock) {
       ;(tradeBlock.props as Record<string, unknown>).image = picked
     }
