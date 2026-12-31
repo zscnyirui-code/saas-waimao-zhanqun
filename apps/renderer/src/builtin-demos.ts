@@ -79,7 +79,7 @@ const grid = (columns: 2 | 3 | 4, items: readonly DemoBlock[], props: Record<str
   props: { columns, ...props },
   children: { items },
 })
-const tile = (name: string, cols = 1, rows = 1, extra: Extra = {}): DemoBlock => k(name, set({ _place: { cols, rows } }, extra))
+const tile = (name: string, cols = 1, rows = 1, extra: Extra = {}): DemoBlock => k(name, { ...extra, props: { ...extra.props, _place: { cols, rows } } })
 
 // ---- the inner pages that are not a design's signature: a sensible version each, in the demo's own looks
 
@@ -92,7 +92,7 @@ const productPage = (gallery: readonly number[], spec: string, middle: DemoBlock
   k(form),
 ]
 const oemPage = (process: string, more: DemoBlock[]) => [k('PageHeader:banded'), k(process), ...more, k('CtaBanner')]
-const certificationsPage = (wall: string, more: DemoBlock[]) => [k('PageHeader:simple'), k('Breadcrumb'), k(wall), ...more]
+const certificationsPage = (wall: string, more: DemoBlock[]) => [k('PageHeader:simple'), k(wall), ...more]
 const resourcesPage = (more: DemoBlock[]) => [k('PageHeader:simple'), k('Faq'), ...more]
 
 interface Pages {
@@ -110,10 +110,9 @@ const PAGES: readonly Pages[] = [
   // demo1: a gallery wall of light
   {
     home: [
-      k('PageHeader:image', pics(1)),
+      grid(3, [tile('Hero:boxed', 3, 1, set({ media: { kind: 'none' } })), tile('Image', 2, 2, pics(1)), tile('Image', 1, 2, pics(2))]),
       k('AboutStory:summary-beside', move('reveal-mask')),
       k('ProductGrid:side-by-side', set({ columns: 2, limit: 4 })),
-      k('Image:wide', pics(2)),
       k('FactoryGallery:masonry'),
       k('Testimonials:lead-quote'),
       k('InquiryForm:intro-beside'),
@@ -129,7 +128,6 @@ const PAGES: readonly Pages[] = [
   // demo2: the machine shop floor
   {
     home: [
-      k('Announcement:bar'),
       k('Hero:boxed', pics(8)),
       k('FactoryStats:ribbon', move('stagger')),
       k('CategoryGrid:icon-list'),
@@ -168,7 +166,8 @@ const PAGES: readonly Pages[] = [
   // demo4: the dyer's studio
   {
     home: [
-      k('Hero:full-bleed', pics(14, 13, 15)),
+      k('Announcement:split'),
+      k('Hero:split', pics(14)),
       k('RichText', move('reveal-mask')),
       k('CategoryGrid:large'),
       k('Showcase:tabs'),
@@ -189,7 +188,7 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:split'),
-      k('Hero:boxed', pics(19)),
+      grid(3, [tile('Hero:boxed', 2, 2, set({ media: { kind: 'none' }, align: 'center' })), k('Image', pics(19)), k('Image', pics(20))], { gap: 'sm' }),
       k('FeatureStrip:panel'),
       k('ProductGrid:side-by-side', set({ columns: 3 })),
       k('SpecTable:value-tiles'),
@@ -209,8 +208,14 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:centered'),
-      k('Hero:split', move('parallax', { ...pics(29), props: { align: 'center' } })),
-      grid(4, [tile('Heading', 2), tile('Image', 2, 2, pics(28)), tile('TextRow', 2), tile('Image', 2, 1, pics(30)), tile('Button', 2)]),
+      grid(4, [
+        tile('Image', 2, 2, move('parallax', pics(29))),
+        tile('Hero:boxed', 2, 2, set({ media: { kind: 'none' } })),
+        tile('Heading', 2),
+        tile('Image', 2, 1, pics(30)),
+        tile('TextRow', 2),
+        tile('Button', 2),
+      ]),
       k('Showcase:before-after'),
       k('FactoryStats:tiles'),
       k('Subscribe:card'),
@@ -228,7 +233,7 @@ const PAGES: readonly Pages[] = [
   // demo7: poured concrete
   {
     home: [
-      k('Hero:full-bleed', pics(23)),
+      grid(3, [tile('Hero:boxed', 1, 2, set({ media: { kind: 'none' } })), tile('Image', 2, 2, pics(23))]),
       k('FactoryStats:ledger'),
       k('CaseStudies:featured'),
       k('Image:wide', pics(24)),
@@ -249,7 +254,7 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:split'),
-      k('Hero:full-bleed', pics(18, 16, 17)),
+      k('Hero:full-bleed', pics(17)),
       k('CategoryGrid:sidebar'),
       k('ProductGrid:side-by-side'),
       k('FactoryStats:ribbon'),
@@ -258,7 +263,7 @@ const PAGES: readonly Pages[] = [
       k('InquiryForm:two-columns'),
       k('WhatsAppButton'),
     ],
-    products: [k('PageHeader:simple'), k('Catalog:compare-tray'), k('CtaBanner:button-beside')],
+    products: [k('PageHeader:simple'), k('Catalog:pagination'), k('CtaBanner:button-beside')],
     product: productPage([18, 17], 'SpecTable', [k('VariantSelector'), k('ComparisonTable:products')]),
     factory: [k('PageHeader:banded'), k('CompanyTimeline:milestones'), k('CustomerLogos:logo-tiles'), k('FactoryGallery:carousel')],
     oem: oemPage('OemProcess:vertical', [k('GlobalTrade:distributor-program')]),
@@ -269,9 +274,9 @@ const PAGES: readonly Pages[] = [
   // demo9: the paper mill
   {
     home: [
-      k('Hero:boxed', pics(27)),
+      k('Hero:boxed', set({ media: { kind: 'none' } })),
       k('OemProcess:cards'),
-      grid(3, [tile('Image', 2, 1, pics(25)), k('TextRow'), k('TextRow'), tile('Image', 2, 1, pics(26))], { gap: 'sm' }),
+      grid(3, [tile('Image', 2, 2, pics(27)), k('TextRow'), k('Button'), tile('Image', 3, 1, pics(25))], { gap: 'sm' }),
       k('Pricing:table'),
       k('CertificateWall:badges'),
       k('CtaBanner'),
@@ -308,7 +313,7 @@ const PAGES: readonly Pages[] = [
   // demo11: the night shift
   {
     home: [
-      k('Hero:full-bleed', set({ align: 'center' }, pics(2))),
+      grid(3, [tile('Image', 2, 2, pics(2)), tile('Hero:boxed', 1, 2, set({ media: { kind: 'none' } }))]),
       k('Showcase:logo-marquee'),
       k('ProductGrid:overlay', move('reveal-mask')),
       k('GlobalTrade:export-map'),
@@ -348,7 +353,8 @@ const PAGES: readonly Pages[] = [
   // demo13: the white studio
   {
     home: [
-      k('Hero:full-bleed', pics(12)),
+      k('Announcement:centered'),
+      k('Hero:split', set({ align: 'center' }, pics(10))),
       grid(4, [tile('Image', 2, 2, pics(10)), tile('Image', 2, 1, pics(11)), k('Image', pics(12)), k('TextRow')], { gap: 'lg' }),
       k('Testimonials:lead-quote', move('fade-up')),
       k('Image:wide', pics(11)),
@@ -367,7 +373,7 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:bar'),
-      k('PageHeader:image', pics(15)),
+      grid(4, [tile('Image', 1, 2, pics(15)), tile('Hero:boxed', 2, 2, set({ media: { kind: 'none' }, align: 'center' })), tile('Image', 1, 2, pics(14))]),
       k('CustomerLogos:logo-tiles', move('marquee')),
       k('ProductGrid:overlay'),
       k('AboutStory:picture-beside'),
@@ -395,7 +401,7 @@ const PAGES: readonly Pages[] = [
       k('TeamGrid:grid'),
       k('InquiryCart:drawer'),
     ],
-    products: [k('PageHeader:banded'), k('Catalog:buyer-reviews'), k('CtaBanner:boxed')],
+    products: [k('PageHeader:banded'), k('Catalog:list-view'), k('CtaBanner:boxed')],
     product: productPage([21, 20], 'SpecTable:two-columns', [k('Tabs')]),
     factory: [k('PageHeader:simple'), k('AboutStory:summary-beside'), k('FactoryStats:tiles'), k('CustomerLogos:logo-tiles')],
     oem: oemPage('OemProcess:numbered', [k('FeatureStrip:panel')]),
@@ -406,7 +412,8 @@ const PAGES: readonly Pages[] = [
   // demo16: evening cosmetics
   {
     home: [
-      k('Hero:boxed', pics(28)),
+      k('Announcement:bar'),
+      k('Hero:split', set({ align: 'center' }, pics(28))),
       k('VariantSelector'),
       k('ProductGrid:side-by-side'),
       k('Testimonials:quote-list'),
@@ -427,8 +434,7 @@ const PAGES: readonly Pages[] = [
   // demo17: fired clay
   {
     home: [
-      k('PageHeader:banded'),
-      grid(3, [tile('Image', 2, 2, pics(22)), k('TextRow'), k('TextRow'), tile('Image', 3, 1, pics(23))]),
+      grid(3, [tile('Hero:boxed', 3, 1, set({ media: { kind: 'none' } })), tile('Image', 2, 1, pics(22)), k('TextRow'), tile('Image', 3, 1, pics(23))]),
       k('CaseStudies:cards'),
       k('StaticMap:offices'),
       k('TradeShows:list'),
@@ -448,16 +454,18 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:split'),
-      k('Hero:boxed', pics(17)),
+      k('Hero:boxed', set({ media: { kind: 'none' } })),
       k('Catalog:filter-sidebar'),
       k('FeatureStrip:panel'),
+      k('Image:wide', pics(18)),
+
       k('DownloadList:cards'),
       k('TeamGrid:leader-quote'),
       k('StaticMap:map-card'),
       k('Consult:contact-dock'),
       k('InquiryBar'),
     ],
-    products: [k('PageHeader:simple'), k('Catalog:no-results'), k('CategoryGrid:icon-list')],
+    products: [k('PageHeader:simple'), k('CategoryGrid:icon-list'), k('Catalog:list-view')],
     product: productPage([17, 16], 'SpecTable:value-tiles', [k('Purchase:sticky-bar')]),
     factory: [k('PageHeader:banded'), k('FactoryStats:ledger'), k('CustomerLogos:plain-list'), k('Image:wide', pics(18))],
     oem: oemPage('OemProcess:arrows', [k('Purchase:order-tracking')]),
@@ -469,8 +477,17 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:centered'),
-      k('Hero:full-bleed', set({ align: 'center' }, pics(26))),
-      grid(3, [tile('Image', 2, 2, pics(25)), k('TextRow'), k('Button'), tile('Image', 1, 1, pics(27))], { gap: 'lg' }),
+      grid(
+        3,
+        [
+          tile('Hero:boxed', 3, 1, set({ media: { kind: 'none' } })),
+          tile('Image', 1, 1, pics(26)),
+          tile('Image', 1, 1, pics(25)),
+          tile('Image', 1, 1, pics(27)),
+        ],
+        { gap: 'lg' },
+      ),
+      grid(3, [tile('Image', 2, 2, pics(25)), k('TextRow'), k('Button'), tile('Image', 1, 1, pics(27))]),
       k('CategoryGrid:tiles'),
       k('Showcase:event-countdown'),
       k('SocialFeed:carousel'),
@@ -571,12 +588,15 @@ export function demoSection(block: DemoBlock, context: DemoSectionContext, id: s
   } as unknown as Section
 }
 
-/** The setting that draws the look of a demo's block, where the block offers it */
+/** The setting that draws the look of a demo's block. A look the block does not offer is a mistake in the demo's data. */
 export function lookProps(block: DemoBlock): Record<string, string> {
+  if (!block.look) return {}
   const def = FULL_BLOCK_REGISTRY.get(block.type)
-  if (!def || !block.look) return {}
-  if (def.variants?.includes(block.look)) return { _variant: block.look }
-  return 'look' in def.props.shape ? { look: block.look } : {}
+  if (def?.variants?.includes(block.look)) return { _variant: block.look }
+  let field = def?.props.shape.look as { options?: readonly string[]; unwrap?: () => unknown } | undefined
+  while (field && !field.options && field.unwrap) field = field.unwrap() as typeof field
+  if (field?.options?.includes(block.look)) return { look: block.look }
+  throw new Error(`${block.type} has no look ${block.look}`)
 }
 
 /** The sections of a demo's page. `idPrefix` starts every id on it. */
