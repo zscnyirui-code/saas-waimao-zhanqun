@@ -1,18 +1,16 @@
 // What the public demo sites say and show in the places where the library holds a stand-in: the words and starter photos of
 // the demo's trade. Only for the sites under /templates/demoN/site. A shop that takes a demo keeps the library's plain
 // stand-ins, so that no product name of an example is ever published as the shop's own.
-import { type BuiltinDemo, TRADE_HEADLINES } from '@platform/renderer/builtin-demos'
+import { type BuiltinDemo, DEMO_HEADLINES } from '@platform/renderer/builtin-demos'
 import { exampleDrawing, exampleWord } from '@platform/renderer/example-content'
 import { TRADITIONAL } from '@platform/renderer/section-samples-tw'
-import { STARTER_CC0_MEDIA, starterCc0Label } from '@platform/renderer/starter-cc0-media'
+import { STARTER_CC0_MEDIA, STARTER_NOT_GOODS, starterCc0Label } from '@platform/renderer/starter-cc0-media'
 
 export type DemoLocale = 'en' | 'zh-CN' | 'zh-TW' | 'ar'
 type Words = readonly [en: string, zh: string, zhTw: string, ar: string]
 const AT: Record<DemoLocale, number> = { en: 0, 'zh-CN': 1, 'zh-TW': 2, ar: 3 }
 
 interface Trade {
-  /** the trade's headline in Arabic; the other languages stand on the page already */
-  readonly headline: string
   /** three product cards: the starter photo (its number) and a name that fits what it shows */
   readonly cards: readonly (readonly [photo: number, name: Words])[]
   readonly categories: readonly [Words, Words, Words]
@@ -27,7 +25,6 @@ interface Trade {
 
 const TRADES: Readonly<Record<string, Trade>> = {
   lighting: {
-    headline: 'إضاءة لمشاريعك',
     cards: [
       [1, ['Pendant lamp', '吊灯', '吊燈', 'مصباح معلق']],
       [2, ['LED bulb', 'LED 灯泡', 'LED 燈泡', 'لمبة LED']],
@@ -52,7 +49,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about lamps', '咨询灯具', '洽詢燈具', 'اسأل عن المصابيح'],
   },
   small_appliance: {
-    headline: 'أجهزة منزلية لسوقك',
     cards: [
       [4, ['Coffee tool set', '咖啡器具套装', '咖啡器具組', 'طقم أدوات القهوة']],
       [5, ['Countertop oven', '台式烤箱', '桌上型烤箱', 'فرن صغير']],
@@ -77,7 +73,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about appliances', '咨询家电', '洽詢家電', 'اسأل عن الأجهزة'],
   },
   machinery: {
-    headline: 'آلات لخط إنتاجك',
     cards: [
       [7, ['Pump unit', '泵组', '泵組', 'وحدة مضخة']],
       [8, ['Furnace plant', '炉窑设备', '爐窯設備', 'معدات أفران']],
@@ -92,12 +87,11 @@ const TRADES: Readonly<Record<string, Trade>> = {
     products: ['Machines to ask about', '可咨询的机械', '可洽詢的機械', 'آلات يمكنك السؤال عنها'],
     categoriesTitle: ['Machine groups', '设备分类', '設備分類', 'فئات الآلات'],
     catalog: ['All machines', '全部设备', '全部設備', 'كل الآلات'],
-    process: ['How to order a machine built to your drawing', '怎样按图定制设备', '怎樣按圖訂製設備', 'كيف تطلب آلة حسب رسمك'],
+    process: ['How to order a machine from a drawing', '怎样按图定制设备', '怎樣按圖訂製設備', 'كيف تطلب آلة حسب رسمك'],
     cta: ['Extending a production line?', '正在扩充生产线？', '正在擴充產線？', 'هل توسع خط الإنتاج؟'],
     form: ['Ask about a machine', '咨询设备', '洽詢設備', 'اسأل عن آلة'],
   },
   furniture: {
-    headline: 'أثاث لمساحاتك',
     cards: [
       [10, ['Meeting table', '会议桌', '會議桌', 'طاولة اجتماعات']],
       [11, ['Dining set', '餐桌椅组合', '餐桌椅組', 'طقم طعام']],
@@ -122,7 +116,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about furniture', '咨询家具', '洽詢家具', 'اسأل عن الأثاث'],
   },
   textiles: {
-    headline: 'منسوجات لمجموعتك',
     cards: [
       [13, ['Patterned fabric', '印花面料', '印花布料', 'قماش مزخرف']],
       [14, ['Embroidered garment', '刺绣服装', '刺繡服裝', 'ثوب مطرز']],
@@ -142,7 +135,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about textiles', '咨询面料与服装', '洽詢布料與服裝', 'اسأل عن المنسوجات'],
   },
   auto_parts: {
-    headline: 'قطع سيارات لعملائك',
     cards: [
       [16, ['Signal lamp', '信号灯', '訊號燈', 'مصباح إشارة']],
       [17, ['Steering wheel', '方向盘', '方向盤', 'عجلة قيادة']],
@@ -162,7 +154,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about parts', '咨询配件', '洽詢配件', 'اسأل عن القطع'],
   },
   electronics: {
-    headline: 'إلكترونيات لخط منتجاتك',
     cards: [
       [19, ['Circuit board', '电路板', '電路板', 'لوحة دارة']],
       [21, ['Rack cabling', '机柜布线组件', '機櫃布線組件', 'توصيلات الخزائن']],
@@ -182,7 +173,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about electronics', '咨询电子产品', '洽詢電子產品', 'اسأل عن الإلكترونيات'],
   },
   building_materials: {
-    headline: 'مواد بناء لمشروعك القادم',
     cards: [
       [22, ['Relief tile', '浮雕瓷砖', '浮雕磁磚', 'بلاط منقوش']],
       [23, ['Facade panel', '外墙板', '外牆板', 'ألواح واجهات']],
@@ -202,7 +192,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about materials', '咨询建材', '洽詢建材', 'اسأل عن المواد'],
   },
   packaging: {
-    headline: 'تغليف لمنتجاتك',
     cards: [
       [25, ['Amber bottle', '棕色精油瓶', '棕色精油瓶', 'قارورة كهرمانية']],
       [26, ['Glass bottle', '玻璃瓶', '玻璃瓶', 'زجاجة']],
@@ -222,7 +211,6 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about packaging', '咨询包装', '洽詢包裝', 'اسأل عن التغليف'],
   },
   beauty_personal_care: {
-    headline: 'منتجات تجميل لعلامتك',
     cards: [
       [28, ['Serum vial', '精华小瓶', '精華小瓶', 'قارورة سيروم']],
       [29, ['Spa towel set', '水疗毛巾组', '水療毛巾組', 'طقم مناشف سبا']],
@@ -239,7 +227,7 @@ const TRADES: Readonly<Record<string, Trade>> = {
       '可詢成分、規格和貼牌。',
       'اسأل عن المكونات والأحجام والعلامة الخاصة.',
     ],
-    products: ['Products for your label', '可做您品牌的产品', '可做您品牌的產品', 'منتجات لعلامتك'],
+    products: ['Care products to choose from', '可选个护产品', '可選個護產品', 'منتجات عناية للاختيار'],
     categoriesTitle: ['Care ranges', '个护系列', '個護系列', 'مجموعات العناية'],
     catalog: ['All care products', '全部个护产品', '全部個護產品', 'كل منتجات العناية'],
     process: ['How to start your private label', '怎样做自有品牌', '怎樣做自有品牌', 'كيف تبدأ علامتك الخاصة'],
@@ -252,10 +240,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
 const OPENINGS: Readonly<Record<string, readonly [line: Words, button: Words]>> = {
   demo1: [
     [
-      'Pendants, bulbs and outdoor lights. Send the room plan and we will talk through it.',
-      '吊灯、灯泡和户外灯。把空间图发来，我们一起看。',
-      '吊燈、燈泡和戶外燈。把空間圖傳來，我們一起看。',
-      'مصابيح معلقة ولمبات وإضاءة خارجية. أرسل مخطط المكان.',
+      'Pendants, bulbs and outdoor lights. Send the room plan and the mounting heights.',
+      '吊灯、灯泡和户外灯。请发空间图和安装高度。',
+      '吊燈、燈泡和戶外燈。請傳空間圖和安裝高度。',
+      'مصابيح معلقة ولمبات وإضاءة خارجية. أرسل مخطط المكان وارتفاعات التركيب.',
     ],
     ['Send your room plan', '发送空间图', '傳送空間圖', 'أرسل مخططك'],
   ],
@@ -279,10 +267,10 @@ const OPENINGS: Readonly<Record<string, readonly [line: Words, button: Words]>> 
   ],
   demo12: [
     [
-      'Built from your drawing or an old part. Attach the file and the quantity.',
-      '按图纸或旧件制作。请附文件和数量。',
-      '按圖面或舊件製作。請附檔案和數量。',
-      'تصنيع حسب رسمك أو قطعة قديمة. أرفق الملف والكمية.',
+      'Have a drawing or an old part? Attach the file or a photo, and the quantity.',
+      '有图纸或旧件？请附文件或照片，并写明数量。',
+      '有圖面或舊件？請附檔案或照片，並寫明數量。',
+      'لديك رسم أو قطعة قديمة؟ أرفق الملف أو صورة مع الكمية.',
     ],
     ['Send your drawing', '发送图纸', '傳送圖面', 'أرسل الرسم'],
   ],
@@ -324,10 +312,10 @@ const OPENINGS: Readonly<Record<string, readonly [line: Words, button: Words]>> 
   ],
   demo5: [
     [
-      'Boards and assemblies made to your design. Send the files you have.',
-      '按您的设计做板卡与组装。把现有文件发来。',
-      '按您的設計做板卡與組裝。把現有檔案傳來。',
-      'لوحات وتجميعات حسب تصميمك. أرسل ملفاتك.',
+      'Boards and assemblies. Send your design files and the quantities.',
+      '板卡与组装件。请发设计文件和数量。',
+      '板卡與組裝件。請傳設計檔案和數量。',
+      'لوحات وتجميعات. أرسل ملفات التصميم والكميات.',
     ],
     ['Send your design files', '发送设计文件', '傳送設計檔案', 'أرسل ملفات التصميم'],
   ],
@@ -342,10 +330,10 @@ const OPENINGS: Readonly<Record<string, readonly [line: Words, button: Words]>> 
   ],
   demo6: [
     [
-      'Skin and bath care under your own label. Start with the sample you have in mind.',
-      '用您自己的品牌做护肤与沐浴产品。从想要的样品开始。',
-      '用您自己的品牌做護膚與沐浴產品。從想要的樣品開始。',
-      'عناية بالبشرة والاستحمام بعلامتك. ابدأ بالعينة التي تريدها.',
+      'Skin and bath care. Send your label artwork and describe the sample you have in mind.',
+      '护肤与沐浴产品。请发标签设计稿，并说明想要的样品。',
+      '護膚與沐浴產品。請傳標籤設計稿，並說明想要的樣品。',
+      'عناية بالبشرة والاستحمام. أرسل تصميم الملصق وصف العينة التي تريدها.',
     ],
     ['Ask for samples', '索取样品', '索取樣品', 'اطلب عينات'],
   ],
@@ -405,10 +393,10 @@ const OPENINGS: Readonly<Record<string, readonly [line: Words, button: Words]>> 
   ],
   demo19: [
     [
-      'Printed gift boxes and jars in small and large runs. Send the artwork.',
-      '印花礼盒与罐子，批量可大可小。发来设计稿。',
-      '印花禮盒與罐子，批量可大可小。傳來設計稿。',
-      'علب هدايا ومرطبانات مطبوعة بكميات صغيرة أو كبيرة.',
+      'Printed gift boxes and jars. Send the artwork and the quantity.',
+      '印花礼盒与罐子。请发设计稿和数量。',
+      '印花禮盒與罐子。請傳設計稿和數量。',
+      'علب هدايا ومرطبانات مطبوعة. أرسل التصميم والكمية.',
     ],
     ['Send your artwork', '发送设计稿', '傳送設計稿', 'أرسل التصميم'],
   ],
@@ -432,15 +420,20 @@ const OPENINGS: Readonly<Record<string, readonly [line: Words, button: Words]>> 
   ],
 }
 
-/** The library's words a demo says in its own way: what stands on the page, by language, and what stands there instead */
-function replacements(trade: Trade, demo: BuiltinDemo, locale: DemoLocale): ReadonlyMap<string, string> {
+/**
+ * The library's words a demo says in its own way: what stands on the page, by language, and what stands there instead. The
+ * opening's two go to the section with the page's headline only: in Chinese its button and a form's title start out alike.
+ */
+function replacements(trade: Trade, demo: BuiltinDemo, locale: DemoLocale) {
   const [line, button] = OPENINGS[demo.id] as readonly [Words, Words]
   // a page in Arabic starts from the English samples
   const said = (en: string, zh: string) => (locale === 'zh-CN' ? zh : locale === 'zh-TW' ? (TRADITIONAL[zh] ?? zh) : en)
-  const headline = TRADE_HEADLINES[demo.industry] as readonly [string, string, string]
-  const pairs: [string, Words][] = [
+  const headline = DEMO_HEADLINES[demo.id] as Words
+  const opening: [string, Words][] = [
     [said('Browse our products, or send us your drawing, quantity and questions.', '浏览我们的产品，或把图纸、数量和问题发给我们。'), line],
     [said('Send an inquiry', '发送询盘'), button],
+  ]
+  const pairs: [string, Words][] = [
     [said('Our products', '我们的产品'), trade.products],
     [said('Product categories', '产品分类'), trade.categoriesTitle],
     [said('All products', '全部产品'), trade.catalog],
@@ -450,9 +443,16 @@ function replacements(trade: Trade, demo: BuiltinDemo, locale: DemoLocale): Read
     [exampleWord('productText', locale === 'ar' ? 'en' : locale), trade.productText],
     [exampleWord('productText', locale), trade.productText],
   ]
-  if (locale === 'ar') pairs.push([headline[0], [headline[0], headline[1], headline[2], trade.headline]])
-  return new Map(pairs.map(([from, to]) => [from, to[AT[locale]] as string]))
+  if (locale === 'ar') opening.push([headline[0], headline])
+  const map = (of: [string, Words][]) => new Map(of.map(([from, to]) => [from, to[AT[locale]] as string]))
+  return { opening: map(opening), page: map(pairs) }
 }
+
+const reworded = (html: string, words: ReadonlyMap<string, string>) =>
+  html.replace(/>([^<>]+)</g, (all, text: string) => {
+    const instead = words.get(text)
+    return instead === undefined ? all : `>${instead}<`
+  })
 
 const photo = (n: number) => STARTER_CC0_MEDIA[n - 1] as (typeof STARTER_CC0_MEDIA)[number]
 /** Photos that show no one trade's goods: cranes on a waterfront, shelves of boxes */
@@ -460,82 +460,139 @@ const NEUTRAL = [3, 6]
 const DRAWN = [1, 2, 3, 4, 7, 8, 9].map((n) => exampleDrawing(`00000000-0000-4000-8000-0000000e000${n}`)?.src)
 const PRODUCT_DRAWINGS = DRAWN.slice(1, 4)
 
+/** The sections of a page in the order they stand in <main>: the text between them, then each section, in turns */
+function sectionsOf(html: string): string[] {
+  const from = /<main[^>]*>/.exec(html)
+  const to = html.lastIndexOf('</main>')
+  if (!from || to < 0) return [html]
+  const parts: string[] = []
+  let depth = 0
+  let done = 0
+  const tags = /<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)\b[^>]*?(\/?)>/g
+  tags.lastIndex = from.index + from[0].length
+  for (let tag = tags.exec(html); tag && tag.index < to; tag = tags.exec(html)) {
+    const [whole, , closing, name, selfClosed] = tag
+    if (!name || selfClosed || VOID.has(name.toLowerCase())) continue
+    if (!closing) {
+      if (depth === 0) {
+        parts.push(html.slice(done, tag.index))
+        done = tag.index
+      }
+      depth += 1
+    } else if (--depth === 0) {
+      parts.push(html.slice(done, tag.index + whole.length))
+      done = tag.index + whole.length
+    }
+  }
+  parts.push(html.slice(done))
+  return parts
+}
+const VOID = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+
+const srcOf = (image: string) => / src="([^"]*)"/.exec(image)?.[1]
+/** The numbers of the starter photos a piece of a page shows */
+const photosIn = (html: string): number[] => STARTER_CC0_MEDIA.flatMap((item, n) => (html.includes(item.publicPath) ? [n + 1] : []))
+const pictured = (image: string, n: number, locale: DemoLocale) => {
+  const item = photo(n)
+  return image
+    .replace(/ src="[^"]*"/, ` src="${item.publicPath}"`)
+    .replace(/ alt="[^"]*"/, ` alt="${starterCc0Label(item, locale === 'ar' ? 'en' : locale)}"`)
+    .replace(/ width="[^"]*"/, ` width="${item.width}"`)
+    .replace(/ height="[^"]*"/, ` height="${item.height}"`)
+}
+
 /**
- * Puts the trade's words and photos where a compiled page of a demo holds a stand-in. Drawings of people and logos stay: no
- * starter photo shows either.
+ * Puts the trade's words and photos where a compiled page of a demo holds a stand-in. No photo stands in two sections one
+ * below the other: where none is left, the card, the picture or the whole row of them goes. Drawings of people and logos stay,
+ * because no starter photo shows either.
  */
 export function dressDemoPage(html: string, demo: BuiltinDemo, locale: DemoLocale): string {
   const trade = TRADES[demo.industry] as Trade
   const at = AT[locale]
   const exampleName = [exampleWord('product', 'en'), exampleWord('product', locale)]
   const categoryName = locale === 'zh-CN' ? '分类名称' : locale === 'zh-TW' ? (TRADITIONAL.分类名称 ?? '分类名称') : 'Category name'
+  // a page written from right to left wraps each word of the shop's in <bdi>
+  const name = `(?<=>|: )(?:${exampleName.join('|')})(?=<|")`
+  const headed = new RegExp(`<h3>(?:<bdi>)?(?:${exampleName.join('|')})(?:</bdi>)?</h3>`)
 
-  // the fourth card of a row has no photo of its own left
-  let inRow = 0
-  let end = -1
-  let page = html.replace(
-    /<article class="card"><img [^>]*><div class="card-body"><h3>([^<]*)<\/h3>[\s\S]*?<\/article>/g,
-    (card, name: string, from: number) => {
-      if (!exampleName.includes(name)) return card
-      inRow = from === end ? inRow + 1 : 1
-      end = from + card.length
-      return inRow > trade.cards.length ? '' : card
-    },
-  )
-
-  // names of the things on sale stand with their own photo, so that each name fits what is seen
-  let product = 0
-  const sells = new RegExp(`<img [^>]*>(?=(?:(?!<img ).)*?<h3>(?:${exampleName.join('|')})</h3>)`, 'gs')
-  const named = new Map<number, number>()
-  for (const found of page.matchAll(sells))
-    if (PRODUCT_DRAWINGS.includes(/ src="([^"]*)"/.exec(found[0])?.[1])) named.set(found.index, product++ % trade.cards.length)
-  // where products are shown with their pictures, the categories beside them are words
-  const categoriesDrawn = named.size === 0
-
-  const images = [...page.matchAll(/<img [^>]*>/g)]
-  const own = STARTER_CC0_MEDIA.filter((item) => item.industry === demo.industry).map((item) => STARTER_CC0_MEDIA.indexOf(item) + 1)
-  const pool = [...new Set([...trade.cards.map(([n]) => n), ...own, ...NEUTRAL])].filter((n) => n !== 9 && n !== 20)
-  if (Number(demo.id.slice(4)) > 10) pool.reverse()
-  const shown: (number | undefined)[] = images.map((image) => {
-    const known = STARTER_CC0_MEDIA.findIndex((item) => image[0].includes(item.publicPath))
-    if (known >= 0) return known + 1
-    const card = named.get(image.index)
-    return card === undefined ? undefined : trade.cards[card]?.[0]
-  })
-  /** the photo seen longest ago, or not at all, from here in both directions */
-  const freshest = (here: number, among: readonly number[]): number => {
-    const distance = (n: number) => Math.min(99, ...shown.map((other, i) => (other === n ? Math.abs(i - here) : 99)))
-    return among.reduce((best, n) => (distance(n) > distance(best) ? n : best), among[0] as number)
+  const own = STARTER_CC0_MEDIA.flatMap((item, n) => (item.industry === demo.industry ? [n + 1] : [])).filter((n) => !STARTER_NOT_GOODS.includes(photo(n).slug))
+  // the goods carry the names that fit them; a story or the works may also show what belongs to no one trade
+  const goods = trade.cards.map(([n]) => n)
+  const stories = [...own, ...NEUTRAL.filter((n) => !own.includes(n))]
+  if (Number(demo.id.slice(4)) > 10) {
+    goods.reverse()
+    own.reverse()
+    stories.reverse()
   }
+  const nameOf = (n: number | undefined) => (trade.cards.find(([photo]) => photo === n) ?? trade.cards[0])?.[1][at] as string
 
-  let index = -1
+  const parts = sectionsOf(html)
+  const shown = parts.map(photosIn)
+  // where products are shown with their pictures, the categories beside them are words
+  const sells = parts.some((part) => (part.match(/<article class="card[\s\S]*?<\/article>/g) ?? []).some((card) => headed.test(card)))
   let category = 0
-  page = page.replace(/<img [^>]*>/g, (image) => {
-    index += 1
-    const src = / src="([^"]*)"/.exec(image)?.[1]
-    if (!DRAWN.includes(src)) return image
-    const rest = page.slice(images[index]?.index, images[index + 1]?.index)
-    const isCategory = rest.includes(`>${categoryName}<`)
-    if (isCategory && !categoriesDrawn) return ''
-    // cranes and shelves may stand for a story, a post or the works, never for the goods themselves
-    const section = [...page.slice(0, images[index]?.index).matchAll(/class="block-([a-z-]+)/g)].at(-1)?.[1] ?? ''
-    const among = /^(article|social-feed|factory|case-)/.test(section) ? pool : pool.filter((n) => own.includes(n))
-    shown[index] ??= isCategory ? trade.cards[category++ % trade.cards.length]?.[0] : freshest(index, among)
-    const item = photo(shown[index] as number)
-    return image
-      .replace(/ src="[^"]*"/, ` src="${item.publicPath}"`)
-      .replace(/ alt="[^"]*"/, ` alt="${starterCc0Label(item, locale === 'ar' ? 'en' : locale)}"`)
-      .replace(/ width="[^"]*"/, ` width="${item.width}"`)
-      .replace(/ height="[^"]*"/, ` height="${item.height}"`)
+
+  const dressed = parts.map((part, i) => {
+    // parts are text between sections and sections in turns: the neighbours of a section are two parts away
+    const taken = new Set([...(shown[i - 2] ?? []), ...(shown[i] ?? []), ...(shown[i + 2] ?? [])])
+    const used: number[] = []
+    /** of those still free here, the one seen longest ago on either side */
+    const pick = (among: readonly number[]): number | undefined => {
+      const distance = (n: number) => Math.min(99, ...shown.map((other, j) => (other.includes(n) ? Math.abs(j - i) : 99)))
+      const free = among.filter((n) => !taken.has(n))
+      const n = free.sort((a, b) => distance(b) - distance(a))[0]
+      if (n !== undefined) {
+        taken.add(n)
+        used.push(n)
+        ;(shown[i] as number[]).push(n)
+      }
+      return n
+    }
+    const kind = /class="block-([a-z-]+)/.exec(part)?.[1] ?? ''
+    const among = /^(article|social-feed|case-)/.test(kind) || (kind === 'gallery' && part.includes('<figcaption')) ? stories : own
+
+    // cards of things on sale: the photo and its name go together, and a card without a free photo is left out. A row for
+    // which none at all is free (the same goods stand right above it) is shown in words.
+    const inWords = goods.every((n) => taken.has(n))
+    let worded = 0
+    let out = part.replace(/<article class="card[^"]*"[^>]*>[\s\S]*?<\/article>/g, (card) => {
+      const image = /<img [^>]*>/.exec(card)?.[0]
+      if (!image || !headed.test(card) || !PRODUCT_DRAWINGS.includes(srcOf(image))) return card
+      // in words, each thing is named once
+      const n = inWords ? goods[worded++] : pick(goods)
+      if (n === undefined) return ''
+      return card.replace(image, inWords ? '' : pictured(image, n, locale)).replace(new RegExp(name, 'g'), nameOf(n))
+    })
+
+    // a row of categories is shown with pictures only when each of them has one
+    const categories = sells || goods.some((n) => taken.has(n)) ? [] : goods
+    let drawnLeft = 0
+    out = out.replace(
+      /(<figure[^>]*>)?(<img [^>]*>)(<figcaption>[\s\S]*?<\/figcaption>)?(<\/figure>)?/g,
+      (all, open = '', image: string, caption = '', close = '', offset = 0) => {
+        if (!DRAWN.includes(srcOf(image))) return all
+        const rest = out.slice(offset + all.length).split('<img ')[0] as string
+        let n: number | undefined
+        if (rest.includes(`>${categoryName}<`)) {
+          const next = categories[category++ % trade.cards.length]
+          n = next === undefined ? undefined : pick([next])
+        } else n = pick(among)
+        // without a photo a figure goes with its caption: a caption under nothing says nothing
+        if (n === undefined) return open && close ? '' : `${open}${caption}${close}`
+        drawnLeft += 1
+        return `${open}${pictured(image, n, locale)}${caption}${close}`
+      },
+    )
+    // a heading over an empty gallery reads as a promise
+    if (kind === 'gallery' && drawnLeft === 0 && !/<img /.test(out)) return ''
+
+    let sold = 0
+    return out.replace(new RegExp(name, 'g'), () => nameOf(used[sold++ % (used.length || 1)]))
   })
 
-  let sold = 0
-  page = page.replace(new RegExp(`(?<=>|: )(?:${exampleName.join('|')})(?=<|")`, 'g'), () => trade.cards[sold++ % trade.cards.length]?.[1][at] as string)
+  const words = replacements(trade, demo, locale)
+  let page = dressed.map((part) => (part.includes('<h1') ? reworded(part, words.opening) : part)).join('')
   let listed = 0
   page = page.replace(new RegExp(`(?<=>)${categoryName}(?=<)`, 'g'), () => trade.categories[listed++ % trade.categories.length]?.[at] as string)
-  const words = replacements(trade, demo, locale)
-  return page.replace(/>([^<>]+)</g, (all, text: string) => {
-    const instead = words.get(text)
-    return instead === undefined ? all : `>${instead}<`
-  })
+  return reworded(page, words.page)
 }

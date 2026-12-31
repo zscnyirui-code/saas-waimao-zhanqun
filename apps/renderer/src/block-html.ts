@@ -792,9 +792,10 @@ function productCards(products: readonly ResolvedPublicProductCard[], showInquir
 }
 
 /** Cards for a shop without products yet. They lead nowhere, and are in no list or record of the site. */
-const exampleProductCards = (count: number, ctx: BlockRenderContext): string =>
+const exampleProductCards = (count: number, ctx: BlockRenderContext, pictures?: unknown): string =>
   Array.from({ length: count }, (_, n) => {
-    const img = renderResolvedImage(exampleProductPicture(n, ctx.locale), ctx, { className: 'card-img' })
+    const own = asArray(pictures)
+    const img = renderResolvedImage(own.length ? own[n % own.length] : exampleProductPicture(n, ctx.locale), ctx, { className: 'card-img' })
     return `<article class="card">${img}<div class="card-body"><h3>${escapeHtml(exampleWord('product', ctx.locale))}</h3><p class="card-summary">${escapeHtml(exampleWord('productText', ctx.locale))}</p></div></article>`
   }).join('')
 
@@ -818,7 +819,7 @@ function renderProductGrid(props: Record<string, unknown>, idAttr: string, ctx: 
       })
       .join('')
   } else if (props.examples === true && source.kind === 'all') {
-    itemsHtml = exampleProductCards(cols, ctx)
+    itemsHtml = exampleProductCards(cols, ctx, props.examplePictures)
   }
 
   return `<section${idAttr} class="block-productgrid container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid cols-${cols}">${itemsHtml}</div></section>`
@@ -1304,7 +1305,7 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
       const items =
         block.type === 'RelatedProducts'
           ? props.examples === true && asArray(props.productIds).length === 0
-            ? exampleProductCards(4, ctx)
+            ? exampleProductCards(4, ctx, props.examplePictures)
             : productCards(resolveProductGridItems(relatedProductsGrid(props), ctx), false, ctx)
           : asArray(props.items)
               .map((raw) => {

@@ -5,9 +5,10 @@
 import type { PageData } from '@platform/sitespec'
 import { DEMO_THEMES } from './builtin-demo-themes.ts'
 import type { SitePageKind } from './builtin-site-templates.ts'
+import { examplePicture } from './example-content.ts'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import { type SampleLocale, sampleProps } from './section-samples.ts'
-import { starterCc0ById, starterCc0Label } from './starter-cc0-media.ts'
+import { STARTER_CC0_MEDIA, STARTER_NOT_GOODS, type StarterCc0MediaItem, starterCc0ById, starterCc0Label } from './starter-cc0-media.ts'
 
 export interface DemoBlock {
   readonly type: string
@@ -49,6 +50,30 @@ export const TRADE_HEADLINES: Readonly<Record<string, Words>> = {
   furniture: ['Furniture for your spaces', '为您的空间选家具', '為您的空間選家具'],
   beauty_personal_care: ['Beauty products for your brand', '适合您品牌的美妆个护', '適合您品牌的美妝個護'],
   textiles: ['Textiles for your collection', '为您的系列选纺织品', '為您的系列選紡織品'],
+}
+
+/** The first words of each demo's home page, all different. A shop that takes a demo gets them like the rest of its sample. */
+export const DEMO_HEADLINES: Readonly<Record<string, readonly [en: string, zh: string, zhTw: string, ar: string]>> = {
+  demo1: ['Lighting for your rooms', '为您的房间选灯具', '為您的房間選燈具', 'إضاءة لغرفك'],
+  demo2: ['Machines for your production line', '适合您生产线的机械设备', '適合您產線的機械設備', 'آلات لخط إنتاجك'],
+  demo3: ['Furniture for homes, cafés and hotels', '住宅、咖啡馆与酒店家具', '住宅、咖啡館與飯店家具', 'أثاث للمنازل والمقاهي والفنادق'],
+  demo4: ['Fabrics and embroidery for your designs', '为您的设计选面料与刺绣', '為您的設計選布料與刺繡', 'أقمشة وتطريز لتصاميمك'],
+  demo5: ['Circuit boards for your products', '为您的产品选电路板', '為您的產品選電路板', 'لوحات إلكترونية لمنتجاتك'],
+  demo6: ['Skin and bath care for your brand', '适合您品牌的护肤与沐浴产品', '適合您品牌的護膚與沐浴產品', 'عناية بالبشرة والاستحمام لعلامتك'],
+  demo7: ['Building materials for your next project', '为您的下一个工程选建材', '為您的下一個工程選建材', 'مواد بناء لمشروعك القادم'],
+  demo8: ['Parts for your fleet', '为您的车队选配件', '為您的車隊選配件', 'قطع غيار لأسطولك'],
+  demo9: ['Bottles and boxes for your products', '为您的产品选瓶与盒', '為您的產品選瓶與盒', 'قوارير وعلب لمنتجاتك'],
+  demo10: ['Appliances for your shelves', '为您的货架选小家电', '為您的貨架選小家電', 'أجهزة منزلية لرفوف متجرك'],
+  demo11: ['Lighting for halls, streets and docks', '厂房、道路与码头照明', '廠房、道路與碼頭照明', 'إضاءة للقاعات والشوارع والأرصفة'],
+  demo12: ['Parts for the machines you run', '为您在用的设备选部件', '為您在用的設備選部件', 'قطع للآلات التي تشغلها'],
+  demo13: ['Furniture for offices and lounges', '办公与休闲空间家具', '辦公與休閒空間家具', 'أثاث للمكاتب والاستراحات'],
+  demo14: ['Silk and clothing for your season', '为您的新一季选丝绸与成衣', '為您的新一季選絲綢與成衣', 'حرير وملابس لموسمك'],
+  demo15: ['Cabling for your server rooms', '为您的机房选布线', '為您的機房選布線', 'كابلات لغرف الخوادم لديك'],
+  demo16: ['Serums and oils for your range', '为您的系列选精华与精油', '為您的系列選精華與精油', 'سيرومات وزيوت لمجموعتك'],
+  demo17: ['Tiles for your walls and floors', '为您的墙面和地面选瓷砖', '為您的牆面和地面選磁磚', 'بلاط لجدرانك وأرضياتك'],
+  demo18: ['Auto parts for your workshop', '为您的修理厂选配件', '為您的修車廠選配件', 'قطع سيارات لورشتك'],
+  demo19: ['Gift packaging for your brand', '为您的品牌选礼盒包装', '為您的品牌選禮盒包裝', 'تغليف هدايا لعلامتك'],
+  demo20: ['Coffee and countertop appliances', '咖啡与台面电器', '咖啡與桌面電器', 'أجهزة القهوة والمطبخ'],
 }
 
 /** What an inner page is called, in its headline */
@@ -255,10 +280,11 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:split'),
-      k('Hero:full-bleed', move('parallax', pics(18))),
+      k('Hero:full-bleed', move('parallax', pics(17))),
       k('CategoryGrid:tiles'),
       k('ProductGrid:side-by-side', move('stagger')),
       k('FactoryStats:ribbon'),
+      k('Image:wide', set({ aspect: '16:9' }, pics(18))),
       k('Showcase:logo-marquee'),
       k('CaseStudies:alternating'),
       k('InquiryForm:two-columns'),
@@ -374,7 +400,7 @@ const PAGES: readonly Pages[] = [
   {
     home: [
       k('Announcement:bar'),
-      grid(4, [tile('Image', 1, 2, pics(15)), tile('Hero:boxed', 2, 2, set({ media: { kind: 'none' }, align: 'center' })), tile('Image', 1, 2, pics(14))]),
+      grid(4, [tile('Hero:boxed', 2, 2, set({ media: { kind: 'none' }, align: 'center' })), tile('Image', 1, 2, pics(15)), tile('Image', 1, 2, pics(14))]),
       k('CustomerLogos:logo-tiles', move('marquee')),
       k('ProductGrid:overlay'),
       k('AboutStory:picture-beside'),
@@ -549,6 +575,10 @@ export interface DemoSectionContext {
   readonly locale: string
   readonly industry: string
   readonly kind: SitePageKind
+  /** the demo's id: its home page opens with its own headline */
+  readonly demo: string
+  /** the industry of the shop that takes the demo; without it (the public demo sites) the library's drawings stay */
+  readonly shop?: string
 }
 
 const sampleLocale = (locale: string): SampleLocale => (locale === 'zh-CN' || locale === 'zh-TW' ? locale : 'en')
@@ -558,7 +588,7 @@ const word = ([en, zh, zhTw]: Words, locale: string) => (locale === 'zh-TW' ? zh
 export function demoSection(block: DemoBlock, context: DemoSectionContext, id: string): Section {
   const def = FULL_BLOCK_REGISTRY.get(block.type)
   if (!def) throw new Error(`unknown block type ${block.type}`)
-  const { locale, industry, kind } = context
+  const { locale, industry, kind, demo } = context
   const pictures = (block.pictures ?? []).map((assetId) => {
     const item = starterCc0ById(assetId)
     if (!item) throw new Error(`${assetId} is no starter picture`)
@@ -567,7 +597,7 @@ export function demoSection(block: DemoBlock, context: DemoSectionContext, id: s
   // the demo says the look; the sample's own is for the library
   const { _variant: _declared, look: _setting, ...content } = sampleProps(def, sampleLocale(locale), pictures) as Record<string, unknown>
   if (block.type === 'Hero' || block.type === 'PageHeader') {
-    const words = word(kind === 'home' ? (TRADE_HEADLINES[industry] as Words) : PAGE_NAMES[kind], locale)
+    const words = word(kind === 'home' ? (DEMO_HEADLINES[demo] as unknown as Words) : PAGE_NAMES[kind], locale)
     content[block.type === 'Hero' ? 'headline' : 'title'] = words
   }
   // the blocks a sample container brings along get ids, as when it is put on a page
@@ -581,10 +611,51 @@ export function demoSection(block: DemoBlock, context: DemoSectionContext, id: s
       }))
     }
   }
-  return {
+  const section = {
     type: block.type,
     props: { ...content, ...structuredClone(block.props ?? {}), ...lookProps(block), id, _v: def.version },
   } as unknown as Section
+  if (context.shop === undefined) return section
+  return withStarterPhotos(section, starterPhotos(context.shop, industry), sampleLocale(locale)) as Section
+}
+
+/** The starter photos of the shop's own industry, or of the demo's trade where there are none of the shop's */
+function starterPhotos(shop: string, trade: string) {
+  // sign-up and the industry packs have their own words for small appliances
+  const industry = shop === 'appliance' || shop === 'appliances' ? 'small_appliance' : shop
+  const usable = STARTER_CC0_MEDIA.filter((item) => !STARTER_NOT_GOODS.includes(item.slug))
+  const own = usable.filter((item) => item.industry === industry)
+  return own.length ? own : usable.filter((item) => item.industry === trade)
+}
+
+// which of a trade's photos (studio, application, logistics) takes the place of which drawing; people and logos stay drawn
+const PHOTO_FOR = new Map(
+  (
+    [
+      ['landscape', 1],
+      ['jar', 0],
+      ['lamp', 1],
+      ['box', 2],
+      ['evening', 0],
+      ['harbor', 1],
+      ['hall', 2],
+    ] as const
+  ).map(([drawing, n]) => [examplePicture(drawing, 'en').assetId, n]),
+)
+/** Their example cards are drawn by the renderer, not listed in the section */
+const CARD_TYPES: ReadonlySet<string> = new Set(['ProductGrid', 'RelatedProducts', 'Catalog'])
+
+function withStarterPhotos(value: unknown, photos: readonly StarterCc0MediaItem[], locale: SampleLocale): unknown {
+  if (Array.isArray(value)) return value.map((item) => withStarterPhotos(item, photos, locale))
+  if (!value || typeof value !== 'object') return value
+  const picture = (item: StarterCc0MediaItem) => ({ assetId: item.assetId, alt: starterCc0Label(item, locale) })
+  const own = value as Record<string, unknown>
+  const drawing = typeof own.assetId === 'string' ? PHOTO_FOR.get(own.assetId) : undefined
+  if (drawing !== undefined) return picture(photos[drawing % photos.length] as StarterCc0MediaItem)
+  const made = Object.fromEntries(Object.entries(own).map(([key, item]) => [key, withStarterPhotos(item, photos, locale)]))
+  const props = made.props as Record<string, unknown> | undefined
+  if (CARD_TYPES.has(String(made.type)) && props?.examples === true) made.props = { ...props, examplePictures: photos.map(picture) }
+  return made
 }
 
 /** The setting that draws the look of a demo's block. A look the block does not offer is a mistake in the demo's data. */
@@ -601,5 +672,5 @@ export function lookProps(block: DemoBlock): Record<string, string> {
 /** The sections of a demo's page. `idPrefix` starts every id on it. */
 export function demoPageSections(demo: BuiltinDemo, kind: SitePageKind, locale: string, idPrefix: string = `${demo.id}-${kind}`): Section[] {
   const blocks = demo.pages.find((page) => page.kind === kind)?.blocks ?? []
-  return blocks.map((block, n) => demoSection(block, { locale, industry: demo.industry, kind }, `${idPrefix}-${n + 1}`))
+  return blocks.map((block, n) => demoSection(block, { locale, industry: demo.industry, kind, demo: demo.id }, `${idPrefix}-${n + 1}`))
 }

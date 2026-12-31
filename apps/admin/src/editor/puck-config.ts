@@ -294,7 +294,8 @@ export function fieldsForBlock(
   const props = (json.properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
-    if (key === 'id' || key === '_v' || key === 'hidden') continue
+    // the pictures of the example cards are no setting of the merchant's: they end with the examples
+    if (key === 'id' || key === '_v' || key === 'hidden' || key === 'examplePictures') continue
     out[key] = {
       ...fieldFor(key, schema, def, locale, factValues, mediaAssets, contentLocale, json.required?.includes(key) === true),
       label: propLabel(key, locale),

@@ -41,6 +41,7 @@ export function DemoDetailView({
             </p>
             <h1 className="text-[28px] font-bold leading-[36px] text-ink md:text-[40px] md:leading-[48px]">{name}</h1>
             <p className="max-w-3xl text-sm leading-6 text-ink-muted md:text-base">{copy.note}</p>
+            <p className="max-w-3xl text-sm leading-6 text-ink-muted md:text-base">{copy.yours}</p>
             <a
               href={buildJoinWizardHref(industry ? { industry } : {})}
               className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-5 text-sm font-medium text-on-brand hover:bg-brand-strong"

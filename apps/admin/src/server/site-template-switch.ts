@@ -6,6 +6,7 @@ import { BUILTIN_DEMOS, type BuiltinDemo, type DemoBlock, demoSection, getBuilti
 import { type BuiltinSiteTemplate, FULL_BUILTIN_SITE_TEMPLATES, type SiteTemplateId, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { STARTER_CC0_MEDIA } from '@platform/renderer/starter-cc0-media'
 import {
   applyOverrides,
   checkContrast,
@@ -224,10 +225,15 @@ function demoStartersOf(type: string, kind: TemplateSuitePageKind, locale: SiteL
   const key = `${type}|${kind}|${locale}`
   const known = demoStarters.get(key)
   if (known) return known
+  // a shop takes a demo with the starter photos of its own industry, so any industry's may stand on an untouched section
+  const shops = [undefined, ...new Set(STARTER_CC0_MEDIA.map((item) => item.industry))]
   const made = BUILTIN_DEMOS.flatMap((demo) =>
     (demo.pages.find((p) => p.kind === kind)?.blocks ?? [])
       .filter((block) => block.type === type)
-      .map((block) => bare(demoSection(block, { locale, industry: demo.industry, kind }, 'tpl'))),
+      .flatMap((block) => {
+        const each = shops.map((shop) => bare(demoSection(block, { locale, industry: demo.industry, kind, shop, demo: demo.id }, 'tpl')))
+        return [...new Map(each.map((content) => [JSON.stringify(content), content])).values()]
+      }),
   )
   demoStarters.set(key, made)
   return made
@@ -282,12 +288,12 @@ interface WantedSection {
   readonly create: (baseId: string, usedIds: Set<string>) => Section | null
 }
 
-function demoWanted(demo: BuiltinDemo, block: DemoBlock, pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale): WantedSection {
+function demoWanted(demo: BuiltinDemo, block: DemoBlock, pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale, shop: string): WantedSection {
   return {
     type: block.type,
     look: lookProps(block),
     create: (baseId, usedIds) => {
-      const section = demoSection(block, { locale, industry: demo.industry, kind: pageMeta.kind }, nextUniqueBlockId(baseId, usedIds))
+      const section = demoSection(block, { locale, industry: demo.industry, kind: pageMeta.kind, shop, demo: demo.id }, nextUniqueBlockId(baseId, usedIds))
       // the sections inside must not repeat an id the merchant's own carry
       for (const slot of FULL_BLOCK_REGISTRY.get(block.type)?.slots ?? []) {
         walkAll(((section.props as Record<string, unknown>)[slot] ?? []) as unknown[], (child) => {
@@ -308,8 +314,10 @@ export function buildTemplateLocalePageData(params: {
   readonly rearrangeBlocks: boolean
   /** the page is built from this demo instead of from the template's blocks */
   readonly demo?: BuiltinDemo
+  /** the shop's industry, whose starter photos a demo's example places take */
+  readonly shop?: string
 }): PageData {
-  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks, demo } = params
+  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks, demo, shop = '' } = params
   const isZh = locale.startsWith('zh')
   const industrySlug = industry.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'suite'
   if (existingPage && !rearrangeBlocks) {
@@ -334,7 +342,7 @@ export function buildTemplateLocalePageData(params: {
   }
 
   const wanted: readonly WantedSection[] = demo
-    ? (demo.pages.find((p) => p.kind === pageMeta.kind)?.blocks ?? []).map((block) => demoWanted(demo, block, pageMeta, locale))
+    ? (demo.pages.find((p) => p.kind === pageMeta.kind)?.blocks ?? []).map((block) => demoWanted(demo, block, pageMeta, locale, shop))
     : templateBlocks
         .filter(
           (b): b is TemplateBlockRef & { blockType: string } =>
@@ -463,7 +471,7 @@ const suitePageRows = async (tx: Tx, session: AdminSession, siteId: string, lock
   ).rows
 
 /** A template, or a demo with its own list of sections for every page */
-type SiteDesign = { readonly industry: string; readonly template?: BuiltinSiteTemplate; readonly demo?: BuiltinDemo }
+type SiteDesign = { readonly industry: string; readonly template?: BuiltinSiteTemplate; readonly demo?: BuiltinDemo; readonly shop?: string }
 
 /** What a template or demo makes of a site's pages. Nothing is written: the picture shown before the choice and the save share it. */
 function planTemplateSuite(params: {
@@ -489,6 +497,7 @@ function planTemplateSuite(params: {
       const next = buildTemplateLocalePageData({
         industry: design.industry,
         demo: design.demo,
+        shop: design.shop,
         pageMeta: meta,
         templateBlocks,
         existingPage: own,
@@ -531,7 +540,10 @@ async function materializeTemplateSuitePagesInTx(params: {
   // the theme of a demo stands for its pages; any other theme for the template of its trade
   const demo = getBuiltinDemo(theme.id)
   const template = demo ? undefined : (FULL_BUILTIN_SITE_TEMPLATES.find((tpl) => tpl.industry === theme.industry) ?? FULL_BUILTIN_SITE_TEMPLATES[0])
-  const design: SiteDesign | undefined = demo ? { industry: demo.industry, demo } : template && { industry: template.industry, template }
+  const shop =
+    demo &&
+    (await tx.query<{ industry_pack: string | null }>('SELECT industry_pack FROM tenant WHERE id = $1::uuid', [session.tenantId])).rows[0]?.industry_pack
+  const design: SiteDesign | undefined = demo ? { industry: demo.industry, demo, shop: shop ?? '' } : template && { industry: template.industry, template }
   if (!design) return
   const rows = await suitePageRows(tx, session, siteId, true)
   const changes = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks }).filter((p) => p.changed)
@@ -663,7 +675,7 @@ export async function previewSiteTemplates(
       (template): TemplateChoice => ({ templateId: template.id, ...outcome({ industry: template.industry, template }, template.themeId) }),
     )
     const demos = (only === 'templates' ? [] : BUILTIN_DEMOS).map(
-      (demo): DemoChoice => ({ demoId: demo.id, ...outcome({ industry: demo.industry, demo }, demo.themeId) }),
+      (demo): DemoChoice => ({ demoId: demo.id, ...outcome({ industry: demo.industry, demo, shop: row.pack }, demo.themeId) }),
     )
 
     const factIds = [...new Set([...choices, ...demos].flatMap((c) => scanFactRefs(c.home).refs.map((r) => r.factId)))]

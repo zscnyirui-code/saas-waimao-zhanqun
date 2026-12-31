@@ -291,7 +291,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
       ? [0, 1, 2].map((n) => ({
           name: exampleWord('product', h.locale),
           specSummary: exampleWord('productText', h.locale),
-          image: exampleProductPicture(n, h.locale),
+          image: asArray(props.examplePictures)[n] ?? exampleProductPicture(n, h.locale),
           link: { kind: 'inquiry' },
         }))
       : own

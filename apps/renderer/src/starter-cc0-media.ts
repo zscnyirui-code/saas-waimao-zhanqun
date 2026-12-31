@@ -413,6 +413,9 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
   },
 ] as const
 
+/** A toy locomotive and a telephone of 1876 stand for nothing their trades sell today: never shown as goods, a story or the works */
+export const STARTER_NOT_GOODS: readonly string[] = ['cc0-machinery-logistics', 'cc0-electronics-application']
+
 const BY_COMPACT_ID = new Map<string, StarterCc0MediaItem>(STARTER_CC0_MEDIA.map((item) => [item.assetId.replaceAll('-', '').toLowerCase(), item]))
 
 export function starterCc0ById(assetId: string): StarterCc0MediaItem | undefined {
