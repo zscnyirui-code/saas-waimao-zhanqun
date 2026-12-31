@@ -2,7 +2,8 @@
 // #2297, review round 2: what the words of a picture are after another one is chosen, or the same one again, wherever that
 // happens: in the settings (also inside a list or a slide), by typing its number, on the canvas, and on the phone.
 // T1: the placeholder words of an example drawing never stay on a photo.
-// T2: the same picture chosen again keeps the words it has; only when it has none does it take the library's.
+// T2: the same picture chosen again keeps the words it has; only when it has none does it take the library's. A click in the
+// list of the settings is the one way to ask for the library's words again: they are taken when there are some.
 // T3: a description longer than a section takes is cut, never through the middle of a character, and is still known as such.
 import { MESSAGES } from '@platform/i18n'
 import { examplePicture, STARTER_CC0_MEDIA } from '@platform/renderer/example-content'
@@ -201,8 +202,20 @@ describe('T1: a photo in the place of an example drawing', () => {
 })
 
 describe('T2: the same picture chosen again', () => {
-  it.each(WAYS)('%s, %s %s (%i before it): a photo of the library keeps the words that are there', async (...way) => {
-    await expectWords(way, { assetId: DESCRIBED.assetId, alt: TYPED }, DESCRIBED.assetId, TYPED)
+  const IN_THE_LIST = WAYS.filter(([surface]) => surface === 'settings')
+  it.each(WAYS.filter((way) => !IN_THE_LIST.includes(way)))(
+    '%s, %s %s (%i before it): a photo of the library keeps the words that are there',
+    async (...way) => {
+      await expectWords(way, { assetId: DESCRIBED.assetId, alt: TYPED }, DESCRIBED.assetId, TYPED)
+    },
+  )
+
+  it.each(IN_THE_LIST)('%s, %s %s (%i before it): a click in the list takes the words of the library', async (...way) => {
+    await expectWords(way, { assetId: DESCRIBED.assetId, alt: TYPED }, DESCRIBED.assetId, DESCRIBED.alt as string)
+  })
+
+  it.each(IN_THE_LIST)('%s, %s %s (%i before it): a click in the list keeps the words that are there when the library has none', async (...way) => {
+    await expectWords(way, { assetId: UNDESCRIBED.assetId, alt: TYPED }, UNDESCRIBED.assetId, TYPED)
   })
 
   it.each(TAKES_THE_SAME)('%s, %s %s (%i before it): without words it takes those of the library', async (...way) => {
