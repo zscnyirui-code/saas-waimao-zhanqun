@@ -1,4 +1,4 @@
-// #2296, review round 2 (K2): the time to take an address out grows with the length of address and message, for any address the form
+// #2296, review round 2 (K2, K4): the time to take an address and the contact details out grows with the length of address and message, for any address the form
 // takes (512 characters) and any message (10,000). Each set runs in a process of its own that is stopped when it takes too long. Counted is
 // the processor time of that process, the best of several runs, so a busy machine does not change the result; and besides a generous cap,
 // twice the input may not take three times as long.
@@ -13,28 +13,32 @@ interface Pair {
 }
 interface Timed {
   readonly name: string
-  /** ms of processor time: maskAddress for half of address and message, and for the whole */
+  /** ms of processor time for half of address and message, and for the whole */
   readonly half: number
   readonly full: number
-  /** the contact rules alone, as main has them and as they are here; and maskPeople with the address */
-  readonly main: number
-  readonly here: number
-  readonly people: number
 }
 
 const CAP_MS = 600
 /** Below this a run is too short for its growth to say anything. */
 const FLOOR_MS = 40
 const GROWTH = 3
+/** maskAddress; maskPeople with nothing but the message; maskPeople with address, contacts and names. */
+type Call = 'address' | 'message' | 'everything'
 /** A single run this slow ends the set: it has failed, and the rest would only cost time. */
 const GIVE_UP_MS = 1_500
 const HARD_STOP_MS = 60_000
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const SCRIPT = `
 import { readFileSync, writeSync } from 'node:fs'
-const { code, rules, pairs, contacts } = JSON.parse(readFileSync(0, 'utf8'))
-const load = async (path) => { const m = await import(path); return m.default ?? m }
-const [{ maskAddress, maskPeople }, { mainMask }] = [await load(code), await load(rules)]
+const { code, pairs, call } = JSON.parse(readFileSync(0, 'utf8'))
+const loaded = await import(code)
+const { maskAddress, maskPeople } = loaded.default ?? loaded
+const parties = [{ mark: '[[BUYER]]', name: 'Peter Weber', person: true }, { mark: '[[COMPANY]]', name: 'Weber Licht GmbH' }]
+const run = {
+  address: (message, address) => maskAddress(message, address),
+  message: (message) => maskPeople(message, [], [], null),
+  everything: (message, address) => maskPeople(message, parties, ['peter@weber.com', '+49 151 2345678'], address),
+}[call]
 const time = (run) => {
   let best = Infinity
   let spent = 0
@@ -47,22 +51,18 @@ const time = (run) => {
   }
   return best
 }
-for (let i = 0; i < 20; i++) { maskAddress('Ship to 12 Main Street 市 1', '12 Main Street, 市1'); maskPeople('Ship to a@b.test', [], [], 'x 1'); mainMask('Ship to a@b.test', []) }
+for (let i = 0; i < 20; i++) run('Ship to 12 Main Street 市 1, a@b.test', '12 Main Street, 市1')
 for (const { name, address, message } of pairs) {
   // half as long and of the same shape: what ends the text ends the half too
   const cut = (text) => text.slice(0, Math.ceil(text.length / 2) - 1) + text.slice(-1)
-  const half = time(() => maskAddress(cut(message), cut(address)))
-  const full = half > ${GIVE_UP_MS} ? half : time(() => maskAddress(message, address))
-  const skip = !contacts || full > ${GIVE_UP_MS}
-  const main = skip ? 0 : time(() => mainMask(message, []))
-  const here = skip ? 0 : time(() => maskPeople(message, [], [], null))
-  const people = skip ? 0 : time(() => maskPeople(message, [], [], address))
-  writeSync(1, JSON.stringify({ name, half, full, main, here, people }) + '\\n')
+  const half = time(() => run(cut(message), cut(address)))
+  const full = half > ${GIVE_UP_MS} ? half : time(() => run(message, address))
+  writeSync(1, JSON.stringify({ name, half, full }) + '\\n')
   if (full > ${GIVE_UP_MS}) break
 }
 `
 
-function timed(pairs: readonly Pair[], contacts = false): Promise<Timed[]> {
+function timed(pairs: readonly Pair[], call: Call = 'address'): Promise<Timed[]> {
   for (const { name, address, message } of pairs) if (address.length > 512 || message.length > 10_000) throw new Error(`${name} is longer than the form takes`)
   return new Promise((resolve, reject) => {
     const child = execFile(
@@ -81,13 +81,12 @@ function timed(pairs: readonly Pair[], contacts = false): Promise<Timed[]> {
           .filter(Boolean)
           .map((line) => JSON.parse(line) as Timed)
         if (!error) resolve(done)
-        else if (error.killed)
-          resolve([...done, { name: `${pairs[done.length]?.name} (stopped)`, half: HARD_STOP_MS, full: HARD_STOP_MS, main: 0, here: 0, people: 0 }])
+        else if (error.killed) resolve([...done, { name: `${pairs[done.length]?.name} (stopped)`, half: HARD_STOP_MS, full: HARD_STOP_MS }])
         else reject(new Error(`the timing process failed: ${stderr || error.message}`))
       },
     )
     const at = (path: string) => new URL(path, import.meta.url).href
-    child.stdin?.end(JSON.stringify({ code: at('../src/server/ai-privacy.ts'), rules: at('./d1-2296-main-masking-rules.ts'), pairs, contacts }))
+    child.stdin?.end(JSON.stringify({ code: at('../src/server/ai-privacy.ts'), pairs, call }))
   })
 }
 
@@ -186,26 +185,47 @@ describe('K2: the address part, other pairs', { timeout: 90_000 }, () => {
   })
 })
 
-describe('K2: the contact rules', { timeout: 90_000 }, () => {
-  it('take no longer than on main, and an address adds no more than its own part', async () => {
-    const pairs = [
-      pair('one letter', '市', 'a'),
-      ending('spaces', 'a ', 'b', `a${' '.repeat(999)}`),
-      pair('digits', '1', '1'),
-      pair('digits and spaces', '1 ', '1 '),
-      pair('written-out e-mail addresses', 'a at b dot ', 'a at b dot '),
-      pair('dots and digits', '01.22', '01.22'),
-      pair('labels', 'tel ', 'tel '),
-      pair('letters and digits like an IBAN', 'AB12', 'AB12'),
-      pair('e-mail addresses that touch', 'a@b.cd', 'a@b.cd电话13800138000'),
-      pair('plus signs', '+1 ', '+1 '),
-    ]
-    const results = await timed(pairs, true)
-    expect(slow(results)).toEqual([])
-    expect(results).toHaveLength(pairs.length)
-    const worse = results
-      .filter(({ main, here, people }) => here >= 2 * main + 60 || people >= 2 * main + 60 + CAP_MS)
-      .map((r) => `${r.name}: main ${r.main.toFixed(0)} ms, here ${r.here.toFixed(0)} ms, with an address ${r.people.toFixed(0)} ms`)
-    expect(worse).toEqual([])
-  })
+/** Messages the e-mail rules, and the others, could read again and again from every place. */
+const RUNS: readonly Pair[] = [
+  ...['市', 'a', '1', '.', '%', '_', '+', '-', '@', 'é', '\u0301'].map((sign) => pair(`only ${sign}`, '市', sign)),
+  ...['a@', '市@', 'a@b.', 'a@1.', '1@'].flatMap((head) =>
+    ['市', 'a', '1', '.', '-', 'a.', '1.'].map((sign) => ({ name: `${head} and then ${sign}`, address: '市1', message: `${head}${fill(sign, 9_990)}` })),
+  ),
+  pair('@ after every letter', 'a', 'a@'),
+  pair('an address without its end, again and again', 'a', 'a@b.1'),
+  pair('dots and digits', '01.22', '01.22'),
+  { name: 'a long word, then long space', address: 'a b', message: `${'a'.repeat(5_000)}${' '.repeat(4_999)}b` },
+  { name: 'a long word, then long space and at', address: 'a b', message: `${'a'.repeat(3_300)}${' '.repeat(3_300)}at${' '.repeat(3_300)}(` },
+  { name: 'a long word before (at', address: 'a b', message: `${'a'.repeat(5_000)}(${' '.repeat(4_990)}at` },
+  { name: 'a spelled address, then a long word', address: 'a b', message: `a (at) ${'b'.repeat(9_990)}` },
+  { name: 'a worded address, then a long word', address: 'a b', message: `a at ${'b'.repeat(9_990)}` },
+  pair('words and space', 'a ', `a${' '.repeat(99)}`),
+  pair('one space more each time', 'a', Array.from({ length: 140 }, (_, i) => `a${' '.repeat(i)}`).join('')),
+  pair('at, at, at', 'at', 'at '),
+  pair('(at) (at) (at)', 'at', 'a (at) '),
+  pair('worded addresses in a chain', 'a at b dot ', 'a at b dot '),
+  pair('worded, one dot again and again', 'a', 'b dot '),
+  { name: 'worded, a long chain of dots', address: 'a', message: `a at b${fill(' dot c', 9_990)}` },
+  pair('spelled, a long chain of dots', 'a', 'a (at) b (dot) '),
+  pair('addresses that touch', 'a@b.cd', 'a@b.cd电话13800138000'),
+  pair('addresses that touch through %', 'a@b.cd', 'a@b.cd%'),
+  pair('digits and spaces', '1 ', '1 '),
+  pair('labels', 'tel ', 'tel '),
+  pair('letters and digits like an IBAN', 'AB12', 'AB12'),
+  pair('plus signs', '+1 ', '+1 '),
+  pair('a name again and again', 'Peter', 'Peter '),
+  pair('half a name and space', 'Peter', `Peter${' '.repeat(200)}`),
+]
+const GROUPS = Array.from({ length: 8 }, (_, group) => RUNS.filter((_run, i) => i % 8 === group))
+
+describe('K4: maskPeople as a whole', { timeout: 90_000 }, () => {
+  for (const call of ['message', 'everything'] as const)
+    it.each(GROUPS.map((group, i) => [i + 1, group] as const))(
+      `${call === 'message' ? 'a message alone' : 'with address, contacts and names'}, set %i`,
+      async (_i, group) => {
+        const results = await timed(group, call)
+        expect(slow(results)).toEqual([])
+        expect(results).toHaveLength(group.length)
+      },
+    )
 })

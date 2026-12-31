@@ -1,4 +1,4 @@
-// #2296, review round 2 (K1): whatever contact detail main's masking takes out of a buyer's message is taken out here as well, with and
+// #2296, review round 2 (K1, K4): whatever contact detail main's masking takes out of a buyer's message is taken out here as well, with and
 // without a delivery address, also where two details touch or Chinese text follows without a space. The measure is a frozen copy of main's
 // rules (d1-2296-main-masking-rules.ts), which notes every character they hide.
 import { describe, expect, it } from 'vitest'
@@ -218,5 +218,187 @@ describe('K1: every character main hides is hidden here', () => {
     expect(leak(text, 'Mail [removed], tel 030 1234567 ok', hidden)).not.toBeNull()
     expect(leak(text, 'Mail [removed]7 ok', hidden)).not.toBeNull()
     expect(leak(text, text, hidden)).not.toBeNull()
+  })
+})
+
+/**
+ * K4: the three e-mail rules may become cheaper, not different. What is read here is the text without any address, and it has to be
+ * main's to the letter, so that a rule finds neither less nor more.
+ */
+const LONG = 'long.local-part_'.repeat(80)
+const MAILS = [
+  'a@b.cd',
+  'peter@weber.com',
+  'x.y+z%q_w@sub.licht-werk.co.uk',
+  'info@例子.测试',
+  '王@licht.test',
+  '1@2.de',
+  'a@b',
+  '@b.cd',
+  'a@.cd',
+  'a@b..cd',
+  'a@b.c',
+  'a@-.cd',
+  'a@b.cd.',
+]
+const SPELLED = [
+  'a (at) b.cd',
+  'peter [at] weber dot de',
+  'x{at}y{dot}z',
+  'a ( AT ) b [ dot ] c (dot) d',
+  'a(at)b',
+  'a (at) b dot',
+  'a (at] b.cd',
+  '王(at)licht.test',
+  'a (at) b . cd',
+]
+const WORDED = [
+  'a at b dot cd',
+  'peter AT weber DOT com dot de',
+  'a at b',
+  'a at b dot',
+  'look at it',
+  'at at at dot at',
+  '王 at licht dot test',
+  'a  at\nb  dot\tcd',
+  'dot at dot dot dot',
+]
+const JOINTS = [
+  '',
+  '%',
+  '+',
+  '_',
+  '.',
+  '-',
+  '@',
+  '电话',
+  '市',
+  'é',
+  '1',
+  'at',
+  'dot',
+  ' ',
+  '  ',
+  '\n',
+  ' at ',
+  ' dot ',
+  '(at)',
+  ' (dot) ',
+  ',',
+  '\u00A0',
+  '\u200B',
+  '😀',
+]
+
+const compare = (text: string, contacts: readonly string[] = []) => ({
+  text,
+  out: maskPeople(text, PARTIES, contacts, null),
+  main: mainMask(text, PARTIES, contacts).out,
+})
+const differing = (texts: readonly string[], contacts: readonly string[] = []) =>
+  texts.map((text) => compare(text, contacts)).filter(({ out, main }) => out !== main)
+const cut = (text: string) => (text.length > 160 ? `${text.slice(0, 80)} ... ${text.slice(-60)} (${text.length})` : text)
+const report = (found: ReturnType<typeof differing>) => ({
+  differ: found.length,
+  examples: found.slice(0, 4).map(({ text, out, main }) => [text, out, main].map(cut)),
+})
+
+describe('K4: the e-mail rules find what main finds, no less and no more', () => {
+  it('addresses in one run, joined by any sign', { timeout: 60_000 }, () => {
+    const texts = JOINTS.flatMap((joint) =>
+      [...MAILS, ...SPELLED, ...WORDED].flatMap((one) =>
+        [...MAILS, ...SPELLED, ...WORDED].flatMap((other) => [`${one}${joint}${other}`, `${joint}${one}${joint}${other}${joint}${one}${joint}`]),
+      ),
+    )
+    // most of them hold an address: the comparison is not one of untouched texts
+    expect(texts.filter((text) => mainMask(text, []).out !== text).length).toBeGreaterThan(texts.length / 2)
+    expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
+    expect(report(differing(texts, ['peter@weber.com']))).toEqual({ differ: 0, examples: [] })
+  })
+
+  it('local parts, domains and spaces of more than 1,000 characters', { timeout: 60_000 }, () => {
+    const runs = [LONG, 'a'.repeat(1_500), '市'.repeat(1_200), '1'.repeat(1_100), '%+_.-'.repeat(250), 'a.'.repeat(700), '😀'.repeat(600)]
+    const texts = runs.flatMap((run) => [
+      `${run}@weber.test`,
+      `Mail ${run}@weber.test电话13800138000`,
+      `${run}@weber`,
+      `${run}@${run}.de`,
+      `a@${run}.de`,
+      `a@b.${run}`,
+      `a@b.cd${run}@e.fg`,
+      `${run} (at) weber.test`,
+      `${run} at weber dot test`,
+      `a (at) ${run} dot de`,
+      `a at ${run} dot de`,
+      `${run} ${run}@weber.test ${run}`,
+      `${run}${' '.repeat(1_100)}at${' '.repeat(1_100)}weber dot test`,
+      `${run}${' '.repeat(1_100)}(at) weber.test`,
+    ])
+    expect(maskPeople(`Mail ${LONG}@weber.test ok`, [])).toBe('Mail [removed] ok')
+    expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
+  })
+
+  it('chains of spelled and worded addresses', () => {
+    const texts = [2, 3, 7, 40, 200].flatMap((times) => [
+      'a at b dot cd '.repeat(times),
+      'a (at) b (dot) cd '.repeat(times),
+      `a at b${' dot cd'.repeat(times)}`,
+      `a (at) b${' (dot) cd'.repeat(times)}`,
+      `a at b${' dot cd'.repeat(times)} at e dot fg`,
+      `${'a at '.repeat(times)}b dot cd`,
+      `${'a (at) '.repeat(times)}b.cd`,
+      `${'a@'.repeat(times)}b.cd`,
+      `a@${'b.'.repeat(times)}cd@e.fg`,
+      `${'a@b.cd'.repeat(times)}`,
+      `${'at '.repeat(times)}dot at`,
+    ])
+    expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
+  })
+
+  it('20,000 generated runs (seed 22968)', { timeout: 120_000 }, () => {
+    const random = seeded(22_968)
+    const atoms = [
+      'a',
+      'b.c',
+      'cd',
+      '市',
+      '王',
+      '1',
+      '22',
+      '.',
+      '..',
+      '-',
+      '_',
+      '%',
+      '+',
+      '@',
+      '@',
+      'at',
+      'AT',
+      'dot',
+      '(at)',
+      '[at]',
+      '{ at }',
+      '(dot)',
+      '[ dot ]',
+      ' ',
+      ' ',
+      '  ',
+      '\n',
+      'é',
+      'e\u0301',
+      '😀',
+      ',',
+      '(',
+      ')',
+      'ſ',
+      'K',
+    ]
+    const texts = Array.from({ length: 20_000 }, (_, i) => {
+      const parts = i % 2 ? atoms : [...MAILS, ...SPELLED, ...WORDED, ...JOINTS]
+      return Array.from({ length: 2 + Math.floor(random.next() * (i % 2 ? 14 : 5)) }, () => random.pick(parts)).join('')
+    })
+    expect(texts.filter((text) => mainMask(text, []).out !== text).length).toBeGreaterThan(6_000)
+    expect(report(differing(texts))).toEqual({ differ: 0, examples: [] })
   })
 })
