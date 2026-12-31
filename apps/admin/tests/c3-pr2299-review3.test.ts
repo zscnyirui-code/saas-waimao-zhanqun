@@ -2,7 +2,8 @@
 // PR #2299, review round 3. T1: reading the newest style again shows the look that is stored, not only its colours. T2: a click
 // beside the words opens the words of that place or none, never their neighbour. T3: a look that was stored leaves no word
 // about a colour that was refused before it. T4: no line break is stored that nobody can see.
-// T1 and T3 run on the real server functions, routes and tables, with one more look or colour stored the way another tab does.
+// U1: nothing that comes or goes in the panel moves the colour that is being picked.
+// T1, T3 and U1 run on the real server functions, routes and tables, with one more look or colour stored the way another tab does.
 import { act } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import looks from '@/app/editor/one-click-theme/en.json'
@@ -16,6 +17,7 @@ import {
   onCanvas,
   openDb,
   openShop,
+  PREVIEW_FRAME,
   painted,
   pick,
   preview,
@@ -23,6 +25,7 @@ import {
   serveRoutes,
   showLooks,
   storedTheme,
+  swatches,
   tokensOf,
   words,
 } from './c3-pr2299-review1-shop.ts'
@@ -115,11 +118,11 @@ describe('the style of the site', () => {
       seen = calls.moves
     }
   }
-  const openWith = async (slug: string) => {
+  const openWith = async (slug: string, options: Parameters<typeof openShop>[1] = {}) => {
     const shop = await newShop(slug)
     env.session = shop.owner
     await store(shop, { id: LOOK })
-    await openShop(shop)
+    await openShop(shop, options)
     await showLooks()
     await quiet()
     return shop
@@ -164,7 +167,7 @@ describe('the style of the site', () => {
       })
       expect(besideColours()).toBe('')
       expect((await preview()).primary).toBe(primary)
-      const page = document.querySelector('iframe[sandbox="allow-scripts"][srcdoc]')?.getAttribute('srcdoc') ?? ''
+      const page = document.querySelector(PREVIEW_FRAME)?.getAttribute('srcdoc') ?? ''
       expect(/--color-bg:\s*(#[0-9a-fA-F]{6})/.exec(page)?.[1]?.toLowerCase()).toBe(paper(theirs.id))
       // looking at it has stored nothing
       expect(await storedTheme(shop)).toEqual(theirs)
@@ -202,6 +205,52 @@ describe('the style of the site', () => {
     expect(primary).toBe(main(THIRD_LOOK))
     expect(says).not.toContain(copy.colourNotPreviewed)
   }, 60_000)
+
+  /** Everything that stands before the swatch in the panel with the colours and the looks, in order */
+  const above = () => {
+    const swatch = swatches()[MAIN] as HTMLElement
+    let panel = swatch.parentElement
+    while (panel && !panel.querySelector('[data-one-click-theme]')) panel = panel.parentElement
+    if (!panel) throw new Error('the colours and the looks are not in one panel')
+    return [...panel.querySelectorAll('*')]
+      .filter((element) => !element.contains(swatch) && element.compareDocumentPosition(swatch) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .map((element) => `${element.tagName} ${element.textContent}`)
+  }
+
+  it.each([
+    ['the panel', 1440],
+    ['the sheet of a tablet', 900],
+  ])(
+    'U1: nothing that a choice brings or takes away stands before the colour that is being picked, in %s',
+    async (_name, width) => {
+      const shop = await openWith(`still-${width}`, { width })
+      const ownLook = () => document.querySelector('[data-own-look]')
+      const open = () => swatches()[MAIN]?.getAttribute('aria-expanded')
+      expect(ownLook()).toBeNull()
+      const start = above()
+
+      await pick(MAIN, PICKED)
+      expect([open(), ownLook() !== null, besideColours()]).toEqual(['true', true, words.themeSaving])
+      expect(above()).toEqual(start)
+
+      await quiet()
+      expect([open(), besideColours()]).toEqual(['true', words.themeSaved])
+      expect(above()).toEqual(start)
+
+      env.offline = true
+      await pick(MAIN, THEIRS)
+      await quiet()
+      expect([open(), besideColours()]).toEqual(['true', words.themeSaveFailed])
+      expect(above()).toEqual(start)
+
+      env.offline = false
+      await chooseLook(OTHER_LOOK)
+      expect((await storedTheme(shop)).id).toBe(OTHER_LOOK)
+      expect([ownLook(), besideLooks().includes(looks.done.split('{name}')[0] as string)]).toEqual([null, true])
+      expect(above()).toEqual(start)
+    },
+    60_000,
+  )
 })
 
 describe('words on the canvas', () => {
