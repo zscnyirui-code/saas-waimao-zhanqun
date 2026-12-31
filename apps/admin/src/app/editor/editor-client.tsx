@@ -58,6 +58,7 @@ import publishEn from './publish-messages/en.json'
 import publishZhCN from './publish-messages/zh-CN.json'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
+import { useSiteColours } from './use-site-colours'
 import windowEn from './window-messages/en.json'
 import windowZhCN from './window-messages/zh-CN.json'
 
@@ -541,6 +542,7 @@ export function EditorClient({
   )
 
   const [siteRevision, setSiteRevision] = useState<{ from: string; to: string } | null>(null)
+  const colours = useSiteColours({ siteId: persisted?.siteId ?? null, themeId: baseTheme.id, base: baseTheme.tokens, overrides, onChange: setOverrides })
   // a page that belongs to no site yet has nowhere to keep a combination
   const editorPlugins = useEditorPlugins(
     uiLocale,
@@ -581,6 +583,7 @@ export function EditorClient({
     setPanel(request)
     setBusyKind('preview')
     setBusy(true)
+    if (!colours.settled()) await colours.flush()
     const r = await (persisted?.openedById && persistedPageId
       ? previewAction(d, locale, overrides, persistedPageId)
       : previewAction(d, locale, overrides)
@@ -704,6 +707,13 @@ export function EditorClient({
     setPublishLine(null)
     setBusyKind('publish')
     setBusy(true)
+    // a picked colour goes live with the page: without it, nothing is published
+    if (!colours.settled() && !(await colours.flush())) {
+      setBusy(false)
+      setPublishLine({ kind: 'failed', why: t('themeSaveFailed'), details: false })
+      pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
+      return
+    }
     publishStartRef.current = performance.now()
     const publishTarget = persisted
       ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: draftVersion }
@@ -831,8 +841,18 @@ export function EditorClient({
     }
   }
 
+  /** Leaves once a picked colour is stored; if it could not be, stays and says so */
+  const leaveAfterColours = (leave: () => void): void => {
+    void colours.flush().then((stored) => (stored ? leave() : pushToast({ tone: 'danger', message: t('themeSaveFailed') })))
+  }
+
   const handleSelectPage = (nextPageId: string): void => {
     if (!nextPageId || nextPageId === persistedPageId) return
+    if (!colours.settled()) {
+      // leave once the colour is stored; if it could not be, stay where the message is
+      leaveAfterColours(() => handleSelectPage(nextPageId))
+      return
+    }
     if (heldByMeRef.current && persistedPageId) {
       heldByMeRef.current = false
       void releaseLockAction(persistedPageId).catch(() => {})
@@ -1411,9 +1431,8 @@ export function EditorClient({
           plugins={editorPlugins}
           permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
           dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-          stylePanel={<ThemePanel simple overrides={overrides} onChange={setOverrides} onThemeChange={setBaseThemeId} />}
-          themeOverrides={overrides}
-          onThemeOverridesChange={setOverrides}
+          stylePanel={<ThemePanel simple overrides={overrides} onChange={setOverrides} onThemeChange={setBaseThemeId} savedColours={colours.saved} />}
+          colours={colours}
           pages={pages}
           onSelectPage={handleSelectPage}
           notices={
@@ -1447,7 +1466,10 @@ export function EditorClient({
           onSave={saveNow}
           onPreview={() => void doPreview(lastValidDataRef.current)}
           onPublish={() => void saveAndPublish()}
-          onClose={() => leaveGuard.requestNavigation('/site')}
+          onClose={() => {
+            if (colours.settled()) leaveGuard.requestNavigation('/site')
+            else leaveAfterColours(() => leaveGuard.requestNavigation('/site'))
+          }}
           onAdvanced={() => frame.setView('advanced')}
           publishLine={publishLine}
           onHidePublishLine={() => setPublishLine(null)}
@@ -1510,7 +1532,7 @@ export function EditorClient({
             </span>
           )}
 
-          {frame && mode === 'visual' ? (
+          {frame?.wide ? (
             <Button type="button" variant="outline" data-editor-easy="" className="min-h-10" onClick={() => frame.setView('easy')}>
               {windowCopy.simple}
             </Button>

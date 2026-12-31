@@ -10,6 +10,7 @@ import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { withCombination } from './editor-plugins.tsx'
 import { type EditorPlaceProps, type InsertPlace, useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { QuickAdd } from './quick-add.tsx'
 import { NEEDS_NOTE, SECTION_CATEGORIES, SECTION_TYPES, type SectionCategory, sectionCategory, sectionName, sectionNeeds } from './section-catalog.ts'
 import { SectionThumbnail, type ThumbnailBlock } from './section-thumbnail.tsx'
 import { findBlockById } from './tree.ts'
@@ -190,28 +191,14 @@ function DrawerCard({ name: type }: { name: string }): ReactElement {
   )
 }
 
-// ---------------------------------------------------------------- the panel
+// ---------------------------------------------------------------- adding one
 
-type Saved = Extract<CombinationsResult, { ok: true }>['combinations'][number]
-type Shown = SectionCategory | 'all' | 'saved'
-
-export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requiredBlockIds }: EditorPlaceProps): ReactElement {
+/** What a click in the library does, also for the strip above it: the chosen place, the limit, one step of undo. */
+function useAddSection(uiLocale: EditorLocale) {
   const c = COPY[uiLocale]
   const editor = useEditorWindow()
   const getPuck = useGetPuck()
   const place = editor?.insertPlace ?? 'sensible'
-  const [shown, setShown] = useState<Shown>('all')
-  const [saved, setSaved] = useState<Saved[] | 'failed' | null>(null)
-  const list = useRef<HTMLDivElement>(null)
-
-  const readSaved = async (site: string): Promise<void> => {
-    const result = await listCombinationsAction(site).catch(() => null)
-    setSaved(result?.ok ? result.combinations : 'failed')
-  }
-  // biome-ignore lint/correctness/useExhaustiveDependencies: read once for each site, when the library opens
-  useEffect(() => {
-    if (siteId) void readSaved(siteId)
-  }, [siteId])
 
   const done = (name: string, id: string): void => {
     // what is added next goes after this one, not between it and the place before it
@@ -236,6 +223,49 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
     resolveDataById(id, 'insert')
     done(sectionName(type, uiLocale), id)
   }
+  return { add, done }
+}
+
+/** The "Add" panel of the window: the popular sections in a strip, then the whole library */
+export function SectionAddPanel(props: EditorPlaceProps): ReactElement {
+  const { add } = useAddSection(props.uiLocale)
+  const known = useGetPuck()().config.components
+  return (
+    <>
+      {props.canEdit ? (
+        <div className="px-4 pt-4">
+          <QuickAdd uiLocale={props.uiLocale} has={(type) => Boolean(known[type])} add={add} />
+        </div>
+      ) : null}
+      <SectionLibrary {...props} />
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- the panel
+
+type Saved = Extract<CombinationsResult, { ok: true }>['combinations'][number]
+type Shown = SectionCategory | 'all' | 'saved'
+
+export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requiredBlockIds }: EditorPlaceProps): ReactElement {
+  const c = COPY[uiLocale]
+  const editor = useEditorWindow()
+  const getPuck = useGetPuck()
+  const place = editor?.insertPlace ?? 'sensible'
+  const [shown, setShown] = useState<Shown>('all')
+  const [saved, setSaved] = useState<Saved[] | 'failed' | null>(null)
+  const list = useRef<HTMLDivElement>(null)
+
+  const readSaved = async (site: string): Promise<void> => {
+    const result = await listCombinationsAction(site).catch(() => null)
+    setSaved(result?.ok ? result.combinations : 'failed')
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once for each site, when the library opens
+  useEffect(() => {
+    if (siteId) void readSaved(siteId)
+  }, [siteId])
+
+  const { add, done } = useAddSection(uiLocale)
 
   const addSaved = (item: Saved): void => {
     const { appState, config, dispatch, selectedItem } = getPuck()

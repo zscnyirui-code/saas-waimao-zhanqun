@@ -3,9 +3,9 @@
 import { FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ColorSwatchPopover } from '@/editor/oss-primitives'
 import { loadThemeAction, saveThemeAction, type ThemeEditActionResult, themeEditAction } from './actions'
 import { OneClickTheme } from './one-click-theme'
+import type { SavedColours } from './use-site-colours'
 
 const BTN =
   'ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
@@ -41,10 +41,12 @@ type PanelProps = Props & {
   simple?: boolean
   /** a ready-made look was chosen. Without it the page is read again from the server. */
   onThemeChange?: (themeId: string) => void
+  /** colours stored beside the looks, such as the easy editor's own two */
+  savedColours?: SavedColours | null
 }
 
-export function ThemePanel({ simple = false, onThemeChange, ...props }: PanelProps) {
-  return simple ? <OneClickTheme onChange={props.onChange} onThemeChange={onThemeChange} /> : <ThemeTuning {...props} />
+export function ThemePanel({ simple = false, onThemeChange, savedColours, ...props }: PanelProps) {
+  return simple ? <OneClickTheme onChange={props.onChange} onThemeChange={onThemeChange} savedColours={savedColours} /> : <ThemeTuning {...props} />
 }
 
 function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {
@@ -239,17 +241,9 @@ function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {
           const isOverridden = Object.hasOwn(overrides.color ?? {}, k)
           return (
             <div key={k} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor={`theme-color-${k}`} className="text-sm font-medium">
-                  {label}
-                </label>
-                <ColorSwatchPopover
-                  label={`${label} picker`}
-                  value={(draft && !invalid ? draft : (eff?.colors[k] ?? '')).toLowerCase().replace(/^(?!#[0-9a-f]{6}$).*$/, '#000000')}
-                  disabled={!eff}
-                  onChange={(hex) => sendColorDebounced(k, hex)}
-                />
-              </div>
+              <label htmlFor={`theme-color-${k}`} className="text-sm font-medium">
+                {label}
+              </label>
               <div className="flex items-center gap-2">
                 <input
                   id={`theme-color-${k}`}

@@ -31,9 +31,11 @@ function sampleSections(copy: typeof en): Sections {
 interface Props {
   readonly onChange: (overrides: ThemeOverrides) => void
   readonly onThemeChange?: (themeId: string) => void
+  /** colours stored from elsewhere on this page, so that the look here is the one the site has */
+  readonly savedColours?: Pick<SiteLook, 'overrides' | 'updatedAt'> | null
 }
 
-export function OneClickTheme({ onChange, onThemeChange }: Props) {
+export function OneClickTheme({ onChange, onThemeChange, savedColours }: Props) {
   const uiLocale = useLocale() === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const router = useRouter()
@@ -65,6 +67,12 @@ export function OneClickTheme({ onChange, onThemeChange }: Props) {
   useEffect(() => {
     void load()
   }, [load])
+  useEffect(() => {
+    if (!savedColours) return
+    setPrevious(null)
+    setMessage(null)
+    setLook((now) => (typeof now === 'string' ? now : { ...now, ...savedColours }))
+  }, [savedColours])
   useEffect(() => {
     if (asking) question.current?.focus()
   }, [asking])

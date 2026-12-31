@@ -1,6 +1,6 @@
 'use client'
-// Which of the two editors the page shows: the easy one that fills the window (>=768px with responsive vaul bottom sheets on
-// 768px–1023px so tablets and split-screen laptops never hit a <1024px cliff), or the phone list editor (<768px).
+// Which of the two editors the page shows: the easy one that fills the window (from 768px; below 1024px its tools are in a
+// sheet), or the advanced one with every tool on the page. A narrower screen gets the list with buttons.
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 
 export type EditorView = 'easy' | 'advanced'
@@ -17,7 +17,7 @@ const EditorFrameContext = createContext<EditorFrameState | null>(null)
 /** null where the editor stands alone, such as in a test: then it is the advanced one */
 export const useEditorFrame = (): EditorFrameState | null => useContext(EditorFrameContext)
 
-/** Apple HIG Rule 4: lower full-editor threshold from 1024px to 768px; 768px–1023px uses vaul bottom sheets instead of dropping to SimpleMode. */
+/** The width from which the easy editor fills the window; a narrower screen gets the list with buttons. */
 export const EASY_EDITOR_WIDTH = '(min-width: 768px)'
 
 export function EditorFrame({

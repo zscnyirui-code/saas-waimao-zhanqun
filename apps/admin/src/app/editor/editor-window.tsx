@@ -1,26 +1,12 @@
 'use client'
-// The easy editor: it fills the browser window. Apple HIG 3-group Liquid Glass TopBar (single prominent Publish CTA),
-// left tool rail with lucide-react icons & named undo/redo, responsive vaul bottom sheets on 768px–1023px viewports,
-// Embla quick-add carousel, Floating-UI + react-colorful custom brand color popovers, TipTap structured rich-text formatting,
-// NumberFlow animated section count, progressive disclosure in the right inspector, and live canvas motion preview.
-import type { BlockRegistry, RichTextDoc, ThemeOverrides } from '@platform/sitespec'
-import {
-  type Config,
-  createUsePuck,
-  type Data,
-  FieldLabel,
-  type NumberField,
-  type Overrides,
-  type Permissions,
-  type Plugin,
-  Puck,
-  useGetPuck,
-} from '@puckeditor/core'
+// The easy editor: it fills the browser window. Below 1024px its tools open in a sheet from the bottom.
+import NumberFlow from '@number-flow/react'
+import type { BlockRegistry } from '@platform/sitespec'
+import { type Config, createUsePuck, type Data, FieldLabel, type NumberField, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
 import { Bookmark, FileText, LayoutTemplate, Monitor, Palette, Play, Plus, Redo2, Smartphone, Undo2, X } from 'lucide-react'
-import { type ComponentProps, createContext, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
-import { NumberTicker } from '@/components/magicui/number-ticker'
+import { type ComponentProps, createContext, type ReactNode, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { MAX_TOTAL_BLOCKS, measurePageTree } from '@/editor/dnd-guards'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import {
   type EditorDevice,
@@ -30,11 +16,12 @@ import {
   type InsertPlace,
   useEditorWindow,
 } from '@/editor/editor-window-context'
-import { ColorSwatchPopover, HorizontalCardCarousel, ResponsiveBottomSheet, RichTextMiniEditor } from '@/editor/oss-primitives'
 import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
+import { CustomColours } from './custom-colours'
 import { pageTypeName } from './page-type-names'
+import type { SiteColours } from './use-site-colours'
 import en from './window-messages/en.json'
 import zhCN from './window-messages/zh-CN.json'
 import { WINDOW_PARTS } from './window-parts'
@@ -60,9 +47,8 @@ export interface EditorWindowProps {
   dictionary?: ComponentProps<typeof Puck>['dictionary']
   /** the panel with the site's colors and fonts */
   stylePanel: ReactNode
-  /** live color and font choices shown on the canvas */
-  themeOverrides?: ThemeOverrides
-  onThemeOverridesChange?: (overrides: ThemeOverrides) => void
+  /** the site's main and accent colour, and how they are stored */
+  colours: SiteColours
   pages: readonly SitePageSummary[]
   onSelectPage: (pageId: string) => void
   /** lines the user has to see before going on, such as "someone else is editing" */
@@ -89,11 +75,8 @@ export interface EditorWindowProps {
 const WIDTHS: Record<EditorDevice, number> = { desktop: 1280, phone: 390 }
 /** below this the window shows one side panel at a time, so the page stays readable */
 const ROOM_FOR_BOTH = '(min-width: 1680px)'
-/** 768px–1023px uses vaul bottom sheets instead of squeezing sidebars beside the canvas */
+/** below this the tools open in a sheet instead of squeezing the page between side panels */
 const COMPACT_SHEET_QUERY = '(max-width: 1023px)'
-const ROOT_ZONE = 'root:default-zone'
-const QUICK_ADD_TYPES = ['Hero', 'FeatureStrip', 'ProductGrid', 'RichText', 'Faq'] as const
-const CLOSING_SECTIONS = new Set(['InquiryForm', 'ContactForm', 'InquiryBar', 'InquiryCart', 'ChatLauncher', 'Footer', 'CookieNotice'])
 
 type Tool = 'add' | 'combinations' | 'templates' | 'style' | 'motion' | 'pages'
 
@@ -117,15 +100,7 @@ function Glyph({ name, size = 20 }: { name: keyof typeof LUCIDE_ICONS; size?: nu
 }
 
 /** Handed past Puck, whose overrides have to stay the same functions while the user types. */
-const WindowProps = createContext<
-  | (EditorWindowProps & {
-      device: EditorDevice
-      setDevice: (device: EditorDevice) => void
-      motionPreviewActive: boolean
-      setMotionPreviewActive: (active: boolean) => void
-    })
-  | null
->(null)
+const WindowProps = createContext<(EditorWindowProps & { device: EditorDevice; setDevice: (device: EditorDevice) => void }) | null>(null)
 
 function useWindowProps() {
   const props = useContext(WindowProps)
@@ -137,7 +112,8 @@ const copyOf = (locale: string) => (locale === 'en' ? en : zhCN)
 const usePuckHook = () => useState(() => createUsePuck())[0]
 
 function useCompactSheetViewport(): boolean {
-  const [compact, setCompact] = useState(false)
+  // the window is only drawn in a browser, so the first answer is already the right one: no panel is mounted twice
+  const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_SHEET_QUERY).matches)
   useEffect(() => {
     const mql = window.matchMedia(COMPACT_SHEET_QUERY)
     setCompact(mql.matches)
@@ -151,10 +127,10 @@ function useCompactSheetViewport(): boolean {
   return compact
 }
 
-/** Everything inside Puck: the rail of tools beside Puck's own panels and canvas, plus vaul bottom sheets on 768px–1023px. */
+/** Everything inside Puck: the rail of tools beside Puck's own panels and canvas, plus the sheet on narrow windows. */
 function WindowInside({ children }: { children: ReactNode }) {
   const props = useWindowProps()
-  const { place, device, setDevice, onSave, notify, plugins, setMotionPreviewActive } = props
+  const { place, device, setDevice, onSave, notify, plugins } = props
   const copy = copyOf(place.uiLocale)
   const compactSheet = useCompactSheetViewport()
   const usePuck = usePuckHook()
@@ -163,11 +139,13 @@ function WindowInside({ children }: { children: ReactNode }) {
   const selection = usePuck((s) => s.appState.ui.itemSelector)
   const [sheetTool, setSheetTool] = useState<Tool | null>(null)
   const [insertPlace, setInsertPlace] = useState<InsertPlace>('sensible')
-  const current = compactSheet ? sheetTool : sidebarTool
-
+  const parts = usePuck((s) => s.appState.data.content.length)
+  const partsBefore = useRef(parts)
   useEffect(() => {
-    setMotionPreviewActive(current === 'motion')
-  }, [current, setMotionPreviewActive])
+    if (parts > partsBefore.current) setSheetTool((open) => (open === 'add' ? null : open))
+    partsBefore.current = parts
+  }, [parts])
+  const current = compactSheet ? sheetTool : sidebarTool
 
   useEffect(() => {
     if (compactSheet) {
@@ -254,16 +232,30 @@ function WindowInside({ children }: { children: ReactNode }) {
         <div className="min-w-0 flex-1">{children}</div>
       </div>
       {compactSheet ? (
-        <ResponsiveBottomSheet
+        // Adding is no dialog that blocks the page: a section is dragged from the sheet onto it
+        <Sheet
           open={sheetTool !== null}
+          modal={sheetTool !== 'add'}
           onOpenChange={(open) => {
             if (!open) setSheetTool(null)
           }}
-          title={toolTitle(sheetTool)}
-          closeLabel={copy.closePanel}
         >
-          {renderCompactToolBody(sheetTool)}
-        </ResponsiveBottomSheet>
+          <SheetContent
+            side="bottom"
+            closeLabel={copy.closePanel}
+            data-editor-portal=""
+            aria-describedby={undefined}
+            onInteractOutside={(event) => {
+              if (sheetTool === 'add') event.preventDefault()
+            }}
+            className={`gap-0 p-0 [&>button:last-child]:size-11 ${sheetTool === 'add' ? 'max-h-[50dvh]' : ''}`}
+          >
+            <SheetHeader className="min-h-16 justify-center border-b border-line px-4">
+              <SheetTitle>{toolTitle(sheetTool)}</SheetTitle>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto">{renderCompactToolBody(sheetTool)}</div>
+          </SheetContent>
+        </Sheet>
       ) : null}
     </EditorWindowProvider>
   )
@@ -350,114 +342,22 @@ function Panel({ title, hint, children }: { title: string; hint?: string; childr
 /** A part that is still on its way leaves its place empty, and the page beside it in use */
 const Later = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
 
-function QuickAddCarousel() {
-  const { place, notify } = useWindowProps()
-  const getPuck = useGetPuck()
-  const zh = place.uiLocale !== 'en'
-  const available = QUICK_ADD_TYPES.filter((type) => Boolean(getPuck().config.components[type]))
-  if (!place.canEdit || available.length === 0) return null
-
-  const quickInsert = (type: string): void => {
-    const { appState, dispatch, resolveDataById } = getPuck()
-    const { totalBlocks } = measurePageTree(appState.data)
-    if (totalBlocks >= MAX_TOTAL_BLOCKS) {
-      notify(zh ? `页面已满（最多 ${MAX_TOTAL_BLOCKS} 段）。` : `This page already holds ${MAX_TOTAL_BLOCKS} sections.`, 'danger')
-      return
-    }
-    const uid =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-    const id = `${type}-${uid}`
-    let at = appState.data.content.length
-    if (type === 'Hero') {
-      at = 0
-    } else {
-      while (at > 0 && CLOSING_SECTIONS.has(appState.data.content[at - 1]?.type ?? '')) at -= 1
-    }
-    dispatch({ type: 'insert', componentType: type, destinationIndex: at, destinationZone: ROOT_ZONE, id, recordHistory: true })
-    dispatch({ type: 'setUi', ui: { itemSelector: { index: at, zone: ROOT_ZONE } } })
-    resolveDataById(id, 'insert')
-    const label = sectionName(type, place.uiLocale)
-    notify(zh ? `已加入：${label}` : `Added: ${label}`, 'success')
-  }
-
-  return (
-    <div data-quick-add-carousel="" className="border-b border-line bg-canvas/70 px-4 py-3">
-      <HorizontalCardCarousel
-        label={zh ? '常用段落快捷添加' : 'Quick add popular sections'}
-        prevLabel={zh ? '向前滚动' : 'Previous'}
-        nextLabel={zh ? '向后滚动' : 'Next'}
-        itemClassName="basis-40"
-        items={available.map((type) => {
-          const label = sectionName(type, place.uiLocale)
-          return {
-            id: type,
-            content: (
-              <button
-                type="button"
-                data-quick-add={type}
-                onClick={() => quickInsert(type)}
-                className="ui-interactive flex min-h-11 w-full items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-left text-xs font-medium text-ink hover:border-brand hover:bg-surface-hover"
-              >
-                <Glyph name="add" size={14} />
-                <span className="truncate">{label}</span>
-              </button>
-            ),
-          }
-        })}
-      />
-    </div>
-  )
-}
-
 function AddPanel() {
   const { place } = useWindowProps()
   return (
-    <div>
-      <QuickAddCarousel />
-      <Later>
-        <WINDOW_PARTS.SectionLibrary {...place} />
-      </Later>
-    </div>
+    <Later>
+      <WINDOW_PARTS.SectionLibrary {...place} />
+    </Later>
   )
 }
 
 function StylePanel() {
-  const { place, stylePanel, themeOverrides, onThemeOverridesChange } = useWindowProps()
-  const zh = place.uiLocale !== 'en'
-  const primary = themeOverrides?.color?.primary ?? '#4f46e5'
-  const accent = themeOverrides?.color?.accent ?? '#0ea5e9'
+  const { place, stylePanel, colours } = useWindowProps()
+  const copy = copyOf(place.uiLocale)
   return (
-    <Panel title={copyOf(place.uiLocale).style}>
+    <Panel title={copy.style}>
       {stylePanel}
-      {place.canEdit && onThemeOverridesChange ? (
-        <div data-editor-custom-colors="" className="space-y-2 rounded-[var(--radius-card)] border border-line bg-canvas p-3">
-          <p className="text-xs font-semibold text-ink">{zh ? '自选主色与点缀色' : 'Custom colors'}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <ColorSwatchPopover
-              label={zh ? '主色' : 'Main color'}
-              value={primary}
-              onChange={(hex) =>
-                onThemeOverridesChange({
-                  ...themeOverrides,
-                  color: { ...themeOverrides?.color, primary: hex },
-                })
-              }
-            />
-            <ColorSwatchPopover
-              label={zh ? '点缀色' : 'Accent color'}
-              value={accent}
-              onChange={(hex) =>
-                onThemeOverridesChange({
-                  ...themeOverrides,
-                  color: { ...themeOverrides?.color, accent: hex },
-                })
-              }
-            />
-          </div>
-        </div>
-      ) : null}
+      {place.canEdit ? <CustomColours colours={colours} title={copy.colours} /> : null}
     </Panel>
   )
 }
@@ -490,9 +390,9 @@ function PagesPanel() {
         data-page-section-count={String(sectionCount)}
         className="flex items-center justify-between rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted"
       >
-        <span>{zh ? '当前页段落数' : 'Sections on this page'}</span>
+        <span>{copy.sectionsOnPage}</span>
         <span className="font-semibold text-ink">
-          <NumberTicker value={sectionCount} locale={zh ? 'zh-CN' : 'en-US'} />
+          <NumberFlow isolate value={sectionCount} locales={zh ? 'zh-CN' : 'en-US'} />
         </span>
       </div>
       <ul className="space-y-1.5">
@@ -536,83 +436,16 @@ const SectionBar: NonNullable<Overrides<Config>['actionBar']> = (props) => (
   </Later>
 )
 
-const RICH_TEXT_PROP_BY_SECTION: Readonly<Record<string, 'content' | 'story'>> = {
-  RichText: 'content',
-  ArticleBody: 'content',
-  AboutStory: 'story',
-}
-
-function hasFactReference(doc: unknown): boolean {
-  if (!doc || typeof doc !== 'object') return false
-  const blocks = (doc as { blocks?: unknown }).blocks
-  if (!Array.isArray(blocks)) return false
-  return blocks.some((blk) => {
-    if (!blk || typeof blk !== 'object') return false
-    const b = blk as { children?: unknown; items?: unknown }
-    const list = Array.isArray(b.children) ? b.children : Array.isArray(b.items) ? b.items.flat() : []
-    return list.some((node) => Boolean(node && typeof node === 'object' && '$fact' in node))
-  })
-}
-
-function SelectedRichTextToolbar() {
-  const { place } = useWindowProps()
-  const zh = place.uiLocale !== 'en'
-  const usePuck = usePuckHook()
-  const dispatch = usePuck((s) => s.dispatch)
-  const selection = usePuck((s) => s.appState.ui.itemSelector)
-  const selectedItem = usePuck((s) => s.selectedItem)
-
-  if (!place.canEdit || !selection || !selectedItem) return null
-  const propKey = RICH_TEXT_PROP_BY_SECTION[selectedItem.type]
-  if (!propKey) return null
-  const rawDoc = (selectedItem.props as Record<string, unknown>)[propKey]
-  if (!rawDoc || typeof rawDoc !== 'object' || !Array.isArray((rawDoc as { blocks?: unknown }).blocks) || hasFactReference(rawDoc)) {
-    return null
-  }
-  const selectedId = String((selectedItem.props as { id?: unknown }).id ?? selection.index)
-
-  return (
-    <div data-inspector-richtext={selectedItem.type} className="space-y-1.5">
-      <p className="text-xs font-semibold text-ink">{zh ? '排版文字' : 'Formatted text'}</p>
-      <RichTextMiniEditor
-        key={selectedId}
-        label={zh ? '排版文字' : 'Formatted text'}
-        zh={zh}
-        doc={rawDoc as RichTextDoc}
-        onChangeDoc={(nextDoc) => {
-          dispatch({
-            type: 'replace',
-            destinationIndex: selection.index,
-            destinationZone: selection.zone || ROOT_ZONE,
-            data: {
-              ...selectedItem,
-              props: {
-                ...selectedItem.props,
-                [propKey]: nextDoc,
-              },
-            },
-          })
-        }}
-      />
-    </div>
-  )
-}
-
-/** Apple HIG Rule 6 — Progressive Disclosure wrapper around section inspector fields */
+/** The settings of a section, with a short tip that can be opened */
 const InspectorFields: NonNullable<Overrides<Config>['fields']> = ({ children, isLoading }) => {
   const { place } = useWindowProps()
-  const zh = place.uiLocale !== 'en'
+  const copy = copyOf(place.uiLocale)
   return (
     <div data-inspector-progressive="" aria-busy={isLoading} className="space-y-3 p-3">
-      <SelectedRichTextToolbar />
       {children}
       <details data-progressive-disclosure="" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
-        <summary className="cursor-pointer select-none font-medium text-ink">{zh ? '编辑小贴士' : 'Editing tips'}</summary>
-        <p className="mt-1.5 leading-relaxed">
-          {zh
-            ? '也可以直接在页面上点击文字或图片立即修改，拖动手柄调整上下顺序。'
-            : 'Click any text or picture directly on the page to change it in place, or drag the handle to reorder sections.'}
-        </p>
+        <summary className="min-h-11 cursor-pointer select-none content-center font-medium text-ink">{copy.tipsTitle}</summary>
+        <p className="mt-1.5 leading-relaxed">{copy.tips}</p>
       </details>
     </div>
   )
@@ -648,21 +481,26 @@ const NumberSteps: NonNullable<NonNullable<Overrides<Config>['fieldTypes']>['num
 }
 
 const NoHeader = () => <></>
+/** On narrow windows the panels are in the sheet; Puck keeps its side bar's copies mounted, so those draw nothing */
+function sideBarPanel(Body: () => ReactNode) {
+  return function SideBarPanel() {
+    return useCompactSheetViewport() ? <span hidden /> : <Body />
+  }
+}
 const WINDOW_PLUGINS: Plugin[] = [
   // Puck's own lists of names, replaced by the tools below
   { name: 'blocks', render: NoHeader },
   { name: 'outline', render: NoHeader },
-  { name: 'add', render: AddPanel },
-  { name: 'templates', render: TemplatesPanel },
-  { name: 'style', render: StylePanel },
-  { name: 'motion', render: MotionTab },
-  { name: 'pages', render: PagesPanel },
+  { name: 'add', render: sideBarPanel(AddPanel) },
+  { name: 'templates', render: sideBarPanel(TemplatesPanel) },
+  { name: 'style', render: sideBarPanel(StylePanel) },
+  { name: 'motion', render: sideBarPanel(MotionTab) },
+  { name: 'pages', render: sideBarPanel(PagesPanel) },
 ]
 
 export function EditorWindow(props: EditorWindowProps) {
   const { place, registry, depthByBlockId, plugins } = props
   const [device, setDevice] = useState<EditorDevice>('desktop')
-  const [motionPreviewActive, setMotionPreviewActive] = useState(false)
   const copy = copyOf(place.uiLocale)
   const { uiLocale, requiredBlockIds } = place
 
@@ -717,13 +555,8 @@ export function EditorWindow(props: EditorWindowProps) {
   }))
 
   return (
-    <WindowProps.Provider value={{ ...props, device, setDevice, motionPreviewActive, setMotionPreviewActive }}>
-      <div
-        data-editor-window=""
-        data-canvas-motion-preview={motionPreviewActive ? 'active' : 'idle'}
-        aria-busy={props.busy !== null}
-        className="editor-window fixed inset-0 z-40 flex flex-col bg-canvas text-ink"
-      >
+    <WindowProps.Provider value={{ ...props, device, setDevice }}>
+      <div data-editor-window="" aria-busy={props.busy !== null} className="editor-window fixed inset-0 z-40 flex flex-col bg-canvas text-ink">
         <TopBar />
         <div className="min-h-0 empty:hidden [&>*]:m-2">{props.notices}</div>
         <PublishResultLine />

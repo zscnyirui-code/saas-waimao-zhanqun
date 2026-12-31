@@ -1,11 +1,10 @@
 'use client'
 
-// NumberTicker（Wave 1 PR-03 升级为 @number-flow/react）：
-// 首次渲染（含服务端渲染）与减少动效模式下直接输出终值，保证无脚本、减少动效、读屏都看到真实数字；
-// 客户端进入视口且允许动效时委托 @number-flow/react NumberFlow 执行平滑滚轮数字过渡。
-import NumberFlow from '@number-flow/react'
-import { MotionConfigContext, useInView, useReducedMotion } from 'motion/react'
-import { useContext, useEffect, useRef, useState } from 'react'
+// Magic UI NumberTicker（源码拷入，MIT），基于 motion。
+// 首次渲染（含服务端渲染）直接输出终值，所以无脚本、减少动效、读屏都看到真实数字；
+// 客户端水合后仅在“允许动效”且支持 IntersectionObserver 时，元素进入视口才从 0 滚到终值，只改文本，不动布局。
+import { animate, MotionConfigContext, useInView, useReducedMotion } from 'motion/react'
+import { useContext, useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 function AnimatedNumberTicker({ value, locale, className }: { value: number; locale: string; className?: string }) {
@@ -14,32 +13,30 @@ function AnimatedNumberTicker({ value, locale, className }: { value: number; loc
   const { reducedMotion } = useContext(MotionConfigContext)
   const osReduced = useReducedMotion()
   const reduced = reducedMotion === 'always' || (reducedMotion === 'user' && osReduced)
-  const [hydrated, setHydrated] = useState(false)
-  const [shown, setShown] = useState(value)
 
   useEffect(() => {
-    if (reduced) return
-    setHydrated(true)
-    setShown(0)
-  }, [reduced])
-
-  useEffect(() => {
-    if (!hydrated || !inView || reduced) return
-    const frame = requestAnimationFrame(() => setShown(value))
-    return () => cancelAnimationFrame(frame)
-  }, [hydrated, inView, reduced, value])
-
-  if (!hydrated || reduced) {
-    return (
-      <span ref={ref} className={cn('tabular-nums', className)}>
-        {new Intl.NumberFormat(locale).format(value)}
-      </span>
-    )
-  }
+    const el = ref.current
+    if (!el || !inView || reduced) return
+    const fmt = new Intl.NumberFormat(locale)
+    const controls = animate(0, value, {
+      duration: 0.9,
+      ease: 'easeOut',
+      onUpdate: (v) => {
+        el.textContent = fmt.format(Math.round(v))
+      },
+      onComplete: () => {
+        el.textContent = fmt.format(value)
+      },
+    })
+    return () => {
+      controls.stop()
+      el.textContent = fmt.format(value)
+    }
+  }, [inView, reduced, value, locale])
 
   return (
-    <span ref={ref} data-number-flow="" className={cn('inline-flex tabular-nums', className)}>
-      <NumberFlow value={shown} locales={locale} respectMotionPreference />
+    <span ref={ref} className={cn('tabular-nums', className)}>
+      {new Intl.NumberFormat(locale).format(value)}
     </span>
   )
 }
