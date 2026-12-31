@@ -64,14 +64,6 @@ export const BUILTIN_COMBINATIONS: readonly BuiltinCombination[] = [
     b('Hero', 'split', { align: 'start' }),
     b('CategoryGrid', 'icon-list'),
   ),
-  combination(
-    'notice-guide-logos',
-    'opening',
-    words('Notice, short guide and customer logos', '公告、分类导览和客户标志', '公告、分類導覽與客戶標誌'),
-    b('Announcement', 'centered'),
-    b('Showcase', 'tabs'),
-    b('CustomerLogos'),
-  ),
 
   combination(
     'categories-then-products',
@@ -103,6 +95,13 @@ export const BUILTIN_COMBINATIONS: readonly BuiltinCombination[] = [
     words('Your numbers and certificates', '公司数字和证书', '公司數字與證書'),
     b('FactoryStats'),
     b('CertificateWall'),
+  ),
+  combination(
+    'guide-and-logos',
+    'proof',
+    words('Short guide and customer logos', '快速导览和客户标志', '快速導覽與客戶標誌'),
+    b('Showcase', 'tabs'),
+    b('CustomerLogos'),
   ),
   combination('buyers-say', 'proof', words('What buyers say, with their logos', '客户评价和标志', '客戶評價與標誌'), b('Testimonials'), b('CustomerLogos')),
   combination(

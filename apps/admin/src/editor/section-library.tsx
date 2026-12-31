@@ -3,7 +3,7 @@
 // and the plus button that opens it for one place. What a section is called and starts with is in section-catalog.ts.
 import { BUILTIN_COMBINATIONS, type BuiltinCombination, COMBINATION_GROUPS } from '@platform/renderer/builtin-combinations'
 import type { PageData } from '@platform/sitespec'
-import { type ComponentData, type Config, createUsePuck, type Data, Drawer, useGetPuck } from '@puckeditor/core'
+import { type ComponentData, createUsePuck, type Data, Drawer, useGetPuck } from '@puckeditor/core'
 import { createContext, type PointerEvent, type ReactElement, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type CombinationsResult, listCombinationsAction } from '@/app/editor/saved-combinations-action'
 import { Button } from '@/components/ui/button'
@@ -128,9 +128,11 @@ interface CardProps {
   note?: string
   onAdd?: () => void
   children: ReactElement
+  /** no room on the page: a click says so, and there is nothing to grab */
+  full?: boolean
 }
 
-function Card({ label, name, note, onAdd, children }: CardProps): ReactElement {
+function Card({ label, name, note, full, onAdd, children }: CardProps): ReactElement {
   const from = useRef<{ x: number; y: number } | null>(null)
   const picture = (
     <>
@@ -147,7 +149,7 @@ function Card({ label, name, note, onAdd, children }: CardProps): ReactElement {
       role="button"
       tabIndex={0}
       aria-label={note ? `${label}. ${note}` : label}
-      className={`${box} cursor-grab hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}
+      className={`${box} ${full ? 'cursor-default' : 'cursor-grab'} hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}
       onPointerDown={(event: PointerEvent) => {
         from.current = { x: event.clientX, y: event.clientY }
       }}
@@ -226,7 +228,13 @@ function ReadyCard({ name: item }: { name: string }): ReactElement {
   const note = noRoom.has(combination.id) ? COPY[uiLocale].full : [...needs].map((need) => NEEDS_NOTE[need][uiLocale]).join(uiLocale === 'en' ? '. ' : '；')
   return (
     <div ref={ref} data-ready-combination={real ? combination.id : undefined} aria-hidden={real ? undefined : true}>
-      <Card name={name} label={COPY[uiLocale].add(name)} note={note || undefined} onAdd={real && canEdit ? () => addReady(combination) : undefined}>
+      <Card
+        name={name}
+        label={COPY[uiLocale].add(name)}
+        note={note || undefined}
+        full={noRoom.has(combination.id)}
+        onAdd={real && canEdit ? () => addReady(combination) : undefined}
+      >
         <SectionThumbnail type={blocks[0]?.type ?? ''} contentLocale={contentLocale} blocks={blocks as readonly ThumbnailBlock[]} maxHeight={240} />
       </Card>
     </div>
@@ -268,14 +276,10 @@ function useAddSection(uiLocale: EditorLocale) {
   return { add, done }
 }
 
-/** What a ready-made combination would put on this page, and whether there is room for it */
-function readyParts(data: Data, combination: BuiltinCombination, config: Config): { blocks: ComponentData[]; formLeft: boolean; fits: boolean } {
-  const all = readyBlocks(combination, config)
-  // a form that some buyers cannot see is not the form of the page
-  const blocks = shownBlocks(data.content).some((block) => isBuyerForm(block.type)) ? all.filter((block) => !isBuyerForm(block.type)) : all
-  const fits = measurePageTree(data).totalBlocks + measurePageTree({ content: blocks }).totalBlocks <= MAX_TOTAL_BLOCKS
-  return { blocks, formLeft: blocks.length < all.length, fits }
-}
+/** A form that some buyers cannot see is not the form of the page */
+const takesNoForm = (data: Data): boolean => shownBlocks(data.content).some((block) => isBuyerForm(block.type))
+const withoutForms = (blocks: readonly ComponentData[]) => blocks.filter((block) => !isBuyerForm(block.type))
+const countParts = (content: readonly unknown[]) => measurePageTree({ content }).totalBlocks
 
 /** Several blocks at once, for a saved or a ready-made combination: one step of undo, all of them or none. */
 function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]) {
@@ -310,10 +314,13 @@ function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]
       at = data.content[holder]?.props.id === dropped ? holder : holder + 1
       data = { ...data, content: withoutBlock(data.content, dropped) }
     }
-    const { blocks, formLeft } = readyParts(data, combination, config)
-    const added = addBlocks(combination.name[uiLocale], blocks, data, at, formLeft ? c.formLeft : undefined)
+    const all = readyBlocks(combination, config)
+    const blocks = takesNoForm(data) ? withoutForms(all) : all
+    const added = addBlocks(combination.name[uiLocale], blocks, data, at, blocks.length < all.length ? c.formLeft : undefined)
     // a card with no room is not draggable, so this is only if the page filled up under a drag
-    if (!added && dropped) getPuck().dispatch({ type: 'setData', data, recordHistory: true })
+    // taken out with Puck's own removal, which also forgets it in the steps
+    const left = added || !dropped ? undefined : getPuck().getSelectorForId(dropped)
+    if (left) getPuck().dispatch({ type: 'remove', index: left.index, zone: left.zone ?? ZONE, recordHistory: true })
   }
   return { addBlocks, addReady }
 }
@@ -360,14 +367,28 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const { add } = useAddSection(uiLocale)
   const { addBlocks, addReady } = useAddGroup(uiLocale, requiredBlockIds)
 
-  // the cards with no room on the page as it is now, said before anything is dragged
-  const full = usePuck((s) =>
-    shown === 'ready'
-      ? BUILTIN_COMBINATIONS.filter((item) => !readyParts(s.appState.data, item, s.config).fits)
-          .map((item) => item.id)
-          .join()
-      : '',
+  // the cards with no room on the page as it is now, said before anything is dragged. How many parts a combination has is
+  // counted once; every change of the page then only has the page to count
+  const config = usePuck((s) => s.config)
+  const sizes = useMemo(
+    () =>
+      shown === 'ready'
+        ? BUILTIN_COMBINATIONS.map((item) => {
+            const blocks = readyBlocks(item, config)
+            return { id: item.id, all: countParts(blocks), noForm: countParts(withoutForms(blocks)) }
+          })
+        : [],
+    [shown, config],
   )
+  const full = usePuck((s) => {
+    if (sizes.length === 0) return ''
+    const room = MAX_TOTAL_BLOCKS - measurePageTree(s.appState.data).totalBlocks
+    const formLeft = takesNoForm(s.appState.data)
+    return sizes
+      .filter((size) => (formLeft ? size.noForm : size.all) > room)
+      .map((size) => size.id)
+      .join()
+  })
   const noRoom = new Set(full.split(','))
 
   // Before the next paint, and before a sheet on a phone closes over the library
