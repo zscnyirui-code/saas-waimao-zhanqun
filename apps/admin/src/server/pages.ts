@@ -309,6 +309,8 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
 
 /** How far back a deleted entry can be brought back: this many characters of its list are read at most */
 const HISTORY_LIMIT = 4_000_000
+/** and no more than this many versions are looked at, since the page stays locked meanwhile */
+const HISTORY_VERSIONS = 200
 
 /**
  * Reads one list as the stored versions of this page in this language have it, newest first and one at a time, so that a long
@@ -321,7 +323,7 @@ async function readEarlierLists(
   take: (list: unknown) => boolean,
 ): Promise<void> {
   let below = 2_147_483_647
-  for (let read = 0; read < HISTORY_LIMIT; ) {
+  for (let read = 0, seen = 0; read < HISTORY_LIMIT && seen < HISTORY_VERSIONS; seen++) {
     const found = await tx.query<{ version: number; list: string | null }>(
       `SELECT version, (jsonb_path_query_first(data->'locales'->$3::text, '$.** ? (@.props.id == $id && @.type == $type).props',
                 jsonb_build_object('id', $4::text, 'type', $5::text)) -> $6::text)::text AS list
