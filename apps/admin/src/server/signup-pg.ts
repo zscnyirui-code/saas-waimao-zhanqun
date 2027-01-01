@@ -350,7 +350,8 @@ export async function completeSelfServiceSignupInPg(input: {
         email,
         input.workspaceName.trim(),
         slugRes.slug,
-        input.industryPack ?? 'lighting',
+        // null: no trade was named; the database then opens a lighting workspace
+        input.industryPack ?? null,
         input.preferredLocale === 'en' ? 'en' : 'zh-CN',
         normalizedReferral,
       ])
@@ -432,6 +433,9 @@ export async function completeSelfServiceSignupInPg(input: {
       }
     }
     const pgCode = (err as { code?: string } | null)?.code
+    if (pgCode === 'IND01') {
+      return { ok: false, status: 409, payload: { code: 'industry_unavailable' } }
+    }
     if (pgCode === '23505') {
       return { ok: false, status: 409, payload: { code: 'slug_conflict' } }
     }

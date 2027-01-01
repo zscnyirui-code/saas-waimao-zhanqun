@@ -78,7 +78,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ code: 'invalid_input' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
   }
   // Without one, the cookie (set by proxy.ts) covers a link opened earlier
-  const industry = named ?? parseIndustry(/(?:^|;\s*)join_industry=([^;]*)/.exec(request.headers.get('cookie') ?? '')?.[1]) ?? 'lighting'
+  const industry = named ?? parseIndustry(/(?:^|;\s*)join_industry=([^;]*)/.exec(request.headers.get('cookie') ?? '')?.[1]) ?? undefined
 
   const email = typeof body.email === 'string' ? body.email : ''
   const challengeId = typeof body.challengeId === 'string' ? body.challengeId : ''

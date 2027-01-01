@@ -62,7 +62,8 @@
   "industry": {
     "legend": "Your industry",
     "hint": "Pick the closest one. You can change it later, until you have added products or confirmed facts, or released your site.",
-    "error": "Choose your industry to create the workspace."
+    "error": "Choose your industry to create the workspace.",
+    "unavailable": "This industry is not available right now. Choose another one."
   },
   "agreements": {
     "legend": "Step 3: Review and Check Each Required Agreement",

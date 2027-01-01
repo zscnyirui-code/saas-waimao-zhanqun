@@ -1,6 +1,7 @@
 'use client'
 // Pick a trade by its picture and get the whole site as a draft. Each picture is the shop's own home page as that template
 // would leave it, and what a template does to the shop's pages is said, with its numbers, before the button that does it.
+import { INDUSTRY_NAMES, parseIndustry, SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import { getBuiltinDemo } from '@platform/renderer/builtin-demos'
 import { findBuiltinSiteTemplate } from '@platform/renderer/builtin-site-templates'
 import { applyOverrides, checkContrast, type ThemeOverrides } from '@platform/sitespec'
@@ -148,9 +149,20 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
   }
 
   const isOwn = (choice: Choice) => choice.industry === choices.industry
+  /** the shop's own trade, then the order of the shared list */
+  const rank = (choice: Choice) => {
+    const code = parseIndustry(choice.industry)
+    return isOwn(choice) ? -1 : code ? SIGNUP_INDUSTRIES.indexOf(code) : SIGNUP_INDUSTRIES.length
+  }
+  /** a template is a whole trade's: its card says which, when its own name doesn't */
+  const tradeOf = (choice: Choice) => {
+    const code = 'templateId' in choice ? parseIndustry(choice.industry) : undefined
+    const trade = code && INDUSTRY_NAMES[code][uiLocale]
+    return trade === nameOf(choice) ? undefined : trade
+  }
   const grid = (offered: readonly Choice[]) => (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
-      {[...offered.filter(isOwn), ...offered.filter((choice) => !isOwn(choice))].map((choice) => {
+      {(choices.industry ? offered.toSorted((a, b) => rank(a) - rank(b)) : offered).map((choice) => {
         const id = idOf(choice)
         const look = lookAfter(choice, choices.overrides)
         return (
@@ -171,6 +183,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
                 <IndustryIcon industry={choice.industry} />
                 <span className="min-w-0">
                   {nameOf(choice)}
+                  {tradeOf(choice) ? <span className="block text-xs font-normal text-ink-muted">{tradeOf(choice)}</span> : null}
                   {isOwn(choice) ? <span className="block text-xs font-normal text-brand">{copy.yourIndustry}</span> : null}
                   {choice.themeId === choices.themeId && choice.addedPages === 0 ? (
                     <span className="block text-xs font-normal text-ok">{copy.inUse}</span>

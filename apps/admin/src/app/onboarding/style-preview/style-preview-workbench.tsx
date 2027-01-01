@@ -17,7 +17,7 @@ import {
   parseMerchantFactsContext,
   parseOnboardingMarketsContext,
   parseReleasesContext,
-  resolveStyleSchemeProfiles,
+  offeredStyleProfiles,
   STYLE_PREVIEW_PAGE_KEYS,
   type StylePreviewFactsContext,
   type StylePreviewMarketsContext,
@@ -30,15 +30,18 @@ import { StyleZoomDialog } from './style-zoom-dialog'
 
 export interface OnboardingStylePreviewWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
-  readonly initialScheme: StyleSchemeKey
+  /** null: a demo design is saved, so no style is shown as chosen until one is pressed */
+  readonly initialScheme: StyleSchemeKey | null
+  /** the workspace's trade as the server reads it; the onboarding session has none until step 1 is confirmed */
+  readonly industryCode?: string | null
   readonly initialViewport: PreviewViewportKey
   readonly ownContent?: OwnPreviewContent | null
 }
 
-export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initialViewport, ownContent }: OnboardingStylePreviewWorkbenchProps) {
+export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initialViewport, ownContent, industryCode }: OnboardingStylePreviewWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
-  const [selectedScheme, setSelectedScheme] = useState<StyleSchemeKey>(initialScheme)
+  const [selectedScheme, setSelectedScheme] = useState<StyleSchemeKey | null>(initialScheme)
   const [viewport, setViewport] = useState<PreviewViewportKey>(initialViewport)
   const [watermarkOverlayVisible, setWatermarkOverlayVisible] = useState(true)
   const [zoomOpen, setZoomOpen] = useState(false)
@@ -129,8 +132,12 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
     }
   }, [loadWorkspaceContext])
 
-  const profiles = useMemo(() => resolveStyleSchemeProfiles(marketsCtx?.industryCode ?? null), [marketsCtx?.industryCode])
-  const activeProfile = useMemo(() => profiles.find((p) => p.scheme === selectedScheme) ?? profiles[0], [profiles, selectedScheme])
+  const trade = industryCode ?? marketsCtx?.industryCode ?? null
+  const profiles = useMemo(() => offeredStyleProfiles(trade), [trade])
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.scheme === selectedScheme) ?? (profiles[0] as (typeof profiles)[number]),
+    [profiles, selectedScheme],
+  )
 
   const watermarkState = useMemo(
     () =>
@@ -189,6 +196,8 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
       if (controller.signal.aborted || seq !== generateSeqRef.current) return
 
       const classified = classifyGenerateDraftResponse(res.status, json)
+      // the draft was made in this style, so it is now the chosen one
+      if (classified.outcome === 'ai_ready' || classified.outcome === 'template_fallback') setSelectedScheme(activeProfile.scheme)
       if (classified.outcome === 'ai_ready') {
         setDraftShortRef(classified.draftRef)
         setGeneratedPages(classified.pages)
@@ -246,7 +255,7 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
       <StyleSchemeSelector
         copy={copy}
         profiles={profiles}
-        selectedScheme={selectedScheme}
+        selectedScheme={selectedScheme === null ? null : activeProfile.scheme}
         viewport={viewport}
         watermarkOverlayVisible={watermarkOverlayVisible}
         onSelectScheme={handleSelectScheme}
@@ -258,7 +267,7 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
         copy={copy}
         contextPhase={contextPhase}
         activeProfile={activeProfile}
-        industryCode={marketsCtx?.industryCode ?? null}
+        industryCode={trade}
         targetMarkets={marketsCtx?.targetMarkets ?? []}
         siteLocales={marketsCtx?.siteLocales ?? []}
         viewport={viewport}
@@ -291,7 +300,10 @@ export function OnboardingStylePreviewWorkbench({ locale, initialScheme, initial
             </Link>
           </Button>
           <Button asChild variant="outline" className="ui-press-outline min-h-11">
-            <Link href={`/onboarding/plan-estimate?theme=${activeProfile.themeSlug}`} data-style-footer-link="plan-estimate">
+            <Link
+              href={selectedScheme === null ? '/onboarding/plan-estimate' : `/onboarding/plan-estimate?theme=${activeProfile.themeSlug}`}
+              data-style-footer-link="plan-estimate"
+            >
               {copy.nav.backToPlanEstimate}
             </Link>
           </Button>

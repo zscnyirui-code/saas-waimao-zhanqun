@@ -1,5 +1,6 @@
 'use client'
 
+import { INDUSTRY_NAMES, SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { useContext, useId, useState } from 'react'
 import { IndustryCards } from '@/components/industry-choice'
@@ -43,7 +44,11 @@ export function IndustryPackChoice({ locale, choice }: { readonly locale: 'en' |
         <legend className="font-medium text-ink">{copy.legend}</legend>
         <IndustryCards
           name="industry-pack"
-          options={choice.options.map((option) => ({ code: option.code, label: option.names[locale] }))}
+          // the shared names in the shared order, whatever the database calls them
+          options={SIGNUP_INDUSTRIES.filter((code) => choice.options.some((option) => option.code === code)).map((code) => ({
+            code,
+            label: INDUSTRY_NAMES[code][locale],
+          }))}
           selected={selected}
           onSelect={setSelected}
         />

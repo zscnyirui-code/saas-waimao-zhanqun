@@ -369,12 +369,20 @@ export default async function HomePage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
               <h2 id="starter-guide-heading" className="text-base font-semibold text-ink">
-                {isEn ? 'Welcome! Initialize your workspace in one step' : '新工作台已就绪：可上传自有画册，或一键载入外贸样板数据体验全链路'}
+                {isEn
+                  ? 'Welcome! Initialize your workspace in one step'
+                  : liveSnapshot.sampleFits
+                    ? '新工作台已就绪：可上传自有画册，或一键载入外贸样板数据体验全链路'
+                    : '新工作台已就绪：请上传自有画册'}
               </h2>
               <p className="text-sm text-ink-muted">
-                {isEn
-                  ? 'Upload your catalog PDF to extract specs, or load a sample LED downlight SKU, draft fact, and overseas RFQ inquiry.'
-                  : '支持直接上传产品画册提取事实，也可一键导入 1 条工程筒灯示例产品、1 条待确认光效事实与 1 封德国采购询盘。'}
+                {liveSnapshot.sampleFits
+                  ? isEn
+                    ? 'Upload your catalog PDF to extract specs, or load a sample LED downlight SKU, draft fact, and overseas RFQ inquiry.'
+                    : '支持直接上传产品画册提取事实，也可一键导入 1 条工程筒灯示例产品、1 条待确认光效事实与 1 封德国采购询盘。'
+                  : isEn
+                    ? 'Upload your catalog PDF to extract specs.'
+                    : '上传产品画册即可提取事实。'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -384,14 +392,16 @@ export default async function HomePage() {
               >
                 {isEn ? 'Upload My Catalog' : '上传自有资料建站'}
               </Link>
-              <form method="POST" action="/api/home/seed-starter">
-                <button
-                  type="submit"
-                  className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
-                >
-                  {isEn ? 'Load Sample SKU & RFQ' : '一键导入示例产品与询盘'}
-                </button>
-              </form>
+              {liveSnapshot.sampleFits ? (
+                <form method="POST" action="/api/home/seed-starter">
+                  <button
+                    type="submit"
+                    className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                  >
+                    {isEn ? 'Load Sample SKU & RFQ' : '一键导入示例产品与询盘'}
+                  </button>
+                </form>
+              ) : null}
             </div>
           </div>
         </section>
@@ -642,7 +652,7 @@ export default async function HomePage() {
             ) : (
               <p className="mt-3 text-sm text-ink-muted">
                 {/* The import button is only on the page of a workspace with nothing in it */}
-                {liveSnapshot.isZeroDataTenant
+                {liveSnapshot.isZeroDataTenant && liveSnapshot.sampleFits
                   ? isEn
                     ? 'No buyer inquiries received yet. Publish your storefront or load sample data above to test the RFQ inbox workflow.'
                     : '当前尚无新买家询盘。发布买家独立站或点击上方“一键导入示例产品与询盘”即可演练完整回复与报价闭环。'

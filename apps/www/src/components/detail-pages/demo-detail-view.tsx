@@ -4,8 +4,6 @@ import { buildJoinWizardHref, toMarketingIndustry } from '@/components/join-hand
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 import { DemoFrame } from './demo-frame'
 
-/** The trades the sign-up form knows. Another trade arrives without one rather than with a wrong one. */
-
 export function DemoDetailView({
   locale,
   adminUrl,

@@ -101,7 +101,7 @@ function SignupWorkbenchInner({
   const [acceptedKinds, setAcceptedKinds] = useState<ReadonlySet<SignupLegalDocKind>>(() => new Set())
 
   const [industry, setIndustry] = useState<string | null>(defaultIndustry ?? null)
-  const [industryMissing, setIndustryMissing] = useState(false)
+  const [industryProblem, setIndustryProblem] = useState<'missing' | 'unavailable' | null>(null)
 
   const [challengeId, setChallengeId] = useState<string | null>(null)
   const [devCode, setDevCode] = useState<string | null>(null)
@@ -315,7 +315,7 @@ function SignupWorkbenchInner({
     }
 
     if (industries && !industry) {
-      setIndustryMissing(true)
+      setIndustryProblem('missing')
       firstIndustryRef.current?.focus()
       return
     }
@@ -401,6 +401,11 @@ function SignupWorkbenchInner({
       }
       if (outcome.kind === 'already_member') {
         setViewState('already_member')
+        return
+      }
+      if (outcome.kind === 'industry_unavailable') {
+        setIndustryProblem('unavailable')
+        firstIndustryRef.current?.focus()
         return
       }
       if (outcome.kind === 'slug_conflict') {
@@ -1035,39 +1040,40 @@ function SignupWorkbenchInner({
               </div>
             </fieldset>
 
-            {/* 第三步：必签协议台账逐份勾选 */}
             {industries ? (
               <fieldset
                 data-signup-industry=""
                 // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: radiogroup is the role that may carry required and invalid; the legend still names it
                 role="radiogroup"
                 aria-required="true"
-                aria-invalid={industryMissing || undefined}
-                aria-describedby={`signup-industry-hint${industryMissing ? ' signup-industry-error' : ''}`}
+                aria-invalid={industryProblem ? true : undefined}
+                aria-describedby={`signup-industry-hint${industryProblem ? ' signup-industry-error' : ''}`}
                 className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4 aria-invalid:border-danger"
               >
                 <legend className="px-1 text-sm font-semibold text-ink">{copy.industry.legend}</legend>
                 <p id="signup-industry-hint" className="text-xs text-ink-muted">
                   {copy.industry.hint}
                 </p>
+                {/* above the choices: on a phone they are taller than the screen, and the focus goes to the first one */}
+                {industryProblem ? (
+                  <p id="signup-industry-error" role="alert" className="text-xs font-medium text-danger">
+                    {industryProblem === 'missing' ? copy.industry.error : copy.industry.unavailable}
+                  </p>
+                ) : null}
                 <IndustryCards
                   name="industry"
                   options={industries.map((value) => ({ code: value, label: INDUSTRY_NAMES[value][locale] }))}
                   selected={industry}
                   onSelect={(value) => {
                     setIndustry(value)
-                    setIndustryMissing(false)
+                    setIndustryProblem(null)
                   }}
                   firstRef={firstIndustryRef}
                 />
-                {industryMissing ? (
-                  <p id="signup-industry-error" role="alert" className="text-xs font-medium text-danger">
-                    {copy.industry.error}
-                  </p>
-                ) : null}
               </fieldset>
             ) : null}
 
+            {/* 第三步：必签协议台账逐份勾选 */}
             <fieldset className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
               <legend className="px-1 text-sm font-semibold text-ink">{copy.agreements.legend}</legend>
 

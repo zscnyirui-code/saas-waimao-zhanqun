@@ -5,7 +5,7 @@ import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import type { PageData } from '@platform/sitespec'
 import { lazy, Suspense } from 'react'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
-import { ThemeLook } from './theme-look'
+import { readableIn, ThemeLook } from './theme-look'
 
 const Picture = lazy(() => import('@/editor/look-thumbnail').then((m) => ({ default: m.LookThumbnail })))
 
@@ -44,12 +44,12 @@ export function DesignCards({
           >
             {theme ? (
               <Suspense fallback={<span aria-hidden="true" className="block aspect-[4/3] w-full bg-surface-muted" />}>
-                <Picture sections={design.home} theme={theme} overrides={ownColors ? { color: ownColors } : {}} locale={locale} />
+                <Picture sections={design.home} theme={theme} overrides={ownColors && readableIn(design.id, ownColors) ? { color: ownColors } : {}} locale={locale} />
               </Suspense>
             ) : null}
             <span className="flex flex-col gap-2 border-t border-line p-4">
               <span className="text-sm font-semibold text-ink">{design.name[locale]}</span>
-              <ThemeLook themeId={design.id} ownColors={ownColors} locale={locale} />
+              <ThemeLook themeId={design.id} ownColors={ownColors} locale={locale} design />
             </span>
           </button>
         )

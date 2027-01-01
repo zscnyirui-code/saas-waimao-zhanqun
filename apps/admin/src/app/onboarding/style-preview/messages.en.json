@@ -1,6 +1,7 @@
 {
   "pageTitle": "Style Selection and Draft Preview",
   "pageSubtitle": "Switch across Industrial Technical, Modern Showroom, and Clean Catalog layouts in desktop and 390px mobile viewports, verify pre-publish watermark protection, and generate your storefront draft.",
+  "pageSubtitleOne": "Preview your industry's storefront style in desktop and 390px mobile viewports, verify pre-publish watermark protection, and generate your storefront draft.",
   "nav": {
     "backToFactReview": "Back to Fact Review",
     "backToWizard": "Back to Onboarding Wizard",
@@ -24,8 +25,11 @@
   "selector": {
     "badge": "Step 1 - Visual and Layout Selection",
     "heading": "Choose Storefront Style Scheme (A / B / C)",
+    "headingOne": "Your storefront style",
     "description": "All three schemes map to built-in industry themes with verified contrast and can be compared across 1440px desktop and 390px mobile single-column viewports.",
+    "descriptionOne": "The style is your industry's built-in theme with verified contrast and can be previewed at 1440px desktop and 390px mobile widths.",
     "schemeGroupLegend": "Three storefront style schemes",
+    "schemeGroupLegendOne": "Your industry's storefront style",
     "viewportGroupLabel": "Preview viewport width",
     "viewportDesktop": "Desktop Viewport (1440px)",
     "viewportMobile": "Mobile Viewport (390px)",

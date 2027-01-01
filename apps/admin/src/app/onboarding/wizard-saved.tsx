@@ -370,10 +370,12 @@ export function SavedDraft({
 }) {
   const t = copyFor(locale).saved
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle')
+  const [colorsRemoved, setColorsRemoved] = useState(false)
 
   async function generate() {
     if (!profile) return
     setState('busy')
+    setColorsRemoved(false)
     // saving the style first creates the progress record that generation then marks as done
     if (!(await post('/api/onboarding/wizard', demoId ? { demoId } : { theme: profile.themeSlug }))) return setState('error')
     const res = await post('/api/onboarding/generate', {
@@ -384,13 +386,19 @@ export function SavedDraft({
       ...(demoId ? { demoId } : {}),
     })
     if (!res) return setState('error')
-    const { routes } = (await res.json()) as { routes: readonly string[] }
+    const { routes, colorsRemoved: removed } = (await res.json()) as { routes: readonly string[]; colorsRemoved?: boolean }
+    setColorsRemoved(removed === true)
     onGenerated(routes)
     setState('idle')
   }
 
   return (
     <div className="space-y-3">
+      {colorsRemoved ? (
+        <p data-onboarding-status="colors-removed" role="status" className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 text-sm text-ink">
+          {t.colorsRemoved}
+        </p>
+      ) : null}
       {generated ? (
         <div data-onboarding-status="draft-ready" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
           <p>{t.generated}</p>

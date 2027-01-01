@@ -175,6 +175,8 @@
     "designsTitle": "适合您行业的设计",
     "designsNote": "包含整套页面的完整网站。您已经写好的页面会保留。",
     "themesTitle": "选择 3 套行业主题之一（仅引用已确认事实）",
+    "themesTitleOne": "您行业的主题（仅引用已确认事实）",
+    "themesNeutral": {"technical": "突出型号、规格参数表、认证证据与工程文档下载，适合工业制造。", "architectural": "大画幅场景展示，适合呈现实际应用与设计师选型目录。"},
     "themes": {
       "technical": {
         "name": "主题 A：精密工业技术风（Midnight Technical）",
@@ -271,6 +273,7 @@
     "regenerate": "应用所选风格",
     "generating": "正在生成…",
     "generated": "网站草稿已保存。内容来自标准版式和您已确认的公司事实，尚未发布。",
+    "colorsRemoved": "你保存的颜色在这套设计里看不清，已换用设计自带的颜色。",
     "pages": "草稿页面",
     "openEditor": "在编辑器中打开",
     "preview": "对比风格",

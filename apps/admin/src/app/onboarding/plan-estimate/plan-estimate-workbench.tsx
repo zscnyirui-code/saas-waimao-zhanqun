@@ -32,7 +32,7 @@ import { WizardSummaryStrip } from './wizard-summary-strip'
 
 export interface OnboardingPlanEstimateWorkbenchProps {
   readonly locale: 'zh-CN' | 'en'
-  readonly initialTheme: OnboardingThemeKey
+  readonly initialTheme: OnboardingThemeKey | null
   readonly price?: TextPrice | null
 }
 
@@ -57,7 +57,7 @@ export function OnboardingPlanEstimateWorkbench({ locale, initialTheme, price }:
   const router = useRouter()
   const gateStatusId = useId()
 
-  const [selectedTheme, setSelectedTheme] = useState<OnboardingThemeKey>(initialTheme)
+  const [selectedTheme, setSelectedTheme] = useState<OnboardingThemeKey | null>(initialTheme)
   const [themeSaveFailed, setThemeSaveFailed] = useState(false)
   const [summaryState, setSummaryState] = useState<SummaryState>({ phase: 'loading', session: null, marketsSession: null })
   const [estimatorState, setEstimatorState] = useState<EstimatorState>({ phase: 'loading', packs: [] })

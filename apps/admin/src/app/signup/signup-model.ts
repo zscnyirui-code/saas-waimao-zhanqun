@@ -98,6 +98,7 @@ export type SignupCompleteOutcome =
   | { readonly kind: 'code_expired' }
   | { readonly kind: 'code_invalid' }
   | { readonly kind: 'slug_conflict' }
+  | { readonly kind: 'industry_unavailable' }
   | { readonly kind: 'already_member' }
   | { readonly kind: 'device_limited'; readonly retryAfterHours: number }
   | { readonly kind: 'risk_rejected'; readonly category: RiskRejectionCategory }
@@ -561,6 +562,10 @@ export function normalizeSignupCompleteResponse(
 
   if (errCode === 'already_member') {
     return { kind: 'already_member' }
+  }
+
+  if (errCode === 'industry_unavailable') {
+    return { kind: 'industry_unavailable' }
   }
 
   if ((httpStatus === 409 && errCode !== 'legal_version_changed') || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {

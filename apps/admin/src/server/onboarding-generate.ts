@@ -39,6 +39,8 @@ export interface GeneratedDraft {
   readonly aiRewritten: false
   readonly draftId: string
   readonly pages: readonly ('home' | 'company' | 'contact')[]
+  /** the merchant's saved colours could not be read in the chosen design and were taken off */
+  readonly colorsRemoved?: boolean
   /** Addresses of every skeleton page the site now has. */
   readonly routes: readonly string[]
 }
@@ -287,7 +289,15 @@ async function markDraftStepsInTx(tx: Tx, tenantId: string, userId: string): Pro
  * The demo's theme and pages over the draft, through the gallery's own save, so there is one way a design is put on a
  * site. It runs after the draft: if it fails the request fails, the steps stay open and the same request finishes it.
  */
-async function applyDemo(db: Db, session: AdminSession, demo: BuiltinDemo): Promise<readonly string[]> {
+async function applyDemo(db: Db, session: AdminSession, demo: BuiltinDemo): Promise<{ routes: readonly string[]; colorsRemoved: boolean }> {
+  const ownColors = () =>
+    db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ own: boolean }>(
+        `SELECT settings #> '{theme,overrides,color}' IS NOT NULL AS own FROM site WHERE tenant_id = app_tenant_id() ORDER BY created_at LIMIT 1`,
+      )
+      return res.rows[0]?.own === true
+    })
+  const had = await ownColors()
   const site = await loadTemplateSnapshot(db, session)
   await saveSiteTemplate(db, session, site.siteId, {
     themeId: demo.themeId,
@@ -298,7 +308,9 @@ async function applyDemo(db: Db, session: AdminSession, demo: BuiltinDemo): Prom
     publish: false,
     baseUpdatedAt: site.updatedAt,
   })
-  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+  // the save drops colours that the design cannot be read in; the merchant is told
+  const colorsRemoved = had && !(await ownColors())
+  const routes = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
     await markDraftStepsInTx(tx, session.tenantId, session.userId)
     const pages = await tx.query<{ route: string }>('SELECT route FROM page WHERE tenant_id = $1 AND site_id = $2 ORDER BY route', [
       session.tenantId,
@@ -306,6 +318,7 @@ async function applyDemo(db: Db, session: AdminSession, demo: BuiltinDemo): Prom
     ])
     return pages.rows.map((p) => p.route)
   })
+  return { routes, colorsRemoved }
 }
 
 export async function generateOnboardingDraft(db: Db, session: AdminSession, input: z.infer<typeof generateDraftSchema>): Promise<GeneratedDraft> {
@@ -364,7 +377,14 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
       )
     }
 
-    if (!demo) await markDraftStepsInTx(tx, tenantId, userId)
+    if (!demo) {
+      // a draft in a plain style is a new choice: a demo design saved earlier is let go
+      await tx.query(`UPDATE onboarding_session SET step_data = jsonb_set(step_data, '{WIZARD}', $2::jsonb) WHERE tenant_id = $1`, [
+        tenantId,
+        JSON.stringify({ theme: input.theme }),
+      ])
+      await markDraftStepsInTx(tx, tenantId, userId)
+    }
 
     const home = pageIds.get('HOME')
     const routeOf = new Map(existing.rows.map((r) => [r.page_type, r.route]))
@@ -385,7 +405,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     }
   })
   await saveStartingInquiryForm(db, session)
-  return demo ? { ...draft, routes: await applyDemo(db, session, demo) } : draft
+  return demo ? { ...draft, ...(await applyDemo(db, session, demo)) } : draft
 }
 
 /** Theme id saved for this workspace's site, so a reload shows the style that was generated. */
@@ -398,6 +418,13 @@ export async function readSavedThemeId(db: Db, session: AdminSession): Promise<{
     )
     const row = res.rows[0]
     return row?.themeId ? { themeId: row.themeId, industry: row.industry } : null
+  })
+}
+
+export async function readShopIndustry(db: Db, session: AdminSession): Promise<string | null> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ industry: string | null }>('SELECT industry_pack AS industry FROM tenant WHERE id = $1', [session.tenantId])
+    return res.rows[0]?.industry ?? null
   })
 }
 

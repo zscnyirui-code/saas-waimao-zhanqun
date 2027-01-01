@@ -92,6 +92,10 @@ export async function changeIndustryPack(db: Db, session: AdminSession, code: st
     )
     await tx.query('DELETE FROM product_category WHERE tenant_id = app_tenant_id() AND pack_category_code IS NOT NULL')
     await tx.query(`DELETE FROM glossary_term WHERE tenant_id = app_tenant_id() AND origin = 'PACK_SEED'`)
+    // what was chosen in the wizard belonged to the old industry
+    await tx.query(
+      `UPDATE onboarding_session SET step_data = jsonb_set(step_data, '{WIZARD}', '{"tradeChanged": true}'::jsonb) WHERE tenant_id = app_tenant_id()`,
+    )
     // a saved style belongs to one industry: move it to the new industry's first style
     const themeId = (await tx.query<{ id: string | null }>(`SELECT settings #>> '{theme,id}' AS id FROM site WHERE tenant_id = app_tenant_id() FOR UPDATE`))
       .rows[0]?.id

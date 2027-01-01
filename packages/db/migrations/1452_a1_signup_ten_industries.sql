@@ -1,6 +1,7 @@
 -- A1 / B6：自助开户可选十个行业（与模板、演示站、行业包字典同一份清单，见 packages/core/src/industries.ts）。
 --   1. 补齐缺少的六个行业包及其已发布 1.0 版（做法同 0310；幂等，不改已有的行）。
---   2. a1_self_service_provision_workspace 接受全部十个行业：不传仍是 lighting，未知值以 22023 拒绝（原来静默改成 lighting）。
+--   2. a1_self_service_provision_workspace 接受全部十个行业：传 NULL 仍是 lighting，未知值以 22023 拒绝（原来静默改成 lighting）；
+--      点名的行业已停用或没有已发布版本时以 IND01 拒绝。
 -- 除行业取值外与 1402 相同；CREATE OR REPLACE 保留原有授权。已有租户不改。
 
 SET LOCAL ROLE app_platform;
@@ -16,6 +17,8 @@ INSERT INTO pack_version (pack_id, version, status, changelog, published_at)
 SELECT p.id, '1.0', 'PUBLISHED', '{"zh-CN":"初始版本","en":"Initial release"}', now()
   FROM industry_pack p
  WHERE p.code IN ('textiles', 'electronics', 'beauty_personal_care', 'building_materials', 'auto_parts', 'packaging')
+   -- 只给一个版本都没有的包：运营已建过版本（任何状态）的不插手
+   AND NOT EXISTS (SELECT 1 FROM pack_version v WHERE v.pack_id = p.id)
 ON CONFLICT (pack_id, version) DO NOTHING;
 RESET ROLE;
 
@@ -51,6 +54,13 @@ DECLARE
 BEGIN
   IF v_pack NOT IN ('lighting', 'small_appliance', 'machinery', 'furniture', 'textiles', 'electronics', 'beauty_personal_care', 'building_materials', 'auto_parts', 'packaging') THEN
     RAISE EXCEPTION '行业不在可选清单内' USING ERRCODE = '22023';
+  END IF;
+  -- 点名的行业必须启用且有已发布版本（运营可停用）；传 NULL 表示没点名，照旧按 lighting 开户
+  IF p_industry_pack IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM industry_pack p JOIN pack_version v ON v.pack_id = p.id
+     WHERE p.code = p_industry_pack AND p.enabled AND v.status = 'PUBLISHED'
+  ) THEN
+    RAISE EXCEPTION '该行业暂未开放' USING ERRCODE = 'IND01';
   END IF;
   IF v_email = '' OR v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]{2,}$' THEN
     RAISE EXCEPTION '工作邮箱格式无效' USING ERRCODE = '22023';
