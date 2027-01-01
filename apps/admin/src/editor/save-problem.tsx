@@ -141,13 +141,23 @@ export interface Jump {
 export const JumpContext = createContext<Jump | null>(null)
 
 /** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
-export function focusText(to: LongText, tries = 40, opened = false): void {
+export function focusText(to: LongText, tries = 40, opened = new Set<Element>()): void {
   const form = document.querySelector('form[class*="PuckFields"]')
   const name = String(to.path[0])
-  const entry = to.path.find((key) => typeof key === 'number')
-  const rows = form?.querySelectorAll<HTMLElement>(`[data-field="${name}"] [data-dnd-container] > div`)
-  const row = entry === undefined ? undefined : rows?.[entry]
-  const boxes = [...((row ?? form)?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea') ?? [])]
+  // down the path: an entry of our own lists, a field of it, or a line of Puck's list
+  let scope: Element | null | undefined = form?.querySelector(`[data-field="${name}"]`)
+  let row: HTMLElement | undefined
+  for (const key of to.path.slice(1)) {
+    if (typeof key !== 'number') scope = scope?.querySelector(`[data-prop="${key}"]`) ?? scope
+    else {
+      const own: HTMLElement | null | undefined = scope?.querySelector<HTMLElement>(`[data-entry="${key}"]`)
+      const line: HTMLElement | undefined = own ? undefined : scope?.querySelectorAll<HTMLElement>('[data-dnd-container] > div')[key]
+      // a line inside a folded line is not there yet: the outer one stays the one to open
+      row = line ?? row
+      scope = own ?? line ?? scope
+    }
+  }
+  const boxes = [...((scope ?? form)?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea') ?? [])]
   // a plain field bears the name of its property; one inside a list or a group is told apart by what it holds
   // an input shows no line breaks, and a textarea shows every kind as one
   const plain = (text: string) => text.replace(/[\r\n]+/g, '')
@@ -159,8 +169,12 @@ export function focusText(to: LongText, tries = 40, opened = false): void {
     field.scrollIntoView?.({ block: 'center' })
     return
   }
-  if (!opened) (row?.firstElementChild as HTMLElement | undefined)?.click()
-  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened || row !== undefined), 25)
+  // each folded line on the way is opened once
+  if (row && !opened.has(row)) {
+    opened.add(row)
+    ;(row.firstElementChild as HTMLElement | null)?.click()
+  }
+  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened), 25)
 }
 
 /** Stands inside Puck: selects the section of the text and goes to its field */
