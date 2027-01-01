@@ -1774,6 +1774,7 @@ export function EditorClient({
                       : autosaveState.kind === 'error' || textWaits
                         ? 'problem'
                         : 'saved',
+              held: factHeld !== null,
             }}
             busy={busy ? busyKind : null}
             canSave={persisted !== undefined && !isReadOnly}
