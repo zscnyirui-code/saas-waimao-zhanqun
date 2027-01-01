@@ -13,7 +13,6 @@ import { z } from 'zod'
 // 编辑器的服务端动作：预览与发布复用同一静态编译器；publishAction 保持只读预检，publishReleaseAction 直连受控落库与原子静态落盘。
 import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
-import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, followPaper, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
@@ -365,7 +364,7 @@ export async function previewAction(
       files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
     }
     const carried = { ...files, ...plan.fonts?.binaryFiles }
-    return { ok: true, html: selfContained(inlineAssets(out.html, files), (path) => carried[path]) }
+    return { ok: true, html: selfContained(out.html, (path) => carried[path]) }
   } catch (e) {
     return { ok: false, message: toAppError(e).message }
   }
