@@ -271,6 +271,7 @@ export const CompanyTimeline = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '发展历程', en: 'Company timeline' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'year-line', 'milestones']).optional(),
     title: plainText(80, 1),
     milestones: z
       .array(
@@ -291,6 +292,7 @@ export const CustomerLogos = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '客户标志', en: 'Customer logos' },
   props: z.strictObject({
+    look: z.enum(['plain-list', 'logo-tiles', 'logo-row']).optional(),
     title: plainText(80).optional(),
     items: z
       .array(
@@ -314,6 +316,7 @@ export const Testimonials = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '客户评价', en: 'Testimonials' },
   props: z.strictObject({
+    look: z.enum(['cards', 'lead-quote', 'quote-list']).optional(),
     title: plainText(80).optional(),
     items: z
       .array(
@@ -524,6 +527,7 @@ export const AboutStory = defineBlock({
   group: 'company',
   label: { 'zh-CN': '关于我们', en: 'About story' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'picture-beside', 'summary-beside']).optional(),
     title: plainText(80, 1),
     summary: textOrFact(400, 1),
     story: richTextSchema,

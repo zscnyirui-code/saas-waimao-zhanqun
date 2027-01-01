@@ -79,6 +79,42 @@ const VARIANT_META: Record<
   },
 }
 
+/** The names of looks whose slug means something else in another section, or has no name of its own: [English, Chinese] */
+const LOOK_NAMES: Readonly<Record<string, Readonly<Record<string, readonly [string, string]>>>> = {
+  FeatureStrip: { columns: ['Columns', '并排多列'], rows: ['Rows', '逐行排列'], panel: ['Framed panel', '边框面板'] },
+  CtaBanner: { stacked: ['Stacked', '上下排列'], 'button-beside': ['Button beside', '按钮在旁'], boxed: ['Centred box', '居中方框'] },
+  FactoryStats: { tiles: ['Tiles', '卡片'], ribbon: ['Ribbon', '大字一行'], ledger: ['Ledger', '清单对齐'] },
+  CertificateWall: { 'plain-list': ['Plain list', '简单列表'], badges: ['Badges', '徽章方格'] },
+  Testimonials: { cards: ['Cards', '卡片'], 'lead-quote': ['Lead quote', '首条放大'], 'quote-list': ['Quote list', '引言列表'] },
+  CustomerLogos: { 'plain-list': ['Plain list', '简单列表'], 'logo-tiles': ['Logo tiles', '标志方格'], 'logo-row': ['Logo row', '标志一行'] },
+  CompanyTimeline: { stacked: ['Stacked', '上下排列'], 'year-line': ['Year line', '年份时间线'], milestones: ['Milestones', '横排节点'] },
+  AboutStory: { stacked: ['Stacked', '上下排列'], 'picture-beside': ['Picture beside', '图在旁'], 'summary-beside': ['Summary beside', '摘要在旁'] },
+  InquiryForm: { stacked: ['Stacked', '上下排列'], 'two-columns': ['Two columns', '两栏填写'], 'intro-beside': ['Intro beside', '说明在旁'] },
+  Image: { plain: ['Plain', '普通'], wide: ['Wide', '通栏'], 'caption-beside': ['Caption beside', '说明在旁'] },
+  SpecTable: { table: ['Table', '表格'], 'two-columns': ['Two columns', '两栏'], 'value-tiles': ['Value tiles', '参数卡片'] },
+  Header: { 'mega-menu': ['Mega menu', '大型菜单'], transparent: ['Transparent', '透明背景'], 'with-search': ['With search', '带搜索框'] },
+  DownloadList: { list: ['List', '列表'], cards: ['Cards', '卡片'], gated: ['List with inquiry', '列表加询盘'] },
+  ComparisonTable: { products: ['Equal columns', '各列等宽'], 'us-vs-others': ['Our column set off', '突出我方一列'] },
+  FactoryGallery: {
+    grid: ['One below another', '逐张排列'],
+    masonry: ['Masonry', '瀑布流'],
+    carousel: ['Carousel', '轮播'],
+    'before-after': ['In pairs', '两两对照'],
+  },
+  TradeShows: { list: ['List', '列表'], 'next-up': ['First show large', '首场放大'] },
+  InquiryCart: { drawer: ['Stacked', '上下排列'], page: ['List beside form', '清单在旁'] },
+  ArticleList: {
+    'card-grid': ['Card grid', '卡片网格'],
+    featured: ['First one large', '首篇放大'],
+    list: ['List', '列表'],
+    article: ['Reading column', '单栏阅读'],
+  },
+  TeamGrid: { grid: ['Grid', '网格'], 'sales-contacts': ['Contact cards', '联系人名片'], 'leader-quote': ['Leader quote', '负责人寄语'] },
+  StaticMap: { 'map-card': ['Stacked', '上下排列'], offices: ['Address beside map', '地址在旁'] },
+  OemProcess: { numbered: ['Numbered', '编号列表'], vertical: ['Timeline', '竖向时间线'], cards: ['Cards', '卡片'], arrows: ['Arrows', '箭头流程'] },
+  ChatLauncher: { launchers: ['Banner', '横幅'], floating: ['Floating', '悬浮'], 'inline-card': ['Narrow card', '窄卡片'] },
+}
+
 /** 变体的本地化标题、说明与缩略图类型（未登记变体安全回退到通用示意图） */
 export function variantDisplayMeta(blockType: string, variant: string, locale: EditorLocale): VariantMeta {
   const key = variant === 'split' && blockType === 'Header' ? 'bar-split' : variant
@@ -88,6 +124,11 @@ export function variantDisplayMeta(blockType: string, variant: string, locale: E
       description: locale === 'zh-CN' ? '左右分散导航布局' : 'Split header layout',
       previewKind: 'bar-split',
     }
+  }
+  const own = LOOK_NAMES[blockType]?.[variant]
+  if (own) {
+    const label = own[locale === 'zh-CN' ? 1 : 0]
+    return { label, description: label, previewKind: VARIANT_META[variant]?.previewKind ?? 'generic' }
   }
   const hit = VARIANT_META[variant]
   if (hit) return { label: hit[locale].label, description: hit[locale].description, previewKind: hit.previewKind }

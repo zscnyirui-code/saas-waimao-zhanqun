@@ -463,6 +463,7 @@ interface InteractiveNeeds {
   readonly hasSubscribe: boolean
   readonly hasCatalogFilter: boolean
   readonly hasCarousel: boolean
+  readonly hasScrollingCarousel: boolean
   readonly hasLangSwitcher: boolean
   readonly hasCart: boolean
   readonly hasVideoTrigger: boolean
@@ -509,6 +510,35 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    var next = root.querySelector(".carousel-next");',
       '    if (prev) prev.addEventListener("click", function () { show(idx - 1); });',
       '    if (next) next.addEventListener("click", function () { show(idx + 1); });',
+      '  });',
+    )
+  }
+  if (flags.hasScrollingCarousel) {
+    // where the pictures stand says which one is shown, so a swipe and the buttons never disagree
+    parts.push(
+      '  document.querySelectorAll("[data-carousel-scroll]").forEach(function (root) {',
+      '    var track = root.querySelector(".carousel-track");',
+      '    var slides = root.querySelectorAll(".carousel-slide");',
+      '    if (!track || slides.length < 2) return;',
+      '    var target = null, idle;',
+      '    function step(by) {',
+      '      var rtl = getComputedStyle(track).direction === "rtl";',
+      '      var edge = rtl ? "right" : "left";',
+      '      var start = track.getBoundingClientRect()[edge];',
+      '      var away = Array.prototype.map.call(slides, function (s) { return Math.abs(s.getBoundingClientRect()[edge] - start); });',
+      // while the pictures are still on their way, the next click counts from where they are going
+      '      var at = target === null ? away.indexOf(Math.min.apply(null, away)) : target;',
+      '      target = (at + by + slides.length) % slides.length;',
+      '      var to = slides[target];',
+      '      track.scrollTo({ left: track.scrollLeft + to.getBoundingClientRect()[edge] - start });',
+      '    }',
+      '    function settled() { clearTimeout(idle); idle = setTimeout(function () { target = null; }, 200); }',
+      '    track.addEventListener("scroll", settled);',
+      '    ["pointerdown", "touchstart", "wheel", "keydown"].forEach(function (type) { track.addEventListener(type, function () { target = null; }, { passive: true }); });',
+      '    var prev = root.querySelector(".carousel-prev");',
+      '    var next = root.querySelector(".carousel-next");',
+      '    if (prev) prev.addEventListener("click", function () { step(-1); });',
+      '    if (next) next.addEventListener("click", function () { step(1); });',
       '  });',
     )
   }
@@ -1090,6 +1120,7 @@ function detectInteractiveNeeds(
   let hasSubscribe = false
   let hasCatalogFilter = false
   let hasCarousel = false
+  let hasScrollingCarousel = false
   let hasCart = false
   let hasVideoTrigger = false
   let hasDialogFallback = false
@@ -1132,6 +1163,11 @@ function detectInteractiveNeeds(
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
       if ((blk.type === 'ProductGallery' || blk.type === 'FactoryGallery') && props.layout === 'carousel') hasCarousel = true
+      // the gallery's look `carousel`: the same script, and its pictures scroll into view
+      if (blk.type === 'FactoryGallery' && effectiveVariant('FactoryGallery', props, 'grid') === 'carousel') {
+        hasCarousel = true
+        hasScrollingCarousel = true
+      }
       const def = registry.get(blk.type)
       for (const s of def?.slots ?? []) {
         if (Array.isArray(props[s])) scanBlocks(props[s] as unknown[])
@@ -1155,6 +1191,7 @@ function detectInteractiveNeeds(
     hasSubscribe,
     hasCatalogFilter,
     hasCarousel,
+    hasScrollingCarousel,
     hasLangSwitcher,
     hasCart,
     hasVideoTrigger,
@@ -1613,7 +1650,13 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? `<a class="btn btn-secondary" href="${escapeHtml(basketPageHref(ctx))}">${escapeHtml(basketCopy(locale).nav)}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${basketBtnHtml}${inquiryBtnHtml}</div></header>`
+  const brandHtml = `<a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a>`
+  const menuHtml = `<nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>`
+  const actionsHtml = `${langHtml}${basketBtnHtml}${inquiryBtnHtml}`
+  // every layout writes the name first; split moves the menu before it on wide screens (stylesheet), buttons are one group there
+  const headerHtml = `${brandHtml}${menuHtml}${theme.layout.header === 'split' ? `<div class="header-actions">${actionsHtml}</div>` : actionsHtml}`
+
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner">${headerHtml}</div></header>`
 }
 
 interface FooterLegalCopy {
