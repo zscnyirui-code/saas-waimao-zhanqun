@@ -1,7 +1,7 @@
 // Finds which of a block's words and pictures a spot on the canvas shows. The canvas keeps the storefront's own markup, so
 // nothing is added to it: the block is drawn once more, out of sight, with a mark around every value, and the marks are
 // read back at the same places in the markup on screen. (The idea of Vercel's "stega" content links, with plain marks.)
-import type { EditableValue } from './inline-edit.ts'
+import type { BlockPart, EditableValue, PropPath } from './inline-edit.ts'
 
 const OPEN = '\uE000'
 const READ = '\uE001'
@@ -12,7 +12,7 @@ const MARK_END = /\uE000(\d+)\uE001|\uE002/g
 const PICTURE_MARK = /ecpicture(\d+)x/g
 
 /** Draws the block with these values in place of its own */
-export type DrawWith = (replacements: readonly { value: EditableValue; as: string }[]) => string
+export type DrawWith = (replacements: readonly { value: EditableValue | BlockPart; as: unknown }[]) => string
 
 /** `parts`: the text nodes and line breaks, side by side, that show the value: from `start` in the first to `end` in the last */
 export type CanvasTarget =
@@ -114,4 +114,61 @@ export function canvasTargets(
   }
   pair(twin, root)
   return out
+}
+
+/** A link or an icon and the elements that show it: an `<a>`, a drawing, or the entry that carries the icon's name */
+export interface PartTarget {
+  readonly part: BlockPart
+  readonly nodes: readonly Element[]
+}
+
+const MARK_LINK = { kind: 'url', href: 'https://ecpart.invalid/' }
+
+/** Where two drawings differ, as places among the elements; false when they are not built alike */
+function differences(plain: Element, other: Element, place: readonly number[], out: number[][]): boolean {
+  if (plain.nodeName !== other.nodeName) return false
+  const attributes = (element: Element) => [...element.attributes].map(({ name, value }) => `${name}=${value}`).join('\u0000')
+  if (plain.nodeName.toLowerCase() === 'svg') {
+    if (plain.outerHTML !== other.outerHTML) out.push([...place])
+    return true
+  }
+  if (attributes(plain) !== attributes(other)) out.push([...place])
+  if (plain.childNodes.length !== other.childNodes.length) return false
+  let n = 0
+  return [...plain.childNodes].every((child, i) => {
+    const twin = other.childNodes[i] as ChildNode
+    if (child.nodeType !== 1) return child.nodeType === twin.nodeType && child.nodeValue === twin.nodeValue
+    return twin.nodeType === 1 && differences(child as Element, twin as Element, [...place, n++], out)
+  })
+}
+
+/**
+ * Draws the block once per link and icon with another one in its place: what differs from the markup on screen is where
+ * that one is shown. A drawing that differs in anything else is left alone, so a wrong match never edits the wrong value.
+ */
+export function partTargets(root: Element, html: string, parts: readonly BlockPart[], stored: (path: PropPath) => unknown, draw: DrawWith): PartTarget[] {
+  if (parts.length === 0) return []
+  const parse = (markup: string) => {
+    const box = root.ownerDocument.implementation.createHTMLDocument('').createElement('div')
+    box.innerHTML = markup
+    return box
+  }
+  const plain = parse(html)
+  return parts.flatMap((part) => {
+    const now = stored(part.path)
+    // nothing is drawn for what is not there, or for "no icon"
+    if (now === undefined || now === 'none') return []
+    const places: number[][] = []
+    try {
+      const other = parse(draw([{ value: part, as: part.kind === 'link' ? MARK_LINK : now === 'ship' ? 'truck' : 'ship' }]))
+      if (!differences(plain, other, [], places)) return []
+    } catch {
+      return []
+    }
+    const nodes = places.flatMap((place) => {
+      const node = place.reduce<Element | undefined>((at, n) => at?.children[n], root)
+      return node && node !== root && (part.kind === 'icon' || node.nodeName === 'A') ? [node] : []
+    })
+    return nodes.length > 0 ? [{ part, nodes }] : []
+  })
 }
