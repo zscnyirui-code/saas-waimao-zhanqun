@@ -337,7 +337,8 @@ function Buttons({
     again()
     const overlay = element.closest('[data-puck-overlay]')
     const moved = overlay ? new MutationObserver(again) : null
-    for (const hung of [overlay, element.parentElement?.parentElement]) if (overlay && hung) moved?.observe(hung, { attributes: true, attributeFilter: ['style'] })
+    for (const hung of [overlay, element.parentElement?.parentElement])
+      if (overlay && hung) moved?.observe(hung, { attributes: true, attributeFilter: ['style'] })
     view.addEventListener('resize', place)
     // the canvas is scaled again when a panel beside it opens or closes: its frame's parent carries the scale
     const scaled = view.frameElement?.parentElement
