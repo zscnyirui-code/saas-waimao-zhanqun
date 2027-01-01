@@ -225,7 +225,14 @@ describe.each(['en', 'zh-CN'] as const)('the other editors, %s', (lang) => {
     ['a section inside columns', () => [block('Columns', 'area', { first: [sizes()], second: [] })], name],
     [
       'an entry of a list',
-      () => [block('FeatureStrip', ID, { items: [{ icon: 'award', title: 'One', text: 'c'.repeat(141) }] })],
+      () => [
+        block('FeatureStrip', ID, {
+          items: [
+            { icon: 'award', title: 'One', text: 'c'.repeat(141) },
+            { icon: 'award', title: 'Two' },
+          ],
+        }),
+      ],
       defOf('FeatureStrip').label[lang],
     ],
     ['the settings of the page', () => [], lang === 'en' ? 'Page' : '页面'],
