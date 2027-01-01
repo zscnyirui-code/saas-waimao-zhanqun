@@ -1,7 +1,7 @@
 'use client'
 // The one text field with a limit: typing stops at it, a paste is cut with a word about it, and the count shows near it.
 // The browser's `maxlength` is not used: it cuts without saying so and may halve an emoji.
-import { type ComponentProps, type CompositionEvent, type FormEvent, type ReactElement, useEffect, useId, useRef, useState } from 'react'
+import { type ClipboardEvent, type ComponentProps, type CompositionEvent, type FormEvent, type ReactElement, useEffect, useId, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { countNote, cutNote, keepWithin } from './text-limit.ts'
@@ -60,8 +60,22 @@ export function LimitedField({ value, limit, locale, multiline, onChange, box }:
     if (next !== value) onChange(next)
   }
 
+  /** Where the browser has `maxlength` it would cut a paste without a word: a paste that does not fit is put in here */
+  const paste = (event: ClipboardEvent<Box>): void => {
+    const field = event.currentTarget
+    const words = event.clipboardData.getData('text/plain').replace(/[\r\n]+/g, ' ')
+    const [from, to] = [field.selectionStart ?? field.value.length, field.selectionEnd ?? field.value.length]
+    if (limit === undefined || field.value.length - (to - from) + words.length <= limit) return
+    event.preventDefault()
+    field.value = field.value.slice(0, from) + words + field.value.slice(to)
+    field.setSelectionRange?.(from + words.length, from + words.length)
+    how.current = 'insertFromPaste'
+    take(field, value, from, false)
+  }
+
   const props = {
     ...box,
+    ...(box?.maxLength === undefined ? {} : { onPaste: paste }),
     ref: ref as never,
     value: shown,
     'aria-describedby': [box?.['aria-describedby'], limit === undefined ? undefined : countId].filter(Boolean).join(' ') || undefined,
@@ -71,11 +85,14 @@ export function LimitedField({ value, limit, locale, multiline, onChange, box }:
     },
     onCompositionStart: (event: CompositionEvent<Box>) => {
       composing.current = { before: value, start: event.currentTarget.selectionStart ?? undefined }
+      // or the browser would cut the words as they are picked, unsaid
+      event.currentTarget.removeAttribute('maxlength')
     },
     onCompositionEnd: (event: FormEvent<Box>) => {
       const was = composing.current
       composing.current = null
       setDraft(null)
+      if (box?.maxLength !== undefined) event.currentTarget.setAttribute('maxlength', String(box.maxLength))
       if (was) take(event.currentTarget, was.before, was.start, true)
     },
   }

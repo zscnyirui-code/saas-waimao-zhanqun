@@ -35,6 +35,9 @@ export function keepWithin(before: string, next: string, limit: number, start?: 
     tail = 0
     while (tail < before.length && tail < next.length && before.at(-1 - tail) === next.at(-1 - tail)) tail++
   }
+  // only taken away: nothing to cut, whatever was selected before
+  const end = next.length - tail
+  if (next.length < before.length && before.startsWith(next.slice(0, end))) return { value: next, caret: end, inserted: '', cut: false }
   const most = Math.min(start ?? next.length, before.length - tail, next.length - tail)
   let from = 0
   while (from < most && before[from] === next[from]) from++

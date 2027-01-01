@@ -91,13 +91,18 @@ export function focusText(to: LongText, tries = 40, opened = false): void {
 }
 
 /** Stands inside Puck: selects the section of the text and goes to its field */
-export function JumpInside(): null {
+export function JumpInside(): ReactElement | null {
   const jump = useContext(JumpContext)
+  // nothing of Puck is asked for until the button is pressed
+  return jump ? <Jumper jump={jump} /> : null
+}
+
+function Jumper({ jump }: { jump: Jump }): null {
   const getPuck = useGetPuck()
   const [usePuck] = useState(() => createUsePuck())
   const ready = usePuck((s) => s.appState.data.content !== undefined)
   useEffect(() => {
-    if (!jump || jump.done || !ready) return
+    if (jump.done || !ready) return
     jump.done = true
     const { dispatch, getSelectorForId } = getPuck()
     const { blockId } = jump.to

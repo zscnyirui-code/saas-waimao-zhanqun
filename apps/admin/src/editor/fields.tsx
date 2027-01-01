@@ -1755,8 +1755,17 @@ function lineField(locale: EditorLocale, label: string, maxLength?: number): Fie
     label,
     render: ({ value, onChange, id, readOnly }) => (
       <div style={labelStyle}>
-        <label htmlFor={id}>{label}</label>
-        <LimitedField limit={maxLength} locale={locale} value={asText(value)} onChange={onChange} box={{ id, disabled: readOnly, style: inputStyle }} />
+        <label htmlFor={id}>
+          <span>{label}</span>
+        </label>
+        {/* the browser stops the typing here too; limited-field.tsx speaks for a paste */}
+        <LimitedField
+          limit={maxLength}
+          locale={locale}
+          value={asText(value)}
+          onChange={onChange}
+          box={{ id, maxLength, disabled: readOnly, style: inputStyle }}
+        />
       </div>
     ),
   }
