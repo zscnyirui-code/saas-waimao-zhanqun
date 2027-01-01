@@ -1,0 +1,111 @@
+--- a/apps/admin/src/server/inquiry-actions.ts
++++ b/apps/admin/src/server/inquiry-actions.ts
+@@ -200,18 +200,21 @@
+   })
+ }
+ 
++/** "Not spam" also unblocks this sender, whichever inquiry the block came from. */
++async function unblockSender(tx: Tx, email: string | null): Promise<void> {
++  if (!email) return
++  await tx.query(
++    `DELETE FROM inquiry_sender_block
++      WHERE tenant_id = app_tenant_id() AND ((kind = 'EMAIL' AND value = $1) OR (kind = 'DOMAIN' AND value = split_part($1, '@', 2)))`,
++    [email],
++  )
++}
++
+ export function releaseInquiry(db: Db, session: AdminSession, inquiryId: string) {
+   return onInquiry(db, session, inquiryId, async (tx, inquiry) => {
+     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not in quarantine')
+     await changeStatus(tx, inquiryId, 'SPAM', 'NEW')
+-    // "not spam" also unblocks this sender
+-    if (inquiry.email) {
+-      await tx.query(
+-        `DELETE FROM inquiry_sender_block
+-          WHERE tenant_id = app_tenant_id() AND ((kind = 'EMAIL' AND value = $1) OR (kind = 'DOMAIN' AND value = split_part($1, '@', 2)))`,
+-        [inquiry.email],
+-      )
+-    }
++    await unblockSender(tx, inquiry.email)
+     return { released: true as const }
+   })
+ }
+@@ -319,6 +322,7 @@
+     if (inquiry.status !== 'SPAM') throw new AppError('conflict', 'inquiry is not marked as spam')
+     const mark = await spamMark(tx, inquiryId)
+     await tx.query('DELETE FROM inquiry_sender_block WHERE tenant_id = app_tenant_id() AND inquiry_id = $1::uuid', [inquiryId])
++    await unblockSender(tx, inquiry.email)
+     if (mark) {
+       // only the entries this mark relied on and no other inquiry still marked as spam relies on;
+       // the RLS policy limits deletion to manual ones
+--- a/apps/admin/src/components/mobile/mobile-inquiry-detail.tsx
++++ b/apps/admin/src/components/mobile/mobile-inquiry-detail.tsx
+@@ -121,6 +121,9 @@
+ 
+   const dialogRef = useRef<HTMLDialogElement | null>(null)
+   const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
++  const quickMenuRef = useRef<HTMLButtonElement | null>(null)
++  // the button that led to the actions dialog; focus goes back to it
++  const sheetOpenerRef = useRef<HTMLButtonElement | null>(null)
+   const subjectRef = useRef<HTMLInputElement | null>(null)
+   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
+   const reqSeqRef = useRef(0)
+@@ -208,9 +211,10 @@
+     void loadDetail()
+   }, [loadDetail, locale])
+ 
+-  function openSheet() {
++  function openSheet(opener: HTMLButtonElement | null) {
+     const dialog = dialogRef.current
+     if (!dialog) return
++    sheetOpenerRef.current = opener
+     if (typeof dialog.showModal === 'function') {
+       if (!dialog.open) dialog.showModal()
+     } else {
+@@ -226,7 +230,13 @@
+     } else {
+       dialog.removeAttribute('open')
+     }
+-    sheetTriggerRef.current?.focus()
++    returnFocus()
++  }
++
++  // also runs on the dialog's close event: Escape closes it without closeSheet
++  function returnFocus() {
++    if (document.querySelector('dialog[open]')) return
++    ;(sheetOpenerRef.current ?? sheetTriggerRef.current)?.focus()
+   }
+ 
+   // 只有老板和管理员能把询盘转给同事；名单点了才取，'denied' 无权
+@@ -649,12 +659,13 @@
+               ref={sheetTriggerRef}
+               type="button"
+               data-action="open-actions-sheet"
+-              onClick={openSheet}
++              onClick={() => openSheet(sheetTriggerRef.current)}
+               className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+             >
+               {copy.moreActions}
+             </button>
+             <button
++              ref={quickMenuRef}
+               type="button"
+               data-action="open-inquiry-more-sheet"
+               onClick={() => setMoreSheetOpen(true)}
+@@ -1006,6 +1017,7 @@
+           <dialog
+             ref={dialogRef}
+             data-mobile-actions-sheet=""
++            onClose={returnFocus}
+             aria-labelledby={sheetTitleId}
+             aria-describedby={sheetDescId}
+             className="m-auto w-[min(100%,28rem)] rounded-[var(--radius-card)] border border-line bg-surface p-5 text-ink shadow-[var(--shadow-floating)] overscroll-contain backdrop:bg-scrim backdrop:overflow-hidden backdrop:overscroll-contain max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:rounded-b-none max-sm:rounded-t-2xl"
+@@ -1117,7 +1129,7 @@
+             onAssign={() => {
+               setMoreSheetOpen(false)
+               // ask whom: the actions sheet offers "assign to me" and the colleagues
+-              openSheet()
++              openSheet(quickMenuRef.current)
+               if (canMutate) void loadColleagues()
+             }}
+             onCopyLink={() => {

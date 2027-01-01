@@ -1,0 +1,260 @@
+diff --git a/apps/admin/src/server/company-names.ts b/apps/admin/src/server/company-names.ts
+index 50b895982..688a1e0ff 100644
+--- a/apps/admin/src/server/company-names.ts
++++ b/apps/admin/src/server/company-names.ts
+@@ -1,5 +1,6 @@
+-// C10-01: which company name a published site states. In order: the company profile form, the workspace name unless it is
+-// the label made at sign-up, the public short name, then neutral wording.
++// C10-01: which company name a published site states. Legal pages, in order: the company profile form, the workspace name
++// the public short name, then neutral wording. With the display switch off: neutral wording.
++// Header and titles: the public short name comes first (B3-01). The label made at sign-up is never a company name.
+ import type { Tx } from '@platform/db'
+ 
+ type Names = Readonly<Record<string, string>>
+@@ -50,25 +51,26 @@ export async function readCompanyNames(tx: Tx, tenantId: string): Promise<Compan
+ }
+ 
+ /** Every name stored for this company, to recognise template sentences written with an earlier one. */
+-export function storedNames({ workspace, legalNames, shortNames }: CompanyNames): string[] {
+-  const all = [workspace?.legal_name, workspace?.display_name_zh, ...Object.values(legalNames), ...Object.values(shortNames)]
++export function storedNames({ workspace, legalNames }: CompanyNames): string[] {
++  const all = [workspace?.legal_name, workspace?.display_name_zh, ...Object.values(legalNames)]
+   return [...new Set(all.map(cleanName).filter(Boolean))]
+ }
+ 
+ export function companyNames({ workspace, legalNames, shortNames, shown, signUpLabels }: CompanyNames, locale: string) {
+   const zh = locale.startsWith('zh')
+-  // Hidden wins: with the switch off a Chinese name is not shown anywhere; the registered name in other scripts still is
+-  const allowed = (name: string) => Boolean(name) && (shown || !/\p{Script=Han}/u.test(name))
++  const allowed = (name: string) => Boolean(name) && !signUpLabels.has(name)
+   const formName = (names: Names) => (zh ? [names['zh-CN'], names.en] : [names.en, names['zh-CN'], ...Object.values(names)]).map(cleanName).find(allowed)
+-  const workspaceName = [zh && shown ? workspace?.display_name_zh : null, workspace?.legal_name]
+-    .map(cleanName)
+-    .find((name) => allowed(name) && !signUpLabels.has(name))
++  const workspaceName = [zh ? workspace?.display_name_zh : null, workspace?.legal_name].map(cleanName).find(allowed)
+ 
+   const registered = formName(legalNames)
+   const shortName = shown ? formName(shortNames) : undefined
+-  /** Legal pages: the company to name, whatever the display switch says; undefined = neutral wording. */
+-  const legal = registered ?? workspaceName ?? shortName
++  // A Chinese-only short name is not used in the header of pages in other languages
++  const readable = (name: string) => allowed(name) && (zh || /[A-Za-z]/.test(name) || !/\p{Script=Han}/u.test(name))
++  const headerName = (zh ? [shortNames['zh-CN'], shortNames.en] : [shortNames.en, shortNames['zh-CN'], shortNames.vi]).map(cleanName).find(readable)
++  // Legal pages: the company to name; undefined = neutral wording
++  const stored = shown ? (registered ?? workspaceName) : undefined
++  const legal = stored ?? shortName
+   /** Header, titles and descriptions; respects the display switch. */
+-  const brand = (shown && (workspaceName ?? shortName ?? registered)) || (zh ? '官方站点' : 'Official Storefront')
+-  return { legal, brand, footer: (shown && registered) || brand }
++  const brand = (shown && (headerName ?? workspaceName ?? shortName ?? registered)) || (zh ? '官方站点' : 'Official Storefront')
++  return { legal, stored, brand, footer: (shown && registered) || brand }
+ }
+diff --git a/apps/admin/src/server/merchant-site-compile.ts b/apps/admin/src/server/merchant-site-compile.ts
+index 82e5e0e55..04289d8f3 100644
+--- a/apps/admin/src/server/merchant-site-compile.ts
++++ b/apps/admin/src/server/merchant-site-compile.ts
+@@ -540,6 +540,7 @@ interface ProductFactRow {
+   id: string
+   subject_id: string
+   attribute_key: string
++  custom_names: Record<string, string> | null
+ }
+ 
+ interface ConfirmedTenantFactRow {
+@@ -644,7 +645,7 @@ export interface AssembledMerchantSitePayload {
+   /** Facts for company figures the merchant set to "not on the website". */
+   readonly hiddenFactIds?: ReadonlySet<string>
+   /** Workspace labels made at sign-up: never a heading on the published site. */
+-  readonly signUpLabels?: ReadonlySet<string>
++  readonly replacedHeadings?: ReadonlySet<string>
+ }
+ 
+ export interface MerchantBuyerPagesCategorySource {
+@@ -1303,7 +1304,13 @@ function sanitizePlainText(raw: string, maxLen: number): string {
+     .replace(/\s+/g, ' ')
+     .trim()
+   if (!collapsed) return 'Item'
+-  return collapsed.length > maxLen ? collapsed.slice(0, maxLen).trim() : collapsed
++  return collapsed.length > maxLen
++    ? // 不留半个字符（孤立代理项写不进 jsonb，会让整次发布失败）
++      collapsed
++        .slice(0, maxLen)
++        .replace(/[\uD800-\uDBFF]$/, '')
++        .trim()
++    : collapsed
+ }
+ 
+ // The published site refuses markup, so tags typed into the /seo fields are dropped here instead of failing every publish
+@@ -1349,9 +1356,11 @@ function buildLocalizedMap(locales: readonly SiteLocale[], text: (locale: SiteLo
+ export type LegalIdentity = { readonly name?: string | undefined; readonly email?: string | undefined }
+ 
+ export const legalIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).legal })
++/** For drafts: no short name, so that at publish a short name in a sentence is always the merchant's own text. */
++export const draftIdentity = (names: CompanyNames, locale: SiteLocale): LegalIdentity => ({ name: companyNames(names, locale).stored })
+ 
+ const textIn = (locale: SiteLocale, en: string, cn: string, tw: string): string => (locale === 'zh-CN' ? cn : locale === 'zh-TW' ? tw : en)
+-const operatorName = (locale: SiteLocale) => textIn(locale, 'the operator of this website', '本网站运营方', '本網站營運方')
++const operatorName = (locale: SiteLocale) => textIn(locale, 'the company that operates this website', '运营本网站的公司', '營運本網站的公司')
+ // Template wording for the default privacy policy and terms. It describes only what the sites really do.
+ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name, email }: LegalIdentity) {
+   const t = (en: string, cn: string, tw: string): string => textIn(locale, en, cn, tw)
+@@ -1365,9 +1374,13 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name,
+         `您可以通过本网站联系页面的询盘表单联系${who}。`,
+         `您可以透過本網站聯絡頁面的詢盤表單聯絡${who}。`,
+       )
++  // With no name to show, "operated by <neutral words>" would only repeat itself
++  const operatedBy = name
++    ? t(`This website is operated by ${name}.`, `本网站由${name}运营。`, `本網站由${name}營運。`)
++    : t('You are dealing with the company that operates this website.', '与您往来的是运营本网站的公司。', '與您往來的是營運本網站的公司。')
+   const notice = p(
+     t(
+-      `This page is a standard template. It does not constitute legal advice. ${name || 'The operator of this website'} is responsible for reviewing it and adapting it to its business.`,
++      `This page is a standard template. It does not constitute legal advice. ${name || 'The company that operates this website'} is responsible for reviewing it and adapting it to its business.`,
+       `本页面为通用模板，不构成法律意见。${who}应自行核对，并按实际业务修改。`,
+       `本頁面為通用範本，不構成法律意見。${who}應自行核對，並依實際業務修改。`,
+     ),
+@@ -1378,9 +1391,9 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name,
+       h('About these terms', '适用范围', '適用範圍'),
+       p(
+         t(
+-          `This website is operated by ${who}. It presents company and product information to business buyers.`,
+-          `本网站由${who}运营，向企业买家介绍公司与产品信息。`,
+-          `本網站由${who}營運，向企業買家介紹公司與產品資訊。`,
++          `${operatedBy} This website presents company and product information to business buyers.`,
++          `${operatedBy}本网站向企业买家介绍公司与产品信息。`,
++          `${operatedBy}本網站向企業買家介紹公司與產品資訊。`,
+         ),
+       ),
+       h('Quotations and orders', '报价与订单', '報價與訂單'),
+@@ -1414,7 +1427,7 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name,
+   return [
+     notice,
+     h('Who we are', '我们是谁', '我們是誰'),
+-    p(t(`This website is operated by ${who}.`, `本网站由${who}运营。`, `本網站由${who}營運。`)),
++    p(operatedBy),
+     h('Information you send us', '您提交的信息', '您提交的資料'),
+     p(
+       t(
+@@ -1446,6 +1459,13 @@ function legalBlocks(pageType: 'PRIVACY' | 'TERMS', locale: SiteLocale, { name,
+     ),
+     h('Cookie notice and browser storage', 'Cookie 说明与浏览器存储', 'Cookie 說明與瀏覽器儲存'),
+     p(t('This website does not use cookies for advertising or analytics.', '本网站不使用广告或统计分析类 Cookie。', '本網站不使用廣告或統計分析類 Cookie。')),
++    p(
++      t(
++        'If you make a cookie choice in the privacy center, the cookie sp_buyer_consent keeps that choice for 180 days.',
++        '如果您在隐私中心选择 Cookie 设置，名为 sp_buyer_consent 的 Cookie 会将您的选择保存 180 天。',
++        '如果您在隱私中心選擇 Cookie 設定，名為 sp_buyer_consent 的 Cookie 會將您的選擇保存 180 天。',
++      ),
++    ),
+     p(
+       t(
+         'If you use an inquiry list, the products you picked are saved in your own browser so they are still there when you return. Clearing your browser data removes the list.',
+@@ -1790,8 +1810,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
+       ).rows
+       productFactRows = (
+         await tx.query<ProductFactRow>(
+-          `SELECT f.id, f.subject_id, f.attribute_key
++          `SELECT f.id, f.subject_id, f.attribute_key, cad.names AS custom_names
+            FROM fact f
++           LEFT JOIN custom_attribute_def cad
++             ON cad.tenant_id = f.tenant_id AND cad.key = f.attribute_key
+            WHERE f.tenant_id = $1::uuid
+              AND f.subject_type = 'PRODUCT'
+              AND f.subject_id = ANY($2::uuid[])
+@@ -2447,7 +2469,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
+               source: {
+                 kind: 'rows',
+                 rows: productFacts.map((f) => ({
+-                  label: humanizeAttributeKey(f.attribute_key),
++                  label: resolveLocalizedName(f.custom_names, loc, humanizeAttributeKey(f.attribute_key), 80),
+                   value: { $fact: f.id },
+                 })),
+               },
+@@ -2974,7 +2996,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
+ 
+   const buyerPages = buildMerchantBuyerPagesInput({
+     brandName: brandEn,
+-    // 法律页面必须写明登记主体名称，不受展示开关影响
++    // 主体名称设为不展示时，隐私中心的数据控制方用中性站点名
+     legalEntityName: sanitizePlainText(legalIdentity(snapshot.names, 'en').name ?? brandEn, 200),
+     contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
+     defaultLocale,
+@@ -3061,7 +3083,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
+     inquiryForm: savedInquiryForm(snapshot.site?.settings),
+     certificateFacts,
+     hiddenFactIds,
+-    signUpLabels: snapshot.names.signUpLabels,
++    // headings stored at setup: never the sign-up label, and no name at all while names are not shown
++    replacedHeadings: new Set([
++      ...snapshot.names.signUpLabels,
++      ...(snapshot.names.shown ? [] : [...storedNames(snapshot.names), ...Object.values(snapshot.names.shortNames)]),
++    ]),
+   }
+ }
+ 
+@@ -3100,9 +3126,9 @@ export async function loadConfirmedFactsForSiteSpec(params: {
+   return repos.factReaderForTenant(session.tenantId, session.userId).getMany(uniqueFactIds)
+ }
+ 
+-/** A page stored with the sign-up label as its heading shows the site's name instead. */
+-function withoutSignUpHeading(siteSpec: AssembledMerchantSitePayload['siteSpec'], labels: ReadonlySet<string> = new Set()) {
+-  const stored = new Set([...labels].map(storedAtSetup))
++/** A page stored with one of these names as its heading shows the site's name instead. */
++function withReplacedHeadings(siteSpec: AssembledMerchantSitePayload['siteSpec'], names: ReadonlySet<string> = new Set()) {
++  const stored = new Set([...names].map(storedAtSetup))
+   const site = structuredClone(siteSpec)
+   for (const page of site.pages) {
+     for (const [loc, doc] of Object.entries((page.document as { locales: Partial<Record<SiteLocale, PageData>> }).locales)) {
+@@ -3133,7 +3159,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
+ 
+   // Applied here, not at assembly: publishing puts the saved home page back into the assembled spec afterwards.
+   const shown = assembled.hiddenFactIds?.size ? withoutHiddenFigures(assembled.siteSpec, assembled.hiddenFactIds) : assembled.siteSpec
+-  const site = withoutSignUpHeading(shown, assembled.signUpLabels)
++  const site = withReplacedHeadings(shown, assembled.replacedHeadings)
+   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
+   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])
+ 
+diff --git a/apps/admin/src/server/onboarding-generate.ts b/apps/admin/src/server/onboarding-generate.ts
+index 9f3374e2f..c8f880ca0 100644
+--- a/apps/admin/src/server/onboarding-generate.ts
++++ b/apps/admin/src/server/onboarding-generate.ts
+@@ -11,7 +11,7 @@ import { demoHomePage } from '@/app/editor/demo-page'
+ import { fromPuckData } from '@/editor/puck-data'
+ import { readCompanyNames, storedAtSetup } from '@/server/company-names'
+ import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-lifecycle'
+-import { buildDefaultCompliancePage, type LegalIdentity, legalIdentity } from '@/server/merchant-site-compile'
++import { buildDefaultCompliancePage, draftIdentity, type LegalIdentity } from '@/server/merchant-site-compile'
+ import type { AdminSession } from '@/server/session'
+ 
+ export const generateDraftSchema = z.strictObject({
+@@ -174,7 +174,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
+     }
+     for (const { type, route } of PAGES) {
+       if (pageIds.has(type) || takenRoutes.has(route)) continue
+-      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts, legalIdentity(names, locale)) }))
++      const docs = site.locales.map((locale) => ({ locale, page: skeletonPage(type, locale, company, facts, draftIdentity(names, locale)) }))
+       const first = docs[0]
+       if (!first) throw new AppError('validation_failed', 'the site has no language')
+       for (const d of docs) {
+diff --git a/apps/admin/src/server/site-translation.ts b/apps/admin/src/server/site-translation.ts
+index 455fe263e..c50cf576a 100644
+--- a/apps/admin/src/server/site-translation.ts
++++ b/apps/admin/src/server/site-translation.ts
+@@ -7,7 +7,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+ import { normalizeStoredDocument, type PageData, type PageType, REQUIRED_PAGE_TYPES } from '@platform/sitespec'
+ import { fromPuckData } from '@/editor/puck-data'
+ import { readCompanyNames } from './company-names.ts'
+-import { buildDefaultCompliancePage, type LegalIdentity, legalIdentity } from './merchant-site-compile.ts'
++import { buildDefaultCompliancePage, draftIdentity, type LegalIdentity } from './merchant-site-compile.ts'
+ import { insertVersion, type PageSession } from './pages.ts'
+ 
+ export const TRANSLATABLE_LOCALES = Object.keys(SITE_CHROME) as TranslatedSiteLocale[]
+@@ -160,7 +160,7 @@ async function readSiteRows(tx: Tx, tenantId: string) {
+     [tenantId, siteRow.id],
+   )
+   const names = await readCompanyNames(tx, tenantId)
+-  const identity = (locale: SiteLocale) => legalIdentity(names, locale)
++  const identity = (locale: SiteLocale) => draftIdentity(names, locale)
+   return { site: siteRow, pages: pages.rows.map((row) => ({ ...row, draft_data: normalizeStoredDocument(row.draft_data) })), identity }
+ }
+ 

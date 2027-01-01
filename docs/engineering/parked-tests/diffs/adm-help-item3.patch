@@ -1,0 +1,16 @@
+--- a/apps/admin/src/components/nav.ts
++++ b/apps/admin/src/components/nav.ts
+@@
+-  { key: 'settings', icon: 'settings', href: '/settings' },
++  { key: 'settings', icon: 'settings', href: '/settings', children: [{ key: 'helpCenter', href: '/help' }] },
+ ]
+--- a/packages/i18n/messages/en.json
++++ b/packages/i18n/messages/en.json
+@@ "nav"
+     "settings": "Settings",
++    "helpCenter": "Help center",
+--- a/packages/i18n/messages/zh-CN.json
++++ b/packages/i18n/messages/zh-CN.json
+@@ "nav"
+     "settings": "设置",
++    "helpCenter": "帮助中心",

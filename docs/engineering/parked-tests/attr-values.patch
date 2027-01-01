@@ -1,0 +1,34 @@
+diff --git a/apps/admin/src/app/products/page.tsx b/apps/admin/src/app/products/page.tsx
+index 5869c0f3f..498fe60d7 100644
+--- a/apps/admin/src/app/products/page.tsx
++++ b/apps/admin/src/app/products/page.tsx
+@@ -1,13 +1,17 @@
+ import { randomUUID } from 'node:crypto'
++import Link from 'next/link'
+ import { getLocale, getTranslations } from 'next-intl/server'
+ import { AppShell } from '@/components/app-shell'
+ import { type MerchantProductsSnapshotView, ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
++import { Button } from '@/components/ui/button'
+ import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+ import { getDb } from '@/server/db'
+ import { listMerchantProductsSnapshot } from '@/server/merchant-catalog-ledger'
+ import { requireSession } from '@/server/session'
++import valuesEn from './custom-attributes/en.json'
+ import attributeEn from './custom-attributes/new/en.json'
+ import attributeZh from './custom-attributes/new/zh-CN.json'
++import valuesZh from './custom-attributes/zh-CN.json'
+ import en from './messages/en.json'
+ import zhCN from './messages/zh-CN.json'
+ import { PackPreview } from './pack-preview'
+@@ -38,6 +42,11 @@ export default async function ProductsPage() {
+           liveEnabled={true}
+           initialSnapshot={initialSnapshot}
+         />
++        <Button asChild variant="outline" className="min-h-11 max-w-full whitespace-normal">
++          <Link href="/products/custom-attributes" prefetch={false}>
++            {(locale === 'en' ? valuesEn : valuesZh).list}
++          </Link>
++        </Button>
+         <section data-pack-preview-section="" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+           <PackPreview key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
+         </section>
