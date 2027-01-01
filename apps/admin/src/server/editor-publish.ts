@@ -544,7 +544,7 @@ async function runPreflightCheck(
   locale: EditorLocale,
   opts: { readonly checkFactsInMemory: boolean },
 ): Promise<PreflightOutcome> {
-  const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+  const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
   if (!parsed.ok) return { ok: false, issues: parsed.issues }
 
   let before = demoHomePage(locale)
@@ -613,7 +613,7 @@ async function prepareGuardedEditorPublish(params: {
 }): Promise<GuardedPreparationOutcome> {
   const { session, data, locale, targetInput, ui, asOf, publishingArticlePageId } = params
 
-  const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+  const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, ui)
   if (!parsed.ok) {
     return { ok: false, result: { ok: false, code: 'validation_failed', issues: parsed.issues } }
   }

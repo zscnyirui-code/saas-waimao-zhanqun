@@ -3,6 +3,7 @@
 // reaches what is drawn in the canvas too: React context follows Puck's portal into the canvas frame.
 import { createContext, type ReactNode, useContext } from 'react'
 import type { EditorLocale } from './fields.tsx'
+import type { RefusedTexts } from './refused-text.ts'
 
 /** The panels on the left. Only one is open at a time. */
 export type EditorTool = 'add' | 'templates' | 'style' | 'motion'
@@ -33,6 +34,8 @@ export interface EditorWindowState extends EditorPlaceProps {
   saveNow: () => Promise<boolean>
   /** a short message to the user, such as "Section added" */
   notify: (message: string, tone?: 'success' | 'danger' | 'info') => void
+  /** formatted texts that could not be stored (refused-text.ts) */
+  refused?: RefusedTexts
 }
 
 const EditorWindowContext = createContext<EditorWindowState | null>(null)

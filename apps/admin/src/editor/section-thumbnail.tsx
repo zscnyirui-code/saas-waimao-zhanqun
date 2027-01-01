@@ -71,12 +71,18 @@ function withFacts(value: unknown, facts: Readonly<Record<string, string>>): unk
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withFacts(item, facts)]))
 }
 
+function sampleMenu(locale: EditorLocale) {
+  const names = locale === 'zh-CN' ? ['产品', '关于我们', '联系我们'] : ['Products', 'About us', 'Contact']
+  return names.map((name) => ({ label: { [locale]: name }, link: { kind: 'url' as const, href: 'https://example.com/' } }))
+}
+
 /** The storefront's markup for these blocks, with the motion each section has on the site named on it */
 export function thumbnailHtml(blocks: readonly ThumbnailBlock[], locale: EditorLocale, site: ThumbnailSite = {}): string {
   const theme = site.theme ?? defaultBaseTheme()
   const words = locale === 'zh-CN' ? ['在线客服', '有问题可以在这里问我们。', '开始对话'] : ['Chat with us', 'Ask us your question here.', 'Start chat']
   const ctx: BlockRenderContext = {
-    settings: { defaultLocale: locale, contact: {}, header: { inquiryButton: { enabled: true, label: {} } } },
+    // a menu of three, so that the looks which show the site's menu have one to show
+    settings: { defaultLocale: locale, contact: {}, header: { inquiryButton: { enabled: true, label: {} }, nav: sampleMenu(locale) } },
     locale,
     pagesById: new Map(),
     assets: new Map(),
@@ -91,6 +97,7 @@ export function thumbnailHtml(blocks: readonly ThumbnailBlock[], locale: EditorL
     theme,
     canonicalUrl: '',
     hasPageInquiryForm: false,
+    keepInquiryAnchor: true,
     inquiryAnchorAssigned: false,
     lcpAssigned: false,
   }
@@ -115,8 +122,8 @@ export function thumbnailBlock(
   if (!def) return null
   const start = opts.start ?? sampleProps(def, locale)
   const own = { ...(opts.content ?? start), ...(opts.look ? { _variant: opts.look } : {}) }
-  // hidden and per-device settings are about the page, not about the look
-  const { hidden: _hidden, _devices, ...rest } = filledForThumbnail(def, own, locale)
+  // hidden, per-device settings, the room in a grid and motion are about the page, not about the look
+  const { hidden: _hidden, _devices, _place, _motion, ...rest } = filledForThumbnail(def, own, locale)
   return { type, props: { ...rest, id: 'thumbnail' } }
 }
 
@@ -128,6 +135,7 @@ const EXTRA_CSS = `
 .st-page > * { margin-top: 0; }
 .st-page .block-spacer { background: repeating-linear-gradient(135deg, var(--color-surface) 0 12px, var(--color-border) 12px 13px); min-height: 120px; }
 .st-page :is(.block-inquiry-bar, .purchase-sticky-bar) { position: static; }
+.st-page > section.chat-launcher-floating { position: static; inline-size: auto; }
 .st-page .block-atom { padding: 48px; font-size: 1.5em; }
 .st-page :is(.block-section, .block-columns, .block-grid) .block-atom { padding: 0; font-size: 1em; }
 `

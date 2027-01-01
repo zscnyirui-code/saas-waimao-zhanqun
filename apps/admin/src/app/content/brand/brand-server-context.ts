@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Db } from '@platform/db'
-import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { FONT_FAMILIES } from '@platform/sitespec'
 import { isValidUuid } from '@/server/api-http'
 import { loadCompanyProfileForms } from '@/server/company-profile-settings'
@@ -81,7 +81,7 @@ function resolveThemePalette(settings: unknown): {
   const settingsObj = isRecord(settings) ? settings : null
   const themeObj = settingsObj && isRecord(settingsObj.theme) ? settingsObj.theme : null
   const themeId = typeof themeObj?.id === 'string' ? themeObj.id : undefined
-  const baseTheme = ALL_BUILTIN_THEMES.find((item) => item.id === themeId) ?? ALL_BUILTIN_THEMES[0]
+  const baseTheme = getBuiltinThemeById(themeId ?? '') ?? ALL_BUILTIN_THEMES[0]
   const basePalette = baseTheme?.tokens
 
   const overridesObj = themeObj && isRecord(themeObj.overrides) ? themeObj.overrides : null

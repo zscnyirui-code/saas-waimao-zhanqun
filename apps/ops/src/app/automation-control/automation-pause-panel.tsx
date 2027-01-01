@@ -243,7 +243,7 @@ export function AutomationPausePanel({
                     <div className="text-xs text-ink [overflow-wrap:anywhere]">{tenant.tenantName}</div>
                     <div className="font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">{tenant.primaryDomain}</div>
                   </td>
-                  <td className="px-3 py-3 align-top text-ink">{copy.industries[tenant.industryCode]}</td>
+                  <td className="px-3 py-3 align-top text-ink">{copy.industries[tenant.industryCode ?? 'unknown']}</td>
                   <td className="px-3 py-3 align-top">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -294,7 +294,7 @@ export function AutomationPausePanel({
                 </span>
               </div>
               <div className="text-sm font-medium text-ink [overflow-wrap:anywhere]">{tenant.tenantName}</div>
-              <div className="text-xs text-ink-muted">{copy.industries[tenant.industryCode]}</div>
+              <div className="text-xs text-ink-muted">{copy.industries[tenant.industryCode ?? 'unknown']}</div>
               <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                 <div className="rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1.5">
                   <span className="block text-ink-muted">{copy.pause.cols.remainingSlots}</span>

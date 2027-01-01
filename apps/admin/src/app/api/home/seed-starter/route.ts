@@ -1,4 +1,5 @@
 import { publicUrl } from '@platform/access-gate'
+import { parseIndustry } from '@platform/core/industries'
 import { NextResponse } from 'next/server'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
@@ -18,7 +19,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const db = await getDb()
-  await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+  const refused = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
+    // The sample is a downlight with a lighting inquiry: no other trade gets it. Locked, so that the trade stays until the sample is in
+    const shop = await tx.query<{ pack: string | null }>('SELECT industry_pack AS pack FROM tenant WHERE id = $1 FOR SHARE', [session.tenantId])
+    if (parseIndustry(shop.rows[0]?.pack) !== 'lighting') return true
+
     const existingProd = await tx.query<{ id: string }>('SELECT id FROM product WHERE tenant_id = $1 LIMIT 1', [session.tenantId])
     let productId = existingProd.rows[0]?.id ?? null
 
@@ -69,7 +74,9 @@ export async function POST(request: Request): Promise<Response> {
         [session.tenantId],
       )
     }
+    return false
   })
+  if (refused) return NextResponse.json({ code: 'sample_not_for_industry' }, { status: 409 })
 
   return NextResponse.redirect(new URL('/', url.origin), 303)
 }

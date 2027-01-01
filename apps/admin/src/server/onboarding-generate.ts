@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { AppError, assertCan, isRole, isSiteLocale, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { extractPersistedInquiryFormFromSiteSettings } from '@platform/db-repositories/c3-inquiry-settings'
+import { BUILTIN_DEMOS, type BuiltinDemo, getBuiltinDemo } from '@platform/renderer/builtin-demos'
 import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { coreRegistry, type PageData, type PageType, type SiteSettings, siteSettingsSchema } from '@platform/sitespec'
 import { z } from 'zod'
@@ -17,6 +18,7 @@ import { createSitePageInTx, replaceSitePageDraftInTx } from '@/server/editor-li
 import { saveInquiryDesigner } from '@/server/inquiry-form-designer'
 import { buildDefaultCompliancePage } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { loadTemplateSnapshot, saveSiteTemplate } from '@/server/site-template-switch'
 import { buyerSpecName } from '@/server/spec-names'
 import { isInternalFact } from '../lib/fact-evidence-rule.ts'
 
@@ -25,6 +27,11 @@ export const generateDraftSchema = z.strictObject({
   theme: z.enum(['technical', 'architectural', 'catalog']),
   builtinThemeId: z.string().min(1).max(60),
   locale: z.enum(['zh-CN', 'en']),
+  /** one of the demo designs: its theme and pages are put on the draft the way the editor's gallery does it */
+  demoId: z
+    .string()
+    .refine((id) => BUILTIN_DEMOS.some((demo) => demo.id === id), 'unknown design')
+    .optional(),
 })
 
 export interface GeneratedDraft {
@@ -32,6 +39,8 @@ export interface GeneratedDraft {
   readonly aiRewritten: false
   readonly draftId: string
   readonly pages: readonly ('home' | 'company' | 'contact')[]
+  /** the merchant's saved colours could not be read in the chosen design and were taken off */
+  readonly colorsRemoved?: boolean
   /** Addresses of every skeleton page the site now has. */
   readonly routes: readonly string[]
 }
@@ -253,8 +262,68 @@ export async function createCompanyPageInTx(tx: Tx, session: AdminSession): Prom
   return { pageId }
 }
 
+/** The style and preview steps are done once the whole draft is there */
+async function markDraftStepsInTx(tx: Tx, tenantId: string, userId: string): Promise<void> {
+  const done = await tx.query<{ id: string; added: string[] }>(
+    `WITH before AS (SELECT id, completed_steps FROM onboarding_session WHERE tenant_id = $1 AND status = 'IN_PROGRESS' FOR UPDATE)
+     UPDATE onboarding_session s
+        SET completed_steps = before.completed_steps || ARRAY(SELECT x FROM unnest(ARRAY['STYLE','PREVIEW']) x WHERE x <> ALL (before.completed_steps)),
+            current_step = CASE WHEN s.current_step IN ('STYLE', 'PREVIEW') THEN 'NOTIFICATIONS' ELSE s.current_step END,
+            last_activity_at = statement_timestamp()
+       FROM before
+      WHERE s.id = before.id
+      RETURNING s.id, ARRAY(SELECT x FROM unnest(ARRAY['STYLE','PREVIEW']) x WHERE x <> ALL (before.completed_steps)) AS added`,
+    [tenantId],
+  )
+  for (const step of done.rows[0]?.added ?? []) {
+    await tx.query(`INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step) VALUES ($1, $2, $3, 'STEP_COMPLETED', $4)`, [
+      tenantId,
+      done.rows[0]?.id,
+      userId,
+      step,
+    ])
+  }
+}
+
+/**
+ * The demo's theme and pages over the draft, through the gallery's own save, so there is one way a design is put on a
+ * site. It runs after the draft: if it fails the request fails, the steps stay open and the same request finishes it.
+ */
+async function applyDemo(db: Db, session: AdminSession, demo: BuiltinDemo): Promise<{ routes: readonly string[]; colorsRemoved: boolean }> {
+  const ownColors = () =>
+    db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ own: boolean }>(
+        `SELECT settings #> '{theme,overrides,color}' IS NOT NULL AS own FROM site WHERE tenant_id = app_tenant_id() ORDER BY created_at LIMIT 1`,
+      )
+      return res.rows[0]?.own === true
+    })
+  const had = await ownColors()
+  const site = await loadTemplateSnapshot(db, session)
+  await saveSiteTemplate(db, session, site.siteId, {
+    themeId: demo.themeId,
+    mode: 'switch_template',
+    inquiryAccentPreset: 'indigo',
+    applyScope: 'draft_only',
+    rearrangeBlocks: true,
+    publish: false,
+    baseUpdatedAt: site.updatedAt,
+  })
+  // the save drops colours that the design cannot be read in; the merchant is told
+  const colorsRemoved = had && !(await ownColors())
+  const routes = await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    await markDraftStepsInTx(tx, session.tenantId, session.userId)
+    const pages = await tx.query<{ route: string }>('SELECT route FROM page WHERE tenant_id = $1 AND site_id = $2 ORDER BY route', [
+      session.tenantId,
+      site.siteId,
+    ])
+    return pages.rows.map((p) => p.route)
+  })
+  return { routes, colorsRemoved }
+}
+
 export async function generateOnboardingDraft(db: Db, session: AdminSession, input: z.infer<typeof generateDraftSchema>): Promise<GeneratedDraft> {
   if (!getBuiltinThemeById(input.builtinThemeId)) throw new AppError('validation_failed', 'unknown style')
+  const demo = input.demoId ? getBuiltinDemo(input.demoId) : undefined
   const { tenantId, userId } = session
   const draft = await db.asTenant<GeneratedDraft>({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
     const access = await tx.query<Company & { role: string }>(
@@ -298,31 +367,23 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     // every page type above exists now unless the merchant already uses its address for a page of their own
     const complete = PAGES.every((p) => pageIds.has(p.type))
     if (site.settings === null && !complete) throw new AppError('conflict', 'a page address needed by the skeleton is already in use')
-    await tx.query(
-      site.settings === null
-        ? 'UPDATE site SET settings = $3::jsonb WHERE id = $1 AND tenant_id = $2'
-        : `UPDATE site SET settings = jsonb_set(settings, '{theme,id}', $3::jsonb) WHERE id = $1 AND tenant_id = $2`,
-      [site.id, tenantId, JSON.stringify(site.settings === null ? initialSettings(input.builtinThemeId, site, company, pageIds) : input.builtinThemeId)],
-    )
+    // a demo brings its own theme with its pages, so a saved one is left for that save
+    if (site.settings === null || !demo) {
+      await tx.query(
+        site.settings === null
+          ? 'UPDATE site SET settings = $3::jsonb WHERE id = $1 AND tenant_id = $2'
+          : `UPDATE site SET settings = jsonb_set(settings, '{theme,id}', $3::jsonb) WHERE id = $1 AND tenant_id = $2`,
+        [site.id, tenantId, JSON.stringify(site.settings === null ? initialSettings(input.builtinThemeId, site, company, pageIds) : input.builtinThemeId)],
+      )
+    }
 
-    const done = await tx.query<{ id: string; added: string[] }>(
-      `WITH before AS (SELECT id, completed_steps FROM onboarding_session WHERE tenant_id = $1 AND status = 'IN_PROGRESS' FOR UPDATE)
-       UPDATE onboarding_session s
-          SET completed_steps = before.completed_steps || ARRAY(SELECT x FROM unnest(ARRAY['STYLE','PREVIEW']) x WHERE x <> ALL (before.completed_steps)),
-              current_step = CASE WHEN s.current_step IN ('STYLE', 'PREVIEW') THEN 'NOTIFICATIONS' ELSE s.current_step END,
-              last_activity_at = statement_timestamp()
-         FROM before
-        WHERE s.id = before.id
-        RETURNING s.id, ARRAY(SELECT x FROM unnest(ARRAY['STYLE','PREVIEW']) x WHERE x <> ALL (before.completed_steps)) AS added`,
-      [tenantId],
-    )
-    for (const step of done.rows[0]?.added ?? []) {
-      await tx.query(`INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step) VALUES ($1, $2, $3, 'STEP_COMPLETED', $4)`, [
+    if (!demo) {
+      // a draft in a plain style is a new choice: a demo design saved earlier is let go
+      await tx.query(`UPDATE onboarding_session SET step_data = jsonb_set(step_data, '{WIZARD}', $2::jsonb) WHERE tenant_id = $1`, [
         tenantId,
-        done.rows[0]?.id,
-        userId,
-        step,
+        JSON.stringify({ theme: input.theme }),
       ])
+      await markDraftStepsInTx(tx, tenantId, userId)
     }
 
     const home = pageIds.get('HOME')
@@ -344,7 +405,7 @@ export async function generateOnboardingDraft(db: Db, session: AdminSession, inp
     }
   })
   await saveStartingInquiryForm(db, session)
-  return draft
+  return demo ? { ...draft, ...(await applyDemo(db, session, demo)) } : draft
 }
 
 /** Theme id saved for this workspace's site, so a reload shows the style that was generated. */
@@ -357,6 +418,13 @@ export async function readSavedThemeId(db: Db, session: AdminSession): Promise<{
     )
     const row = res.rows[0]
     return row?.themeId ? { themeId: row.themeId, industry: row.industry } : null
+  })
+}
+
+export async function readShopIndustry(db: Db, session: AdminSession): Promise<string | null> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ industry: string | null }>('SELECT industry_pack AS industry FROM tenant WHERE id = $1', [session.tenantId])
+    return res.rows[0]?.industry ?? null
   })
 }
 

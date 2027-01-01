@@ -1,7 +1,9 @@
 'use client'
 
+import { INDUSTRY_NAMES, SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { useContext, useId, useState } from 'react'
+import { IndustryCards } from '@/components/industry-choice'
 import { Button } from '@/components/ui/button'
 import type { IndustryPackChoiceState } from '@/server/industry-pack-choice'
 import en from './messages/en.json'
@@ -40,21 +42,16 @@ export function IndustryPackChoice({ locale, choice }: { readonly locale: 'en' |
     <div data-industry-pack-choice="" className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4 text-sm text-ink">
       <fieldset className="space-y-2" disabled={!editable || saving} aria-describedby={`${headingId}-note`}>
         <legend className="font-medium text-ink">{copy.legend}</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {choice.options.map((option) => (
-            <label key={option.code} className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2">
-              <input
-                type="radio"
-                name="industry-pack"
-                value={option.code}
-                checked={selected === option.code}
-                onChange={() => setSelected(option.code)}
-                className="size-4 accent-brand"
-              />
-              <span>{option.names[locale]}</span>
-            </label>
-          ))}
-        </div>
+        <IndustryCards
+          name="industry-pack"
+          // the shared names in the shared order, whatever the database calls them
+          options={SIGNUP_INDUSTRIES.filter((code) => choice.options.some((option) => option.code === code)).map((code) => ({
+            code,
+            label: INDUSTRY_NAMES[code][locale],
+          }))}
+          selected={selected}
+          onSelect={setSelected}
+        />
       </fieldset>
       <div id={`${headingId}-note`} className="space-y-1 text-xs text-ink-muted [overflow-wrap:anywhere]">
         {choice.blockers.length > 0 ? (

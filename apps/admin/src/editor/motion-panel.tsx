@@ -1,7 +1,7 @@
 'use client'
 // How the whole site moves: one theme, on or off, one speed. Each click saves and plays on the page being edited. There is
 // nothing to set per section here.
-import { motionPresetForBlock } from '@platform/renderer/motion-layer'
+import { type MotionPresetId, motionPresetForBlock } from '@platform/renderer/motion-layer'
 import { playSectionMotion } from '@platform/renderer/motion-play'
 import { SITE_MOTION_SPEEDS, SITE_MOTION_THEMES, type SiteMotion } from '@platform/sitespec'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -25,8 +25,11 @@ function playPage(motion: SiteMotion): () => void {
   const page = document.querySelector<HTMLIFrameElement>('iframe#preview-frame')?.contentDocument ?? document
   const stops = [...page.querySelectorAll<HTMLElement>('[data-editor-canvas] [data-block-type]')].flatMap((section) => {
     const { blockType = '', variant } = section.dataset
+    // what a section was told to do (section-motion.tsx), and a section that stands still takes what is inside it along
+    if (section.closest('[data-motion-choice="none"]')) return []
+    const preset = section.closest<HTMLElement>('[data-puck-component]')?.dataset.motionChoice as MotionPresetId | undefined
     // what holds other sections moves with them
-    return motionPresetForBlock(blockType, variant) ? [playSectionMotion(section, { type: blockType, look: variant, motion })] : []
+    return preset || motionPresetForBlock(blockType, variant) ? [playSectionMotion(section, { type: blockType, look: variant, motion, preset })] : []
   })
   const stop = () => {
     clearTimeout(timer)
@@ -160,7 +163,9 @@ export function MotionPanel({ uiLocale, canEdit, siteId, onSiteChange }: MotionP
   return (
     <section aria-label={copy.title} data-motion-panel="" className="space-y-4 p-4">
       <div>
-        <h2 className="text-base font-semibold text-ink">{copy.title}</h2>
+        <h2 data-panel-title="" className="text-base font-semibold text-ink">
+          {copy.title}
+        </h2>
         <p className="mt-1 text-sm text-ink-muted">{copy.intro}</p>
       </div>
       {status === 'loading' ? (

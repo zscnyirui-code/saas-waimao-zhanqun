@@ -197,6 +197,8 @@ export const RelatedProducts = defineBlock({
     productIds: z.array(idSchema).max(12),
     /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
     examples: z.boolean().optional(),
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
+    examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: { title: 'Related Products', limit: 4, productIds: [] },
   requires: ['products'],
@@ -271,6 +273,7 @@ export const CompanyTimeline = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '发展历程', en: 'Company timeline' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'year-line', 'milestones']).optional(),
     title: plainText(80, 1),
     milestones: z
       .array(
@@ -291,6 +294,7 @@ export const CustomerLogos = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '客户标志', en: 'Customer logos' },
   props: z.strictObject({
+    look: z.enum(['plain-list', 'logo-tiles', 'logo-row']).optional(),
     title: plainText(80).optional(),
     items: z
       .array(
@@ -314,6 +318,7 @@ export const Testimonials = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '客户评价', en: 'Testimonials' },
   props: z.strictObject({
+    look: z.enum(['cards', 'lead-quote', 'quote-list']).optional(),
     title: plainText(80).optional(),
     items: z
       .array(
@@ -524,6 +529,7 @@ export const AboutStory = defineBlock({
   group: 'company',
   label: { 'zh-CN': '关于我们', en: 'About story' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'picture-beside', 'summary-beside']).optional(),
     title: plainText(80, 1),
     summary: textOrFact(400, 1),
     story: richTextSchema,
@@ -978,6 +984,8 @@ export const Catalog = defineBlock({
     emptyAction: button.optional(),
     /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
     examples: z.boolean().optional(),
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
+    examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: {
     filterGroups: [],

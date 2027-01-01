@@ -1,3 +1,4 @@
+import { parseIndustry, SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import { getLocale } from 'next-intl/server'
 import { mayShowCodeOnPage } from '@/server/on-page-code'
@@ -27,6 +28,8 @@ export default async function SignupPage({ searchParams }: { searchParams?: Prom
       <SignupWorkbench
         locale={locale}
         handoff={handoff}
+        industries={SIGNUP_INDUSTRIES}
+        defaultIndustry={parseIndustry(handoff.industry)}
         mailTransportMode={mailTransportMode}
         siteDomain={siteDomain}
         hasSession={Boolean(session)}

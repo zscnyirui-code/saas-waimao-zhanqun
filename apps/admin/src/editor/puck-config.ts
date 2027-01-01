@@ -30,7 +30,9 @@ import {
   makeVideoField,
   makeWordsField,
 } from './fields.tsx'
+import { GridItemFrame } from './grid-resize.tsx'
 import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
+import { SectionArrivals } from './section-motion.tsx'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 import { ShopListingContext, useShopListing } from './storefront-block.tsx'
 
@@ -39,6 +41,8 @@ export interface PuckConfigOptions {
   /** Language of the content being edited, which decides what counts as an unchanged example */
   contentLocale?: EditorLocale
   requiredBlockIds?: readonly string[]
+  /** The types of those blocks; absent: any block may be one of them */
+  requiredTypes?: ReadonlySet<string>
   factValues?: Readonly<Record<string, string>>
   baseTheme?: Theme
   themeOverrides?: ThemeOverrides
@@ -61,6 +65,7 @@ const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
 }
 
 interface Json {
+  required?: string[]
   type?: string
   format?: string
   const?: unknown
@@ -154,6 +159,8 @@ function fieldFor(
   locale: EditorLocale,
   factValues: Readonly<Record<string, string>> | undefined,
   mediaAssets: readonly EditorMediaAsset[] | undefined,
+  contentLocale: EditorLocale,
+  required: boolean,
 ): Field {
   if ((def.slots ?? []).includes(key)) return { type: 'slot' }
   if (def.type === 'Columns' && key === 'ratio') return makeColumnsRatioField(locale)
@@ -191,15 +198,17 @@ function fieldFor(
   const imgCheck = isImageSchema(schema)
   if (imgCheck.match) {
     return makeImageField(locale, {
-      allowClear: imgCheck.nullable || !Object.hasOwn(def.defaults, key),
+      allowClear: imgCheck.nullable || !required,
+      cleared: imgCheck.nullable ? null : undefined,
       factualPhotoSlot,
       mediaAssets,
+      contentLocale,
     }) as unknown as Field
   }
   if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
   if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
-  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets }) as unknown as Field
-  if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
+  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets, contentLocale }) as unknown as Field
+  if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues, def.type) as unknown as Field
   if (isVideoSchema(schema)) return makeVideoField(locale, { nullable: schema.anyOf !== undefined }) as unknown as Field
   const kinds = catalogSourceKinds(schema)
   if (kinds) return makeCatalogField(locale, { kinds, maxItems: 48 }, factValues) as unknown as Field
@@ -224,6 +233,10 @@ function fieldFor(
         {
           minItems: schema.minItems,
           maxItems: schema.maxItems,
+          blockType: def.type,
+          mediaAssets,
+          contentLocale,
+          itemRequired: schema.items.required,
           itemProperties: schema.items.properties as Record<
             string,
             { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }
@@ -240,6 +253,7 @@ function fieldFor(
 const LIST_LABELS: Record<EditorLocale, Readonly<Record<string, string>>> = {
   'zh-CN': {
     productIds: '产品',
+    examplePictures: '示例产品的图片',
     headers: '列标题',
     rows: '表格内容',
     plan: '价格方案',
@@ -252,6 +266,7 @@ const LIST_LABELS: Record<EditorLocale, Readonly<Record<string, string>>> = {
   },
   en: {
     productIds: 'Products',
+    examplePictures: 'Pictures of the sample products',
     headers: 'Column headings',
     rows: 'Table rows',
     plan: 'Price plans',
@@ -277,12 +292,17 @@ export function fieldsForBlock(
   locale: EditorLocale,
   factValues?: Readonly<Record<string, string>>,
   mediaAssets?: readonly EditorMediaAsset[],
+  contentLocale: EditorLocale = 'en',
 ): Record<string, Field> {
-  const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
+  const json = blockPropsJsonSchema(def) as Json
+  const props = (json.properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
-    out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
+    out[key] = {
+      ...fieldFor(key, schema, def, locale, factValues, mediaAssets, contentLocale, json.required?.includes(key) === true),
+      label: propLabel(key, locale),
+    } as Field
     // not a choice: examples end by themselves once the shop has records or facts to show
     if (key === 'examples') out[key] = { ...out[key], visible: false } as Field
   }
@@ -291,6 +311,16 @@ export function fieldsForBlock(
       label: propLabel('_variant', locale),
       type: 'select',
       options: def.variants.map((v) => ({ label: v, value: v })),
+      metadata: { variantPicker: true, blockType: def.type },
+    } as Field
+  }
+  // the layout of sections without variants of their own: the same picture cards, and no slugs to read
+  if (out.look && props.look) {
+    const values = (props.look.enum ?? []) as string[]
+    out.look = {
+      ...out.look,
+      type: 'select',
+      options: values.map((v) => ({ label: v, value: v })),
       metadata: { variantPicker: true, blockType: def.type },
     } as Field
   }
@@ -353,6 +383,16 @@ function AsStored({
   return filled ? createElement(ShopListingContext, { value: listing }, draw(own, true)) : draw(own)
 }
 
+const isEmptyList = (value: unknown): boolean => !Array.isArray(value) || value.length === 0
+
+/** Whether the block's own settings ask for sample product cards, whose pictures are then there to change */
+function drawsSamples(type: string, props: Record<string, unknown>): boolean {
+  if (props.examples !== true) return false
+  if (type === 'RelatedProducts') return isEmptyList(props.productIds)
+  if (type === 'ProductGrid' && (props.source as { kind?: unknown } | undefined)?.kind !== 'all') return false
+  return isEmptyList(props.items)
+}
+
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
 
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
@@ -388,7 +428,11 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         defaultTheme: opts.baseTheme,
       })
       const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
-      const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
+      const devices = withBlockDevices(styled, renderProps._devices, opts.locale)
+      // an item of a grid is drawn at its size, with its handle
+      const preview = (renderProps.puck as { isEditing?: boolean } | undefined)?.isEditing
+        ? createElement(GridItemFrame, { blockId: id, place: renderProps._place, locale: opts.locale }, devices)
+        : devices
       // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
       if (filled || !exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
       return createElement(
@@ -408,10 +452,11 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
             }),
           }
         : {}),
-      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
+      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets, contentLocale),
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
         const curProps = data.props ?? {}
+        if (next.examplePictures) next.examplePictures = { ...next.examplePictures, visible: drawsSamples(def.type, curProps) } as Field
         if (required.has(String(curProps.id))) next._devices = blockDevicesField(opts.locale, true) as unknown as Field
         for (const [key, maxLength] of tofFields) {
           next[key] = {
@@ -430,7 +475,12 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         return next
       },
       render: opts.sampleContent ? (drawn: Record<string, unknown>) => createElement(AsStored, { slots: def.slots ?? [], draw, drawn }) : draw,
-      resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
+      // Puck asks every block that has this after every change, and each answer draws the editor once more
+      ...(!opts.requiredTypes || opts.requiredTypes.has(def.type)
+        ? {
+            resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
+          }
+        : {}),
     }
     groups.set(def.group, [...(groups.get(def.group) ?? []), def.type])
   }
@@ -449,8 +499,14 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         title: { type: 'text', label: propLabel('title', opts.locale) },
         description: { type: 'textarea', label: propLabel('description', opts.locale) },
       },
-      render: ({ children }: { children?: ReactNode }) =>
-        createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+      render: ({ children, puck }: { children?: ReactNode; puck?: { isEditing?: boolean } }) =>
+        createElement(
+          Fragment,
+          null,
+          // inside the editor a section that arrives plays its motion once
+          puck?.isEditing ? createElement(SectionArrivals) : null,
+          createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+        ),
     },
   } as unknown as Config
 }

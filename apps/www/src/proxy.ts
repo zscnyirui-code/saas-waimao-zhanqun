@@ -1,6 +1,7 @@
 import { negotiateAdminLocale } from '@platform/i18n'
 import { type NextRequest, NextResponse } from 'next/server'
 import { STATIC_HELP_ARTICLE_SLUGS, STATIC_TEMPLATE_SLUGS } from '@/components/detail-pages/detail-pages-model'
+import { DEMO_SLUGS } from '@/lib/demo-slugs'
 import { resolveLegalDoc } from '@/lib/legal-docs'
 import { isKnownStatusIncidentId } from '@/lib/status-incidents'
 import { readPublicHelpArticles } from '@/server/help-articles'
@@ -20,7 +21,10 @@ const INCIDENTS_PREFIX = '/status/incidents'
 const TEMPLATES_PREFIX = '/templates'
 const HELP_PREFIX = '/help'
 
-const KNOWN_TEMPLATES = new Set<string>(STATIC_TEMPLATE_SLUGS)
+const KNOWN_TEMPLATES = new Set<string>([...STATIC_TEMPLATE_SLUGS, ...DEMO_SLUGS])
+// a demo's compiled site: any depth, but only plain path segments (no escapes, no `..`); the route answers what exists
+const DEMO_SITE_PATH = /^\/templates\/([a-z0-9]+)\/site(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._~-]+)*\/?$/
+const isDemoSitePath = (rawPathname: string | null) => DEMO_SLUGS.includes(DEMO_SITE_PATH.exec(rawPathname ?? '')?.[1] ?? '')
 const KNOWN_HELP_SLUGS = new Set<string>(STATIC_HELP_ARTICLE_SLUGS)
 
 export type StatusIncidentRouteGuardDecision = { readonly action: 'pass'; readonly incidentId?: string } | { readonly action: 'not-found' }
@@ -99,7 +103,9 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   const incidentDecision = resolveStatusIncidentRouteGuard(pathname, request.url)
-  const templateDecision = resolveStaticDetailSlugGuard(pathname, request.url, TEMPLATES_PREFIX, KNOWN_TEMPLATES)
+  const templateDecision = isDemoSitePath(extractRawPathname(request.url))
+    ? 'pass'
+    : resolveStaticDetailSlugGuard(pathname, request.url, TEMPLATES_PREFIX, KNOWN_TEMPLATES)
   const helpDecision = resolveStaticDetailSlugGuard(pathname, request.url, HELP_PREFIX, KNOWN_HELP_SLUGS)
 
   const unknownLegal = isUnknownLegalRequest(pathname, request.nextUrl.searchParams.get('version'))

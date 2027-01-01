@@ -65,6 +65,9 @@ interface InquiryDetailPayload {
     readonly buyerCountry: string | null
     readonly buyerEmail: string | null
     readonly buyerPhone: string | null
+    readonly shippingAddress?: string | null
+    readonly hasShippingAddress?: boolean
+    readonly preferredCallTime?: string | null
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
@@ -1116,6 +1119,20 @@ export function MobileInquiryDetail({
                   {detail.inquiry.piiRedacted ? copy.redactedValue : (detail.inquiry.buyerPhone ?? '—')}
                 </dd>
               </div>
+              {detail.inquiry.shippingAddress || detail.inquiry.hasShippingAddress ? (
+                <div className="flex flex-wrap justify-between gap-2 py-2" data-inquiry-shipping-address="">
+                  <dt className="text-ink-muted">{copy.fields.shippingAddress}</dt>
+                  <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] font-medium text-ink">
+                    {detail.inquiry.piiRedacted ? copy.redactedValue : (detail.inquiry.shippingAddress ?? '—')}
+                  </dd>
+                </div>
+              ) : null}
+              {detail.inquiry.preferredCallTime ? (
+                <div className="flex flex-wrap justify-between gap-2 py-2" data-inquiry-call-time="">
+                  <dt className="text-ink-muted">{copy.fields.preferredCallTime}</dt>
+                  <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.preferredCallTime}</dd>
+                </div>
+              ) : null}
               <div className="flex flex-wrap justify-between gap-2 py-2">
                 <dt className="text-ink-muted">{copy.fields.assignee}</dt>
                 <dd className="min-w-0 break-words font-medium text-ink">

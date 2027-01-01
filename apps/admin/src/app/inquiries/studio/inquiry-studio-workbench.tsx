@@ -1758,6 +1758,17 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                   <DataRow label={copy.detail.countryLabel} value={selectedInquiry.buyerCountry} />
                   <DataRow label={copy.detail.emailLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerEmail} />
                   <DataRow label={copy.detail.phoneLabel} value={selectedInquiry.piiRedacted ? copy.detail.redactedValue : selectedInquiry.buyerPhone} />
+                  {selectedInquiry.shippingAddress || selectedInquiry.hasShippingAddress ? (
+                    <DataRow
+                      label={copy.detail.shippingAddressLabel}
+                      value={
+                        <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {selectedInquiry.piiRedacted ? copy.detail.redactedValue : (selectedInquiry.shippingAddress ?? '—')}
+                        </span>
+                      }
+                    />
+                  ) : null}
+                  {selectedInquiry.preferredCallTime ? <DataRow label={copy.detail.preferredCallTimeLabel} value={selectedInquiry.preferredCallTime} /> : null}
                   <DataRow label={copy.detail.channelLabel} value={inquiryChannelText(selectedInquiry.channel, locale)} />
                   <DataRow
                     label={copy.detail.assigneeLabel}
@@ -1785,10 +1796,10 @@ export function InquiryStudioWorkbench({ locale, initialSnapshot, autoFetch, fet
                       locale={locale}
                       editorOpen={false}
                       preview={openedInquiryId !== selectedInquiry.id}
-                      fallback={<p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
+                      fallback={<p className="type-body text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{selectedInquiry.message}</p>}
                     />
                   ) : (
-                    <p className="type-body text-ink [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
+                    <p className="type-body text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{selectedInquiry.message}</p>
                   )}
                 </div>
 

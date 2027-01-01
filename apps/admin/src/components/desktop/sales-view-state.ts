@@ -46,6 +46,8 @@ export interface DesktopInquiryRow {
   channel: string
   email: string
   phone: string
+  shippingAddress?: string
+  preferredCallTime?: string
   source: string
   history: string
   owner: string

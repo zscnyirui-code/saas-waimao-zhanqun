@@ -2,13 +2,20 @@
 // The editor canvas draws every block with the storefront's own markup (renderBlock) and stylesheet, so what a merchant
 // edits is what buyers get. This file supplies what a block shows of the rest of the site: products, certificates,
 // contact details and the platform's wording in the page's language.
-import { type AttachmentFieldCopy, type BlockRenderContext, escapeHtml, type ResolvedPublicProductCard, renderBlock } from '@platform/renderer/block-html'
+import {
+  type AttachmentFieldCopy,
+  type BlockRenderContext,
+  escapeHtml,
+  type ResolvedPublicProductCard,
+  renderBlock,
+  resolveLinkHref,
+} from '@platform/renderer/block-html'
 import { SHOP_LISTING_ROUTE, showsExampleFigures } from '@platform/renderer/shop-content'
 import { localizeSystemLabels } from '@platform/renderer/system-labels'
 import { localizeDefaultWording } from '@platform/renderer/unfilled-examples'
 import type { BlockDefinition, PageData, Theme } from '@platform/sitespec'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
-import { CanvasHtml } from './canvas-html.tsx'
+import { CanvasHtml, type ForeignLink } from './canvas-html.tsx'
 import type { DrawWith } from './canvas-targets.ts'
 import type { EditorLocale } from './fields.tsx'
 import { type EditableValue, editableValues, valueAt, withValueAt } from './inline-edit.ts'
@@ -33,6 +40,8 @@ export interface CanvasSite {
     /** What publishing puts into the product list of the page at /products; absent while nothing is on sale */
     readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
     readonly inquiryHref: string | null
+    /** whether publishing makes a product list from the records */
+    readonly recordsProductList?: boolean | undefined
     readonly inquiryForm?: BlockRenderContext['inquiryForm']
   } | null
 }
@@ -107,6 +116,43 @@ export function useCanvasProducts(): readonly { id: string; name: string; pictur
   return useMemo(() => (products ?? []).map(({ id, name, image }) => ({ id, name, picture: image && pictureUrl(image.assetId) })), [products])
 }
 
+/** The pages of the site; undefined while they are not known */
+export function useCanvasPages(): readonly { readonly id: string }[] | undefined {
+  return useContext(CanvasSiteContext).site?.records?.pages
+}
+
+/** The ids of the live products; undefined while they are not known */
+export function useCanvasProductIds(): readonly string[] | undefined {
+  const products = useContext(CanvasSiteContext).site?.records?.products
+  return useMemo(() => products?.map(({ id }) => id), [products])
+}
+
+/** Whose an address on the canvas is, when the block does not store it: the site's menu or its inquiry form */
+function foreignLink(state: CanvasSiteState, anchor: Element): ForeignLink | null {
+  const records = state.site?.records
+  const locale = state.locale ?? 'en'
+  if (!records) return null
+  const href = anchor.getAttribute('href') ?? ''
+  const words = (anchor.textContent ?? '').trim()
+  // the menu is drawn with the same data as the block, so its addresses are the same
+  const ctx = {
+    locale,
+    settings: records.settings,
+    pagesById: new Map(records.pages.map((p) => [p.id, p])),
+    publicProductsById: new Map(records.products.map((p) => [p.id, p])),
+    recordsProductList: records.recordsProductList,
+    siteInquiryHref: () => records.inquiryHref,
+    hasPageInquiryForm: false,
+    keepInquiryAnchor: true,
+  } as unknown as BlockRenderContext
+  const nav = (records.settings.header.nav ?? []).flatMap((item) => [item, ...(item.children ?? [])])
+  const inMenu = nav.some(
+    (item) => (item.label[locale] ?? item.label[records.settings.defaultLocale]) === words && item.link && resolveLinkHref(item.link, ctx).href === href,
+  )
+  if (inMenu) return 'menu'
+  return href === records.inquiryHref || href.endsWith('#inquiry') ? 'inquiry' : null
+}
+
 const NO_FILES_COPY: AttachmentFieldCopy = {
   basketAttachmentsTitle: 'Attachments',
   basketAttachmentsHint: '',
@@ -140,7 +186,7 @@ function localized(type: string, props: Record<string, unknown>, locale: EditorL
 type Props = Record<string, unknown>
 
 /** Only what the page stores: the canvas adds helpers of its own to the props it draws with */
-function storedProps(def: BlockDefinition, props: Props): Props {
+export function storedProps(def: BlockDefinition, props: Props): Props {
   const fields = (def.props as { shape?: object }).shape ?? {}
   return Object.fromEntries(Object.entries(props).filter(([key]) => key === 'id' || key.startsWith('_') || Object.hasOwn(fields, key)))
 }
@@ -159,12 +205,14 @@ function blockHtml(def: BlockDefinition, props: Props, theme: Theme, state: Canv
     productSpecRows: (productId) => records?.productSpecRows[productId] ?? [],
     certificateNames: () => (props.showNumber === true && records?.numberedCertificateNames) || (records?.certificateNames ?? []),
     siteInquiryHref: () => records?.inquiryHref ?? null,
+    recordsProductList: records?.recordsProductList,
     attachmentCopy: site?.attachmentCopy ?? NO_FILES_COPY,
     basketAddLabel: site?.basketAddLabel ?? '',
     chatCopy: site?.chatCopy ?? { dialogTitle: '', welcomeMessage: '', launcherLabel: '' },
     theme,
     canonicalUrl: '',
     hasPageInquiryForm: false,
+    keepInquiryAnchor: true,
     inquiryAnchorAssigned: false,
     ...(records?.inquiryForm ? { inquiryForm: records.inquiryForm } : {}),
     lcpAssigned: false,
@@ -198,7 +246,7 @@ export function GridHeading({ def, props }: { def: BlockDefinition; props: Props
       html={escapeHtml(title)}
       block={{ def, id: String(props.id ?? ''), props: stored }}
       values={() => editableValues(def, stored)}
-      draw={(replacements) => escapeHtml(replacements[0]?.as ?? title)}
+      draw={(replacements) => escapeHtml(String(replacements[0]?.as ?? title))}
       shown={(value) => value.value}
     />
   )
@@ -259,6 +307,8 @@ export function StorefrontBlock({
         values={() => editableValues(def, stored)}
         draw={draw}
         shown={shown}
+        drawnValue={(path) => valueAt(drawn, path)}
+        foreign={(anchor) => foreignLink(state, anchor)}
       />
       {empty ? (
         <p className="ec-empty" data-block-empty={empty}>

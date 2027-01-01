@@ -30,6 +30,9 @@ export interface InquirySubmissionInput {
   readonly buyerEmail: string
   readonly buyerPhone?: string
   readonly companyName?: string
+  /** A sample order's delivery address and a chosen call time, kept apart from the buyer's message */
+  readonly shippingAddress?: string
+  readonly preferredCallTime?: string
   readonly message: string
   readonly productIds?: readonly string[]
   readonly requestedQuantity?: number
@@ -63,6 +66,8 @@ export interface InquiryRecord {
   readonly buyerPhone: string | null
   /** D1-12 买家显式填写的公司原名；未填写时不设、不从邮箱域名或正文推断 */
   readonly companyName?: string
+  readonly shippingAddress?: string
+  readonly preferredCallTime?: string
   readonly inferredCompanyDomain: string | null
   /** D1-09 只存国家，绝不存完整 IP */
   readonly buyerCountry: string | null

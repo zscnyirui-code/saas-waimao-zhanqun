@@ -1,5 +1,6 @@
 'use client'
-// Which of the two editors the page shows: the easy one that fills the window, or the advanced one with every tool on the page.
+// Which of the two editors the page shows: the easy one that fills the window (from 768px; below 1024px its tools are in a
+// sheet), or the advanced one with every tool on the page. A narrower screen gets the list with buttons.
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 
 export type EditorView = 'easy' | 'advanced'
@@ -17,7 +18,7 @@ const EditorFrameContext = createContext<EditorFrameState | null>(null)
 export const useEditorFrame = (): EditorFrameState | null => useContext(EditorFrameContext)
 
 /** The width from which the easy editor fills the window; a narrower screen gets the list with buttons. */
-export const EASY_EDITOR_WIDTH = '(min-width: 1024px)'
+export const EASY_EDITOR_WIDTH = '(min-width: 768px)'
 
 export function EditorFrame({
   initialView,
@@ -33,7 +34,16 @@ export function EditorFrame({
 }) {
   const [view, show] = useState<EditorView>(hasCanvas ? initialView : 'advanced')
   const [wide, setWide] = useState<boolean | null>(null)
-  useEffect(() => setWide(window.matchMedia(EASY_EDITOR_WIDTH).matches), [])
+  useEffect(() => {
+    const mql = window.matchMedia(EASY_EDITOR_WIDTH)
+    setWide(mql.matches)
+    const onChange = (event: MediaQueryListEvent) => setWide(event.matches)
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange)
+      return () => mql.removeEventListener('change', onChange)
+    }
+    return undefined
+  }, [])
   const state = useMemo<EditorFrameState>(
     () => ({
       view,
@@ -50,20 +60,22 @@ export function EditorFrame({
   )
   return (
     <EditorFrameContext.Provider value={state}>
-      {hasCanvas ? null : (
-        <a
-          href="/site"
-          className="ui-interactive mb-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
-          onClick={(event) => {
-            if (!window.opener) return
-            event.preventDefault()
-            window.close()
-          }}
-        >
-          {closeLabel}
-        </a>
-      )}
-      {children}
+      <div data-editor-frame="" className="contents">
+        {hasCanvas ? null : (
+          <a
+            href="/site"
+            className="ui-interactive mb-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            onClick={(event) => {
+              if (!window.opener) return
+              event.preventDefault()
+              window.close()
+            }}
+          >
+            {closeLabel}
+          </a>
+        )}
+        {children}
+      </div>
     </EditorFrameContext.Provider>
   )
 }

@@ -1,6 +1,7 @@
 // C3 无头可视化编辑器状态与命令引擎契约（覆盖 C3-01..15 及裁定 R-111/R-112，不触碰 apps/admin 前端画布）。
 
 import type { AuditSink, FactRecord, SiteLocale, TenantContext } from '@platform/core'
+import type { SignupIndustry } from '@platform/core/industries'
 import type { OutputIssue } from '@platform/guards'
 import type { CompiledReleaseArtifact, RenderAssetMeta } from '@platform/renderer'
 import type { ComponentData, PageData, PageType, SiteSettings, ThemeOverrides } from '@platform/sitespec'
@@ -246,7 +247,7 @@ export interface VisualEditorEngine {
       readonly propKey: string
       readonly confirmUnbind: boolean
       readonly fallbackPlainText: string
-      readonly industry?: 'lighting' | 'small_appliance'
+      readonly industry?: SignupIndustry
     },
   ): {
     readonly page: EditorPageRecord
@@ -279,7 +280,7 @@ export interface VisualEditorEngine {
   revokeAllPreviewLinks(ctx: TenantContext): { readonly nextPreviewEpoch: number }
   renderPreviewByToken(input: {
     readonly token: string
-    readonly industry: 'lighting' | 'small_appliance'
+    readonly industry: SignupIndustry
     readonly confirmedFacts?: ReadonlyMap<string, FactRecord>
     readonly assets?: ReadonlyMap<string, RenderAssetMeta>
   }): CompiledReleaseArtifact
@@ -296,7 +297,7 @@ export interface VisualEditorEngine {
       readonly locale: SiteLocale
       readonly foregroundHex?: string
       readonly backgroundHex?: string
-      readonly industry?: 'lighting' | 'small_appliance'
+      readonly industry?: SignupIndustry
     },
   ): readonly EditorLintDiagnostic[]
   proposeInlineAiEdit(

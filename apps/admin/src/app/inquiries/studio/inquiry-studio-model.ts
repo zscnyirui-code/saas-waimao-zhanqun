@@ -221,6 +221,9 @@ export interface InquiryStudioItemInput {
   readonly buyerCountry?: string | null
   readonly buyerEmail?: string | null
   readonly buyerPhone?: string | null
+  readonly shippingAddress?: string | null
+  readonly hasShippingAddress?: boolean
+  readonly preferredCallTime?: string | null
   readonly channel?: string | null
   readonly status?: string | null
   readonly isMine?: boolean
@@ -250,6 +253,9 @@ export interface NormalizedInquiryStudioItem {
   readonly buyerCountry: string
   readonly buyerEmail: string
   readonly buyerPhone: string
+  readonly shippingAddress: string | null
+  readonly hasShippingAddress?: boolean
+  readonly preferredCallTime: string | null
   readonly channel: string
   readonly status: string
   readonly isMine: boolean
@@ -458,6 +464,9 @@ export function normalizeInquiryStudioItem(input: InquiryStudioItemInput, index 
     buyerCountry: redactRawUuids(String(input.buyerCountry ?? '').trim() || '—', 'INQ'),
     buyerEmail: redactRawUuids(String(input.buyerEmail ?? '').trim() || '—', 'INQ'),
     buyerPhone: redactRawUuids(String(input.buyerPhone ?? '').trim() || '—', 'INQ'),
+    shippingAddress: input.shippingAddress ? redactRawUuids(String(input.shippingAddress).trim(), 'INQ') || null : null,
+    ...(input.hasShippingAddress ? { hasShippingAddress: true } : {}),
+    preferredCallTime: input.preferredCallTime ? redactRawUuids(String(input.preferredCallTime).trim(), 'INQ') || null : null,
     channel: redactRawUuids(String(input.channel ?? '').trim() || 'INBOX', 'INQ'),
     status: redactRawUuids(String(input.status ?? '').trim() || 'NEW', 'INQ'),
     isMine: Boolean(input.isMine),

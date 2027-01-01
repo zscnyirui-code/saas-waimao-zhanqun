@@ -71,6 +71,9 @@ export interface MerchantInquiryListItem {
   readonly buyerCountry: string | null
   readonly buyerEmail: string | null
   readonly buyerPhone: string | null
+  readonly shippingAddress: string | null
+  readonly hasShippingAddress?: boolean
+  readonly preferredCallTime: string | null
   readonly channel: string
   readonly status: string
   readonly assigneeId: string | null
@@ -117,6 +120,9 @@ export interface MerchantInquiryDetailView {
     readonly buyerCountry: string | null
     readonly buyerEmail: string | null
     readonly buyerPhone: string | null
+    readonly shippingAddress: string | null
+    readonly hasShippingAddress?: boolean
+    readonly preferredCallTime: string | null
     readonly channel: string
     readonly status: string
     readonly assigneeId: string | null
@@ -249,7 +255,8 @@ const SHOWN_STATUS = SHOWN_STATUS_SQL
 
 /** `$2` is the search term (null for all), `$3` whether contact details are hidden from this role */
 const INQUIRY_MATCHES = `($2::text IS NULL OR buyer_name ILIKE $2 OR buyer_company ILIKE $2 OR subject ILIKE $2 OR message ILIKE $2 OR receipt_ref ILIKE $2
-  OR (NOT $3::boolean AND buyer_email ILIKE $2)
+  OR preferred_call_time ILIKE $2
+  OR (NOT $3::boolean AND (buyer_email ILIKE $2 OR shipping_address ILIKE $2))
   OR array_to_string(inquiry.tags, E'\\n') ILIKE $2
   OR EXISTS (SELECT 1 FROM outbound_message o
               WHERE o.tenant_id = inquiry.tenant_id AND o.inquiry_id = inquiry.id AND o.kind = 'REPLY'
@@ -301,6 +308,8 @@ export async function listMerchantInboxInquiries(
         buyer_country: string | null
         buyer_email: string | null
         buyer_phone: string | null
+        shipping_address: string | null
+        preferred_call_time: string | null
         channel: string
         raw_status: string
         status: string
@@ -322,6 +331,8 @@ export async function listMerchantInboxInquiries(
               buyer_country::text AS buyer_country,
               buyer_email,
               buyer_phone,
+              shipping_address,
+              preferred_call_time,
               channel,
               inquiry.status AS raw_status,
               ${SHOWN_STATUS} AS status,
@@ -405,6 +416,9 @@ export async function listMerchantInboxInquiries(
         buyerCountry: r.buyer_country?.trim() ?? null,
         buyerEmail: ctx.piiRedacted ? null : r.buyer_email,
         buyerPhone: ctx.piiRedacted ? null : r.buyer_phone,
+        shippingAddress: ctx.piiRedacted ? null : r.shipping_address,
+        ...(r.shipping_address ? { hasShippingAddress: true } : {}),
+        preferredCallTime: r.preferred_call_time,
         channel: r.channel,
         status: r.status,
         assigneeId: r.assignee_id,
@@ -438,6 +452,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         buyer_country: string | null
         buyer_email: string | null
         buyer_phone: string | null
+        shipping_address: string | null
+        preferred_call_time: string | null
         channel: string
         status: string
         assignee_id: string | null
@@ -459,6 +475,8 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
               buyer_country::text AS buyer_country,
               buyer_email,
               buyer_phone,
+              shipping_address,
+              preferred_call_time,
               channel,
               ${SHOWN_STATUS} AS status,
               assignee_id,
@@ -557,6 +575,9 @@ export async function readMerchantInquiryDetail(db: Db, session: AdminSession, i
         buyerCountry: inq.buyer_country?.trim() ?? null,
         buyerEmail: ctx.piiRedacted ? null : inq.buyer_email,
         buyerPhone: ctx.piiRedacted ? null : inq.buyer_phone,
+        shippingAddress: ctx.piiRedacted ? null : inq.shipping_address,
+        ...(inq.shipping_address ? { hasShippingAddress: true } : {}),
+        preferredCallTime: inq.preferred_call_time,
         channel: inq.channel,
         status: inq.status,
         assigneeId: inq.assignee_id,
@@ -699,8 +720,9 @@ export async function saveMerchantInquiryReplyDraft(
       buyer_company: string | null
       buyer_email: string | null
       buyer_phone: string | null
+      shipping_address: string | null
     }>(
-      `SELECT id, assignee_id, message, buyer_name, buyer_company, buyer_email, buyer_phone
+      `SELECT id, assignee_id, message, buyer_name, buyer_company, buyer_email, buyer_phone, shipping_address
          FROM inquiry WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false FOR UPDATE`,
       [inquiryId],
     )
@@ -838,9 +860,10 @@ export async function approveAndSendMerchantInquiryReply(
       buyer_name: string | null
       buyer_company: string | null
       buyer_phone: string | null
+      shipping_address: string | null
       language: string | null
     }>(
-      `SELECT id, buyer_email, status, assignee_id, message, buyer_name, buyer_company, buyer_phone, language
+      `SELECT id, buyer_email, status, assignee_id, message, buyer_name, buyer_company, buyer_phone, shipping_address, language
          FROM inquiry
         WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND is_test = false
         FOR UPDATE`,

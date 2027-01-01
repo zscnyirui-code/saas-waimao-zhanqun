@@ -3,6 +3,7 @@
 // 全程不切换线上版本指针、不触发边缘部署、不提交任何询盘。
 
 import { AppError, isSiteLocale, type SiteLocale, type TrustLevel } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import {
@@ -273,9 +274,7 @@ export async function compileSitePreviewWithPersistedInquirySettings(params: {
   const assetFiles: Record<string, { content: string }> = {
     [plan.hashedCssPath]: { content: plan.cssContent },
   }
-  if (plan.hashedInteractiveJsPath && plan.jsContent !== null) {
-    assetFiles[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
-  }
+  for (const [path, content] of plan.scripts) assetFiles[path] = { content }
 
   return {
     html: inlineAssets(out.html, assetFiles),
@@ -320,7 +319,7 @@ function normalizeBlockForCompile(item: PageData['content'][number]): PageData['
   if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
-  const { id, _v, _variant, _style, _devices, ...rest } = rawProps
+  const { id, _v, _variant, _style, _devices, _place, _motion, ...rest } = rawProps
   const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
   const parsed = def ? def.props.safeParse(rest) : null
   const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
@@ -339,6 +338,8 @@ function normalizeBlockForCompile(item: PageData['content'][number]): PageData['
       ...(_variant !== undefined ? { _variant } : {}),
       ...(_style !== undefined ? { _style } : {}),
       ...(_devices !== undefined ? { _devices } : {}),
+      ...(_place !== undefined ? { _place } : {}),
+      ...(_motion !== undefined ? { _motion } : {}),
     } as PageData['content'][number]['props'],
   }
 }
@@ -477,7 +478,7 @@ export async function compileHistoricalReleaseSnapshotFromDb(params: {
     throw new AppError('validation_failed', '历史发布版本快照缺少有效的 settings_snapshot')
   }
   const settings: SiteSettings = parsedFrozenSettings.data
-  const industry = rel.industry_pack === 'small_appliance' ? 'small_appliance' : (rel.industry_pack ?? 'lighting')
+  const industry = parseIndustry(rel.industry_pack) ?? 'lighting'
   const selectedTheme = getBuiltinThemeById(settings.theme.id) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]
   if (!selectedTheme) {
     throw new AppError('internal', '未找到可用的内置主题')

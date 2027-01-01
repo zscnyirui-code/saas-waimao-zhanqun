@@ -469,6 +469,8 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
         inq.buyerName = '[REDACTED]'
         inq.buyerEmail = tombstoneEmailPlaceholder
         inq.buyerPhone = null
+        delete inq.shippingAddress
+        delete inq.preferredCallTime
         inq.inferredCompanyDomain = null
         inq.message = scrubbedMsg
         scrubbedInquiries += 1

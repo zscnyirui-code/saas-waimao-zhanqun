@@ -1,6 +1,8 @@
 // ADMIN #66: what /onboarding has stored for this workspace, so every step survives a reload.
 import { AppError, assertCan, isRole } from '@platform/core'
+import { INDUSTRY_NAMES, parseIndustry } from '@platform/core/industries'
 import type { Db } from '@platform/db'
+import { BUILTIN_DEMOS } from '@platform/renderer/builtin-demos'
 import { z } from 'zod'
 import { startOrResumeOnboarding } from '@/server/onboarding-session'
 import { type ImportSourceRecord, listImportSources } from '@/server/onboarding-sources'
@@ -9,7 +11,11 @@ import type { AdminSession } from '@/server/session'
 export const WIZARD_THEMES = ['technical', 'architectural', 'catalog'] as const
 
 export const BUSINESS_TYPES = ['oem', 'hybrid', 'brand'] as const
-export const saveWizardSchema = z.union([z.strictObject({ theme: z.enum(WIZARD_THEMES) }), z.strictObject({ businessType: z.enum(BUSINESS_TYPES) })])
+export const saveWizardSchema = z.union([
+  z.strictObject({ theme: z.enum(WIZARD_THEMES) }),
+  z.strictObject({ demoId: z.string().refine((id) => BUILTIN_DEMOS.some((demo) => demo.id === id), 'unknown design') }),
+  z.strictObject({ businessType: z.enum(BUSINESS_TYPES) }),
+])
 
 export interface SavedWizardState {
   readonly session: {
@@ -27,6 +33,10 @@ export interface SavedWizardState {
   readonly targetMarkets: readonly string[]
   readonly siteLocales: readonly string[]
   readonly theme: (typeof WIZARD_THEMES)[number] | null
+  /** the demo design chosen instead of a plain style */
+  readonly demoId?: string | null
+  /** the site has a saved style already, so no design is chosen for the merchant */
+  readonly hasStyle?: boolean
   /** colours the merchant saved for the site; a theme choice keeps them */
   readonly ownColors?: Readonly<Record<string, string>> | null
   readonly sources: readonly ImportSourceRecord[]
@@ -77,13 +87,18 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
         target_markets: string[]
         site_locales: string[]
         theme: SavedWizardState['theme']
+        demo_id: string | null
+        has_style: boolean | null
+        trade_changed: string | null
         own_colors: Record<string, string> | null
         trust_level: string
       }>(
         `SELECT s.id, s.status, s.current_step AS "currentStep", s.completed_steps AS "completedSteps",
                 t.industry_pack, t.trust_level, s.industry_pack AS saved_pack, p.names, s.step_data #>> '{INDUSTRY,businessType}' AS business_type,
                 s.target_markets, s.site_locales,
-                s.step_data #>> '{WIZARD,theme}' AS theme,
+                s.step_data #>> '{WIZARD,theme}' AS theme, s.step_data #>> '{WIZARD,demoId}' AS demo_id,
+                s.step_data #>> '{WIZARD,tradeChanged}' AS trade_changed,
+                (SELECT w.settings #>> '{theme,id}' IS NOT NULL FROM site w WHERE w.tenant_id = t.id ORDER BY w.created_at LIMIT 1) AS has_style,
                 (SELECT w.settings #> '{theme,overrides,color}' FROM site w WHERE w.tenant_id = t.id ORDER BY w.created_at LIMIT 1) AS own_colors
            FROM tenant t
            LEFT JOIN onboarding_session s ON s.tenant_id = t.id
@@ -132,15 +147,19 @@ export async function readWizardState(db: Db, session: AdminSession): Promise<Sa
     return { row, pages: pages.rows.map((p) => p.route), facts: facts.rows[0], launch, published: live.rows.length > 0 }
   })
   const { row } = stored
+  const trade = parseIndustry(row?.industry_pack)
   return {
     session: row?.id ? { id: row.id, status: row.status, currentStep: row.currentStep, completedSteps: row.completedSteps } : null,
     industryCode: row?.industry_pack ?? null,
     industrySaved: Boolean(row?.saved_pack),
-    industryName: row?.names ?? null,
+    industryName: trade ? INDUSTRY_NAMES[trade] : (row?.names ?? null),
     businessType: row?.business_type ?? null,
     targetMarkets: row?.target_markets ?? [],
     siteLocales: row?.site_locales ?? [],
     theme: row?.theme ?? null,
+    demoId: row?.demo_id ?? null,
+    // a style left from before the trade was changed is not a choice for this one
+    hasStyle: row?.has_style === true && row.trade_changed === null,
     ownColors: row?.own_colors ?? null,
     sources: await listImportSources(db, session),
     pages: stored.pages,
@@ -163,6 +182,16 @@ export async function readSavedWizardTheme(db: Db, session: AdminSession): Promi
   })
 }
 
+/** The demo design chosen instead of a style, if one is saved */
+export async function readSavedWizardDesign(db: Db, session: AdminSession): Promise<string | null> {
+  return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<{ demoId: string | null }>(`SELECT step_data #>> '{WIZARD,demoId}' AS "demoId" FROM onboarding_session WHERE tenant_id = $1`, [
+      session.tenantId,
+    ])
+    return res.rows[0]?.demoId ?? null
+  })
+}
+
 /**
  * Remembers the chosen style, or the business type when sign-up already set the industry pack (the confirmation
  * route refuses a pinned workspace). Creates the progress record on first use.
@@ -170,7 +199,7 @@ export async function readSavedWizardTheme(db: Db, session: AdminSession): Promi
 export async function saveWizardState(db: Db, session: AdminSession, input: z.infer<typeof saveWizardSchema>): Promise<void> {
   await startOrResumeOnboarding(db, session)
   await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-    if ('theme' in input) {
+    if ('theme' in input || 'demoId' in input) {
       await tx.query(
         `UPDATE onboarding_session
             SET step_data = jsonb_set(step_data, '{WIZARD}', $2::jsonb), last_activity_at = statement_timestamp()

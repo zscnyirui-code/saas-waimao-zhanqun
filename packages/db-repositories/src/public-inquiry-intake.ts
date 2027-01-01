@@ -23,6 +23,8 @@ const ALLOWED_INPUT_KEYS = new Set([
   'buyerTimeZone',
   'language',
   'subject',
+  'shippingAddress',
+  'preferredCallTime',
   'intakeSignals',
   'referrerUrl',
   'landingUrl',
@@ -58,6 +60,8 @@ export interface PublicInquirySubmission {
   readonly buyerTimeZone?: string | null
   readonly language?: string | null
   readonly subject?: string | null
+  readonly shippingAddress?: string | null
+  readonly preferredCallTime?: string | null
   readonly intakeSignals?: Readonly<Record<string, unknown>>
   readonly referrerUrl?: string | null
   readonly landingUrl?: string | null
@@ -82,6 +86,14 @@ function assertOptionalString(value: unknown, fieldName: string, maxLen: number,
     throw new AppError('invalid_input', `Invalid ${fieldName}`)
   }
   return value
+}
+
+function assertNonBlankOptionalString(value: unknown, fieldName: string, maxLen: number): string | null {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maxLen) {
+    throw new AppError('invalid_input', `Invalid ${fieldName}`)
+  }
+  return value.trim()
 }
 
 function assertJsonObject(value: unknown, fieldName: string, maxBytes?: number): string {
@@ -170,6 +182,8 @@ export async function acceptPublicInquiryInDb(
   const buyerTimeZone = assertOptionalString(input.buyerTimeZone, 'buyerTimeZone', 128, TIME_ZONE_RE)
   const language = assertOptionalString(input.language, 'language', 64, LANGUAGE_RE)
   const subject = assertOptionalString(input.subject, 'subject', 500)
+  const shippingAddress = assertNonBlankOptionalString(input.shippingAddress, 'shippingAddress', 512)
+  const preferredCallTime = assertNonBlankOptionalString(input.preferredCallTime, 'preferredCallTime', 200)
   const referrerUrl = assertOptionalString(input.referrerUrl, 'referrerUrl', 2048)
   const landingUrl = assertOptionalString(input.landingUrl, 'landingUrl', 2048)
   const viewedProductIds = assertViewedProductIds(input.viewedProductIds)
@@ -186,7 +200,8 @@ export async function acceptPublicInquiryInDb(
   let stored = false
   try {
     await db.asPublic({ tenantId }, async (tx) => {
-      // 0500_d1_inquiry_intake.sql: app_public has column-level INSERT only (no SELECT).
+      // 0500_d1_inquiry_intake.sql + 1451_d1_inquiry_shipping_and_call_time.sql:
+      // app_public has column-level INSERT only (no SELECT).
       // Use ON CONFLICT DO NOTHING without naming conflict columns and without RETURNING.
       const result = await tx.query(
         `INSERT INTO public.inquiry (
@@ -194,13 +209,15 @@ export async function acceptPublicInquiryInDb(
            buyer_name, buyer_email, buyer_phone, buyer_company,
            buyer_country, buyer_time_zone, language, subject, message,
            consent, intake_signals, referrer_url, landing_url,
-           utm, viewed_product_ids, first_touch, source_post_id, is_test
+           utm, viewed_product_ids, first_touch, source_post_id, is_test,
+           shipping_address, preferred_call_time
          ) VALUES (
            $22::uuid, $1::uuid, $2::uuid, 'WEB_FORM', $3,
            $4, $5, $6, $7,
            $8, $9, $10, $11, $12,
            $13::jsonb, $14::jsonb, $15, $16,
-           $17::jsonb, $18::uuid[], $19::jsonb, $20::uuid, $21
+           $17::jsonb, $18::uuid[], $19::jsonb, $20::uuid, $21,
+           $23, $24
          )
          ON CONFLICT DO NOTHING`,
         [
@@ -226,6 +243,8 @@ export async function acceptPublicInquiryInDb(
           sourcePostId,
           isTest,
           inquiryId,
+          shippingAddress,
+          preferredCallTime,
         ],
       )
       stored = result.rowCount > 0

@@ -6,6 +6,7 @@
   "retry": "Try again",
   "noSite": "Create your website first. Then you can pick a template here.",
   "readOnly": "You can look at the templates but not use one. Ask the owner or an admin for page editing access.",
+  "yourIndustry": "Your industry",
   "inUse": "In use",
   "back": "All templates",
   "picture": "Your home page with the {name} template",
@@ -14,7 +15,7 @@
   "keep": "Everything you made stays, and nothing of yours is deleted. Sections kept: {n}.",
   "move": "Your sections move into this template's order. Any that don't fit go to the bottom of their page.",
   "restyle": "Sections of yours that change their look: {n}.",
-  "replace": "Example sections you never changed, swapped for new ones: {n}.",
+  "replace": "Example sections you never changed, swapped for new ones: {n}. What counts is their words and pictures, not their look.",
   "addSections": "Example sections added to your pages: {n}.",
   "addPages": "New pages added: {n}.",
   "check": "Read the examples before you publish. Change or delete what isn't true for your shop.",
@@ -30,5 +31,11 @@
   "conflict": "Your site changed a moment ago. Look once more, then press the button again.",
   "forbidden": "You don't have access to change this site.",
   "failed": "That didn't work. Nothing was changed. Check your connection and try again.",
-  "other": "Or start with one example page"
+  "other": "Or start with one example page",
+  "demos": "Demos",
+  "demosIntro": "Twenty finished designs with sample content. Tap one to see your site in it.",
+  "demoPicture": "Your home page with the {name} design",
+  "demoDone": "Your site now uses the {name} design.",
+  "demosLoading": "Loading the demos…",
+  "demosFailed": "The demos could not be loaded. The templates above still work."
 }

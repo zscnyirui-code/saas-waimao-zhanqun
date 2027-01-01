@@ -2,6 +2,7 @@
 import { AppError } from '@platform/core'
 import type { BlockRegistry, PageData } from '@platform/sitespec'
 import { type EditorMediaAsset, evaluateFactualPhotoSelection, isFactualPhotoSlot } from './factual-photo-guard.ts'
+import { altAfterChange, pictureAt, picturePaths } from './picture-places.ts'
 
 export interface SimpleBlockRow {
   id: string
@@ -56,36 +57,35 @@ export function toggleHidden(page: PageData, blockId: string, requiredBlockIds: 
   return next
 }
 
-/** 识别区块在手机简易模式下可更换主图的实拍位字段名（如 Hero.media、Image.image） */
+/** 手机简易模式里第一张属于实拍位的图片（点路径，如 media.image、items.0.logo）；没有则 null */
 export function factualPhotoFieldOf(block: { type: string; props: Record<string, unknown> }): string | null {
-  for (const key of Object.keys(block.props)) {
-    if (key === 'id' || key === '_v' || key === 'hidden') continue
-    if (isFactualPhotoSlot({ blockType: block.type, fieldName: key })) return key
-  }
-  return null
+  return picturePaths(block.props).find((path) => isFactualPhotoSlot({ blockType: block.type, fieldName: path })) ?? null
 }
 
-/** 手机简易模式更换主图：先经实拍位守卫校验来源，AI 合成图将被拦截 */
-export function applyBlockImageEdit(page: PageData, blockId: string, fieldName: string, asset: EditorMediaAsset, locale: 'zh-CN' | 'en' = 'zh-CN'): PageData {
+/** 手机简易模式更换一张图片：fieldName 是图片的点路径（或只含一张图片的字段名）；实拍位先经守卫校验来源 */
+export function applyBlockImageEdit(
+  page: PageData,
+  blockId: string,
+  fieldName: string,
+  asset: EditorMediaAsset,
+  locale: 'zh-CN' | 'en' = 'zh-CN',
+  contentLocale: 'zh-CN' | 'en' = 'en',
+  library: readonly EditorMediaAsset[] = [],
+): PageData {
   const i = indexOf(page, blockId)
   const next = structuredClone(page)
   const block = tops(next)[i] as Top
-  const factualPhotoSlot = isFactualPhotoSlot({ blockType: block.type, fieldName })
+  const [path, ...others] = picturePaths(block.props).filter((place) => place === fieldName || place.startsWith(`${fieldName}.`))
+  if (path === undefined) throw new AppError('not_found', `no picture at ${fieldName} in block ${blockId}`)
+  if (others.length > 0) throw new AppError('validation_failed', `${fieldName} holds several pictures; name the one to change`)
+  const factualPhotoSlot = isFactualPhotoSlot({ blockType: block.type, fieldName: path })
   const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'mobile' })
   if (!decision.allowed) {
     throw new AppError('validation_failed', decision.detail)
   }
-  const cur = block.props[fieldName]
+  const picture = pictureAt(block.props, path) as { assetId: string; alt?: string }
   // never the label: it is the file name, and the description is public
-  const ownAlt = asset.alt ?? ''
-  if (fieldName === 'media') {
-    const existing = cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as Record<string, unknown>) : {}
-    const existingImg = existing.image && typeof existing.image === 'object' ? (existing.image as { alt?: string }) : undefined
-    block.props[fieldName] = { kind: 'image', image: { assetId: asset.assetId, alt: ownAlt || existingImg?.alt || '' } }
-  } else {
-    const existingImg = cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as { alt?: string }) : undefined
-    block.props[fieldName] = { assetId: asset.assetId, alt: ownAlt || existingImg?.alt || '' }
-  }
+  Object.assign(picture, { assetId: asset.assetId, alt: altAfterChange(picture, asset, contentLocale, library) })
   return next
 }
 

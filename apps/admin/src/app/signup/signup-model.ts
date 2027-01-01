@@ -1,4 +1,5 @@
 // 公开开户邮箱核验、协议逐份确认与建租户工作台纯领域模型（RSC-safe，无 client 指令，零硬编码色值）。
+import { type SignupIndustry as IndustryCode, parseIndustry } from '@platform/core/industries'
 import { matchesProtectedBrand, RESERVED_SUBDOMAIN_WORDS } from '@platform/core/subdomain-names'
 import type zhMessages from './messages.zh-CN.json'
 
@@ -58,11 +59,12 @@ export interface SignupHandoffContext {
   readonly industry?: SignupIndustry
 }
 
-export type SignupIndustry = 'lighting' | 'appliances'
+/** A trade code, or the website's old value for small appliances, which is passed on as it came */
+export type SignupIndustry = IndustryCode | 'appliances'
 
 /** The value in the address is untrusted: anything but a known industry is ignored */
 export function parseSignupIndustry(value: unknown): SignupIndustry | undefined {
-  return value === 'lighting' || value === 'appliances' ? value : undefined
+  return parseIndustry(value) ? (value as SignupIndustry) : undefined
 }
 
 export interface SignupCompleteSuccessSummary {
@@ -96,6 +98,7 @@ export type SignupCompleteOutcome =
   | { readonly kind: 'code_expired' }
   | { readonly kind: 'code_invalid' }
   | { readonly kind: 'slug_conflict' }
+  | { readonly kind: 'industry_unavailable' }
   | { readonly kind: 'already_member' }
   | { readonly kind: 'device_limited'; readonly retryAfterHours: number }
   | { readonly kind: 'risk_rejected'; readonly category: RiskRejectionCategory }
@@ -559,6 +562,10 @@ export function normalizeSignupCompleteResponse(
 
   if (errCode === 'already_member') {
     return { kind: 'already_member' }
+  }
+
+  if (errCode === 'industry_unavailable') {
+    return { kind: 'industry_unavailable' }
   }
 
   if ((httpStatus === 409 && errCode !== 'legal_version_changed') || errCode === 'slug_taken' || errCode === 'conflict' || errCode === 'slug_conflict') {

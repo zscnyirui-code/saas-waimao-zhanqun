@@ -83,14 +83,18 @@ it('forgets an earlier choice when the next signup link names none', async () =>
   expect(await cookieFrom('?industry=weapons')).toBe('')
 })
 
-it('defaults an unknown pack code inside the database instead of failing', async () => {
-  const pack = await tdb.admin.transaction(async (tx) => {
-    await tx.query('SET LOCAL ROLE app_auth')
-    const made = await tx.query<{ id: string }>(
-      "SELECT out_tenant_id AS id FROM a1_self_service_provision_workspace('owner@fir.test', 'Fir Co', 'fir-co', 'appliances', 'en', NULL)",
-    )
+it('refuses an unknown pack code inside the database; no code at all is lighting', async () => {
+  const open = (slug: string, pack: string | null) =>
+    tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_auth')
+      await tx.query("SELECT out_tenant_id FROM a1_self_service_provision_workspace($1, 'Fir Co', $2, $3, 'en', NULL)", [`owner@${slug}.test`, slug, pack])
+    })
+  // the website's word for small appliances is translated before it gets here
+  for (const pack of ['appliances', 'weapons']) await expect(open('fir-odd', pack), pack).rejects.toMatchObject({ code: '22023' })
+  await open('fir-none', null)
+  const rows = await tdb.admin.transaction(async (tx) => {
     await tx.query('SET LOCAL ROLE app_platform')
-    return (await tx.query<{ industry_pack: string }>('SELECT industry_pack FROM tenant WHERE id = $1', [made.rows[0]?.id])).rows[0]
+    return (await tx.query("SELECT slug, industry_pack FROM tenant WHERE slug LIKE 'fir-%'")).rows
   })
-  expect(pack).toEqual({ industry_pack: 'lighting' })
+  expect(rows).toEqual([{ slug: 'fir-none', industry_pack: 'lighting' }])
 })

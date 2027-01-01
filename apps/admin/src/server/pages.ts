@@ -42,6 +42,8 @@ export type SaveDraftInput = {
   data: unknown
   requiredBlockIds: readonly string[]
   uiLocale?: EnabledAdminLocale
+  /** Stored because Preview was pressed: such versions are cleared again (migration 1450) */
+  forPreview?: boolean
 }
 // 自定义页的必需区块只从事务内锁定的旧稿提取；不采用请求内容或首页的区块清单。
 type CustomDraftInput = Omit<SaveDraftInput, 'requiredBlockIds'> & {
@@ -199,11 +201,18 @@ export async function loadPageDraft(
   })
 }
 
-export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
-  const saved = await tx.query<{ id: string }>(
-    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
-    [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
-  )
+export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc, forPreview = false): Promise<void> {
+  const saved = forPreview
+    ? await tx.query<{ id: string }>(
+        `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id, for_preview)
+         VALUES ($1, $2, $3, $4::jsonb, 'USER', $5, TRUE) RETURNING id`,
+        [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+      )
+    : await tx.query<{ id: string }>(
+        `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
+         VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
+        [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+      )
   // B3-01 待同步的依据：只登记本租户企业档案的五项数字，不替其他域重建引用。
   // 每个新版本都是独立、不可变的一份完整文档；多语言位置相对于这份文档的根，不覆盖旧版本。
   const refs = scanFactRefs(doc).refs
@@ -290,6 +299,28 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
+const CLEARING_LIMIT = '2s'
+const setLimits = (tx: Tx, statement: string, lock: string) =>
+  tx.query(`SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)`, [statement, lock])
+
+/** Migration 1450. Housekeeping must not cost the merchant the save it follows, nor keep it waiting. */
+async function clearOldPreviews(tx: Tx): Promise<void> {
+  const before = (
+    await tx.query<{ statement: string; lock: string }>(`SELECT current_setting('statement_timeout') AS statement, current_setting('lock_timeout') AS lock`)
+  ).rows[0]
+  // rolling back to here gives the earlier limits back by itself; after success they are set back
+  await tx.query('SAVEPOINT clear_previews')
+  try {
+    await setLimits(tx, CLEARING_LIMIT, CLEARING_LIMIT)
+    await tx.query('SELECT c3_clear_preview_versions()')
+    if (before) await setLimits(tx, before.statement, before.lock)
+    await tx.query('RELEASE SAVEPOINT clear_previews')
+  } catch (e) {
+    await tx.query('ROLLBACK TO SAVEPOINT clear_previews')
+    console.error('[editor] old preview versions could not be cleared:', (e as { code?: string }).code, (e as Error).message)
+  }
+}
+
 const isVersionConflict = (e: unknown): boolean => {
   const x = e as { code?: string; message?: string } | null
   return x?.code === '23514' && typeof x.message === 'string' && x.message.includes('版本冲突')
@@ -330,7 +361,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
       }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
-      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY)
+      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY, input.uiLocale)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
       const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
       if (factIssues.length > 0) return { ok: false, issues: factIssues }
@@ -373,8 +404,9 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         input.pageId,
         session.tenantId,
       ])
-      await insertVersion(tx, session, input.pageId, next, doc)
+      await insertVersion(tx, session, input.pageId, next, doc, input.forPreview)
       await markTranslationsStale(tx, session.tenantId, input.pageId, input.locale, old, parsed.page)
+      await clearOldPreviews(tx)
       return { ok: true, draftVersion: next }
     })
   } catch (e) {

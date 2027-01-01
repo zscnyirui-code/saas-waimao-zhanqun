@@ -1,11 +1,12 @@
 'use client'
-// The easy editor: it fills the browser window. A bar on top, tools on the left, the page at its real width in the middle,
-// and the settings of a section on the right only while one is selected. Puck draws the canvas and does the dragging, the
-// undo steps and the selection; this file only arranges it.
+// The easy editor: it fills the browser window. Below 1024px its tools open in a sheet from the bottom.
+import NumberFlow from '@number-flow/react'
 import type { BlockRegistry } from '@platform/sitespec'
 import { type Config, createUsePuck, type Data, FieldLabel, type NumberField, type Overrides, type Permissions, type Plugin, Puck } from '@puckeditor/core'
-import { type ComponentProps, createContext, type ReactElement, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from 'react'
+import { Bookmark, FileText, LayoutTemplate, Monitor, Palette, Play, Plus, Redo2, Smartphone, Undo2, X } from 'lucide-react'
+import { type ComponentProps, createContext, type ReactNode, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import {
   type EditorDevice,
@@ -15,10 +16,14 @@ import {
   type InsertPlace,
   useEditorWindow,
 } from '@/editor/editor-window-context'
+import { readyStandIns } from '@/editor/ready-combinations'
+import type { RefusedTexts } from '@/editor/refused-text'
 import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
+import { CustomColours } from './custom-colours'
 import { pageTypeName } from './page-type-names'
+import type { SiteColours } from './use-site-colours'
 import en from './window-messages/en.json'
 import zhCN from './window-messages/zh-CN.json'
 import { WINDOW_PARTS } from './window-parts'
@@ -44,6 +49,9 @@ export interface EditorWindowProps {
   dictionary?: ComponentProps<typeof Puck>['dictionary']
   /** the panel with the site's colors and fonts */
   stylePanel: ReactNode
+  /** the site's main and accent colour, and how they are stored */
+  colours: SiteColours
+  refused: RefusedTexts
   pages: readonly SitePageSummary[]
   onSelectPage: (pageId: string) => void
   /** lines the user has to see before going on, such as "someone else is editing" */
@@ -70,53 +78,48 @@ export interface EditorWindowProps {
 const WIDTHS: Record<EditorDevice, number> = { desktop: 1280, phone: 390 }
 /** below this the window shows one side panel at a time, so the page stays readable */
 const ROOM_FOR_BOTH = '(min-width: 1680px)'
+/** below this the tools open in a sheet instead of squeezing the page between side panels */
+const COMPACT_SHEET_QUERY = '(max-width: 1023px)'
+/** The colours keep one height: a sheet that grows with a message moves the open picker away from the pointer */
+const SHEET_HEIGHT: Partial<Record<Tool, string>> = { add: 'max-h-[50dvh]', style: 'h-[85dvh]' }
 
 type Tool = 'add' | 'combinations' | 'templates' | 'style' | 'motion' | 'pages'
 
-const ICONS: Record<Tool | 'undo' | 'redo' | 'close' | 'desktop' | 'phone', ReactElement> = {
-  add: <path d="M12 5v14M5 12h14" />,
-  combinations: <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />,
-  templates: <path d="M3 4h18v5H3zM3 13h8v7H3zM15 13h6v7h-6z" />,
-  style: (
-    <>
-      <path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.1 1.4-2.2-.7-1.3.2-2.8 1.8-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z" />
-      <path d="M7.5 12h.01M10 7.5h.01M15 7.5h.01" />
-    </>
-  ),
-  motion: <path d="M5 4l14 8-14 8z" />,
-  pages: (
-    <>
-      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
-      <path d="M14 3v5h5" />
-    </>
-  ),
-  undo: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
-  redo: <path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />,
-  close: <path d="M18 6L6 18M6 6l12 12" />,
-  desktop: <path d="M3 4h18v12H3zM8 21h8M12 16v5" />,
-  phone: <path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2" />,
-}
+const LUCIDE_ICONS = {
+  add: Plus,
+  combinations: Bookmark,
+  templates: LayoutTemplate,
+  style: Palette,
+  motion: Play,
+  pages: FileText,
+  undo: Undo2,
+  redo: Redo2,
+  close: X,
+  desktop: Monitor,
+  phone: Smartphone,
+} as const
 
-function Glyph({ name, size = 22 }: { name: keyof typeof ICONS; size?: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {ICONS[name]}
-    </svg>
-  )
+function Glyph({ name, size = 20 }: { name: keyof typeof LUCIDE_ICONS; size?: number }) {
+  const Icon = LUCIDE_ICONS[name]
+  return <Icon aria-hidden="true" focusable="false" size={size} strokeWidth={2} />
 }
 
 /** Handed past Puck, whose overrides have to stay the same functions while the user types. */
 const WindowProps = createContext<(EditorWindowProps & { device: EditorDevice; setDevice: (device: EditorDevice) => void }) | null>(null)
+
+/** The type of the section that differs between two steps of the history; null when no section does */
+function changedType(from: { state?: { data?: Data } } | undefined, to: { state?: { data?: Data } } | undefined): string | null {
+  const before = from?.state?.data?.content
+  const after = to?.state?.data?.content
+  if (!before || !after) return null
+  const was = new Map(before.map((block) => [block.props.id, JSON.stringify(block)]))
+  const stays = new Set(after.map((block) => block.props.id))
+  const hit =
+    after.find((block) => was.get(block.props.id) !== JSON.stringify(block)) ??
+    before.find((block) => !stays.has(block.props.id)) ??
+    after.find((block, at) => before[at]?.props.id !== block.props.id)
+  return hit?.type ?? null
+}
 
 function useWindowProps() {
   const props = useContext(WindowProps)
@@ -127,21 +130,50 @@ function useWindowProps() {
 const copyOf = (locale: string) => (locale === 'en' ? en : zhCN)
 const usePuckHook = () => useState(() => createUsePuck())[0]
 
-/** Everything inside Puck: the rail of tools beside Puck's own panels and canvas. */
+function useCompactSheetViewport(): boolean {
+  // the window is only drawn in a browser, so the first answer is already the right one: no panel is mounted twice
+  const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_SHEET_QUERY).matches)
+  useEffect(() => {
+    const mql = window.matchMedia(COMPACT_SHEET_QUERY)
+    setCompact(mql.matches)
+    const onChange = (event: MediaQueryListEvent) => setCompact(event.matches)
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange)
+      return () => mql.removeEventListener('change', onChange)
+    }
+    return undefined
+  }, [])
+  return compact
+}
+
+/** Everything inside Puck: the rail of tools beside Puck's own panels and canvas, plus the sheet on narrow windows. */
 function WindowInside({ children }: { children: ReactNode }) {
   const props = useWindowProps()
-  const { place, device, setDevice, onSave, notify } = props
+  const { place, device, setDevice, onSave, notify, plugins, refused } = props
+  const copy = copyOf(place.uiLocale)
+  const compactSheet = useCompactSheetViewport()
   const usePuck = usePuckHook()
   const dispatch = usePuck((s) => s.dispatch)
-  const current = usePuck((s) => (s.appState.ui.leftSideBarVisible ? s.appState.ui.plugin.current : null)) as Tool | null
+  const sidebarTool = usePuck((s) => (s.appState.ui.leftSideBarVisible ? s.appState.ui.plugin.current : null)) as Tool | null
   const selection = usePuck((s) => s.appState.ui.itemSelector)
+  const [sheetTool, setSheetTool] = useState<Tool | null>(null)
   const [insertPlace, setInsertPlace] = useState<InsertPlace>('sensible')
-
-  // the settings follow the selection; pressing a section a second time brings them back
+  const parts = usePuck((s) => s.appState.data.content.length)
+  const partsBefore = useRef(parts)
   useEffect(() => {
+    if (parts > partsBefore.current) setSheetTool((open) => (open === 'add' ? null : open))
+    partsBefore.current = parts
+  }, [parts])
+  const current = compactSheet ? sheetTool : sidebarTool
+
+  useEffect(() => {
+    if (compactSheet) {
+      dispatch({ type: 'setUi', ui: { leftSideBarVisible: false, rightSideBarVisible: Boolean(selection) } })
+      return
+    }
     const both = window.matchMedia(ROOM_FOR_BOTH).matches
     dispatch({ type: 'setUi', ui: selection ? { rightSideBarVisible: true, ...(both ? {} : { leftSideBarVisible: false }) } : { rightSideBarVisible: false } })
-  }, [selection, dispatch])
+  }, [selection, dispatch, compactSheet])
 
   useEffect(() => {
     dispatch({
@@ -152,6 +184,11 @@ function WindowInside({ children }: { children: ReactNode }) {
 
   const state = useMemo<EditorWindowState & { show: (tool: Tool | null) => void; current: Tool | null }>(() => {
     const show = (tool: Tool | null): void => {
+      if (compactSheet) {
+        setSheetTool(tool)
+        dispatch({ type: 'setUi', ui: { leftSideBarVisible: false } })
+        return
+      }
       const both = window.matchMedia(ROOM_FOR_BOTH).matches
       dispatch({
         type: 'setUi',
@@ -173,8 +210,34 @@ function WindowInside({ children }: { children: ReactNode }) {
       setDevice,
       saveNow: onSave,
       notify,
+      refused,
     }
-  }, [place, current, dispatch, insertPlace, device, setDevice, onSave, notify])
+  }, [place, current, dispatch, insertPlace, device, setDevice, onSave, notify, refused, compactSheet])
+
+  const toolTitle = (tool: Tool | null): string => {
+    if (!tool) return ''
+    const map: Record<Tool, string> = {
+      add: copy.add,
+      combinations: copy.kept,
+      templates: copy.templates,
+      style: copy.style,
+      motion: copy.motion,
+      pages: copy.pages,
+    }
+    return map[tool]
+  }
+
+  const renderCompactToolBody = (tool: Tool | null): ReactNode => {
+    if (!tool) return null
+    if (tool === 'add') return <AddPanel />
+    if (tool === 'templates') return <TemplatesPanel />
+    if (tool === 'style') return <StylePanel />
+    if (tool === 'motion') return <MotionTab />
+    if (tool === 'pages') return <PagesPanel />
+    const external = plugins.find((p) => p.name === tool)
+    const Render = external?.render
+    return Render ? <Render /> : null
+  }
 
   return (
     <EditorWindowProvider value={state}>
@@ -182,13 +245,39 @@ function WindowInside({ children }: { children: ReactNode }) {
         <Rail
           current={current}
           onPick={(tool) => {
-            // the library opened from here puts a section wherever it suits; a plus button names the place
             setInsertPlace('sensible')
             state.show(tool === current ? null : tool)
           }}
         />
         <div className="min-w-0 flex-1">{children}</div>
       </div>
+      {compactSheet ? (
+        // Adding is no dialog that blocks the page: a section is dragged from the sheet onto it
+        <Sheet
+          open={sheetTool !== null}
+          modal={sheetTool !== 'add'}
+          onOpenChange={(open) => {
+            if (!open) setSheetTool(null)
+          }}
+        >
+          <SheetContent
+            side="bottom"
+            closeLabel={copy.closePanel}
+            data-editor-portal=""
+            aria-describedby={undefined}
+            onInteractOutside={(event) => {
+              if (sheetTool === 'add') event.preventDefault()
+            }}
+            // the sheet has the title already; and a card as wide as a tablet would be dragged at that width
+            className={`gap-0 p-0 [&>button:last-child]:size-11 [&_[data-panel-title]]:sr-only [&_[data-section-library]_section]:max-w-80 ${sheetTool ? (SHEET_HEIGHT[sheetTool] ?? '') : ''}`}
+          >
+            <SheetHeader className="min-h-16 justify-center border-b border-line px-4">
+              <SheetTitle>{toolTitle(sheetTool)}</SheetTitle>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto">{renderCompactToolBody(sheetTool)}</div>
+          </SheetContent>
+        </Sheet>
+      ) : null}
     </EditorWindowProvider>
   )
 }
@@ -198,6 +287,12 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
   const copy = copyOf(place.uiLocale)
   const usePuck = usePuckHook()
   const history = usePuck((s) => s.history)
+  // the section the step is about, not the one that is selected
+  const undoes = usePuck((s) => changedType(s.history.histories[s.history.index - 1], s.history.histories[s.history.index]))
+  const redoes = usePuck((s) => changedType(s.history.histories[s.history.index], s.history.histories[s.history.index + 1]))
+  const undoStepTitle = history.hasPast && undoes ? `${copy.undo}: ${sectionName(undoes, place.uiLocale)}` : copy.undo
+  const redoStepTitle = history.hasFuture && redoes ? `${copy.redo}: ${sectionName(redoes, place.uiLocale)}` : copy.redo
+
   const tools: { tool: Tool; label: string }[] = [
     { tool: 'add', label: copy.add },
     ...(plugins.some((plugin) => plugin.name === 'combinations') ? [{ tool: 'combinations' as const, label: copy.kept }] : []),
@@ -209,7 +304,7 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
   const item =
     'ui-interactive flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] px-1 py-1.5 text-center text-xs font-medium leading-tight text-ink-muted hover:bg-surface-hover hover:text-ink disabled:opacity-40'
   return (
-    <nav aria-label={copy.tools} data-editor-rail="" className="flex w-22 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-1.5">
+    <nav aria-label={copy.tools} data-editor-rail="" className="ew-liquid-glass flex w-22 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line p-1.5">
       {tools.map(({ tool, label }) => (
         <button
           key={tool}
@@ -224,11 +319,27 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
         </button>
       ))}
       <div className="mt-auto space-y-1">
-        <button type="button" data-editor-undo="" className={item} disabled={!history.hasPast} onClick={() => history.back()}>
+        <button
+          type="button"
+          data-editor-undo=""
+          data-undo-step={undoStepTitle}
+          title={undoStepTitle}
+          className={item}
+          disabled={!history.hasPast}
+          onClick={() => history.back()}
+        >
           <Glyph name="undo" />
           {copy.undo}
         </button>
-        <button type="button" data-editor-redo="" className={item} disabled={!history.hasFuture} onClick={() => history.forward()}>
+        <button
+          type="button"
+          data-editor-redo=""
+          data-redo-step={redoStepTitle}
+          title={redoStepTitle}
+          className={item}
+          disabled={!history.hasFuture}
+          onClick={() => history.forward()}
+        >
           <Glyph name="redo" />
           {copy.redo}
         </button>
@@ -240,7 +351,9 @@ function Rail({ current, onPick }: { current: Tool | null; onPick: (tool: Tool) 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-3 p-4 text-sm">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <h2 data-panel-title="" className="text-base font-semibold text-ink">
+        {title}
+      </h2>
       {hint ? <p className="text-ink-muted">{hint}</p> : null}
       {children}
     </section>
@@ -260,8 +373,16 @@ function AddPanel() {
 }
 
 function StylePanel() {
-  const { place, stylePanel } = useWindowProps()
-  return <Panel title={copyOf(place.uiLocale).style}>{stylePanel}</Panel>
+  const { place, stylePanel, colours } = useWindowProps()
+  const copy = copyOf(place.uiLocale)
+  const isOpen = useEditorWindow()?.tool === 'style'
+  return (
+    <Panel title={copy.style}>
+      {/* first: what a pick shows or removes among the looks would push the open picker away from the pointer */}
+      {place.canEdit ? <CustomColours colours={colours} title={copy.colours} copy={copy} active={isOpen} /> : null}
+      {stylePanel}
+    </Panel>
+  )
 }
 
 function TemplatesPanel() {
@@ -283,8 +404,20 @@ function MotionTab() {
 function PagesPanel() {
   const { place, pages, onSelectPage } = useWindowProps()
   const copy = copyOf(place.uiLocale)
+  const zh = place.uiLocale !== 'en'
+  const usePuck = usePuckHook()
+  const sectionCount = usePuck((s) => s.appState.data.content.length)
   return (
     <Panel title={copy.pages} hint={copy.pagesHint}>
+      <div
+        data-page-section-count={String(sectionCount)}
+        className="flex items-center justify-between rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted"
+      >
+        <span>{copy.sectionsOnPage}</span>
+        <span className="font-semibold text-ink">
+          <NumberFlow isolate value={sectionCount} locales={zh ? 'zh-CN' : 'en-US'} />
+        </span>
+      </div>
       <ul className="space-y-1.5">
         {pages.map((page) => (
           <li key={page.pageId}>
@@ -294,7 +427,7 @@ function PagesPanel() {
               className="ui-interactive flex min-h-11 w-full flex-col items-start justify-center rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-left hover:bg-surface-hover aria-[current=page]:border-brand aria-[current=page]:text-brand"
               onClick={() => onSelectPage(page.pageId)}
             >
-              <span className="font-medium">{pageTypeName(page.pageType, place.uiLocale !== 'en')}</span>
+              <span className="font-medium">{pageTypeName(page.pageType, zh)}</span>
               <span className="max-w-full truncate text-xs text-ink-muted">{page.route}</span>
             </button>
           </li>
@@ -326,6 +459,21 @@ const SectionBar: NonNullable<Overrides<Config>['actionBar']> = (props) => (
   </Later>
 )
 
+/** The settings of a section, with a short tip that can be opened */
+const InspectorFields: NonNullable<Overrides<Config>['fields']> = ({ children, isLoading }) => {
+  const { place } = useWindowProps()
+  const copy = copyOf(place.uiLocale)
+  return (
+    <div data-inspector-progressive="" aria-busy={isLoading} className="space-y-3 p-3">
+      {children}
+      <details data-progressive-disclosure="" className="rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
+        <summary className="min-h-11 cursor-pointer select-none content-center font-medium text-ink">{copy.tipsTitle}</summary>
+        <p className="mt-1.5 leading-relaxed">{copy.tips}</p>
+      </details>
+    </div>
+  )
+}
+
 /** How many: two large buttons instead of a box to type a number in */
 const NumberSteps: NonNullable<NonNullable<Overrides<Config>['fieldTypes']>['number']> = ({ field, value, onChange, name, readOnly }) => {
   const { place } = useWindowProps()
@@ -356,15 +504,21 @@ const NumberSteps: NonNullable<NonNullable<Overrides<Config>['fieldTypes']>['num
 }
 
 const NoHeader = () => <></>
+/** On narrow windows the panels are in the sheet; Puck keeps its side bar's copies mounted, so those draw nothing */
+function sideBarPanel(Body: () => ReactNode) {
+  return function SideBarPanel() {
+    return useCompactSheetViewport() ? <span hidden /> : <Body />
+  }
+}
 const WINDOW_PLUGINS: Plugin[] = [
   // Puck's own lists of names, replaced by the tools below
   { name: 'blocks', render: NoHeader },
   { name: 'outline', render: NoHeader },
-  { name: 'add', render: AddPanel },
-  { name: 'templates', render: TemplatesPanel },
-  { name: 'style', render: StylePanel },
-  { name: 'motion', render: MotionTab },
-  { name: 'pages', render: PagesPanel },
+  { name: 'add', render: sideBarPanel(AddPanel) },
+  { name: 'templates', render: sideBarPanel(TemplatesPanel) },
+  { name: 'style', render: sideBarPanel(StylePanel) },
+  { name: 'motion', render: sideBarPanel(MotionTab) },
+  { name: 'pages', render: sideBarPanel(PagesPanel) },
 ]
 
 export function EditorWindow(props: EditorWindowProps) {
@@ -374,7 +528,6 @@ export function EditorWindow(props: EditorWindowProps) {
   const { uiLocale, requiredBlockIds } = place
 
   const overrides = useMemo<Partial<Overrides<Config>>>(() => {
-    // the names the library gives the sections, also on the outline around one
     const named: BlockRegistry = {
       size: registry.size,
       has: (type) => registry.has(type),
@@ -388,6 +541,7 @@ export function EditorWindow(props: EditorWindowProps) {
     const base = createEditorOverrides({ locale: uiLocale, requiredBlockIds, registry: named, depthByBlockId })
     return {
       ...base,
+      fields: InspectorFields,
       fieldTypes: { ...base.fieldTypes, number: NumberSteps },
       header: NoHeader,
       puck: WindowInside,
@@ -404,11 +558,15 @@ export function EditorWindow(props: EditorWindowProps) {
       actionBar: SectionBar,
     }
   }, [uiLocale, requiredBlockIds, registry, depthByBlockId])
-  // and above the settings on the right
+
   const config = useMemo<Config>(
     () => ({
       ...props.config,
-      components: Object.fromEntries(Object.entries(props.config.components).map(([type, part]) => [type, { ...part, label: sectionName(type, uiLocale) }])),
+      components: {
+        ...Object.fromEntries(Object.entries(props.config.components).map(([type, part]) => [type, { ...part, label: sectionName(type, uiLocale) }])),
+        // what the library's ready-made cards are dragged as
+        ...readyStandIns(uiLocale),
+      },
     }),
     [props.config, uiLocale],
   )
@@ -426,6 +584,7 @@ export function EditorWindow(props: EditorWindowProps) {
   return (
     <WindowProps.Provider value={{ ...props, device, setDevice }}>
       <div data-editor-window="" aria-busy={props.busy !== null} className="editor-window fixed inset-0 z-40 flex flex-col bg-canvas text-ink">
+        <SkipToPage words={copy.skip} />
         <TopBar />
         <div className="min-h-0 empty:hidden [&>*]:m-2">{props.notices}</div>
         <PublishResultLine />
@@ -451,6 +610,26 @@ export function EditorWindow(props: EditorWindowProps) {
   )
 }
 
+/** For the keyboard: past the tools to the first section of the page. Out of sight until it has the focus. */
+function SkipToPage({ words }: { words: string }) {
+  const toPage = (): void => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe#preview-frame')
+    const section = (frame?.contentDocument ?? document).querySelector<HTMLElement>('[data-puck-component]')
+    frame?.focus()
+    section?.focus()
+  }
+  return (
+    <button
+      type="button"
+      data-editor-skip=""
+      onClick={toPage}
+      className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-[var(--radius-control)] focus:border focus:border-line focus:bg-surface focus:px-4 focus:text-sm focus:text-ink focus:shadow-[var(--shadow-floating)]"
+    >
+      {words}
+    </button>
+  )
+}
+
 function TopBar() {
   const { place, device, setDevice, draft, busy, canSave, canPublish, onSave, onPreview, onPublish, onClose, onAdvanced } = useWindowProps()
   const copy = copyOf(place.uiLocale)
@@ -469,22 +648,22 @@ function TopBar() {
     <header
       role="toolbar"
       aria-label={copy.barLabel}
-      className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
+      className="ew-liquid-glass flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:grid lg:grid-cols-[1fr_auto_1fr] border-b border-line px-3 py-2 shadow-[var(--shadow-card)]"
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <Button type="button" variant="outline" data-editor-close="" className="min-h-11 shrink-0" onClick={onClose}>
+      <div data-toolbar-group="leading" className="flex min-w-0 items-center gap-3">
+        <Button type="button" variant="ghost" data-editor-close="" className="min-h-11 shrink-0 text-ink-muted hover:text-ink" onClick={onClose}>
           <Glyph name="close" size={18} />
           {copy.close}
         </Button>
         <span
           data-autosave-status={draft.kind}
           role={alarming ? 'alert' : 'status'}
-          className={`min-w-0 text-sm ${alarming ? 'font-medium text-danger' : 'truncate text-ink-muted'}`}
+          className={`text-sm ${alarming ? 'min-w-0 font-medium text-danger' : 'whitespace-nowrap text-ink-muted'}`}
         >
           {words}
         </span>
       </div>
-      <fieldset className="flex rounded-[var(--radius-control)] border border-line bg-canvas p-0.5">
+      <fieldset data-toolbar-group="center" className="flex rounded-[var(--radius-pill)] border border-line bg-surface-muted/80 p-0.5">
         <legend className="sr-only">{copy.device}</legend>
         {(['desktop', 'phone'] as const).map((kind) => (
           <button
@@ -492,7 +671,7 @@ function TopBar() {
             type="button"
             data-editor-device={kind}
             aria-pressed={device === kind}
-            className="ui-interactive inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-[var(--shadow-card)]"
+            className="ui-interactive inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] px-3.5 text-sm font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-[var(--shadow-card)]"
             onClick={() => setDevice(kind)}
           >
             <Glyph name={kind} size={18} />
@@ -500,7 +679,7 @@ function TopBar() {
           </button>
         ))}
       </fieldset>
-      <div className="flex items-center justify-end gap-2">
+      <div data-toolbar-group="trailing" className="flex items-center justify-end gap-2 max-lg:ml-auto">
         <button
           type="button"
           data-editor-advanced=""
@@ -509,7 +688,13 @@ function TopBar() {
         >
           {copy.advanced}
         </button>
-        <Button type="button" variant="outline" className="min-h-11" disabled={busy !== null || !canSave} onClick={() => void onSave()}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 text-ink-muted hover:text-ink"
+          disabled={busy !== null || !canSave}
+          onClick={() => void onSave()}
+        >
           {copy.save}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" disabled={busy !== null} onClick={onPreview}>
@@ -517,7 +702,8 @@ function TopBar() {
         </Button>
         <Button
           type="button"
-          className="min-h-11"
+          data-prominent-cta="publish"
+          className="min-h-11 px-5 font-semibold shadow-[var(--shadow-card)]"
           disabled={busy !== null || !canPublish}
           aria-describedby={canPublish ? undefined : 'editor-publish-who'}
           onClick={onPublish}

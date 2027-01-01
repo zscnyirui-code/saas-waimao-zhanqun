@@ -21,11 +21,13 @@ import {
   scanFactRefs,
   type TrustLevel,
 } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Queryable } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
+import { starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
 import { shopListingOf } from '@platform/renderer/shop-content'
@@ -63,6 +65,7 @@ import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
+import { readStarterCc0Bytes } from './starter-cc0-disk.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
 export { writeStorefrontObjectToDisk }
@@ -892,7 +895,7 @@ function isDateUnexpiredUtc(validUntil: string | null | undefined, utcToday: str
 
 /** 将商户真实租户信息、三级分类树、人类已确认未过期的证书与事实、下载附件与 FAQ 组装为 @platform/renderer 的 BuyerPagesCompileInput */
 export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
-  const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(source.industryPack) ?? 'lighting'
   const locale: SiteLocale = source.defaultLocale && isSiteLocale(source.defaultLocale) ? source.defaultLocale : 'en'
   const utcToday = source.utcToday && ISO_DAY_RE.test(source.utcToday) ? source.utcToday : new Date().toISOString().slice(0, 10)
   const showMoq = source.showMoq !== false
@@ -1933,7 +1936,7 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
   if (rawProps.hidden === true) return null
-  const { id, _v, _variant, _style, _devices, hidden: _hidden, ...rest } = rawProps
+  const { id, _v, _variant, _style, _devices, _place, _motion, hidden: _hidden, ...rest } = rawProps
   const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
   const parsed = def ? def.props.safeParse(rest) : null
   const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
@@ -1954,6 +1957,8 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
       ...(_variant !== undefined ? { _variant } : {}),
       ...(_style !== undefined ? { _style } : {}),
       ...(_devices !== undefined ? { _devices } : {}),
+      ...(_place !== undefined ? { _place } : {}),
+      ...(_motion !== undefined ? { _motion } : {}),
     } as PageData['content'][number]['props'],
   }
 }
@@ -2118,6 +2123,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
    * one when it is asked for. A photo's address is then made from its storage key, not from its bytes.
    */
   readonly filesOnRequest?: boolean
+  /** For the editor canvas, which only reads the records: a starter photo file that cannot be read is logged, not fatal */
+  readonly starterFilesOptional?: boolean
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
@@ -2667,7 +2674,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
   const locales = [...localeSet]
 
-  const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(snapshot.tenant?.industry_pack) ?? 'lighting'
   const rawThemeObj = effectiveVisualSnapshot?.theme
     ? { id: effectiveVisualSnapshot.theme.id, overrides: effectiveVisualSnapshot.theme.overrides }
     : snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null
@@ -3423,6 +3430,36 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height: photo.height,
       altText: sanitizePlainText(fallbackAlt, 200),
       contentSha256: photo.actualSha256,
+    })
+  }
+
+  for (const placedId of imageAssetIds([...pages.map((p) => p.document), ...(params.carriedDocs ?? [])])) {
+    if (assets.has(placedId)) continue
+    const item = starterCc0ById(placedId)
+    if (!item) continue
+    // a check that builds no release needs no bytes, so a missing file is left for the publish and the preview to report
+    let bytes: Uint8Array | undefined
+    if (!params.filesUnread) {
+      try {
+        bytes = (await readStarterCc0Bytes(placedId))?.bytes
+      } catch (error) {
+        if (!params.starterFilesOptional) throw error
+        console.error('[canvas] starter photo left out:', error instanceof Error ? error.message : error)
+      }
+    }
+    // without bytes the address is made from the file name, as a preview's photos are from their storage keys
+    const contentSha256 = createHash('sha256')
+      .update(bytes ?? item.file)
+      .digest('hex')
+    const relPath = `assets/starter/${item.slug}.${contentSha256.slice(0, 16)}.webp`
+    if (bytes) binaryFiles[relPath] = { content: bytes, contentType: 'image/webp' }
+    assets.set(item.assetId, {
+      id: item.assetId,
+      publicPath: `/${relPath}`,
+      width: item.width,
+      height: item.height,
+      altText: sanitizePlainText(starterCc0Label(item, defaultLocale), 200),
+      contentSha256,
     })
   }
 

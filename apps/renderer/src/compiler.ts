@@ -20,6 +20,7 @@ import {
   applyOverrides,
   type BlockRegistry,
   type ComponentData,
+  DEFAULT_SITE_MOTION,
   type Link,
   type PageData,
   type SitePageInput,
@@ -35,7 +36,9 @@ import {
   type BlockRenderContext,
   basketLink,
   basketPageHref,
+  chosenLink,
   escapeHtml,
+  type LinkContext,
   localizedRoute,
   parseValidVideoEmbed,
   type ResolvedPublicProductCard,
@@ -48,7 +51,6 @@ import {
   richTextToPlainResolved,
   SEARCH_PAGE_ID,
   SITE_CHROME,
-  sanitizeHref,
   searchWords,
   siteChrome,
   type TranslatedSiteLocale,
@@ -62,6 +64,7 @@ import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-s
 import { markCertificateOnlyPages } from './certificate-marks.ts'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import { scaleFontSizes } from './font-scale.ts'
+import { limitInquiryFields, REFUSED_FIELD_JS } from './inquiry-field-limits.ts'
 import { buildDeferredMotionJs, MOTION_LOADER_SNIPPET } from './motion-layer.ts'
 import { extractRound2PlainText } from './round2-blocks-render.ts'
 import { isolateLtrText } from './rtl-isolate.ts'
@@ -462,6 +465,7 @@ interface InteractiveNeeds {
   readonly hasSubscribe: boolean
   readonly hasCatalogFilter: boolean
   readonly hasCarousel: boolean
+  readonly hasScrollingCarousel: boolean
   readonly hasLangSwitcher: boolean
   readonly hasCart: boolean
   readonly hasVideoTrigger: boolean
@@ -511,8 +515,60 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '  });',
     )
   }
+  if (flags.hasScrollingCarousel) {
+    // where the pictures stand says which one is shown, so a swipe and the buttons never disagree
+    parts.push(
+      '  document.querySelectorAll("[data-carousel-scroll]").forEach(function (root) {',
+      '    var track = root.querySelector(".carousel-track");',
+      '    var slides = root.querySelectorAll(".carousel-slide");',
+      '    if (!track || slides.length < 2) return;',
+      '    var target = null, idle;',
+      '    function step(by) {',
+      '      var rtl = getComputedStyle(track).direction === "rtl";',
+      '      var edge = rtl ? "right" : "left";',
+      '      var start = track.getBoundingClientRect()[edge];',
+      '      var away = Array.prototype.map.call(slides, function (s) { return Math.abs(s.getBoundingClientRect()[edge] - start); });',
+      // while the pictures are still on their way, the next click counts from where they are going
+      '      var at = target === null ? away.indexOf(Math.min.apply(null, away)) : target;',
+      '      target = (at + by + slides.length) % slides.length;',
+      '      var to = slides[target];',
+      '      track.scrollTo({ left: track.scrollLeft + to.getBoundingClientRect()[edge] - start });',
+      '    }',
+      '    function settled() { clearTimeout(idle); idle = setTimeout(function () { target = null; }, 200); }',
+      '    track.addEventListener("scroll", settled);',
+      '    ["pointerdown", "touchstart", "wheel", "keydown"].forEach(function (type) { track.addEventListener(type, function () { target = null; }, { passive: true }); });',
+      '    var prev = root.querySelector(".carousel-prev");',
+      '    var next = root.querySelector(".carousel-next");',
+      '    if (prev) prev.addEventListener("click", function () { step(-1); });',
+      '    if (next) next.addEventListener("click", function () { step(1); });',
+      '  });',
+    )
+  }
   if (flags.hasForm) {
     parts.push(
+      '  if (typeof document.addEventListener === "function") document.addEventListener("click", function (ev) {',
+      '    var el = ev.target && typeof ev.target.closest === "function" ? ev.target.closest(\'a[href="#inquiry"]\') : null;',
+      '    if (!el) return;',
+      // the line the shell adds under #inquiry only links on to the form: the script goes there at once
+      '    var anchor = document.getElementById("inquiry");',
+      '    if (anchor && !(anchor.getAttribute && anchor.getAttribute("data-inquiry-fallback"))) return;',
+      '    var localForm = document.querySelector("form[data-inquiry-form]");',
+      '    if (localForm) {',
+      '      ev.preventDefault();',
+      '      var dlg = typeof localForm.closest === "function" ? localForm.closest("dialog") : null;',
+      '      if (dlg && typeof dlg.showModal === "function" && !dlg.open) { dlg.showModal(); return; }',
+      '      var target = (typeof localForm.closest === "function" && localForm.closest("section")) || localForm;',
+      '      if (typeof target.scrollIntoView === "function") target.scrollIntoView({ behavior: "smooth", block: "start" });',
+      '      return;',
+      '    }',
+      '    var meta = document.querySelector(\'meta[name="inquiry-fallback"]\');',
+      '    var fb = meta && meta.getAttribute("content");',
+      '    if (fb && typeof window !== "undefined" && window.location && typeof window.location.assign === "function") {',
+      '      ev.preventDefault();',
+      '      window.location.assign(fb);',
+      '    }',
+      '  });',
+      REFUSED_FIELD_JS,
       // 202 只认 /inquiry 页面同款耐久回执；重试沿用同一幂等键，改过内容才换新键。
       '  function extractPlainVerifiedInquiryId(httpStatus, parsedOk, data) {',
       '    if (!parsedOk || !data || typeof data !== "object" || Array.isArray(data)) return "";',
@@ -649,7 +705,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '          var id = res.ok ? extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data) : "";',
       '          freshCheck();',
       '          if (!status) return;',
-      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : fileFault(form, res) || statusForError(res.status); return; }',
+      '          if (!id) { status.textContent = res.ok ? fm.unconfirmed : fileFault(form, res) || refusedField(form, res.data) || statusForError(res.status); return; }',
       '          var note = (form.getAttribute("data-success-message") || fm.submitted) + (res.status === 202 ? " " + fm.reference.replace("{id}", id) : "");',
       '          status.textContent = note;',
       '          settlePlainForm(form, note.indexOf(id) < 0 ? note + " " + fm.reference.replace("{id}", id) : note, id);',
@@ -727,7 +783,7 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '        .then(function (res) {',
       '          if (submitBtn) submitBtn.disabled = false;',
       '          if (!res.ok) {',
-      '            setPlainFormStatus(status, fileFault(form, res) || copy.rejected, "error", "");',
+      '            setPlainFormStatus(status, fileFault(form, res) || refusedField(form, res.data) || copy.rejected, "error", "");',
       '            return;',
       '          }',
       '          var verifiedId = extractPlainVerifiedInquiryId(res.status, res.parsedOk, res.data);',
@@ -1021,8 +1077,18 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
     parts.push(
       '  }',
       // 把买家的选择写进一方 Cookie，买家站服务只在统计项为开时记事件。
+      '  function readSavedConsent() {',
+      '    if (typeof window !== "object" || !window || !window.location) return null;',
+      '    var raw = typeof document.cookie === "string" ? document.cookie : "";',
+      '    var m = /(?:^|;\\s*)sp_buyer_consent=([^;]+)/.exec(raw);',
+      '    if (!m) return null;',
+      '    try { var parsed = JSON.parse(decodeURIComponent(m[1])); return parsed && parsed.v === 1 ? parsed : null; } catch (_e) { return null; }',
+      '  }',
       '  function rememberConsent(on) { document.cookie = "sp_buyer_consent=" + encodeURIComponent(JSON.stringify({ v: 1, n: 1, a: on ? 1 : 0 })) + "; Path=/; Max-Age=15552000; SameSite=Lax"; }',
+      '  var priorConsent = readSavedConsent();',
+      '  if (priorConsent && priorConsent.a === 1) loadConsentedAnalytics();',
       '  document.querySelectorAll("[data-cookie-consent-banner]").forEach(function (banner) {',
+      '    if (priorConsent) { banner.setAttribute("hidden", ""); return; }',
       '    var rejectBtn = banner.querySelector("[data-consent-reject]");',
       '    var acceptBtn = banner.querySelector("[data-consent-accept]");',
       '    if (rejectBtn) {',
@@ -1045,11 +1111,87 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
-function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry, hasTurnstile = false): InteractiveNeeds {
+/**
+ * What one page loads of the site's script: the parts of the blocks on it, and with any of them the base every page of
+ * the site shares (forms and the links to them, search, language menu, consent), so that such pages share one file.
+ * A page that needs none of it takes none of it.
+ */
+function pageNeeds(site: InteractiveNeeds, html: string): InteractiveNeeds {
+  const has = (needed: boolean, found: RegExp) => needed && found.test(html)
+  const own = {
+    ...site,
+    hasForm: has(site.hasForm, /data-inquiry-form|href="#inquiry"/),
+    hasSubscribe: has(site.hasSubscribe, /data-subscribe-form/),
+    hasCatalogFilter: has(site.hasCatalogFilter, /data-catalog-filter/),
+    hasCarousel: has(site.hasCarousel, /data-carousel(?![\w-])/),
+    hasScrollingCarousel: has(site.hasScrollingCarousel, /data-carousel-scroll/),
+    hasCart: has(site.hasCart, /data-inquiry-cart/),
+    hasVideoTrigger: has(site.hasVideoTrigger, /data-video-trigger/),
+    hasDialogFallback: has(site.hasDialogFallback, /data-dialog-open/),
+    hasShowcaseControls: has(site.hasShowcaseControls, /showcase-logo-marquee|data-before-after-range|data-tab-list/),
+    hasSearch: has(site.hasSearch, /data-search-form/),
+  }
+  return hasAnyInteractiveNeed(own) ? { ...own, hasForm: site.hasForm, hasSearch: site.hasSearch } : own
+}
+
+/** The script tag of a page with this body; the file it names is kept in the plan until the release or preview is put together. */
+function pageScriptTag(plan: PreparedCompilePlan, body: string, motionChosen: boolean): string {
+  if (!plan.hashedInteractiveJsPath || plan.jsContent === null) return ''
+  let path = plan.hashedInteractiveJsPath
+  let content = plan.jsContent
+  if (plan.loaderOnly) {
+    if (!motionChosen) return ''
+  } else {
+    const needs = pageNeeds(plan.needs, body)
+    // a page that needs nothing keeps only the loader of the motion script, and none where motion is off
+    if (!hasAnyInteractiveNeed(needs) && plan.validatedSettings.motion?.enabled === false) return ''
+    content = buildInteractiveJs(needs)
+    path = `assets/site.${sha256Short(content)}.js`
+  }
+  plan.scripts.set(path, content)
+  return `\n<script src="/${escapeHtml(path)}" defer></script>`
+}
+
+/** Adds the script files the pages name: new ones from the plan, those of pages kept from the last release from there. */
+export function addPageScripts(
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+  plan: PreparedCompilePlan,
+  previous?: CompiledReleaseArtifact,
+): void {
+  for (const [name, page] of Object.entries(files)) {
+    if (!name.endsWith('.html')) continue
+    for (const [, path] of page.content.matchAll(/<script src="\/(assets\/site\.[0-9a-f]+\.js)"/g)) {
+      const content = plan.scripts.get(path as string) ?? previous?.files[path as string]?.content
+      if (content !== undefined) files[path as string] = { content, contentType: 'application/javascript; charset=utf-8' }
+    }
+  }
+}
+
+/** Whether any section of the site chose its motion, and whether any of those choices moves */
+function motionChoices(pages: readonly SitePageInput[]): { any: boolean; moving: boolean } {
+  const chosen = new Set<unknown>()
+  const walk = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return
+    const own = (value as { _motion?: unknown })._motion
+    if (own !== undefined) chosen.add(own)
+    for (const item of Object.values(value)) walk(item)
+  }
+  for (const page of pages) walk(page.document)
+  return { any: chosen.size > 0, moving: [...chosen].some((motion) => motion !== 'none') }
+}
+
+function detectInteractiveNeeds(
+  settings: SiteSettings,
+  pages: readonly SitePageInput[],
+  registry: BlockRegistry,
+  hasTurnstile = false,
+  activeTheme?: Theme,
+): InteractiveNeeds {
   let hasForm = false
   let hasSubscribe = false
   let hasCatalogFilter = false
   let hasCarousel = false
+  let hasScrollingCarousel = false
   let hasCart = false
   let hasVideoTrigger = false
   let hasDialogFallback = false
@@ -1061,22 +1203,25 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
   const ga4MeasurementId = ga4Raw.length > 0 ? ga4Raw : null
   const metaPixelId = pixelRaw.length > 0 ? pixelRaw : null
 
+  const effectiveVariant = (type: string, props: Record<string, unknown>, fallback: string): string =>
+    asString(props._variant) || activeTheme?.blockVariants?.[type] || fallback
+
   const scanBlocks = (list: readonly unknown[]): void => {
     for (const raw of list) {
       if (!raw || typeof raw !== 'object') continue
       const blk = raw as ComponentData
       const props = asRecord(blk.props)
-      if (blk.type === 'InquiryForm' || blk.type === 'ContactForm' || blk.type === 'Consult') hasForm = true
-      if (blk.type === 'GlobalTrade' && props._variant === 'distributor-program') hasForm = true
+      if (blockRendersInquiryForm(blk, activeTheme)) hasForm = true
       if (blk.type === 'Subscribe') hasSubscribe = true
       if (blk.type === 'Catalog' && asArray(props.filterGroups).length > 0) hasCatalogFilter = true
       if (blk.type === 'OverlayPanel') {
         hasDialogFallback = true
-        if (props._variant === 'subscribe-popup') hasSubscribe = true
-        if (props._variant === 'video-modal' && props.video) hasVideoTrigger = true
+        const ovVar = effectiveVariant('OverlayPanel', props, 'mobile-menu')
+        if (ovVar === 'subscribe-popup') hasSubscribe = true
+        if (ovVar === 'video-modal' && props.video) hasVideoTrigger = true
       }
-      if (blk.type === 'Consult' && props._variant === 'modal') hasDialogFallback = true
-      if (blk.type === 'Purchase' && props._variant === 'quick-view') hasDialogFallback = true
+      if (blk.type === 'Consult' && effectiveVariant('Consult', props, 'modal') === 'modal') hasDialogFallback = true
+      if (blk.type === 'Purchase' && effectiveVariant('Purchase', props, 'buy-box') === 'quick-view') hasDialogFallback = true
       if ((blk.type === 'GlobalTrade' || blk.type === 'Showcase') && props.video) hasVideoTrigger = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'video' && parseValidVideoEmbed(asRecord(props.media).video) !== null) {
         hasVideoTrigger = true
@@ -1089,6 +1234,11 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
       if ((blk.type === 'ProductGallery' || blk.type === 'FactoryGallery') && props.layout === 'carousel') hasCarousel = true
+      // the gallery's look `carousel`: the same script, and its pictures scroll into view
+      if (blk.type === 'FactoryGallery' && effectiveVariant('FactoryGallery', props, 'grid') === 'carousel') {
+        hasCarousel = true
+        hasScrollingCarousel = true
+      }
       const def = registry.get(blk.type)
       for (const s of def?.slots ?? []) {
         if (Array.isArray(props[s])) scanBlocks(props[s] as unknown[])
@@ -1112,6 +1262,7 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
     hasSubscribe,
     hasCatalogFilter,
     hasCarousel,
+    hasScrollingCarousel,
     hasLangSwitcher,
     hasCart,
     hasVideoTrigger,
@@ -1182,14 +1333,32 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
 
 const LAYOUT_SLOT_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
 
-function blocksHaveInquiryForm(blocks: readonly unknown[]): boolean {
+function blockRendersInquiryForm(blk: ComponentData, theme?: Theme): boolean {
+  const props = asRecord(blk.props)
+  if (blk.type === 'InquiryForm' || blk.type === 'ContactForm' || blk.type === 'InquiryCart') return true
+  if (blk.type === 'Consult') {
+    const v = asString(props._variant) || theme?.blockVariants?.Consult || 'modal'
+    return v !== 'regional-sales' && v !== 'contact-dock'
+  }
+  if (blk.type === 'Purchase') {
+    const v = asString(props._variant) || theme?.blockVariants?.Purchase || 'buy-box'
+    return v === 'sample-checkout'
+  }
+  if (blk.type === 'GlobalTrade') {
+    const v = asString(props._variant) || theme?.blockVariants?.GlobalTrade || 'export-map'
+    return v === 'distributor-program'
+  }
+  return false
+}
+
+function blocksHaveInquiryForm(blocks: readonly unknown[], theme?: Theme): boolean {
   for (const raw of blocks) {
     if (!raw || typeof raw !== 'object') continue
     const blk = raw as ComponentData
-    if (blk.type === 'InquiryForm') return true
+    if (blockRendersInquiryForm(blk, theme)) return true
     const props = asRecord(blk.props)
     for (const slotKey of LAYOUT_SLOT_KEYS) {
-      if (Array.isArray(props[slotKey]) && blocksHaveInquiryForm(props[slotKey] as unknown[])) {
+      if (Array.isArray(props[slotKey]) && blocksHaveInquiryForm(props[slotKey] as unknown[], theme)) {
         return true
       }
     }
@@ -1241,29 +1410,27 @@ function normalizeCatalogRoutePath(rawPath: string): string {
   return trimmed.length === 0 ? '/' : `/${trimmed}`
 }
 
-function resolveLinkHrefForLocale(
-  link: Link | undefined,
+/** For links outside a section: the menu of the generated pages and the records' own cards */
+export function linkContext(
+  input: Pick<CompileInput, 'buyerPages'>,
+  settings: SiteSettings,
   locale: SiteLocale,
-  defaultLocale: SiteLocale,
   pagesById: ReadonlyMap<string, SitePageInput>,
-): { href: string; external: boolean } {
-  if (!link) return { href: '#', external: false }
-  switch (link.kind) {
-    case 'page': {
-      const target = pagesById.get(link.pageId)
-      if (!target) return { href: '#', external: false }
-      return { href: localizedRoute(target.route, locale, defaultLocale), external: false }
-    }
-    case 'product':
-      return { href: localizedRoute(`/products/${link.productId}`, locale, defaultLocale), external: false }
-    case 'category':
-      return { href: localizedRoute(`/categories/${link.categoryId}`, locale, defaultLocale), external: false }
-    case 'url':
-      return { href: sanitizeHref(link.href), external: Boolean(link.newTab) }
-    case 'inquiry':
-      return { href: '#inquiry', external: false }
+  publicProductsById: ReadonlyMap<string, ResolvedPublicProductCard>,
+): LinkContext {
+  return {
+    locale,
+    settings,
+    pagesById,
+    publicProductsById,
+    recordsProductList: recordsProductList(input),
+    // no form on the page: an inquiry link leads to /inquiry
+    hasPageInquiryForm: false,
+    siteInquiryHref: () => null,
   }
 }
+
+const recordsProductList = ({ buyerPages }: Pick<CompileInput, 'buyerPages'>) => (buyerPages ? Boolean(buyerPages.catalog) : undefined)
 
 interface NavEntry {
   readonly label: string
@@ -1271,11 +1438,12 @@ interface NavEntry {
 }
 
 /** The saved header menu with its links resolved for one language. */
-function resolveSiteNav(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>): readonly NavEntry[] {
+function resolveSiteNav(ctx: LinkContext): readonly NavEntry[] {
+  const { settings, locale } = ctx
   const { defaultLocale } = settings
-  return settings.header.nav.map((item) => ({
+  return (settings.header.nav ?? []).map((item) => ({
     label: localizeText(item.label, locale, defaultLocale, 'Link'),
-    href: resolveLinkHrefForLocale(item.link, locale, defaultLocale, pagesById).href,
+    href: resolveLinkHref(item.link, ctx).href,
   }))
 }
 
@@ -1294,7 +1462,7 @@ function generatedNavEntries(
   if (!buyerPages?.siteNavigation) return []
   const { defaultLocale } = settings
   const address = (href: string) => normalizeCatalogRoutePath(href.startsWith(`${baseUrl}/`) ? href.slice(baseUrl.length) : href)
-  const linked = new Set(resolveSiteNav(settings, locale, pagesById).map((entry) => address(entry.href)))
+  const linked = new Set(resolveSiteNav(linkContext(input, settings, locale, pagesById, EMPTY_PUBLIC_PRODUCTS)).map((entry) => address(entry.href)))
   const labels = generatedPageNavLabels(locale)
   // the merchant's own pages at the addresses a template fills: a visitor must be able to reach them. The saved menu
   // stays as saved, and these follow it, as the generated pages do
@@ -1479,7 +1647,12 @@ function buildPublicProductsByLocale(
           continue
         }
         if (!item.link || typeof item.link !== 'object') continue
-        const resolvedLink = resolveLinkHrefForLocale(item.link as Link, locale, defaultLocale, pagesById)
+        // which cards count as products stays apart from where a link falls back to: the plain address of the record decides
+        const link = chosenLink(item.link as Link)
+        const address = link.kind === 'product' ? `/products/${link.productId}` : link.kind === 'category' ? `/categories/${link.categoryId}` : null
+        const resolvedLink = address
+          ? { href: localizedRoute(address, locale, defaultLocale), external: false }
+          : resolveLinkHref(link, linkContext(input, input.site.settings, locale, pagesById, byId))
         if (resolvedLink.external) continue
         const detailHref = resolveReachableDetailHref(resolvedLink.href)
         if (!detailHref) continue
@@ -1520,7 +1693,7 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' })
     : `<span>${escapeHtml(localizeText(settings.header.name, locale, defLoc, HOME_LINK_LABEL[locale]))}</span>`
   // An image-only link still needs a name when its brand artwork is decorative.
-  const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
+  const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId), locale).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const saved = settings.header.nav.map((item) => ({
     label: localizeText(item.label, locale, defLoc, 'Link'),
     href: resolveLinkHref(item.link, ctx).href,
@@ -1548,7 +1721,13 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? `<a class="btn btn-secondary" href="${escapeHtml(basketPageHref(ctx))}">${escapeHtml(basketCopy(locale).nav)}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${basketBtnHtml}${inquiryBtnHtml}</div></header>`
+  const brandHtml = `<a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a>`
+  const menuHtml = `<nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>`
+  const actionsHtml = `${langHtml}${basketBtnHtml}${inquiryBtnHtml}`
+  // every layout writes the name first; split moves the menu before it on wide screens (stylesheet), buttons are one group there
+  const headerHtml = `${brandHtml}${menuHtml}${theme.layout.header === 'split' ? `<div class="header-actions">${actionsHtml}</div>` : actionsHtml}`
+
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner">${headerHtml}</div></header>`
 }
 
 interface FooterLegalCopy {
@@ -1780,12 +1959,16 @@ function collectPublishedFactsSummary(input: CompileInput, locale: SiteLocale, b
 
 /** What blocks show of the site's own records and of the platform's wording, for a page in this language */
 export function siteBlockData(
-  input: Pick<CompileInput, 'confirmedFacts' | 'today' | 'publicSpecAttributes'>,
+  input: Pick<CompileInput, 'confirmedFacts' | 'today' | 'publicSpecAttributes' | 'buyerPages'>,
   settings: SiteSettings,
   locale: SiteLocale,
   pagesById: ReadonlyMap<string, SitePageInput>,
-): Pick<BlockRenderContext, 'productSpecRows' | 'certificateNames' | 'siteInquiryHref' | 'attachmentCopy' | 'basketAddLabel' | 'chatCopy'> {
+): Pick<
+  BlockRenderContext,
+  'productSpecRows' | 'certificateNames' | 'siteInquiryHref' | 'recordsProductList' | 'attachmentCopy' | 'basketAddLabel' | 'chatCopy'
+> {
   return {
+    recordsProductList: recordsProductList(input),
     productSpecRows: (productId) =>
       resolveProductSpecRowsForLocale({
         productId,
@@ -1820,6 +2003,12 @@ export interface PreparedCompilePlan {
   readonly hashedCssPath: string
   readonly jsContent: string | null
   readonly hashedInteractiveJsPath: string | null
+  /** The script only loads the motion script, so only a page with a chosen motion names it */
+  readonly loaderOnly: boolean
+  /** Everything some page of the site needs; each page takes its own part of it */
+  readonly needs: InteractiveNeeds
+  /** Path to text of the script files the pages compiled with this plan name */
+  readonly scripts: Map<string, string>
   readonly interactiveScriptGzipBytes: number
   readonly motionJsContent: string
   readonly hashedMotionJsPath: string
@@ -1868,21 +2057,25 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const blockStyles = blockStylesInUse(input.site.pages, registry)
   const siteFont = chose ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
   const fonts = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
-  const themeCss = buildThemeCss(input.theme, validation.settings)
+  const choices = motionChoices(input.site.pages)
+  const themeCss = buildThemeCss(input.theme, validation.settings, choices.any)
   const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (blockStyles.devices ? `\n${DEVICE_CSS}\n` : '') + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
-  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()))
+  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry, Boolean(input.turnstileSiteKey?.trim()), input.theme)
   let jsContent: string | null = null
   let hashedInteractiveJsPath: string | null = null
   let interactiveScriptGzipBytes = 0
-  if (hasAnyInteractiveNeed(needs)) {
+  // a section that chose a motion needs the script that loads the motion script, also where nothing else needs one
+  const interactive = hasAnyInteractiveNeed(needs)
+  const loaderOnly = !interactive && choices.moving && validation.settings.motion?.enabled !== false
+  if (interactive || loaderOnly) {
     jsContent = buildInteractiveJs(needs)
     hashedInteractiveJsPath = `assets/site.${sha256Short(jsContent)}.js`
     interactiveScriptGzipBytes = gzipSync(Buffer.from(jsContent, 'utf8')).byteLength
   }
 
-  const motionJsContent = buildDeferredMotionJs()
+  const motionJsContent = buildDeferredMotionJs(choices.any ? (validation.settings.motion ?? DEFAULT_SITE_MOTION) : undefined)
   const hashedMotionJsPath = `assets/motion.${sha256Short(motionJsContent)}.js`
   const motionScriptGzipBytes = gzipSync(Buffer.from(motionJsContent, 'utf8')).byteLength
 
@@ -1904,6 +2097,9 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     hashedCssPath,
     jsContent,
     hashedInteractiveJsPath,
+    loaderOnly,
+    needs,
+    scripts: new Map(),
     interactiveScriptGzipBytes,
     motionJsContent,
     hashedMotionJsPath,
@@ -2192,6 +2388,7 @@ export function compileSinglePageForLocale(
     inquiryForm: input.inquiryForm,
     turnstileSiteKey: input.turnstileSiteKey?.trim() || undefined,
     lcpAssigned: false,
+    motion: { mark: resolvedSettings.motion?.enabled !== false },
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
 
@@ -2231,12 +2428,12 @@ export function compileSinglePageForLocale(
   ]
   const ogImgRef = resolvedPage.root.props.ogImage ?? resolvedSettings.seo.ogImage
   if (ogImgRef?.assetId) {
-    const ogAsset = input.assets.get(ogImgRef.assetId)
+    const ogAsset = input.assets.get(ogImgRef.assetId) ?? input.assets.get(ogImgRef.assetId.toLowerCase())
     if (ogAsset) {
       const rawPath = ogAsset.publicPath
       const ogImageUrl = /^https?:\/\//i.test(rawPath) ? rawPath : `${plan.baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`
       ogTags.push(`<meta property="og:image" content="${escapeHtml(ogImageUrl)}">`)
-      const ogAlt = ogImgRef.alt.trim().length > 0 ? ogImgRef.alt : (ogAsset.altText ?? '')
+      const ogAlt = resolvedImageAlt(ogImgRef.alt, ogAsset, locale)
       if (ogAlt.length > 0) {
         ogTags.push(`<meta property="og:image:alt" content="${escapeHtml(ogAlt)}">`)
       }
@@ -2255,7 +2452,6 @@ export function compileSinglePageForLocale(
     : renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
 
   const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
   const shouldInjectChat = Boolean(plan.chatAssets && (input.enableStorefrontChat === true || chatBlockProps !== null))
@@ -2281,9 +2477,12 @@ export function compileSinglePageForLocale(
     (page.type === 'CONTACT' || page.type === 'PRIVACY' || page.type === 'TERMS' || page.type === 'NOT_FOUND') &&
     !/<h1\b/i.test(mainHtml) &&
     rootTitle.trim().length > 0
-  const effectiveMainHtml = needsFallbackH1
+  const shownMainHtml = needsFallbackH1
     ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
     : mainHtml
+  const effectiveMainHtml = limitInquiryFields(placeInquiryAnchor(shownMainHtml))
+  const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml)
+  const scriptTag = pageScriptTag(plan, headerHtml + effectiveMainHtml + fallbackHtml + consentHtml + chatWidgetHtml + footerHtml, Boolean(ctx.motion?.chosen))
 
   const html = [
     '<!doctype html>',
@@ -2299,11 +2498,15 @@ export function compileSinglePageForLocale(
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
+    !ctx.hasPageInquiryForm
+      ? `<meta name="inquiry-fallback" content="${escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', locale, resolvedSettings.defaultLocale))}">`
+      : '',
     motionLayerMeta(plan),
     '</head>',
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${effectiveMainHtml}</main>`,
+    fallbackHtml,
     consentHtml,
     chatWidgetHtml,
     footerHtml + scriptTag + chatScriptTag,
@@ -2345,6 +2548,64 @@ export function compileSinglePageForLocale(
   }
 }
 
+/**
+ * `#inquiry` where no element carries that id (a page without a form, or with one that has its own id): one visible line
+ * under the page that leads to the form, so that the link also works without the script.
+ */
+/** A form that sends an inquiry, as it stands in a page; the chat window's lead form is not one. */
+const INQUIRY_FORM_TAG = /<form\b(?![^>]*data-chat-lead-form)[^>]*(?:data-inquiry-form="true"|action="\/_api\/inquiry")/
+const INQUIRY_ID = / id="inquiry"(?=[\s/>])/g
+
+/**
+ * `#inquiry` lands at the first inquiry form of a page, whatever block draws it, and the page carries the id once. A page
+ * without a form keeps the first such anchor the merchant set.
+ */
+function placeInquiryAnchor(mainHtml: string): string {
+  const formAt = INQUIRY_FORM_TAG.exec(mainHtml)?.index
+  if (formAt === undefined) {
+    let seen = false
+    return mainHtml.replace(INQUIRY_ID, (id) => {
+      const first = !seen
+      seen = true
+      return first ? id : ''
+    })
+  }
+  // the sections still open where the form starts; the innermost is the form's own block
+  const open: { at: number; tag: string }[] = []
+  for (const found of mainHtml.slice(0, formAt).matchAll(/<section\b[^>]*>|<\/section>/g)) {
+    if (found[0] === '</section>') open.pop()
+    else open.push({ at: found.index, tag: found[0] })
+  }
+  const own = open.at(-1)
+  // another block that had the id gets its own back
+  const unnamed = (html: string) =>
+    html.replace(/<[a-z][^<>]* id="inquiry"(?=[\s/>])[^<>]*>/g, (tag) => {
+      const blockId = /\sdata-block-id="([^"]+)"/.exec(tag)?.[1]
+      return tag.replace(new RegExp(INQUIRY_ID.source), blockId && blockId !== 'inquiry' ? ` id="${blockId}"` : '')
+    })
+  if (own && new RegExp(INQUIRY_ID.source).test(own.tag)) return unnamed(mainHtml.slice(0, own.at)) + own.tag + unnamed(mainHtml.slice(own.at + own.tag.length))
+  // else a section around the form's block, so that the buyer lands at its heading and the block keeps its own id
+  const start = own?.at ?? formAt
+  let end = mainHtml.indexOf('</form>', formAt) + '</form>'.length
+  if (own) {
+    let depth = 0
+    for (const found of mainHtml.slice(own.at).matchAll(/<section\b|<\/section>/g)) {
+      depth += found[0] === '</section>' ? -1 : 1
+      end = own.at + found.index + found[0].length
+      if (depth === 0) break
+    }
+  }
+  return `${unnamed(mainHtml.slice(0, start))}<section id="inquiry" class="inquiry-anchor">${unnamed(mainHtml.slice(start, end))}</section>${unnamed(mainHtml.slice(end))}`
+}
+
+/** On a page without any inquiry form, `#inquiry` is a line that links on to the form. */
+function inquiryFallbackHtml(ctx: CompileContext, headerHtml: string, mainHtml: string, footerHtml: string): string {
+  const shell = `${headerHtml}${mainHtml}${footerHtml}`
+  if (!shell.includes('href="#inquiry"') || INQUIRY_FORM_TAG.test(mainHtml) || new RegExp(INQUIRY_ID.source).test(shell)) return ''
+  const href = escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale))
+  return `<p id="inquiry" class="inquiry-fallback" data-inquiry-fallback="true"><a href="${href}">${escapeHtml(siteChrome(ctx.locale).inquireNow)}</a></p>`
+}
+
 export interface SiteShellDocumentOptions {
   readonly input: CompileInput
   readonly plan: PreparedCompilePlan
@@ -2360,7 +2621,8 @@ export interface SiteShellDocumentOptions {
 }
 
 export function renderSiteShellDocument(options: SiteShellDocumentOptions): string {
-  const { input, plan, resolvedSettings, locale, route, title, description, mainHtml, extraHeadHtml, extraBodyEndHtml } = options
+  const { input, plan, resolvedSettings, locale, route, title, description, extraHeadHtml, extraBodyEndHtml } = options
+  const mainHtml = limitInquiryFields(placeInquiryAnchor(options.mainHtml))
   const locRoute = localizedRoute(route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${locRoute}`
   const shellHasInquiryAnchor = /\bid="inquiry"(?:\s|>)/.test(mainHtml)
@@ -2392,7 +2654,8 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const headerHtml = renderHeader(ctx, route)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+  const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, mainHtml, footerHtml)
+  const scriptTag = pageScriptTag(plan, headerHtml + mainHtml + fallbackHtml + consentHtml + footerHtml, false)
   const extraEnd = extraBodyEndHtml ? `\n${extraBodyEndHtml}` : ''
 
   return [
@@ -2412,6 +2675,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main">${mainHtml}</main>`,
+    fallbackHtml,
     consentHtml,
     footerHtml + scriptTag + extraEnd,
     '</body>',
@@ -2482,7 +2746,9 @@ export function appendBuyerPagesToRelease(
       plan.validatedSettings.locales.map((locale) => [
         locale,
         [
-          ...resolveSiteNav(plan.validatedSettings, locale, plan.pagesById),
+          ...resolveSiteNav(
+            linkContext(input, plan.validatedSettings, locale, plan.pagesById, plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS),
+          ),
           ...generatedNavEntries(input, plan.validatedSettings, locale, plan.baseUrl, plan.pagesById),
         ].flatMap((entry) => (entry.href === '#' ? [] : [entry.href === '#inquiry' ? { ...entry, href: '/inquiry' } : entry])),
       ]),
@@ -2579,6 +2845,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
+  addPageScripts(files, plan)
   const binaryFiles = addFontFiles(files, plan)
 
   return {

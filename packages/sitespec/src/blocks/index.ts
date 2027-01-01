@@ -101,6 +101,8 @@ export const FeatureStrip = defineBlock({
   group: 'hero',
   label: { 'zh-CN': '卖点条', en: 'Feature strip' },
   props: z.strictObject({
+    // `look` is how the same content is laid out. Absent (the first name) is the drawing of before; it has no default.
+    look: z.enum(['columns', 'rows', 'panel']).optional(),
     items: z.array(z.strictObject({ icon, title: plainText(50, 1), text: textOrFact(140).optional() })).min(2).max(6),
   }),
   defaults: {
@@ -133,6 +135,8 @@ export const ProductGrid = defineBlock({
     showInquiryButton: z.boolean(),
     /** Added from the library: plainly marked example cards stand in until a product is on sale */
     examples: z.boolean().optional(),
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
+    examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: { source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: true },
   requires: ['products'],
@@ -145,6 +149,7 @@ export const SpecTable = defineBlock({
   group: 'product',
   label: { 'zh-CN': '规格表', en: 'Specification table' },
   props: z.strictObject({
+    look: z.enum(['table', 'two-columns', 'value-tiles']).optional(),
     title: plainText(80).optional(),
     source: z.discriminatedUnion('kind', [
       /** 产品详情页模板里用：当前产品已确认的全部参数，按行业包的属性顺序排 */
@@ -169,6 +174,7 @@ export const CertificateWall = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '证书墙', en: 'Certificates' },
   props: z.strictObject({
+    look: z.enum(['plain-list', 'badges']).optional(),
     title: plainText(80).optional(),
     /** 只展示已确认、未过期的证书；到期的那一天徽章自动撤下（B2-10） */
     source: z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('all') }), z.strictObject({ kind: z.literal('selected'), certificates: z.array(factOnly).min(1).max(24) })]),
@@ -186,6 +192,7 @@ export const FactoryStats = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '工厂数字', en: 'Factory in numbers' },
   props: z.strictObject({
+    look: z.enum(['tiles', 'ribbon', 'ledger']).optional(),
     title: plainText(80).optional(),
     items: z.array(z.strictObject({ label: plainText(60, 1), value: factOnly, icon: icon.optional() })).max(6),
     /** Added from the library: fixed words that say what goes here stand in until a confirmed fact does */
@@ -205,6 +212,7 @@ export const InquiryForm = defineBlock({
   group: 'conversion',
   label: { 'zh-CN': '询价表单', en: 'Inquiry form' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'two-columns', 'intro-beside']).optional(),
     title: plainText(80, 1),
     intro: plainText(240).optional(),
     /** 姓名、邮箱、留言是必填的固定字段；这里选额外要收哪些 */
@@ -239,7 +247,7 @@ export const CtaBanner = defineBlock({
   version: 1,
   group: 'conversion',
   label: { 'zh-CN': '行动号召条', en: 'Call to action' },
-  props: z.strictObject({ headline: plainText(90, 1), text: plainText(200).optional(), action: button }),
+  props: z.strictObject({ look: z.enum(['stacked', 'button-beside', 'boxed']).optional(), headline: plainText(90, 1), text: plainText(200).optional(), action: button }),
   defaults: { headline: 'Ready to start your project?', action: { label: 'Contact us', link: { kind: 'inquiry' } } },
 })
 
@@ -259,7 +267,7 @@ export const ImageBlock = defineBlock({
   version: 1,
   group: 'content',
   label: { 'zh-CN': '图片', en: 'Image' },
-  props: z.strictObject({ image: imageSchema.nullable(), caption: plainText(160).optional(), aspect: z.enum(['auto', '1:1', '4:3', '16:9', '3:4']), link: linkSchema.optional() }),
+  props: z.strictObject({ look: z.enum(['plain', 'wide', 'caption-beside']).optional(), image: imageSchema.nullable(), caption: plainText(160).optional(), aspect: z.enum(['auto', '1:1', '4:3', '16:9', '3:4']), link: linkSchema.optional() }),
   defaults: { image: null, aspect: 'auto' },
 })
 
