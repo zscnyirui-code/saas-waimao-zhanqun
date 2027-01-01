@@ -2,7 +2,15 @@
 // 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
 import { MESSAGES } from '@platform/i18n'
 import { shopListingOf } from '@platform/renderer/shop-content'
-import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, pageRootSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
+import {
+  type BlockDefinition,
+  type BlockGroup,
+  type BlockRegistry,
+  blockPropsJsonSchema,
+  pageRootSchema,
+  type Theme,
+  type ThemeOverrides,
+} from '@platform/sitespec'
 import { type Config, createUsePuck, type Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode, useState } from 'react'
 import { z } from 'zod'
@@ -237,7 +245,7 @@ function fieldFor(
           itemRequired: schema.items.required,
           itemProperties: schema.items.properties as Record<
             string,
-            { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }
+            { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[]; maxLength?: number }
           >,
         },
         factValues,
@@ -371,7 +379,7 @@ function AsStored({
 
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
 
-const rootLimit = (key: 'title' | 'description'): number | undefined =>
+export const rootLimit = (key: 'title' | 'description'): number | undefined =>
   (z.toJSONSchema(pageRootSchema, { unrepresentable: 'any', io: 'input' }) as Json).properties?.props?.properties?.[key]?.maxLength
 
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {

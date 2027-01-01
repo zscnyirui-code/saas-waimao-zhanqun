@@ -12,7 +12,6 @@ import windowEn from '@/app/editor/window-messages/en.json'
 import windowZhCN from '@/app/editor/window-messages/zh-CN.json'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { useEditorWindow } from './editor-window-context.tsx'
-import { LimitedField } from './limited-field.tsx'
 import {
   type EditorMediaAsset,
   evaluateFactualPhotoSelection,
@@ -21,6 +20,7 @@ import {
   isFactualPhotoSlot,
   NOT_APPROVED_COPY,
 } from './factual-photo-guard.ts'
+import { LimitedField } from './limited-field.tsx'
 import { altAfterChange } from './picture-places.ts'
 import { RichTextBox } from './rich-text-box.tsx'
 import { PIECE, pieces } from './rich-text-tiptap.ts'
@@ -215,9 +215,9 @@ const TEXT = {
 } as const
 
 /** The longest address a link takes */
-const HREF_LIMIT = (z.toJSONSchema(linkSchema, { io: 'input', unrepresentable: 'any' }) as { oneOf?: { properties?: { href?: { maxLength?: number } } }[] }).oneOf?.find(
-  (one) => one.properties?.href,
-)?.properties?.href?.maxLength
+const HREF_LIMIT = (
+  z.toJSONSchema(linkSchema, { io: 'input', unrepresentable: 'any' }) as { oneOf?: { properties?: { href?: { maxLength?: number } } }[] }
+).oneOf?.find((one) => one.properties?.href)?.properties?.href?.maxLength
 
 export const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
 
@@ -1253,14 +1253,14 @@ export interface ArrayFieldSchemaHint {
   maxItems?: number
   blockType?: string
   mediaAssets?: readonly EditorMediaAsset[]
-  itemProperties?: Record<string, { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }>
+  itemProperties?: Record<string, { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[]; maxLength?: number }>
   /** the item schema's `required`: a picture named here cannot be cleared */
   itemRequired?: readonly string[]
   /** the language of the page, which a starter photo is described in */
   contentLocale?: EditorLocale
 }
 
-const isImagePropSchema = (s: { properties?: Record<string, unknown>; anyOf?: unknown[] } | undefined): boolean => {
+const isImagePropSchema = (s: { properties?: Record<string, unknown>; anyOf?: unknown[]; maxLength?: number } | undefined): boolean => {
   if (!s) return false
   if (s.properties && Object.hasOwn(s.properties, 'assetId') && Object.hasOwn(s.properties, 'alt')) return true
   if (Array.isArray(s.anyOf)) {
@@ -1460,17 +1460,17 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                     }
                     if (propSchema?.properties && Object.hasOwn(propSchema.properties, 'blocks')) {
                       return (
-                        <label key={propKey} style={labelStyle}>
-                          <span>{propKey === 'answer' ? t.answer : propKey}</span>
+                        <div key={propKey} style={labelStyle}>
+                          <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propKey}</label>
                           <LimitedField
                             multiline
                             limit={onePiece(richTextToSimpleString(propVal))}
                             locale={locale}
                             value={richTextToSimpleString(propVal)}
                             onChange={(next) => onChange(updateListItem(list, idx, { ...obj, [propKey]: simpleStringToRichText(next) }))}
-                            box={{ rows: 2, disabled: readOnly, style: inputStyle }}
+                            box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
                           />
-                        </label>
+                        </div>
                       )
                     }
                     const labelText =
@@ -1756,13 +1756,7 @@ function lineField(locale: EditorLocale, label: string, maxLength?: number): Fie
     render: ({ value, onChange, id, readOnly }) => (
       <div style={labelStyle}>
         <label htmlFor={id}>{label}</label>
-        <LimitedField
-          limit={maxLength}
-          locale={locale}
-          value={asText(value)}
-          onChange={onChange}
-          box={{ id, disabled: readOnly, style: inputStyle }}
-        />
+        <LimitedField limit={maxLength} locale={locale} value={asText(value)} onChange={onChange} box={{ id, disabled: readOnly, style: inputStyle }} />
       </div>
     ),
   }

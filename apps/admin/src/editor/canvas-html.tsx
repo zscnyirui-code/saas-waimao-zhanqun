@@ -15,9 +15,9 @@ import {
 } from 'react'
 import { type CanvasTarget, canvasTargets, type DrawWith, type PartTarget, partTargets } from './canvas-targets.ts'
 import type { EditorLocale } from './fields.tsx'
+import { blockParts, type EditableValue, type PropPath, textLimit, valueAt } from './inline-edit.ts'
 import { limitNotes } from './limit-notes.ts'
 import { cutAt, keepWithin } from './text-limit.ts'
-import { blockParts, type EditableValue, type PropPath, textLimit, valueAt } from './inline-edit.ts'
 
 /** A block on the canvas and the properties the page stores for it */
 export interface CanvasBlock {

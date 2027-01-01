@@ -17,6 +17,7 @@ import {
   useEditorWindow,
 } from '@/editor/editor-window-context'
 import type { RefusedTexts } from '@/editor/refused-text'
+import { JumpInside } from '@/editor/save-problem'
 import { sectionName } from '@/editor/section-catalog'
 import type { SitePageSummary } from '@/server/editor-lifecycle'
 import type { SiteRevision } from '@/server/site-saved-combinations'
@@ -240,6 +241,7 @@ function WindowInside({ children }: { children: ReactNode }) {
 
   return (
     <EditorWindowProvider value={state}>
+      <JumpInside />
       <div className="flex h-full min-h-0">
         <Rail
           current={current}

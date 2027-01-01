@@ -123,7 +123,9 @@ export function applyPropEdit(def: BlockDefinition, props: Props, path: PropPath
   const next = withValueAt(props, path, value)
   // a text that is too long may only get shorter
   const before = valueAt(props, path)
-  const grown = tooLongTexts(def, next).some((long) => long.path.join('.') === path.join('.') && !(typeof before === 'string' && String(value).length < before.length))
+  const grown = tooLongTexts(def, next).some(
+    (long) => long.path.join('.') === path.join('.') && !(typeof before === 'string' && String(value).length < before.length),
+  )
   if (!grown && accepts(def, next)) return { ok: true, props: next }
   if (value !== '') return { ok: false, reason: 'refused' }
   // emptied: words the block can do without go away altogether

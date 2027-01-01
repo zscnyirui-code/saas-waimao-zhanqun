@@ -27,6 +27,7 @@ import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { overtakenRefusals, pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
+import { findTooLong, type Jump, JumpContext, JumpInside, type LongText, SaveProblem, tooLongSentence } from '@/editor/save-problem'
 import { sectionName } from '@/editor/section-catalog'
 import { deepEqual } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
@@ -298,6 +299,17 @@ export function EditorClient({
   const manualConflictRef = useRef(manualConflict)
   manualConflictRef.current = manualConflict
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
+  // the texts that are too long for the page to be saved, as the last refused save had them
+  const [tooLong, setTooLong] = useState<readonly LongText[] | null>(null)
+  const [jump, setJump] = useState<Jump | null>(null)
+  // set on every render: the autosave keeps its first view of the language and of which editor is open
+  const sayTooLong = useRef<(long: readonly LongText[]) => string>(() => '')
+  /** Why a page was refused, when a text on it is too long: plain words for every place that says so */
+  const refusedFor = useCallback((page: Data): string | null => {
+    const long = findTooLong(page, FULL_BLOCK_REGISTRY)
+    setTooLong(long.length > 0 ? long : null)
+    return long.length > 0 ? sayTooLong.current(long) : null
+  }, [])
   const savingForPreviewRef = useRef(false)
   const savingByHandRef = useRef(false)
   const previewsMadeRef = useRef(0)
@@ -484,6 +496,7 @@ export function EditorClient({
           ? saveDraftAction(persistedPageId, locale, baseVersion, payload, true)
           : saveDraftAction(persistedPageId, locale, baseVersion, payload))
         if (r.ok) {
+          setTooLong(null)
           savedDataRef.current = payload
           setVersion(r.draftVersion)
           setManualConflict(null)
@@ -496,7 +509,8 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: false, conflict: true, currentVersion: r.currentVersion }
         }
-        return { ok: false, issues: r.issues }
+        const why = refusedFor(payload)
+        return { ok: false, issues: why ? [why] : r.issues }
       },
       onStateChange: (next) => setAutosaveState(next),
     })
@@ -514,7 +528,7 @@ export function EditorClient({
       ctrl.dispose()
       autosaveRef.current = null
     }
-  }, [persistedPageId, initialDraftVersion, locale, zh, loadVersions])
+  }, [persistedPageId, initialDraftVersion, locale, zh, loadVersions, refusedFor])
 
   // C3-07 / C3-08 / C3-10：挂载时申请编辑锁 + 心跳续期 + 卸载释放 + 加载站点页面与版本历史
   useEffect(() => {
@@ -811,6 +825,12 @@ export function EditorClient({
     return true
   }
 
+  sayTooLong.current = (long) =>
+    tooLongSentence(long, uiLocale, (type) => (easy ? sectionName(type, uiLocale) : (FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type)))
+  const saveProblem = tooLong ? (
+    <SaveProblem words={sayTooLong.current(tooLong)} locale={uiLocale} onGo={() => setJump({ to: tooLong[0] as LongText })} />
+  ) : null
+
   const doPublish = async (d: Data, draftVersion = version): Promise<void> => {
     if (isReadOnlyRef.current) {
       setGuardNote(windowCopy.readOnly)
@@ -856,6 +876,7 @@ export function EditorClient({
         notices: r.notices,
       })
     } else if (r.code === 'validation_failed') {
+      refusedFor(d)
       showPublishResult({ kind: 'validation_failed', issues: r.issues, ...('fixes' in r ? { fixes: r.fixes } : {}) })
     } else if (r.code === 'no_site') {
       showPublishResult({ kind: 'no_site', message: r.message })
@@ -962,6 +983,7 @@ export function EditorClient({
     }
     const r = await saveDraftAction(pageId, locale, base, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     if (r.ok) {
+      setTooLong(null)
       savedDataRef.current = d
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
@@ -976,7 +998,7 @@ export function EditorClient({
       // 读取真实版本记录，供冲突卡片做只读比较
       void loadVersions(pageId)
     } else {
-      setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
+      setSaveNote({ kind: 'error', text: t('saveFailed', { message: refusedFor(d) ?? r.issues.join('; ') }) })
     }
   }
 
@@ -1597,7 +1619,7 @@ export function EditorClient({
 
   if (easy && frame)
     return (
-      <>
+      <JumpContext value={jump}>
         <EditorWindow
           place={place}
           registry={FULL_BLOCK_REGISTRY}
@@ -1625,6 +1647,7 @@ export function EditorClient({
                 </p>
               ) : null}
               {conflictCard}
+              {saveProblem}
             </>
           }
           draft={{
@@ -1667,7 +1690,7 @@ export function EditorClient({
           notify={notify}
         />
         {dialogs}
-      </>
+      </JumpContext>
     )
 
   return (
@@ -1865,7 +1888,9 @@ export function EditorClient({
         {previewLine}
         {guardLine}
 
-        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
+        {saveProblem}
+
+        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) && !(saveProblem && saveNote.kind === 'error') ? (
           <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
           </p>
@@ -1923,21 +1948,28 @@ export function EditorClient({
           className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
           style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
         >
-          <Puck
-            key={puckKey}
-            config={config}
-            overrides={editorOverrides}
-            plugins={editorPlugins}
-            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-            data={data}
-            viewports={viewports}
-            dnd={{ enableDragHandle: true, behavior: 'auto' }}
-            height="100%"
-            onChange={handleCanvasChange}
-            renderHeaderActions={({ state }) => <div className="flex items-center gap-2">{actions(state.data)}</div>}
-            headerTitle={t('title')}
-          />
+          <JumpContext value={jump}>
+            <Puck
+              key={puckKey}
+              config={config}
+              overrides={editorOverrides}
+              plugins={editorPlugins}
+              permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+              dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+              data={data}
+              viewports={viewports}
+              dnd={{ enableDragHandle: true, behavior: 'auto' }}
+              height="100%"
+              onChange={handleCanvasChange}
+              renderHeaderActions={({ state }) => (
+                <div className="flex items-center gap-2">
+                  <JumpInside />
+                  {actions(state.data)}
+                </div>
+              )}
+              headerTitle={t('title')}
+            />
+          </JumpContext>
         </div>
       ) : (
         // A disabled fieldset turns off every control of the simple editor at once.
@@ -1950,6 +1982,7 @@ export function EditorClient({
             saveStatus={mobileSaveStatus}
             mediaAssets={mediaAssets}
             onChange={(p) => replaceData(toPuckData(p))}
+            jump={jump}
           />
         </fieldset>
       )}
