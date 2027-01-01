@@ -71,13 +71,20 @@
 
 /* Below 638px Puck also gives its header a row of height 0 while a panel is open. The header keeps its row. */
 @media (max-width: 637.98px) {
+  /* room for the header, the page, the panel and the bar: 520px, more with enlarged text. In a shorter window the page scrolls.
+     Only with a panel open: without one the canvas would take every swipe and the bar could not be reached */
+  [data-editor-full]:has([class*="_PuckLayout--leftSideBarVisible_"]) {
+    min-height: calc(380px + 8.75rem) !important;
+  }
+
   /* the repeated [class] outweighs Puck's rules for the open and the enlarged panel, whatever the order of the sheets */
   [data-editor-full] [class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
     grid-template-rows: min-content auto 30% 0 var(--puck-pluginbar-width);
   }
 
   [data-editor-full] [class*="_PuckLayout--isExpanded_"][class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
-    grid-template-rows: min-content auto 55% 0 var(--puck-pluginbar-width);
+    /* up to 55%: in a short window the panel gives way, not the bar that makes it small again */
+    grid-template-rows: min-content auto minmax(0, 55%) 0 var(--puck-pluginbar-width);
   }
 
   [data-editor-full]
