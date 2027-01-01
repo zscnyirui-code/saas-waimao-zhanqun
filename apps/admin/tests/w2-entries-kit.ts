@@ -94,6 +94,8 @@ export function filled(def: BlockDefinition): Props[] {
   const own = (props: Props) => Object.fromEntries(Object.entries(props).filter(([key]) => key !== 'id' && !key.startsWith('_')))
   return [...built, ...more.map(own)].filter((props, n, all) => all.findIndex((one) => same(one, props)) === n)
 }
+/** What a value looks like apart from the words made up for it: two with the same shape are drawn and edited by the same controls */
+export const shapeOf = (value: unknown): string => JSON.stringify(value)?.replace(/qz\d+/g, 'qz') ?? ''
 /** One good example of a block whose entries hold this field */
 export function exampleWith(def: BlockDefinition, list: string, key: string): { props: Props; entry: Path } {
   for (const props of filled(def)) {
