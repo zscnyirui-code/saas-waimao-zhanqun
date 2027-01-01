@@ -26,7 +26,16 @@ import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
-import { overtakenRefusals, pendingRefusals, RefusedContext, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
+import {
+  followEntries,
+  overtakenRefusals,
+  pendingRefusals,
+  RefusedContext,
+  type RefusedText,
+  type RefusedTexts,
+  refusedAtEntry,
+  refusedKey,
+} from '@/editor/refused-text'
 import {
   findTooLong,
   type Jump,
@@ -357,6 +366,8 @@ export function EditorClient({
   const refused = useMemo<RefusedTexts>(
     () => ({
       get: (blockId, field) => refusedByKey.get(refusedKey(blockId, field)),
+      atEntry: (blockId, list, items, at, key) => refusedAtEntry(refusedByKey, blockId, list, items, at, key),
+      follow: (blockId, list, before, after) => setRefusedByKey((now) => followEntries(now, blockId, list, before, after)),
       put: (text) => setRefusedByKey((now) => new Map(now).set(refusedKey(text.blockId, text.field), text)),
       drop: (blockId, field) =>
         setRefusedByKey((now) => {

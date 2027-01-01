@@ -150,8 +150,12 @@ export interface Jump {
 }
 export const JumpContext = createContext<Jump | null>(null)
 
-/** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
-export function focusText(to: LongText, tries = 120, opened = false): void {
+/**
+ * Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way. `from` had
+ * the focus at the press: once the merchant has gone on to something else, nothing is taken from them.
+ */
+export function focusText(to: LongText, tries = 120, opened = false, from = document.activeElement): void {
+  if (document.activeElement !== from && document.activeElement !== document.body) return
   const form = document.querySelector('form[class*="PuckFields"]')
   const name = String(to.path[0])
   const entry = to.path.find((key) => typeof key === 'number')
@@ -172,7 +176,7 @@ export function focusText(to: LongText, tries = 120, opened = false): void {
       return
     }
   } else if (!opened) (row?.firstElementChild as HTMLElement | undefined)?.click()
-  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened || row !== undefined), 25)
+  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened || row !== undefined, from), 25)
 }
 
 /** Stands inside Puck: selects the section of the text and goes to its field */

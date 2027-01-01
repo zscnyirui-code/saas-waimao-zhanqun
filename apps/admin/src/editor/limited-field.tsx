@@ -16,8 +16,11 @@ export interface LimitedFieldProps {
   multiline?: boolean
   /** the count as figures only, where the words beside it already say what is wrong */
   figures?: boolean
-  /** what was typed here before and is not in the page, with why */
-  waiting?: { text: string; refused: string } | undefined
+  /**
+   * Given, even as null, when whoever renders the field keeps what the page would not take: it is then shown from here,
+   * and `onChange` answers a refusal only to have it kept.
+   */
+  waiting?: { text: string; refused: string } | null | undefined
   /** may answer with the text as the page will give it back, when that is not the text as written, or with why it is not taken */
   onChange: (value: string) => unknown
   /** everything else goes to the input or textarea as it is */
@@ -49,9 +52,10 @@ export function LimitedField({ value, limit, locale, multiline, figures, waiting
   /** the same, while a keyboard for Chinese writes */
   const composing = useRef<{ before: string; start: number | undefined } | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
-  const [held, setHeld] = useState<Held>({ seen: value, sent: [], text: waiting?.text ?? value, note: waiting ? { refused: waiting.refused } : null })
+  const [held, setHeld] = useState<Held>({ seen: value, sent: [], text: value, note: null })
   if (value !== held.seen) setHeld(follow(held, value))
-  const shown = draft ?? held.text
+  const current = waiting?.text ?? held.text
+  const shown = draft ?? current
 
   useEffect(() => {
     const field = ref.current
@@ -72,7 +76,7 @@ export function LimitedField({ value, limit, locale, multiline, figures, waiting
     let next = field.value
     let word: 'cut' | 'full' | null = null
     if (limit !== undefined) {
-      const before = from?.before ?? held.text
+      const before = from?.before ?? current
       const kept = keepWithin(before, next, limit, from?.start, field.selectionEnd ?? undefined)
       if (kept.cut) {
         next = kept.value
@@ -85,13 +89,13 @@ export function LimitedField({ value, limit, locale, multiline, figures, waiting
     }
     was.current = null
     how.current = ''
-    if (next === held.text) {
+    if (next === current) {
       if (word) setHeld((now) => ({ ...now, note: word }))
       return
     }
     const answer = onChange(next)
     if (isRefusal(answer)) {
-      setHeld((now) => ({ ...now, text: next, note: answer }))
+      if (waiting === undefined) setHeld((now) => ({ ...now, text: next, note: answer }))
       return
     }
     const back = typeof answer === 'string' ? answer : next
@@ -139,7 +143,7 @@ export function LimitedField({ value, limit, locale, multiline, figures, waiting
   const words = limit === undefined ? '' : countNote(shown.length, limit, locale)
   const count = figures && words ? `${shown.length}/${limit}` : words
   const over = limit !== undefined && shown.length > limit
-  const { note } = held
+  const note = waiting ? { refused: waiting.refused } : held.note
 
   return (
     <div className="min-w-0">
