@@ -147,9 +147,10 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
     }
   }
 
+  const isOwn = (choice: Choice) => choice.industry === choices.industry
   const grid = (offered: readonly Choice[]) => (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
-      {offered.map((choice) => {
+      {[...offered.filter(isOwn), ...offered.filter((choice) => !isOwn(choice))].map((choice) => {
         const id = idOf(choice)
         const look = lookAfter(choice, choices.overrides)
         return (
@@ -170,6 +171,7 @@ export function TemplateStart({ uiLocale, contentLocale, canEdit, siteId, onAppl
                 <IndustryIcon industry={choice.industry} />
                 <span className="min-w-0">
                   {nameOf(choice)}
+                  {isOwn(choice) ? <span className="block text-xs font-normal text-brand">{copy.yourIndustry}</span> : null}
                   {choice.themeId === choices.themeId && choice.addedPages === 0 ? (
                     <span className="block text-xs font-normal text-ok">{copy.inUse}</span>
                   ) : null}

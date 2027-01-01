@@ -632,6 +632,8 @@ export interface DemoChoice extends DesignOutcome {
 }
 
 export interface TemplateChoices {
+  /** the shop's trade, whose designs the panel lists first */
+  readonly industry?: string | undefined
   readonly siteId: string
   readonly themeId: string
   readonly overrides: ThemeOverrides
@@ -717,6 +719,7 @@ export async function previewSiteTemplates(
       : { rows: [] }
     const theme = storedTheme(row.settings, row.pack)
     return {
+      industry: parseIndustry(row.pack),
       siteId,
       ...theme,
       updatedAt: row.revision,
