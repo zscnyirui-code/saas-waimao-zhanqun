@@ -7,6 +7,7 @@ import { createContext, type ReactElement, useContext, useEffect, useState } fro
 import en from '@/app/editor/window-messages/en.json'
 import zhCN from '@/app/editor/window-messages/zh-CN.json'
 import { Button } from '@/components/ui/button'
+import { addressWord, buttonWord, partWords, planWords } from './fields.tsx'
 import { type PropPath, tooLongTexts, valueAt, withValueAt } from './inline-edit.ts'
 import { LimitedField } from './limited-field.tsx'
 import { propLabel, rootLimit } from './puck-config.ts'
@@ -56,6 +57,15 @@ export function textNow(data: unknown, to: LongText): string {
   return typeof text === 'string' ? text : ''
 }
 
+/** Those whose section, and whose place in it, the page still has */
+export function stillThere(data: unknown, long: readonly LongText[]): LongText[] {
+  const page = data as PageData
+  return long.filter((one) => {
+    if (one.blockId === null) return true
+    return typeof valueAt(findBlockById(page, one.blockId)?.props, one.path) === 'string'
+  })
+}
+
 /** A copy of the page with that text written anew */
 export function withText<T>(data: T, to: LongText, text: string): T {
   const page = data as { root: { props?: Record<string, unknown> }; content: unknown[] }
@@ -70,7 +80,23 @@ export function withText<T>(data: T, to: LongText, text: string): T {
   return { ...page, content: walk(page.content) } as T
 }
 
-const fieldName = (path: PropPath, locale: Locale): string => path.map((key) => (typeof key === 'number' ? String(key + 1) : propLabel(key, locale))).join(' ')
+/** The words of the settings for each step of the way; never a name of the code */
+const fieldName = (path: PropPath, locale: Locale): string =>
+  path
+    .map((key, at) => {
+      if (typeof key === 'number') return String(key + 1)
+      // “Button label” already says which button
+      if (/action$/i.test(String(key)) && path[at + 1] === 'label') return ''
+      // a link's address
+      if (key === 'href' && /link$/i.test(String(path[at - 1]))) return addressWord(locale)
+      // the button of a block or of a plan
+      if (key === 'label' && /action$/i.test(String(path[at - 1]))) return buttonWord(locale)
+      if (path[at - 2] === 'tiers' && Object.hasOwn(planWords(locale), key)) return planWords(locale)[key]
+      if (key === 'alt' || (typeof path[at - 1] === 'number' && Object.hasOwn(partWords(locale), key))) return partWords(locale)[key]
+      return propLabel(key, locale)
+    })
+    .filter(Boolean)
+    .join(' ')
 
 const sectionOf = (long: LongText, locale: Locale, sectionName: (type: string) => string): string =>
   long.blockId === null ? (locale === 'en' ? en : zhCN).tooLongPage : sectionName(long.type)
@@ -106,7 +132,10 @@ export function SaveProblem({
   locale,
   onGo,
   edit,
+  said = true,
 }: {
+  /** false: the words only name the field, and are not read out as news */
+  said?: boolean
   words: string
   locale: Locale
   onGo?: () => void
@@ -114,12 +143,10 @@ export function SaveProblem({
 }): ReactElement {
   return (
     // red on white reads at 4.8:1; on the pink of `danger-soft` it would not reach 4.5:1
-    <div
-      data-save-problem=""
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2"
-    >
-      <p className="min-w-0 flex-1 text-sm font-medium text-danger">{words}</p>
+    <div data-save-problem="" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2">
+      <p role={said ? 'alert' : undefined} className="min-w-0 flex-1 text-sm font-medium text-danger">
+        {words}
+      </p>
       {edit ? (
         <div className="w-full">
           <LimitedField
@@ -149,8 +176,20 @@ export interface Jump {
 }
 export const JumpContext = createContext<Jump | null>(null)
 
-/** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
-export function focusText(to: LongText, tries = 40, opened = new Set<Element>()): void {
+const LINE = '[data-dnd-container] > div'
+/** The lines of the list that stands in this part, not those of a list inside one of its lines */
+const linesOf = (scope: Element): HTMLElement[] =>
+  [...scope.querySelectorAll<HTMLElement>(LINE)].filter((line) => {
+    const outer = line.parentElement?.closest(LINE)
+    return !outer || outer === scope || !scope.contains(outer)
+  })
+
+/**
+ * Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way. `from` had
+ * the focus at the press: once the merchant has gone on to something else, nothing is taken from them.
+ */
+export function focusText(to: LongText, tries = 120, opened = new Set<Element>(), from = document.activeElement): void {
+  if (document.activeElement !== from && document.activeElement !== document.body) return
   const form = document.querySelector('form[class*="PuckFields"]')
   const name = String(to.path[0])
   // down the path: an entry of our own lists, a field of it, or a line of Puck's list
@@ -160,7 +199,7 @@ export function focusText(to: LongText, tries = 40, opened = new Set<Element>())
     if (typeof key !== 'number') scope = scope?.querySelector(`[data-prop="${key}"]`) ?? scope
     else {
       const own: HTMLElement | null | undefined = scope?.querySelector<HTMLElement>(`[data-entry="${key}"]`)
-      const line: HTMLElement | undefined = own ? undefined : scope?.querySelectorAll<HTMLElement>('[data-dnd-container] > div')[key]
+      const line: HTMLElement | undefined = own || !scope ? undefined : linesOf(scope)[key]
       // a line inside a folded line is not there yet: the outer one stays the one to open
       row = line ?? row
       scope = own ?? line ?? scope
@@ -175,15 +214,17 @@ export function focusText(to: LongText, tries = 40, opened = new Set<Element>())
   if (field) {
     for (let fold = field.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     field.focus()
-    field.scrollIntoView?.({ block: 'center' })
-    return
-  }
-  // each folded line on the way is opened once
-  if (row && !opened.has(row)) {
+    // a panel that is still on its way in is not visible yet, and a browser then focuses nothing: asked again
+    if (document.activeElement === field) {
+      field.scrollIntoView?.({ block: 'center' })
+      return
+    }
+  } else if (row && !opened.has(row)) {
+    // each folded line on the way is opened once
     opened.add(row)
     ;(row.firstElementChild as HTMLElement | null)?.click()
   }
-  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened), 25)
+  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened, from), 25)
 }
 
 /** Stands inside Puck: selects the section of the text and goes to its field */

@@ -4,6 +4,7 @@
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { BlockDefinition } from '@platform/sitespec'
 import { act } from 'react'
+import { expect } from 'vitest'
 import { z } from 'zod'
 import { type Block, content, settle } from './c3-pr2299-window.ts'
 
@@ -247,3 +248,47 @@ export async function compose(field: Field, ...steps: string[]): Promise<string[
 /** What the merchant can see of these elements: nothing that is only there for a screen reader */
 export const seen = (selector: string, within: ParentNode = document) =>
   [...within.querySelectorAll<HTMLElement>(selector)].filter((one) => !one.closest('.sr-only, [hidden]')).map((one) => (one.textContent ?? '').trim())
+
+/**
+ * In a text that is over its limit a letter is not taken. A note says why, in a role="status" beside the field: it names the limit
+ * or says that the text is too long, does not say that something was cut, and is not said again at each key.
+ */
+export async function notTaken(at: {
+  key: () => Promise<unknown>
+  words: () => string
+  within: () => ParentNode[]
+  limit: number
+  lang?: Lang
+}): Promise<void> {
+  const before = at.words()
+  const notes = () => at.within().flatMap((one) => [...one.querySelectorAll<HTMLElement>('[role="status"]')].filter((note) => note.textContent?.trim()))
+  const why = at.lang === 'zh-CN' ? new RegExp(`太长|过长|超出|上限|已满|(?<!\\d)${at.limit}(?!\\d)`) : new RegExp(`too long|limit|full|\\b${at.limit}\\b`, 'i')
+  expect(notes()).toHaveLength(0)
+  await at.key()
+  await settle()
+  expect(at.words()).toBe(before)
+  expect(notes(), 'one note by the field that says why the letter is not taken').toHaveLength(1)
+  const [note] = notes()
+  expect(note?.textContent).toMatch(why)
+  expect(note?.textContent).not.toMatch(/\b(?:was|were) (?:cut|shortened)\b|截断/)
+  const count = at.within().flatMap((one) => [...one.querySelectorAll('[data-text-count]')].map((text) => text.textContent))
+  expect(count.join('')).toContain(`${before.length}/${at.limit}`)
+  let changes = 0
+  const watches = at.within().map((one) => {
+    const watch = new MutationObserver((records) => {
+      changes += records.filter(({ target }) =>
+        (target instanceof Element ? target : target.parentElement)?.closest('[role="status"], [aria-live="polite"]'),
+      ).length
+    })
+    watch.observe(one as Node, { subtree: true, childList: true, characterData: true })
+    return watch
+  })
+  for (let n = 0; n < 3; n++) {
+    await at.key()
+    await settle()
+  }
+  for (const watch of watches) watch.disconnect()
+  expect(at.words()).toBe(before)
+  expect(notes()).toEqual([note])
+  expect(changes).toBe(0)
+}
