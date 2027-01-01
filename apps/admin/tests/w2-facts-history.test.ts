@@ -25,6 +25,8 @@ import { cursor, fieldWith, insert } from './w2-limits-kit.ts'
 
 const LISTS = ['FeatureStrip.items', 'Faq.items'].map((name) => FACT_LISTS.find((list) => list.name === name) as FactList)
 const titleOf = (list: FactList) => (list.def.type === 'Faq' ? 'question' : 'title')
+/** The titles of the two entries with a fact, one letter longer */
+const nearly = (list: FactList) => [`Amber${titleOf(list)}s`, `Birch${titleOf(list)}s`] as const
 
 beforeAll(async () => {
   env.getDb.mockResolvedValue(await openDb())
@@ -279,21 +281,54 @@ describe('the AI', () => {
   }
   const whole = (n: number, value: Entry[]) => [{ op: 'replace', path: `/content/${n}/props/items`, value }]
 
-  it('may write a list anew while every fact stays with its entry, and not when one is dropped or handed on', async () => {
+  // A whole list does not say which entry became which. So either the entries with a fact keep their order, and their texts are
+  // free, or those that change places keep their texts. New texts and a new place together need a real move.
+  type Whole = (list: FactList, entries: [Entry, Entry, Entry]) => Entry[]
+  const titled = (list: FactList, one: Entry, title: string): Entry => ({ ...one, [titleOf(list)]: title })
+  it.each<[string, Whole]>([
+    ['in another order', (_list, [a, b, c]) => [b, c, a]],
+    ['in the same order with new titles', (list, [a, b, c]) => [titled(list, a, 'Said anew'), titled(list, b, 'Another one'), titled(list, c, 'A third')]],
+    ['in the same order with titles that differ by one letter', (list, [a, b, c]) => [titled(list, a, nearly(list)[0]), titled(list, b, nearly(list)[1]), c]],
+    [
+      'with every other text new and a new entry between them',
+      (list, [a, b, c]) => [reworded(a, 'Amber', 'Gold'), entry(list, 'Dune'), reworded(b, 'Birch', 'Hazel'), reworded(c, 'Cedar', 'Iris')],
+    ],
+    ['with a new title for an entry without a fact, while those with one change places', (list, [a, b, c]) => [b, titled(list, c, 'Said anew'), a]],
+  ])('may write a whole list %s', async (_what, make) => {
     const shop = await newFactShop()
     const before = await draft(shop)
     for (const [n, list] of LISTS.entries()) {
-      const [a, b, c] = start(list, shop)
-      const [a2, b2, c2] = [reworded(a, 'Amber', 'Gold'), reworded(b, 'Birch', 'Hazel'), reworded(c, 'Cedar', 'Iris')]
-      const good = await ask(shop, before.page, whole(n, [b2, entry(list, 'Dune'), a2, c2]))
-      expect(good, list.name).toMatchObject({ ok: true })
-      if (good.ok) expect(itemsOf(good.data as unknown as PageData, n)).toEqual([b2, entry(list, 'Dune'), a2, c2])
-      const field = list.factFields[0] as string
-      expect(await ask(shop, before.page, whole(n, [a2, c2])), `${list.name}, dropped`).toMatchObject(REFUSED)
-      expect(await ask(shop, before.page, whole(n, [{ ...a, [field]: b[field] }, { ...b, [field]: a[field] }, c])), `${list.name}, handed on`).toMatchObject(
-        REFUSED,
-      )
+      const wanted = make(list, start(list, shop))
+      const answer = await ask(shop, before.page, whole(n, wanted))
+      expect(answer, list.name).toMatchObject({ ok: true })
+      if (answer.ok) expect(itemsOf(answer.data as unknown as PageData, n)).toEqual(wanted)
     }
+    expect(await draft(shop)).toEqual(before)
+  })
+  it.each<[string, Whole]>([
+    ['without one of the facts', (list, [a, , c]) => [titled(list, a, 'Said anew'), c]],
+    [
+      'with two facts exchanged',
+      (list, [a, b, c]) => {
+        const field = list.factFields[0] as string
+        return [{ ...a, [field]: b[field] }, { ...b, [field]: a[field] }, c]
+      },
+    ],
+    [
+      'with two facts exchanged and both titles one letter off',
+      (list, [a, b, c]) => {
+        const field = list.factFields[0] as string
+        const [first, second] = nearly(list)
+        return [titled(list, { ...a, [field]: b[field] }, first), titled(list, { ...b, [field]: a[field] }, second), c]
+      },
+    ],
+    ['in another order with new titles for both entries with a fact', (list, [a, b, c]) => [titled(list, b, 'Said anew'), c, titled(list, a, 'Another one')]],
+    ['in another order with a new title for the first of them', (list, [a, b, c]) => [b, titled(list, a, 'Said anew'), c]],
+    ['in another order with a new title for the second of them', (list, [a, b, c]) => [titled(list, b, 'Said anew'), a, c]],
+  ])('may not write a whole list %s', async (_what, make) => {
+    const shop = await newFactShop()
+    const before = await draft(shop)
+    for (const [n, list] of LISTS.entries()) expect(await ask(shop, before.page, whole(n, make(list, start(list, shop)))), list.name).toMatchObject(REFUSED)
     expect(await draft(shop)).toEqual(before)
   })
 
@@ -323,7 +358,6 @@ describe('the AI', () => {
     const field = list.factFields[0] as string
     return [replace(n, `0/${field}`, b[field]), replace(n, `1/${field}`, a[field])]
   }
-  const nearly = (list: FactList) => [`Amber${titleOf(list)}s`, `Birch${titleOf(list)}s`] as const
   it.each<[string, Ops]>([
     ['and changes both titles by one letter', (n, list, all) => [...exchanged(n, list, all), ...titles(n, list, ...nearly(list))]],
     ['and changes the titles first', (n, list, all) => [...titles(n, list, ...nearly(list)), ...exchanged(n, list, all)]],
