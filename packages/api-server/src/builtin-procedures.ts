@@ -50,6 +50,13 @@ export function registerBuiltinProcedures(
       ),
   })
 
+  registerAdmin({
+    name: 'onboarding.rollbackStep',
+    permission: 'fact.manage',
+    mode: 'write',
+    handler: (ctx, input) => runtime.orchestration.rollbackOnboardingStep(ctx, readRequiredString(input.targetStep, 'targetStep') as OnboardingStepCode),
+  })
+
   // 2. B2 事实确认（严格人类主体确认 + 租户上下文绑定）
   registerAdmin({
     name: 'facts.confirm',
