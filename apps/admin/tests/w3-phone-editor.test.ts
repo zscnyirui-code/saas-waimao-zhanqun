@@ -87,6 +87,15 @@ const click = async (e: Element | null | undefined) => {
   await settle()
 }
 
+/** The rows of a grid, each whole: a space inside a function such as minmax(0, 55%) does not part it */
+const rowsOf = (grid: Element): string[] => getComputedStyle(grid).gridTemplateRows.match(/(?:[^\s(]|\((?:[^()]|\([^()]*\))*\))+/g) ?? []
+/** The lower and the upper limit of a row; a row of one size has that size for both */
+const limitsOf = (row: string | undefined): [string, string] => {
+  const [, low, high] = /^minmax\(\s*([^,]+?)\s*,\s*(.+?)\s*\)$/.exec(row ?? '') ?? []
+  return low && high ? [low, high] : [row ?? '', row ?? '']
+}
+const NOTHING = /^0(px|%)?$/
+
 /** Everything that takes the element off the screen according to the styles that apply to it; empty if nothing does */
 function takenAwayBy(element: Element): string {
   const why: string[] = []
@@ -97,8 +106,8 @@ function takenAwayBy(element: Element): string {
     if (style.visibility === 'hidden') why.push(`visibility: hidden on ${what}`)
     const grid = e.parentElement
     if (!/_PuckLayout-header_/.test(e.className) || !grid) continue
-    const row = getComputedStyle(grid).gridTemplateRows.trim().split(/\s+/)[0]
-    if (/^0(px|%)?$/.test(row ?? '') && style.overflow !== 'visible') why.push(`a row of height 0 that cuts off ${what}`)
+    const [, highest] = limitsOf(rowsOf(grid)[0])
+    if (NOTHING.test(highest) && style.overflow !== 'visible') why.push(`a row of height 0 that cuts off ${what}`)
   }
   return why.join('; ')
 }
@@ -199,17 +208,22 @@ describe.each(['en', 'zh-CN'] as const)('%s', (lang) => {
   it('at 390 px the enlarged panel is higher than the open one, and the header keeps its row', async () => {
     await open(390, lang)
     await click(tabs()[0])
-    const rows = () =>
-      getComputedStyle(document.querySelector('[class*="_PuckLayout-inner_"]') as Element)
-        .gridTemplateRows.trim()
-        .split(/\s+/)
-    const share = () => Number.parseFloat(rows()[2] as string)
-    const before = share()
+    const rows = () => rowsOf(document.querySelector('[class*="_PuckLayout-inner_"]') as Element)
+    const panel = () => limitsOf(rows()[2])
+    const percent = (size: string) => {
+      expect(size, 'a share of the editor').toMatch(/^\d+(\.\d+)?%$/)
+      return Number.parseFloat(size)
+    }
+    expect(rows(), 'header, canvas, panel, side panel, bar').toHaveLength(5)
+    const before = percent(panel()[1])
     expect(before).toBeGreaterThan(0)
     await click(document.querySelector('[class*="_Nav-mobileActions_"] button'))
     expect(document.querySelector('[class*="_PuckLayout--isExpanded_"]'), 'the panel is enlarged').not.toBeNull()
-    expect(share()).toBeGreaterThan(before)
-    expect(rows()[0]).not.toMatch(/^0(px|%)?$/)
+    expect(rows()).toHaveLength(5)
+    expect(percent(panel()[1]), 'the enlarged panel may grow higher than the open one').toBeGreaterThan(before)
+    // in a short window the panel gives way, or the tabs and the button that makes it small again leave the screen
+    expect(panel()[0], 'the enlarged panel may shrink to nothing').toMatch(NOTHING)
+    expect(rows()[0]).not.toMatch(NOTHING)
     expect(state(lang)).toEqual(AT_HAND)
   })
 
