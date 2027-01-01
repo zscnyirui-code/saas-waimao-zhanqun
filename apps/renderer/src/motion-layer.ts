@@ -492,6 +492,8 @@ export const canChooseMotion = (type: string): boolean => !NEVER_MOVES.has(type)
 /** The motions that would show something on this section, by its stored props; `none` is always possible and not listed. */
 export function offeredMotions(type: string, look: string | undefined, props: Record<string, unknown>): readonly MotionPresetId[] {
   if (NEVER_MOVES.has(type)) return []
+  // a bar that is always in the window never arrives: only the change of pages shows anything on it
+  if (type === 'Purchase' && look === 'sticky-bar') return ['page-transition']
   // What a section holds moves by itself: a motion of the box around it would play on top, so it can only stand still.
   if (MOTION_CONTAINERS.has(type)) return []
   const list = Object.hasOwn(ROW_OF, type) ? ROW_OF[type] : undefined
@@ -645,6 +647,31 @@ export const MOTION_CONTROL_COPY = Object.freeze({
   },
 })
 
+/** What one figure does: from zero up to what it says, once */
+function countFigure(chosen: boolean): string[] {
+  return [
+    '            if (dd.getAttribute("data-counted") === "true") return;',
+    '            dd.setAttribute("data-counted", "true");',
+    '            var raw = (dd.textContent || "").trim();',
+    '            var m = /^([^0-9-]*)([0-9][0-9,.]*)(.*)$/.exec(raw);',
+    '            if (!m) return;',
+    '            var numStr = m[2].replace(/,/g, "");',
+    '            var target = Number(numStr);',
+    '            if (!Number.isFinite(target) || target <= 0) return;',
+    '            var decimals = numStr.indexOf(".") >= 0 ? numStr.split(".")[1].length : 0;',
+    '            var start = performance.now();',
+    '            var dur = pace("count", 1200);',
+    '            function step(now) {',
+    chosen ? '              var p = calm ? 1 : Math.min(1, (now - start) / dur);' : '              var p = Math.min(1, (now - start) / dur);',
+    '              var eased = 1 - Math.pow(1 - p, 3);',
+    '              var cur = target * eased;',
+    '              dd.textContent = p >= 1 ? raw : m[1] + cur.toFixed(decimals) + m[3];',
+    '              if (p < 1) requestAnimationFrame(step);',
+    '            }',
+    '            requestAnimationFrame(step);',
+  ]
+}
+
 /**
  * The part of the motion script for sections that chose their motion: each plays once, when it comes into view, and stays.
  * Nothing is hidden before that; what a movement hides it hides only while it runs.
@@ -662,32 +689,102 @@ function chosenPlayer(motion: SiteMotion): string[] {
     '  }',
     // less motion asked for while the page is open
     '  var calm = false;',
+    '  function countUp(dd) {',
+    ...countFigure(true),
+    '  }',
     '  if (!reducedMotion && "IntersectionObserver" in window && typeof Element.prototype.animate === "function") (function () {',
     `    var STEPS = ${JSON.stringify(steps)};`,
     '    var running = [];',
-    '    function play(sec) {',
-    '      (STEPS[sec.getAttribute("data-motion-preset")] || []).forEach(function (step) {',
-    `        var list = step.of === "root" ? [sec] : sec.querySelectorAll(step.of === "cards" ? ".card" : ${JSON.stringify(MOTION_PART_LIST)});`,
-    '        if (!list.length && step.of === "parts") list = [sec];',
-    '        Array.prototype.forEach.call(list, function (el, i) {',
+    // what of a section can be seen: words, pictures and fields, not the empty room around them
+    '    function content(sec) {',
+    '      return Array.prototype.filter.call(sec.querySelectorAll("*"), function (node) {',
+    '        if (node.closest("script, style, template, dialog, [hidden], [popover], details:not([open]) > :not(summary)")) return false;',
+    '        if (node.matches("img, svg, video, canvas, iframe, input, select, textarea, button")) return true;',
+    '        return Array.prototype.some.call(node.childNodes, function (child) { return child.nodeType === 3 && /\\S/.test(child.nodeValue); });',
+    '      });',
+    '    }',
+    '    function sized(el) {',
+    '      var box = el.getBoundingClientRect();',
+    '      return box.width > 0 && box.height > 0;',
+    '    }',
+    '    function inView(el, end) {',
+    '      var box = el.getBoundingClientRect();',
+    '      return sized(el) && box.top < end && box.bottom > 0;',
+    '    }',
+    // `parts`: those of the section that come in now; null where the section comes in as a whole
+    '    function play(sec, parts) {',
+    '      var preset = sec.getAttribute("data-motion-preset");',
+    '      (STEPS[preset] || []).forEach(function (step) {',
+    '        var list = step.of === "root" ? [sec] : parts || [sec];',
+    '        if (step.of === "cards") list = list.reduce(function (cards, part) {',
+    '          return cards.concat(part.matches(".card") ? [part] : Array.prototype.slice.call(part.querySelectorAll(".card")));',
+    '        }, []);',
+    '        list.forEach(function (el, i) {',
     `          var turn = Math.min(i + (step.rise ? 1 : 0), ${MOTION_TURNS - 1});`,
     '          var timing = { duration: step.duration, delay: step.delay + turn * step.step, easing: step.easing, fill: "backwards" };',
     '          if (step.rise) { timing.iterations = 2; timing.direction = "alternate"; timing.fill = "none"; }',
     '          running.push(el.animate(step.frames, timing));',
     '        });',
     '      });',
+    '      if (preset === "count-up") (parts || [sec]).forEach(function (part) {',
+    '        (part.matches("dd") ? [part] : part.querySelectorAll("dd")).forEach(countUp);',
+    '      });',
     '    }',
+    // what is watched for a section: itself, and what of it has still to come in
+    '    var watched = new Map();',
     '    var opened = false;',
+    '    function drop(state, el) {',
+    '      seen.unobserve(el);',
+    '      watched.delete(el);',
+    '      if (el !== state.sec) state.left.splice(state.left.indexOf(el), 1);',
+    '    }',
+    '    function done(state) {',
+    '      state.left.slice().forEach(function (el) { drop(state, el); });',
+    '      drop(state, state.sec);',
+    '    }',
     '    var seen = new IntersectionObserver(function (entries) {',
     '      var first = !opened;',
     '      opened = true;',
+    '      var told = new Map();',
     '      entries.forEach(function (entry) {',
-    '        var had = first && seenAlready(entry);',
-    '        if (!had && !entry.isIntersecting) return;',
-    '        seen.unobserve(entry.target);',
-    '        if (!had) play(entry.target);',
+    '        var state = watched.get(entry.target);',
+    '        if (!state) return;',
+    '        if (!told.has(state)) told.set(state, { sec: null, hits: [] });',
+    '        if (entry.target === state.sec) told.get(state).sec = entry;',
+    '        else if (entry.isIntersecting) told.get(state).hits.push(entry.target);',
+    '      });',
+    '      told.forEach(function (now, state) {',
+    '        var end = first ? innerHeight : innerHeight * 0.95;',
+    '        var reached = Boolean(now.sec) && (first ? seenAlready(now.sec) : now.sec.isIntersecting);',
+    // A section that comes in as a whole and was not in the window starts at its edge: its own background must not be seen
+    // and then taken away. Only one that was in the window already waits for what it holds.
+    '        if (first && !state.parted && !reached) state.left.slice().forEach(function (el) { drop(state, el); });',
+    // where nothing in it has a size of its own, the section itself is all there is to go by
+    '        var measured = state.left.some(sized);',
+    '        var due = state.left.filter(function (el) {',
+    '          if (!first && now.hits.indexOf(el) >= 0) return true;',
+    '          return measured ? reached && inView(el, end) : reached;',
+    '        });',
+    '        var whole = !state.parted && (due.length > 0 || (!measured && reached));',
+    // the first call tells what is on screen already: that has been read, so it is let be
+    '        if (state.parted) {',
+    '          due.forEach(function (el) { drop(state, el); });',
+    '          if (!state.left.length) done(state);',
+    '          if (!first && due.length) play(state.sec, due);',
+    '        } else if (whole) {',
+    '          done(state);',
+    '          if (!first) play(state.sec, null);',
+    '        }',
     '      });',
     '    }, { rootMargin: "0px 0px -5% 0px" });',
+    '    function watch(sec) {',
+    `      var parts = /^(stagger|hover-lift|count-up)$/.test(sec.getAttribute("data-motion-preset")) ? Array.prototype.slice.call(sec.querySelectorAll(${JSON.stringify(MOTION_PART_LIST)})) : [];`,
+    '      var state = { sec: sec, parted: parts.length > 0, left: parts.length ? parts : content(sec) };',
+    '      [sec].concat(state.left).forEach(function (el) {',
+    '        watched.set(el, state);',
+    '        seen.observe(el);',
+    '      });',
+    '    }',
     '    var pictures = [];',
     '    var lines = [];',
     '    document.querySelectorAll("[data-motion-chosen]").forEach(function (sec) {',
@@ -728,7 +825,7 @@ function chosenPlayer(motion: SiteMotion): string[] {
     '        controls.appendChild(button);',
     '        lines.push({ sec: sec, box: box, row: row });',
     // the first section of the page has come in already, by the stylesheet
-    '      } else if (!sec.hasAttribute("data-motion-first")) seen.observe(sec);',
+    '      } else if (!sec.hasAttribute("data-motion-first")) watch(sec);',
     '    });',
     // a picture drifts inside its frame as the page goes by, grown by as much as it travels so that no edge shows
     '    var waiting = false;',
@@ -867,43 +964,20 @@ export function buildDeferredMotionJs(chosen?: SiteMotion): string {
     '        });',
     '        document.querySelectorAll("[data-motion-preset]").forEach(function (el) { revealIo.observe(el); });',
     '      }',
-    ...(chosen ? ['      var counting = false;'] : []),
     '      var countIo = new IntersectionObserver(function (entries) {',
-    ...(chosen ? ['        var first = !counting;', '        counting = true;'] : []),
     '        entries.forEach(function (entry) {',
-    ...(chosen
-      ? [
-          '          if (first && entry.target.hasAttribute("data-motion-chosen") && seenAlready(entry)) return countIo.unobserve(entry.target);',
-          '          if (entry.target.hasAttribute("data-motion-first")) return countIo.unobserve(entry.target);',
-        ]
-      : []),
     '          if (!entry.isIntersecting) return;',
     '          var el = entry.target;',
     '          countIo.unobserve(el);',
-    '          el.querySelectorAll("dd").forEach(function (dd) {',
-    '            if (dd.getAttribute("data-counted") === "true") return;',
-    '            dd.setAttribute("data-counted", "true");',
-    '            var raw = (dd.textContent || "").trim();',
-    '            var m = /^([^0-9-]*)([0-9][0-9,.]*)(.*)$/.exec(raw);',
-    '            if (!m) return;',
-    '            var numStr = m[2].replace(/,/g, "");',
-    '            var target = Number(numStr);',
-    '            if (!Number.isFinite(target) || target <= 0) return;',
-    '            var decimals = numStr.indexOf(".") >= 0 ? numStr.split(".")[1].length : 0;',
-    '            var start = performance.now();',
-    '            var dur = pace("count", 1200);',
-    '            function step(now) {',
-    chosen ? '              var p = calm ? 1 : Math.min(1, (now - start) / dur);' : '              var p = Math.min(1, (now - start) / dur);',
-    '              var eased = 1 - Math.pow(1 - p, 3);',
-    '              var cur = target * eased;',
-    '              dd.textContent = p >= 1 ? raw : m[1] + cur.toFixed(decimals) + m[3];',
-    '              if (p < 1) requestAnimationFrame(step);',
-    '            }',
-    '            requestAnimationFrame(step);',
-    '          });',
+    ...(chosen
+      ? ['          el.querySelectorAll("dd").forEach(countUp);']
+      : ['          el.querySelectorAll("dd").forEach(function (dd) {', ...countFigure(false), '          });']),
     '        });',
     '      }, { threshold: 0.25 });',
-    '      document.querySelectorAll("[data-motion-preset=\\"count-up\\"]").forEach(function (el) { countIo.observe(el); });',
+    // a section that chose counts when its figures come in, by the player above
+    chosen
+      ? '      document.querySelectorAll("[data-motion-preset=\\"count-up\\"]:not([data-motion-chosen])").forEach(function (el) { countIo.observe(el); });'
+      : '      document.querySelectorAll("[data-motion-preset=\\"count-up\\"]").forEach(function (el) { countIo.observe(el); });',
     '    }',
     '  }',
     '  document.querySelectorAll("[data-carousel]").forEach(function (root) {',
