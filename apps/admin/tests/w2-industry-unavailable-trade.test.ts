@@ -211,4 +211,14 @@ describe('a trade that is not available', () => {
       expect(await shop(slug)).toEqual({ pack: 'machinery', version: '1.0' })
     })
   })
+
+  // last: a retired version cannot be published again
+  it('a request that names no trade is refused the same way once lighting has no published version', async () => {
+    const submit = await ready('unnamed-closed')
+    await sql("UPDATE pack_version SET status = 'RETIRED' WHERE pack_code = 'lighting'")
+    const res = await submit()
+    expect([res.status, (await res.json()).code]).toEqual([409, 'industry_unavailable'])
+    expect(await traces('unnamed-closed')).toBe(0)
+    expect((await submit({ industry: 'machinery' })).status).toBe(200)
+  })
 })

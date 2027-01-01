@@ -39,13 +39,16 @@ vi.mock('next-intl/server', () => ({
     createTranslator({ locale: ctx.locale, messages: MESSAGES[ctx.locale], namespace }),
 }))
 
+import { PUT as saveLook } from '@/app/api/merchant/sites/[siteId]/theme/route'
 import { POST as generateDraft } from '@/app/api/onboarding/generate/route'
 import { POST as changeTrade } from '@/app/api/onboarding/industry-pack/route'
 import { POST as openSession } from '@/app/api/onboarding/session/route'
 import { POST as saveWizard } from '@/app/api/onboarding/wizard/route'
 import { POST as completeSignup } from '@/app/api/signup/complete/route'
 import { POST as signupCode } from '@/app/api/signup/email-code/route'
+import { saveSiteLook } from '@/app/editor/site-look'
 import OnboardingPage from '@/app/onboarding/page'
+import { loadTemplateSnapshot } from '@/server/site-template-switch'
 
 const ROUTES: Record<string, (request: Request) => Promise<Response>> = {
   'POST /api/signup/email-code': signupCode,
@@ -97,6 +100,8 @@ describe('second thoughts in the setup wizard', () => {
     request.headers.set('origin', origin)
     const key = `${request.method} ${new URL(request.url).pathname}`
     if (init?.body) sent.push({ key, body: JSON.parse(String(init.body)) })
+    const site = /^PUT \/api\/merchant\/sites\/([^/]+)\/theme$/.exec(key)?.[1]
+    if (site) return saveLook(request, { params: Promise.resolve({ siteId: site }) } as never)
     const handler = ROUTES[key]
     return handler ? handler(request) : Response.json({ code: 'external_unavailable' }, { status: 503 })
   }
@@ -309,6 +314,127 @@ describe('second thoughts in the setup wizard', () => {
       await sql('DELETE FROM product WHERE tenant_id = $1', [tenantId])
       expect(await move('textiles')).toBe(200)
       expect(await savedDesign(other)).toBe(demosOf('furniture')[1])
+    })
+  })
+
+  describe('another trade when the setup was never opened', () => {
+    const rowOf = async (tenantId: string) => (await sql('SELECT * FROM onboarding_session WHERE tenant_id = $1', [tenantId]))[0]
+    const moves = async (tenantId: string) =>
+      (
+        await sql<{ to: string }>(
+          "SELECT metadata ->> 'to' AS to FROM audit_log WHERE tenant_id = $1 AND action = 'tenant.industry_pack.changed' ORDER BY created_at",
+          [tenantId],
+        )
+      ).map((r) => r.to)
+    /** Signs up and takes a design from the Templates panel of the editor, without a step of the setup */
+    async function fromTemplates(slug: string, trade: string, demoId: string) {
+      const tenantId = await signUp(slug, trade)
+      const userId = (await sql<{ id: string }>('SELECT user_id AS id FROM membership WHERE tenant_id = $1', [tenantId]))[0]?.id as string
+      const site = await loadTemplateSnapshot(await ctx.getDb(), { tenantId, userId } as never)
+      const seen = { siteId: site.siteId, themeId: '', overrides: {}, updatedAt: site.updatedAt }
+      expect(await saveSiteLook(seen, { themeId: getBuiltinDemo(demoId)?.themeId ?? demoId, rearrangeBlocks: true })).toMatchObject({ ok: true })
+      expect(flat(contentOf(await pagesOf(tenantId), '/')).flatMap(saysOf)).toContain(openingOf(demoId, 'en'))
+      expect(await rowOf(tenantId), 'the setup was not opened').toBeUndefined()
+      return tenantId
+    }
+    async function expectFirstOf(tenantId: string, trade: string, old: string) {
+      const now = demosOf(trade)[0] as string
+      expect(await savedDesign(tenantId)).toBeNull()
+      await open('theme')
+      expect(shownIds()).toEqual(demosOf(trade))
+      expect(chosenIds()).toEqual([now])
+      await goOn()
+      expect(drafts().at(-1)?.body.demoId).toBe(now)
+      expect((await themeOf(tenantId))?.id).toBe(now)
+      await expectNothingOf(tenantId, old, now)
+    }
+
+    it('furniture to machinery: the first machine design is chosen, and generating untouched makes it', async () => {
+      const waiting = await fromTemplates('no-row-neighbour', 'furniture', demosOf('furniture')[0] as string)
+      const busy = await signUp('row-neighbour', 'furniture')
+      await open('theme')
+      await choose(demosOf('furniture')[1] as string)
+      const before = await rowOf(busy)
+      expect(before).toBeDefined()
+
+      const tenantId = await fromTemplates('from-templates', 'furniture', demosOf('furniture')[0] as string)
+      expect(await move('machinery')).toBe(200)
+      await expectFirstOf(tenantId, 'machinery', demosOf('furniture')[0] as string)
+      // nobody else's progress is touched, nor made
+      expect(await rowOf(busy)).toEqual(before)
+      expect(await rowOf(waiting)).toBeUndefined()
+    })
+
+    it('sent twice and on to a third trade it is the same, with one record of each change', async () => {
+      const old = demosOf('furniture')[1] as string
+      const tenantId = await fromTemplates('from-templates-again', 'furniture', old)
+      for (const trade of ['machinery', 'machinery', 'packaging', 'packaging']) expect(await move(trade)).toBe(200)
+      expect(await moves(tenantId)).toEqual(['machinery', 'packaging'])
+      expect(await sql('SELECT 1 FROM onboarding_session WHERE tenant_id = $1', [tenantId])).toHaveLength(1)
+      await expectFirstOf(tenantId, 'packaging', old)
+    })
+
+    it('back to the first trade: its first design is chosen, not the one taken before', async () => {
+      const old = demosOf('furniture')[1] as string
+      const tenantId = await fromTemplates('from-templates-back', 'furniture', old)
+      for (const trade of ['machinery', 'furniture']) expect(await move(trade)).toBe(200)
+      await expectFirstOf(tenantId, 'furniture', old)
+    })
+
+    it('leaves the setup to be done from its first step', async () => {
+      const tenantId = await fromTemplates('from-templates-setup', 'furniture', demosOf('furniture')[0] as string)
+      expect(await move('machinery')).toBe(200)
+      expect(await rowOf(tenantId)).toMatchObject({ status: 'IN_PROGRESS', current_step: 'INDUSTRY', completed_steps: [] })
+      const res = await post('/api/onboarding/wizard', { businessType: 'oem' })
+      expect(res.ok, await res.clone().text()).toBe(true)
+      expect(await rowOf(tenantId)).toMatchObject({ industry_pack: 'machinery', current_step: 'MARKETS', completed_steps: ['INDUSTRY'] })
+    })
+
+    it('a change that is refused makes no progress record (guard)', async () => {
+      const tenantId = await fromTemplates('from-templates-fixed', 'furniture', demosOf('furniture')[0] as string)
+      await sql("INSERT INTO product (tenant_id, name_zh, slug, status) VALUES ($1, '椅子', 'chair', 'DRAFT')", [tenantId])
+      expect(await move('machinery')).toBe(409)
+      expect(await rowOf(tenantId)).toBeUndefined()
+    })
+  })
+
+  describe('the draft of the old trade', () => {
+    const SAVED = { en: /site draft is saved/i, 'zh-CN': /网站草稿已保存/ } as const
+    /** The fifth step in the list of steps, seen from another step */
+    const ticked = () => host.querySelectorAll('[data-slot="stepper-item"]')[4]?.getAttribute('data-state') === 'done'
+    function expectDraft(there: boolean, locale: 'en' | 'zh-CN') {
+      const said = host.querySelector('[data-onboarding-step="generate"]')?.textContent ?? ''
+      expect(said).not.toBe('')
+      expect(SAVED[locale].test(said), `said to be saved: ${there}`).toBe(there)
+      expect(host.querySelector('[data-onboarding-status="draft-ready"]') !== null).toBe(there)
+    }
+
+    it.each(['en', 'zh-CN'] as const)('is not called the saved draft, nor is the step ticked, until there is one of the new trade (%s)', async (locale) => {
+      await signUp(`old-draft-${locale.toLowerCase()}`, 'furniture')
+      ctx.locale = locale
+      await open('theme')
+      await goOn()
+      await open('generate')
+      expectDraft(true, locale)
+      await open('theme')
+      expect(ticked()).toBe(true)
+
+      expect(await move('machinery')).toBe(200)
+      // the page as it is first, then as after a load
+      await show('theme')
+      expect(ticked()).toBe(false)
+      await open('theme')
+      expect(ticked()).toBe(false)
+      await open('generate')
+      expectDraft(false, locale)
+
+      await open('theme')
+      await goOn()
+      expectDraft(true, locale)
+      await open('generate')
+      expectDraft(true, locale)
+      await open('theme')
+      expect(ticked()).toBe(true)
     })
   })
 
