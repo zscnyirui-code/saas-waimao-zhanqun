@@ -11,6 +11,8 @@ import { type CompileInput, createStaticSiteRenderer } from '../src/index.ts'
 // written out here on purpose: it is stored in the drafts of merchants, so it may never become another one
 const SAMPLE = '00000000-0000-4000-8000-00000000a101'
 const REAL = '00000000-0000-4000-8000-00000000a102'
+const NOT_ON_SALE = '00000000-0000-4000-8000-00000000a103'
+const LIST = '00000000-0000-4000-8000-00000000a104'
 const PICTURE = { assetId: SAMPLE, alt: 'A lamp' }
 const product = (productId: string): Link => ({ kind: 'product', productId })
 const category = (categoryId: string): Link => ({ kind: 'category', categoryId })
@@ -60,9 +62,10 @@ interface Site {
   form?: boolean
   menu?: Link
   footer?: Link
+  pages?: CompileInput['site']['pages']
   more?: Partial<CompileInput>
 }
-function publish({ home = [], form = false, menu, footer, more = {} }: Site) {
+function publish({ home = [], form = false, menu, footer, pages = [], more = {} }: Site) {
   const demo = buildDemoCompileInput()
   const text = block('RichText', 'text', { width: 'normal', content: { blocks: [{ type: 'p', children: [{ text: 'Write to us.' }] }] } })
   const contact = form ? block('InquiryForm', 'form', { title: 'Ask', submitLabel: 'Send', consentText: 'I agree.', successMessage: 'Received.' }) : text
@@ -84,9 +87,12 @@ function publish({ home = [], form = false, menu, footer, more = {} }: Site) {
         },
         footer: { ...foot, columns: footer ? [{ title: words('Range'), links: [{ label: words('Footer entry'), link: footer }] }] : [] },
       },
-      pages: demo.site.pages.map((page) =>
-        page.type === 'HOME' ? { ...page, document: document([...home, text]) } : page.type === 'CONTACT' ? { ...page, document: document([contact]) } : page,
-      ) as CompileInput['site']['pages'],
+      pages: [
+        ...demo.site.pages.map((page) =>
+          page.type === 'HOME' ? { ...page, document: document([...home, text]) } : page.type === 'CONTACT' ? { ...page, document: document([contact]) } : page,
+        ),
+        ...pages,
+      ] as CompileInput['site']['pages'],
     },
   }).files
 }
@@ -221,11 +227,21 @@ describe('on the canvas of the editor and in the pictures of the library', () =>
 })
 
 describe('what stays as it is', () => {
+  // where a chosen product or category leads in every case: w2-product-links.test.ts
   it.each([
-    ['a real product', product(REAL), `/products/${REAL}`],
-    ['a real category', category(REAL), `/categories/${REAL}`],
-  ])('%s keeps its address in a section, the menu and the footer', (_name, link, route) => {
-    const files = publish({ menu: link, footer: link, home: [block('Button', 'place', { action: { label: 'Go', link }, style: 'primary', align: 'start' })] })
+    ['a product on sale', product(REAL), '/products/hb-150'],
+    ['a product that is not on sale', product(NOT_ON_SALE), '/products'],
+    ['a real category', category(REAL), '/products'],
+  ])('%s does not ask for an inquiry in a section, the menu and the footer', (_name, link, route) => {
+    const demo = buildDemoCompileInput()
+    const own = (id: string, at: string) => ({ ...demo.site.pages.find((page) => page.type === 'PRIVACY'), id, type: 'CUSTOM', route: at })
+    const pages = [own(REAL, '/products/hb-150'), own(LIST, '/products')] as unknown as CompileInput['site']['pages']
+    const files = publish({
+      menu: link,
+      footer: link,
+      pages,
+      home: [block('Button', 'place', { action: { label: 'Go', link }, style: 'primary', align: 'start' })],
+    })
     for (const [, prefix] of LANGUAGES)
       for (const name of ['Go', 'Menu entry', 'Footer entry']) expect(endsOf(html(files, `${prefix}/`), name), name).toEqual([prefix + route])
   })
