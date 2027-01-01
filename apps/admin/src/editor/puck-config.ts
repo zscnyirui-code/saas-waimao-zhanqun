@@ -1,10 +1,18 @@
 // Puck 配置（C3-01 + C3-PUCK-DND-CANVAS）：
 // 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
-import { MESSAGES } from '@platform/i18n'
 import { shopListingOf } from '@platform/renderer/shop-content'
-import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
+import {
+  type BlockDefinition,
+  type BlockGroup,
+  type BlockRegistry,
+  blockPropsJsonSchema,
+  pageRootSchema,
+  type Theme,
+  type ThemeOverrides,
+} from '@platform/sitespec'
 import { type Config, createUsePuck, type Field } from '@puckeditor/core'
 import { createElement, Fragment, type ReactNode, useState } from 'react'
+import { z } from 'zod'
 import { loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import { blockDevicesField, withBlockDevices } from './block-devices-field.tsx'
 import { CanvasRootRender, defaultBaseTheme, renderBlockPreview } from './block-preview.tsx'
@@ -29,8 +37,10 @@ import {
   makeTableRowsField,
   makeVideoField,
   makeWordsField,
+  type PartSchema,
 } from './fields.tsx'
 import { GridItemFrame } from './grid-resize.tsx'
+import { propLabel } from './prop-labels.ts'
 import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
 import { SectionArrivals } from './section-motion.tsx'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
@@ -142,7 +152,8 @@ const isVideoSchema = (s: Json): boolean => {
 }
 
 function stringField(maxLength: number | undefined): Field {
-  return maxLength !== undefined && maxLength <= 160 ? { type: 'text' } : { type: 'textarea' }
+  // the limit goes with the field: limited-field.tsx holds it
+  return { type: maxLength !== undefined && maxLength <= 160 ? 'text' : 'textarea', ...(maxLength === undefined ? {} : { maxLength }) } as Field
 }
 
 function textOrFactSpec(schema: Json): { maxLength?: number } | null {
@@ -237,10 +248,8 @@ function fieldFor(
           mediaAssets,
           contentLocale,
           itemRequired: schema.items.required,
-          itemProperties: schema.items.properties as Record<
-            string,
-            { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }
-          >,
+          columns: Array.isArray((def.defaults as Record<string, unknown>).columns),
+          itemProperties: schema.items.properties as Record<string, PartSchema>,
         },
         factValues,
       ) as unknown as Field
@@ -249,42 +258,7 @@ function fieldFor(
   return makeReadonlyJsonField(locale) as unknown as Field
 }
 
-/** Names of the list properties that the shared messages do not have */
-const LIST_LABELS: Record<EditorLocale, Readonly<Record<string, string>>> = {
-  'zh-CN': {
-    productIds: '产品',
-    examplePictures: '示例产品的图片',
-    headers: '列标题',
-    rows: '表格内容',
-    plan: '价格方案',
-    paymentMethods: '付款方式',
-    slots: '可选时间',
-    wizardSteps: '步骤',
-    suggestions: '搜索建议',
-    regions: '地区',
-    currencies: '货币',
-  },
-  en: {
-    productIds: 'Products',
-    examplePictures: 'Pictures of the sample products',
-    headers: 'Column headings',
-    rows: 'Table rows',
-    plan: 'Price plans',
-    paymentMethods: 'Payment methods',
-    slots: 'Times to choose from',
-    wizardSteps: 'Steps',
-    suggestions: 'Search suggestions',
-    regions: 'Regions',
-    currencies: 'Currencies',
-  },
-}
-
-/** 属性名的本地化标签，缺省回退到属性名 */
-export function propLabel(key: string, locale: EditorLocale): string {
-  const props = (MESSAGES[locale] as unknown as { editor?: { props?: Record<string, string> } }).editor?.props
-  if (props && Object.hasOwn(props, key)) return props[key] as string
-  return LIST_LABELS[locale][key] ?? key
-}
+export { propLabel }
 
 /** 区块的 Puck 字段：id、_v、hidden 永不出现；_variant 只在区块声明了变体时出现（样式网格） */
 export function fieldsForBlock(
@@ -395,6 +369,9 @@ function drawsSamples(type: string, props: Record<string, unknown>): boolean {
 
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
 
+export const rootLimit = (key: 'title' | 'description'): number | undefined =>
+  (z.toJSONSchema(pageRootSchema, { unrepresentable: 'any', io: 'input' }) as Json).properties?.props?.properties?.[key]?.maxLength
+
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
   const required = new Set(opts.requiredBlockIds ?? [])
   const containerTypes = containerTypesOf(registry)
@@ -496,8 +473,8 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
     root: {
       metadata: { site },
       fields: {
-        title: { type: 'text', label: propLabel('title', opts.locale) },
-        description: { type: 'textarea', label: propLabel('description', opts.locale) },
+        title: { type: 'text', maxLength: rootLimit('title'), label: propLabel('title', opts.locale) },
+        description: { type: 'textarea', maxLength: rootLimit('description'), label: propLabel('description', opts.locale) },
       },
       render: ({ children, puck }: { children?: ReactNode; puck?: { isEditing?: boolean } }) =>
         createElement(

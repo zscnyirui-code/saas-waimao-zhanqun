@@ -7,7 +7,7 @@ import type { JSONContent } from '@tiptap/react'
 /** The address a link to a page, product, category or the inquiry form carries inside the box; `site` says where it goes. */
 export const SITE_HREF = '#site'
 /** The longest piece of text the schema takes; a longer line is written as several pieces */
-const PIECE = 4000
+export const PIECE = 4000
 
 type Link = ReturnType<typeof linkSchema.parse>
 type Piece = { text: string; bold?: boolean; italic?: boolean; link?: Link }
@@ -63,7 +63,7 @@ function linkOf(attrs: Record<string, unknown> | undefined): Link | undefined {
 }
 
 /** Cuts a long line into pieces the schema takes, without splitting a character in two */
-function pieces(text: string): string[] {
+export function pieces(text: string): string[] {
   const out: string[] = []
   for (let from = 0; from < text.length; ) {
     let to = Math.min(from + PIECE, text.length)

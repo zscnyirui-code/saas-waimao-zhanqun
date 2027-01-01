@@ -5,7 +5,15 @@ import { readMemberTenantState } from '@platform/db-repositories/member-tenant-s
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, normalizeStoredPage, type PageData, TEMPLATE_PAGE_TYPES } from '@platform/sitespec'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '../editor/puck-data.ts'
+import {
+  assertFactBindingsUnchanged,
+  assertRequiredBlocksKept,
+  earlierLists,
+  type FactBinding,
+  fromPuckData,
+  type ListPlace,
+  restorableListOf,
+} from '../editor/puck-data.ts'
 import { namedPictures, namesDeletedPicture } from './asset-uses.ts'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
@@ -299,6 +307,61 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
+/** How far back a deleted entry can be brought back: this many characters of lists are read at most, for all of one save */
+const HISTORY_LIMIT = 4_000_000
+/** and no more than this many versions are looked at, since the page stays locked meanwhile */
+const HISTORY_VERSIONS = 200
+
+/**
+ * Reads one list as the stored versions of this page in this language have it, newest first and one at a time, so that a long
+ * history neither comes into memory at once nor stops the process while it is looked at.
+ */
+async function readEarlierLists(
+  tx: Tx,
+  where: { tenantId: string; pageId: string; locale: string },
+  list: ListPlace,
+  take: (list: unknown) => boolean,
+  used: { characters: number; versions: number },
+): Promise<void> {
+  let below = 2_147_483_647
+  while (used.characters < HISTORY_LIMIT && used.versions < HISTORY_VERSIONS) {
+    used.versions += 1
+    const found = await tx.query<{ version: number; list: string | null }>(
+      `SELECT version, (jsonb_path_query_first(data->'locales'->$3::text, '$.** ? (@.props.id == $id && @.type == $type).props',
+                jsonb_build_object('id', $4::text, 'type', $5::text)) -> $6::text)::text AS list
+         FROM page_version WHERE tenant_id = $1 AND page_id = $2 AND version < $7 ORDER BY version DESC LIMIT 1`,
+      [where.tenantId, where.pageId, where.locale, list.blockId, list.type, list.propKey, below],
+    )
+    const row = found.rows[0]
+    if (!row) return
+    below = row.version
+    if (row.list === null) continue
+    used.characters += row.list.length
+    if (take(JSON.parse(row.list))) return
+  }
+}
+
+/** The facts stay where they are; a deleted entry may come back with its own, which only then asks the history */
+async function assertFactsKept(tx: Tx, where: { tenantId: string; pageId: string; locale: string }, old: PageData, next: PageData): Promise<void> {
+  const bindings = bindingsOf(old)
+  const earlier = new Map<string, readonly unknown[]>()
+  const history = (blockId: string, propKey: string) => earlier.get(JSON.stringify([blockId, propKey])) ?? []
+  const used = { characters: 0, versions: 0 }
+  for (;;) {
+    try {
+      assertFactBindingsUnchanged(old, next, bindings, { history })
+      return
+    } catch (e) {
+      const list = restorableListOf(e)
+      const key = list ? JSON.stringify([list.blockId, list.propKey]) : ''
+      if (!list || earlier.has(key)) throw e
+      const { needed, take } = earlierLists(old, next, list)
+      await readEarlierLists(tx, where, list, take, used)
+      earlier.set(key, needed)
+    }
+  }
+}
+
 const CLEARING_LIMIT = '2s'
 const setLimits = (tx: Tx, statement: string, lock: string) =>
   tx.query(`SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)`, [statement, lock])
@@ -372,7 +435,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       if (old) {
         const issues: string[] = []
         try {
-          assertFactBindingsUnchanged(old, parsed.page, bindingsOf(old))
+          await assertFactsKept(tx, { tenantId: session.tenantId, pageId: input.pageId, locale: input.locale }, old, parsed.page)
         } catch (e) {
           issues.push(e instanceof AppError ? e.message : String(e))
         }

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "created_at": "2027-01-01T16:02:45.446Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/w2-entries-every-field-2.test.ts",
+      "sha256": "ceaca8c589aaf1cbf5b273a9c118a554a8013c09727baa5d50f3ba9f8724182b"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-every-field.test.ts",
+      "sha256": "ba843802c7e7821582888154c2cae1900f3bf91c689c54aac94f85319d23a1b0"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-links.test.ts",
+      "sha256": "bb895d683a5332cba668de33a5004bde8256ff331728633983b67686310afb59"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-lists.test.ts",
+      "sha256": "7124f25eea535c5da17559dbe0227b0dce23028cf17cd1785af20b95087173aa"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-real-flow.test.ts",
+      "sha256": "720ce1ae37f77af107f22fe369be5d3bc6babc2ba685eecab561c02e83c7f30a"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-equal-changed.test.ts",
+      "sha256": "a8cf5e583931198a3745be081f7a0c8d896eafb0efe52dcd8124d48873d47ea0"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-equal-moved.test.ts",
+      "sha256": "705f72d070576d21bdc59a3279e35fe6ebf6773840f93eb99f4dac6c6d2560db"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-equal-undone.test.ts",
+      "sha256": "333019257badd717ba771727758c067cbef43c957d2d56cf1b16a64e0eaa163a"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-lines.test.ts",
+      "sha256": "f553e8414d27b340e1fc9d3f5a67d58319dd548da3ae7ec322b4e4ea3c7c4ca9"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-places.test.ts",
+      "sha256": "7abf6f2a70a7a31ba7e10a85a182e16784d2889a22acaf7a14b74ca6408fbb5e"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-unsaved.test.ts",
+      "sha256": "a48f3e8662f33d52f9665834fae42fe98928c0737762300823800d0de3d9ac79"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-words-en.test.ts",
+      "sha256": "9acc61b2cbf4a7664185df3a34200814d2f853a93187d752fc20ee0255f7b263"
+    },
+    {
+      "path": "apps/admin/tests/w2-entries-review-words-zh.test.ts",
+      "sha256": "0434266d48ed12dd911641ee8ec070d0bc9a5553ef1ae3d041f789798d8ee427"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-history.test.ts",
+      "sha256": "d34d3b020377419ecbe0944465b8b82afb4c7ef95b5a33604cbf617f591b7569"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-panel.test.ts",
+      "sha256": "d58d2122f3a4297efa6f41db346feb99e55915875ee9bd186ad8223e342ca310"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-real-flow.test.ts",
+      "sha256": "d37d32a2d4ed7aa55ac71247912c20680864b35afdbd3c2e519e83585addb56f"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-refusal-clears.test.ts",
+      "sha256": "20377f6bbac57f256df834beefa03ac6b3a0f32459147d673315de9170bbf202"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-refused.test.ts",
+      "sha256": "fcbae8885ebbc1aa28e5ad4b70c58d401000c865db116842985e2b31ff2571e0"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-review.test.ts",
+      "sha256": "c9f9e8fba600073bd8bb38b10c9daf60898136866901752187e1a04e99a434ac"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-rule.test.ts",
+      "sha256": "426c6f385f770b8c04877bd0ddb5a1261a05284df4a4d307b67d0f8f22c4be0f"
+    },
+    {
+      "path": "apps/admin/tests/w2-facts-undo.test.ts",
+      "sha256": "0e8e1a567c3860a1d513c0b4efc705c8e9b2a58adffb2dbd0131a937cc2bcae2"
+    },
+    {
+      "path": "apps/admin/tests/w2-limits-caret.test.ts",
+      "sha256": "15dcce7e8586e6a0495c164cc63769b7afb41a1c7f087632a81dc32f44e46bd5"
+    },
+    {
+      "path": "apps/admin/tests/w2-limits-every-field.test.ts",
+      "sha256": "20c8ca678a1e7ae6c5e7f3775bc91c26e2d4c5793eb556485cfa9c645efefbe2"
+    },
+    {
+      "path": "apps/admin/tests/w2-limits-save.test.ts",
+      "sha256": "302c91c899db22bfb4f8648fd918e391f8da86238362b85f0db5d8a22ea66fdf"
+    },
+    {
+      "path": "apps/admin/tests/w2-limits-typing.test.ts",
+      "sha256": "404864370aaaa0df4cabb775d3b45e00e1b68f1a456a67aa16a929324c1395c3"
+    },
+    {
+      "path": "apps/admin/tests/w2-limits-walk.test.ts",
+      "sha256": "ac022e214b788aaf4c9d4639239dd1ac42a06379e177d95b5bbfdec8433b7dad"
+    }
+  ]
+}

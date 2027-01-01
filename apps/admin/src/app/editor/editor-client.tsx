@@ -24,11 +24,35 @@ import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { irreplaceableIds, requiredBlockIdsOf, toPuckData, typesOfBlocks } from '@/editor/puck-data'
+import { irreplaceableIds, readFactRefusal, requiredBlockIdsOf, toPuckData, typesOfBlocks } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
-import { overtakenRefusals, pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
+import {
+  followEntries,
+  overtakenRefusals,
+  pendingRefusals,
+  RefusedContext,
+  type RefusedText,
+  type RefusedTexts,
+  refusedAtEntry,
+  refusedKey,
+} from '@/editor/refused-text'
+import {
+  factSentence,
+  findTooLong,
+  type Jump,
+  JumpContext,
+  JumpInside,
+  type LongText,
+  SaveProblem,
+  stillThere,
+  textLabel,
+  textNow,
+  tooLongSentence,
+  withText,
+} from '@/editor/save-problem'
 import { sectionName } from '@/editor/section-catalog'
-import { deepEqual } from '@/editor/tree'
+import { counterFrom } from '@/editor/text-limit'
+import { deepEqual, findBlockById } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, saveDraftAction } from './actions'
@@ -298,6 +322,39 @@ export function EditorClient({
   const manualConflictRef = useRef(manualConflict)
   manualConflictRef.current = manualConflict
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
+  // the texts that are too long for the page to be saved, as the last refused save had them
+  const [tooLong, setTooLong] = useState<readonly LongText[] | null>(null)
+  // what the last refused save said about a confirmed fact: the message of that save, in every editor
+  const [factHeld, setFactHeld] = useState<string | null>(null)
+  const [jump, setJump] = useState<Jump | null>(null)
+  // the text being put right in the message itself: it stays there while it is still typed at its limit
+  const [inHand, setInHand] = useState<LongText | null>(null)
+  // set on every render: the autosave keeps its first view of the language and of which editor is open
+  const sayTooLong = useRef<(long: readonly LongText[]) => string>(() => '')
+  const plainWords = useRef<string | null>(null)
+  const sayFact = useRef<(page: Data, issue: string) => string>((_page, issue) => issue)
+  /**
+   * What is said of a refused page, for every place that says so: when a text on it is too long, one plain sentence takes
+   * the place of the schema's own words about texts. Whatever else was refused stays as it came.
+   */
+  const refusedFor = useCallback((page: Data, issues: readonly string[]): string[] => {
+    const tooBig = /Too big: expected string/
+    // a page can hold a text that is too long and yet be refused for something else only
+    const long = issues.some((issue) => tooBig.test(issue)) ? findTooLong(page, FULL_BLOCK_REGISTRY) : []
+    setTooLong(long.length > 0 ? long : null)
+    // a refusal for a confirmed fact is said in the merchant's words, once per field, and first: the red box says it
+    const said = [...new Set(issues.map((issue) => sayFact.current(page, issue)))]
+    const fact = said.find((words) => !issues.includes(words)) ?? null
+    plainWords.current = long.length > 0 ? sayTooLong.current(long) : fact
+    if (plainWords.current === null) return said
+    return [plainWords.current, ...said.filter((issue) => issue !== plainWords.current && !tooBig.test(issue))]
+  }, [])
+  /** What a reason holds besides that sentence, which the red box says */
+  const besides = (reason: string): string =>
+    plainWords.current !== null && reason.startsWith(plainWords.current) ? reason.slice(plainWords.current.length).replace(/^; /, '') : reason
+  /** A reason inside a sentence of its own, unless it already says by itself that the page is not saved */
+  const inWords = (reason: string, wrap: (reason: string) => string): string =>
+    plainWords.current !== null && reason.startsWith(plainWords.current) ? reason : wrap(reason)
   const savingForPreviewRef = useRef(false)
   const savingByHandRef = useRef(false)
   const previewsMadeRef = useRef(0)
@@ -314,9 +371,24 @@ export function EditorClient({
   const hasUnsavedChanges = edit > cleanEdit || autosaveState.kind === 'dirty' || autosaveState.kind === 'error'
   // formatted texts the site cannot take: they wait in their sections and are part of no draft
   const [refusedByKey, setRefusedByKey] = useState<ReadonlyMap<string, RefusedText>>(new Map())
+  /** text that was never saved does not go without a word */
+  const tellDropped = useCallback(
+    (type: string) => {
+      const name = sectionName(type, uiLocale)
+      pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
+    },
+    [pushToast, uiLocale, windowCopy],
+  )
   const refused = useMemo<RefusedTexts>(
     () => ({
       get: (blockId, field) => refusedByKey.get(refusedKey(blockId, field)),
+      atEntry: (blockId, list, items, at, key) => refusedAtEntry(refusedByKey, blockId, list, items, at, key),
+      follow: (blockId, list, before, after) => {
+        // an entry that was taken out takes what waited in it along
+        const kept = followEntries(refusedByKey, blockId, list, before, after)
+        if (kept.size < refusedByKey.size) tellDropped(findBlockById(data, blockId)?.type ?? '')
+        setRefusedByKey((now) => followEntries(now, blockId, list, before, after))
+      },
       put: (text) => setRefusedByKey((now) => new Map(now).set(refusedKey(text.blockId, text.field), text)),
       drop: (blockId, field) =>
         setRefusedByKey((now) => {
@@ -326,7 +398,7 @@ export function EditorClient({
           return next
         }),
     }),
-    [refusedByKey],
+    [refusedByKey, data, tellDropped],
   )
   // the box takes the text as it is now, so the words that waited in it go: the merchant hears it, open box or not
   const dataBefore = useRef(data)
@@ -334,12 +406,15 @@ export function EditorClient({
     const before = dataBefore.current
     dataBefore.current = data
     if (before === data) return
-    for (const { type, text } of overtakenRefusals(refusedByKey, before, data)) {
+    for (const { type, text, now } of overtakenRefusals(refusedByKey, before, data)) {
+      if (now) {
+        refused.put(now)
+        continue
+      }
       refused.drop(text.blockId, text.field)
-      const name = sectionName(type, uiLocale)
-      pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
+      tellDropped(type)
     }
-  }, [data, refusedByKey, refused, pushToast, uiLocale, windowCopy])
+  }, [data, refusedByKey, refused, tellDropped])
   const leaveGuard = useUnsavedLeaveGuard({
     dirty: hasUnsavedChanges || pendingRefusals(refusedByKey, data).length > 0,
     currentPath: '/editor',
@@ -484,6 +559,10 @@ export function EditorClient({
           ? saveDraftAction(persistedPageId, locale, baseVersion, payload, true)
           : saveDraftAction(persistedPageId, locale, baseVersion, payload))
         if (r.ok) {
+          setTooLong(null)
+          setFactHeld(null)
+          // what an earlier "Save draft" was refused for is not in the page any more
+          setSaveNote((note) => (note?.kind === 'error' ? null : note))
           savedDataRef.current = payload
           setVersion(r.draftVersion)
           setManualConflict(null)
@@ -496,7 +575,9 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: false, conflict: true, currentVersion: r.currentVersion }
         }
-        return { ok: false, issues: r.issues }
+        const fact = r.issues.find((issue) => readFactRefusal(issue))
+        setFactHeld(fact ? sayFact.current(payload, fact) : null)
+        return { ok: false, issues: refusedFor(payload, r.issues) }
       },
       onStateChange: (next) => setAutosaveState(next),
     })
@@ -514,7 +595,7 @@ export function EditorClient({
       ctrl.dispose()
       autosaveRef.current = null
     }
-  }, [persistedPageId, initialDraftVersion, locale, zh, loadVersions])
+  }, [persistedPageId, initialDraftVersion, locale, zh, loadVersions, refusedFor])
 
   // C3-07 / C3-08 / C3-10：挂载时申请编辑锁 + 心跳续期 + 卸载释放 + 加载站点页面与版本历史
   useEffect(() => {
@@ -690,7 +771,10 @@ export function EditorClient({
         ? previewAction(d, locale, look, persistedPageId)
         : previewAction(d, locale, look)
     ).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
-    if (!r.ok) return finish({ kind: 'previewError', message: t('previewFailed', { message: r.message }) })
+    if (!r.ok) {
+      const why = refusedFor(d, r.message.split('; ')).join(' ')
+      return finish({ kind: 'previewError', message: inWords(why, () => t('previewFailed', { message: r.message })) })
+    }
     const source = hasRealSite && persistedPageId && stored > 0 ? { pageId: persistedPageId, version: stored, locale, overrides: look } : null
     const older = 'older' in r && r.older === true
     finish({ kind: 'preview', html: r.html, source, older, made: ++previewsMadeRef.current, edit: request.edit, overrides: look, note })
@@ -805,13 +889,45 @@ export function EditorClient({
     const waiting = pendingRefusals(refusedByKey, d)[0]
     if (!waiting) return false
     // the advanced editor has no box for this text: the way back to the one that has is named
-    const why = (easy ? windowCopy.rtBlocked : windowCopy.rtBlockedAdvanced)
+    const why = (waiting.text.content.type === 'number' ? windowCopy.numberBlocked : easy ? windowCopy.rtBlocked : windowCopy.rtBlockedAdvanced)
       .replace('{name}', () => sectionName(waiting.type, uiLocale))
       .replace('{simple}', windowCopy.simple)
     setPublishLine({ kind: 'failed', why, details: false })
     pushToast({ tone: 'danger', message: why, durationMs: RESULT_TOAST_MS })
     return true
   }
+
+  const namedSection = (type: string): string => (easy ? sectionName(type, uiLocale) : (FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type))
+  sayTooLong.current = (long) => tooLongSentence(long, uiLocale, namedSection)
+  sayFact.current = (page, issue) => factSentence(issue, page, uiLocale, namedSection)
+  // the editor for phones has no field for a section inside a section, an entry of a list or the page itself
+  const phone = !easy && mode === 'simple'
+  // a section that has been deleted since is not spoken of any more
+  const long = tooLong ? stillThere(data, tooLong) : []
+  const held = phone && inHand && stillThere(data, [inHand]).length > 0 && textNow(data, inHand).length >= counterFrom(inHand.max)
+  const first = held ? inHand : long[0]
+  const sectionLabel = (type: string): string => FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type
+  const saveProblem = first ? (
+    <SaveProblem
+      words={long.length > 0 ? sayTooLong.current(long) : textLabel(first, uiLocale, sectionLabel)}
+      said={long.length > 0}
+      locale={uiLocale}
+      onGo={() => setJump({ to: { ...first, text: textNow(data, first) } })}
+      {...(phone
+        ? {
+            edit: {
+              to: first,
+              value: textNow(data, first),
+              sectionName: sectionLabel,
+              onChange: (text: string) => void replaceData(withText(data, first, text)),
+              onHold: (on: boolean) => setInHand(on ? first : null),
+            },
+          }
+        : {})}
+    />
+  ) : factHeld ? (
+    <SaveProblem words={factHeld} locale={uiLocale} />
+  ) : null
 
   const doPublish = async (d: Data, draftVersion = version): Promise<void> => {
     if (isReadOnlyRef.current) {
@@ -858,7 +974,10 @@ export function EditorClient({
         notices: r.notices,
       })
     } else if (r.code === 'validation_failed') {
-      showPublishResult({ kind: 'validation_failed', issues: r.issues, ...('fixes' in r ? { fixes: r.fixes } : {}) })
+      const issues = refusedFor(d, r.issues)
+      // each way to put one right stays with its own issue
+      const fixes = 'fixes' in r ? issues.map((issue) => r.fixes?.[r.issues.indexOf(issue)] ?? '') : undefined
+      showPublishResult({ kind: 'validation_failed', issues, ...(fixes ? { fixes } : {}) })
     } else if (r.code === 'no_site') {
       showPublishResult({ kind: 'no_site', message: r.message })
     } else if (r.code === 'conflict') {
@@ -901,7 +1020,7 @@ export function EditorClient({
     // typing on while it is saved is fine: the preview shows what was stored and says so
     const state = controller.getState()
     const why = state.kind === 'conflict' ? previewCopy(zh).conflict : state.kind === 'error' ? state.message : null
-    return why === null ? null : previewCopy(zh).notSaved.replace('{reason}', () => why)
+    return why === null ? null : inWords(why, (reason) => previewCopy(zh).notSaved.replace('{reason}', () => reason))
   }
 
   /** The easy editor has no separate step for saving: publishing stores the page first. */
@@ -918,7 +1037,10 @@ export function EditorClient({
           state?.kind === 'conflict'
             ? windowCopy.saveConflict
             : state?.kind === 'error'
-              ? windowCopy.saveRefused.replace('{reason}', () => state.message)
+              ? // the sentence stands in the red box already
+                besides(state.message) === state.message
+                ? windowCopy.saveRefused.replace('{reason}', () => state.message)
+                : besides(state.message) || undefined
               : undefined
         setPublishLine({ kind: 'failed', why, details: false })
         pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
@@ -957,6 +1079,8 @@ export function EditorClient({
     // stored as it is, to stay: pressing Save draft again adds nothing
     if (deepEqual(d, savedDataRef.current) && (await draftStateOf(base)) === 'kept') {
       controller?.resetVersion(base, true)
+      setTooLong(null)
+      setFactHeld(null)
       setManualConflict(null)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: base }) })
@@ -964,6 +1088,8 @@ export function EditorClient({
     }
     const r = await saveDraftAction(pageId, locale, base, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     if (r.ok) {
+      setTooLong(null)
+      setFactHeld(null)
       savedDataRef.current = d
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
@@ -978,7 +1104,10 @@ export function EditorClient({
       // 读取真实版本记录，供冲突卡片做只读比较
       void loadVersions(pageId)
     } else {
-      setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
+      const fact = r.issues.find((issue) => readFactRefusal(issue))
+      setFactHeld(fact ? sayFact.current(d, fact) : null)
+      const rest = besides(refusedFor(d, r.issues).join('; '))
+      setSaveNote(rest ? { kind: 'error', text: t('saveFailed', { message: rest }) } : null)
     }
   }
 
@@ -1219,12 +1348,14 @@ export function EditorClient({
               : `Conflict: server is at v${autosaveState.currentVersion}`
             : autosaveState.kind === 'error'
               ? zh
-                ? `自动保存失败：${autosaveState.message}`
-                : `Autosave failed: ${autosaveState.message}`
+                ? `自动保存失败${besides(autosaveState.message) && `：${besides(autosaveState.message)}`}`
+                : `Autosave failed${besides(autosaveState.message) && `: ${besides(autosaveState.message)}`}`
               : zh
                 ? `草稿第 ${version} 版`
                 : `Draft v${version}`
 
+  // formatted text the page cannot take waits in its box: nothing says "saved" meanwhile
+  const textWaits = pendingRefusals(refusedByKey, data).length > 0
   const autosaveIsAlert = autosaveState.kind === 'conflict' || autosaveState.kind === 'error'
   const conflict = manualConflict ?? (autosaveState.kind === 'conflict' ? { base: autosaveState.version, current: autosaveState.currentVersion } : null)
   const conflictComparison = conflict && comparison?.fromVersion === conflict.base && comparison.toVersion === conflict.current ? comparison : null
@@ -1599,77 +1730,81 @@ export function EditorClient({
 
   if (easy && frame)
     return (
-      <>
-        <EditorWindow
-          place={place}
-          registry={FULL_BLOCK_REGISTRY}
-          depthByBlockId={depthByBlockId}
-          canvasKey={puckKey}
-          config={config}
-          data={data}
-          onChange={handleCanvasChange}
-          plugins={editorPlugins}
-          permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-          dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-          stylePanel={<ThemePanel simple colours={colours} overrides={overrides} onChange={setOverrides} />}
-          colours={colours}
-          refused={refused}
-          pages={pages}
-          onSelectPage={handleSelectPage}
-          notices={
-            <>
-              {standing}
-              {previewLine}
-              {guardLine}
-              {lifecycleNotice?.kind === 'error' ? (
-                <p role="alert" className="text-sm font-medium text-danger">
-                  {lifecycleNotice.text}
-                </p>
-              ) : null}
-              {conflictCard}
-            </>
-          }
-          draft={{
-            kind: !persisted
-              ? 'offline'
-              : conflict
-                ? 'conflict'
-                : autosaveState.kind === 'saving'
-                  ? 'saving'
-                  : autosaveState.kind === 'dirty'
-                    ? 'unsaved'
-                    : autosaveState.kind === 'error'
-                      ? 'problem'
-                      : 'saved',
-          }}
-          busy={busy ? busyKind : null}
-          canSave={persisted !== undefined && !isReadOnly}
-          canPublish={!isReadOnly && canPublish}
-          // the draft is saved after the theme choices before it
-          onSave={async () => {
-            if (!colours.settled()) await colours.flush()
-            return saveNow()
-          }}
-          onPreview={() => void doPreview()}
-          onPublish={() => void saveAndPublish()}
-          onClose={() => {
-            if (colours.settled()) leaveGuard.requestNavigation('/site')
-            else leaveAfterColours(() => leaveGuard.requestNavigation('/site'))
-          }}
-          // the advanced panel reads the site: the colour is there first
-          onAdvanced={() => (colours.settled() ? frame.setView('advanced') : leaveAfterColours(() => frame.setView('advanced')))}
-          publishLine={publishLine}
-          onHidePublishLine={() => setPublishLine(null)}
-          onShowPublishDetails={() => {
-            if (publishResult) setPanel({ kind: 'publish', result: publishResult })
-          }}
-          onCheckAgain={() => void showWhatIsLive([])}
-          onApplied={() => window.location.reload()}
-          onSiteChange={setSiteRevision}
-          notify={notify}
-        />
-        {dialogs}
-      </>
+      <RefusedContext value={refused}>
+        <JumpContext value={jump}>
+          <EditorWindow
+            place={place}
+            registry={FULL_BLOCK_REGISTRY}
+            depthByBlockId={depthByBlockId}
+            canvasKey={puckKey}
+            config={config}
+            data={data}
+            onChange={handleCanvasChange}
+            plugins={editorPlugins}
+            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+            stylePanel={<ThemePanel simple colours={colours} overrides={overrides} onChange={setOverrides} />}
+            colours={colours}
+            refused={refused}
+            pages={pages}
+            onSelectPage={handleSelectPage}
+            notices={
+              <>
+                {standing}
+                {previewLine}
+                {guardLine}
+                {lifecycleNotice?.kind === 'error' ? (
+                  <p role="alert" className="text-sm font-medium text-danger">
+                    {lifecycleNotice.text}
+                  </p>
+                ) : null}
+                {conflictCard}
+                {saveProblem}
+              </>
+            }
+            draft={{
+              kind: !persisted
+                ? 'offline'
+                : conflict
+                  ? 'conflict'
+                  : autosaveState.kind === 'saving'
+                    ? 'saving'
+                    : autosaveState.kind === 'dirty'
+                      ? 'unsaved'
+                      : autosaveState.kind === 'error' || textWaits
+                        ? 'problem'
+                        : 'saved',
+              held: factHeld !== null,
+            }}
+            busy={busy ? busyKind : null}
+            canSave={persisted !== undefined && !isReadOnly}
+            canPublish={!isReadOnly && canPublish}
+            // the draft is saved after the theme choices before it
+            onSave={async () => {
+              if (!colours.settled()) await colours.flush()
+              return saveNow()
+            }}
+            onPreview={() => void doPreview()}
+            onPublish={() => void saveAndPublish()}
+            onClose={() => {
+              if (colours.settled()) leaveGuard.requestNavigation('/site')
+              else leaveAfterColours(() => leaveGuard.requestNavigation('/site'))
+            }}
+            // the advanced panel reads the site: the colour is there first
+            onAdvanced={() => (colours.settled() ? frame.setView('advanced') : leaveAfterColours(() => frame.setView('advanced')))}
+            publishLine={publishLine}
+            onHidePublishLine={() => setPublishLine(null)}
+            onShowPublishDetails={() => {
+              if (publishResult) setPanel({ kind: 'publish', result: publishResult })
+            }}
+            onCheckAgain={() => void showWhatIsLive([])}
+            onApplied={() => window.location.reload()}
+            onSiteChange={setSiteRevision}
+            notify={notify}
+          />
+          {dialogs}
+        </JumpContext>
+      </RefusedContext>
     )
 
   return (
@@ -1748,12 +1883,12 @@ export function EditorClient({
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {/* Figma [116:276] 自动保存状态：12/400 #94a3b8（text-xs font-normal text-ink-subtle） */}
           <span
-            data-autosave-status={autosaveState.kind}
+            data-autosave-status={textWaits && autosaveState.kind === 'saved' ? 'dirty' : autosaveState.kind}
             role={autosaveIsAlert ? 'alert' : 'status'}
             aria-live={autosaveIsAlert ? 'assertive' : autosaveState.kind === 'saved' ? 'polite' : 'off'}
             className={autosaveIsAlert ? 'text-xs font-medium text-danger' : 'text-xs font-normal text-ink-subtle'}
           >
-            {autosaveLabel}
+            {textWaits && autosaveState.kind === 'saved' ? (zh ? '有内容尚未保存' : 'Something is not saved') : autosaveLabel}
           </span>
           {autosaveState.kind === 'error' ? (
             <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void autosaveRef.current?.flush()}>
@@ -1867,6 +2002,8 @@ export function EditorClient({
         {previewLine}
         {guardLine}
 
+        {saveProblem}
+
         {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
           <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
@@ -1882,6 +2019,7 @@ export function EditorClient({
         <AiPanel
           data={data}
           locale={locale}
+          refusal={refusedFor}
           onReplace={replaceData}
           pageId={persisted?.openedById ? persistedPageId : undefined}
           lockHolderNow={lockHolderNow}
@@ -1925,21 +2063,30 @@ export function EditorClient({
           className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
           style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
         >
-          <Puck
-            key={puckKey}
-            config={config}
-            overrides={editorOverrides}
-            plugins={editorPlugins}
-            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-            data={data}
-            viewports={viewports}
-            dnd={{ enableDragHandle: true, behavior: 'auto' }}
-            height="100%"
-            onChange={handleCanvasChange}
-            renderHeaderActions={({ state }) => <div className="flex items-center gap-2">{actions(state.data)}</div>}
-            headerTitle={t('title')}
-          />
+          <RefusedContext value={refused}>
+            <JumpContext value={jump}>
+              <Puck
+                key={puckKey}
+                config={config}
+                overrides={editorOverrides}
+                plugins={editorPlugins}
+                permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+                dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+                data={data}
+                viewports={viewports}
+                dnd={{ enableDragHandle: true, behavior: 'auto' }}
+                height="100%"
+                onChange={handleCanvasChange}
+                renderHeaderActions={({ state }) => (
+                  <div className="flex items-center gap-2">
+                    <JumpInside />
+                    {actions(state.data)}
+                  </div>
+                )}
+                headerTitle={t('title')}
+              />
+            </JumpContext>
+          </RefusedContext>
         </div>
       ) : (
         // A disabled fieldset turns off every control of the simple editor at once.
@@ -1952,6 +2099,7 @@ export function EditorClient({
             saveStatus={mobileSaveStatus}
             mediaAssets={mediaAssets}
             onChange={(p) => replaceData(toPuckData(p))}
+            jump={jump}
           />
         </fieldset>
       )}

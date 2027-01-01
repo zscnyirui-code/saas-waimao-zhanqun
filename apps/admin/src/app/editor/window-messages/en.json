@@ -25,6 +25,7 @@
   "saving": "Saving the draft",
   "unsaved": "Changes are saved in a moment",
   "saveProblem": "Not saved yet. Press Save draft.",
+  "saveHeld": "Not saved yet.",
   "saveConflict": "Someone else saved this page. Open it again to see their version.",
   "saveRefused": "Your changes could not be saved: {reason}",
   "offline": "Practice page. Nothing you change here is saved.",
@@ -65,6 +66,17 @@
   "colourLighter": "Text on the “{name}” would be hard to read, so this color was not saved. Choose a lighter one.",
   "colourNotPreviewed": "The new color was not saved. This preview shows the saved colors.",
   "rtBlockedAdvanced": "The text in “{name}” is not saved yet. Switch to “{simple}”, correct it there, then publish.",
+  "numberBlocked": "A number in “{name}” is not saved yet. Open that section and correct it, then publish.",
   "rtDropped": "That text in “{name}” was changed, so the words that could not be saved were dropped.",
-  "colourResetRefused": "{name} was not reset: the text on it could not be read with the color of the look."
+  "colourResetRefused": "{name} was not reset: the text on it could not be read with the color of the look.",
+  "textOverOne": "{count} character too long",
+  "textOver": "{count} characters too long",
+  "textFull": "The text is too long. Make it shorter before adding to it.",
+  "textCut": "The text was cut at {limit} characters.",
+  "tooLongOne": "Not saved: “{field}” in “{section}” is too long.",
+  "tooLongMore": "{count} more texts are too long.",
+  "tooLongMoreOne": "1 other text is too long.",
+  "tooLongGo": "Go to the text",
+  "factHeld": "{section}: {field} holds a confirmed fact, which cannot be changed, moved or copied here. The fact itself is changed in the fact ledger.",
+  "tooLongPage": "Page settings"
 }

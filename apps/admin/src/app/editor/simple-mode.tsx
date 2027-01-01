@@ -5,7 +5,7 @@ import { examplePictureSrc } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EXAMPLE_NOTE, exampleMarkOf } from '@/editor/example-note'
 import {
   type EditorMediaAsset,
@@ -16,9 +16,11 @@ import {
   NOT_APPROVED_COPY,
 } from '@/editor/factual-photo-guard'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
+import { LimitedField } from '@/editor/limited-field'
 import { applyBlockImageEdit, describeMobileSaveState, listBlocks, type MobileSaveStatus, moveBlock, toggleHidden } from '@/editor/mobile-simple'
 import { pictureAt, picturePaths } from '@/editor/picture-places'
 import { fieldsForBlock, propLabel } from '@/editor/puck-config'
+import type { Jump } from '@/editor/save-problem'
 import type { EditorLocale } from './demo-page'
 
 const BTN =
@@ -39,6 +41,8 @@ type Props = {
   mediaAssets?: readonly EditorMediaAsset[]
   onBackToBlocks?: () => void
   onPreview?: () => void
+  /** a text that is too long, to be opened and focused */
+  jump?: Jump | null
 }
 
 const BADGE_STYLE: Record<Exclude<MobileSaveStatus['kind'], 'idle'>, string> = {
@@ -55,7 +59,18 @@ const DOT_STYLE: Record<Exclude<MobileSaveStatus['kind'], 'idle'>, string> = {
   error: 'bg-danger',
 }
 
-export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatus, mediaAssets, onBackToBlocks, onPreview, contentLocale = 'en' }: Props) {
+export function SimpleMode({
+  page,
+  locale,
+  requiredBlockIds,
+  onChange,
+  saveStatus,
+  mediaAssets,
+  onBackToBlocks,
+  onPreview,
+  contentLocale = 'en',
+  jump,
+}: Props) {
   const t = useTranslations('editor')
   const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -97,6 +112,15 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
     clearGuardError(blockId)
     run(() => applyBlockImageEdit(page, blockId, path, asset, locale, contentLocale, mediaAssets))
   }
+
+  useEffect(() => {
+    if (!jump || jump.done || jump.to.blockId === null) return
+    jump.done = true
+    const { blockId, path } = jump.to
+    setOpen(blockId)
+    // after the section has been drawn open
+    setTimeout(() => document.getElementById(`f-${blockId}-${path.join('.')}`)?.focus())
+  }, [jump])
 
   // onChange 返回不代表父组件接受了移动（例如他人持锁）。只核对本轮实际渲染的顺序。
   useLayoutEffect(() => {
@@ -244,11 +268,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                     const value = String(block?.props[key] ?? '')
                     const common = {
                       id: inputId,
-                      value,
                       className: 'mt-1 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-base',
-                      onChange: (e: { currentTarget: { value: string } }) => {
-                        if (e.currentTarget.value !== value) run(() => applyInlineTextEdit(page, row.id, key, e.currentTarget.value))
-                      },
                     }
                     return (
                       <div key={key}>
@@ -256,7 +276,14 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                           {propLabel(key, locale)}
                           {example?.fields.includes(key) ? ` (${EXAMPLE_NOTE[locale]})` : null}
                         </label>
-                        {field.type === 'textarea' ? <textarea rows={3} {...common} /> : <input type="text" {...common} />}
+                        <LimitedField
+                          multiline={field.type === 'textarea'}
+                          limit={(field as { maxLength?: number }).maxLength}
+                          locale={locale}
+                          value={value}
+                          onChange={(next) => run(() => applyInlineTextEdit(page, row.id, key, next))}
+                          box={field.type === 'textarea' ? { ...common, rows: 3 } : common}
+                        />
                       </div>
                     )
                   })}

@@ -1,6 +1,7 @@
 // 行内改字（C3-09）：只能改字符串属性；id、hidden、以 _ 开头的键（_v、_variant）不许经这里改，样式只经样式网格。
 import { AppError } from '@platform/core'
 import { type BlockDefinition, ICONS, linkSchema, type PageData } from '@platform/sitespec'
+import { cutAt } from './text-limit.ts'
 import { findBlockById } from './tree.ts'
 
 const isReserved = (propKey: string): boolean => propKey === 'id' || propKey === 'hidden' || propKey.startsWith('_')
@@ -46,7 +47,30 @@ const holdsFact = (value: unknown): boolean =>
   value !== null && typeof value === 'object' && (Object.hasOwn(value, '$fact') || Object.values(value).some(holdsFact))
 
 const parse = (def: BlockDefinition, props: Props) => def.props.safeParse(Object.fromEntries(Object.entries(props).filter(([key]) => !isReserved(key))))
-const accepts = (def: BlockDefinition, props: Props): boolean => parse(def, props).success
+/** Every text of a block that is longer than its field allows, with the limit; the branches of a union too */
+export function tooLongTexts(def: BlockDefinition, props: Props): { path: PropPath; max: number }[] {
+  const out = new Map<string, { path: PropPath; max: number }>()
+  type Issue = { code?: string; maximum?: unknown; path?: PropertyKey[]; errors?: Issue[][] }
+  const collect = (issues: readonly Issue[], base: PropPath): void => {
+    for (const issue of issues) {
+      const path = [...base, ...((issue.path ?? []) as (string | number)[])]
+      if (issue.errors) for (const branch of issue.errors) collect(branch, path)
+      const value = valueAt(props, path)
+      if (issue.code === 'too_big' && typeof issue.maximum === 'number' && typeof value === 'string' && value.length > issue.maximum)
+        out.set(path.join('.'), { path, max: issue.maximum })
+    }
+  }
+  collect((parse(def, props).error?.issues ?? []) as Issue[], [])
+  return [...out.values()]
+}
+
+/** Accepted but for texts that are too long already: one of them must not lock the rest of the section */
+const accepts = (def: BlockDefinition, props: Props): boolean =>
+  parse(def, props).success ||
+  parse(
+    def,
+    tooLongTexts(def, props).reduce((cut, { path, max }) => withValueAt(cut, path, cutAt(String(valueAt(cut, path)), max)), props),
+  ).success
 
 /** Free text takes any words; an address, an id, a color or one of a fixed set of choices does not */
 const isFreeText = (def: BlockDefinition, props: Props, path: PropPath, value: string): boolean =>
@@ -97,7 +121,12 @@ export function applyPropEdit(def: BlockDefinition, props: Props, path: PropPath
   if (isReserved(top)) return { ok: false, reason: 'refused' }
   if (holdsFact(props[top])) return { ok: false, reason: 'fact' }
   const next = withValueAt(props, path, value)
-  if (accepts(def, next)) return { ok: true, props: next }
+  // a text that is too long may only get shorter
+  const before = valueAt(props, path)
+  const grown = tooLongTexts(def, next).some(
+    (long) => long.path.join('.') === path.join('.') && !(typeof before === 'string' && String(value).length < before.length),
+  )
+  if (!grown && accepts(def, next)) return { ok: true, props: next }
   if (value !== '') return { ok: false, reason: 'refused' }
   // emptied: words the block can do without go away altogether
   const without = withValueAt(props, path, undefined)

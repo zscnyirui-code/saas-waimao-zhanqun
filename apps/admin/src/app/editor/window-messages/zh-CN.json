@@ -25,6 +25,7 @@
   "saving": "正在保存草稿",
   "unsaved": "修改稍后自动保存",
   "saveProblem": "还没有保存。请点“保存草稿”。",
+  "saveHeld": "还没有保存。",
   "saveConflict": "别人刚保存了这个页面。请重新打开，查看最新内容。",
   "saveRefused": "修改没有保存成功：{reason}",
   "offline": "练习页面，这里的修改不会保存。",
@@ -65,6 +66,17 @@
   "colourLighter": "“{name}”上的文字会看不清，所以没有保存这个颜色。请选浅一点的颜色。",
   "colourNotPreviewed": "新颜色没有保存，这个预览显示的是已保存的颜色。",
   "rtBlockedAdvanced": "“{name}”里的文字还没有保存。请切换到“{simple}”改好后再发布。",
+  "numberBlocked": "“{name}”里有个数字还没有保存。请打开该区块改好后再发布。",
   "rtDropped": "“{name}”里的这段文字已被改动，之前没能保存的内容已丢弃。",
-  "colourResetRefused": "{name}没有恢复默认：换回整体风格的颜色后，上面的文字会看不清。"
+  "colourResetRefused": "{name}没有恢复默认：换回整体风格的颜色后，上面的文字会看不清。",
+  "textOverOne": "超出 {count} 个字符",
+  "textOver": "超出 {count} 个字符",
+  "textFull": "文字太长，请先缩短再添加。",
+  "textCut": "文字已在第 {limit} 个字符处截断。",
+  "tooLongOne": "未保存：“{section}”的“{field}”太长。",
+  "tooLongMore": "另有 {count} 处文字太长。",
+  "tooLongMoreOne": "另有 1 处文字太长。",
+  "tooLongGo": "去修改",
+  "factHeld": "「{section}」的{field}是已确认事实，不能在这里改动、挪动或复制。事实本身请到事实账本里修改。",
+  "tooLongPage": "页面设置"
 }
