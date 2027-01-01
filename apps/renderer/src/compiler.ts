@@ -35,6 +35,7 @@ import {
   type BlockRenderContext,
   basketLink,
   basketPageHref,
+  chosenLink,
   escapeHtml,
   localizedRoute,
   parseValidVideoEmbed,
@@ -1303,13 +1304,14 @@ function normalizeCatalogRoutePath(rawPath: string): string {
 }
 
 function resolveLinkHrefForLocale(
-  link: Link | undefined,
+  stored: Link | undefined,
   locale: SiteLocale,
   defaultLocale: SiteLocale,
   pagesById: ReadonlyMap<string, SitePageInput>,
 ): { href: string; external: boolean } {
   const fallbackInquiry = localizedRoute('/inquiry', locale, defaultLocale)
-  if (!link) return { href: fallbackInquiry, external: false }
+  if (!stored) return { href: fallbackInquiry, external: false }
+  const link = chosenLink(stored)
   switch (link.kind) {
     case 'page': {
       const target = pagesById.get(link.pageId)
