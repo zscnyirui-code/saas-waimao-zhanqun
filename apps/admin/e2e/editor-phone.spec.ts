@@ -1,5 +1,5 @@
-// Real-browser acceptance of the full editor (Puck) on a phone: Undo, Redo and Publish stay on the screen, whether the
-// panel under the canvas is open or not.
+// Real-browser acceptance of the full editor (Puck) on a narrow screen: Undo, Redo, Save draft and Publish stay on the
+// screen, whichever panel under the canvas is open, and nothing in the header or the bar of tabs is cut off.
 //
 // Only a browser can prove it. Below 638 px Puck 0.24 gives its header a row of height 0 as soon as a panel is open, and
 // keeps Undo, Redo and the page's own buttons in a menu that is as wide as its content. happy-dom has no layout and sees
@@ -29,10 +29,10 @@ const WORDS = {
   'zh-CN': { visual: '切换到可视化编辑', undo: /^撤销$/, redo: /^重做$/, publish: /^发布$/, save: /^保存草稿$/, preview: /^预览$/, copy: /^复制$/ },
 } as const
 /** always on the screen */
-const ALWAYS = ['undo', 'redo', 'publish'] as const
-/** may stand in a menu */
-const LESS_OFTEN = ['save', 'preview'] as const
-type Control = (typeof ALWAYS)[number] | (typeof LESS_OFTEN)[number]
+const ALWAYS = ['undo', 'redo', 'save', 'publish'] as const
+/** reached with the keyboard; Preview may stand in a menu */
+const BY_KEY = ['save', 'preview'] as const
+type Control = (typeof ALWAYS)[number] | (typeof BY_KEY)[number]
 
 const WIDTHS = [320, 360, 390, 430] as const
 const TALL = 844
@@ -42,6 +42,8 @@ const TARGET = 44
 const BOX = '[class*="_PuckLayout-inner_"]'
 const PANEL = '[class*="_Sidebar--left_"]'
 const CANVAS = '[class*="_PuckCanvas_"]'
+const HEADER = '[class*="_PuckLayout-header_"]'
+const HEADER_PARTS = 'button, h2'
 const TAB = '[class*="_NavItem-link_"]'
 
 interface Spot {
@@ -82,10 +84,11 @@ class PhoneEditor {
     await this.page.goto(`/editor?pageId=${pageId}&view=advanced`)
   }
 
-  async openOnPhone(): Promise<void> {
+  async openOnPhone(touch = true): Promise<void> {
     await this.open()
     // a phone begins with the list; the full editor is one button away
-    await this.page.getByRole('button', { name: WORDS[this.lang].visual, exact: true }).tap({ timeout: 45_000 })
+    const visual = this.page.getByRole('button', { name: WORDS[this.lang].visual, exact: true })
+    await (touch ? visual.tap({ timeout: 45_000 }) : visual.click({ timeout: 45_000 }))
     await this.ready()
   }
 
@@ -176,10 +179,15 @@ class PhoneEditor {
     return each.sort((a, b) => a.length - b.length)[0] as string[]
   }
 
-  async expectAllAtHand(): Promise<void> {
+  async expectAllAtHand(when = 'now'): Promise<void> {
     const faults: Partial<Record<Control, string[]>> = {}
     for (const control of ALWAYS) faults[control] = await this.faults(control)
-    expect(faults, 'Undo, Redo and Publish are on the screen, uncovered and large enough').toEqual({ undo: [], redo: [], publish: [] })
+    expect(faults, `${when}: Undo, Redo, Save draft and Publish are on the screen, uncovered and large enough`).toEqual({
+      undo: [],
+      redo: [],
+      save: [],
+      publish: [],
+    })
   }
 
   /** A finger on the middle of the control, wherever that is: no scrolling to it, no waiting for it to be free */
@@ -217,6 +225,84 @@ class PhoneEditor {
       const e = document.activeElement
       return (e?.getAttribute('aria-label') || e?.textContent || e?.getAttribute('title') || '').trim()
     })
+  }
+
+  /**
+   * What is wrong with the parts of one bar of the editor: each has to lie wholly on the screen and in the bar, free at its
+   * middle and both ends, with its words uncut, and apart from the others. Empty if nothing is.
+   */
+  async barFaults(bar: string, parts: string, target = TARGET): Promise<string[]> {
+    return this.page.evaluate(
+      ([barSelector, partSelector, least]) => {
+        const out: string[] = []
+        const frame = document.querySelector(barSelector as string)?.getBoundingClientRect()
+        if (!frame) return ['there is no such bar']
+        const shown = [...document.querySelectorAll<HTMLElement>(`${barSelector} :is(${partSelector})`)].filter((e) => {
+          const box = e.getBoundingClientRect()
+          // words for a screen reader alone are 1 px wide
+          return box.width > 2 && box.height > 2
+        })
+        if (shown.length === 0) return ['the bar is empty']
+        const named = shown.map((e) => {
+          const words = document.createRange()
+          words.selectNodeContents(e)
+          const box = e.getBoundingClientRect()
+          const text = [...words.getClientRects()].filter((one) => one.width > 2)
+          // what is really drawn: a word may stick out of its button
+          const drawn = {
+            left: Math.min(box.left, ...text.map((t) => t.left)),
+            right: Math.max(box.right, ...text.map((t) => t.right)),
+            top: box.top,
+            bottom: box.bottom,
+          }
+          return { e, box, drawn, name: (e.getAttribute('aria-label') || e.textContent || e.title).trim() }
+        })
+        for (const { e, box, drawn, name } of named) {
+          const at = `${name} (${Math.round(drawn.left)}-${Math.round(drawn.right)})`
+          if (drawn.left < Math.max(0, frame.left) - 0.5 || drawn.right > Math.min(innerWidth, frame.right) + 0.5)
+            out.push(`${at} sticks out of the bar (${Math.round(frame.left)}-${Math.round(frame.right)})`)
+          if (box.top < frame.top - 0.5 || box.bottom > frame.bottom + 0.5) out.push(`${at} is higher than the bar`)
+          if (e.tagName !== 'H2' && (box.width < (least as number) - 0.5 || box.height < (least as number) - 0.5))
+            out.push(`${at} is smaller than ${least}: ${Math.round(box.width)}x${Math.round(box.height)}`)
+          for (const inner of [e, ...e.querySelectorAll<HTMLElement>('*')])
+            if (getComputedStyle(inner).overflowX !== 'visible' && inner.clientWidth > 2 && inner.scrollWidth > inner.clientWidth + 1)
+              out.push(`the words of ${at} are cut off`)
+          const middle = (box.top + box.bottom) / 2
+          for (const [where, x] of [
+            ['start', box.left + 4],
+            ['middle', (box.left + box.right) / 2],
+            ['end', box.right - 4],
+          ] as const) {
+            const hit = document.elementFromPoint(x, middle)
+            if (!hit || !e.contains(hit))
+              out.push(`the ${where} of ${at} is under ${hit ? `${hit.tagName.toLowerCase()}.${hit.getAttribute('class')}` : 'nothing'}`)
+          }
+        }
+        for (const [index, one] of named.entries())
+          for (const other of named.slice(index + 1))
+            if (
+              one.drawn.left < other.drawn.right - 0.5 &&
+              other.drawn.left < one.drawn.right - 0.5 &&
+              one.drawn.top < other.drawn.bottom - 0.5 &&
+              other.drawn.top < one.drawn.bottom - 0.5
+            )
+              out.push(`${one.name} and ${other.name} overlap`)
+        return out
+      },
+      [bar, parts, target] as const,
+    )
+  }
+
+  /** From 638 px the panels stand beside the canvas: both open, or none */
+  async sidePanels(open: boolean): Promise<void> {
+    for (const side of ['left', 'right'] as const) {
+      const isOpen = () =>
+        this.page.locator(BOX).evaluate((box, name) => box.parentElement?.className.includes(`_PuckLayout--${name}SideBarVisible_`) ?? false, side)
+      if ((await isOpen()) !== open)
+        await this.page.locator(`[class*="_PuckHeader-${side}SideBarToggle_"] button`).evaluate((button: HTMLElement) => button.click())
+      await expect.poll(isOpen, { message: `the ${side} panel is ${open ? 'open' : 'closed'}` }).toBe(open)
+    }
+    await this.toEditor()
   }
 
   /** With Tab from just before the editor, and Enter on a menu on the way, until the control has the focus */
@@ -293,13 +379,13 @@ const PHONES: Phone[] = [
 for (const phone of PHONES) {
   const name = `${phone.width}x${phone.height} ${phone.lang}`
 
-  test(`${name}: Undo, Redo and Publish are at hand with the panel closed`, async ({ onPhone }) => {
+  test(`${name}: Undo, Redo, Save draft and Publish are at hand with the panel closed`, async ({ onPhone }) => {
     const editor = await onPhone(phone)
     await editor.expectAllAtHand()
     await editor.expectNoSidewaysScroll()
   })
 
-  test(`${name}: Undo, Redo and Publish stay at hand with the settings open, over a canvas that can be used`, async ({ onPhone }) => {
+  test(`${name}: Undo, Redo, Save draft and Publish stay at hand with the settings open, over a canvas that can be used`, async ({ onPhone }) => {
     const editor = await onPhone(phone)
     await editor.openSettings()
     await editor.expectAllAtHand()
@@ -387,7 +473,7 @@ for (const which of ['settings', 'blocks'] as const) {
 
 for (const lang of ['en', 'zh-CN'] as const)
   for (const open of [false, true])
-    for (const control of LESS_OFTEN)
+    for (const control of BY_KEY)
       test(`390 ${lang}: the keyboard reaches ${control} and it works, panel ${open ? 'open' : 'closed'}`, async ({ onPhone }) => {
         const editor = await onPhone({ width: 390, height: TALL, lang })
         if (open) await editor.openPanel('settings')
@@ -398,6 +484,104 @@ for (const lang of ['en', 'zh-CN'] as const)
         if (control === 'save') await expect.poll(() => editor.asked + editor.kept.length, { message: 'the draft is saved' }).toBeGreaterThan(0)
         else await expect.poll(() => editor.kept.length, { message: 'the page is sent to be drawn' }).toBe(1)
         expect(editor.kept.join(), 'and not published').not.toContain('"expectedDraftVersion"')
+      })
+
+for (const width of WIDTHS)
+  for (const lang of ['en', 'zh-CN'] as const)
+    test(`${width} ${lang}: every panel leaves Undo, Redo, Save draft and Publish at hand`, async ({ onPhone }) => {
+      const editor = await onPhone({ width, height: TALL, lang })
+      const tabs = editor.page.locator(TAB)
+      const count = await tabs.count()
+      expect(count).toBeGreaterThanOrEqual(4)
+      for (let index = 0; index < count; index++) {
+        const name = (await tabs.nth(index).textContent())?.trim()
+        await tabs.nth(index).tap()
+        await expect.poll(async () => (await editor.page.locator(PANEL).boundingBox())?.height ?? 0).toBeGreaterThan(80)
+        await editor.toEditor()
+        await editor.expectAllAtHand(`${name} open`)
+        expect(await editor.barFaults(HEADER, HEADER_PARTS), `the header with ${name} open`).toEqual([])
+      }
+    })
+
+test('390: the enlarged panel is higher, and the header stays', async ({ onPhone }) => {
+  const editor = await onPhone({ width: 390, height: TALL, lang: 'en' })
+  await editor.openPanel('settings')
+  const height = async () => (await editor.page.locator(PANEL).boundingBox())?.height ?? 0
+  const before = await height()
+  await editor.page.locator('[class*="_Nav-mobileActions_"] button').tap()
+  await editor.toEditor()
+  expect(await height(), 'at least half as high again').toBeGreaterThan(before * 1.5)
+  await editor.expectAllAtHand('enlarged')
+})
+
+for (const width of [320, 390])
+  for (const lang of ['en', 'zh-CN'] as const)
+    test(`${width} ${lang}: every tab of the bar is wholly in sight with a panel open, and opens its own panel`, async ({ onPhone }) => {
+      const editor = await onPhone({ width, height: TALL, lang })
+      await editor.openPanel('blocks')
+      const all = editor.page.locator(TAB)
+      const count = await all.count()
+      expect(count, 'Blocks, Outline, Combinations and Fields').toBe(4)
+      expect(await editor.barFaults('[class*="_PuckLayout-nav_"]', `${TAB}, button`)).toEqual([])
+      // from the last to the first: each is touched where it lies, without scrolling the bar to it
+      for (let index = count - 1; index >= 0; index--) {
+        const box = await all.nth(index).boundingBox()
+        if (!box) throw new Error('the tab is not drawn')
+        await editor.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+        await expect
+          .poll(() => all.nth(index).evaluate((e) => /_NavItem--active_/.test(e.parentElement?.className ?? '')), {
+            message: `tab ${index + 1} is the open one`,
+          })
+          .toBe(true)
+        await editor.still()
+        expect(await editor.barFaults('[class*="_PuckLayout-nav_"]', `${TAB}, button`), `with tab ${index + 1} open`).toEqual([])
+      }
+    })
+
+// From 638 px Puck draws its wide header: switches for the side panels, a title, and every button in one row.
+// With a mouse the page has a scroll bar that takes some of the width, which a phone and Playwright's own browser do not show.
+for (const width of [638, 639, 640, 660, 671, 700])
+  for (const lang of ['en', 'zh-CN'] as const)
+    for (const hand of ['touch', 'mouse'] as const)
+      test(`${width} ${lang} ${hand}: nothing in the header is cut off or overlaps, panels closed and open`, async ({
+        playwright,
+        launchOptions,
+        browser,
+        baseURL,
+      }) => {
+        const own = hand === 'mouse' ? await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] }) : null
+        const context = await (own ?? browser).newContext({
+          viewport: { width, height: TALL },
+          hasTouch: hand === 'touch',
+          isMobile: hand === 'touch',
+          ...(own ? { baseURL, ignoreHTTPSErrors: true } : {}),
+        })
+        try {
+          await signIn(context, baseURL, lang)
+          const editor = new PhoneEditor(await context.newPage(), lang)
+          await editor.openOnPhone(hand === 'touch')
+          if (own) expect(await editor.page.evaluate(() => innerWidth - document.documentElement.clientWidth), 'the scroll bar takes room').toBeGreaterThan(5)
+          for (const open of [false, true]) {
+            const when = `panels ${open ? 'open' : 'closed'}`
+            await editor.sidePanels(open)
+            expect(await editor.barFaults(HEADER, HEADER_PARTS), when).toEqual([])
+            await editor.expectAllAtHand(when)
+            const publish = await editor.page
+              .locator(HEADER)
+              .getByRole('button', { name: WORDS[lang].publish })
+              .evaluate((e) => {
+                const words = document.createRange()
+                words.selectNodeContents(e)
+                return { words: words.getBoundingClientRect().width, width: e.getBoundingClientRect().width, text: e.textContent?.trim() }
+              })
+            expect(publish.text, 'Publish shows its label').toMatch(WORDS[lang].publish)
+            expect(publish.words, 'in letters that can be read').toBeGreaterThan(20)
+            expect(publish.width, `${when}: Publish is no wider than its label and its margins`).toBeLessThanOrEqual(Math.max(TARGET, publish.words + 40) + 1)
+          }
+        } finally {
+          await context.close()
+          await own?.close()
+        }
       })
 
 // What a wide screen shows today and keeps: the numbers are those of main at f904ecbcd.

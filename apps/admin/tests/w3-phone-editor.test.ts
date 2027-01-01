@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// The full editor on a phone: Undo, Redo and Publish are not taken away, with the panel under the canvas open or closed.
+// The full editor on a phone: Undo, Redo, Save draft and Publish are not taken away, with the panel under the canvas open or closed.
 //
 // What this proves in CI: the real EditorClient with the real Puck, with Puck's own stylesheet and every stylesheet the editor
-// imports, at phone width. No style that applies there puts one of the three in a box that is not drawn (display: none,
+// imports, at phone width. No style that applies there puts one of the four in a box that is not drawn (display: none,
 // visibility: hidden) or in a row of height 0 of Puck's grid that cuts off what sticks out.
 // What it cannot prove, because happy-dom has no layout and Tailwind's classes are not compiled here: sizes, what lies over what,
 // what ends beyond the edge of the screen, touches. That is e2e/editor-phone.spec.ts, in a real browser.
@@ -45,10 +45,10 @@ vi.mock('@/app/editor/lifecycle-panel', () => ({ LifecyclePanel: () => null }))
 
 type Lang = 'en' | 'zh-CN'
 const NAMES = {
-  en: { undo: /^undo$/i, redo: /^redo$/i, publish: /^Publish$/ },
-  'zh-CN': { undo: /^撤销$/, redo: /^重做$/, publish: /^发布$/ },
+  en: { undo: /^undo$/i, redo: /^redo$/i, save: /^Save draft$/, publish: /^Publish$/ },
+  'zh-CN': { undo: /^撤销$/, redo: /^重做$/, save: /^保存草稿$/, publish: /^发布$/ },
 } as const
-const ALWAYS = ['undo', 'redo', 'publish'] as const
+const ALWAYS = ['undo', 'redo', 'save', 'publish'] as const
 const PAGE_ID = 'd9a60000-0000-4000-8000-000000000301'
 
 /** The stylesheets that the files of the editor import, in the order of the files: a fix may stand in any of them */
@@ -102,7 +102,7 @@ function takenAwayBy(element: Element): string {
   }
   return why.join('; ')
 }
-/** For each of the three: '' if at least one copy of it is left on the screen, otherwise what takes the first one away */
+/** For each of the four: '' if at least one copy of it is left on the screen, otherwise what takes the first one away */
 const state = (lang: Lang) =>
   Object.fromEntries(
     ALWAYS.map((control) => {
@@ -110,7 +110,7 @@ const state = (lang: Lang) =>
       return [control, why.length === 0 ? 'there is no such button' : why.includes('') ? '' : why[0]]
     }),
   )
-const AT_HAND = { undo: '', redo: '', publish: '' }
+const AT_HAND = { undo: '', redo: '', save: '', publish: '' }
 
 async function open(width: number, lang: Lang): Promise<void> {
   ;(window as unknown as { happyDOM: { setViewport(s: object): void } }).happyDOM.setViewport({ width, height: 844 })
@@ -168,13 +168,13 @@ afterEach(async () => {
 })
 
 describe.each(['en', 'zh-CN'] as const)('%s', (lang) => {
-  it.each([320, 390, 430])('at %i px no style takes Undo, Redo or Publish away while the panel is closed', async (width) => {
+  it.each([320, 390, 430, 637])('at %i px no style takes Undo, Redo, Save draft or Publish away while the panel is closed', async (width) => {
     await open(width, lang)
     expect(panelIsOpen()).toBe(false)
     expect(state(lang)).toEqual(AT_HAND)
   })
 
-  it.each([320, 390, 430])('at %i px no style takes them away while a panel is open, whichever it is', async (width) => {
+  it.each([320, 390, 430, 637])('at %i px no style takes them away while a panel is open, whichever it is', async (width) => {
     await open(width, lang)
     const count = tabs().length
     expect(count).toBeGreaterThanOrEqual(3)
@@ -188,11 +188,81 @@ describe.each(['en', 'zh-CN'] as const)('%s', (lang) => {
     for (const [tab, now] of Object.entries(found)) expect(now, `with ${tab} open`).toEqual(AT_HAND)
   })
 
-  // Holds on main too. It also shows that the check above can tell a button that is there from one that is not.
-  it.each([1024, 1440])('at %i px they stand in the header, as before', async (width) => {
+  // Holds on main too, as Puck's own menu ends at 638 px. It also shows that the check above can tell a button that is there from one that is not.
+  it.each([638, 1024, 1440])('at %i px they stand in the header, as before', async (width) => {
     await open(width, lang)
-    expect(panelIsOpen()).toBe(true)
+    if (width >= 1024) expect(panelIsOpen()).toBe(true)
     expect(state(lang)).toEqual(AT_HAND)
     for (const control of ALWAYS) expect(buttons(NAMES[lang][control]).filter((one) => one.closest('header') && !takenAwayBy(one))).toHaveLength(1)
+  })
+
+  it('at 390 px the enlarged panel is higher than the open one, and the header keeps its row', async () => {
+    await open(390, lang)
+    await click(tabs()[0])
+    const rows = () =>
+      getComputedStyle(document.querySelector('[class*="_PuckLayout-inner_"]') as Element)
+        .gridTemplateRows.trim()
+        .split(/\s+/)
+    const share = () => Number.parseFloat(rows()[2] as string)
+    const before = share()
+    expect(before).toBeGreaterThan(0)
+    await click(document.querySelector('[class*="_Nav-mobileActions_"] button'))
+    expect(document.querySelector('[class*="_PuckLayout--isExpanded_"]'), 'the panel is enlarged').not.toBeNull()
+    expect(share()).toBeGreaterThan(before)
+    expect(rows()[0]).not.toMatch(/^0(px|%)?$/)
+    expect(state(lang)).toEqual(AT_HAND)
+  })
+
+  it('at 390 px the chevron of the menu that Puck no longer has to open is gone', async () => {
+    await open(390, lang)
+    const chevrons = buttons(/^(Toggle menu bar|展开或收起菜单栏)$/)
+    // Puck draws it at every width and hides it itself from 638 px
+    expect(chevrons).toHaveLength(1)
+    expect(takenAwayBy(chevrons[0] as Element)).not.toBe('')
+  })
+})
+
+/** Our own buttons in the header, without Puck's: how each is called and what it looks like */
+const ours = () =>
+  [...document.querySelectorAll('header [class*="_MenuBar-inner_"] button')]
+    .filter((one) => !one.closest('[class*="_MenuBar-history_"]'))
+    .map((one) => `${nameOf(one)} | ${one.className}`)
+
+describe('the header of a phone', () => {
+  it('is there below 638 px, and not from 1024 px on', async () => {
+    const at: Record<number, string[]> = {}
+    for (const width of [320, 390, 637, 638, 1024, 1440]) {
+      await open(width, 'en')
+      at[width] = ours()
+      expect(
+        at[width]?.some((one) => one.startsWith('Publish |')),
+        `Publish at ${width}`,
+      ).toBe(true)
+      await act(async () => root.unmount())
+      sheet.remove()
+      root = createRoot(host)
+    }
+    expect(at[320]).toEqual(at[637])
+    expect(at[390]).toEqual(at[637])
+    expect(at[1024]).toEqual(at[1440])
+    expect(at[637], 'the phone has a header of its own').not.toEqual(at[1440])
+  }, 60_000)
+})
+
+describe('editor-phone.css', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/app/editor/editor-phone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const named = [...new Set([...css.matchAll(/\[class\*=\s*["']?([^"'\]]+)/g)].map((match) => match[1] as string))]
+  const puck = readFileSync(createRequire(import.meta.url).resolve('@puckeditor/core/no-external.css'), 'utf8')
+  const classes = new Set([...puck.matchAll(/\.(_[A-Za-z][\w-]*)/g)].map((match) => match[1] as string))
+
+  // the class names of Puck end in a number that changes with its version: we name them without it
+  it('names only classes that the installed Puck has', () => {
+    expect(named.length).toBeGreaterThan(5)
+    expect(classes.size).toBeGreaterThan(100)
+    expect(named.filter((part) => ![...classes].some((name) => name.startsWith(part)))).toEqual([])
+  })
+
+  it('names them in full, so that a part of a name does not hit another one', () => {
+    expect(named.filter((part) => !/^_[A-Z][A-Za-z]*(-[a-z][A-Za-z]*|--[a-z][A-Za-z]*)?_$/.test(part))).toEqual([])
   })
 })
