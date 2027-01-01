@@ -8,7 +8,7 @@ import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ import { useEditorPlugins } from '@/editor/editor-plugins'
 import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
-import { replaceOldStarters } from '@/editor/old-starters'
+import { replaceOldStarters, samplesShown } from '@/editor/old-starters'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, readFactRefusal, requiredBlockIdsOf, toPuckData, typesOfBlocks } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
@@ -220,6 +220,21 @@ function navigateToEditorPage(pageId: string): void {
   }
 }
 
+/** A status is read out when words come into it, so it stands empty on the page a moment before them */
+function LateStatus({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 50)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    // no room of its own while empty: the easy editor gives every notice a margin
+    <div role="status" className="!m-0">
+      {ready ? children : null}
+    </div>
+  )
+}
+
 export function EditorClient({
   initialPage,
   locale,
@@ -257,8 +272,8 @@ export function EditorClient({
     const filled = canEdit && persisted ? replaceOldStarters(initialPage, locale) : null
     return filled?.replaced.length ? { stored, data: toPuckData(filled.page), replaced: filled.replaced } : { stored, data: stored, replaced: [] }
   })
-  // none of it when a colleague turns out to hold the page
-  const [filled, setFilled] = useState(opened.replaced.length)
+  // until they are stored. They are no change of the merchant's own: leaving asks nothing about them
+  const [waiting, setWaiting] = useState(opened.replaced.length > 0)
   const [noteClosed, setNoteClosed] = useState(false)
   const [data, setData] = useState<Data>(opened.data)
   const [loadedPhotos, setLoadedPhotos] = useState<readonly EditorMediaAsset[] | null>(null)
@@ -292,7 +307,7 @@ export function EditorClient({
   const publishStartRef = useRef(0)
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
-  const [edit, setEdit] = useState(opened.replaced.length ? 1 : 0)
+  const [edit, setEdit] = useState(0)
   const [cleanEdit, setCleanEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
   // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
@@ -574,6 +589,7 @@ export function EditorClient({
           // what an earlier "Save draft" was refused for is not in the page any more
           setSaveNote((note) => (note?.kind === 'error' ? null : note))
           savedDataRef.current = payload
+          setWaiting(false)
           setVersion(r.draftVersion)
           setManualConflict(null)
           setCleanEdit((prev) => Math.max(prev, editAtSaveStart))
@@ -624,11 +640,11 @@ export function EditorClient({
           expiresAt: lockRes.expiresAt,
         })
         // locked by a colleague: the page as it is stored, with nothing waiting to be saved
-        if (!lockRes.acquired && opened.replaced.length) {
+        // what was typed or stored meanwhile stays on the screen
+        if (!lockRes.acquired && opened.replaced.length && lastValidDataRef.current === opened.data && savedDataRef.current === opened.stored) {
           lastValidDataRef.current = opened.stored
           setData(opened.stored)
-          setFilled(0)
-          setEdit(0)
+          setWaiting(false)
           setPuckKey((k) => k + 1)
         }
       }
@@ -866,11 +882,10 @@ export function EditorClient({
   }
 
   const easy = frame?.view === 'easy' && frame.wide === true
-  const initialHistory = filled && data === opened.data ? { histories: [{ state: { data: opened.stored } }] } : undefined
-  // Undo brought the old sections back: there is nothing to tell
-  const undone = useMemo(
-    () => filled > 0 && replaceOldStarters(data as unknown as PageData, locale).replaced.some((one) => opened.replaced.some((was) => was.id === one.id)),
-    [filled, data, locale, opened],
+  const initialHistory = opened.replaced.length && data === opened.data ? { histories: [{ state: { data: opened.stored } }] } : undefined
+  const noted = useMemo(
+    () => (waiting && !isReadOnly ? samplesShown(data as unknown as PageData, locale, opened.replaced) : 0),
+    [waiting, isReadOnly, data, locale, opened],
   )
 
   /** Every publish ends here, so it always ends with a message: a toast, and what happened in the dialog or the bar. */
@@ -982,6 +997,7 @@ export function EditorClient({
     }
     setBusy(false)
     if (r.ok) {
+      setWaiting(false)
       setCleanEdit((prev) => Math.max(prev, editAtPublishStart))
       if (editRef.current === editAtPublishStart) {
         autosaveRef.current?.resetVersion(draftVersion)
@@ -1123,6 +1139,7 @@ export function EditorClient({
       setTooLong(null)
       setFactHeld(null)
       savedDataRef.current = d
+      setWaiting(false)
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setManualConflict(null)
@@ -1416,7 +1433,8 @@ export function EditorClient({
         className="min-h-10 max-sm:mt-3 max-sm:w-full"
         disabled={busy || isReadOnly || !canPublish}
         aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
-        onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
+        // samples that wait are saved first, as the easy editor saves before every publish
+        onClick={() => (waiting ? void saveAndPublish() : publishGuard ? setConfirmPublish(d) : void doPublish(d))}
       >
         {t('publish')}
       </Button>
@@ -1468,17 +1486,20 @@ export function EditorClient({
         </div>
       ) : null}
 
-      {filled && !noteClosed && !undone ? (
-        <div
-          role="status"
-          data-old-starters=""
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
-        >
-          <p className="min-w-0 flex-1">{(filled === 1 ? windowCopy.oldStarterOne : windowCopy.oldStarterMany).replace('{count}', String(filled))}</p>
-          <Button type="button" variant="ghost" className="min-h-11" onClick={() => setNoteClosed(true)}>
-            {windowCopy.close}
-          </Button>
-        </div>
+      {opened.replaced.length ? (
+        <LateStatus>
+          {noted && !noteClosed ? (
+            <div
+              data-old-starters=""
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink [[data-editor-window]_&]:m-2"
+            >
+              <p className="min-w-0 flex-1">{(noted === 1 ? windowCopy.oldStarterOne : windowCopy.oldStarterMany).replace('{count}', String(noted))}</p>
+              <Button type="button" variant="ghost" className="min-h-11" onClick={() => setNoteClosed(true)}>
+                {windowCopy.close}
+              </Button>
+            </div>
+          ) : null}
+        </LateStatus>
       ) : null}
 
       {missingPictures?.some((id) => JSON.stringify(data).toLowerCase().includes(id)) ? (
@@ -1819,11 +1840,11 @@ export function EditorClient({
                       ? 'unsaved'
                       : autosaveState.kind === 'error' || textWaits
                         ? 'problem'
-                        : filled && edit > cleanEdit
+                        : waiting
                           ? 'unsaved'
                           : 'saved',
               // filled in on opening: no autosave is on its way
-              held: factHeld !== null || (autosaveState.kind === 'idle' && filled > 0 && edit > cleanEdit),
+              held: factHeld !== null || (autosaveState.kind === 'idle' && waiting),
             }}
             busy={busy ? busyKind : null}
             canSave={persisted !== undefined && !isReadOnly}

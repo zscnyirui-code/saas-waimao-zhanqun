@@ -3,9 +3,9 @@
 import type { SiteLocale } from '@platform/core'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { sampleProps } from '@platform/renderer/section-samples'
-import { localizeDefaultWording, same, WHOLE_BLOCK } from '@platform/renderer/unfilled-examples'
+import { WHOLE_BLOCK } from '@platform/renderer/unfilled-examples'
 import type { PageData } from '@platform/sitespec'
-import type { AnyBlock } from './tree.ts'
+import { type AnyBlock, deepEqual, isBlockLike } from './tree.ts'
 
 type Props = Record<string, unknown>
 
@@ -34,8 +34,9 @@ const SETTINGS: Readonly<Record<string, readonly string[]>> = {
   ComparisonTable: ['highlightRecommended', 'showUnitRow'],
 }
 
-const wordedFor = (type: string, props: Props, locale: SiteLocale) =>
-  localizeDefaultWording({ root: { props: {} }, content: [{ type, props }] } as never, locale).content[0]?.props as Props
+// a field the merchant emptied is the merchant's doing: only a key that is not stored at all is the same as no key
+const asStored = (value: unknown): unknown => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
+const same = (a: unknown, b: unknown) => deepEqual(asStored(a), asStored(b))
 
 /** The sample that takes the place of an untouched old starter, or null when the section stays as it is */
 function sampleFor(block: AnyBlock, locale: SiteLocale): Props | null {
@@ -43,10 +44,7 @@ function sampleFor(block: AnyBlock, locale: SiteLocale): Props | null {
   if (!def || !OLD_TYPES.has(block.type)) return null
   const was = def.defaults as Props
   const looks = new Set([...LOOKS, ...(SETTINGS[block.type] ?? [])])
-  // the starter as it was written, or with its plain words in the page's language
-  const untouched = [was, wordedFor(block.type, was, locale)].some((start) =>
-    Object.keys({ ...start, ...block.props }).every((key) => looks.has(key) || same(block.props[key], start[key])),
-  )
+  const untouched = Object.keys({ ...was, ...block.props }).every((key) => looks.has(key) || same(block.props[key], was[key]))
   if (!untouched) return null
   const chosen = Object.entries(block.props).filter(([key, value]) => looks.has(key) && !same(value, was[key]))
   return { ...sampleProps(def, locale === 'zh-CN' || locale === 'zh-TW' ? locale : 'en'), ...Object.fromEntries(chosen) }
@@ -69,4 +67,18 @@ export function replaceOldStarters(page: PageData, locale: SiteLocale): { page: 
     })
   const content = walk(page.content as unknown as AnyBlock[])
   return replaced.length ? { page: { ...page, content: content as unknown as PageData['content'] }, replaced } : { page, replaced }
+}
+
+/** How many of the sections that were filled in are still on the page with their sample, where a visitor would see them */
+export function samplesShown(page: PageData, locale: SiteLocale, replaced: readonly { id: string }[]): number {
+  const filled = new Set(replaced.map((one) => one.id))
+  // Undo brings the old starter back: that is no sample
+  for (const one of replaceOldStarters(page, locale).replaced) filled.delete(one.id)
+  const count = (blocks: readonly unknown[]): number =>
+    blocks.filter(isBlockLike).reduce((sum, block) => {
+      if (block.props.hidden) return sum
+      const inside = Object.values(block.props).reduce<number>((n, value) => n + (Array.isArray(value) ? count(value) : 0), 0)
+      return sum + inside + (filled.has(String(block.props.id)) ? 1 : 0)
+    }, 0)
+  return count(page.content)
 }
