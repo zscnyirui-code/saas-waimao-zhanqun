@@ -542,10 +542,13 @@ export function resolveBlockMotion(
   return { preset: wanted, chosen: true }
 }
 
+/** One picture of a movement. The compiler of a package without the browser types reads this file too. */
+type MotionFrame = Record<string, string>
+
 /** One movement of a chosen motion: what moves (the section, its parts, its cards), how, and how long after the one before. */
 export interface MotionStep {
   readonly of: 'root' | 'parts' | 'cards'
-  readonly frames: Keyframe[]
+  readonly frames: MotionFrame[]
   readonly duration: number
   readonly delay: number
   readonly step: number
@@ -571,7 +574,7 @@ export function chosenMotionSteps(preset: MotionPresetId, motion: SiteMotion = D
   const apart = Math.min(Math.max(v.step * 2, 120), Math.floor(Math.min(850, 1600 - quick) / (MOTION_TURNS - 1)))
   const seen = { opacity: '1', transform: 'none' }
   const rising = [{ opacity: '0', transform: `translateY(${far}px)` }, seen]
-  const move = (of: MotionStep['of'], frames: Keyframe[], step = 0, duration = v.reveal): MotionStep => ({
+  const move = (of: MotionStep['of'], frames: MotionFrame[], step = 0, duration = v.reveal): MotionStep => ({
     ...{ of, frames, duration, delay: 0, step, easing: v.enter },
   })
   switch (preset) {
