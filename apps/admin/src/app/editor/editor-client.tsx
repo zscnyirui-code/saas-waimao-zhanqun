@@ -7,6 +7,7 @@ import { FixPlaceLink, type PublishNoticeView } from '@/components/publish-notic
 import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
+import { Eye, Save } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
@@ -41,7 +42,6 @@ import {
   findTooLong,
   type Jump,
   JumpContext,
-  JumpInside,
   type LongText,
   SaveProblem,
   stillThere,
@@ -61,6 +61,7 @@ import type { EditorLocale } from './demo-page'
 import { EditConflictCard } from './edit-conflict-card'
 import { useEditorFrame } from './editor-frame'
 import { EditorWindow, type PublishLine } from './editor-window'
+import { HeaderActionsContext, renderHeaderActions, usePhoneHeader } from './full-header'
 import {
   acquireLockAction,
   createPageAction,
@@ -314,6 +315,7 @@ export function EditorClient({
   }, [openedPageId, told])
 
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const phoneHeader = usePhoneHeader()
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
   // what the server holds: it judges the next save against this
@@ -1367,6 +1369,40 @@ export function EditorClient({
         ? { kind: 'saved', savedAt: autosaveState.savedAt, version: autosaveState.version }
         : undefined
 
+  const publishFrom = (d: Data) => (publishGuard ? setConfirmPublish(d) : void doPublish(d))
+  // the header of the full editor on a phone: one row. Save draft stays a button with its word (an icon where there is no
+  // room for it), Preview is an icon with its name. A word that is not drawn has size 0: it is read out and takes no place
+  const phoneActions = (d: Data) => (
+    <>
+      {persisted ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-w-11 px-3 max-[379.98px]:gap-0 max-[379.98px]:px-0"
+          title={t('saveDraft')}
+          disabled={busy || isReadOnly}
+          onClick={() => void doSave()}
+        >
+          <Save aria-hidden="true" focusable="false" size={20} className="min-[380px]:hidden" />
+          <span className="max-[379.98px]:text-[0px]">{t('saveDraft')}</span>
+        </Button>
+      ) : null}
+      <Button type="button" variant="outline" size="icon" className="gap-0" title={t('preview')} disabled={busy} onClick={() => void doPreview()}>
+        <Eye aria-hidden="true" focusable="false" size={20} />
+        <span className="text-[0px]">{t('preview')}</span>
+      </Button>
+      <Button
+        type="button"
+        className="px-3"
+        disabled={busy || isReadOnly || !canPublish}
+        aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
+        onClick={() => publishFrom(d)}
+      >
+        {t('publish')}
+      </Button>
+    </>
+  )
+
   const actions = (d: Data) => (
     <>
       {persisted ? (
@@ -1384,7 +1420,7 @@ export function EditorClient({
         className="min-h-10 max-sm:mt-3 max-sm:w-full"
         disabled={busy || isReadOnly || !canPublish}
         aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
-        onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
+        onClick={() => publishFrom(d)}
       >
         {t('publish')}
       </Button>
@@ -2061,30 +2097,29 @@ export function EditorClient({
         <div
           data-readonly-lock={isReadOnly ? 'true' : undefined}
           className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
-          style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
+          data-editor-full=""
+          // never taller than the screen, so the bar of tools at its foot can be reached
+          style={{ height: 'calc(100dvh - 12rem)', minHeight: 'min(520px, 100dvh)' }}
         >
           <RefusedContext value={refused}>
             <JumpContext value={jump}>
-              <Puck
-                key={puckKey}
-                config={config}
-                overrides={editorOverrides}
-                plugins={editorPlugins}
-                permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-                dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-                data={data}
-                viewports={viewports}
-                dnd={{ enableDragHandle: true, behavior: 'auto' }}
-                height="100%"
-                onChange={handleCanvasChange}
-                renderHeaderActions={({ state }) => (
-                  <div className="flex items-center gap-2">
-                    <JumpInside />
-                    {actions(state.data)}
-                  </div>
-                )}
-                headerTitle={t('title')}
-              />
+              <HeaderActionsContext value={phoneHeader ? phoneActions : actions}>
+                <Puck
+                  key={puckKey}
+                  config={config}
+                  overrides={editorOverrides}
+                  plugins={editorPlugins}
+                  permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+                  dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+                  data={data}
+                  viewports={viewports}
+                  dnd={{ enableDragHandle: true, behavior: 'auto' }}
+                  height="100%"
+                  onChange={handleCanvasChange}
+                  renderHeaderActions={renderHeaderActions}
+                  headerTitle={t('title')}
+                />
+              </HeaderActionsContext>
             </JumpContext>
           </RefusedContext>
         </div>
