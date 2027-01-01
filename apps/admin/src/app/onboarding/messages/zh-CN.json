@@ -172,6 +172,8 @@
     "costNotice": "本步骤只读取资料的版面，不收费。之后任何 AI 收费操作都会先显示价格，经你确认才扣费。首次充值后结算币种不能更改；内测期间转账经人工核对到账后才计入余额。",
     "costEstimatedLabel": "当前预估余额 / 本次估价",
     "costEstimatedValue": "— · 待接入实测资料后核算",
+    "designsTitle": "适合您行业的设计",
+    "designsNote": "包含整套页面的完整网站。您已经写好的页面会保留。",
     "themesTitle": "选择 3 套行业主题之一（仅引用已确认事实）",
     "themes": {
       "technical": {

@@ -172,6 +172,8 @@
     "costNotice": "This step only reads the layout of your files and is free. Every paid AI action shows its price first and charges only after you confirm. The currency cannot be changed after the first top-up; during the beta a transfer counts once we have matched it by hand.",
     "costEstimatedLabel": "Current Estimate / Wallet Balance",
     "costEstimatedValue": "— · Calculated after files connect",
+    "designsTitle": "Designs for your industry",
+    "designsNote": "A complete site with its own pages. Pages you have already written are kept.",
     "themesTitle": "Choose 1 of 3 Industry Themes (confirmed facts only)",
     "themes": {
       "technical": {

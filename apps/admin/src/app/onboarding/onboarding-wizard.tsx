@@ -10,6 +10,7 @@ import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { storageFullText } from '@/lib/storage-full'
 import { StorageSupportLink } from '@/lib/storage-support-link'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
+import { DesignCards, type WizardDesign } from './design-cards'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OnboardingContentPolicyCard, type StoredContentPolicy } from './onboarding-content-policy'
@@ -36,6 +37,7 @@ export function OnboardingWizard({
   contentPolicy,
   industryChangeable,
   canSaveContentPolicy,
+  designs = [],
 }: {
   locale: string
   directory?: ReactNode
@@ -48,6 +50,8 @@ export function OnboardingWizard({
   contentPolicy?: StoredContentPolicy | null
   canSaveContentPolicy?: boolean
   industryChangeable?: boolean
+  /** the demo designs of the shop's trade */
+  designs?: readonly WizardDesign[]
 }) {
   // held here so a save survives leaving the step, which unmounts the card
   const [storedPolicy, setStoredPolicy] = useState(contentPolicy)
@@ -100,6 +104,12 @@ export function OnboardingWizard({
 
   // L10 state
   const [selectedTheme, setSelectedTheme] = useState<ThemeKey>(saved?.theme ?? 'technical')
+
+  // undefined until a card or a style is pressed
+  const [pickedDemo, setPickedDemo] = useState<string | null>()
+  // a shop that has saved nothing starts with the first design of its trade
+  const untouchedDemo = designs.find((d) => d.id === saved?.demoId)?.id ?? (saved && !saved.theme && !saved.hasStyle ? designs[0]?.id : undefined) ?? null
+  const selectedDemo = pickedDemo === null ? null : (designs.find((d) => d.id === pickedDemo)?.id ?? untouchedDemo)
 
   // L05 state
   const [draftGenerated, setDraftGenerated] = useState(false)
@@ -719,11 +729,28 @@ export function OnboardingWizard({
               </div>
             </div>
 
+            {saved && designs.length > 0 ? (
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-ink">{copy.l10.designsTitle}</h3>
+                <p className="text-xs text-ink-muted">{copy.l10.designsNote}</p>
+                <DesignCards
+                  designs={designs}
+                  selected={selectedDemo}
+                  onSelect={(id) => {
+                    setPickedDemo(id)
+                    void store.chooseDemo(id)
+                  }}
+                  ownColors={saved.ownColors}
+                  locale={uiLanguage}
+                />
+              </div>
+            ) : null}
+
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-ink">{copy.l10.themesTitle}</h3>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {themeKeys.map((key) => {
-                  const active = selectedTheme === key
+                  const active = !selectedDemo && selectedTheme === key
                   const theme = copy.l10.themes[key]
                   const themeId = saved ? resolveStyleSchemeProfiles(saved.industryCode)[themeKeys.indexOf(key)]?.builtinThemeId : undefined
                   return (
@@ -734,6 +761,7 @@ export function OnboardingWizard({
                       aria-pressed={active}
                       onClick={() => {
                         setSelectedTheme(key)
+                        setPickedDemo(null)
                         if (saved) void store.chooseTheme(key)
                       }}
                       className="ui-interactive flex min-h-11 flex-col items-start gap-2 rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-left hover:bg-surface-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
@@ -769,6 +797,7 @@ export function OnboardingWizard({
               <SavedDraft
                 locale={uiLanguage}
                 profile={resolveStyleSchemeProfiles(saved.industryCode)[themeKeys.indexOf(selectedTheme)]}
+                demoId={selectedDemo}
                 pages={store.pages}
                 generated={store.generated}
                 onGenerated={store.showDraft}

@@ -66,6 +66,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   const [sources, setSources] = useState<readonly Source[]>(saved?.sources ?? [])
   const [pages, setPages] = useState<readonly string[]>(saved?.pages ?? [])
   const [theme, setTheme] = useState(saved?.theme ?? null)
+  const [demoId, setDemoId] = useState(saved?.demoId ?? null)
   // sign-up leaves a starter home page, so a stored page alone does not mean this step was done
   const [generated, setGenerated] = useState(saved?.session?.completedSteps.includes('PREVIEW') ?? false)
   const [busy, setBusy] = useState(false)
@@ -89,7 +90,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     industry: completed.includes('INDUSTRY') && completed.includes('MARKETS'),
     upload: sources.length > 0,
     capture: facts.confirmed > 0,
-    theme: theme !== null,
+    theme: theme !== null || demoId !== null,
     generate: generated,
     launch: saved?.published === true || completed.includes('PUBLISH'),
   }
@@ -122,7 +123,13 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     initialStep,
     async chooseTheme(next: NonNullable<SavedWizardState['theme']>) {
       setTheme(next)
+      setDemoId(null)
       setSaveFailed((await post('/api/onboarding/wizard', { theme: next })) === null)
+    },
+    async chooseDemo(next: string) {
+      setDemoId(next)
+      setTheme(null)
+      setSaveFailed((await post('/api/onboarding/wizard', { demoId: next })) === null)
     },
     /** Photos are kept as source material and also as photo assets, through the asset library's own upload */
     async addFiles(files: readonly File[], { photos = false } = {}) {
@@ -348,12 +355,15 @@ export function MissingMaterials({ locale, materials }: { readonly locale: Local
 export function SavedDraft({
   locale,
   profile,
+  demoId,
   pages,
   generated,
   onGenerated,
 }: {
   readonly locale: Locale
   readonly profile: StyleSchemeProfile | undefined
+  /** a demo design chosen on the style step, instead of the profile's plain style */
+  readonly demoId?: string | null
   readonly pages: readonly string[]
   readonly generated: boolean
   readonly onGenerated: (pages: readonly string[]) => void
@@ -365,12 +375,13 @@ export function SavedDraft({
     if (!profile) return
     setState('busy')
     // saving the style first creates the progress record that generation then marks as done
-    if (!(await post('/api/onboarding/wizard', { theme: profile.themeSlug }))) return setState('error')
+    if (!(await post('/api/onboarding/wizard', demoId ? { demoId } : { theme: profile.themeSlug }))) return setState('error')
     const res = await post('/api/onboarding/generate', {
       scheme: profile.scheme,
       theme: profile.themeSlug,
       builtinThemeId: profile.builtinThemeId,
       locale,
+      ...(demoId ? { demoId } : {}),
     })
     if (!res) return setState('error')
     const { routes } = (await res.json()) as { routes: readonly string[] }
