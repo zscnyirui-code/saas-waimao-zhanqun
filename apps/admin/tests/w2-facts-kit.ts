@@ -83,6 +83,10 @@ export const reworded = (one: Entry, from: string, to: string): Entry =>
 /** The fields of an entry that are words of their own, outside of the fact */
 export const wordFields = (one: Entry, tag: string) => Object.keys(one).filter((field) => typeof one[field] === 'string' && String(one[field]).startsWith(tag))
 
+/** The fields of an entry that are words of the merchant: no fact, picture, link, address, year, number or choice */
+export const freeTexts = (list: FactList) =>
+  wordFields(entry(list, 'Amber', F1), 'Amber').filter((field) => !list.factFields.includes(field) && field !== 'year')
+
 export const blockWith = (list: Pick<FactList, 'def' | 'key'>, entries: unknown, id = BLOCK) => ({
   type: list.def.type,
   props: { ...(structuredClone(list.def.defaults) as Props), [list.key]: structuredClone(entries), id },

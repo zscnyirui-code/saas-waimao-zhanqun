@@ -19,6 +19,7 @@ import {
   FACT_LISTS,
   type FactList,
   factFieldsOf,
+  freeTexts,
   PLAIN_SETTINGS,
   pageWith,
   reworded,
@@ -100,6 +101,8 @@ const ACCEPTED: Record<string, Case> = {
   },
 }
 
+// A photo with nothing but a caption (FactoryGallery) has no free text of its own: whoever moves its photo or adds the same photo
+// again without a caption does nothing wrong, and that looks the same as some of these.
 const REFUSED: Record<string, Case> = {
   'another fact in its place': (list) => {
     const { b, c, before } = three(list)
@@ -136,23 +139,28 @@ const REFUSED: Record<string, Case> = {
     return { before: [bare(a), b, c], after: [{ ...bare(claimed(list, 'Amber')), ...almost }, b, c] }
   },
   'the field emptied': (list) => {
+    if (freeTexts(list).length === 0) return null
     const { a, b, c, before } = three(list)
     const was = a[holder(a)] as { blocks?: unknown }
     return { before, after: [{ ...a, [holder(a)]: Array.isArray(was) ? [] : was.blocks ? { blocks: [] } : '' }, b, c] }
   },
   'the field removed': (list) => {
+    if (freeTexts(list).length === 0) return null
     const { a, b, c, before } = three(list)
     return { before, after: [without(a, holder(a)), b, c] }
   },
   'the facts of two entries change places while their words stay': (list) => {
+    if (freeTexts(list).length === 0) return null
     const { a, b, c, before } = three(list)
     return { before, after: [withFactOf(a, b), withFactOf(b, a), c] }
   },
   'the fact moves into an entry that had none': (list) => {
+    if (freeTexts(list).length === 0) return null
     const { a, b, c, before } = three(list)
     return list.plainToo ? { before, after: [claimed(list, 'Amber'), b, withFactOf(c, a)] } : null
   },
   'the fact moves into a new entry while its own words stay without it': (list) => {
+    if (freeTexts(list).length === 0) return null
     const { b, c, before } = three(list)
     return { before, after: [claimed(list, 'Amber'), b, c, entry(list, 'Dune', F1)] }
   },

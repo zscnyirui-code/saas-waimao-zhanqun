@@ -136,20 +136,17 @@ describe('AI edit', () => {
     expect((await stored()).page).toEqual(wanted)
   })
 
-  it('may delete an entry with its fact and put the others in another order', async () => {
+  it('may put the entries in another order', async () => {
     const before = await stored()
-    answer(
-      LISTS.flatMap((_list, n) => [
-        { op: 'remove', path: at(n, '0') },
-        { op: 'move', from: at(n, '1'), path: at(n, '0') },
-      ]),
-    )
+    answer(LISTS.map((_list, n) => ({ op: 'move', from: at(n, '0'), path: at(n, '2') })))
     const result = await ask(before.page)
     expect(result).toMatchObject({ ok: true })
-    if (result.ok) expect(result.data).toEqual(changed(before.page, ([, b, c]) => [c as Entry, b as Entry]))
+    if (result.ok) expect(result.data).toEqual(changed(before.page, ([a, b, c]) => [b as Entry, c as Entry, a as Entry]))
   })
 
   it.each([
+    // the merchant may, the AI may not
+    ['to delete an entry with its fact', (n: number) => [{ op: 'remove', path: at(n, '0') }]],
     ['words for the fact', (n: number, list: FactList) => [{ op: 'replace', path: at(n, `0/${factOf(list)}`), value: words(list) }]],
     [
       'a second copy of the fact in an entry that had none',
