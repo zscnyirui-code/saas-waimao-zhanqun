@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:xr",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DOCS-PROGRESS-CONSOLIDATION-2026-12-20",
+      "title": "整理当前项目进度与未完成项收敛总表（2026-12-20 草稿 PR）",
+      "kind": "infra",
+      "priority": "P1",
+      "module": "ENG",
+      "deps": [],
+      "accept": "基于 origin/main、GitHub 开放 PR、deploy.yml 实机回执、本地工作树与 .eng/state.json 源码事实，出具 docs/engineering/PROGRESS-AND-REMAINING-CONSOLIDATION-2026-12-20.md 并提交草稿 PR。"
+    },
+    {
+      "op": "task_note",
+      "id": "DOCS-PROGRESS-CONSOLIDATION-2026-12-20",
+      "text": "基于 origin/main @ 2df1e32b（86 份迁移至 1018_c6_fact_qa_location.sql，自 6acdb489 起已合入 109 个 PR：32 实现 + 77 XR，deploy.yml Run 50606465109 双服务全绿）与全部 31 个开放 PR、6 个本地工作树、BLOCKERS.md（16 项）及 eng audit（26 处）完成事实盘点，出具 docs/engineering/PROGRESS-AND-REMAINING-CONSOLIDATION-2026-12-20.md 并以草稿 PR 提交待审。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-20",
+      "task": "DOCS-PROGRESS-CONSOLIDATION-2026-12-20",
+      "title": "整理当前项目进度与未完成项收敛总表（草稿）",
+      "summary": "汇总 Wave 4 P0/P1 真实合入进度（P0-1..P0-4 全部合入部署并通过 XR，仅剩 P0-5 实机回执）、31 个开放 PR 分类、本地工作树未推送锁测、阻塞项与台账滞后核销路线图，形成 docs/engineering/PROGRESS-AND-REMAINING-CONSOLIDATION-2026-12-20.md。"
+    }
+  ]
+}
