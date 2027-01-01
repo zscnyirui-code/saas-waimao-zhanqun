@@ -24,8 +24,5 @@ allowBuilds:
 linkWorkspacePackages: true
 preferWorkspacePackages: true
 
-minimumReleaseAgeExclude:
-  - ws@8.23.4
-
 overrides:
   ws: 8.23.4
