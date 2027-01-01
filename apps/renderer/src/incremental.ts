@@ -590,7 +590,7 @@ export function compileIncrementalSiteRelease(
   markCertificateOnlyPages(files, nextPlan.baseUrl)
 
   addPageScripts(files, nextPlan, previousArtifact)
-  const binaryFiles = addFontFiles(files, nextPlan)
+  const binaryFiles = addFontFiles(files, nextPlan, nextInput.theme)
 
   return {
     artifact: {

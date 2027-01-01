@@ -57,6 +57,7 @@ import {
 } from './block-html.ts'
 import { blockStylesInUse } from './block-style.ts'
 import { type BreadcrumbScopes, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { isDemoTheme } from './builtin-demo-themes.ts'
 import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { attachmentFieldCopy, basketCopy, generatedPageNavLabels } from './buyer-pages-templates.ts'
@@ -2052,11 +2053,14 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const publicProductsByLocale = buildPublicProductsByLocale(input, validation.settings, resolvableFacts, pagesById)
 
   // Without a choice of the merchant's own the stylesheet is exactly the theme's. Once any font was chosen, every family
-  // the site is set in is served, the theme's own included.
+  // the site is set in is served, the theme's own included. A demo is served its theme's families without a choice.
   const chose = Object.values(validation.settings.theme.overrides?.font ?? {}).some(Boolean)
   const blockStyles = blockStylesInUse(input.site.pages, registry)
-  const siteFont = chose ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
-  const fonts = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
+  const demo = isDemoTheme(input.theme)
+  const siteFont = chose || demo ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
+  const served = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
+  // a demo as it comes is loaded by the stylesheet alone, with no early fetch: its pages name no font file
+  const fonts = served && demo && !chose ? { ...served, preload: () => [] } : served
   const choices = motionChoices(input.site.pages)
   const themeCss = buildThemeCss(input.theme, validation.settings, choices.any)
   const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (blockStyles.devices ? `\n${DEVICE_CSS}\n` : '') + (fonts?.css ?? '')
@@ -2765,22 +2769,26 @@ export function appendBuyerPagesToRelease(
 export function addFontFiles(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
   plan: PreparedCompilePlan,
+  theme: Theme,
 ): SiteFonts['binaryFiles'] | null {
   const { fonts, validatedSettings } = plan
   if (!fonts) return null
+  const demo = isDemoTheme(theme)
   const fontCssPath = `assets/fonts.${sha256Short(fonts.css)}.css`
   for (const [name, page] of Object.entries(files)) {
     if (!name.endsWith('.html')) continue
     const ownStyles = !page.content.includes(`href="/${plan.hashedCssPath}"`)
     if (ownStyles) files[fontCssPath] = { content: fonts.css, contentType: 'text/css; charset=utf-8' }
     if (page.content.includes('<link rel="preload" as="font"')) continue
+    // a demo's pages have no early fetch to tell by: one kept from the last release has its stylesheet link
+    if (demo && page.content.includes(`href="/${fontCssPath}"`)) continue
     const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? validatedSettings.defaultLocale
     const links = fonts
       .preload(locale)
       .map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`)
       .concat(ownStyles ? [`<link rel="stylesheet" href="/${fontCssPath}">`] : [])
       .join('\n')
-    files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
+    if (links || !demo) files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
   }
   Object.assign(files, fonts.files)
   return fonts.binaryFiles
@@ -2846,7 +2854,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   markCertificateOnlyPages(files, plan.baseUrl)
 
   addPageScripts(files, plan)
-  const binaryFiles = addFontFiles(files, plan)
+  const binaryFiles = addFontFiles(files, plan, input.theme)
 
   return {
     ...(binaryFiles ? { binaryFiles } : {}),

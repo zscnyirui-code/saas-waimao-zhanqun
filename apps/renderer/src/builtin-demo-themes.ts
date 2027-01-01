@@ -277,3 +277,8 @@ function toTheme({ industry, name: [en, zh], color, font, radius, spacing, shado
 }
 
 export const DEMO_THEMES: readonly Theme[] = Object.freeze(DESIGNS.map((design, n) => Object.freeze(themeSchema.parse(toTheme(design, n)))))
+
+const DEMO_IDS: ReadonlySet<string> = new Set(DEMO_THEMES.map((theme) => theme.id))
+
+/** The one mark of a demo theme: only these sites are served their theme's fonts unasked and follow its heading scale */
+export const isDemoTheme = (theme: Pick<Theme, 'id'>): boolean => DEMO_IDS.has(theme.id)

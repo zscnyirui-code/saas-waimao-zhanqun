@@ -15,6 +15,7 @@ import type { PageData, Theme, ThemeOverrides } from '@platform/sitespec'
 import { createUsePuck } from '@puckeditor/core'
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { defaultBaseTheme } from './block-preview.tsx'
+import { DemoFonts } from './demo-fonts.tsx'
 import type { EditorLocale } from './fields.tsx'
 import { demoProducts, filledForThumbnail, sampleProps } from './section-catalog.ts'
 
@@ -337,7 +338,7 @@ export function SectionThumbnail({ type, contentLocale, look, content, blocks, m
     }
   }, [html, css, maxHeight])
 
-  return (
+  const shown = (
     <div
       ref={box}
       aria-hidden="true"
@@ -352,5 +353,11 @@ export function SectionThumbnail({ type, contentLocale, look, content, blocks, m
         style={{ position: 'absolute', insetInlineStart: 0, top: 0, width: PAGE_WIDTH, transform: `scale(${size.scale})`, transformOrigin: '0 0' }}
       />
     </div>
+  )
+  return (
+    <>
+      {shown}
+      {seen ? <DemoFonts theme={site?.theme ?? defaultBaseTheme()} overrides={site?.overrides} /> : null}
+    </>
   )
 }
