@@ -561,6 +561,8 @@ export function EditorClient({
         if (r.ok) {
           setTooLong(null)
           setFactHeld(null)
+          // what an earlier "Save draft" was refused for is not in the page any more
+          setSaveNote((note) => (note?.kind === 'error' ? null : note))
           savedDataRef.current = payload
           setVersion(r.draftVersion)
           setManualConflict(null)
