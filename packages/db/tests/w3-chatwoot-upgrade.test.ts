@@ -357,6 +357,60 @@ describe('upgrading a database that is in use', () => {
     })
   })
 
+  it('a token on a built-in chat is not handed out: that chat has no inbox behind it', async () => {
+    const shop = await openShop()
+    await turn(shop, true)
+    await platform("UPDATE channel_account SET chatwoot_website_token = 'built-in-test-token' WHERE tenant_id = $1", [shop.tenantId])
+    const [row] = await chats(shop)
+    expect(row).toMatchObject({ status: 'ACTIVE', hub_inbox_id: `builtin:${row?.id}`, token: 'built-in-test-token', web_chat_enabled: true })
+    expect(await widgetToken(shop)).toBeNull()
+  })
+
+  it('a visitor still has 20 messages in ten minutes', async () => {
+    const shop = await openShop()
+    await turn(shop, true)
+    for (let i = 1; i <= 20; i++) expect(await say(shop, 'fast'), `message ${i}`).toBe('AI')
+    const stored = await countOf(shop, 'message')
+    expect(await say(shop, 'fast')).toBe('LIMIT')
+    expect(await countOf(shop, 'message')).toBe(stored)
+    expect(await say(shop, 'somebody else')).toBe('AI')
+  })
+
+  it('a shop still has 200 new chats in an hour, and the chats it has go on', async () => {
+    const shop = await openShop()
+    const other = await openShop()
+    await turn(shop, true)
+    await turn(other, true)
+    const [row] = await chats(shop)
+    const earlier = (count: number, hours: number) =>
+      platform(
+        `INSERT INTO conversation (tenant_id, channel, channel_account_id, handled_by, created_at)
+         SELECT $1, 'WEB_CHAT', $2, 'AI', now() - make_interval(mins => $4) FROM generate_series(1, $3::int)`,
+        [shop.tenantId, row?.id, count, hours * 60],
+      )
+    await earlier(30, 2)
+    await earlier(199, 0)
+    expect(await say(shop, 'number 200')).toBe('AI')
+    const stored = await countOf(shop, 'conversation')
+    expect(stored).toBe(230)
+    expect(await say(shop, 'number 201')).toBe('LIMIT')
+    expect(await countOf(shop, 'conversation')).toBe(stored)
+    expect(await say(shop, 'number 200')).toBe('AI')
+    expect(await say(other, 'number 201')).toBe('AI')
+  })
+
+  it('leaves the platform role without the right to create anything in the schema', async () => {
+    const allowed = await platform<{ role: string; may: boolean }>(
+      "SELECT r AS role, has_schema_privilege(r, 'public', 'CREATE') AS may FROM unnest(ARRAY['app_platform', 'app_public', 'app_user']) r",
+    )
+    expect(allowed).toEqual([
+      { role: 'app_platform', may: false },
+      { role: 'app_public', may: false },
+      { role: 'app_user', may: false },
+    ])
+    await expect(platform('CREATE TABLE left_open (id int)')).rejects.toMatchObject({ code: '42501' })
+  })
+
   it('running the migrator again applies nothing and changes nothing', async () => {
     const stored = await snapshot()
     expect((await migrateUp(tdb.admin, { files: upTo1453() })).applied).toEqual([])
