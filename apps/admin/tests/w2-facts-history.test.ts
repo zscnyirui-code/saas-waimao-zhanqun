@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Two decisions about list entries with confirmed facts. A list that is the same as this very list in one stored version of this
 // page is taken, so that several steps of Undo in one save work. The AI may write a whole list anew while every fact stays in it,
-// and never profits from what an earlier version held. Real save on migrated tables (PGlite), real editor; only the model is replaced.
+// and never profits from what an earlier version held. Looking back is cheap, however long the history of a page is. Real save on migrated tables (PGlite), real editor; only the model is replaced.
 import type { PageData } from '@platform/sitespec'
 import { act } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/app/editor/publish-action', () => ({ publishReleaseAction: vi.fn() }))
 
 import { aiProposeAction, saveDraftAction } from '@/app/editor/actions'
-import { asPlatform, closeDb, eventually, openDb, openShop, type Shop, serveRoutes } from './c3-pr2299-review1-shop.ts'
+import { asPlatform, closeDb, db, eventually, openDb, openShop, type Shop, serveRoutes } from './c3-pr2299-review1-shop.ts'
 import { click, closeEditor, loadParts, select, settle, store } from './c3-pr2299-window.ts'
 import { HISTORY } from './w2-entries-hands.ts'
 import { leave, nameOf, setting } from './w2-entries-kit.ts'
@@ -37,6 +37,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
+const REFUSED = { ok: false, issues: [expect.stringMatching(/fact/i)] }
 /** Two entries with a fact, then one without */
 const start = (list: FactList, { facts }: FactShop): [Entry, Entry, Entry] => [
   entry(list, 'Amber', facts[0] as string),
@@ -140,13 +141,143 @@ describe('a list as it stood in one stored version', () => {
   })
 })
 
+describe('looking back costs little, also on a page with many large versions', () => {
+  const MANY = 40
+  const LARGE = 700_000
+  const PAD = `repeat('Lamp words ', ${Math.ceil(LARGE / 11)})`
+  /** What was read of the stored versions: one entry for each question to the database */
+  const reads: { rows: number; bytes: number }[] = []
+  const bytesRead = () => reads.reduce((sum, { bytes }) => sum + bytes, 0)
+  const rowsRead = () => reads.reduce((sum, { rows }) => sum + rows, 0)
+  beforeEach(() => {
+    reads.length = 0
+    type Query = (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }>
+    const watched = (tx: { query: Query }) => ({
+      ...tx,
+      query: async (...args: Parameters<Query>) => {
+        const answer = await tx.query(...args)
+        if (/^\s*(select|with)\b/i.test(args[0]) && /\bpage_version\b/i.test(args[0]) && /\bdata\b/i.test(args[0]))
+          reads.push({ rows: answer.rows.length, bytes: JSON.stringify(answer.rows).length })
+        return answer
+      },
+    })
+    env.getDb.mockResolvedValue(
+      new Proxy(db, {
+        get: (target, key) =>
+          key === 'asTenant'
+            ? (ctx: never, run: (tx: never) => Promise<unknown>) => target.asTenant(ctx, (tx) => run(watched(tx as never) as never))
+            : Reflect.get(target, key),
+      }),
+    )
+  })
+  afterEach(() => {
+    env.getDb.mockResolvedValue(db)
+  })
+
+  /** Many stored versions, each the draft with a large part of its own: another section, or the list itself */
+  async function withHistory(shop: Shop, where: 'another section' | 'the list') {
+    const large =
+      where === 'another section'
+        ? `jsonb_set(draft_data, '{locales,en,content}', (draft_data #> '{locales,en,content}') || jsonb_build_array(jsonb_build_object('type', 'TextRow', 'props', jsonb_build_object('id', 'large', 'text', ${PAD}))))`
+        : `jsonb_set(draft_data, '{locales,en,content,0,props,items,2,title}', to_jsonb(${PAD}))`
+    await asPlatform(`DO $$ BEGIN FOR n IN 1..${MANY} LOOP
+      UPDATE page SET draft_version = draft_version + 1 WHERE id = '${shop.pageId}';
+      INSERT INTO page_version (tenant_id, page_id, version, data, author_type) SELECT tenant_id, id, draft_version, ${large}, 'SYSTEM' FROM page WHERE id = '${shop.pageId}';
+    END LOOP; END $$`)
+    const [stored] = await asPlatform<{ count: number; bytes: number }>(
+      'SELECT count(*)::int AS count, sum(length(data::text))::int AS bytes FROM page_version WHERE page_id = $1',
+      [shop.pageId],
+    )
+    expect(stored?.count).toBeGreaterThanOrEqual(MANY)
+    expect(stored?.bytes).toBeGreaterThan(MANY * LARGE)
+    return stored as { count: number; bytes: number }
+  }
+  const strip = LISTS[0] as FactList
+
+  it('a fact that was exchanged, overwritten or handed on is refused without looking back', async () => {
+    const shop = await newFactShop()
+    await withHistory(shop, 'another section')
+    for (const [n, list] of LISTS.entries()) {
+      const [a, b, c] = start(list, shop)
+      const field = list.factFields[0] as string
+      const title = titleOf(list)
+      for (const [what, items] of Object.entries({
+        exchanged: [{ ...a, [field]: b[field] }, { ...b, [field]: a[field] }, c],
+        overwritten: [{ ...a, [field]: entry(list, 'Gold')[field] }, b, c],
+        'overwritten, in another order': [c, b, { ...a, [field]: entry(list, 'Gold')[field] }],
+        'handed on': [{ ...a, [field]: entry(list, 'Gold')[field] }, b, { ...c, [field]: a[field] }],
+        'titles exchanged': [{ ...a, [title]: c[title] }, b, { ...c, [title]: a[title] }],
+      })) {
+        reads.length = 0
+        expect(await save(shop, n, items), `${list.name} ${what}`).toMatchObject(REFUSED)
+        expect(reads, `${list.name} ${what}`).toEqual([])
+      }
+    }
+  })
+
+  it('a fact that stands there more often than in the draft: only the list is read, not the pages', async () => {
+    const shop = await newFactShop()
+    await withHistory(shop, 'another section')
+    const [a, b, c] = start(strip, shop)
+    reads.length = 0
+    expect(await save(shop, 0, [a, b, c, reworded(a, 'Amber', 'Gold')])).toMatchObject(REFUSED)
+    expect(rowsRead()).toBeGreaterThan(0)
+    // all the lists together are smaller than one of the pages
+    expect(bytesRead()).toBeLessThan(LARGE)
+  })
+
+  it('large lists: it gives up long before it has read them all, and the refusal stands', async () => {
+    const shop = await newFactShop()
+    const stored = await withHistory(shop, 'the list')
+    const [a, b, c] = start(strip, shop)
+    const before = await draft(shop)
+    reads.length = 0
+    expect(await save(shop, 0, [a, b, c, reworded(a, 'Amber', 'Gold')])).toMatchObject(REFUSED)
+    expect(rowsRead()).toBeGreaterThan(0)
+    expect(rowsRead()).toBeLessThan(stored.count)
+    expect(bytesRead()).toBeLessThan(stored.bytes / 2)
+    // one version at a time, so that no single answer holds the server up
+    expect(Math.max(...reads.map(({ rows }) => rows))).toBe(1)
+    expect(await draft(shop)).toEqual(before)
+  })
+
+  it.each(['another section', 'the list'] as const)(
+    'an entry that was just deleted comes back after the newest versions were read (large: %s)',
+    async (where) => {
+      const shop = await newFactShop()
+      await withHistory(shop, where)
+      const [a, b, c] = start(strip, shop)
+      const again = { ...c, title: 'Said anew' }
+      expect(await save(shop, 0, [a, b, again])).toMatchObject({ ok: true })
+      expect(await save(shop, 0, [b, again])).toMatchObject({ ok: true })
+      expect(reads).toEqual([])
+      expect(await save(shop, 0, [a, b, again])).toMatchObject({ ok: true })
+      expect(itemsOf((await draft(shop)).page, 0)).toEqual([a, b, again])
+      // the one that is the draft, and the one before it
+      expect(rowsRead()).toBeGreaterThan(0)
+      expect(rowsRead()).toBeLessThanOrEqual(2)
+      expect(bytesRead()).toBeLessThan(LARGE)
+    },
+  )
+
+  it('two steps back at once: it looks on until it finds the whole list', async () => {
+    const shop = await newFactShop()
+    await withHistory(shop, 'another section')
+    await goneAndRenamed(shop, 0)
+    reads.length = 0
+    expect(await save(shop, 0, start(strip, shop))).toMatchObject({ ok: true })
+    expect(rowsRead()).toBeGreaterThan(0)
+    expect(rowsRead()).toBeLessThanOrEqual(3)
+    expect(bytesRead()).toBeLessThan(LARGE)
+  })
+})
+
 describe('the AI', () => {
   const ask = async (shop: Shop, page: PageData, ops: object[]) => {
     env.propose.mockResolvedValue({ ok: true, mode: 'sandbox', fallbackReason: 'missing_key', proposal: { ops, summary: 'Done' } })
     return aiProposeAction(page, 'Make it better', 'en', shop.pageId)
   }
   const whole = (n: number, value: Entry[]) => [{ op: 'replace', path: `/content/${n}/props/items`, value }]
-  const REFUSED = { ok: false, issues: [expect.stringMatching(/fact/i)] }
 
   it('may write a list anew while every fact stays with its entry, and not when one is dropped or handed on', async () => {
     const shop = await newFactShop()
@@ -178,5 +309,64 @@ describe('the AI', () => {
       // the merchant may
       expect(await save(shop, n, [a, b, c]), list.name).toMatchObject({ ok: true })
     }
+  })
+
+  const at = (n: number, rest: string) => `/content/${n}/props/items/${rest}`
+  const replace = (n: number, rest: string, value: unknown) => ({ op: 'replace', path: at(n, rest), value })
+  /** The two entries with a fact get these titles, where they stand */
+  const titles = (n: number, list: FactList, first: string, second: string) => [
+    replace(n, `0/${titleOf(list)}`, first),
+    replace(n, `1/${titleOf(list)}`, second),
+  ]
+  type Ops = (n: number, list: FactList, entries: [Entry, Entry, Entry]) => object[]
+  const exchanged: Ops = (n, list, [a, b]) => {
+    const field = list.factFields[0] as string
+    return [replace(n, `0/${field}`, b[field]), replace(n, `1/${field}`, a[field])]
+  }
+  const nearly = (list: FactList) => [`Amber${titleOf(list)}s`, `Birch${titleOf(list)}s`] as const
+  it.each<[string, Ops]>([
+    ['and changes both titles by one letter', (n, list, all) => [...exchanged(n, list, all), ...titles(n, list, ...nearly(list))]],
+    ['and changes the titles first', (n, list, all) => [...titles(n, list, ...nearly(list)), ...exchanged(n, list, all)]],
+    ['and writes both titles anew', (n, list, all) => [...exchanged(n, list, all), ...titles(n, list, 'Said anew', 'Another one')]],
+    [
+      'by writing both entries anew',
+      (n, list, [a, b]) => {
+        const field = list.factFields[0] as string
+        const [first, second] = nearly(list)
+        return [replace(n, '0', { ...a, [titleOf(list)]: first, [field]: b[field] }), replace(n, '1', { ...b, [titleOf(list)]: second, [field]: a[field] })]
+      },
+    ],
+    [
+      'and moves an entry as well',
+      (n, list, all) => [...exchanged(n, list, all), ...titles(n, list, ...nearly(list)), { op: 'move', from: at(n, '0'), path: at(n, '2') }],
+    ],
+  ])('may not exchange the facts of two entries %s', async (_what, ops) => {
+    const shop = await newFactShop()
+    const before = await draft(shop)
+    for (const [n, list] of LISTS.entries()) expect(await ask(shop, before.page, ops(n, list, start(list, shop))), list.name).toMatchObject(REFUSED)
+    expect(await draft(shop)).toEqual(before)
+  })
+
+  it('may move entries and write their titles anew, by one letter or altogether, in any sequence', async () => {
+    const shop = await newFactShop()
+    const before = await draft(shop)
+    const move = (n: number, from: number, to: number) => ({ op: 'move', from: at(n, String(from)), path: at(n, String(to)) })
+    for (const [n, list] of LISTS.entries()) {
+      const [a, b, c] = start(list, shop)
+      const title = titleOf(list)
+      for (const [first, second] of [nearly(list), ['Said anew', 'Another one']] as const) {
+        const wanted = [{ ...b, [title]: second }, { ...a, [title]: first }, c]
+        for (const ops of [
+          [...titles(n, list, first, second), move(n, 0, 1)],
+          [move(n, 0, 1), ...titles(n, list, second, first)],
+          [replace(n, `0/${title}`, first), move(n, 1, 0), replace(n, `0/${title}`, second)],
+        ]) {
+          const answer = await ask(shop, before.page, ops)
+          expect(answer, list.name).toMatchObject({ ok: true })
+          if (answer.ok) expect(itemsOf(answer.data as unknown as PageData, n)).toEqual(wanted)
+        }
+      }
+    }
+    expect(await draft(shop)).toEqual(before)
   })
 })
