@@ -10,7 +10,7 @@
 //
 // Nothing is stored or published: every request that carries the page (save, preview, publish) is kept in the browser and
 // never answered, so this may run on a shop that others use.
-import { type BrowserContext, test as base, expect, type Locator, type Page } from '@playwright/test'
+import { type BrowserContext, test as base, type CDPSession, expect, type Locator, type Page } from '@playwright/test'
 
 const pageId = process.env.E2E_EDITOR_PAGE_ID ?? ''
 const session = process.env.E2E_ADMIN_SESSION
@@ -44,6 +44,9 @@ const PANEL = '[class*="_Sidebar--left_"]'
 const CANVAS = '[class*="_PuckCanvas_"]'
 const HEADER = '[class*="_PuckLayout-header_"]'
 const HEADER_PARTS = 'button, h2'
+const NAV = '[class*="_PuckLayout-nav_"]'
+/** the button beside the tabs that enlarges the open panel, and makes it small again */
+const ENLARGE = '[class*="_Nav-mobileActions_"] button'
 const TAB = '[class*="_NavItem-link_"]'
 
 interface Spot {
@@ -63,6 +66,7 @@ class PhoneEditor {
   readonly kept: string[] = []
   /** how often Save draft asked whether this version is stored already, which is all it does on a page without a change */
   asked = 0
+  private finger?: CDPSession
 
   constructor(
     readonly page: Page,
@@ -220,6 +224,101 @@ class PhoneEditor {
     await this.page.touchscreen.tap(spot.left + spot.width / 2, spot.top + spot.height / 2)
     await this.page.waitForTimeout(1_100)
     return this.page.evaluate(() => (window as unknown as { landed: string }).landed)
+  }
+
+  /** A finger that goes down at one place of the screen, moves and lets go: whatever can scroll there does */
+  async swipe(from: { x: number; y: number }, by: { x: number; y: number }): Promise<void> {
+    this.finger ??= await this.page.context().newCDPSession(this.page)
+    const at = (part: number) =>
+      ({ type: part === 0 ? 'touchStart' : 'touchMove', touchPoints: [{ x: from.x + by.x * part, y: from.y + by.y * part }] }) as const
+    for (let step = 0; step <= 8; step++) {
+      await this.finger.send('Input.dispatchTouchEvent', at(step / 8))
+      await this.page.waitForTimeout(16)
+    }
+    // it rests before it lets go, so the page does not run on
+    await this.page.waitForTimeout(80)
+    await this.finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await this.page.waitForTimeout(250)
+  }
+
+  /**
+   * Where one control lies: whole and free, or how far it has to come and which way. What a scrolling or clipping box around
+   * it cuts off counts as out of sight.
+   */
+  private async place(control: Locator): Promise<{ inSight: boolean; x: number; y: number; words: string }> {
+    return control.evaluate((e) => {
+      const box = e.getBoundingClientRect()
+      const clip = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+      for (let a = e.parentElement; a; a = a.parentElement) {
+        if (a === document.body || a === document.documentElement || getComputedStyle(a).overflow === 'visible') continue
+        const around = a.getBoundingClientRect()
+        clip.left = Math.max(clip.left, around.left)
+        clip.top = Math.max(clip.top, around.top)
+        clip.right = Math.min(clip.right, around.right)
+        clip.bottom = Math.min(clip.bottom, around.bottom)
+      }
+      // how far it sticks out: below zero on the left or above, over zero on the right or below
+      const x = box.left < clip.left - 0.5 ? box.left - clip.left : box.right > clip.right + 0.5 ? box.right - clip.right : 0
+      const y = box.top < clip.top - 0.5 ? box.top - clip.top : box.bottom > clip.bottom + 0.5 ? box.bottom - clip.bottom : 0
+      const free = [box.left + 4, (box.left + box.right) / 2, box.right - 4].every((at) => {
+        const hit = document.elementFromPoint(at, (box.top + box.bottom) / 2)
+        return hit !== null && e.contains(hit)
+      })
+      return {
+        inSight: x === 0 && y === 0 && free && box.width > 20 && box.height > 20,
+        x,
+        y,
+        words: `${Math.round(box.width)}x${Math.round(box.height)} at ${Math.round(box.left)},${Math.round(box.top)}, seen between ${Math.round(clip.left)},${Math.round(clip.top)} and ${Math.round(clip.right)},${Math.round(clip.bottom)}${free ? '' : ', covered or cut'}`,
+      }
+    })
+  }
+
+  /** Brings the control into sight as a person does, by swiping where a thumb can start; fails when no swipe does it. */
+  async swipeTo(control: Locator, name: string): Promise<void> {
+    const { width, height } = this.page.viewportSize() as { width: number; height: number }
+    let now = await this.place(control)
+    // a swipe may first move what lies under the thumb: the page, the canvas, the panel
+    for (let turn = 0; turn < 12 && !now.inSight; turn++) {
+      if (now.x !== 0 && now.y === 0) {
+        // along its own row, from the middle of the screen
+        const middle = (await control.boundingBox()) as { y: number; height: number }
+        await this.swipe({ x: width / 2, y: middle.y + middle.height / 2 }, { x: -Math.sign(now.x) * Math.min(Math.abs(now.x) + 20, width / 2 - 10), y: 0 })
+      } else {
+        const down = now.y >= 0
+        const start = height * [0.75, 0.5, 0.25][turn % 3]
+        const room = down ? start - 10 : height - start - 10
+        await this.swipe({ x: width / 2, y: start }, { x: 0, y: (down ? -1 : 1) * Math.min(Math.abs(now.y) + 20, room) })
+      }
+      now = await this.place(control)
+    }
+    expect(now.inSight, `${name} can be swiped into sight (${now.words})`).toBe(true)
+  }
+
+  /** Swipes to the control and puts a finger on its middle */
+  async swipeToAndTouch(control: Locator, name: string): Promise<void> {
+    await this.swipeTo(control, name)
+    const box = (await control.boundingBox()) as { x: number; y: number; width: number; height: number }
+    await this.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  }
+
+  async isOpen(what: 'leftSideBarVisible' | 'isExpanded'): Promise<boolean> {
+    return this.page.locator(BOX).evaluate((box, name) => box.parentElement?.className.includes(`_PuckLayout--${name}_`) ?? false, what)
+  }
+
+  /** Gets a small window into the state that a test begins with, without a finger: that the buttons can be reached is tested after */
+  async begin(state: 'closed' | 'settings' | 'enlarged'): Promise<void> {
+    if (state !== 'closed') {
+      await this.page
+        .locator(TAB)
+        .last()
+        .evaluate((tab: HTMLElement) => tab.click())
+      await expect.poll(() => this.isOpen('leftSideBarVisible')).toBe(true)
+    }
+    if (state === 'enlarged') {
+      await this.page.locator(ENLARGE).evaluate((button: HTMLElement) => button.click())
+      await expect.poll(() => this.isOpen('isExpanded')).toBe(true)
+    }
+    await this.toEditor()
   }
 
   /** In how many rows the buttons of the header stand */
@@ -621,6 +720,91 @@ for (const size of [
         await editor.touch('redo')
         await expect(editor.sections()).toHaveCount(count + 1)
       })
+
+// A phone of 390x664 whose page is zoomed to 200%: 195 px wide and 332 px high. Its header takes two rows, and still nobody may
+// be shut in: what closes a panel or makes it small again has to come under a finger.
+for (const lang of ['en', 'zh-CN'] as const) {
+  const small = { width: 195, height: 332, zoomed: true, lang }
+
+  test(`195x332 ${lang}: the enlarged panel can be made small again with a finger`, async ({ onPhone }) => {
+    const editor = await onPhone(small)
+    await editor.begin('enlarged')
+    await editor.swipeToAndTouch(editor.page.locator(ENLARGE), 'the button that makes the panel small')
+    await expect.poll(() => editor.isOpen('isExpanded'), { message: 'the panel is small again' }).toBe(false)
+    expect(await editor.isOpen('leftSideBarVisible'), 'and still open').toBe(true)
+  })
+
+  test(`195x332 ${lang}: with the panel enlarged every tab works, and the open one closes it`, async ({ onPhone }) => {
+    const editor = await onPhone(small)
+    await editor.begin('enlarged')
+    await everyTabWorks(editor)
+  })
+
+  test(`195x332 ${lang}: with the settings open every tab is whole and works, and the open one closes them`, async ({ onPhone }) => {
+    const editor = await onPhone(small)
+    await editor.begin('settings')
+    await everyTabWorks(editor)
+  })
+
+  test(`195x332 ${lang}: with the panel closed every tab is whole and opens its own`, async ({ onPhone }) => {
+    const editor = await onPhone(small)
+    await editor.begin('closed')
+    for (const [index, tab] of (await editor.page.locator(TAB).all()).entries()) {
+      await editor.swipeToAndTouch(tab, `tab ${index + 1}`)
+      await expect.poll(() => editor.isOpen('leftSideBarVisible'), { message: `tab ${index + 1} opens a panel` }).toBe(true)
+      expect(await tab.evaluate((e) => e.parentElement?.className), 'its own').toMatch(/_NavItem--active_/)
+      // closed again without a finger: that is the test above
+      await tab.evaluate((e: HTMLElement) => e.click())
+      await expect.poll(() => editor.isOpen('leftSideBarVisible')).toBe(false)
+      await editor.toEditor()
+    }
+  })
+
+  test(`390x664 ${lang} text at 200%: with the settings open the page is still seen, and the header is whole`, async ({ onPhone }) => {
+    const editor = await onPhone({ width: 390, height: 664, text: 32, lang })
+    await editor.begin('settings')
+    expect(await editor.barFaults(HEADER, HEADER_PARTS)).toEqual([])
+    await editor.expectAllAtHand()
+    let most = await editor.seen('#preview-frame')
+    // the page may have to be moved up for it
+    for (let turn = 0; turn < 4 && most < 60; turn++) {
+      await editor.swipe({ x: 195, y: [500, 330, 600, 200][turn] as number }, { x: 0, y: -150 })
+      most = Math.max(most, await editor.seen('#preview-frame'))
+    }
+    expect(most, 'px of the page that are seen').toBeGreaterThanOrEqual(60)
+  })
+
+  for (const state of ['closed', 'settings'] as const)
+    test(`390x664 ${lang}: at the normal size the header is one row and the whole editor is in sight at once, panel ${state === 'closed' ? 'closed' : 'open'}`, async ({
+      onPhone,
+    }) => {
+      const editor = await onPhone({ width: 390, height: 664, lang })
+      await editor.begin(state)
+      expect(await editor.headerRows()).toBe(1)
+      expect(await editor.barFaults(HEADER, HEADER_PARTS)).toEqual([])
+      // without a swipe: both bars are on the screen together
+      expect(await editor.barFaults(NAV, state === 'closed' ? TAB : `${TAB}, button`)).toEqual([])
+      await editor.expectAllAtHand()
+      const box = await editor.page.locator('[data-editor-full]').evaluate((e) => ({ height: e.offsetHeight, longer: e.scrollHeight - e.clientHeight }))
+      expect(box, 'as high as at 2e5ee9997, with nothing of it further down').toEqual({ height: 520, longer: 0 })
+    })
+}
+
+/** Touches every tab, each time where a finger finds it: it opens its own panel, and touched once more it closes it. */
+async function everyTabWorks(editor: PhoneEditor): Promise<void> {
+  const tabs = await editor.page.locator(TAB).all()
+  expect(tabs).toHaveLength(4)
+  const active = (tab: Locator) => tab.evaluate((e) => /_NavItem--active_/.test(e.parentElement?.className ?? ''))
+  // the settings, the last one, may be the open one: it comes last
+  for (const [index, tab] of tabs.entries()) {
+    if ((await active(tab)) && (await editor.isOpen('leftSideBarVisible'))) continue
+    await editor.swipeToAndTouch(tab, `tab ${index + 1}`)
+    await expect.poll(() => active(tab), { message: `tab ${index + 1} is the open one` }).toBe(true)
+    await editor.still()
+  }
+  await editor.swipeToAndTouch(tabs[3] as Locator, 'the open tab')
+  await expect.poll(() => editor.isOpen('leftSideBarVisible'), { message: 'the panel is closed' }).toBe(false)
+}
 
 // From 638 px Puck draws its wide header: switches for the side panels, a title, and every button in one row.
 // With a mouse the page has a scroll bar that takes some of the width, which a phone and Playwright's own browser do not show.
