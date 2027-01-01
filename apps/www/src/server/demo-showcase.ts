@@ -28,12 +28,12 @@ const TRADES: Readonly<Record<string, Trade>> = {
     names: [
       ['Pendant lamp', '吊灯', '吊燈', 'مصباح معلق'],
       ['LED bulb', 'LED 灯泡', 'LED 燈泡', 'لمبة LED'],
-      ['Harbour floodlight', '港口泛光灯', '港口泛光燈', 'كشاف للموانئ'],
+      ['Harbour crane', '港口起重机', '港口起重機', 'رافعة الميناء'],
     ],
     categories: [
       ['Indoor lamps', '室内灯具', '室內燈具', 'مصابيح داخلية'],
       ['Bulbs', '灯泡', '燈泡', 'لمبات'],
-      ['Outdoor lighting', '户外照明', '戶外照明', 'إضاءة خارجية'],
+      ['Docks and ports', '码头与港口', '碼頭與港口', 'الأرصفة والموانئ'],
     ],
     productText: [
       'Ask for sizes, light colour and finish.',
@@ -568,6 +568,8 @@ export function dressDemoPage(html: string, demo: BuiltinDemo, locale: DemoLocal
     // a row of categories is shown with pictures only when each of them has one
     const categories = sells || goods.some((n) => taken.has(n)) ? [] : goods
     let drawnLeft = 0
+    // the photo of each category in this row, in the order the names stand
+    const pictures: (number | undefined)[] = []
     out = out.replace(
       /(<figure[^>]*>)?(<img [^>]*>)(<figcaption>[\s\S]*?<\/figcaption>)?(<\/figure>)?/g,
       (all, open = '', image: string, caption = '', close = '', offset = 0) => {
@@ -577,6 +579,7 @@ export function dressDemoPage(html: string, demo: BuiltinDemo, locale: DemoLocal
         if (rest.includes(`>${categoryName}<`)) {
           const next = categories[category++ % cards.length]
           n = next === undefined ? undefined : pick([next])
+          pictures.push(n)
         } else n = pick(among)
         // without a photo a figure goes with its caption: a caption under nothing says nothing
         if (n === undefined) return open && close ? '' : `${open}${caption}${close}`
@@ -586,6 +589,14 @@ export function dressDemoPage(html: string, demo: BuiltinDemo, locale: DemoLocal
     )
     // a heading over an empty gallery reads as a promise
     if (kind === 'gallery' && drawnLeft === 0 && !/<img /.test(out)) return ''
+
+    // a category is called what its photo shows, in whatever order this demo shows the photos
+    let seen = 0
+    out = out.replace(new RegExp(`(?<=>)${categoryName}(?=<)`, 'g'), (unnamed) => {
+      const shows = cards.findIndex(([n]) => n === pictures[seen])
+      seen += 1
+      return trade.categories[shows]?.[at] ?? unnamed
+    })
 
     let sold = 0
     return out.replace(new RegExp(name, 'g'), () => nameOf(used[sold++ % (used.length || 1)]))

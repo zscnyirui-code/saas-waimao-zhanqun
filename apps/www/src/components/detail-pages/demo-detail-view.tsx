@@ -37,7 +37,7 @@ export function DemoDetailView({
             </a>
             <p className="flex flex-wrap items-center gap-3">
               <span className="text-xs font-medium text-brand-strong">{copy.trades[demo.industry as keyof typeof copy.trades]}</span>
-              <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-3 py-0.5 text-xs font-medium text-warn">{copy.sample}</span>
+              <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-3 py-0.5 text-xs font-medium text-ink">{copy.sample}</span>
             </p>
             <h1 className="text-[28px] font-bold leading-[36px] text-ink md:text-[40px] md:leading-[48px]">{name}</h1>
             <p className="max-w-3xl text-sm leading-6 text-ink-muted md:text-base">{copy.note}</p>
