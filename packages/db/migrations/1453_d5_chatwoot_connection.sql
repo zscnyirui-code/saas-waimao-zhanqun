@@ -71,6 +71,8 @@ BEGIN
   IF NOT coalesce(app_member_can(v_tenant, 'site.publish', 'write'), false) THEN
     RAISE EXCEPTION '没有开关聊天窗的权限' USING ERRCODE = '42501';
   END IF;
+  -- neither on nor off: nothing changes, as in 1392
+  IF p_enabled IS NULL THEN RETURN; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('d5_web_chat:' || v_tenant, 0));
   UPDATE channel_account a SET web_chat_enabled = p_enabled
    WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED'
