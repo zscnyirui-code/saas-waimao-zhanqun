@@ -4,11 +4,12 @@
 -- never lands in this database. Forward compatible: both columns are additive, old code ignores them.
 
 ALTER TABLE channel_account ADD COLUMN chatwoot_website_token text
-  CHECK (chatwoot_website_token IS NULL OR (channel = 'WEB_CHAT' AND length(btrim(chatwoot_website_token)) BETWEEN 8 AND 200));
+  CHECK (chatwoot_website_token IS NULL OR (channel = 'WEB_CHAT' AND chatwoot_website_token ~ '^[A-Za-z0-9_-]{8,200}$'));
 ALTER TABLE channel_account ADD COLUMN web_chat_enabled boolean NOT NULL DEFAULT true;
 COMMENT ON COLUMN channel_account.chatwoot_website_token IS 'D5 Chatwoot website widget token for this tenant inbox; public identifier shown in storefront HTML, not a credential';
 COMMENT ON COLUMN channel_account.web_chat_enabled IS 'D5 merchant switch for a provisioned (Chatwoot) web chat row: false hides the widget without disconnecting the inbox';
--- One Chatwoot website inbox belongs to one tenant row, like hub_inbox_id.
+-- One Chatwoot website inbox belongs to one tenant row, like hub_inbox_id. The format above (Chatwoot makes 24 letters and
+-- digits) leaves no second spelling, such as the same token with a space, for another shop.
 CREATE UNIQUE INDEX channel_account_chatwoot_token_uq ON channel_account (chatwoot_website_token)
   WHERE chatwoot_website_token IS NOT NULL;
 

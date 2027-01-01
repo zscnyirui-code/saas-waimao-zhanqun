@@ -2206,9 +2206,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     )
     const blockedArticlePageIds = new Set(blockedArticlePagesRes.rows.flatMap((r) => (r.page_id ? [r.page_id] : [])))
     const blockedArticleRoutes = new Set(blockedArticlePagesRes.rows.flatMap((r) => (r.blocked_route ? [r.blocked_route] : [])))
-    const chatRes = await tx.query(`SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE'`, [
-      session.tenantId,
-    ])
+    // a connected inbox stays ACTIVE while the merchant has the chat switched off
+    const chatRes = await tx.query(
+      `SELECT 1 FROM channel_account WHERE tenant_id = $1::uuid AND channel = 'WEB_CHAT' AND status = 'ACTIVE' AND web_chat_enabled`,
+      [session.tenantId],
+    )
     const brandRowRes = await tx.query<{
       logo_asset_id: string | null
       design_tokens: Record<string, unknown> | null
