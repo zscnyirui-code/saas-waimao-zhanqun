@@ -78,6 +78,7 @@ async function readRecords(session: AdminSession, locale: EditorLocale): Promise
     ...(input.buyerPages ? { companyFigures: companyFigures(input) } : {}),
     ...(listing ? { shopListing: { totalCount: listing.totalCount, items: filled?.items ?? [] } } : {}),
     inquiryHref: shared.siteInquiryHref(),
+    recordsProductList: shared.recordsProductList,
     ...(assembled.inquiryForm ? { inquiryForm: assembled.inquiryForm } : {}),
   }
 }

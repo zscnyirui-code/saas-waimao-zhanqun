@@ -40,6 +40,8 @@ export interface CanvasSite {
     /** What publishing puts into the product list of the page at /products; absent while nothing is on sale */
     readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
     readonly inquiryHref: string | null
+    /** whether publishing makes a product list from the records */
+    readonly recordsProductList?: boolean | undefined
     readonly inquiryForm?: BlockRenderContext['inquiryForm']
   } | null
 }
@@ -132,7 +134,17 @@ function foreignLink(state: CanvasSiteState, anchor: Element): ForeignLink | nul
   if (!records) return null
   const href = anchor.getAttribute('href') ?? ''
   const words = (anchor.textContent ?? '').trim()
-  const ctx = { locale, settings: records.settings, pagesById: new Map(records.pages.map((p) => [p.id, p])) } as unknown as BlockRenderContext
+  // the menu is drawn with the same data as the block, so its addresses are the same
+  const ctx = {
+    locale,
+    settings: records.settings,
+    pagesById: new Map(records.pages.map((p) => [p.id, p])),
+    publicProductsById: new Map(records.products.map((p) => [p.id, p])),
+    recordsProductList: records.recordsProductList,
+    siteInquiryHref: () => records.inquiryHref,
+    hasPageInquiryForm: false,
+    keepInquiryAnchor: true,
+  } as unknown as BlockRenderContext
   const nav = (records.settings.header.nav ?? []).flatMap((item) => [item, ...(item.children ?? [])])
   const inMenu = nav.some(
     (item) => (item.label[locale] ?? item.label[records.settings.defaultLocale]) === words && item.link && resolveLinkHref(item.link, ctx).href === href,
@@ -193,6 +205,7 @@ function blockHtml(def: BlockDefinition, props: Props, theme: Theme, state: Canv
     productSpecRows: (productId) => records?.productSpecRows[productId] ?? [],
     certificateNames: () => (props.showNumber === true && records?.numberedCertificateNames) || (records?.certificateNames ?? []),
     siteInquiryHref: () => records?.inquiryHref ?? null,
+    recordsProductList: records?.recordsProductList,
     attachmentCopy: site?.attachmentCopy ?? NO_FILES_COPY,
     basketAddLabel: site?.basketAddLabel ?? '',
     chatCopy: site?.chatCopy ?? { dialogTitle: '', welcomeMessage: '', launcherLabel: '' },

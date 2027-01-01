@@ -57,6 +57,8 @@ export interface BlockRenderContext {
   /** Names of the certificates in force, for a wall that shows them all */
   readonly certificateNames: () => readonly string[]
   /** Another page of the site with the inquiry form on it */
+  /** Whether the release makes a product list from the records; undefined when the compile was given no buyer pages */
+  readonly recordsProductList?: boolean | undefined
   readonly siteInquiryHref: () => string | null
   readonly attachmentCopy: AttachmentFieldCopy
   readonly basketAddLabel: string
@@ -97,7 +99,7 @@ export function localizedRoute(route: string, locale: SiteLocale, defaultLocale:
  * Where a link that asks for an inquiry leads. It has to work without the page script: to the form of this page, else to
  * the page of the same language that has one (the built-in /inquiry page when the merchant placed none).
  */
-export function inquiryLinkHref(ctx: BlockRenderContext): string {
+export function inquiryLinkHref(ctx: LinkContext): string {
   if (ctx.hasPageInquiryForm || ctx.keepInquiryAnchor) return '#inquiry'
   return ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale)
 }
@@ -111,7 +113,37 @@ export function chosenLink(link: Link): Link {
   return id?.toLowerCase() === UNCHOSEN_ID ? { kind: 'inquiry' } : link
 }
 
-export function resolveLinkHref(stored: Link | undefined, ctx: BlockRenderContext): { href: string; external: boolean } {
+/** What an address of a link depends on */
+export type LinkContext = Pick<
+  BlockRenderContext,
+  'locale' | 'settings' | 'pagesById' | 'publicProductsById' | 'recordsProductList' | 'hasPageInquiryForm' | 'keepInquiryAnchor' | 'siteInquiryHref'
+>
+
+const routeOf = (page: { readonly route: string }): string => `/${page.route.replace(/^\/+|\/+$/g, '')}`
+
+/**
+ * The page of a product in this release, in the language of the buyer: the one its record is published at, else a page of
+ * its own by id or by address. Null when there is none, as for a product that is not on sale.
+ */
+export function productPageHref(productId: string, ctx: LinkContext): string | null {
+  // already in the buyer's language
+  const onSale = ctx.publicProductsById.get(productId)?.detailHref
+  if (onSale) return onSale
+  const byId = ctx.pagesById.get(productId)
+  // another page may happen to have the product's id: only one under /products/ is the product's
+  const page =
+    byId && routeOf(byId).startsWith('/products/') && !byId.route.includes(':slug')
+      ? byId
+      : [...ctx.pagesById.values()].find((p) => routeOf(p) === `/products/${productId}`)
+  return page ? localizedRoute(page.route, ctx.locale, ctx.settings.defaultLocale) : null
+}
+
+function productListHref(ctx: LinkContext): string | null {
+  const listed = ctx.recordsProductList || [...ctx.pagesById.values()].some((p) => routeOf(p) === '/products')
+  return listed ? localizedRoute('/products', ctx.locale, ctx.settings.defaultLocale) : null
+}
+
+export function resolveLinkHref(stored: Link | undefined, ctx: LinkContext): { href: string; external: boolean } {
   if (!stored) return { href: inquiryLinkHref(ctx), external: false }
   const link = chosenLink(stored)
   switch (link.kind) {
@@ -121,9 +153,12 @@ export function resolveLinkHref(stored: Link | undefined, ctx: BlockRenderContex
       return { href: localizedRoute(target.route, ctx.locale, ctx.settings.defaultLocale), external: false }
     }
     case 'product':
-      return { href: localizedRoute(`/products/${link.productId}`, ctx.locale, ctx.settings.defaultLocale), external: false }
-    case 'category':
-      return { href: localizedRoute(`/categories/${link.categoryId}`, ctx.locale, ctx.settings.defaultLocale), external: false }
+      return { href: productPageHref(link.productId, ctx) ?? productListHref(ctx) ?? inquiryLinkHref(ctx), external: false }
+    case 'category': {
+      // there are no category pages. Without `buyerPages` nothing is known about the shop's list: the address stays as stored
+      const unknown = ctx.recordsProductList === undefined ? localizedRoute(`/categories/${link.categoryId}`, ctx.locale, ctx.settings.defaultLocale) : null
+      return { href: productListHref(ctx) ?? unknown ?? inquiryLinkHref(ctx), external: false }
+    }
     case 'url': {
       const clean = sanitizeHref(link.href)
       if (clean === '#') return { href: inquiryLinkHref(ctx), external: false }
