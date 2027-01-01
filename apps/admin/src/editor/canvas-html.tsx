@@ -425,9 +425,12 @@ export function CanvasHtml({
   }
 
   const onClick = (event: ReactMouseEvent): void => {
+    const clicked = event.target as Element
+    const inTyping = clicked.closest('[data-ec-typing]')
+    // a link is never followed, also not one around or inside the words being typed
+    if (!inTyping || clicked.closest('a[href], area[href]')) event.preventDefault()
     // the words being typed get their own clicks, to move the cursor
-    if ((event.target as Element).closest('[data-ec-typing]')) return
-    event.preventDefault()
+    if (inTyping) return
     const home = root.current
     if (!edit || !home) return
     // letting go at the end of a drag is not a click on what lies there

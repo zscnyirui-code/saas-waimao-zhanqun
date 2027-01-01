@@ -622,7 +622,7 @@ function LinkPanel({
   const unchosen = (): string | null => {
     if (link?.kind === 'page') return link.pageId === SAMPLE_ASSET_ID || (pages && !pages.some((page) => page.id === link.pageId)) ? t.choosePage : null
     if (link?.kind === 'product') return link.productId === SAMPLE_ASSET_ID || (products && !products.includes(link.productId ?? '')) ? t.chooseProduct : null
-    return link?.kind === 'category' && link.categoryId === SAMPLE_ASSET_ID ? t.chooseCategory : null
+    return link?.kind === 'category' && link.categoryId?.toLowerCase() === SAMPLE_ASSET_ID ? t.chooseCategory : null
   }
 
   const apply = (): void => {
