@@ -6,6 +6,7 @@ import { applyOverrides, type PageData, type Theme, type ThemeOverrides } from '
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CanvasRootRender, renderBlockPreview } from './block-preview.tsx'
+import { DemoFonts } from './demo-fonts.tsx'
 import type { EditorLocale } from './fields.tsx'
 
 const PICTURE_CSS = `
@@ -106,7 +107,7 @@ export function LookThumbnail({ sections, theme, overrides, locale, factValues =
 
   const scale = (width || 160) / screen
   const height = ratio === 'tall' ? Math.max(pageHeight * scale, 160) : undefined
-  return (
+  const picture = (
     <span
       ref={attach}
       aria-hidden="true"
@@ -129,5 +130,12 @@ export function LookThumbnail({ sections, theme, overrides, locale, factValues =
           )
         : null}
     </span>
+  )
+  // outside the shadow root, where the fonts count
+  return (
+    <>
+      {picture}
+      {near ? <DemoFonts theme={theme} overrides={overrides} /> : null}
+    </>
   )
 }

@@ -1,6 +1,7 @@
 // The stylesheet of the merchant's site: theme variables, page shell and every block. The published pages and the editor
 // canvas are both set in it. The editor runs this in the browser: no node modules here.
 import { applyOverrides, type SiteSettings, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
+import { isDemoTheme } from './builtin-demo-themes.ts'
 import { isMotionRule, MOTION_CHOSEN_CSS, MOTION_NO_PREF_CSS, MOTION_OFF_CSS, MOTION_ROOT_TOKENS, MOTION_STATIC_CSS, motionVariables } from './motion-layer.ts'
 import { ROUND2_MOTION_CSS, ROUND2_STATIC_CSS } from './round2-blocks-render.ts'
 
@@ -661,11 +662,41 @@ const BLOCK_CSS: readonly string[] = [
 }`,
 ]
 
+/**
+ * A demo's headings follow its theme's scale, as the buyer pages do: h3, h2, h1 are one, two and three steps above the
+ * text. A narrow page caps them (36, 30, 24 px on a phone), measured against the container, or the window where there is
+ * none, so that a picture of the page in the editor is sized by the page it draws. Nothing for any other theme.
+ */
+function demoHeadingCss(theme: Theme): string[] {
+  if (!isDemoTheme(theme)) return []
+  const { baseSize, scale } = theme.tokens.font
+  const sized = (size: string) => `font-size: calc(${size} * var(--block-font-scale, 1))`
+  const step = (n: number, cap: number, share: number) => sized(`min(${Math.round(baseSize * scale ** n * 100) / 100}px, max(${cap}px, ${share}cqi))`)
+  return [
+    `h1 { ${step(3, 36, 7)}; }`,
+    `h2 { ${step(2, 30, 6)}; }`,
+    `h3 { ${step(1, 24, 5)}; }`,
+    `h1, h2, h3 { overflow-wrap: break-word; }`,
+    // the titles of the footer's columns are labels, not headlines
+    `.site-footer h2 { font-size: 1.125em; }`,
+    // these two looks set their card titles at 16 px, which is less than the text of most demos
+    `:is(.product-grid-icon-list, .product-grid-sidebar) .card h3 { ${sized(`${baseSize}px`)}; }`,
+  ]
+}
+
 export function buildThemeCss(theme: Theme, settings: SiteSettings, motionChosen = false): string {
   const { motion } = settings
   const moving = motionChosen ? [...BLOCK_CSS, `@media (prefers-reduced-motion: no-preference) {\n  ${MOTION_CHOSEN_CSS.join('\n  ')}\n}`] : BLOCK_CSS
   const rules = motion?.enabled === false ? [...BLOCK_CSS.filter((rule) => !isMotionRule(rule)), MOTION_OFF_CSS] : moving
-  return [`:root {`, ...themeVariables(theme, settings.theme.overrides), ...motionVariables(motion), `}`, ...SHELL_CSS, ...rules].join('\n')
+  return [
+    `:root {`,
+    ...themeVariables(theme, settings.theme.overrides),
+    ...motionVariables(motion),
+    `}`,
+    ...SHELL_CSS,
+    ...rules,
+    ...demoHeadingCss(theme),
+  ].join('\n')
 }
 
 /**
@@ -674,7 +705,9 @@ export function buildThemeCss(theme: Theme, settings: SiteSettings, motionChosen
  */
 export function buildCanvasCss(theme: Theme, overrides: ThemeOverrides | undefined, root: string): string {
   const rules = [...SHELL_CSS, ...BLOCK_CSS].filter((rule) => !isMotionRule(rule))
-  return [`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`))].join('\n')
+  // the page of a demo is the container its headings are measured against, also in a picture laid out wider than the window
+  const demo = isDemoTheme(theme) ? [...demoHeadingCss(theme), `${root} { container-type: inline-size; }`] : []
+  return [`${root} {`, ...themeVariables(theme, overrides), `}`, ...rules.map((rule) => rule.replace(/^body \{/, `${root} {`)), ...demo].join('\n')
 }
 
 /** The chat section's look. On the site it comes with the chat window's own stylesheet, on the pages that have one. */

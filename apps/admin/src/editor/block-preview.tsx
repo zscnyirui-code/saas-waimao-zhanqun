@@ -7,6 +7,7 @@ import { buildEditorCss, FONT_STACK } from '@platform/renderer/storefront-css'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
 import { COLUMN_EDGE_CSS, ColumnsRow } from './columns-resize.tsx'
+import { DemoFonts } from './demo-fonts.tsx'
 import { columnsActiveSlots, disallowForSlotDepth } from './dnd-guards.ts'
 import type { EditorLocale } from './fields.tsx'
 import { GRID_ITEM_CSS } from './grid-resize.tsx'
@@ -355,6 +356,7 @@ export function CanvasRootRender({
   const vars = buildCanvasThemeVars(theme.tokens, themeOverrides)
   return (
     <div className="editor-canvas-root" data-editor-canvas="true" style={vars as CSSProperties}>
+      <DemoFonts theme={theme} overrides={themeOverrides} />
       <style>{`${BROWSER_BASE}\n${scaleFontSizes(buildEditorCss(theme, themeOverrides, '.ec-page'))}\n${buildCanvasStylesheet()}`}</style>
       <div className="ec-page">{children}</div>
     </div>
