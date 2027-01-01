@@ -74,12 +74,6 @@ export function buildCanvasStylesheet(): string {
 .ec-page { min-height: 100%; -webkit-font-smoothing: auto; }
 .ec-block { position: relative; }
 .ec-block[data-hidden="true"] { opacity: 0.45; }
-/* sections below the first screens are drawn when they come near; they stay in the keyboard's and a screen reader's order */
-[data-puck-dropzone="root:default-zone"] > [data-puck-component]:nth-child(n + 5) {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 500px;
-  overflow-clip-margin: 8px;
-}
 /* a card that floats on the site stays where it stands in the page, so that it can be selected and moved */
 .ec-page .ec-block .chat-launcher-floating { position: static; inline-size: auto; }
 .ec-badge-row {
