@@ -75,7 +75,7 @@ function withoutPhotos(html: string, file: (path: string) => Carried | undefined
   const words: Record<string, { content: string }> = {}
   for (const [, path = ''] of html.matchAll(/"\/(assets\/[^"]+\.(?:css|js))"/g)) {
     const found = file(path)?.content
-    if (typeof found === 'string') words[path] = { content: found }
+    if (typeof found === 'string') words[path] = { content: path.endsWith('.css') ? fontsInside(found, file) : found }
   }
   // the published site's click counting has nothing to count in a preview
   const quiet = html.replace(/<script src="\/_api\/events\.js"[^>]*><\/script>\n?/g, '')
@@ -83,7 +83,7 @@ function withoutPhotos(html: string, file: (path: string) => Carried | undefined
     const script = /<meta name="site-motion-layer" content="([^"]+)">/.exec(html)?.[1]
     return `${script ? `<script src="${script}"></script>` : ''}</body>`
   })
-  return fontsInside(inlineAssets(sharedPhotos(oneCopy(moving, file), file), words), file)
+  return inlineAssets(sharedPhotos(oneCopy(moving, file), file), words)
 }
 
 // what stands inside these is not a picture of the page
@@ -121,9 +121,9 @@ function sharedPhotos(html: string, file: (path: string) => Carried | undefined)
 }
 const HAND_ON = `<script>for(const e of document.querySelectorAll('img[data-photo-of]'))e.src=document.querySelector('img[data-photo="'+e.dataset.photoOf+'"]').getAttribute('src')</script>`
 
-/** The font files of a stylesheet that now stands in the page: its addresses no longer lead anywhere */
-function fontsInside(html: string, file: (path: string) => { readonly content: string | Uint8Array } | undefined): string {
-  return html.replace(FONT, (address, _quote: string, name: string) => {
+/** A stylesheet with its font files inside. Only ever a stylesheet: in the page the same words can be a merchant's own text. */
+function fontsInside(css: string, file: (path: string) => { readonly content: string | Uint8Array } | undefined): string {
+  return css.replace(FONT, (address, _quote: string, name: string) => {
     const found = file(`assets/fonts/${name}`)?.content
     if (!found || typeof found === 'string') return address
     return `url(data:font/woff2;base64,${Buffer.from(found).toString('base64')})`
@@ -188,7 +188,7 @@ type OnRequest = Readonly<Record<string, { readonly storageKey: string; readonly
  */
 export async function selfContainedWithPhotos(session: AdminSession, html: string, files: Site | StringFiles, onRequest: OnRequest = {}): Promise<string> {
   const publishing = resolveEffectiveStorefrontPublishTarget()
-  const listed = new Map(Object.entries(onRequest).filter(([name, wanted]) => wanted.contentType.startsWith('image/') && html.includes(name)))
+  const listed = new Map(Object.entries(onRequest).filter(([, wanted]) => wanted.contentType.startsWith('image/')))
   const read = new Map<string, Carried | undefined>()
   const load = async (name: string): Promise<void> => {
     const wanted = listed.get(name)
@@ -202,13 +202,16 @@ export async function selfContainedWithPhotos(session: AdminSession, html: strin
   const page = withoutPhotos(html, (path) => (listed.has(path) ? { content: '' } : file(path)))
   const shown = Array.from(page.matchAll(PICTURE), (match) => match[2] ?? '')
   const unread = (path: string): boolean => listed.has(path) && !Object.hasOwn(files, path) && !read.has(path)
+  const waiting = [...new Set(shown)].filter(unread)
+  let next = 0
   let used = 0
   let size = 0
-  for (const [index, path] of shown.entries()) {
+  for (const path of shown) {
     if (unread(path)) {
       // four at a time, fewer near the limit
       const few = size ? Math.max(1, Math.min(4, Math.floor((PHOTO_CHARS - used) / size))) : 4
-      await Promise.all([...new Set(shown.slice(index).filter(unread))].slice(0, few).map(load))
+      await Promise.all(waiting.slice(next, next + few).map(load))
+      next += few
     }
     const found = file(path)
     if (!found?.contentType || typeof found.content === 'string') continue
