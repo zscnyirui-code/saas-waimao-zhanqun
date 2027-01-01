@@ -1,9 +1,11 @@
 'use client'
 
+import { INDUSTRY_NAMES, type SignupIndustry } from '@platform/core/industries'
 import type { EnabledAdminLocale } from '@platform/i18n'
 import Link from 'next/link'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
+import { IndustryCards } from '@/components/industry-choice'
 import { Button } from '@/components/ui/button'
 import { OneTimeCodeInput } from '@/components/ui/one-time-code-input'
 import enMessages from './messages.en.json'
@@ -36,6 +38,9 @@ export interface SignupWorkbenchProps {
   readonly siteDomain?: string
   readonly hasSession?: boolean
   readonly initialLegalLedger?: readonly SignupLegalDocVersion[]
+  /** with a list, one of these must be chosen; without it the link's value is sent as it is */
+  readonly industries?: readonly SignupIndustry[]
+  readonly defaultIndustry?: SignupIndustry | undefined
 }
 
 const INPUT_CLASS =
@@ -68,6 +73,8 @@ function SignupWorkbenchInner({
   siteDomain = 'sites.localhost',
   hasSession = false,
   initialLegalLedger = DEFAULT_SIGNUP_LEGAL_LEDGER,
+  industries,
+  defaultIndustry,
 }: SignupWorkbenchProps) {
   const copy = locale === 'en' ? enMessages : zhMessages
 
@@ -77,6 +84,7 @@ function SignupWorkbenchInner({
   const slugRef = useRef<HTMLInputElement>(null)
   const referralCodeRef = useRef<HTMLInputElement>(null)
   const firstCheckboxRef = useRef<HTMLInputElement>(null)
+  const firstIndustryRef = useRef<HTMLInputElement>(null)
 
   const sendInFlightRef = useRef(false)
   const completeInFlightRef = useRef(false)
@@ -91,6 +99,9 @@ function SignupWorkbenchInner({
   const [workspaceSlug, setWorkspaceSlug] = useState('')
   const [referralCodeInput, setReferralCodeInput] = useState(handoff?.referralCode ?? '')
   const [acceptedKinds, setAcceptedKinds] = useState<ReadonlySet<SignupLegalDocKind>>(() => new Set())
+
+  const [industry, setIndustry] = useState<string | null>(defaultIndustry ?? null)
+  const [industryMissing, setIndustryMissing] = useState(false)
 
   const [challengeId, setChallengeId] = useState<string | null>(null)
   const [devCode, setDevCode] = useState<string | null>(null)
@@ -303,6 +314,12 @@ function SignupWorkbenchInner({
       }
     }
 
+    if (industries && !industry) {
+      setIndustryMissing(true)
+      firstIndustryRef.current?.focus()
+      return
+    }
+
     completeInFlightRef.current = true
     setSubmitting(true)
     setTransientFailedAction(null)
@@ -330,7 +347,7 @@ function SignupWorkbenchInner({
           ...(handoff?.handoffToken ? { handoffToken: handoff.handoffToken } : {}),
           ...(handoff?.inviteCode ? { inviteCode: handoff.inviteCode } : {}),
           ...(normalizedReferralCode ? { referralCode: normalizedReferralCode } : {}),
-          ...(handoff?.industry ? { industry: handoff.industry } : {}),
+          ...(industries ? { industry } : handoff?.industry ? { industry: handoff.industry } : {}),
         }),
       })
 
@@ -1019,6 +1036,38 @@ function SignupWorkbenchInner({
             </fieldset>
 
             {/* 第三步：必签协议台账逐份勾选 */}
+            {industries ? (
+              <fieldset
+                data-signup-industry=""
+                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: radiogroup is the role that may carry required and invalid; the legend still names it
+                role="radiogroup"
+                aria-required="true"
+                aria-invalid={industryMissing || undefined}
+                aria-describedby={`signup-industry-hint${industryMissing ? ' signup-industry-error' : ''}`}
+                className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4 aria-invalid:border-danger"
+              >
+                <legend className="px-1 text-sm font-semibold text-ink">{copy.industry.legend}</legend>
+                <p id="signup-industry-hint" className="text-xs text-ink-muted">
+                  {copy.industry.hint}
+                </p>
+                <IndustryCards
+                  name="industry"
+                  options={industries.map((value) => ({ code: value, label: INDUSTRY_NAMES[value][locale] }))}
+                  selected={industry}
+                  onSelect={(value) => {
+                    setIndustry(value)
+                    setIndustryMissing(false)
+                  }}
+                  firstRef={firstIndustryRef}
+                />
+                {industryMissing ? (
+                  <p id="signup-industry-error" role="alert" className="text-xs font-medium text-danger">
+                    {copy.industry.error}
+                  </p>
+                ) : null}
+              </fieldset>
+            ) : null}
+
             <fieldset className="space-y-3 rounded-[var(--radius-control)] border border-line bg-canvas p-4">
               <legend className="px-1 text-sm font-semibold text-ink">{copy.agreements.legend}</legend>
 

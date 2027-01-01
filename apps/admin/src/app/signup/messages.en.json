@@ -59,6 +59,11 @@
     "slugFormatError": "Use 3 to 32 lowercase letters, digits, or single hyphens, starting and ending with a lowercase letter or digit.",
     "slugConflictError": "This workspace subdomain identifier is already taken. Choose another unique slug."
   },
+  "industry": {
+    "legend": "Your industry",
+    "hint": "Pick the closest one. You can change it later, until you have added products or confirmed facts, or released your site.",
+    "error": "Choose your industry to create the workspace."
+  },
   "agreements": {
     "legend": "Step 3: Review and Check Each Required Agreement",
     "helper": "Check every mandatory agreement below on behalf of your organization. Workspace creation remains locked until all items are checked.",

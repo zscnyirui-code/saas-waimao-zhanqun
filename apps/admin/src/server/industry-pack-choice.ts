@@ -1,11 +1,12 @@
 // A3-01 / B6: the owner may move the workspace to another industry pack while nothing has been built on the first one.
 import { AppError } from '@platform/core'
+import { SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import type { AdminSession } from '@/server/session'
 
-/** The packs that have templates and wording of their own. Sign-up (migration 1220) accepts the same two. */
-export const OFFERED_INDUSTRY_PACKS = ['lighting', 'small_appliance'] as const
+/** Every trade of sign-up: each has templates, demos and product fields of its own. Migration 1452 accepts the same ten. */
+export const OFFERED_INDUSTRY_PACKS = SIGNUP_INDUSTRIES
 
 /** The code of a workspace's industry in `@platform/industry-packs`; the two differ for small appliances. */
 export const registryPackCode = (industryPack: string) => (industryPack === 'small_appliance' ? 'appliance' : industryPack)

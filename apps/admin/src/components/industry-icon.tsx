@@ -1,7 +1,8 @@
 // One line drawing for each trade, so a template can be found without reading. 24 grid, stroked like components/icons.tsx.
+import type { SignupIndustry } from '@platform/core/industries'
 import type { ReactNode } from 'react'
 
-const DRAWINGS: Readonly<Record<string, ReactNode>> = {
+const DRAWINGS: Readonly<Record<SignupIndustry, ReactNode>> = {
   lighting: (
     <>
       <path d="M12 2v4" />
@@ -80,7 +81,7 @@ export function IndustryIcon({ industry }: { industry: string }) {
       strokeLinejoin="round"
       className="shrink-0"
     >
-      {DRAWINGS[industry]}
+      {DRAWINGS[industry as SignupIndustry]}
     </svg>
   )
 }

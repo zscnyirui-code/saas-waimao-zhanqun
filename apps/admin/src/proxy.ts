@@ -1,4 +1,5 @@
 import { ACCESS_GATE_PATH, accessGate } from '@platform/access-gate'
+import { parseIndustry } from '@platform/core/industries'
 import { type NextRequest, NextResponse } from 'next/server'
 
 const ADMIN_SESSION_COOKIE = 'admin_session'
@@ -74,7 +75,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (keepLocale) response.cookies.set('locale', locale, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
   // Mirrors the latest signup link, so a choice from an earlier visit never carries over
   const industry = signup?.get('industry')
-  if (industry === 'lighting' || industry === 'appliances') {
+  if (industry && parseIndustry(industry)) {
     response.cookies.set('join_industry', industry, { path: '/', maxAge: 60 * 60, sameSite: 'lax' })
   } else if (signup && request.cookies.has('join_industry')) {
     response.cookies.delete('join_industry')

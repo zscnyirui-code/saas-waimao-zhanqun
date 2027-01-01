@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
 import { publicUrl } from '@platform/access-gate'
+import { parseIndustry } from '@platform/core/industries'
 import { cookies } from 'next/headers'
-import { parseSignupIndustry } from '@/app/signup/signup-model'
 import { SESSION_COOKIE, SESSION_TTL_SEC } from '@/server/auth'
 import { isLocalProfile } from '@/server/profile'
 import { type AcceptedLegalVersionInput, completeSelfServiceSignupInPg } from '@/server/signup-pg'
@@ -72,6 +72,14 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ code: 'invalid_input' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
+  // A trade that is named must be one of the list; refused before the e-mail code is used or a row written
+  const named = Object.hasOwn(body, 'industry') ? parseIndustry(body.industry) : null
+  if (named === undefined) {
+    return Response.json({ code: 'invalid_input' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } })
+  }
+  // Without one, the cookie (set by proxy.ts) covers a link opened earlier
+  const industry = named ?? parseIndustry(/(?:^|;\s*)join_industry=([^;]*)/.exec(request.headers.get('cookie') ?? '')?.[1]) ?? 'lighting'
+
   const email = typeof body.email === 'string' ? body.email : ''
   const challengeId = typeof body.challengeId === 'string' ? body.challengeId : ''
   const code = typeof body.code === 'string' ? body.code : ''
@@ -87,10 +95,6 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ code: 'device_limit_exceeded', retryAfterSec }, { status: 429, headers: { 'Cache-Control': 'private, no-store' } })
   }
 
-  // The form sends the industry from the signup link; the cookie (set by proxy.ts) covers a link opened earlier
-  const industry =
-    parseSignupIndustry(body.industry) ?? (/(?:^|;\s*)join_industry=appliances(?:;|$)/.test(request.headers.get('cookie') ?? '') ? 'appliances' : 'lighting')
-
   const result = await completeSelfServiceSignupInPg({
     email,
     challengeId,
@@ -102,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
     userAgent: request.headers.get('user-agent'),
     referralCode,
     preferredLocale: typeof body.locale === 'string' ? body.locale : undefined,
-    industryPack: industry === 'appliances' ? 'small_appliance' : 'lighting',
+    industryPack: industry,
   })
 
   if (!result.ok) {

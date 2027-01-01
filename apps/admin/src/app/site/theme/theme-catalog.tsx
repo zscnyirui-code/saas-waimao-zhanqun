@@ -1,3 +1,4 @@
+import { INDUSTRY_NAMES } from '@platform/core/industries'
 import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import type { Theme } from '@platform/sitespec'
 import Link from 'next/link'
@@ -5,18 +6,7 @@ import { Button } from '@/components/ui/button'
 
 export type ThemeCatalogLocale = 'zh-CN' | 'en'
 
-const INDUSTRY_LABELS: Readonly<Record<string, { 'zh-CN': string; en: string }>> = {
-  lighting: { 'zh-CN': '照明灯具', en: 'Lighting' },
-  small_appliance: { 'zh-CN': '小家电', en: 'Small Appliances' },
-  machinery: { 'zh-CN': '工业机械', en: 'Industrial Machinery' },
-  furniture: { 'zh-CN': '家居家具', en: 'Furniture' },
-  textiles: { 'zh-CN': '纺织服饰', en: 'Textiles & Apparel' },
-  auto_parts: { 'zh-CN': '汽车配件', en: 'Auto Parts' },
-  packaging: { 'zh-CN': '包装制品', en: 'Packaging' },
-  electronics: { 'zh-CN': '电子电气', en: 'Electronics' },
-  building_materials: { 'zh-CN': '建筑建材', en: 'Building Materials' },
-  beauty_personal_care: { 'zh-CN': '美妆个护', en: 'Beauty & Personal Care' },
-}
+const INDUSTRY_LABELS: Readonly<Record<string, { 'zh-CN': string; en: string }>> = INDUSTRY_NAMES
 
 const MODE_LABELS: Readonly<Record<string, { 'zh-CN': string; en: string }>> = {
   midnight: { 'zh-CN': 'Midnight 午夜深色', en: 'Midnight Dark' },

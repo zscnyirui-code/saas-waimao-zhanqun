@@ -26,7 +26,7 @@
         "fact": "a confirmed fact",
         "site": "a published site"
       },
-      "noFit": "Lighting and small appliances are the only two industry catalogues today. If neither fits your products, your workspace still uses the one selected here, so its category suggestions, product fields and templates are written for that industry. You can edit all page text yourself.",
+      "noFit": "Each industry has its own categories, product fields, designs and suggested wording. Pick the closest one; you can edit all page text yourself.",
       "save": "Change industry",
       "saving": "Changing…",
       "errors": {
