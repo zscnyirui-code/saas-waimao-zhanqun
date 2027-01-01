@@ -431,8 +431,11 @@ export function buildTemplateLocalePageData(params: {
 
   // The merchant's own opening stands where the demo's would, also where that one sits in a grid; one of theirs that
   // holds their opening comes whole. A grid of theirs without one is never taken for the demo's opening.
-  const openingIdx = wanted.findIndex((ref) => ref.opening)
-  const mine = openingIdx < 0 ? undefined : existingTopLevel.find((blk) => opens(blk))
+  // A template opens with a plain Hero and finds one of the merchant's by itself, but not one that a demo put in a grid.
+  const first = existingTopLevel.find((blk) => opens(blk))
+  const fromDemo = first !== undefined && first.type !== 'Hero' && String(first.props.id).startsWith('tpl-')
+  const openingIdx = wanted.findIndex((ref) => (demo ? ref.opening : fromDemo && ref.type === 'Hero'))
+  const mine = openingIdx < 0 ? undefined : first
   if (mine) {
     const bucket = existingByType.get(mine.type) as Section[]
     bucket.splice(bucket.indexOf(mine), 1)
