@@ -117,5 +117,8 @@ export function richTextToPlain(doc: RichTextDoc, factPlaceholder = '▢'): stri
     .join('\n')
 }
 
+/** 一页最多装这么多部分，嵌套的也算；一个容器或页面最外层也用同一个数。AI 一次能写多少另有限制（json-schema.ts）。 */
+export const MAX_BLOCKS_PER_PAGE = 500
+
 /** 子区块的插槽。这里只占位；里面的区块由校验器按注册表逐个递归校验。 */
-export const slot = () => z.array(z.unknown()).max(60)
+export const slot = () => z.array(z.unknown()).max(MAX_BLOCKS_PER_PAGE)

@@ -171,7 +171,7 @@ export async function previewAction(
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
 
     let hasExplicitOverrides = false
@@ -313,7 +313,7 @@ export async function previewAction(
       const out = compileSinglePageForLocale(compileInput, plan, plan.validatedSettings, locale, targetPage)
       if (!out) return { ok: false, message: 'page not compiled' }
       const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
-      if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
+      for (const [path, content] of plan.scripts) files[path] = { content }
       files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
       if (plan.chatAssets) {
         files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
@@ -358,7 +358,7 @@ export async function previewAction(
     const out = compileSinglePageForLocale(next, plan, plan.validatedSettings, locale, page)
     if (!out) return { ok: false, message: 'page not compiled' }
     const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
-    if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
+    for (const [path, content] of plan.scripts) files[path] = { content }
     files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
     if (plan.chatAssets) {
       files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
@@ -544,7 +544,7 @@ export async function aiProposeAction(
   const instruction = validateInstruction(instructionInput)
   if (!instruction.ok) return instruction
   try {
-    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
     let baseline = demoHomePage(locale)
     let bindings: FactBinding[] = []
