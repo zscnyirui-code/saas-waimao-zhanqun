@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "created_at": "2027-01-01T21:25:06.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/w3-chat-off-publish.test.ts",
+      "sha256": "8c625703c96541b3b466a2acd0b1dbba75f3f03594e75ba30fdf3ec42e1ea2ba"
+    },
+    {
+      "path": "apps/storefront-worker/tests/chatwoot-widget.test.ts",
+      "sha256": "7448d90c8e2e40a1f383fac7cb59bdbc8becbb5517a704934532871d10cd5a85"
+    },
+    {
+      "path": "apps/storefront-worker/tests/w3-chat-off-live-pages.test.ts",
+      "sha256": "32c08b0abab031c1380f80430ad27d8649db10a21a06ba621c305f91cab7c6ab"
+    },
+    {
+      "path": "apps/storefront-worker/tests/w3-chat-pages.ts",
+      "sha256": "33f9d61c2166e2288ed3106067bf5f985aac65cd5aee56d245b5d69ae71f7a53"
+    },
+    {
+      "path": "apps/storefront-worker/tests/w3-chatwoot-open-button.test.ts",
+      "sha256": "9c3f2d6747df0a334bdd1f7795a7d7ce4a48a74c56eacd0e102051ba82c15e8f"
+    },
+    {
+      "path": "packages/db/tests/w3-chatwoot-switch.test.ts",
+      "sha256": "757acfb8e6c15d1ff075f9f4747abe0712f13843566e04753bf9b3bb9669f9e6"
+    },
+    {
+      "path": "packages/db/tests/w3-chatwoot-upgrade.test.ts",
+      "sha256": "634daa081c3505f874d4358b03c8d313601c5133c5cefbc4c8f5577b2df485fa"
+    }
+  ]
+}
