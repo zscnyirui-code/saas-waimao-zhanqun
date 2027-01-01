@@ -1111,12 +1111,13 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
 }
 
 /**
- * What one page loads of the site's script: of everything the site needs, only the parts whose elements the page has.
- * The analytics behind the consent bar belong to every page; the file is named by its text, so equal needs share it.
+ * What one page loads of the site's script: the parts of the blocks on it, and with any of them the base every page of
+ * the site shares (forms and the links to them, search, language menu, consent), so that such pages share one file.
+ * A page that needs none of it takes none of it.
  */
 function pageNeeds(site: InteractiveNeeds, html: string): InteractiveNeeds {
   const has = (needed: boolean, found: RegExp) => needed && found.test(html)
-  return {
+  const own = {
     ...site,
     hasForm: has(site.hasForm, /data-inquiry-form|href="#inquiry"/),
     hasSubscribe: has(site.hasSubscribe, /data-subscribe-form/),
@@ -1129,6 +1130,7 @@ function pageNeeds(site: InteractiveNeeds, html: string): InteractiveNeeds {
     hasShowcaseControls: has(site.hasShowcaseControls, /showcase-logo-marquee|data-before-after-range|data-tab-list/),
     hasSearch: has(site.hasSearch, /data-search-form/),
   }
+  return hasAnyInteractiveNeed(own) ? { ...own, hasForm: site.hasForm, hasSearch: site.hasSearch } : own
 }
 
 /** The script tag of a page with this body; the file it names is kept in the plan until the release or preview is put together. */
