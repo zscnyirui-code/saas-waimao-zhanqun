@@ -35,7 +35,7 @@ const platform = async <T extends Record<string, unknown>>(sql: string, params: 
   })
 const visitor = async <T extends Record<string, unknown>>(shop: Shop, sql: string, params: unknown[] = []) =>
   tdb.db.asPublic({ tenantId: shop.tenantId }, async (tx) => (await tx.query<T>(sql, params)).rows)
-const turn = (shop: Shop, on: boolean, userId = shop.owner) =>
+const turn = (shop: Shop, on: boolean | null, userId = shop.owner) =>
   tdb.db.asTenant({ tenantId: shop.tenantId, userId, actor: 'MEMBER' }, (tx) => tx.query('SELECT d5_set_web_chat($1)', [on]))
 
 async function addChat(shop: Shop, chat: Chat): Promise<void> {
@@ -239,5 +239,22 @@ describe('turning on', () => {
     expect(opened).toMatchObject({ channel: 'WEB_CHAT', status: 'ACTIVE', hub_inbox_id: `builtin:${opened?.id}`, web_chat_enabled: true })
     expect(await say(shop)).toBe('AI')
     expect(await widgetToken(shop)).toBeNull()
+  })
+})
+
+describe('neither on nor off', () => {
+  it.each<[string, Chat[]]>([
+    ['no chat', []],
+    ['the built-in chat on', [BUILT_IN]],
+    ['the built-in chat off', [{ ...BUILT_IN, status: 'DISCONNECTED' }]],
+    ['an inbox with a token', [WITH_TOKEN]],
+    ['the built-in chat and an inbox with a token', [BUILT_IN, WITH_TOKEN]],
+  ])('changes nothing and raises nothing in a shop with %s, and is still refused without the right', async (_name, chats) => {
+    const shop = await openShop(chats)
+    const before = await rowsOf(shop)
+    await expect(turn(shop, null, shop.viewer)).rejects.toMatchObject({ code: '42501', message: '没有开关聊天窗的权限' })
+    expect(await rowsOf(shop)).toEqual(before)
+    await expect(turn(shop, null)).resolves.toBeDefined()
+    expect(await rowsOf(shop)).toEqual(before)
   })
 })
