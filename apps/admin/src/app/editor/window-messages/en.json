@@ -25,6 +25,7 @@
   "saving": "Saving the draft",
   "unsaved": "Changes are saved in a moment",
   "saveProblem": "Not saved yet. Press Save draft.",
+  "saveHeld": "Not saved yet.",
   "saveConflict": "Someone else saved this page. Open it again to see their version.",
   "saveRefused": "Your changes could not be saved: {reason}",
   "offline": "Practice page. Nothing you change here is saved.",
@@ -74,6 +75,6 @@
   "tooLongMore": "{count} more texts are too long.",
   "tooLongMoreOne": "1 other text is too long.",
   "tooLongGo": "Go to the text",
-  "factHeld": "{section}: {field} holds a confirmed fact, which cannot be changed, moved or copied here. Undo that change. The fact itself is changed in the fact ledger.",
+  "factHeld": "{section}: {field} holds a confirmed fact, which cannot be changed, moved or copied here. The fact itself is changed in the fact ledger.",
   "tooLongPage": "Page settings"
 }

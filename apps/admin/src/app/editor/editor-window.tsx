@@ -56,7 +56,8 @@ export interface EditorWindowProps {
   onSelectPage: (pageId: string) => void
   /** lines the user has to see before going on, such as "someone else is editing" */
   notices: ReactNode
-  draft: { kind: 'saved' | 'saving' | 'unsaved' | 'problem' | 'conflict' | 'offline' }
+  /** `held`: pressing Save draft again would not help */
+  draft: { kind: 'saved' | 'saving' | 'unsaved' | 'problem' | 'conflict' | 'offline'; held?: boolean }
   busy: 'save' | 'preview' | 'publish' | 'checking' | null
   canSave: boolean
   canPublish: boolean
@@ -637,9 +638,14 @@ function TopBar() {
         ? copy.checking
         : busy === 'save'
           ? copy.saving
-          : { saved: copy.saved, saving: copy.saving, unsaved: copy.unsaved, problem: copy.saveProblem, conflict: copy.saveConflict, offline: copy.offline }[
-              draft.kind
-            ]
+          : {
+              saved: copy.saved,
+              saving: copy.saving,
+              unsaved: copy.unsaved,
+              problem: draft.held ? copy.saveHeld : copy.saveProblem,
+              conflict: copy.saveConflict,
+              offline: copy.offline,
+            }[draft.kind]
   const alarming = busy === null && (draft.kind === 'problem' || draft.kind === 'conflict')
   return (
     <header

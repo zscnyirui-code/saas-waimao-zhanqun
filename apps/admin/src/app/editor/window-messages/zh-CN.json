@@ -25,6 +25,7 @@
   "saving": "正在保存草稿",
   "unsaved": "修改稍后自动保存",
   "saveProblem": "还没有保存。请点“保存草稿”。",
+  "saveHeld": "还没有保存。",
   "saveConflict": "别人刚保存了这个页面。请重新打开，查看最新内容。",
   "saveRefused": "修改没有保存成功：{reason}",
   "offline": "练习页面，这里的修改不会保存。",
@@ -74,6 +75,6 @@
   "tooLongMore": "另有 {count} 处文字太长。",
   "tooLongMoreOne": "另有 1 处文字太长。",
   "tooLongGo": "去修改",
-  "factHeld": "「{section}」的{field}是已确认事实，不能在这里改动、挪动或复制。请撤销这处改动；事实本身请到事实账本里修改。",
+  "factHeld": "「{section}」的{field}是已确认事实，不能在这里改动、挪动或复制。事实本身请到事实账本里修改。",
   "tooLongPage": "页面设置"
 }

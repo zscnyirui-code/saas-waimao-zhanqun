@@ -314,7 +314,7 @@ export function EditorClient({
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   // the texts that are too long for the page to be saved, as the last refused save had them
   const [tooLong, setTooLong] = useState<readonly LongText[] | null>(null)
-  // what the last refused save said about a confirmed fact: the easy editor has no other line for it
+  // what the last refused save said about a confirmed fact: the message of that save, in every editor
   const [factHeld, setFactHeld] = useState<string | null>(null)
   const [jump, setJump] = useState<Jump | null>(null)
   // the text being put right in the message itself: it stays there while it is still typed at its limit
@@ -883,7 +883,7 @@ export function EditorClient({
           }
         : {})}
     />
-  ) : easy && factHeld ? (
+  ) : factHeld ? (
     <SaveProblem words={factHeld} locale={uiLocale} />
   ) : null
 
@@ -1057,6 +1057,8 @@ export function EditorClient({
       // 读取真实版本记录，供冲突卡片做只读比较
       void loadVersions(pageId)
     } else {
+      const fact = r.issues.find((issue) => readFactRefusal(issue))
+      setFactHeld(fact ? sayFact.current(d, fact) : null)
       const why = refusedFor(d, r.issues).join('; ')
       setSaveNote({ kind: 'error', text: inWords(why, (message) => t('saveFailed', { message })) })
     }
@@ -1299,8 +1301,8 @@ export function EditorClient({
               : `Conflict: server is at v${autosaveState.currentVersion}`
             : autosaveState.kind === 'error'
               ? zh
-                ? `自动保存失败${tooLong ? '' : `：${autosaveState.message}`}`
-                : `Autosave failed${tooLong ? '' : `: ${autosaveState.message}`}`
+                ? `自动保存失败${tooLong || factHeld ? '' : `：${autosaveState.message}`}`
+                : `Autosave failed${tooLong || factHeld ? '' : `: ${autosaveState.message}`}`
               : zh
                 ? `草稿第 ${version} 版`
                 : `Draft v${version}`
@@ -1724,6 +1726,7 @@ export function EditorClient({
                     : autosaveState.kind === 'error' || textWaits
                       ? 'problem'
                       : 'saved',
+            held: factHeld !== null,
           }}
           busy={busy ? busyKind : null}
           canSave={persisted !== undefined && !isReadOnly}

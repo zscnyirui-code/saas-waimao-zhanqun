@@ -127,14 +127,21 @@ export interface FactBinding {
 // A list of entries (`items`, `rows`, …) may be edited around its confirmed facts. Entry = an item of the list; field = a key of
 // the entry. A field with a fact anywhere inside belongs to the fact as a whole. Entries have no id, so the rule asks nothing
 // about which entry became which, and no order matters:
-//  1. An entry's facts (which fields, with which content) are its signature. Every signature with a fact on the new list must
-//     have been on the old one, at least as often: entries may only go, no fact may change, move, appear or be copied.
-//  2. Every other distinctive text (words, ids, addresses; not choices such as the icon) is counted per signature, "no fact"
-//     included. No text may become rarer beside one signature and at the same time more frequent beside another: that is an
-//     entry that lost its fact but kept its words, or a fact handed to other words. Both checks are one pass over the entries.
+//  1. An entry's facts (which fields, with which content) are its signature. No signature with a fact may stand on the new list
+//     more often than on the stored one: no fact may change, appear or be copied. The AI may not lose one either. The merchant
+//     may, and may bring back what an earlier stored version of this list held, as often as it stood in one of them.
+//  2. Free texts (words, not a picture, link, id, year or choice) are counted per signature, "no fact" included. None may become
+//     rarer beside one signature and at the same time more frequent beside another: a fact that became words or was handed on.
+//  3. When a fact is gone, no entry without facts may have new words in a field of that fact together with its picture, link or
+//     product. One pass over the entries for each of the three.
 type Entry = Record<string, unknown>
 const isEntryList = (value: unknown): value is Entry[] =>
   Array.isArray(value) && value.every((one) => one !== null && typeof one === 'object' && !Array.isArray(one) && !Object.hasOwn(one, '$fact'))
+const factIdsIn = (value: unknown): string[] => {
+  if (value === null || typeof value !== 'object') return []
+  const id = (value as Entry).$fact
+  return typeof id === 'string' ? [id] : Object.values(value).flatMap(factIdsIn)
+}
 const holdsFact = (value: unknown): boolean =>
   value !== null && typeof value === 'object' && (Object.hasOwn(value, '$fact') || Object.values(value).some(holdsFact))
 /** The same text whatever the order of the keys, which the database does not keep */
@@ -147,66 +154,112 @@ const canonical = (value: unknown): string =>
           .map((key) => `${JSON.stringify(key)}:${canonical((value as Entry)[key])}`)
           .join(',')}}`
     : JSON.stringify(value ?? null)
-const factFieldsOf = (entry: Entry): string[] => Object.keys(entry).filter((key) => holdsFact(entry[key]))
-const signatureOf = (entry: Entry): string => {
-  const fields = factFieldsOf(entry)
-  return fields.length === 0 ? '' : canonical(Object.fromEntries(fields.map((key) => [key, entry[key]])))
+
+/** Keys whose value is a choice or a year, not the merchant's words about this entry */
+const CHOICES = new Set(['$fact', 'icon', 'kind', 'type', 'year'])
+const THING = /^(?:https?:|mailto:|tel:)|^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+/** Spaces, capitals, punctuation and invisible characters do not make a text another one */
+const normal = (text: string): string =>
+  text
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\p{Default_Ignorable_Code_Point}|[^\p{L}\p{M}\p{N}]/gu, '')
+
+interface Read {
+  /** free texts, normalised */
+  words: Set<string>
+  /** what points at something: a picture, a link, an address, a product */
+  things: Set<string>
 }
-/** Keys whose value is a choice that many entries share, not something of this entry */
-const CHOICES = new Set(['$fact', 'icon', 'kind', 'type'])
-/** Spaces, capitals and punctuation do not make a text another one */
-function marksOf(value: unknown, out: Set<string> = new Set()): Set<string> {
+/** A picture and a link are things as a whole, the alt text with them */
+function read(value: unknown, out: Read, thing = false): Read {
   if (typeof value === 'string') {
-    const mark = value
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
-    if (mark !== '') out.add(mark)
+    if (thing || THING.test(value)) out.things.add(value)
+    else if (normal(value) !== '') out.words.add(normal(value))
   } else if (value !== null && typeof value === 'object') {
-    for (const [key, inner] of Object.entries(value)) if (!CHOICES.has(key)) marksOf(inner, out)
-  }
-  return out
-}
-type Counts = Map<string, number>
-const add = (counts: Counts, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
-function marksBySignature(list: readonly Entry[]): Map<string, Counts> {
-  const out = new Map<string, Counts>()
-  for (const entry of list) {
-    const signature = signatureOf(entry)
-    for (const mark of marksOf(entry)) {
-      const counts: Counts = out.get(mark) ?? new Map()
-      add(counts, signature)
-      out.set(mark, counts)
+    const picture = Object.hasOwn(value, 'assetId')
+    const link = Object.hasOwn(value, 'href')
+    for (const [key, inner] of Object.entries(value)) {
+      if (CHOICES.has(key)) continue
+      // of a picture or link only what points somewhere identifies it
+      if (picture || link) {
+        if (key === 'assetId' || key === 'href') read(inner, out, true)
+      } else read(inner, out, thing)
     }
   }
   return out
 }
 
-/** The field of a fact that the new list does not keep as it was, or null when every fact is where it belongs */
-function brokenFactField(was: readonly Entry[], now: readonly Entry[]): string | null {
-  const left: Counts = new Map()
-  for (const entry of was) add(left, signatureOf(entry))
-  const fieldOfSignature = new Map([...was, ...now].map((entry) => [signatureOf(entry), factFieldsOf(entry)[0]]))
-  for (const entry of now) {
-    const signature = signatureOf(entry)
-    if (signature === '') continue
-    const count = left.get(signature) ?? 0
-    // name the field of a fact that is missing now, which is what the merchant has to put back
-    if (count === 0) {
-      const kept = new Set(now.map(signatureOf))
-      const gone = was.find((one) => signatureOf(one) !== '' && !kept.has(signatureOf(one)))
-      return (gone ? factFieldsOf(gone)[0] : factFieldsOf(entry)[0]) as string
+interface Seen {
+  entry: Entry
+  factFields: string[]
+  signature: string
+  read: Read
+}
+const see = (list: readonly Entry[]): Seen[] =>
+  list.map((entry) => {
+    const factFields = Object.keys(entry).filter((key) => holdsFact(entry[key]))
+    const signature = factFields.length === 0 ? '' : canonical(Object.fromEntries(factFields.map((key) => [key, entry[key]])))
+    return { entry, factFields, signature, read: read(entry, { words: new Set(), things: new Set() }) }
+  })
+type Counts = Map<string, number>
+const add = (counts: Counts, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+const signatureCounts = (list: readonly Seen[]): Counts => {
+  const out: Counts = new Map()
+  for (const one of list) add(out, one.signature)
+  return out
+}
+function wordCounts(list: readonly Seen[]): Map<string, Counts> {
+  const out = new Map<string, Counts>()
+  for (const one of list)
+    for (const word of one.read.words) {
+      const counts: Counts = out.get(word) ?? new Map()
+      add(counts, one.signature)
+      out.set(word, counts)
     }
-    left.set(signature, count - 1)
-  }
-  const before = marksBySignature(was)
-  for (const [mark, after] of marksBySignature(now)) {
-    const old: Counts = before.get(mark) ?? new Map()
-    const rarer = [...old].filter(([signature, count]) => (after.get(signature) ?? 0) < count).map(([signature]) => signature)
-    const grown = [...after].filter(([signature, count]) => (old.get(signature) ?? 0) < count).map(([signature]) => signature)
+  return out
+}
+
+/** The field of a fact that the new list does not keep as it was, or null when every fact is where it belongs */
+function brokenFactField(before: readonly Entry[], after: readonly Entry[], earlier: readonly Entry[][], ai: boolean): string | null {
+  const [was, now] = [see(before), see(after)]
+  const [had, has] = [signatureCounts(was), signatureCounts(now)]
+  const gone = was.filter((one) => one.signature !== '' && (has.get(one.signature) ?? 0) < (had.get(one.signature) ?? 0))
+  // name the field of a fact that is missing now, which is what the merchant has to put back
+  const named = (other?: Seen) => gone[0]?.factFields[0] ?? other?.factFields[0] ?? null
+  if (ai && gone.length > 0) return named()
+  const allowed: Counts = new Map(had)
+  for (const version of earlier)
+    for (const [signature, count] of signatureCounts(see(version))) allowed.set(signature, Math.max(count, allowed.get(signature) ?? 0))
+  const extra = now.find((one) => one.signature !== '' && (has.get(one.signature) ?? 0) > (allowed.get(one.signature) ?? 0))
+  if (extra) return named(extra)
+
+  const fieldOf = new Map([...was, ...now].map((one) => [one.signature, one.factFields[0]]))
+  const old = wordCounts(was)
+  for (const [word, counts] of wordCounts(now)) {
+    const held: Counts = old.get(word) ?? new Map()
+    const rarer = [...held].filter(([signature, count]) => (counts.get(signature) ?? 0) < count).map(([signature]) => signature)
+    const grown = [...counts].filter(([signature, count]) => (held.get(signature) ?? 0) < count).map(([signature]) => signature)
     if (rarer.length === 0 || grown.length === 0) continue
-    const field = [...rarer, ...grown].map((signature) => fieldOfSignature.get(signature)).find(Boolean)
+    const field = [...rarer, ...grown].map((signature) => fieldOf.get(signature)).find(Boolean)
     if (field) return field
+  }
+
+  // new words, where a fact that is gone stood, beside its picture, link or product
+  const fields = new Set(gone.flatMap((one) => one.factFields))
+  for (const field of fields) {
+    const lost = gone.filter((one) => one.factFields.includes(field))
+    const things = new Set(lost.flatMap((one) => [...one.read.things]))
+    const there = new Set(was.filter((one) => one.signature === '').map((one) => canonical(one.entry[field])))
+    const claim = now.some(
+      (one) =>
+        one.signature === '' &&
+        read(one.entry[field], { words: new Set(), things: new Set() }).words.size > 0 &&
+        !there.has(canonical(one.entry[field])) &&
+        [...one.read.things].some((thing) => things.has(thing)),
+    )
+    if (claim) return field
   }
   return null
 }
@@ -219,21 +272,60 @@ export function readFactRefusal(issue: string): { blockId: string; field: string
   return found ? { blockId: found[1] as string, field: found[3] ?? (found[2] as string) } : null
 }
 
-export function assertFactBindingsUnchanged(before: PageData, after: PageData, bindings: readonly FactBinding[]): void {
-  for (const b of bindings) {
-    const was = findBlockById(before, b.blockId)
-    const now = findBlockById(after, b.blockId)
+const refusal = (blockId: string, propKey: string, factId: string, field: string | null) =>
+  new AppError(
+    'validation_failed',
+    `fact binding changed: block ${blockId} property ${propKey} must stay bound to fact ${factId}${field ? ` (field ${field})` : ''}`,
+  )
+
+/** The AI may not add a fact anywhere, also where the page had none before */
+function assertNoFactAdded(before: PageData, after: PageData): void {
+  const left: Counts = new Map()
+  const facts = (page: PageData, each: (blockId: string, propKey: string, factId: string) => void) =>
+    walkAll(page.content as unknown[], (block) => {
+      for (const [key, value] of Object.entries(block.props)) {
+        // the sections inside a section are walked on their own
+        if (Array.isArray(value) && value.some(isBlockLike)) continue
+        for (const id of factIdsIn(value)) each(String(block.props.id), key, id)
+      }
+    })
+  facts(before, (_blockId, _key, id) => add(left, id))
+  facts(after, (blockId, key, id) => {
+    const count = left.get(id) ?? 0
+    if (count === 0) throw refusal(blockId, key, id, null)
+    left.set(id, count - 1)
+  })
+}
+
+export interface FactCheck {
+  /** a proposal of the AI, which may not lose a fact either */
+  ai?: boolean
+  /** earlier stored versions of this page in this language, which the server has read itself */
+  history?: readonly PageData[]
+}
+
+export function assertFactBindingsUnchanged(before: PageData, after: PageData, bindings: readonly FactBinding[], check: FactCheck = {}): void {
+  // once for each list, however many facts it holds
+  const lists = new Map(bindings.map((b) => [JSON.stringify([b.blockId, b.propKey]), b]))
+  for (const { blockId, propKey, factId } of lists.values()) {
+    const was = findBlockById(before, blockId)
+    const now = findBlockById(after, blockId)
     if (!was || !now) continue
-    const [old, next] = [was.props[b.propKey], now.props[b.propKey]]
+    const [old, next] = [was.props[propKey], now.props[propKey]]
+    if (was.type !== now.type) throw refusal(blockId, propKey, factId, null)
     if (deepEqual(old, next)) continue
-    const entries = isEntryList(old) && isEntryList(next)
-    const field = entries ? brokenFactField(old, next) : null
-    if (entries && field === null) continue
-    throw new AppError(
-      'validation_failed',
-      `fact binding changed: block ${b.blockId} property ${b.propKey} must stay bound to fact ${b.factId}${field ? ` (field ${field})` : ''}`,
-    )
+    if (!isEntryList(old) || !isEntryList(next)) throw refusal(blockId, propKey, factId, null)
+    const earlier = (check.history ?? []).flatMap((page) => {
+      const block = findBlockById(page, blockId)
+      const list = block?.type === was.type ? block.props[propKey] : undefined
+      return isEntryList(list) ? [list] : []
+    })
+    // the list as it stood once: plain restoring
+    if (earlier.length > 0 && earlier.some((list) => canonical(list) === canonical(next))) continue
+    const field = brokenFactField(old, next, earlier, check.ai === true)
+    if (field !== null) throw refusal(blockId, propKey, factId, field)
   }
+  if (check.ai) assertNoFactAdded(before, after)
 }
 
 const hiddenOnSomeDevice = (devices: unknown): boolean => Object.values(blockDevices(devices)).some((d) => d?.hide)

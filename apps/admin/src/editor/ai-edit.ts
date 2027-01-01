@@ -255,7 +255,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     }
 
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)
-    assertFactBindingsUnchanged(page, preview, opts.factBindings)
+    assertFactBindingsUnchanged(page, preview, opts.factBindings, { ai: true })
 
     const lostFact = [...new Set(opts.factBindings.map((f) => f.blockId))].filter((id) => beforeById.has(id) && !afterById.has(id))
     if (lostFact.length > 0) return { ok: false, issues: [`blocks with facts cannot be removed or replaced: ${lostFact.join(', ')}`] }

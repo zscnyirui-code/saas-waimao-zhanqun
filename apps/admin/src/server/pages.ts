@@ -299,6 +299,15 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
+/** This page in this language as its stored versions have it, newest first */
+async function storedPages(tx: Tx, tenantId: string, pageId: string, locale: string): Promise<PageData[]> {
+  const found = await tx.query<{ page: PageData | null }>(
+    `SELECT data->'locales'->$3::text AS page FROM page_version WHERE tenant_id = $1 AND page_id = $2 ORDER BY version DESC LIMIT 100`,
+    [tenantId, pageId, locale],
+  )
+  return found.rows.flatMap(({ page }) => (Array.isArray(page?.content) ? [page] : []))
+}
+
 const CLEARING_LIMIT = '2s'
 const setLimits = (tx: Tx, statement: string, lock: string) =>
   tx.query(`SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)`, [statement, lock])
@@ -372,7 +381,15 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       if (old) {
         const issues: string[] = []
         try {
-          assertFactBindingsUnchanged(old, parsed.page, bindingsOf(old))
+          const bindings = bindingsOf(old)
+          try {
+            assertFactBindingsUnchanged(old, parsed.page, bindings)
+          } catch (e) {
+            if (!(e instanceof AppError)) throw e
+            // a deleted entry may come back with its fact: only now are the stored versions read
+            const history = await storedPages(tx, session.tenantId, input.pageId, input.locale)
+            assertFactBindingsUnchanged(old, parsed.page, bindings, { history })
+          }
         } catch (e) {
           issues.push(e instanceof AppError ? e.message : String(e))
         }
