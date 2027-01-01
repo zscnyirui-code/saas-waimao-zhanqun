@@ -20,8 +20,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const db = await getDb()
   const refused = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, async (tx) => {
-    // The sample is a downlight with a lighting inquiry: no other trade gets it
-    const shop = await tx.query<{ pack: string | null }>('SELECT industry_pack AS pack FROM tenant WHERE id = $1', [session.tenantId])
+    // The sample is a downlight with a lighting inquiry: no other trade gets it. Locked, so that the trade stays until the sample is in
+    const shop = await tx.query<{ pack: string | null }>('SELECT industry_pack AS pack FROM tenant WHERE id = $1 FOR SHARE', [session.tenantId])
     if (parseIndustry(shop.rows[0]?.pack) !== 'lighting') return true
 
     const existingProd = await tx.query<{ id: string }>('SELECT id FROM product WHERE tenant_id = $1 LIMIT 1', [session.tenantId])

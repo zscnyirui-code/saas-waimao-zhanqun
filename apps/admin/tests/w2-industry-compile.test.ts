@@ -17,10 +17,10 @@ vi.mock('@/server/db', () => ({ getDb: env.getDb }))
 import { assembleMerchantSiteSpecFromDb, buildMerchantBuyerPagesInput } from '@/server/merchant-site-compile'
 import { storedTheme } from '@/server/site-template-switch'
 
-/** What the published files of these two shops were at the head of the demos lane (85c150820) */
+/** What the published files of these two shops were at the head of the demos lane (6f4b61dcc), which has no choice of trade yet */
 const DIGESTS: Readonly<Record<string, string>> = {
-  lighting: '404f7f990f95c5dcaeeddcc8ec325914be9c54e230851f27b3560c0f6a71a145',
-  small_appliance: '5ecb3762cf53d088ca33049be327d11c3c9504c6598bc6f26c2baf8e0a019489',
+  lighting: '787da0ee188f808d5c201cd8220aeee553509150a4daabdd05ebcfcdc608b64c',
+  small_appliance: '738ec1ff2df5db12ae83067ce393647b521e5cffd2e6bd96dc86864882f42fa8',
 }
 const LIGHTING_WORDS = /\b(light(ing|s)?|lamps?|luminaires?|lumens?|optic(s|al)?|beam|dimming|DALI|CCT|IES)\b|灯|照明|光学|调光|色温/i
 const APPLIANCE_WORDS = /\bappliances?\b|\bplug\b|小家电|插头/i

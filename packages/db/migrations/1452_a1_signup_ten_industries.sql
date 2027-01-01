@@ -52,19 +52,6 @@ DECLARE
   v_base    text;
   v_version text;
 BEGIN
-  IF v_pack NOT IN ('lighting', 'small_appliance', 'machinery', 'furniture', 'textiles', 'electronics', 'beauty_personal_care', 'building_materials', 'auto_parts', 'packaging') THEN
-    RAISE EXCEPTION '行业不在可选清单内' USING ERRCODE = '22023';
-  END IF;
-  -- 版本只在这里取一次：点名的行业须启用，传 NULL（照旧按 lighting 开户）不看启用开关；两种都须有已发布版本。
-  -- 锁住该版本行直到开户提交，运营同时退役时两边排队；锁等到后若它已退役，顺延到下一个已发布版本。
-  SELECT v.version INTO v_version FROM industry_pack p JOIN pack_version v ON v.pack_id = p.id
-   WHERE p.code = v_pack AND (p.enabled OR p_industry_pack IS NULL) AND v.status = 'PUBLISHED'
-   ORDER BY v.published_at DESC, v.version COLLATE "C" DESC
-   LIMIT 1
-     FOR SHARE OF v;
-  IF v_version IS NULL THEN
-    RAISE EXCEPTION '该行业暂未开放' USING ERRCODE = 'IND01';
-  END IF;
   IF v_email = '' OR v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]{2,}$' THEN
     RAISE EXCEPTION '工作邮箱格式无效' USING ERRCODE = '22023';
   END IF;
@@ -133,6 +120,21 @@ BEGIN
         RAISE EXCEPTION '无法生成唯一工作台标识' USING ERRCODE = '23505';
       END IF;
     END LOOP;
+  END IF;
+
+  -- 以下两项只管新开的工作台：已有工作台的重复调用在上面已返回，不受行业停用或版本退役影响
+  IF v_pack NOT IN ('lighting', 'small_appliance', 'machinery', 'furniture', 'textiles', 'electronics', 'beauty_personal_care', 'building_materials', 'auto_parts', 'packaging') THEN
+    RAISE EXCEPTION '行业不在可选清单内' USING ERRCODE = '22023';
+  END IF;
+  -- 版本只在这里取一次：点名的行业须启用，传 NULL（照旧按 lighting 开户）不看启用开关；两种都须有已发布版本。
+  -- 锁住该版本行直到开户提交，运营同时退役时两边排队；锁等到后若它已退役，顺延到下一个已发布版本。
+  SELECT v.version INTO v_version FROM industry_pack p JOIN pack_version v ON v.pack_id = p.id
+   WHERE p.code = v_pack AND (p.enabled OR p_industry_pack IS NULL) AND v.status = 'PUBLISHED'
+   ORDER BY v.published_at DESC, v.version COLLATE "C" DESC
+   LIMIT 1
+     FOR SHARE OF v;
+  IF v_version IS NULL THEN
+    RAISE EXCEPTION '该行业暂未开放' USING ERRCODE = 'IND01';
   END IF;
 
   INSERT INTO tenant (slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
