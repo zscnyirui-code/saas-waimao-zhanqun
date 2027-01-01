@@ -38,6 +38,7 @@ import {
   basketPageHref,
   chosenLink,
   escapeHtml,
+  type LinkContext,
   localizedRoute,
   parseValidVideoEmbed,
   type ResolvedPublicProductCard,
@@ -50,7 +51,6 @@ import {
   richTextToPlainResolved,
   SEARCH_PAGE_ID,
   SITE_CHROME,
-  sanitizeHref,
   searchWords,
   siteChrome,
   type TranslatedSiteLocale,
@@ -1354,34 +1354,27 @@ function normalizeCatalogRoutePath(rawPath: string): string {
   return trimmed.length === 0 ? '/' : `/${trimmed}`
 }
 
-function resolveLinkHrefForLocale(
-  stored: Link | undefined,
+/** For links outside a section: the menu of the generated pages and the records' own cards */
+export function linkContext(
+  input: Pick<CompileInput, 'buyerPages'>,
+  settings: SiteSettings,
   locale: SiteLocale,
-  defaultLocale: SiteLocale,
   pagesById: ReadonlyMap<string, SitePageInput>,
-): { href: string; external: boolean } {
-  const fallbackInquiry = localizedRoute('/inquiry', locale, defaultLocale)
-  if (!stored) return { href: fallbackInquiry, external: false }
-  const link = chosenLink(stored)
-  switch (link.kind) {
-    case 'page': {
-      const target = pagesById.get(link.pageId)
-      if (!target) return { href: localizedRoute('/', locale, defaultLocale), external: false }
-      return { href: localizedRoute(target.route, locale, defaultLocale), external: false }
-    }
-    case 'product':
-      return { href: localizedRoute(`/products/${link.productId}`, locale, defaultLocale), external: false }
-    case 'category':
-      return { href: localizedRoute(`/categories/${link.categoryId}`, locale, defaultLocale), external: false }
-    case 'url': {
-      const clean = sanitizeHref(link.href)
-      if (clean === '#') return { href: fallbackInquiry, external: false }
-      return { href: clean, external: Boolean(link.newTab) }
-    }
-    case 'inquiry':
-      return { href: fallbackInquiry, external: false }
+  publicProductsById: ReadonlyMap<string, ResolvedPublicProductCard>,
+): LinkContext {
+  return {
+    locale,
+    settings,
+    pagesById,
+    publicProductsById,
+    recordsProductList: recordsProductList(input),
+    // no form on the page: an inquiry link leads to /inquiry
+    hasPageInquiryForm: false,
+    siteInquiryHref: () => null,
   }
 }
+
+const recordsProductList = ({ buyerPages }: Pick<CompileInput, 'buyerPages'>) => (buyerPages ? Boolean(buyerPages.catalog) : undefined)
 
 interface NavEntry {
   readonly label: string
@@ -1389,11 +1382,12 @@ interface NavEntry {
 }
 
 /** The saved header menu with its links resolved for one language. */
-function resolveSiteNav(settings: SiteSettings, locale: SiteLocale, pagesById: ReadonlyMap<string, SitePageInput>): readonly NavEntry[] {
+function resolveSiteNav(ctx: LinkContext): readonly NavEntry[] {
+  const { settings, locale } = ctx
   const { defaultLocale } = settings
-  return settings.header.nav.map((item) => ({
+  return (settings.header.nav ?? []).map((item) => ({
     label: localizeText(item.label, locale, defaultLocale, 'Link'),
-    href: resolveLinkHrefForLocale(item.link, locale, defaultLocale, pagesById).href,
+    href: resolveLinkHref(item.link, ctx).href,
   }))
 }
 
@@ -1412,7 +1406,7 @@ function generatedNavEntries(
   if (!buyerPages?.siteNavigation) return []
   const { defaultLocale } = settings
   const address = (href: string) => normalizeCatalogRoutePath(href.startsWith(`${baseUrl}/`) ? href.slice(baseUrl.length) : href)
-  const linked = new Set(resolveSiteNav(settings, locale, pagesById).map((entry) => address(entry.href)))
+  const linked = new Set(resolveSiteNav(linkContext(input, settings, locale, pagesById, EMPTY_PUBLIC_PRODUCTS)).map((entry) => address(entry.href)))
   const labels = generatedPageNavLabels(locale)
   // the merchant's own pages at the addresses a template fills: a visitor must be able to reach them. The saved menu
   // stays as saved, and these follow it, as the generated pages do
@@ -1597,7 +1591,12 @@ function buildPublicProductsByLocale(
           continue
         }
         if (!item.link || typeof item.link !== 'object') continue
-        const resolvedLink = resolveLinkHrefForLocale(item.link as Link, locale, defaultLocale, pagesById)
+        // which cards count as products stays apart from where a link falls back to: the plain address of the record decides
+        const link = chosenLink(item.link as Link)
+        const address = link.kind === 'product' ? `/products/${link.productId}` : link.kind === 'category' ? `/categories/${link.categoryId}` : null
+        const resolvedLink = address
+          ? { href: localizedRoute(address, locale, defaultLocale), external: false }
+          : resolveLinkHref(link, linkContext(input, input.site.settings, locale, pagesById, byId))
         if (resolvedLink.external) continue
         const detailHref = resolveReachableDetailHref(resolvedLink.href)
         if (!detailHref) continue
@@ -1904,12 +1903,16 @@ function collectPublishedFactsSummary(input: CompileInput, locale: SiteLocale, b
 
 /** What blocks show of the site's own records and of the platform's wording, for a page in this language */
 export function siteBlockData(
-  input: Pick<CompileInput, 'confirmedFacts' | 'today' | 'publicSpecAttributes'>,
+  input: Pick<CompileInput, 'confirmedFacts' | 'today' | 'publicSpecAttributes' | 'buyerPages'>,
   settings: SiteSettings,
   locale: SiteLocale,
   pagesById: ReadonlyMap<string, SitePageInput>,
-): Pick<BlockRenderContext, 'productSpecRows' | 'certificateNames' | 'siteInquiryHref' | 'attachmentCopy' | 'basketAddLabel' | 'chatCopy'> {
+): Pick<
+  BlockRenderContext,
+  'productSpecRows' | 'certificateNames' | 'siteInquiryHref' | 'recordsProductList' | 'attachmentCopy' | 'basketAddLabel' | 'chatCopy'
+> {
   return {
+    recordsProductList: recordsProductList(input),
     productSpecRows: (productId) =>
       resolveProductSpecRowsForLocale({
         productId,
@@ -2682,7 +2685,9 @@ export function appendBuyerPagesToRelease(
       plan.validatedSettings.locales.map((locale) => [
         locale,
         [
-          ...resolveSiteNav(plan.validatedSettings, locale, plan.pagesById),
+          ...resolveSiteNav(
+            linkContext(input, plan.validatedSettings, locale, plan.pagesById, plan.publicProductsByLocale.get(locale) ?? EMPTY_PUBLIC_PRODUCTS),
+          ),
           ...generatedNavEntries(input, plan.validatedSettings, locale, plan.baseUrl, plan.pagesById),
         ].flatMap((entry) => (entry.href === '#' ? [] : [entry.href === '#inquiry' ? { ...entry, href: '/inquiry' } : entry])),
       ]),

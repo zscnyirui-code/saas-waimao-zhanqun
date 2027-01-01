@@ -1,7 +1,8 @@
 // PKG-31（C6-12）：静态站点增量编译器契约与入口（单页或单条事实变更仅重编受影响页面，主题或全局导航页脚变更自动全量重编）。
 
 import { type FactRecord, isFactUsable, resolveFactRefs, type SiteLocale, scanFactRefs } from '@platform/core'
-import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
+import type { BlockRegistry, Link, PageData, SitePageInput } from '@platform/sitespec'
+import { resolveLinkHref } from './block-html.ts'
 import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { markCertificateOnlyPages } from './certificate-marks.ts'
 import {
@@ -13,10 +14,13 @@ import {
   compileStaticSiteRelease,
   formatSitemapXml,
   isolateRightToLeftPages,
+  linkContext,
+  type PreparedCompilePlan,
   prepareCompilePlan,
   resolveLocalizedPageRoute,
   resolvePageFilePath,
   resolveProductSpecRowsForLocale,
+  siteBlockData,
 } from './compiler.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument } from './types.ts'
 
@@ -84,6 +88,31 @@ function collectReferencedPageIds(root: unknown): Set<string> {
     }
   }
   return out
+}
+
+/** The links to a product or a category anywhere under `root` */
+function collectRecordLinks(root: unknown): Link[] {
+  if (root === null || typeof root !== 'object') return []
+  const { kind, productId, categoryId } = root as Record<string, unknown>
+  const own = (kind === 'product' && typeof productId === 'string') || (kind === 'category' && typeof categoryId === 'string')
+  return [...(own ? [root as Link] : []), ...Object.values(root).flatMap(collectRecordLinks)]
+}
+
+/** Where these links lead in a release, in each of its languages */
+function recordAddresses(links: readonly Link[], input: CompileInput, plan: PreparedCompilePlan): string {
+  const { validatedSettings: settings } = plan
+  return JSON.stringify(
+    settings.locales.map((locale) => {
+      const ctx = linkContext(input, settings, locale, plan.pagesById, plan.publicProductsByLocale.get(locale) ?? new Map())
+      return links.map((link) => resolveLinkHref(link, ctx).href)
+    }),
+  )
+}
+
+/** The inquiry page that every page's inquiry button and broken links lead to, in each language */
+function inquiryAddresses(input: CompileInput, settings: PreparedCompilePlan['validatedSettings']): string {
+  const pagesById = new Map(input.site.pages.map((page) => [page.id, page]))
+  return JSON.stringify(settings.locales.map((locale) => siteBlockData(input, settings, locale, pagesById).siteInquiryHref()))
 }
 
 function usesDynamicAllCertificates(root: unknown): boolean {
@@ -325,6 +354,18 @@ export function compileIncrementalSiteRelease(
     }
   }
 
+  // built only when a link asks for it
+  let prevPlan: PreparedCompilePlan | undefined
+  const recordLinksMoved = (root: unknown): boolean => {
+    const links = collectRecordLinks(root)
+    if (links.length === 0) return false
+    prevPlan ??= prepareCompilePlan(previousInput, registry)
+    return recordAddresses(links, previousInput, prevPlan) !== recordAddresses(links, nextInput, nextPlan)
+  }
+  requiresFullRebuild ||=
+    inquiryAddresses(previousInput, nextPlan.validatedSettings) !== inquiryAddresses(nextInput, nextPlan.validatedSettings) ||
+    recordLinksMoved(nextInput.site.settings)
+
   const prevSearchDocsById = requiresFullRebuild ? null : parsePreviousSearchIndex(previousArtifact, nextPlan.validatedSettings.locales)
   if (!requiresFullRebuild && prevSearchDocsById === null) {
     requiresFullRebuild = true
@@ -381,7 +422,7 @@ export function compileIncrementalSiteRelease(
     if (!pageDirty && usesProductGrid(page.document)) {
       if (productGridSnapshotChanged === null) {
         try {
-          const prevPlan = prepareCompilePlan(previousInput, registry)
+          prevPlan ??= prepareCompilePlan(previousInput, registry)
           productGridSnapshotChanged = buildProductGridDependencySnapshot(previousInput, prevPlan) !== buildProductGridDependencySnapshot(nextInput, nextPlan)
         } catch {
           productGridSnapshotChanged = true
@@ -417,6 +458,8 @@ export function compileIncrementalSiteRelease(
         }
       }
     }
+
+    pageDirty ||= recordLinksMoved(page.document)
 
     if (!pageDirty) {
       for (const linkedPageId of collectReferencedPageIds(page.document)) {
