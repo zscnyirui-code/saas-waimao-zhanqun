@@ -40,6 +40,8 @@ export interface CanvasEdit {
   readonly explainLink?: (from: ForeignLink) => void
   /** Enter on a section that has the focus chooses it, which opens the list of its links and icons to the keyboard */
   readonly selectSection?: (blockId: string) => void
+  /** lets the keys of the editor work on the sections of the canvas: Space picks one up (section-keys.ts) */
+  readonly keys?: (doc: Document) => () => void
   /** lets the editor find where a block on screen shows one of its links or icons */
   readonly register?: (blockId: string, find: (path: string) => Element | undefined) => () => void
 }
@@ -344,6 +346,11 @@ export function CanvasHtml({
   finder.current = (path) => parts().find(({ part }) => part.path.join('.') === path)?.nodes[0]
   const register = edit?.register
   useLayoutEffect(() => register?.(block.id, (path) => finder.current(path)), [register, block.id])
+  const listen = edit?.keys
+  useLayoutEffect(() => {
+    const doc = root.current?.ownerDocument
+    if (listen && doc) return listen(doc)
+  }, [listen])
   const select = edit?.selectSection
   useLayoutEffect(() => {
     const doc = root.current?.ownerDocument
@@ -356,7 +363,7 @@ export function CanvasHtml({
       event.stopPropagation()
       select(block.id)
     }
-    // before Puck, for which Enter picks the section up to drag it
+    // before Puck, which has no use of its own for the key here
     doc.addEventListener('keydown', enter, true)
     return () => doc.removeEventListener('keydown', enter, true)
   }, [select, block.id])

@@ -30,6 +30,7 @@ import { type EditorLocale, LinkEditorBody, linkRefusals, SAMPLE_ASSET_ID } from
 import { IconPicker } from './icon-picker.tsx'
 import { applyPropEdit, type BlockPart, blockParts, type PropPath, valueAt } from './inline-edit.ts'
 import { altAfterChange } from './picture-places.ts'
+import { useSectionKeys } from './section-keys.ts'
 import { storedProps, useCanvasPages, useCanvasProductIds, useCanvasProducts } from './storefront-block.tsx'
 
 const COPY = {
@@ -121,6 +122,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
     }
   }, [])
   const linkButton = useRef<HTMLButtonElement>(null)
+  const keys = useSectionKeys({ locale: uiLocale, editing, getPuck })
 
   // every change of the page, also undo and delete, is looked at
   const data = usePuck((s) => s.appState.data)
@@ -194,6 +196,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
             chooseIcon: (block, path) => latest.current.openPanel({ kind: 'icon', blockId: block.id, path, from: 'canvas' }),
             explainLink: (from) => latest.current.say(from),
             register,
+            keys: keys.listen,
             selectSection: (blockId) => {
               const at = getPuck().getSelectorForId(blockId)
               if (!at) return
@@ -202,7 +205,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
             },
           }
         : null,
-    [editing, uiLocale, register, getPuck],
+    [editing, uiLocale, register, getPuck, keys.listen],
   )
 
   /** The block with this id as the page holds it now */
@@ -226,6 +229,8 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
     const offered = offer && blockNow(offer.blockId)
     if (offer && (!offered || valueAt(offered.props, offer.path) === undefined)) setOffer(null)
   }, [data, panel, offer])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a section in the air goes back when the page changes
+  useEffect(() => keys.cancel(), [data])
   const panelNow = useRef(panel)
   panelNow.current = panel
   /** `back`: the focus returns to what opened the panel, unless it was given to something else */
@@ -258,6 +263,11 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
   return (
     <CanvasEditContext.Provider value={edit}>
       {children}
+      {editing ? (
+        <p role="status" aria-live="polite" data-ec-move-status="" className="sr-only">
+          {keys.said}
+        </p>
+      ) : null}
       {editing && offer ? (
         <LinkOffer
           key={`offer:${offer.blockId}:${offer.path.join('.')}`}
