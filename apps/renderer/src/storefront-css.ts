@@ -141,6 +141,10 @@ const BOXED_ROOTS = [
   '.header-with-search',
   '.page-header-banded',
   '.hero-full-bleed',
+  '.hero-boxed',
+  // looks whose container is itself the box
+  '.cta-banner-boxed',
+  '.cta-banner-button-beside',
   '.purchase-sticky-bar',
   '.subscribe-band',
 ]
@@ -169,8 +173,9 @@ export function gridPlaceCss({
   const root = `:is(${block.join(', ')})`
   const rules = [
     `${sized} { grid-auto-rows: minmax(6rem, auto); }`,
-    ...[2, 3, 4].map((n) => `${cell(`[data-place^="${n}x"]`).join(', ')} { grid-column: span ${n}; }`),
-    ...[2, 3].map((n) => `${cell(`[data-place$="x${n}"]`).join(', ')} { grid-row: span ${n}; }`),
+    // one rule for each selector: a browser without :has() drops only the rule it cannot read, and keeps the sizes
+    ...[2, 3, 4].flatMap((n) => cell(`[data-place^="${n}x"]`).map((selector) => `${selector} { grid-column: span ${n}; }`)),
+    ...[2, 3].flatMap((n) => cell(`[data-place$="x${n}"]`).map((selector) => `${selector} { grid-row: span ${n}; }`)),
     // the block's own tag keeps its own layout inside; only what stands around it hands the cells on
     ...(wrap.length ? [`${wrap.join(', ')} { display: flex; flex-direction: column; min-inline-size: 0; }`] : []),
     // all items start at the edge of their column: the page's 16 px at the sides go, also in a container inside a root
