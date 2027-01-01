@@ -1079,6 +1079,8 @@ export function EditorClient({
     // stored as it is, to stay: pressing Save draft again adds nothing
     if (deepEqual(d, savedDataRef.current) && (await draftStateOf(base)) === 'kept') {
       controller?.resetVersion(base, true)
+      setTooLong(null)
+      setFactHeld(null)
       setManualConflict(null)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: base }) })
