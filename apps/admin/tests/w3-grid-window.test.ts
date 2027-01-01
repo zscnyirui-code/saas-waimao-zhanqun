@@ -58,6 +58,7 @@ const everything = () => [document, canvas()]
 const pageIds = () => content().map((block) => String(block.props.id))
 const tiles = () => (content().find((block) => block.type === 'Grid')?.props.items ?? []) as Block[]
 const tileIds = () => tiles().map((tile) => String(tile.props.id))
+const puckHistory = () => store().history as unknown as { index: number; histories: { state: { data: { content: Block[] } } }[] }
 const undo = async () => {
   await settle(350)
   await act(async () => store().history.back())
@@ -247,7 +248,7 @@ describe('6. a tile more, inside the grid', () => {
         await choose(index, zone)
         const before = structuredClone(content())
         await settle(350)
-        const steps = store().history.histories.length
+        const step = puckHistory().index
         await addTile(locale)
         const ids = tileIds()
         expect(ids).toHaveLength(4)
@@ -262,9 +263,14 @@ describe('6. a tile more, inside the grid', () => {
         expect(pageIds()).toEqual(['g', 'outside'])
         expect(isValid()).toEqual([])
         await settle(350)
-        expect(store().history.histories.length, 'undo steps').toBe(steps + 1)
+        // one step further, and the last one: after an undo Puck drops what could be redone, so the length alone says nothing
+        const after = structuredClone(content())
+        expect(puckHistory().index, 'undo steps').toBe(step + 1)
+        expect(puckHistory().histories).toHaveLength(step + 2)
         await undo()
-        expect(content()).toEqual(before)
+        expect(puckHistory().index, 'one undo').toBe(step)
+        expect(content(), 'the page without that tile').toEqual(before)
+        expect(puckHistory().histories[step + 1]?.state.data.content, 'what the undo took back').toEqual(after)
       }
     },
     40_000,

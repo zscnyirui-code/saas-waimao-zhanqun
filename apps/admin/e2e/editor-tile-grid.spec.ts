@@ -172,7 +172,7 @@ class GridEditor {
     await this.settled()
   }
 
-  async drag(from: Point, to: Point): Promise<void> {
+  async drag(from: Point, to: Point, beforeDrop?: () => Promise<void>): Promise<void> {
     const { mouse } = this.page
     await mouse.move(from.x, from.y, { steps: 5 })
     await this.page.waitForTimeout(150)
@@ -181,6 +181,7 @@ class GridEditor {
     await mouse.move(from.x + (to.x > from.x ? 8 : -8), from.y + 4, { steps: 3 })
     await mouse.move(to.x, to.y, { steps: 25 })
     await this.page.waitForTimeout(500)
+    await beforeDrop?.()
     await mouse.up()
     await this.settled()
   }
@@ -332,7 +333,14 @@ test('the grid is found by a search with the keyboard, and added with a click', 
     const at = middle(await box(editor.card('Grid').getByRole('button')))
     await page.mouse.click(at.x, at.y)
   })
+  // the panel makes room for the settings of the new section on a window this wide: a merchant opens it again
+  await editor.library()
+  await expect(search).toBeVisible()
   await search.click()
+  await page.keyboard.press('ControlOrMeta+A')
+  await page.keyboard.type('bento', { delay: 30 })
+  await expect(search).toHaveValue('bento')
+  await expect.poll(() => page.locator('[data-section-card]:visible').count()).toBeLessThan(15)
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.press('Backspace')
   await expect.poll(() => page.locator('[data-section-card]:visible').count()).toBe(all)
@@ -397,6 +405,41 @@ test(`tiles are dragged around in the grid, ${TIMES} times`, async ({ editor }) 
     await editor.drag(middle(a), { x: b.x + b.width * (to > from ? 0.7 : 0.3), y: b.y + b.height / 2 })
     const wanted = ids.toSpliced(from, 1).toSpliced(to, 0, ids[from] as string)
     await expect.poll(() => editor.tileIds(), { message: `tile ${from} to place ${to}` }).toEqual(wanted)
+    await editor.undoTo(before)
+  }
+})
+
+// Puck lets go of the selection while another section is dragged. When the settings closed at that moment, the canvas grew
+// under the pointer, and the tile landed somewhere else.
+test('a tile that is not selected is dragged one place to the right, 3 times, and the canvas stands still meanwhile', async ({ editor, page }) => {
+  await editor.addGrid()
+  const ids = await editor.tileIds()
+  expect(ids).toHaveLength(3)
+  const before = await editor.state()
+  for (const [round, [from, selected]] of (
+    [
+      [0, 2],
+      [1, 0],
+      [0, 1],
+    ] as const
+  ).entries()) {
+    await editor.show()
+    // the edge of a line of text: it chooses the tile and types over nothing
+    const other = await box(editor.tiles.nth(selected))
+    await page.mouse.click(other.x + other.width - 60, other.y + 6)
+    await expect(editor.canvas.locator(`[data-section-toolbar="${ids[selected]}"]`)).toBeVisible()
+    await expect(editor.canvas.locator(`[data-section-toolbar="${ids[from]}"]`)).toHaveCount(0)
+    await editor.show()
+    const [a, b] = [await box(editor.tiles.nth(from)), await box(editor.tiles.nth(from + 1))]
+    const frame = page.locator('#preview-frame')
+    const still = await box(frame)
+    let during: Box | undefined
+    await editor.drag(middle(a), { x: b.x + b.width * 0.7, y: b.y + b.height / 2 }, async () => {
+      during = await box(frame)
+    })
+    const wanted = ids.toSpliced(from, 1).toSpliced(from + 1, 0, ids[from] as string)
+    await expect.poll(() => editor.tileIds(), { message: `round ${round + 1}: tile ${from} one place to the right` }).toEqual(wanted)
+    expect(during, `round ${round + 1}: the canvas during the drag`).toEqual(still)
     await editor.undoTo(before)
   }
 })
