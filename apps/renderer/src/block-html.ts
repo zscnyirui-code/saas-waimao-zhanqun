@@ -56,9 +56,9 @@ export interface BlockRenderContext {
   readonly productSpecRows: (productId: string) => readonly { readonly label: string; readonly value: string }[]
   /** Names of the certificates in force, for a wall that shows them all */
   readonly certificateNames: () => readonly string[]
-  /** Another page of the site with the inquiry form on it */
   /** Whether the release makes a product list from the records; undefined when the compile was given no buyer pages */
   readonly recordsProductList?: boolean | undefined
+  /** Another page of the site with the inquiry form on it */
   readonly siteInquiryHref: () => string | null
   readonly attachmentCopy: AttachmentFieldCopy
   readonly basketAddLabel: string
@@ -125,16 +125,18 @@ const routeOf = (page: { readonly route: string }): string => `/${page.route.rep
  * The page of a product in this release, in the language of the buyer: the one its record is published at, else a page of
  * its own by id or by address. Null when there is none, as for a product that is not on sale.
  */
-export function productPageHref(productId: string, ctx: LinkContext): string | null {
+function productPageHref(productId: string, ctx: LinkContext): string | null {
+  // the database writes its ids in lower case; a link may have the letters of one in upper case
+  const id = productId.toLowerCase()
   // already in the buyer's language
-  const onSale = ctx.publicProductsById.get(productId)?.detailHref
+  const onSale = ctx.publicProductsById.get(id)?.detailHref
   if (onSale) return onSale
-  const byId = ctx.pagesById.get(productId)
+  const byId = ctx.pagesById.get(id)
   // another page may happen to have the product's id: only one under /products/ is the product's
   const page =
     byId && routeOf(byId).startsWith('/products/') && !byId.route.includes(':slug')
       ? byId
-      : [...ctx.pagesById.values()].find((p) => routeOf(p) === `/products/${productId}`)
+      : [...ctx.pagesById.values()].find((p) => routeOf(p).toLowerCase() === `/products/${id}`)
   return page ? localizedRoute(page.route, ctx.locale, ctx.settings.defaultLocale) : null
 }
 

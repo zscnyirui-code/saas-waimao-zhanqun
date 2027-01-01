@@ -40,7 +40,6 @@ import {
   type LinkContext,
   localizedRoute,
   parseValidVideoEmbed,
-  productPageHref,
   type ResolvedPublicProductCard,
   relatedProductsGrid,
   renderBlockList,
@@ -1541,16 +1540,13 @@ function buildPublicProductsByLocale(
           continue
         }
         if (!item.link || typeof item.link !== 'object') continue
-        // a card takes only a page of its own, never the list or the inquiry form that a broken link falls back to
+        // which cards count as products stays apart from where a link falls back to: the plain address of the record decides
         const link = chosenLink(item.link as Link)
-        const cards = linkContext(input, input.site.settings, locale, pagesById, byId)
-        const resolvedLink =
-          link.kind === 'product'
-            ? { href: productPageHref(link.productId, cards), external: false }
-            : link.kind === 'category'
-              ? { href: null, external: false }
-              : resolveLinkHref(link, cards)
-        if (resolvedLink.external || resolvedLink.href === null) continue
+        const address = link.kind === 'product' ? `/products/${link.productId}` : link.kind === 'category' ? `/categories/${link.categoryId}` : null
+        const resolvedLink = address
+          ? { href: localizedRoute(address, locale, defaultLocale), external: false }
+          : resolveLinkHref(link, linkContext(input, input.site.settings, locale, pagesById, byId))
+        if (resolvedLink.external) continue
         const detailHref = resolveReachableDetailHref(resolvedLink.href)
         if (!detailHref) continue
         const name = asString(item.name).trim()
