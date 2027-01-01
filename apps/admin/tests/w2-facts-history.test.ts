@@ -272,6 +272,69 @@ describe('looking back costs little, also on a page with many large versions', (
     expect(rowsRead()).toBeLessThanOrEqual(3)
     expect(bytesRead()).toBeLessThan(LARGE)
   })
+
+  // The row of the page is locked while it looks back, so the number of versions has an end of its own, however small they are.
+  const SMALL = 260
+  const NEWEST = 200
+  /** Small stored versions, of which only one has the whole list: that many versions back, the newest being 1 */
+  async function withSmallHistory(shop: FactShop, kind: 'without the list' | 'with a small list', back: number) {
+    await goneAndRenamed(shop, 0)
+    const content = kind === 'without the list' ? "'[]'::jsonb" : "draft_data #> '{locales,en,content}'"
+    const list = JSON.stringify(start(strip, shop)).replaceAll("'", "''")
+    await asPlatform(`DO $$ BEGIN FOR n IN REVERSE ${SMALL}..1 LOOP
+      UPDATE page SET draft_version = draft_version + 1 WHERE id = '${shop.pageId}';
+      INSERT INTO page_version (tenant_id, page_id, version, data, author_type)
+        SELECT tenant_id, id, draft_version, CASE WHEN n = ${back} THEN jsonb_set(draft_data, '{locales,en,content,0,props,items}', '${list}'::jsonb)
+          ELSE jsonb_set(draft_data, '{locales,en,content}', ${content}) END, 'SYSTEM' FROM page WHERE id = '${shop.pageId}';
+    END LOOP; END $$`)
+    reads.length = 0
+  }
+  it(`two lists in one save: refused after no more than ${NEWEST} reads in all`, async () => {
+    const shop = await newFactShop()
+    await goneAndRenamed(shop, 1)
+    await withSmallHistory(shop, 'with a small list', 150)
+    const before = await draft(shop)
+    const faq = LISTS[1] as FactList
+    const [a, b, c] = start(faq, shop)
+    const page = withItems(withItems(before.page, 0, start(strip, shop)), 1, [reworded(a, 'Amber', 'Gold'), b, c])
+    expect(await saveDraftAction(shop.pageId, 'en', before.version, page)).toMatchObject(REFUSED)
+    expect(await draft(shop)).toEqual(before)
+    expect(rowsRead()).toBeGreaterThan(0)
+    expect(rowsRead()).toBeLessThanOrEqual(NEWEST)
+  })
+
+  describe.each(['without the list', 'with a small list'] as const)('many small versions %s', (kind) => {
+    it(`a list from within the newest ${NEWEST} versions still comes back`, async () => {
+      const shop = await newFactShop()
+      await withSmallHistory(shop, kind, NEWEST - 2)
+      expect(await save(shop, 0, start(strip, shop))).toMatchObject({ ok: true })
+      expect(itemsOf((await draft(shop)).page, 0)).toEqual(start(strip, shop))
+      expect(rowsRead()).toBeLessThanOrEqual(NEWEST)
+    })
+
+    it(`a list from further back is refused, after no more than ${NEWEST} reads`, async () => {
+      const shop = await newFactShop()
+      await withSmallHistory(shop, kind, NEWEST + 2)
+      const before = await draft(shop)
+      expect.soft(await save(shop, 0, start(strip, shop))).toMatchObject(REFUSED)
+      expect.soft(await draft(shop)).toEqual(before)
+      expect(rowsRead()).toBeGreaterThan(0)
+      expect.soft(rowsRead()).toBeLessThanOrEqual(NEWEST)
+      expect.soft(reads.length).toBeLessThanOrEqual(NEWEST)
+    })
+
+    it(`a list that no version has is refused, after no more than ${NEWEST} reads`, async () => {
+      const shop = await newFactShop()
+      await withSmallHistory(shop, kind, SMALL)
+      const before = await draft(shop)
+      const [a, b, c] = start(strip, shop)
+      expect(await save(shop, 0, [reworded(a, 'Amber', 'Gold'), b, c])).toMatchObject(REFUSED)
+      expect(await draft(shop)).toEqual(before)
+      expect(rowsRead()).toBeGreaterThan(0)
+      expect.soft(rowsRead()).toBeLessThanOrEqual(NEWEST)
+      expect.soft(reads.length).toBeLessThanOrEqual(NEWEST)
+    })
+  })
 })
 
 describe('the AI', () => {
