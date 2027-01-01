@@ -1,11 +1,10 @@
 import type { BuiltinDemo } from '@platform/renderer/builtin-demos'
 import type { ReactNode } from 'react'
-import { buildJoinWizardHref } from '@/components/join-handoff'
+import { buildJoinWizardHref, toMarketingIndustry } from '@/components/join-handoff'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
 import { DemoFrame } from './demo-frame'
 
 /** The trades the sign-up form knows. Another trade arrives without one rather than with a wrong one. */
-const JOIN_TRADES: Readonly<Record<string, 'lighting' | 'appliances'>> = { lighting: 'lighting', small_appliance: 'appliances' }
 
 export function DemoDetailView({
   locale,
@@ -23,7 +22,7 @@ export function DemoDetailView({
   const copy = getWwwCopy(locale).pages.templates.demos
   const lang = locale === 'zh-CN' ? 'zh-CN' : 'en'
   const name = demo.name[lang]
-  const industry = JOIN_TRADES[demo.industry]
+  const industry = toMarketingIndustry(demo.industry)
   return (
     <WwwShell locale={locale} activePath="/templates" adminUrl={adminUrl} skipToContentLabel={skipToContentLabel} languageSwitcher={languageSwitcher}>
       <article>
