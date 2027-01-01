@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // A shop that takes a demo gets its photos along with its design, never its words: where the library draws a stand-in for goods,
-// stories and the works, a starter photo stands, of the shop's own industry where there are photos of it and else of the demo's
-// trade. The library, the ten templates and whatever the owner made stay as they are. Real database, real save, real publish.
+// stories and the works, a starter photo of the demo's own trade stands, whatever industry the shop is registered under: sign-up
+// registers nearly every shop as lighting. The library, the ten templates and whatever the owner made stay as they are. Real
+// database, real save, real publish.
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -51,13 +52,14 @@ const sql = <T>(text: string, params: unknown[] = []) =>
     await tx.query('SET LOCAL ROLE app_platform')
     return (await tx.query<T>(text, params)).rows
   })
-async function openShop(industry: string, mine: Record<string, Section[]> = {}, locales: Language[] = ['en']): Promise<Shop> {
+/** A shop still in its set-up may have no industry yet */
+async function openShop(industry: string | null, mine: Record<string, Section[]> = {}, locales: Language[] = ['en']): Promise<Shop> {
   shops += 1
   const [tenantId, userId] = [randomUUID(), randomUUID()]
   await sql(
     `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
-     VALUES ($1, $2::text, $2::text, $2::text, 'MY', $3, '1.0', 'ACTIVE')`,
-    [tenantId, `photo-shop-${shops}`, industry],
+     VALUES ($1, $2::text, $2::text, $2::text, 'MY', $3, $4, $5)`,
+    [tenantId, `photo-shop-${shops}`, industry, industry && '1.0', industry ? 'ACTIVE' : 'ONBOARDING'],
   )
   await sql('INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $3)', [userId, `${userId}@shop.test`, 'Owner'])
   await sql("INSERT INTO membership (tenant_id, user_id, role, status) VALUES ($1, $2, 'OWNER', 'ACTIVE')", [tenantId, userId])
@@ -119,6 +121,8 @@ const GOODS_AND_STORIES = [
 const SECTIONS_WITH_PHOTOS = [...GOODS_AND_STORIES, 'FactoryGallery']
 /** What the canvas asks the editor's server for: the id of a picture without its dashes */
 const canvasAddress = (assetId: string) => `/api/merchant/assets/${assetId.replaceAll('-', '')}/content`
+/** A toy locomotive and a telephone of 1876: nothing their trades sell today */
+const MUSEUM_PIECES = ['cc0-machinery-logistics', 'cc0-electronics-application']
 /** The starter photo behind an address, on the canvas or in a release */
 const photoOf = (src: string) => STARTER_CC0_MEDIA.find((item) => src.includes(`/${item.slug}.`) || src === canvasAddress(item.assetId))
 
@@ -201,11 +205,8 @@ beforeAll(async () => {
   tdb = await createTestDb()
   db = createEntryDb(tdb.appDriver, 'admin')
   env.getDb.mockResolvedValue(db)
-  // industries added later: one of which there are no photos, and one of which there are
-  for (const [code, zh, en] of [
-    ['toys', '玩具', 'Toys'],
-    ['electronics', '电子产品', 'Electronics'],
-  ]) {
+  // an industry added later
+  for (const [code, zh, en] of [['electronics', '电子产品', 'Electronics']]) {
     await sql('INSERT INTO industry_pack (code, names) VALUES ($1, $2::jsonb) ON CONFLICT (code) DO NOTHING', [code, JSON.stringify({ 'zh-CN': zh, en })])
     await sql(
       `INSERT INTO pack_version (pack_id, version, status, changelog, published_at)
@@ -276,33 +277,65 @@ describe('taking a demo', () => {
     return photos
   }
 
-  it.each(DEMO_IDS)('%s: a furniture shop gets the library’s words with photos of furniture', async (id) => {
-    const demo = await demoOf(id)
-    const shop = await openShop('furniture')
-    await choose(shop, id)
-    expect(await check(shop, demo, 'furniture')).toBeGreaterThan(0)
+  const GOODS = { ProductGrid: '.block-productgrid', RelatedProducts: '.block-relatedproducts', Catalog: '.block-catalog', CategoryGrid: '.block-categorygrid' }
+  /** The photos of each section of goods on the public site of a demo, by page, section type and place among those */
+  async function publicGoods(demo: BuiltinDemo): Promise<Map<string, string[]>> {
+    const { demoSiteFile } = await import('../../www/src/server/demo-site.ts')
+    const goods = new Map<string, string[]>()
+    for (const { kind } of demo.pages) {
+      const box = document.createElement('div')
+      box.innerHTML = String(demoSiteFile(demo.id, DEMO_ROUTES[kind].split('/').filter(Boolean))?.body)
+      for (const [type, selector] of Object.entries(GOODS))
+        for (const [n, element] of [...box.querySelectorAll(selector)].entries()) goods.set(`${kind} ${type} ${n}`, picturesIn(element))
+    }
+    return goods
+  }
+  const withoutIds = (pages: readonly StoredPage[]) =>
+    pages.map(({ route, doc }) => JSON.stringify([route, doc], (key, value) => (key === 'id' ? undefined : value)))
+
+  describe.each(DEMO_IDS)('%s', (id) => {
+    it.each(['lighting', 'small_appliance', 'machinery', null])('brings the photos of its own trade to a shop registered as %s', async (industry) => {
+      const demo = await demoOf(id)
+      const shop = await openShop(industry)
+      await choose(shop, id)
+      expect(await check(shop, demo, demo.industry)).toBeGreaterThan(0)
+
+      // the goods are the ones the public site shows: a row with room for all of the trade's photos has each that stands there
+      const [pages, theme, shownPublicly] = [await pagesOf(shop), await themeOf(id), await publicGoods(demo)]
+      const trade = STARTER_CC0_MEDIA.filter((item) => item.industry === demo.industry && !MUSEUM_PIECES.includes(item.slug)).map((item) => item.slug)
+      const wrong: string[] = []
+      for (const { kind } of demo.pages) {
+        const content = flat(contentOf(pages, DEMO_ROUTES[kind]))
+        for (const type of Object.keys(GOODS))
+          for (const [n, block] of content.filter((b) => b.type === type).entries()) {
+            const here = draw(block, theme, 'en').pictures.map(({ src }) => photoOf(src)?.slug ?? src.slice(0, 40))
+            const there = shownPublicly.get(`${kind} ${type} ${n}`)
+            if (!there) wrong.push(`${kind} ${type}: not on the public site`)
+            for (const slug of here) if (!trade.includes(slug)) wrong.push(`${kind} ${type}: ${slug}`)
+            const missing = here.length < trade.length ? [] : (there ?? []).filter((slug) => trade.includes(slug) && !here.includes(slug))
+            if (missing.length > 0) wrong.push(`${kind} ${type}: without ${missing}`)
+          }
+      }
+      expect(wrong).toEqual([])
+    })
+
+    it('is the same for every shop, in the panel and once saved', async () => {
+      const saved: string[][] = []
+      for (const industry of ['lighting', 'small_appliance', 'machinery', 'furniture', null]) {
+        const shop = await openShop(industry)
+        const said = (await previewSiteTemplates(db, shop, shop.siteId, 'en', 'demos')).demos.find((d) => d.demoId === id)
+        await choose(shop, id)
+        const pages = await pagesOf(shop)
+        expect(contentOf(pages, '/'), String(industry)).toEqual(said?.home.content)
+        saved.push(withoutIds(pages))
+      }
+      for (const other of saved) expect(other).toEqual(saved[0])
+    })
   })
 
-  it.each(['demo1', 'demo8', 'demo17'])('%s: an industry without photos gets those of the demo’s trade', async (id) => {
-    const demo = await demoOf(id)
-    const shop = await openShop('toys')
-    await choose(shop, id)
-    expect(await check(shop, demo, demo.industry)).toBeGreaterThan(0)
-  })
-
-  it.each(['small_appliance', 'appliance'])('a shop of the industry "%s" gets the photos of small appliances', async (industry) => {
-    const demo = await demoOf('demo8')
-    const shop = await openShop(industry)
-    await choose(shop, 'demo8')
-    expect(await check(shop, demo, 'small_appliance')).toBeGreaterThan(0)
-  })
-
-  it.each([
-    ['machinery', 'cc0-machinery-logistics'],
-    ['electronics', 'cc0-electronics-application'],
-  ])(
-    'a shop of %s never gets %s, a museum piece, for its goods, stories or works',
-    async (industry, slug) => {
+  it.each(['machinery', 'electronics', 'lighting'])(
+    'a shop of %s never gets a museum piece for its goods, stories or works, whichever demo it takes',
+    async (industry) => {
       const wrong: string[] = []
       let photos = 0
       for (const demo of (await loadDemos()).demos) {
@@ -313,7 +346,7 @@ describe('taking a demo', () => {
           for (const block of flat(contentOf([page], page.route)).filter((b) => SECTIONS_WITH_PHOTOS.includes(b.type))) {
             const shown = draw(block, theme, 'en').pictures.flatMap(({ src }) => photoOf(src)?.slug ?? [])
             photos += shown.length
-            if (shown.includes(slug)) wrong.push(`${demo.id} ${page.route} ${block.type}`)
+            for (const slug of shown) if (MUSEUM_PIECES.includes(slug)) wrong.push(`${demo.id} ${page.route} ${block.type}: ${slug}`)
           }
         }
       }
@@ -328,16 +361,7 @@ describe('taking a demo', () => {
     const locales: Language[] = ['en', 'zh-CN', 'zh-TW']
     const shop = await openShop('lighting', {}, locales)
     await choose(shop, 'demo8')
-    expect(await check(shop, demo, 'lighting', locales)).toBeGreaterThan(0)
-  })
-
-  it('goes by the industry of the shop that asks, not of another one', async () => {
-    const demo = await demoOf('demo8')
-    const [lamps, chairs] = [await openShop('lighting'), await openShop('furniture')]
-    await choose(lamps, 'demo8')
-    await choose(chairs, 'demo8')
-    await check(lamps, demo, 'lighting')
-    await check(chairs, demo, 'furniture')
+    expect(await check(shop, demo, demo.industry, locales)).toBeGreaterThan(0)
   })
 })
 
@@ -348,6 +372,7 @@ describe('buyers and the panel see what was saved', () => {
       const shop = await openShop('lighting')
       await choose(shop, id)
       const files = await publish(shop)
+      const trade = (await demoOf(id)).industry
       const wrong: string[] = []
       let photos = 0
       for (const page of await pagesOf(shop)) {
@@ -361,7 +386,10 @@ describe('buyers and the panel see what was saved', () => {
             continue
           }
           const pictures = picturesIn(drawn)
-          photos += pictures.filter((name) => name.startsWith('cc0-lighting')).length
+          for (const name of pictures.filter((n) => n.startsWith('cc0-'))) {
+            photos += 1
+            if (STARTER_CC0_MEDIA.find((item) => item.slug === name)?.industry !== trade) wrong.push(`${page.route} ${block.type}: ${name}`)
+          }
           for (const name of pictures) if ([...DRAWINGS.values()].includes(name)) wrong.push(`${page.route} ${block.type}: ${name}`)
         }
       }
