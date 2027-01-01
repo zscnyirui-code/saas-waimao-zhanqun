@@ -218,6 +218,17 @@ const BROWSERS: Browser[] = ['a browser with invoker buttons', 'an older browser
 const ORDERS: Order[] = ['the built-in script first', 'the Chatwoot script first']
 const PLACES = BROWSERS.flatMap((browser) => ORDERS.map((order) => [browser, order] as const))
 
+it('Chatwoot goes before the last </body>, not before one that is only text in a script or in a page within the page', () => {
+  const start = `<!doctype html><html><body><script>var text = "</body>"</script><iframe srcdoc="<body>inner</body>"></iframe><p>Talk to us</p>`
+  const end = '</body></html>'
+  const html = addChatwootWidget(start + end, CHATWOOT, TOKEN)
+  expect(html.startsWith(start)).toBe(true)
+  expect(html.endsWith(end)).toBe(true)
+  expect(html.slice(start.length, -end.length)).toMatch(
+    new RegExp(`^<style[^]*src="${CHATWOOT_BOOTSTRAP_PATH}"[^]*data-chatwoot-token="${TOKEN}"[^]*</script>$`),
+  )
+})
+
 it.each(BROWSERS)('what is played here works: in a shop with the built-in chat each button opens its window, in %s', (browser) => {
   const page = openPage(browser, 'the built-in script first', false)
   const ways = [page.click, (b: Part) => page.press(b, 'Enter'), (b: Part) => page.press(b, ' ')]

@@ -475,6 +475,29 @@ it.each(SERVERS)(
   60_000,
 )
 
+it.each(SERVERS)(
+  'the chat is back once it is switched on again, also while the inbox of the shop does not work, on a server %s',
+  async (server) => {
+    const shop = await openShop(bench, 'inbox')
+    await as(bench)("UPDATE channel_account SET status = 'ERROR', last_error = 'hub_unreachable' WHERE tenant_id = $1", [shop.tenantId])
+    await turn(bench, shop, false)
+    for (const [address, file] of PAGES) expectNoChat(await send(bench.servers[server], shop, address), file)
+    await turn(bench, shop, true)
+    wait()
+    // the built-in chat stands in, and keeps what a visitor writes: no Chatwoot while the inbox is broken
+    const message = JSON.stringify({ sessionId: `visitor-${shop.tenantId}`, visitorMessage: 'Hello', 'cf-turnstile-response': 'cf-back' })
+    const answer = await send(bench.servers['with the bot check'], shop, '/_api/chat', 'POST', message)
+    expect.soft({ status: answer.status, body: JSON.parse(answer.body) }).toMatchObject({ status: 200, body: { stored: true } })
+    for (const [address, file] of PAGES) expect.soft((await send(bench.servers[server], shop, address)).body === published(file), file).toBe(true)
+    await as(bench)("UPDATE channel_account SET status = 'ACTIVE', last_error = NULL WHERE tenant_id = $1 AND chatwoot_website_token IS NOT NULL", [
+      shop.tenantId,
+    ])
+    wait()
+    for (const [address, file] of PAGES) expect.soft((await send(bench.servers[server], shop, address)).body === asToday(shop, file, server), file).toBe(true)
+  },
+  60_000,
+)
+
 describe.each(CASES)('two shops with the %s chat on one server %s, one of them off', (kind, server) => {
   const look = async (shops: [Shop, boolean][], together = false) => {
     const at = bench.servers[server]
@@ -559,6 +582,7 @@ describe('a message to a shop whose chat is off', () => {
       'POST',
       JSON.stringify({ sessionId, visitorMessage: 'What is your MOQ and price?', 'cf-turnstile-response': `cf-${++asked}`, ...more }),
     )
+    expect(answer.headers['x-robots-tag']).toBe('noindex, nofollow')
     return { status: answer.status, body: JSON.parse(answer.body) as Record<string, unknown> }
   }
   const stored = (shop: Shop) =>
@@ -596,13 +620,57 @@ describe('a message to a shop whose chat is off', () => {
     60_000,
   )
 
-  it('is answered as before in a shop that never had a chat, and not stored', async () => {
-    const shop = await openShop(bench, 'none')
-    const answer = await say(shop, `visitor-${shop.tenantId}`)
-    expect(answer.status).toBe(200)
-    expect(String(answer.body.replyText).length).toBeGreaterThan(0)
-    expect(answer.body).not.toHaveProperty('stored')
-    expect(answer.body).not.toHaveProperty('leadHandoffToken')
+  // Nobody switched these off, and still nobody would read the message: no promise that somebody will
+  it.each<[string, Kind, string | null]>([
+    ['whose only inbox has an error', 'inbox', "status = 'ERROR', last_error = 'hub_unreachable'"],
+    ['whose only inbox is not connected yet', 'inbox', "status = 'PENDING'"],
+    ['that never had a chat', 'none', null],
+  ])(
+    'is turned away in a shop %s, and not stored',
+    async (_name, kind, change) => {
+      const shop = await openShop(bench, kind)
+      const other = await openShop(bench, 'inbox')
+      if (change?.includes('PENDING')) {
+        // as the platform leaves it before the connection is made
+        const [row] = await as(bench)<{ hub_inbox_id: string }>('DELETE FROM channel_account WHERE tenant_id = $1 RETURNING hub_inbox_id', [shop.tenantId])
+        await as(bench)(
+          "INSERT INTO channel_account (tenant_id, channel, label, hub_inbox_id, chatwoot_website_token) VALUES ($1, 'WEB_CHAT', 'Website chat', $2, $3)",
+          [shop.tenantId, row?.hub_inbox_id, shop.token],
+        )
+      } else if (change) await as(bench)(`UPDATE channel_account SET ${change} WHERE tenant_id = $1`, [shop.tenantId])
+      const visitor = `visitor-${shop.tenantId}`
+      for (const visitorMessage of ['What is your MOQ and price?', 'Hello', '在线咨询报价'])
+        for (const locale of ['en', 'zh-CN', 'zh-TW'])
+          expect.soft(await say(shop, visitor, { visitorMessage, locale }), `${visitorMessage} ${locale}`).toEqual(CLOSED)
+      expect(await stored(shop)).toEqual([{ conversations: 0, messages: 0, inquiries: 0 }])
+      expect(await say(other, visitor)).toMatchObject({ status: 200, body: { stored: true } })
+    },
+    60_000,
+  )
+
+  it('is turned away as well when the storefront cannot learn that the chat is off', async () => {
+    const shop = await openShop(bench, 'built-in')
+    await turn(bench, shop, false)
+    bench.failing = (sql) => Boolean(sql?.includes('d5_web_chat_switched_off'))
+    expect(await say(shop, `visitor-${shop.tenantId}`)).toEqual(CLOSED)
     expect(await stored(shop)).toEqual([{ conversations: 0, messages: 0, inquiries: 0 }])
+  }, 60_000)
+
+  it('is answered as before where it is stored: by the chat, by a person, and with a limit', async () => {
+    const shop = await openShop(bench, 'inbox')
+    const visitor = `visitor-${shop.tenantId}`
+    const first = await say(shop, visitor)
+    expect(first).toMatchObject({ status: 200, body: { stored: true, mode: 'LEAD_CAPTURE_PROMPT', leadHandoffToken: expect.any(String) } })
+    expect(String(first.body.replyText).length).toBeGreaterThan(0)
+
+    await as(bench)("UPDATE conversation SET handled_by = 'HUMAN' WHERE tenant_id = $1", [shop.tenantId])
+    const human = await say(shop, visitor)
+    expect(human).toMatchObject({ status: 200, body: { stored: true, mode: 'HANDOFF_TO_COLLEAGUE', replyText: '' } })
+    expect(human.body).not.toHaveProperty('leadHandoffToken')
+
+    for (let i = 2; i < 20; i++) expect((await say(shop, visitor)).status).toBe(200)
+    const before = await stored(shop)
+    expect(await say(shop, visitor)).toEqual({ status: 429, body: { code: 'rate_limited', message: 'Too many chat messages, try again later' } })
+    expect(await stored(shop)).toEqual(before)
   }, 60_000)
 })

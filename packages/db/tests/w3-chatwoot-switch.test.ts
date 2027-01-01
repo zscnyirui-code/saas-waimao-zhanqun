@@ -1,6 +1,6 @@
 // The merchant's switch for the website chat, when a shop has more than one: the platform can connect a real inbox beside
 // the built-in chat, or a second inbox. Off means that no chat of the shop answers, whatever rows it has; on brings the
-// connected ones back and opens no built-in chat beside them.
+// connected ones back, and a built-in chat beside them only when none of them works: on always gives a chat that answers.
 import { createHash, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createTestDb, type TestDb } from '../src/testing.ts'
@@ -83,6 +83,18 @@ const rowsOf = async (shop: Shop) =>
     return kept as Row
   })
 const isConnected = (row: Row) => row.chatwoot_website_token !== null || (row.hub_inbox_id !== null && !row.hub_inbox_id.startsWith('builtin:'))
+/** The row that on makes when the shop has no chat that works */
+const opened = (rows: Row[], before: Row[]) => rows.filter((row) => !before.some((b) => b.id === row.id))
+const anOpenedChat = (shop: Shop, row: Row | undefined) => ({
+  id: row?.id,
+  tenant_id: shop.tenantId,
+  channel: 'WEB_CHAT',
+  status: 'ACTIVE',
+  hub_inbox_id: `builtin:${row?.id}`,
+  web_chat_enabled: true,
+  chatwoot_website_token: null,
+  connected_by: shop.owner,
+})
 const isLiveChat = (row: Row) => row.channel === 'WEB_CHAT' && row.status !== 'DISCONNECTED'
 
 const say = async (shop: Shop, who = 'anna') =>
@@ -91,6 +103,7 @@ const say = async (shop: Shop, who = 'anna') =>
       createHash('sha256').update(who).digest('hex'),
     ])
   )[0]?.outcome
+const switchedOff = async (shop: Shop) => (await visitor<{ off: boolean | null }>(shop, 'SELECT d5_web_chat_switched_off() AS off'))[0]?.off
 const widgetToken = async (shop: Shop) => (await visitor<{ token: string | null }>(shop, 'SELECT d5_chatwoot_widget_token() AS token'))[0]?.token
 /** What the console shows: the query and the rule of loadLiveChat in apps/admin/src/server/web-chat-pg.ts, as the member */
 const consoleSaysOn = async (shop: Shop) =>
@@ -169,7 +182,7 @@ describe.each(SHOPS)('a shop with %s', (_name, chats) => {
     expect(await say(other)).toBe(answered ? 'AI' : 'OFF')
   })
 
-  it('on again: every connected chat is back, and no built-in one is opened or brought back', async () => {
+  it('on again: every connected chat is back, and one built-in chat is opened only if none of them works', async () => {
     const shop = await openShop(chats)
     const other = await openShop(chats)
     const before = await rowsOf(shop)
@@ -179,10 +192,14 @@ describe.each(SHOPS)('a shop with %s', (_name, chats) => {
     await turn(shop, false)
     await turn(shop, true)
     const on = await rowsOf(shop)
-    expect(on).toEqual(whenOff(before).map((row) => (isLiveChat(row as Row) ? { ...row, web_chat_enabled: true } : row)))
+    const kept = on.filter((row) => before.some((b) => b.id === row.id))
+    expect(kept).toEqual(whenOff(before).map((row) => (isLiveChat(row as Row) ? { ...row, web_chat_enabled: true } : row)))
+    const works = kept.some((row) => row.channel === 'WEB_CHAT' && row.status === 'ACTIVE')
+    const added = opened(on, before)
+    expect(added).toMatchObject(works ? [] : [anOpenedChat(shop, added[0])])
+    expect(await say(shop)).toBe('AI')
+    expect(await consoleSaysOn(shop)).toBe(true)
     const answers = on.filter((row) => row.channel === 'WEB_CHAT' && row.status === 'ACTIVE')
-    expect(await say(shop)).toBe(answers.length > 0 ? 'AI' : 'OFF')
-    expect(await consoleSaysOn(shop)).toBe(answers.length > 0)
     const tokens = answers.flatMap((row) => row.chatwoot_website_token ?? [])
     const token = await widgetToken(shop)
     if (tokens.length > 0) expect(tokens).toContain(token)
@@ -235,10 +252,124 @@ describe('turning on', () => {
     const rows = await rowsOf(shop)
     expect(rows).toHaveLength(before.length + 1)
     for (const row of before) expect(rows).toContainEqual(row)
-    const opened = rows.find((r) => !before.some((b) => b.id === r.id))
-    expect(opened).toMatchObject({ channel: 'WEB_CHAT', status: 'ACTIVE', hub_inbox_id: `builtin:${opened?.id}`, web_chat_enabled: true })
+    const added = opened(rows, before)
+    expect(added).toMatchObject([anOpenedChat(shop, added[0])])
     expect(await say(shop)).toBe('AI')
     expect(await widgetToken(shop)).toBeNull()
+  })
+})
+
+// The inbox is being connected, or the connection broke: nobody would read what a buyer writes there
+describe('turning on a shop none of whose chats works', () => {
+  const pending = (chat: Chat): Chat => ({ ...chat, status: 'PENDING' })
+  const broken = (chat: Chat): Chat => ({ ...chat, status: 'ERROR' })
+  const hidden = (chat: Chat): Chat => ({ ...chat, enabled: false })
+  const gone = (chat: Chat): Chat => ({ ...chat, status: 'DISCONNECTED' })
+  const NOT_WORKING: [string, Chat[]][] = [
+    ['an inbox with a token that is not connected yet', [pending(WITH_TOKEN)]],
+    ['an inbox without a token that is not connected yet', [pending(NO_TOKEN)]],
+    ['a token without an inbox yet', [pending({ token: true })]],
+    ['an inbox with a token and an error', [broken(WITH_TOKEN)]],
+    ['an inbox without a token and with an error', [broken(NO_TOKEN)]],
+    ['a hidden inbox that is not connected yet', [hidden(pending(WITH_TOKEN))]],
+    ['a hidden inbox with an error', [hidden(broken(NO_TOKEN))]],
+    ['the built-in chat off and an inbox that is not connected yet', [gone(BUILT_IN), pending(WITH_TOKEN)]],
+    ['an inbox with an error and the built-in chat off', [broken(WITH_TOKEN), gone(BUILT_IN)]],
+    ['one inbox not connected yet, one with an error and one disconnected', [pending(NO_TOKEN), broken(WITH_TOKEN), gone(WITH_TOKEN)]],
+  ]
+  const shown = (rows: Row[]) => rows.map((row) => (isLiveChat(row) && isConnected(row) ? { ...row, web_chat_enabled: true } : row))
+  const working = (rows: Row[]) => rows.filter((row) => row.channel === 'WEB_CHAT' && row.status === 'ACTIVE')
+
+  it.each(NOT_WORKING)('%s: opens one built-in chat that answers, however often it is pressed, and touches no other shop', async (_name, chats) => {
+    const shop = await openShop(chats)
+    const other = await openShop(chats)
+    const before = await rowsOf(shop)
+    const otherBefore = await rowsOf(other)
+    expect(await say(shop)).toBe('OFF')
+
+    await turn(shop, true)
+    const on = await rowsOf(shop)
+    const added = opened(on, before)
+    expect(added).toMatchObject([anOpenedChat(shop, added[0])])
+    expect(on.filter((row) => row !== added[0])).toEqual(shown(before))
+    expect(await switchedOff(shop)).toBe(false)
+    expect(await consoleSaysOn(shop)).toBe(true)
+    // the hello of the chat, what the visitor wrote, and the answer
+    expect(await say(shop)).toBe('AI')
+    expect(await stored(shop)).toEqual({ conversations: 1, messages: 3 })
+
+    await turn(shop, true)
+    expect(await rowsOf(shop)).toEqual(on)
+
+    await turn(shop, false)
+    expect(await say(shop)).toBe('OFF')
+    expect(await switchedOff(shop)).toBe(true)
+    await turn(shop, true)
+    await turn(shop, true)
+    const again = await rowsOf(shop)
+    expect(working(again)).toMatchObject([anOpenedChat(shop, working(again)[0])])
+    expect(again.filter((row) => before.some((b) => b.id === row.id))).toEqual(shown(before))
+    expect(await say(shop)).toBe('AI')
+
+    expect(await rowsOf(other)).toEqual(otherBefore)
+    expect(await say(other)).toBe('OFF')
+  })
+
+  // One connection here, so the presses wait for one another; that they also do so on a server is the lock asked for below
+  it.each(NOT_WORKING)('%s: pressed five times at once, there is one built-in chat', async (_name, chats) => {
+    const shop = await openShop(chats)
+    const before = await rowsOf(shop)
+    await Promise.all(Array.from({ length: 5 }, () => turn(shop, true)))
+    expect(opened(await rowsOf(shop), before)).toHaveLength(1)
+    const locks = await tdb.db.asTenant({ tenantId: shop.tenantId, userId: shop.owner, actor: 'MEMBER' }, async (tx) => {
+      await tx.query('SELECT d5_set_web_chat(true)')
+      return (await tx.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND granted AND mode = 'ExclusiveLock'")).rows
+    })
+    expect(locks).toEqual([{ n: 1 }])
+  })
+
+  it.each(NOT_WORKING)('%s: a member without the right opens none', async (_name, chats) => {
+    const shop = await openShop(chats)
+    const before = await rowsOf(shop)
+    await expect(turn(shop, true, shop.viewer)).rejects.toMatchObject({ code: '42501', message: '没有开关聊天窗的权限' })
+    expect(await rowsOf(shop)).toEqual(before)
+  })
+
+  it.each([
+    ['not connected yet', pending(WITH_TOKEN)],
+    ['with an error', broken(WITH_TOKEN)],
+  ])('an inbox that was %s works later: its token is handed out beside the built-in chat, and off and on cover both', async (_name, inbox) => {
+    const shop = await openShop([inbox])
+    const before = await rowsOf(shop)
+    const mine = before.find((row) => row.channel === 'WEB_CHAT') as Row
+    await turn(shop, true)
+    expect(await widgetToken(shop)).toBeNull()
+    expect(await say(shop)).toBe('AI')
+    await platform("UPDATE channel_account SET status = 'ACTIVE', last_error = NULL WHERE id = $1", [mine.id])
+
+    const row = async () => (await rowsOf(shop)).find((r) => r.id === mine.id)
+    expect(working(await rowsOf(shop))).toHaveLength(2)
+    expect(await widgetToken(shop)).toBe(mine.chatwoot_website_token)
+    expect(await switchedOff(shop)).toBe(false)
+    expect(await say(shop)).toBe('AI')
+    expect(await say(shop, 'somebody new')).toBe('AI')
+    const kept = await stored(shop)
+
+    await turn(shop, false)
+    expect(await row()).toMatchObject({ status: 'ACTIVE', web_chat_enabled: false, hub_inbox_id: mine.hub_inbox_id })
+    expect(opened(await rowsOf(shop), before)).toMatchObject([{ status: 'DISCONNECTED' }])
+    expect(await widgetToken(shop)).toBeNull()
+    expect(await switchedOff(shop)).toBe(true)
+    expect(await consoleSaysOn(shop)).toBe(false)
+    expect(await say(shop)).toBe('OFF')
+    expect(await stored(shop)).toEqual(kept)
+
+    // the inbox works now: on needs no built-in chat any more
+    await turn(shop, true)
+    expect(working(await rowsOf(shop)).map((r) => r.id)).toEqual([mine.id])
+    expect(opened(await rowsOf(shop), before)).toHaveLength(1)
+    expect(await widgetToken(shop)).toBe(mine.chatwoot_website_token)
+    expect(await say(shop)).toBe('AI')
   })
 })
 
@@ -356,7 +487,6 @@ describe('the widget token', () => {
 // The storefront asks this before it serves a page: pages published while chat was on still carry the built-in window.
 // Only a shop that switched its chat off is told so; one that never had a chat is served as it always was.
 describe('whether a shop switched its chat off', () => {
-  const switchedOff = async (shop: Shop) => (await visitor<{ off: boolean | null }>(shop, 'SELECT d5_web_chat_switched_off() AS off'))[0]?.off
   const OFF: Chat = { ...BUILT_IN, status: 'DISCONNECTED' }
   const hidden = (chat: Chat): Chat => ({ ...chat, enabled: false })
 
@@ -409,22 +539,13 @@ describe('whether a shop switched its chat off', () => {
     expect(await Promise.all(others.map(switchedOff))).toEqual([true, true, false, false])
   })
 
-  const WAITING = [
-    'the built-in chat and an inbox that is not connected yet',
-    'the built-in chat and a token without an inbox yet',
-    'the built-in chat and an inbox with an error',
-  ]
-  it.each(SHOPS)('follows the switch in a shop with %s', async (name, chats) => {
+  it.each(SHOPS)('follows the switch in a shop with %s', async (_name, chats) => {
     const shop = await openShop(chats)
     expect(await switchedOff(shop)).toBe(false)
     await turn(shop, false)
     expect(await switchedOff(shop)).toBe(true)
     await turn(shop, true)
-    // On brings no built-in chat back: where that was the only one that worked, the shop has none until its inbox works
-    const rows = (await rowsOf(shop)).filter((row) => row.channel === 'WEB_CHAT')
-    const waiting = rows.some((row) => row.status === 'DISCONNECTED') && !rows.some((row) => row.status === 'ACTIVE')
-    expect(waiting).toBe(WAITING.includes(name))
-    expect(await switchedOff(shop)).toBe(waiting)
+    expect(await switchedOff(shop)).toBe(false)
   })
 
   it('is about the website chat alone: another channel that was disconnected says nothing', async () => {
