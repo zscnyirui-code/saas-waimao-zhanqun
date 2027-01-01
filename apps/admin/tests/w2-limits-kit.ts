@@ -203,6 +203,29 @@ export async function paste(field: Field, words: string) {
   })
   await settle()
 }
+/** Keys faster than the page answers: nothing is waited for between them */
+export const burst = (field: Field, words: string) =>
+  act(async () => {
+    for (const letter of words) put(field, letter, 'insertText')
+  })
+/** A browser shows a stored line break in its own way, which happy-dom does not: \r\n reads as \n, and one line has none. Returns the way back. */
+export function browserLineBreaks(): () => void {
+  const undo = [HTMLTextAreaElement, HTMLInputElement].map((kind) => {
+    const own = Object.getOwnPropertyDescriptor(kind.prototype, 'value') as PropertyDescriptor
+    const shown = (words: string) => (kind === HTMLInputElement ? words.replace(/[\r\n]/g, '') : words.replace(/\r\n?/g, '\n'))
+    Object.defineProperty(kind.prototype, 'value', {
+      ...own,
+      get: own.get,
+      set(words: unknown) {
+        own.set?.call(this, shown(String(words ?? '')))
+      },
+    })
+    return () => Object.defineProperty(kind.prototype, 'value', own)
+  })
+  return () => {
+    for (const back of undo) back()
+  }
+}
 /** Writes in a Chinese keyboard: each step replaces the one before, the last is what was picked. Returns what the field showed. */
 export async function compose(field: Field, ...steps: string[]): Promise<string[]> {
   const [before, at] = [field.value, field.selectionStart ?? field.value.length]
