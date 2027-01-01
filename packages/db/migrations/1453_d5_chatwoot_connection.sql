@@ -69,7 +69,8 @@ RESET ROLE;
 -- Merchant switch, Chatwoot-aware. One press covers every live web chat row of the shop, because a shop may have the
 -- builtin chat and a provisioned inbox side by side. A provisioned row (real hub inbox or website token) is never
 -- disconnected: only web_chat_enabled flips. Every other row is disconnected by off, as in 1392. On brings the
--- provisioned rows back and makes a builtin row only when the shop has no live row at all, as in 1392.
+-- provisioned rows back and makes a builtin row when no row of the shop is ACTIVE: an inbox that is not connected yet, or
+-- has an error, answers nobody, so the merchant gets the builtin chat until it works.
 GRANT CREATE ON SCHEMA public TO app_platform;
 SET LOCAL ROLE app_platform;
 
@@ -93,7 +94,7 @@ BEGIN
      WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED'
        AND a.chatwoot_website_token IS NULL AND (a.hub_inbox_id IS NULL OR a.hub_inbox_id LIKE 'builtin:%');
   ELSIF NOT EXISTS (SELECT 1 FROM channel_account a
-                     WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED') THEN
+                     WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status = 'ACTIVE') THEN
     v_id := gen_random_uuid();
     INSERT INTO channel_account (id, tenant_id, channel, label, connected_by) VALUES (v_id, v_tenant, 'WEB_CHAT', 'Website chat', app_user_id());
     UPDATE channel_account SET hub_inbox_id = 'builtin:' || v_id, status = 'ACTIVE' WHERE tenant_id = v_tenant AND id = v_id;

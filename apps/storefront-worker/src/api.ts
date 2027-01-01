@@ -2034,15 +2034,17 @@ async function handleChat(
       ])
       return res.rows[0]?.outcome
     })
+    // no chat took the message: no answer that promises a reply
+    if (outcome === 'OFF') return jsonResponse(503, CHAT_CLOSED, { noindex: true })
     if (outcome === 'LIMIT') {
       return jsonResponse(429, { code: 'rate_limited', message: 'Too many chat messages, try again later' }, { noindex: true })
     }
     // A person has taken the conversation over: stored, and no automatic answer
     if (outcome === 'HUMAN') answer = { ...reply, mode: 'HANDOFF_TO_COLLEAGUE', replyText: '' }
-    if (outcome !== 'OFF') answer.stored = true
+    answer.stored = true
   }
 
-  // No stored conversation (chat switched off), no hand-off token
+  // No stored conversation, no hand-off token
   if ((!pgEdge || answer.stored === true) && (answer.mode === 'LEAD_CAPTURE_PROMPT' || answer.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE')) {
     const handoffProof = issueChatLeadHandoffToken(runtime, {
       tenantId,
