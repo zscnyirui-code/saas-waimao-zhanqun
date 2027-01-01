@@ -27,10 +27,12 @@
     "stack": "node tools/dev/stack.mjs",
     "relay:status": "node tools/eng/agy-relay.mjs status",
     "relay:switch": "node tools/eng/agy-relay.mjs switch",
-    "relay:continue": "node tools/eng/agy-relay.mjs kickoff"
+    "relay:continue": "node tools/eng/agy-relay.mjs kickoff",
+    "test:e2e:drag": "playwright test --config apps/admin/playwright.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.0",
+    "@playwright/test": "1.66.0",
     "modern-web-guidance": "1.0.0",
     "tsx": "^4.23.0",
     "turbo": "^2.11.0",
