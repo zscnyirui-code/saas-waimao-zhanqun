@@ -41,7 +41,6 @@ import { POST as saveWizard } from '@/app/api/onboarding/wizard/route'
 import { POST as completeSignup } from '@/app/api/signup/complete/route'
 import { POST as signupCode } from '@/app/api/signup/email-code/route'
 import OnboardingPage from '@/app/onboarding/page'
-import { resolveStyleSchemeProfiles } from '@/app/onboarding/style-preview/style-preview-model'
 
 const ROUTES: Record<string, (request: Request) => Promise<Response>> = {
   'POST /api/signup/email-code': signupCode,
@@ -165,36 +164,39 @@ describe('the style step of a shop that has just signed up', () => {
   const demoRoutes = Object.values(DEMO_ROUTES)
 
   it.each([
-    ['furniture', 'en'],
-    ['electronics', 'zh-CN'],
-    ['small_appliance', 'en'],
-  ] as const)('%s: opens with the two designs of the trade before the three styles, the first chosen, and going on builds it (%s)', async (trade, locale) => {
-    const tenantId = await signUp(`go-${trade.replaceAll('_', '-')}`, trade)
-    // signing up itself applies no design
-    expect((await pagesOf(tenantId)).map((p) => p.route)).toEqual(['/'])
-    ctx.locale = locale
-    await open('theme')
-    expect(shownIds()).toEqual(demosOf(trade))
-    const styles = [...host.querySelectorAll<HTMLElement>('[data-onboarding-theme]')]
-    expect(styles).toHaveLength(3)
-    for (const design of designs())
-      for (const style of styles) expect(design.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING, 'designs come first').toBeTruthy()
-    // a picture of each, drawn or as its colours
-    for (const design of designs()) {
-      const box = design.matches('input') ? design.closest('label') : design
-      expect(box?.querySelector('[data-look-thumbnail], [data-theme-color]'), design.dataset.demoId).not.toBeNull()
-    }
-    expect(chosenIds()).toEqual([demosOf(trade)[0]])
+    ['furniture', 'en', 1],
+    ['electronics', 'zh-CN', 1],
+    ['small_appliance', 'en', 3],
+  ] as const)(
+    '%s: opens with the two designs of the trade before its styles, the first chosen, and going on builds it (%s, %i)',
+    async (trade, locale, count) => {
+      const tenantId = await signUp(`go-${trade.replaceAll('_', '-')}`, trade)
+      // signing up itself applies no design
+      expect((await pagesOf(tenantId)).map((p) => p.route)).toEqual(['/'])
+      ctx.locale = locale
+      await open('theme')
+      expect(shownIds()).toEqual(demosOf(trade))
+      const styles = [...host.querySelectorAll<HTMLElement>('[data-onboarding-theme]')]
+      expect(styles).toHaveLength(count)
+      for (const design of designs())
+        for (const style of styles) expect(design.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING, 'designs come first').toBeTruthy()
+      // a picture of each, drawn or as its colours
+      for (const design of designs()) {
+        const box = design.matches('input') ? design.closest('label') : design
+        expect(box?.querySelector('[data-look-thumbnail], [data-theme-color]'), design.dataset.demoId).not.toBeNull()
+      }
+      expect(chosenIds()).toEqual([demosOf(trade)[0]])
 
-    await goOn()
-    expect(host.querySelector('[role="alert"]')?.textContent ?? '').toBe('')
-    expect(sent.filter((r) => r.key.endsWith('/generate')).map((r) => r.body.demoId)).toEqual([demosOf(trade)[0]])
-    expect(await themeOf(tenantId)).toBe(demosOf(trade)[0])
-    expect((await pagesOf(tenantId)).map((p) => p.route)).toEqual(expect.arrayContaining([...demoRoutes, '/company', '/privacy', '/terms']))
+      await goOn()
+      expect(host.querySelector('[role="alert"]')?.textContent ?? '').toBe('')
+      expect(sent.filter((r) => r.key.endsWith('/generate')).map((r) => r.body.demoId)).toEqual([demosOf(trade)[0]])
+      expect(await themeOf(tenantId)).toBe(demosOf(trade)[0])
+      expect((await pagesOf(tenantId)).map((p) => p.route)).toEqual(expect.arrayContaining([...demoRoutes, '/company', '/privacy', '/terms']))
 
-    await open('theme')
-    expect(chosenIds()).toEqual([demosOf(trade)[0]])
-  })
+      await open('theme')
+      expect(chosenIds()).toEqual([demosOf(trade)[0]])
+    },
+  )
 
   it('keeps the other design when it is chosen, also over a reload before and after the draft', async () => {
     const tenantId = await signUp('second-design', 'furniture')
@@ -210,17 +212,17 @@ describe('the style step of a shop that has just signed up', () => {
     expect(chosenIds()).toEqual([second])
   })
 
-  it('makes the draft in a plain style when one of the three is chosen instead', async () => {
+  it('makes the draft in a plain style when the style of the trade is chosen instead', async () => {
     const tenantId = await signUp('plain-style', 'furniture')
     await open('theme')
     expect(chosenIds()).toHaveLength(1)
-    await press(host.querySelector<HTMLElement>('[data-onboarding-theme="catalog"]'))
+    await press(host.querySelector<HTMLElement>('[data-onboarding-theme]'))
     expect(chosenIds()).toEqual([])
     await open('theme')
     expect(chosenIds()).toEqual([])
     await goOn()
     expect(sent.filter((r) => r.key.endsWith('/generate'))[0]?.body ?? {}).not.toHaveProperty('demoId')
-    expect(await themeOf(tenantId)).toBe(resolveStyleSchemeProfiles('furniture')[2].builtinThemeId)
+    expect(await themeOf(tenantId)).toBe('furniture-warm')
     expect((await pagesOf(tenantId)).map((p) => p.route)).not.toContain('/oem')
   })
 

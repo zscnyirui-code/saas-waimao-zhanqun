@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
-// Sign-up asks for the industry: ten choices, none made for the visitor unless a link or an earlier visit named one, and
-// nothing is sent before one is chosen. The real page component with the real form.
+// Sign-up asks for the industry: ten choices, none made for the visitor unless the link named one, and nothing is sent
+// before one is chosen. An earlier visit chooses nothing: the proxy forgets it before the page is asked.
+// The real page component with the real form.
+import { INDUSTRY_NAMES, SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import { act, createElement as h, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -110,6 +112,12 @@ describe('the industry question on /signup', () => {
     expect(chosen()).toEqual([])
   })
 
+  it.each(['en', 'zh-CN'] as const)('names them as the shared list does and in its order (%s)', async (locale) => {
+    ctx.locale = locale
+    await open()
+    expect(radios().map((r) => [r.value, nameOf(r)])).toEqual(SIGNUP_INDUSTRIES.map((code) => [code, INDUSTRY_NAMES[code][locale]]))
+  })
+
   it.each([
     ['en', /industry/i, /closest/i, /chang/i],
     ['zh-CN', /行业/, /接近/, /更改|修改|更换/],
@@ -129,13 +137,10 @@ describe('the industry question on /signup', () => {
     },
   )
 
-  it.each([
-    ['textiles', 'textiles'],
-    ['appliances', 'small_appliance'],
-  ])('has the trade of an earlier visit (%s) chosen; the link wins over it', async (stored, code) => {
+  it.each(['textiles', 'appliances'])('has nothing chosen for the trade of an earlier visit (%s); a link still chooses', async (stored) => {
     ctx.cookies = { join_industry: stored }
     await open()
-    expect(chosen()).toEqual([code])
+    expect(chosen()).toEqual([])
     await show(h('p'))
     await open({ industry: 'machinery' })
     expect(chosen()).toEqual(['machinery'])
@@ -164,6 +169,9 @@ describe('the industry question on /signup', () => {
     const described = [group(), ...radios()].flatMap((el) => (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean))
     const alert = [...host.querySelectorAll<HTMLElement>('[role="alert"]')].find((el) => el.id && described.includes(el.id))
     expect(alert?.textContent).toMatch(locale === 'en' ? /industry/i : /行业/)
+    // above the first choice, which has the focus: on a phone the ten choices are taller than the screen
+    expect(group().contains(alert ?? null)).toBe(true)
+    for (const r of radios()) expect(alert?.compareDocumentPosition(r), r.value).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 
     // choosing one is enough: the message goes and the same form is sent
     await act(async () => radio('furniture').click())
