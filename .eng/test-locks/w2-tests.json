@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "created_at": "2027-01-01T08:35:46.478Z",
+  "created_at": "2027-01-01T10:41:50.047Z",
   "files": [
     {
       "path": "apps/admin/tests/c3-section-motion-offer.test.ts",
@@ -139,6 +139,34 @@
       "sha256": "bdb9b08435874e3ee29b8dc4a6a5225959a67e7c75fbdc8a1a36a9429e371edf"
     },
     {
+      "path": "apps/admin/tests/w2-large-editor.test.ts",
+      "sha256": "b3c433ff6065845d2721633631d7ac012f8a51e9da7a60de284ce8aaf9c91166"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-inquiry-preview.test.ts",
+      "sha256": "322322ed304daa62211b169c66f14b2b359910294201c96c3e5a827a70af5b3e"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-preview-fonts.test.ts",
+      "sha256": "c5d72cae2233bca99face44256c23f965ade6e8c8ce33d7256a7e5edde40ba47"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-preview-weight.test.ts",
+      "sha256": "d17ce13431e60c6ac2482927eba2044847dd20b730cb39106a1e328978128230"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-redraw.test.ts",
+      "sha256": "e1592147d78463054b00422e0c5ca784aa6b3740c34bc084a151e4482685f4ba"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-routes-real-flow.test.ts",
+      "sha256": "996773dccf32bd4af35e1e6e672e3a9ad2155cbbb75540f0bd77c12f58f9d914"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-shared-limit.test.ts",
+      "sha256": "801d47dd3668abe9897a773a0fe223a8de9ba1b4486ee26aa3a4b077f13c67b7"
+    },
+    {
       "path": "apps/admin/tests/w2-motion-review3.test.ts",
       "sha256": "a8dead189488c8c53b7a8b06bdf9db295fa4e934afb7040c13ea95c085bf90db"
     },
@@ -223,6 +251,14 @@
       "sha256": "481a90fc1e2639be22186fe747ff00e2e5b728c541a07be7b98789e36b3bac85"
     },
     {
+      "path": "apps/renderer/tests/w2-large-html.test.ts",
+      "sha256": "bb11e9982fed2c8acd9b5e365aa0a0eed3b29b0ff92447cb7a699a2c16f27f91"
+    },
+    {
+      "path": "apps/renderer/tests/w2-large-scripts.test.ts",
+      "sha256": "d0dde924ebd4ad8d30b22af6e22ab51eeb35dfa3def79cdbfd3cfaeb2587293b"
+    },
+    {
       "path": "apps/renderer/tests/w2-motion-banded.test.ts",
       "sha256": "7dd8bdf7a8f14baeaab86e2de2856186b959d04e3fb96035b7150f1435a29434"
     },
@@ -301,6 +337,10 @@
     {
       "path": "packages/db/tests/w2-industry-review2.test.ts",
       "sha256": "e607e12c23950f33e50660b256e1905c594c2dd1b6db00af79d11722b324ed76"
+    },
+    {
+      "path": "packages/sitespec/tests/w2-large-limits.test.ts",
+      "sha256": "10fbee0895ad1b3c10e68c5fdeebfd630d29aaa431effe08bd98e0c7ba55ed4a"
     }
   ]
 }
