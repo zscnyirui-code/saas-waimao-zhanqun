@@ -122,7 +122,7 @@ function sharedPhotos(html: string, file: (path: string) => Carried | undefined)
 const HAND_ON = `<script>for(const e of document.querySelectorAll('img[data-photo-of]'))e.src=document.querySelector('img[data-photo="'+e.dataset.photoOf+'"]').getAttribute('src')</script>`
 
 /** A stylesheet with its font files inside. Only ever a stylesheet: in the page the same words can be a merchant's own text. */
-function fontsInside(css: string, file: (path: string) => { readonly content: string | Uint8Array } | undefined): string {
+export function fontsInside(css: string, file: (path: string) => { readonly content: string | Uint8Array } | undefined): string {
   return css.replace(FONT, (address, _quote: string, name: string) => {
     const found = file(`assets/fonts/${name}`)?.content
     if (!found || typeof found === 'string') return address

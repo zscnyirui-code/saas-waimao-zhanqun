@@ -13,6 +13,7 @@ import { z } from 'zod'
 // 编辑器的服务端动作：预览与发布复用同一静态编译器；publishAction 保持只读预检，publishReleaseAction 直连受控落库与原子静态落盘。
 import { formatExactMicros } from '@/app/wallet/exact-amount'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
+import { inlineAssets } from '@/editor/inline-assets'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, followPaper, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
@@ -21,7 +22,7 @@ import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer
 import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
-import { draftState, selfContained, selfContainedWithPhotos, storedPageVersion } from '@/server/editor-saved-preview'
+import { draftState, fontsInside, selfContained, selfContainedWithPhotos, storedPageVersion } from '@/server/editor-saved-preview'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import {
   assembleMerchantSiteSpecFromDb,
@@ -356,15 +357,16 @@ export async function previewAction(
     if (!page) return { ok: false, message: 'demo home page missing' }
     const out = compileSinglePageForLocale(next, plan, plan.validatedSettings, locale, page)
     if (!out) return { ok: false, message: 'page not compiled' }
-    const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
+    const fonts = plan.fonts?.binaryFiles ?? {}
+    const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: fontsInside(plan.cssContent, (path) => fonts[path]) } }
     for (const [path, content] of plan.scripts) files[path] = { content }
     files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
     if (plan.chatAssets) {
       files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
       files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
     }
-    const carried = { ...files, ...plan.fonts?.binaryFiles }
-    return { ok: true, html: selfContained(out.html, (path) => carried[path]) }
+    const carried = { ...files, ...fonts }
+    return { ok: true, html: selfContained(inlineAssets(out.html, files), (path) => carried[path]) }
   } catch (e) {
     return { ok: false, message: toAppError(e).message }
   }
