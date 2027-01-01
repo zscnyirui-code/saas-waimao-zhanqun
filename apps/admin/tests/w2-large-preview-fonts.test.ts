@@ -3,11 +3,21 @@
 // and no font is written in their place. Also: finding the next photos to read stays quick on a page with very many of them.
 import { buildT01LightingCompileInput } from '@platform/renderer/builtin-template-t01'
 import { createStaticSiteRenderer } from '@platform/renderer/index'
+import { siteFonts } from '@platform/renderer/site-fonts'
 import type { PageData } from '@platform/sitespec'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { previewAction } from '@/app/editor/actions'
 import { selfContained, selfContainedWithPhotos } from '@/server/editor-saved-preview'
 import { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget, type StorefrontPublishTarget } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { createEntryDb } from '../../../packages/db/src/connect.ts'
+import { createTestDb, type TestDb } from '../../../packages/db/src/testing'
+
+// only who is asking, the address of the database and the language of the screen stand in
+const env = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: env.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }))
 
 const MB = 1024 * 1024
 const NAME = 'noto-sans-latin-ext-wght-normal.6d5a79315528.woff2'
@@ -99,33 +109,39 @@ const session = { tenantId: '11111111-1111-4111-8111-111111111111', userId: '222
 const previous = getConfiguredStorefrontPublishTarget()
 afterEach(() => configureStorefrontPublishTarget(previous))
 
+/** A page with the words in its title, its description, a heading, a text, a link and an alt text */
+function homeWith(words: string): PageData {
+  const content = [
+    { type: 'Heading', props: { id: 'words-heading', _v: 1, text: `Heading ${words}`, level: 'h2', align: 'start' } },
+    {
+      type: 'RichText',
+      props: {
+        id: 'words-text',
+        _v: 1,
+        width: 'normal',
+        content: {
+          blocks: [
+            { type: 'p', children: [{ text: `Text ${words}` }] },
+            { type: 'p', children: [{ text: 'Link', link: { kind: 'url', href: `https://buyer.example/?q=${words}` } }] },
+          ],
+        },
+      },
+    },
+    {
+      type: 'Image',
+      props: { id: 'words-image', _v: 1, image: { assetId: '00000000-0000-4000-8000-00000000abcd', alt: `Alt ${words}` }, aspect: 'auto' },
+    },
+  ]
+  return { root: { props: { title: `Title ${words}`, description: `About ${words}` } }, content } as unknown as PageData
+}
+const STARTS = ['Title ', 'About ', 'Heading ', 'Text ', '?q=', 'Alt ']
+
 describe('a published page in Noto Sans', () => {
   const publish = (words: string) => {
     const input = buildT01LightingCompileInput()
     const settings = structuredClone(input.site.settings) as typeof input.site.settings & { theme: { overrides?: unknown } }
     settings.theme.overrides = { font: { body: 'noto-sans' } }
-    const content = [
-      { type: 'Heading', props: { id: 'words-heading', _v: 1, text: `Heading ${words}`, level: 'h2', align: 'start' } },
-      {
-        type: 'RichText',
-        props: {
-          id: 'words-text',
-          _v: 1,
-          width: 'normal',
-          content: {
-            blocks: [
-              { type: 'p', children: [{ text: `Text ${words}` }] },
-              { type: 'p', children: [{ text: 'Link', link: { kind: 'url', href: `https://buyer.example/?q=${words}` } }] },
-            ],
-          },
-        },
-      },
-      {
-        type: 'Image',
-        props: { id: 'words-image', _v: 1, image: { assetId: '00000000-0000-4000-8000-00000000abcd', alt: `Alt ${words}` }, aspect: 'auto' },
-      },
-    ]
-    const home = { root: { props: { title: `Title ${words}`, description: `About ${words}` } }, content } as unknown as PageData
+    const home = homeWith(words)
     const pages = input.site.pages.map((page) =>
       page.type === 'HOME' ? { ...page, document: { ...(page.document as object), locales: { en: home, 'zh-CN': home, 'zh-TW': home } } } : page,
     )
@@ -145,8 +161,7 @@ describe('a published page in Noto Sans', () => {
     expect(fonts.length).toBeGreaterThan(1)
     for (const form of forms((fonts[0] as string).slice('assets/fonts/'.length)).filter((form) => !/["']/.test(form))) {
       const site = publish(form)
-      // the page title, the description, the heading, the text, the link and the alt text
-      for (const start of ['Title ', 'About ', 'Heading ', 'Text ', '?q=', 'Alt ']) expect(site.html, start).toContain(start + form)
+      for (const start of STARTS) expect(site.html, start).toContain(start + form)
       const answer = await preview(site)
       expectSame(rest(answer), rest(site.html))
 
@@ -164,9 +179,62 @@ describe('a published page in Noto Sans', () => {
   }, 60_000)
 })
 
+describe('the preview of a merchant who has no stored site yet', () => {
+  let tdb: TestDb
+  beforeAll(async () => {
+    tdb = await createTestDb()
+    await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_platform')
+      await tx.query(
+        "INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version,status) VALUES ($1,'preview-fonts','Fixture','样例','VN','lighting','1.0','ACTIVE')",
+        [session.tenantId],
+      )
+      await tx.query("INSERT INTO user_account(id,email,display_name) VALUES ($1,'owner@example.test','Owner')", [session.userId])
+      await tx.query("INSERT INTO membership(tenant_id,user_id,role,status) VALUES ($1,$2,'OWNER','ACTIVE')", [session.tenantId, session.userId])
+    })
+    env.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
+    env.session = session
+  }, 180_000)
+  afterAll(async () => {
+    await tdb?.close()
+  })
+
+  it('has the chosen fonts, the styles and the scripts inside, and leaves typed words as they are', async () => {
+    const chosen = { font: { heading: 'manrope', body: 'noto-sans' } }
+    const typed = 'url(fonts/noto-sans-latin-wght-normal.0123456789ab.woff2)'
+    const first = await previewAction(homeWith(typed), 'en', chosen)
+    if (!first.ok) throw new Error(first.message)
+    const sheetOf = (html: string) => [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(([, css]) => css as string).join('\n')
+    const faces = [...sheetOf(first.html).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, face]) => face as string)
+    for (const family of ['Noto Sans', 'Manrope']) expect(faces.filter((face) => face.includes(`'${family}'`)).length, family).toBeGreaterThan(1)
+
+    // no address of a font is left dead, and every one is a whole font file: a woff2 names its own length
+    expect(sheetOf(first.html).match(/url\(["']?(?:\/assets\/)?fonts\/[^)]*\)/g) ?? []).toEqual([])
+    for (const face of faces) {
+      const bytes = Buffer.from(/url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)/.exec(face)?.[1] ?? '', 'base64')
+      expect(bytes.subarray(0, 4).toString('latin1'), face.slice(0, 80)).toBe('wOF2')
+      expect(bytes.readUInt32BE(8)).toBe(bytes.length)
+    }
+    // nothing is left to fetch, and the styles and scripts of the site are there
+    expect(first.html.match(/<link\b[^>]*rel="(?:stylesheet|preload)"[^>]*>|<script\b[^>]*\ssrc=[^>]*>/g) ?? []).toEqual([])
+    expect(sheetOf(first.html)).toContain('--color-primary')
+    expect((first.html.match(/<script>[^<]/g) ?? []).length).toBeGreaterThan(0)
+
+    // the names of real font files, typed by the merchant in both forms, stay words in every place
+    const real = Object.keys(siteFonts({ body: 'noto-sans' }, ['en'])?.binaryFiles ?? {}).map((name) => name.slice('assets/fonts/'.length))
+    expect(real.length).toBeGreaterThan(1)
+    for (const form of forms(real[0] as string).filter((one) => !/["']/.test(one))) {
+      const seen = await previewAction(homeWith(form), 'en', chosen)
+      if (!seen.ok) throw new Error(seen.message)
+      for (const start of STARTS) expect(seen.html, start).toContain(start + form)
+      expect(seen.html.split('data:font/woff2').length - 1).toBe(faces.length)
+    }
+  }, 60_000)
+})
+
 // ---------------------------------------------------------------- very many photos
 
-it('6,000 different photos take at most about 2.5 times the time of 3,000', async () => {
+it('a page of 16,000 different photos takes at most about four times as long as eight pages of 2,000', async () => {
   const photo = new Uint8Array(30).fill(5)
   let asked = 0
   const storage = {
@@ -183,18 +251,21 @@ it('6,000 different photos take at most about 2.5 times the time of 3,000', asyn
       listed: Object.fromEntries(paths.map((path, n) => [path, { storageKey: `stored/${n}`, contentType: 'image/webp' }])),
     }
   }
-  const pages = { 3000: pageOf(3000), 6000: pageOf(6000) }
-  const best = { 3000: Number.POSITIVE_INFINITY, 6000: Number.POSITIVE_INFINITY }
-  // once unmeasured, so that the first size does not pay for warming up; then in turn, so that a busy moment meets both
-  for (let run = -1; run < 3; run++) {
-    for (const count of [3000, 6000] as const) {
+  // the same number of photos on both sides, so both times are long and noise meets them alike: work that grows with the
+  // photos gives about 1, work that grows with their square gives 8
+  const sides = { one: { page: pageOf(16_000), times: 1 }, eight: { page: pageOf(2_000), times: 8 } }
+  const best = { one: Number.POSITIVE_INFINITY, eight: Number.POSITIVE_INFINITY }
+  for (let run = 0; run < 3; run++) {
+    for (const side of ['eight', 'one'] as const) {
+      const { page, times } = sides[side]
       asked = 0
+      let answer = ''
       const start = performance.now()
-      const answer = await selfContainedWithPhotos(session, pages[count].html, {}, pages[count].listed)
-      if (run >= 0) best[count] = Math.min(best[count], performance.now() - start)
-      expect(asked).toBe(count)
-      expect(answer.split(`data:image/webp;base64,${base64(photo)}`).length - 1).toBe(count)
+      for (let time = 0; time < times; time++) answer = await selfContainedWithPhotos(session, page.html, {}, page.listed)
+      best[side] = Math.min(best[side], performance.now() - start)
+      expect(asked).toBe(16_000)
+      expect(answer.split(`data:image/webp;base64,${base64(photo)}`).length - 1).toBe(16_000 / times)
     }
   }
-  expect(best[6000] / best[3000], `3,000: ${Math.round(best[3000])} ms, 6,000: ${Math.round(best[6000])} ms`).toBeLessThan(2.5)
+  expect(best.one / best.eight, `one page: ${Math.round(best.one)} ms, eight pages: ${Math.round(best.eight)} ms`).toBeLessThan(4)
 }, 120_000)

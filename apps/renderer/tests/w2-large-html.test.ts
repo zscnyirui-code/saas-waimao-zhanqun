@@ -250,8 +250,9 @@ it('250 named sections with grids of 48 products take at most about twice the ti
   }
   const sites = { plain: siteOf(false), named: siteOf(true) }
   const best = { plain: Number.POSITIVE_INFINITY, named: Number.POSITIVE_INFINITY }
-  // in turn, so that a busy moment of the machine meets both
-  for (let run = 0; run < 3; run++) {
+  // in turn and five times, so that a busy moment of the machine meets both. Names that cost nothing give about 1; a search
+  // through the page for every name gave about 3
+  for (let run = 0; run < 5; run++) {
     for (const kind of ['plain', 'named'] as const) {
       const start = performance.now()
       const html = fileOf(renderer.compileStaticSiteRelease(sites[kind]), 'index.html')
@@ -260,7 +261,7 @@ it('250 named sections with grids of 48 products take at most about twice the ti
       expect(html.match(/ id="place-\d+"/g) ?? []).toHaveLength(kind === 'named' ? 250 : 0)
     }
   }
-  expect(best.named / best.plain, `named ${Math.round(best.named)} ms, plain ${Math.round(best.plain)} ms`).toBeLessThan(2.2)
+  expect(best.named / best.plain, `named ${Math.round(best.named)} ms, plain ${Math.round(best.plain)} ms`).toBeLessThan(2)
 }, 120_000)
 
 describe('a long page with sections that broke when they were not drawn at once', () => {
