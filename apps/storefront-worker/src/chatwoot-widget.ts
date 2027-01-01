@@ -60,8 +60,8 @@ export interface ChatwootTokenDb {
 
 /**
  * The tenant's Chatwoot website token when its web chat is provisioned, ACTIVE and switched on; else null.
- * Reads via the narrow SECURITY DEFINER RPC d5_chatwoot_widget_token() (migration 1449) so channel_account
- * keeps public_read = false. Any database problem (including a pre-1449 schema) means no injection, never a broken page.
+ * Reads via the narrow SECURITY DEFINER RPC d5_chatwoot_widget_token() (migration 1453) so channel_account
+ * keeps public_read = false. Any database problem (including a pre-1453 schema) means no injection, never a broken page.
  */
 export async function lookupChatwootWebsiteToken(db: ChatwootTokenDb, tenantId: string): Promise<string | null> {
   try {
