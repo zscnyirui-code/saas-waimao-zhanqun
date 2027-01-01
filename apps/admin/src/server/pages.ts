@@ -307,7 +307,7 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
-/** How far back a deleted entry can be brought back: this many characters of its list are read at most */
+/** How far back a deleted entry can be brought back: this many characters of lists are read at most, for all of one save */
 const HISTORY_LIMIT = 4_000_000
 /** and no more than this many versions are looked at, since the page stays locked meanwhile */
 const HISTORY_VERSIONS = 200
@@ -321,9 +321,11 @@ async function readEarlierLists(
   where: { tenantId: string; pageId: string; locale: string },
   list: ListPlace,
   take: (list: unknown) => boolean,
+  used: { characters: number; versions: number },
 ): Promise<void> {
   let below = 2_147_483_647
-  for (let read = 0, seen = 0; read < HISTORY_LIMIT && seen < HISTORY_VERSIONS; seen++) {
+  while (used.characters < HISTORY_LIMIT && used.versions < HISTORY_VERSIONS) {
+    used.versions += 1
     const found = await tx.query<{ version: number; list: string | null }>(
       `SELECT version, (jsonb_path_query_first(data->'locales'->$3::text, '$.** ? (@.props.id == $id && @.type == $type).props',
                 jsonb_build_object('id', $4::text, 'type', $5::text)) -> $6::text)::text AS list
@@ -334,7 +336,7 @@ async function readEarlierLists(
     if (!row) return
     below = row.version
     if (row.list === null) continue
-    read += row.list.length
+    used.characters += row.list.length
     if (take(JSON.parse(row.list))) return
   }
 }
@@ -344,6 +346,7 @@ async function assertFactsKept(tx: Tx, where: { tenantId: string; pageId: string
   const bindings = bindingsOf(old)
   const earlier = new Map<string, readonly unknown[]>()
   const history = (blockId: string, propKey: string) => earlier.get(JSON.stringify([blockId, propKey])) ?? []
+  const used = { characters: 0, versions: 0 }
   for (;;) {
     try {
       assertFactBindingsUnchanged(old, next, bindings, { history })
@@ -353,7 +356,7 @@ async function assertFactsKept(tx: Tx, where: { tenantId: string; pageId: string
       const key = list ? JSON.stringify([list.blockId, list.propKey]) : ''
       if (!list || earlier.has(key)) throw e
       const { needed, take } = earlierLists(old, next, list)
-      await readEarlierLists(tx, where, list, take)
+      await readEarlierLists(tx, where, list, take, used)
       earlier.set(key, needed)
     }
   }
