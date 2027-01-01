@@ -253,6 +253,7 @@ function fieldFor(
 const LIST_LABELS: Record<EditorLocale, Readonly<Record<string, string>>> = {
   'zh-CN': {
     productIds: '产品',
+    examplePictures: '示例产品的图片',
     headers: '列标题',
     rows: '表格内容',
     plan: '价格方案',
@@ -265,6 +266,7 @@ const LIST_LABELS: Record<EditorLocale, Readonly<Record<string, string>>> = {
   },
   en: {
     productIds: 'Products',
+    examplePictures: 'Pictures of the sample products',
     headers: 'Column headings',
     rows: 'Table rows',
     plan: 'Price plans',
@@ -296,8 +298,7 @@ export function fieldsForBlock(
   const props = (json.properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
-    // the pictures of the example cards are no setting of the merchant's: they end with the examples
-    if (key === 'id' || key === '_v' || key === 'hidden' || key === 'examplePictures') continue
+    if (key === 'id' || key === '_v' || key === 'hidden') continue
     out[key] = {
       ...fieldFor(key, schema, def, locale, factValues, mediaAssets, contentLocale, json.required?.includes(key) === true),
       label: propLabel(key, locale),
@@ -382,6 +383,16 @@ function AsStored({
   return filled ? createElement(ShopListingContext, { value: listing }, draw(own, true)) : draw(own)
 }
 
+const isEmptyList = (value: unknown): boolean => !Array.isArray(value) || value.length === 0
+
+/** Whether the block's own settings ask for sample product cards, whose pictures are then there to change */
+function drawsSamples(type: string, props: Record<string, unknown>): boolean {
+  if (props.examples !== true) return false
+  if (type === 'RelatedProducts') return isEmptyList(props.productIds)
+  if (type === 'ProductGrid' && (props.source as { kind?: unknown } | undefined)?.kind !== 'all') return false
+  return isEmptyList(props.items)
+}
+
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
 
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
@@ -445,6 +456,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
         const curProps = data.props ?? {}
+        if (next.examplePictures) next.examplePictures = { ...next.examplePictures, visible: drawsSamples(def.type, curProps) } as Field
         if (required.has(String(curProps.id))) next._devices = blockDevicesField(opts.locale, true) as unknown as Field
         for (const [key, maxLength] of tofFields) {
           next[key] = {

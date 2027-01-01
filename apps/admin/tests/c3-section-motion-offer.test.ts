@@ -116,7 +116,8 @@ describe('every section in every look', () => {
     const offered = offeredMotions(type, look, props)
     expect(offered).toEqual(PRESETS.filter((preset) => offered.includes(preset)))
     const own = motionLayer.motionPresetForBlock(type, look)
-    if (own) expect(offered).toContain(own)
+    // a bar that is always in the window never arrives: what plays on arrival is not offered there, its own included
+    if (own) expect(offered.includes(own)).toBe(!(type === 'Purchase' && look === 'sticky-bar'))
     const section = root(draw(type, props))
     for (const hidden of section.querySelectorAll('dialog, [popover], [hidden], script, style, template')) hidden.remove()
     for (const preset of offered) {

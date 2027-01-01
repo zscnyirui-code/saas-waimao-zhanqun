@@ -76,45 +76,59 @@ export function bindResizeHandle(
     down.preventDefault()
     handle.focus()
 
-    const move = (e: PointerEvent): void => {
-      if (e.pointerId !== down.pointerId) return
-      handle.dataset.dragging = ''
-      drag.move(e)
+    // Escape reaches the drag wherever the focus is: in the canvas, or in the window around its frame
+    const view = handle.ownerDocument.defaultView
+    const documents = [handle.ownerDocument, view?.frameElement?.ownerDocument].filter((doc) => doc !== undefined)
+    const onEscape = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      stop(false)
+    }
+    // the drag is the pointer's that began it: another finger or mouse neither moves nor ends it
+    const own = (then: (e: PointerEvent) => void) => (e: PointerEvent) => {
+      if (e.pointerId === down.pointerId) then(e)
     }
     const stop = (keep: boolean): void => {
       cancel = undefined
       for (const [type, listener] of listeners) handle.removeEventListener(type, listener as EventListener)
+      for (const doc of documents) doc.removeEventListener('keydown', onEscape, { capture: true })
       delete handle.dataset.dragging
       drag.end(keep)
     }
     const listeners = [
-      ['pointermove', move],
-      ['pointerup', () => stop(true)],
-      ['pointercancel', () => stop(false)],
-      ['lostpointercapture', () => stop(false)],
+      [
+        'pointermove',
+        own((e) => {
+          handle.dataset.dragging = ''
+          drag.move(e)
+        }),
+      ],
+      ['pointerup', own(() => stop(true))],
+      ['pointercancel', own(() => stop(false))],
+      ['lostpointercapture', own(() => stop(false))],
     ] as const
     for (const [type, listener] of listeners) handle.addEventListener(type, listener as EventListener)
+    for (const doc of documents) doc.addEventListener('keydown', onEscape, { capture: true })
     cancel = () => stop(false)
     handle.setPointerCapture(down.pointerId)
   }
 
   const keys = (e: KeyboardEvent): void => {
-    if (!cancel) {
-      key(e)
-      return
-    }
-    if (e.key !== 'Escape') return
-    e.stopPropagation()
-    cancel()
+    if (!cancel) key(e)
   }
+  // the browser's click after a drag, a press or a called-off drag would select what holds the handle instead
+  const click = (e: MouseEvent): void => e.stopPropagation()
 
   // capture, because the overlay portal stops the press on this element before its bubble listeners
   handle.addEventListener('pointerdown', start, { capture: true })
   handle.addEventListener('keydown', keys)
+  handle.addEventListener('click', click)
   return () => {
     cancel?.()
     handle.removeEventListener('pointerdown', start, { capture: true })
     handle.removeEventListener('keydown', keys)
+    handle.removeEventListener('click', click)
     release?.()
   }
 }

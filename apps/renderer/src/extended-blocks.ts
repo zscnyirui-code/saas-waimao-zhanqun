@@ -197,7 +197,7 @@ export const RelatedProducts = defineBlock({
     productIds: z.array(idSchema).max(12),
     /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
     examples: z.boolean().optional(),
-    /** Photos on those example cards in place of the drawings; set when a design is taken, never a field of the editor */
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
     examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: { title: 'Related Products', limit: 4, productIds: [] },
@@ -984,7 +984,7 @@ export const Catalog = defineBlock({
     emptyAction: button.optional(),
     /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
     examples: z.boolean().optional(),
-    /** Photos on those example cards in place of the drawings; set when a design is taken, never a field of the editor */
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
     examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: {

@@ -135,7 +135,7 @@ export const ProductGrid = defineBlock({
     showInquiryButton: z.boolean(),
     /** Added from the library: plainly marked example cards stand in until a product is on sale */
     examples: z.boolean().optional(),
-    /** Photos on those example cards in place of the drawings; set when a design is taken, never a field of the editor */
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
     examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: { source: { kind: 'all' }, limit: 12, columns: 3, showInquiryButton: true },
