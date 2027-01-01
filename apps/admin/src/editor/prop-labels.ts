@@ -172,7 +172,7 @@ const OWN_LABELS: Record<Locale, Readonly<Record<string, string>>> = {
     milestones: 'Milestones',
     year: 'Year',
     detail: 'Details',
-    partnerName: 'Partner name',
+    partnerName: 'Customer name',
     logo: 'Logo',
     consentRef: 'Consent reference',
     quote: 'Quote',

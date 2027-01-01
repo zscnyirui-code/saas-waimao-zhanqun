@@ -94,10 +94,43 @@ export function pendingRefusals(refused: ReadonlyMap<string, RefusedText>, data:
   return inPage(refused, data).flatMap(({ block, stored, text }) => (block && stored === text.base ? [{ type: block.type, text }] : []))
 }
 
-/** The refused texts whose stored text was changed between these two states of the page, by undo or by typing on the canvas */
-export function overtakenRefusals(refused: ReadonlyMap<string, RefusedText>, before: Data, after: Data): { type: string; text: RefusedText }[] {
+/**
+ * What became of the entry a text waits in after a change its list did not report (an undo, say): the same text with the
+ * new place or entry it belongs to, or null when it cannot stay. Entries can be alike in everything, so what the list held
+ * before decides, never the content alone.
+ */
+function entryAfter(held: RefusedText, was: unknown, is: unknown): RefusedText | null | undefined {
+  const entry = held.entry
+  if (!entry || !Array.isArray(was)) return undefined
+  const at = entryPlace(was, held)
+  const items = Array.isArray(is) ? is : []
+  const now = items.map((item) => JSON.stringify(item))
+  if (at < 0 || now[entry.at] === held.base) return undefined
+  const before = was.map((item) => JSON.stringify(item))
+  if (now.length === before.length && now.every((item, place) => place === at || item === before[place])) {
+    // rewritten where it is: it stays unless the very text it waits for was changed
+    const value = (item: unknown): string | undefined => JSON.stringify((item as Record<string, unknown> | null)?.[entry.key])
+    return value(items[at]) === value(was[at]) ? { ...held, base: now[at] as string, entry: { ...entry, at } } : null
+  }
+  const copies = (all: string[]): number => all.filter((item) => item === held.base).length
+  const moved = copies(now) >= copies(before) ? entryPlace(items, held) : -1
+  return moved < 0 ? null : { ...held, entry: { ...entry, at: moved } }
+}
+
+/**
+ * The refused texts a change of the page touched, by undo or by typing on the canvas: those whose stored text was changed,
+ * and those of a list entry that has to be told where it belongs now (`now`).
+ */
+export function overtakenRefusals(
+  refused: ReadonlyMap<string, RefusedText>,
+  before: Data,
+  after: Data,
+): { type: string; text: RefusedText; now?: RefusedText }[] {
   const earlier = inPage(refused, before)
-  return inPage(refused, after).flatMap(({ block, stored, text }, at) =>
-    block && stored !== text.base && stored !== earlier[at]?.stored ? [{ type: block.type, text }] : [],
-  )
+  return inPage(refused, after).flatMap(({ block, stored, text }, at) => {
+    if (!block) return []
+    if (!text.entry) return stored !== text.base && stored !== earlier[at]?.stored ? [{ type: block.type, text }] : []
+    const now = entryAfter(text, earlier[at]?.block?.props[text.entry.list], block.props[text.entry.list])
+    return now === undefined ? [] : [{ type: block.type, text, now: now ?? undefined }]
+  })
 }

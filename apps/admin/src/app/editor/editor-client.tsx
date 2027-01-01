@@ -385,9 +385,11 @@ export function EditorClient({
     const before = dataBefore.current
     dataBefore.current = data
     if (before === data) return
-    for (const { type, text } of overtakenRefusals(refusedByKey, before, data)) {
-      // a number box shows the stored number again by itself
-      if (text.content.type === 'number') continue
+    for (const { type, text, now } of overtakenRefusals(refusedByKey, before, data)) {
+      if (now) {
+        refused.put(now)
+        continue
+      }
       refused.drop(text.blockId, text.field)
       const name = sectionName(type, uiLocale)
       pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
