@@ -352,3 +352,86 @@ describe('the widget token', () => {
     expect(await widgetToken(second)).toBe('casemattershere')
   })
 })
+
+// The storefront asks this before it serves a page: pages published while chat was on still carry the built-in window.
+// Only a shop that switched its chat off is told so; one that never had a chat is served as it always was.
+describe('whether a shop switched its chat off', () => {
+  const switchedOff = async (shop: Shop) => (await visitor<{ off: boolean | null }>(shop, 'SELECT d5_web_chat_switched_off() AS off'))[0]?.off
+  const OFF: Chat = { ...BUILT_IN, status: 'DISCONNECTED' }
+  const hidden = (chat: Chat): Chat => ({ ...chat, enabled: false })
+
+  it.each<[string, Chat[], boolean]>([
+    ['no chat ever', [], false],
+    ['the built-in chat on', [BUILT_IN], false],
+    ['the built-in chat off', [OFF], true],
+    ['the built-in chat off and on again', [OFF, BUILT_IN], false],
+    ['the built-in chat off twice', [OFF, OFF], true],
+    ['an inbox with a token', [WITH_TOKEN], false],
+    ['an inbox without a token', [NO_TOKEN], false],
+    ['a hidden inbox with a token', [hidden(WITH_TOKEN)], true],
+    ['a hidden inbox without a token', [hidden(NO_TOKEN)], true],
+    ['a hidden inbox and one that is on', [hidden(WITH_TOKEN), NO_TOKEN], false],
+    ['two hidden inboxes', [hidden(WITH_TOKEN), hidden(NO_TOKEN)], true],
+    ['the built-in chat on and a hidden inbox', [BUILT_IN, hidden(WITH_TOKEN)], false],
+    ['the built-in chat off and an inbox', [OFF, WITH_TOKEN], false],
+    ['the built-in chat off and a hidden inbox', [OFF, hidden(WITH_TOKEN)], true],
+    ['an inbox that was disconnected', [{ ...WITH_TOKEN, status: 'DISCONNECTED' }], true],
+    ['an inbox that is not connected yet', [{ ...WITH_TOKEN, status: 'PENDING' }], false],
+    ['a hidden inbox that is not connected yet', [{ ...hidden(WITH_TOKEN), status: 'PENDING' }], true],
+    ['an inbox with an error', [{ ...WITH_TOKEN, status: 'ERROR' }], false],
+    ['a hidden inbox with an error', [{ ...hidden(WITH_TOKEN), status: 'ERROR' }], true],
+  ])('%s', async (_name, chats, off) => {
+    const others = [await openShop([OFF]), await openShop([hidden(WITH_TOKEN)]), await openShop([BUILT_IN]), await openShop([])]
+    const shop = await openShop(chats)
+    expect(await switchedOff(shop)).toBe(off)
+    // each of the others has its own answer, whatever this one says
+    expect(await Promise.all(others.map(switchedOff))).toEqual([true, true, false, false])
+  })
+
+  it.each(SHOPS)('follows the switch in a shop with %s', async (_name, chats) => {
+    const shop = await openShop(chats)
+    expect(await switchedOff(shop)).toBe(false)
+    await turn(shop, false)
+    expect(await switchedOff(shop)).toBe(true)
+    await turn(shop, true)
+    expect(await switchedOff(shop)).toBe(false)
+  })
+
+  it('is about the website chat alone: another channel that was disconnected says nothing', async () => {
+    const shop = await openShop([])
+    await platform("UPDATE channel_account SET status = 'DISCONNECTED' WHERE tenant_id = $1 AND channel = 'WHATSAPP'", [shop.tenantId])
+    expect(await switchedOff(shop)).toBe(false)
+    // and one that is on does not stand in for a chat that is off
+    expect(await switchedOff(await openShop([OFF]))).toBe(true)
+  })
+
+  it('is false when no shop is named, and only the storefront may ask', async () => {
+    const off = await openShop([OFF])
+    const unnamed = await tdb.admin.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE app_public')
+      return (await tx.query<{ off: boolean }>('SELECT d5_web_chat_switched_off() AS off')).rows
+    })
+    expect(unnamed).toEqual([{ off: false }])
+    await expect(
+      tdb.db.asTenant({ tenantId: off.tenantId, userId: off.owner, actor: 'MEMBER' }, (tx) => tx.query('SELECT d5_web_chat_switched_off()')),
+    ).rejects.toMatchObject({ code: '42501' })
+    // the storefront learns yes or no, never a row
+    await expect(visitor(off, 'SELECT status FROM channel_account')).rejects.toMatchObject({ code: '42501' })
+    const [made] = await platform(
+      `SELECT pg_get_userbyid(p.proowner) AS owner, p.prosecdef AS definer, p.provolatile AS volatility, p.pronargs AS arguments,
+              p.prorettype::regtype::text AS returns, 'search_path=public, pg_temp' = ANY (p.proconfig) AS fixed_path,
+              (SELECT array_agg(CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END ORDER BY 1)
+                 FROM aclexplode(p.proacl) a WHERE a.privilege_type = 'EXECUTE' AND a.grantee <> p.proowner)::text[] AS callers
+         FROM pg_proc p WHERE p.proname = 'd5_web_chat_switched_off'`,
+    )
+    expect(made).toEqual({
+      owner: 'app_platform',
+      definer: true,
+      volatility: 's',
+      arguments: 0,
+      returns: 'boolean',
+      fixed_path: true,
+      callers: ['app_public'],
+    })
+  })
+})

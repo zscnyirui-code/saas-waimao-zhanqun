@@ -343,7 +343,7 @@ describe('chat lead bot check outside sandbox', () => {
 
     await asPlatform(`UPDATE channel_account SET status = 'DISCONNECTED' WHERE tenant_id = $1`, [TENANT_B])
     const off = await ask(HOST_B, 'buyer-session-0002')
-    expect(off.status).toBe(200)
+    expect(off.status).toBe(503)
     expect(off.body.leadHandoffToken).toBeUndefined()
     const allowed = await createEntryDb(fx.appDriver, 'edge').asPublic(
       { tenantId: TENANT_B },
