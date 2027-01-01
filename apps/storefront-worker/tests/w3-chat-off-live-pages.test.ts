@@ -8,14 +8,14 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { type CompileInput, createStaticSiteRenderer } from '@platform/renderer'
-import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createEntryDb } from '../../../packages/db/src/connect.ts'
 import { loadMigrations } from '../../../packages/db/src/migrations.ts'
 import { createTestDb, type TestDb } from '../../../packages/db/src/testing.ts'
+import { hideBuiltinChat } from '../src/chat-switch.ts'
 import { addChatwootWidget, CHATWOOT_BOOTSTRAP_PATH } from '../src/chatwoot-widget.ts'
 import { type RunningStorefrontServer, startStorefrontServer } from '../src/server-runtime.ts'
+import { files, published } from './w3-chat-pages.ts'
 
 // Loaded at run time: a static import would make this app's type check compile admin's '@/...' paths
 const { setWebChatEnabled } = (await import(/* @vite-ignore */ fileURLToPath(new URL('../../admin/src/server/web-chat-pg.ts', import.meta.url)))) as {
@@ -61,31 +61,6 @@ interface Bench {
 
 // ---------------------------------------------------------------- the pages, published while chat was on
 
-const files: Record<string, { content: string | Uint8Array; contentType: string }> = (() => {
-  const demo = buildDemoCompileInput()
-  const talk = (title: string) => ({
-    root: { props: { title } },
-    content: [
-      { type: 'ChatLauncher', props: { id: 'talk-floating', _v: 1, _variant: 'floating', title, buttonLabel: title, position: 'floating' } },
-      { type: 'ChatLauncher', props: { id: 'talk-card', _v: 1, _variant: 'inline-card', title, buttonLabel: title, position: 'floating' } },
-      { type: 'InquiryForm', props: { id: 'talk-form', _v: 1, title, extraFields: [], submitLabel: title, consentText: title, successMessage: title } },
-    ],
-  })
-  const page = {
-    id: '00000000-0000-4000-8000-00000000f00d',
-    type: 'CUSTOM',
-    route: '/talk',
-    document: { schemaVersion: 1, locales: { en: talk('Talk to us'), 'zh-CN': talk('在线咨询') } },
-  }
-  const input = {
-    ...demo,
-    trustLevel: 'T1',
-    enableStorefrontChat: true,
-    site: { ...demo.site, pages: [...demo.site.pages, page] },
-  } as unknown as CompileInput
-  const release = createStaticSiteRenderer().compileStaticSiteRelease(input)
-  return { ...release.files, ...release.binaryFiles } as typeof files
-})()
 const PAGES: [string, string][] = [
   ['/', 'index.html'],
   ['/contact', 'contact/index.html'],
@@ -94,7 +69,6 @@ const PAGES: [string, string][] = [
   ['/zh-CN/contact', 'zh-CN/contact/index.html'],
   ['/zh-CN/talk', 'zh-CN/talk/index.html'],
 ]
-const published = (file: string) => String(files[file]?.content)
 
 // ---------------------------------------------------------------- shops and servers
 
@@ -431,6 +405,53 @@ describe.each(SERVERS)('the page for an address that does not exist, on a server
     const answer = await missing(await openShop(bench, 'none'))
     expect(answer.status).toBe(404)
     expect(answer.body === published('404.html')).toBe(true)
+  }, 60_000)
+})
+
+describe('the page for an address that does not exist, where chat goes through Chatwoot', () => {
+  const ask = (shop: Shop, address: string) => send(bench.servers['with Chatwoot'], shop, address)
+
+  it('gets Chatwoot in place of the built-in window, and is still a 404', async () => {
+    const shop = await openShop(bench, 'inbox')
+    const answer = await ask(shop, '/no-such-page')
+    expect(answer.status).toBe(404)
+    expect(answer.body).toContain(`src="${CHATWOOT_BOOTSTRAP_PATH}"`)
+    expect(answer.body).toContain(`data-chatwoot-token="${shop.token}"`)
+    expect(answer.headers['content-security-policy']).toMatch(new RegExp(`script-src [^;]*${CHATWOOT}`))
+    expect(visible(answer.body)).toEqual([])
+    const length = answer.headers['content-length']
+    if (length !== undefined) expect(Number(length)).toBe(answer.bytes)
+  }, 60_000)
+
+  it('names no other shop: two shops asked in turn and at once, pages and missing pages', async () => {
+    const [a, b] = [await openShop(bench, 'inbox'), await openShop(bench, 'inbox')]
+    const visits: [Shop, Shop, string][] = ['/', '/no-such-page', '/talk', '/zh-CN/talk', '/no-such-page', '/'].flatMap((address): [Shop, Shop, string][] => [
+      [a, b, address],
+      [b, a, address],
+    ])
+    const check = (answer: Answer, [own, other, address]: [Shop, Shop, string]) => {
+      expect.soft(answer.body, address).toContain(`data-chatwoot-token="${own.token}"`)
+      expect.soft(answer.body.includes(String(other.token)), address).toBe(false)
+    }
+    for (const visit of visits) check(await ask(visit[0], visit[2]), visit)
+    const together = await Promise.all(visits.map(([own, , address]) => ask(own, address)))
+    for (const [i, answer] of together.entries()) check(answer, visits[i] as [Shop, Shop, string])
+  }, 60_000)
+
+  it('is left alone in a shop with the built-in chat or none, and carries no Chatwoot once an inbox shop is off', async () => {
+    for (const kind of ['built-in', 'none'] as const) {
+      const answer = await ask(await openShop(bench, kind), '/no-such-page')
+      expect(answer.status).toBe(404)
+      expect(answer.body === published('404.html'), kind).toBe(true)
+      expect(String(answer.headers['content-security-policy'])).not.toContain(CHATWOOT)
+    }
+    const off = await openShop(bench, 'inbox')
+    await turn(bench, off, false)
+    for (const [address, file] of [...PAGES, ['/no-such-page', '404.html']] as [string, string][]) {
+      const answer = await ask(off, address)
+      expect(answer.body === hideBuiltinChat(published(file)), file).toBe(true)
+      expect(String(answer.headers['content-security-policy'])).not.toContain(CHATWOOT)
+    }
   }, 60_000)
 })
 
