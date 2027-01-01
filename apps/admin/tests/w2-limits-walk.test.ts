@@ -10,7 +10,22 @@ import { fromPuckData } from '@/editor/puck-data'
 import { sectionName } from '@/editor/section-catalog'
 import { boxText, enter, linesOf, paste as pasteHtml, section, text } from './c3-pr2299-review1-box.ts'
 import { click, closeEditor, content, loadParts, openEditor, select, settle, store } from './c3-pr2299-window.ts'
-import { backspace, cursor, defOf, type Field, fieldWith, insert, jsonOf, type Lang, notTaken, panel, paste, propsOf, unfold } from './w2-limits-kit.ts'
+import {
+  backspace,
+  cursor,
+  defOf,
+  type Field,
+  fieldsIn,
+  fieldWith,
+  insert,
+  jsonOf,
+  type Lang,
+  notTaken,
+  panel,
+  paste,
+  propsOf,
+  unfold,
+} from './w2-limits-kit.ts'
 
 const { save, publish, preview, propose } = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn(), preview: vi.fn(), propose: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
@@ -577,6 +592,28 @@ describe.each(Object.keys(WITH_ANSWERS) as WithAnswers[])('%s: lines that wait i
     await select(1)
     await unfold()
   }
+  const redo = async () => {
+    await act(async () => store().history.forward())
+    await settle(200)
+    await select(1)
+    await unfold()
+  }
+  /** The entries changed by something other than their own editor */
+  const fromOutside = async (items: object[]) => {
+    const section = content()[1] as { type: string; props: object }
+    await act(async () =>
+      store().dispatch({
+        type: 'replace',
+        destinationIndex: 1,
+        destinationZone: 'root:default-zone',
+        data: { ...section, props: { ...section.props, items } },
+      }),
+    )
+    await select(0)
+    await select(1)
+    await unfold()
+    await settle(700)
+  }
   const entries = () => propsOf(ID).items as Record<string, unknown>[]
   const order = () => entries().map((one) => one[name])
   const stored = (entry: string) => linesOf(entries().find((one) => one[name] === entry)?.[body])
@@ -608,6 +645,13 @@ describe.each(Object.keys(WITH_ANSWERS) as WithAnswers[])('%s: lines that wait i
     }
     expect(status()?.dataset.autosaveStatus).not.toBe('saved')
   }
+  const DROPPED = /\b(dropped|discarded|deleted|removed|gone|lost)\b/i
+  /** What is said outside the settings: a toast, or a line in the window */
+  const told = () =>
+    [...document.querySelectorAll('[role="status"], [role="alert"]')]
+      .filter((one) => !panel().contains(one))
+      .map((one) => one.textContent ?? '')
+      .join('\n')
   const waitsFor = async (entry: string) => {
     waits(entry)
     await settle(AUTOSAVE)
@@ -660,8 +704,11 @@ describe.each(Object.keys(WITH_ANSWERS) as WithAnswers[])('%s: lines that wait i
 
     it('it is deleted itself: the lines go with it, and Publish is free', async () => {
       await openWith(which, 'First')
+      expect(told()).not.toMatch(DROPPED)
       await press('First', 'remove')
       expect(order()).toEqual(['Second', 'Third'])
+      // text that was never saved does not go without a word
+      expect(told()).toMatch(DROPPED)
       await gone()
     })
 
@@ -683,29 +730,81 @@ describe.each(Object.keys(WITH_ANSWERS) as WithAnswers[])('%s: lines that wait i
       await waitsFor('First')
     })
 
+    it('its name is edited, and that is undone and done again: the lines stay', async () => {
+      await openWith(which, 'Second')
+      await cursor(fieldWith('Second'), 'all')
+      await insert(fieldWith('Second'), 'Renamed')
+      await settle(700)
+      expect(order()).toEqual(['First', 'Renamed', 'Third'])
+      waits('Renamed')
+      await undo()
+      expect(order()).toEqual(NAMES)
+      waits('Second')
+      await redo()
+      expect(order()).toEqual(['First', 'Renamed', 'Third'])
+      await waitsFor('Renamed')
+      expect(stored('Renamed')).toEqual([answerOf('Second')])
+    })
+
+    it('its name is changed from outside: the lines stay', async () => {
+      await openWith(which, 'Second')
+      await fromOutside(entries().map((one) => (one[name] === 'Second' ? { ...one, [name]: 'Renamed' } : one)))
+      expect(order()).toEqual(['First', 'Renamed', 'Third'])
+      await waitsFor('Renamed')
+      expect(stored('Renamed')).toEqual([answerOf('Second')])
+    })
+
     it.each(['below', 'above'] as const)('an entry is added %s it', async (where) => {
       await openWith(which, 'Second')
       if (where === 'below') await click(panel().querySelector(`[data-field="items"] [data-list-action="add"]`))
-      else {
-        const section = content()[1] as { type: string; props: object }
-        const items = [{ [name]: 'New', [body]: text('Fresh') }, ...entries()]
-        await act(async () =>
-          store().dispatch({
-            type: 'replace',
-            destinationIndex: 1,
-            destinationZone: 'root:default-zone',
-            data: { ...section, props: { ...section.props, items } },
-          }),
-        )
-        await select(0)
-        await select(1)
-        await unfold()
-      }
+      else await fromOutside([{ [name]: 'New', [body]: text('Fresh') }, ...entries()])
       await settle(700)
       expect(order()).toHaveLength(4)
       expect(order().indexOf('Second')).toBe(where === 'below' ? 1 : 2)
       await waitsFor('Second')
     })
+  })
+
+  it('beside entries that are alike in everything: its name is edited, which is undone, and is changed from outside', async () => {
+    const alike = { [name]: 'Alike', [body]: text('Same') }
+    await open(pageOf(block(type, ID, { items: [alike, alike, alike].map((one) => structuredClone(one)) })), 'easy', 'en')
+    await select(1)
+    await unfold()
+    await settle(700)
+    const boxes = () => [...panel().querySelectorAll<HTMLTextAreaElement>('[data-field="items"] textarea')]
+    const names = () => fieldsIn(panel().querySelector('[data-field="items"]') as Element).filter((one) => one.nodeName !== 'TEXTAREA' && one.value !== '')
+    const second = () => {
+      expect(boxes().map((one) => one.value === PASTED)).toEqual([false, true, false])
+      expect(beside(boxes()[1])).toMatch(WORDS.en.parts)
+      expect(status()?.dataset.autosaveStatus).not.toBe('saved')
+    }
+    await cursor(boxes()[1] as Field, 'all')
+    await paste(boxes()[1] as Field, PASTED)
+    await settle(700)
+    second()
+    await cursor(names()[1] as Field, 'all')
+    await insert(names()[1] as Field, 'Renamed')
+    await settle(700)
+    expect(order()).toEqual(['Alike', 'Renamed', 'Alike'])
+    second()
+    await undo()
+    expect(order()).toEqual(['Alike', 'Alike', 'Alike'])
+    second()
+    await fromOutside(entries().map((one, at) => (at === 1 ? { ...one, [name]: 'Other' } : one)))
+    expect(order()).toEqual(['Alike', 'Other', 'Alike'])
+    second()
+  })
+
+  // happy-dom has no layout: that nothing lies over the buttons of the next entry only a real browser shows
+  it('the note of lines that wait stands in the flow under its field, in its own entry', async () => {
+    await openWith('different answers', 'First')
+    const note = [...row('First').querySelectorAll<HTMLElement>('[role="status"], [role="alert"]')].find((one) => WORDS.en.parts.test(one.textContent ?? ''))
+    expect(note).toBeDefined()
+    expect(box('First').compareDocumentPosition(note as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (let at = note as HTMLElement | null; at && at !== row('First'); at = at.parentElement) {
+      expect(at.className).not.toMatch(/(?:^|[\s:])(?:absolute|fixed|h-0|max-h-0)(?:\s|$)/)
+      expect(['absolute', 'fixed']).not.toContain(at.style.position)
+    }
   })
 
   it('put right after a move, the text is stored in the entry it was written in', async () => {
