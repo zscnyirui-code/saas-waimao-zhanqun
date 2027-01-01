@@ -4,15 +4,15 @@
 import { type BuiltinDemo, DEMO_HEADLINES } from '@platform/renderer/builtin-demos'
 import { exampleDrawing, exampleWord } from '@platform/renderer/example-content'
 import { TRADITIONAL } from '@platform/renderer/section-samples-tw'
-import { STARTER_CC0_MEDIA, STARTER_NOT_GOODS, starterCc0Label } from '@platform/renderer/starter-cc0-media'
+import { STARTER_CC0_MEDIA, STARTER_NOT_GOODS, starterCc0Label, starterGoodsPhotos } from '@platform/renderer/starter-cc0-media'
 
 export type DemoLocale = 'en' | 'zh-CN' | 'zh-TW' | 'ar'
 type Words = readonly [en: string, zh: string, zhTw: string, ar: string]
 const AT: Record<DemoLocale, number> = { en: 0, 'zh-CN': 1, 'zh-TW': 2, ar: 3 }
 
 interface Trade {
-  /** three product cards: the starter photo (its number) and a name that fits what it shows */
-  readonly cards: readonly (readonly [photo: number, name: Words])[]
+  /** three product cards: names that fit the trade's goods photos (starterGoodsPhotos), in their order */
+  readonly names: readonly [Words, Words, Words]
   readonly categories: readonly [Words, Words, Words]
   readonly productText: Words
   readonly products: Words
@@ -25,10 +25,10 @@ interface Trade {
 
 const TRADES: Readonly<Record<string, Trade>> = {
   lighting: {
-    cards: [
-      [1, ['Pendant lamp', '吊灯', '吊燈', 'مصباح معلق']],
-      [2, ['LED bulb', 'LED 灯泡', 'LED 燈泡', 'لمبة LED']],
-      [3, ['Harbour floodlight', '港口泛光灯', '港口泛光燈', 'كشاف للموانئ']],
+    names: [
+      ['Pendant lamp', '吊灯', '吊燈', 'مصباح معلق'],
+      ['LED bulb', 'LED 灯泡', 'LED 燈泡', 'لمبة LED'],
+      ['Harbour floodlight', '港口泛光灯', '港口泛光燈', 'كشاف للموانئ'],
     ],
     categories: [
       ['Indoor lamps', '室内灯具', '室內燈具', 'مصابيح داخلية'],
@@ -49,10 +49,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about lamps', '咨询灯具', '洽詢燈具', 'اسأل عن المصابيح'],
   },
   small_appliance: {
-    cards: [
-      [4, ['Coffee tool set', '咖啡器具套装', '咖啡器具組', 'طقم أدوات القهوة']],
-      [5, ['Countertop oven', '台式烤箱', '桌上型烤箱', 'فرن صغير']],
-      [6, ['Spare parts', '备用配件', '備用零件', 'قطع غيار']],
+    names: [
+      ['Coffee tool set', '咖啡器具套装', '咖啡器具組', 'طقم أدوات القهوة'],
+      ['Countertop oven', '台式烤箱', '桌上型烤箱', 'فرن صغير'],
+      ['Spare parts', '备用配件', '備用零件', 'قطع غيار'],
     ],
     categories: [
       ['Coffee and drinks', '咖啡与饮品', '咖啡與飲品', 'القهوة والمشروبات'],
@@ -73,10 +73,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about appliances', '咨询家电', '洽詢家電', 'اسأل عن الأجهزة'],
   },
   machinery: {
-    cards: [
-      [7, ['Pump unit', '泵组', '泵組', 'وحدة مضخة']],
-      [8, ['Furnace plant', '炉窑设备', '爐窯設備', 'معدات أفران']],
-      [3, ['Lifting equipment', '起重设备', '起重設備', 'معدات رفع']],
+    names: [
+      ['Pump unit', '泵组', '泵組', 'وحدة مضخة'],
+      ['Furnace plant', '炉窑设备', '爐窯設備', 'معدات أفران'],
+      ['Lifting equipment', '起重设备', '起重設備', 'معدات رفع'],
     ],
     categories: [
       ['Pumps and drives', '泵与传动', '泵與傳動', 'مضخات ومحركات'],
@@ -92,10 +92,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about a machine', '咨询设备', '洽詢設備', 'اسأل عن آلة'],
   },
   furniture: {
-    cards: [
-      [10, ['Meeting table', '会议桌', '會議桌', 'طاولة اجتماعات']],
-      [11, ['Dining set', '餐桌椅组合', '餐桌椅組', 'طقم طعام']],
-      [12, ['Cane chair', '藤面椅', '藤面椅', 'كرسي خيزران']],
+    names: [
+      ['Meeting table', '会议桌', '會議桌', 'طاولة اجتماعات'],
+      ['Dining set', '餐桌椅组合', '餐桌椅組', 'طقم طعام'],
+      ['Cane chair', '藤面椅', '藤面椅', 'كرسي خيزران'],
     ],
     categories: [
       ['Office furniture', '办公家具', '辦公家具', 'أثاث مكتبي'],
@@ -116,10 +116,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about furniture', '咨询家具', '洽詢家具', 'اسأل عن الأثاث'],
   },
   textiles: {
-    cards: [
-      [13, ['Patterned fabric', '印花面料', '印花布料', 'قماش مزخرف']],
-      [14, ['Embroidered garment', '刺绣服装', '刺繡服裝', 'ثوب مطرز']],
-      [15, ['Ready-to-wear', '成衣', '成衣', 'ملابس جاهزة']],
+    names: [
+      ['Patterned fabric', '印花面料', '印花布料', 'قماش مزخرف'],
+      ['Embroidered garment', '刺绣服装', '刺繡服裝', 'ثوب مطرز'],
+      ['Ready-to-wear', '成衣', '成衣', 'ملابس جاهزة'],
     ],
     categories: [
       ['Fabrics', '面料', '布料', 'أقمشة'],
@@ -135,10 +135,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about textiles', '咨询面料与服装', '洽詢布料與服裝', 'اسأل عن المنسوجات'],
   },
   auto_parts: {
-    cards: [
-      [16, ['Signal lamp', '信号灯', '訊號燈', 'مصباح إشارة']],
-      [17, ['Steering wheel', '方向盘', '方向盤', 'عجلة قيادة']],
-      [18, ['Fleet service parts', '车队维保件', '車隊維保件', 'قطع صيانة الأساطيل']],
+    names: [
+      ['Signal lamp', '信号灯', '訊號燈', 'مصباح إشارة'],
+      ['Steering wheel', '方向盘', '方向盤', 'عجلة قيادة'],
+      ['Fleet service parts', '车队维保件', '車隊維保件', 'قطع صيانة الأساطيل'],
     ],
     categories: [
       ['Lamps and signals', '车灯与信号', '車燈與訊號', 'مصابيح وإشارات'],
@@ -154,10 +154,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about parts', '咨询配件', '洽詢配件', 'اسأل عن القطع'],
   },
   electronics: {
-    cards: [
-      [19, ['Circuit board', '电路板', '電路板', 'لوحة دارة']],
-      [21, ['Rack cabling', '机柜布线组件', '機櫃布線組件', 'توصيلات الخزائن']],
-      [6, ['Component kit', '元器件套装', '元件套組', 'طقم مكونات']],
+    names: [
+      ['Circuit board', '电路板', '電路板', 'لوحة دارة'],
+      ['Rack cabling', '机柜布线组件', '機櫃布線組件', 'توصيلات الخزائن'],
+      ['Component kit', '元器件套装', '元件套組', 'طقم مكونات'],
     ],
     categories: [
       ['Boards', '板卡', '板卡', 'لوحات'],
@@ -173,10 +173,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about electronics', '咨询电子产品', '洽詢電子產品', 'اسأل عن الإلكترونيات'],
   },
   building_materials: {
-    cards: [
-      [22, ['Relief tile', '浮雕瓷砖', '浮雕磁磚', 'بلاط منقوش']],
-      [23, ['Facade panel', '外墙板', '外牆板', 'ألواح واجهات']],
-      [24, ['Scaffolding system', '脚手架系统', '鷹架系統', 'نظام سقالات']],
+    names: [
+      ['Relief tile', '浮雕瓷砖', '浮雕磁磚', 'بلاط منقوش'],
+      ['Facade panel', '外墙板', '外牆板', 'ألواح واجهات'],
+      ['Scaffolding system', '脚手架系统', '鷹架系統', 'نظام سقالات'],
     ],
     categories: [
       ['Tiles', '瓷砖', '磁磚', 'بلاط'],
@@ -192,10 +192,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about materials', '咨询建材', '洽詢建材', 'اسأل عن المواد'],
   },
   packaging: {
-    cards: [
-      [25, ['Amber bottle', '棕色精油瓶', '棕色精油瓶', 'قارورة كهرمانية']],
-      [26, ['Glass bottle', '玻璃瓶', '玻璃瓶', 'زجاجة']],
-      [27, ['Printed box', '印花盒', '印花盒', 'علبة مطبوعة']],
+    names: [
+      ['Amber bottle', '棕色精油瓶', '棕色精油瓶', 'قارورة كهرمانية'],
+      ['Glass bottle', '玻璃瓶', '玻璃瓶', 'زجاجة'],
+      ['Printed box', '印花盒', '印花盒', 'علبة مطبوعة'],
     ],
     categories: [
       ['Cosmetic bottles', '化妆品瓶', '化妝品瓶', 'قوارير التجميل'],
@@ -211,10 +211,10 @@ const TRADES: Readonly<Record<string, Trade>> = {
     form: ['Ask about packaging', '咨询包装', '洽詢包裝', 'اسأل عن التغليف'],
   },
   beauty_personal_care: {
-    cards: [
-      [28, ['Serum vial', '精华小瓶', '精華小瓶', 'قارورة سيروم']],
-      [29, ['Spa towel set', '水疗毛巾组', '水療毛巾組', 'طقم مناشف سبا']],
-      [30, ['Bath salts', '浴盐', '浴鹽', 'أملاح الاستحمام']],
+    names: [
+      ['Serum vial', '精华小瓶', '精華小瓶', 'قارورة سيروم'],
+      ['Spa towel set', '水疗毛巾组', '水療毛巾組', 'طقم مناشف سبا'],
+      ['Bath salts', '浴盐', '浴鹽', 'أملاح الاستحمام'],
     ],
     categories: [
       ['Skin care', '护肤', '護膚', 'العناية بالبشرة'],
@@ -517,14 +517,15 @@ export function dressDemoPage(html: string, demo: BuiltinDemo, locale: DemoLocal
 
   const own = STARTER_CC0_MEDIA.flatMap((item, n) => (item.industry === demo.industry ? [n + 1] : [])).filter((n) => !STARTER_NOT_GOODS.includes(photo(n).slug))
   // the goods carry the names that fit them; a story or the works may also show what belongs to no one trade
-  const goods = trade.cards.map(([n]) => n)
+  const cards = starterGoodsPhotos(demo.industry).map((item, i) => [STARTER_CC0_MEDIA.indexOf(item) + 1, trade.names[i] as Words] as const)
+  const goods = cards.map(([n]) => n)
   const stories = [...own, ...NEUTRAL.filter((n) => !own.includes(n))]
   if (Number(demo.id.slice(4)) > 10) {
     goods.reverse()
     own.reverse()
     stories.reverse()
   }
-  const nameOf = (n: number | undefined) => (trade.cards.find(([photo]) => photo === n) ?? trade.cards[0])?.[1][at] as string
+  const nameOf = (n: number | undefined) => (cards.find(([photo]) => photo === n) ?? cards[0])?.[1][at] as string
 
   const parts = sectionsOf(html)
   const shown = parts.map(photosIn)
@@ -574,7 +575,7 @@ export function dressDemoPage(html: string, demo: BuiltinDemo, locale: DemoLocal
         const rest = out.slice(offset + all.length).split('<img ')[0] as string
         let n: number | undefined
         if (rest.includes(`>${categoryName}<`)) {
-          const next = categories[category++ % trade.cards.length]
+          const next = categories[category++ % cards.length]
           n = next === undefined ? undefined : pick([next])
         } else n = pick(among)
         // without a photo a figure goes with its caption: a caption under nothing says nothing

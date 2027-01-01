@@ -8,7 +8,7 @@ import type { SitePageKind } from './builtin-site-templates.ts'
 import { examplePicture } from './example-content.ts'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import { type SampleLocale, sampleProps } from './section-samples.ts'
-import { STARTER_CC0_MEDIA, STARTER_NOT_GOODS, type StarterCc0MediaItem, starterCc0ById, starterCc0Label } from './starter-cc0-media.ts'
+import { type StarterCc0MediaItem, starterCc0ById, starterCc0Label, starterGoodsPhotos } from './starter-cc0-media.ts'
 
 export interface DemoBlock {
   readonly type: string
@@ -577,8 +577,8 @@ export interface DemoSectionContext {
   readonly kind: SitePageKind
   /** the demo's id: its home page opens with its own headline */
   readonly demo: string
-  /** the industry of the shop that takes the demo; without it (the public demo sites) the library's drawings stay */
-  readonly shop?: string
+  /** a shop takes the demo: starter photos of its trade stand where the library draws (the public demo sites keep the drawings) */
+  readonly photos?: boolean
 }
 
 const sampleLocale = (locale: string): SampleLocale => (locale === 'zh-CN' || locale === 'zh-TW' ? locale : 'en')
@@ -615,17 +615,8 @@ export function demoSection(block: DemoBlock, context: DemoSectionContext, id: s
     type: block.type,
     props: { ...content, ...structuredClone(block.props ?? {}), ...lookProps(block), id, _v: def.version },
   } as unknown as Section
-  if (context.shop === undefined) return section
-  return withStarterPhotos(section, starterPhotos(context.shop, industry), sampleLocale(locale)) as Section
-}
-
-/** The starter photos of the shop's own industry, or of the demo's trade where there are none of the shop's */
-function starterPhotos(shop: string, trade: string) {
-  // sign-up and the industry packs have their own words for small appliances
-  const industry = shop === 'appliance' || shop === 'appliances' ? 'small_appliance' : shop
-  const usable = STARTER_CC0_MEDIA.filter((item) => !STARTER_NOT_GOODS.includes(item.slug))
-  const own = usable.filter((item) => item.industry === industry)
-  return own.length ? own : usable.filter((item) => item.industry === trade)
+  if (!context.photos) return section
+  return withStarterPhotos(section, starterGoodsPhotos(industry), sampleLocale(locale)) as Section
 }
 
 // which of a trade's photos (studio, application, logistics) takes the place of which drawing; people and logos stay drawn

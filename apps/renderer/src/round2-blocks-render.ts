@@ -291,7 +291,8 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
       ? [0, 1, 2].map((n) => ({
           name: exampleWord('product', h.locale),
           specSummary: exampleWord('productText', h.locale),
-          image: asArray(props.examplePictures)[n] ?? exampleProductPicture(n, h.locale),
+          // fewer photos than cards start again from the first
+          image: asArray(props.examplePictures)[n % asArray(props.examplePictures).length] ?? exampleProductPicture(n, h.locale),
           link: { kind: 'inquiry' },
         }))
       : own
