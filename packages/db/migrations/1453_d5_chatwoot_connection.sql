@@ -34,10 +34,11 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_t
 $$;
 
 -- The storefront hides the chat on pages already published once the merchant has switched it off. A shop that never had a
--- web chat row switched nothing off.
+-- web chat row switched nothing off. An inbox still being connected answers nobody, so it does not count as on.
 CREATE FUNCTION d5_web_chat_switched_off()
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  SELECT count(*) > 0 AND NOT coalesce(bool_or(a.status <> 'DISCONNECTED' AND a.web_chat_enabled), false)
+  SELECT coalesce(bool_or(a.status = 'DISCONNECTED' OR NOT a.web_chat_enabled), false)
+         AND NOT coalesce(bool_or(a.status = 'ACTIVE' AND a.web_chat_enabled), false)
     FROM channel_account a
    WHERE a.tenant_id = app_tenant_id() AND a.channel = 'WEB_CHAT'
 $$;

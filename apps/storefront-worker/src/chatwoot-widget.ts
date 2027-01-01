@@ -7,6 +7,8 @@ export const CHATWOOT_BOOTSTRAP_PATH = '/_chatwoot-bootstrap.js'
 /**
  * Same-origin bootstrap: inline scripts are blocked by the storefront CSP, so the page carries only
  * data attributes and this file loads the Chatwoot SDK from the configured base URL.
+ * The page's own "start a chat" buttons open the built-in window, which is hidden here: as a modal nobody can see it
+ * would block the page. They open Chatwoot instead, or the built-in window again when Chatwoot cannot be loaded.
  */
 export const CHATWOOT_BOOTSTRAP_SCRIPT = `(function () {
   var el = document.currentScript;
@@ -15,11 +17,36 @@ export const CHATWOOT_BOOTSTRAP_SCRIPT = `(function () {
   var token = el.getAttribute('data-chatwoot-token') || '';
   if (!base || !token || window.__chatwootWidgetLoaded) return;
   window.__chatwootWidgetLoaded = true;
+  var ready = false;
+  var failed = false;
+  var pressed = null;
+  // capture: before the browser's own command on the button and before the built-in window's listener
+  document.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest && event.target.closest('[data-chat-open]');
+    if (!button || failed) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (ready) window.$chatwoot.toggle('open');
+    else pressed = button;
+  }, true);
+  window.addEventListener('chatwoot:ready', function () {
+    ready = true;
+    if (pressed) window.$chatwoot.toggle('open');
+    pressed = null;
+  });
   var sdk = document.createElement('script');
   sdk.src = base.replace(/\\/+$/, '') + '/packs/js/sdk.js';
   sdk.async = true;
   sdk.onload = function () {
     if (window.chatwootSDK) window.chatwootSDK.run({ websiteToken: token, baseUrl: base });
+  };
+  sdk.onerror = function () {
+    failed = true;
+    var hidden = document.querySelector('style[data-chatwoot-hides]');
+    if (hidden) hidden.remove();
+    var dialog = pressed && document.getElementById(pressed.getAttribute('commandfor') || '');
+    if (dialog && dialog.showModal && !dialog.open) dialog.showModal();
+    pressed = null;
   };
   document.head.appendChild(sdk);
 })();
@@ -48,10 +75,11 @@ export function addChatwootWidget(html: string, baseUrl: string, websiteToken: s
   const token = websiteToken.trim()
   if (!origin || !token || html.includes(CHATWOOT_BOOTSTRAP_PATH)) return html
   const snippet =
-    `<style>[data-buyer-chat-widget]{display:none!important}</style>` +
+    `<style data-chatwoot-hides>[data-buyer-chat-widget]{display:none!important}</style>` +
     `<script src="${CHATWOOT_BOOTSTRAP_PATH}" data-chatwoot-base="${escapeAttr(origin)}" ` +
     `data-chatwoot-token="${escapeAttr(token)}" defer></script>`
-  return html.includes('</body>') ? html.replace('</body>', `${snippet}</body>`) : html + snippet
+  const end = html.lastIndexOf('</body>')
+  return end < 0 ? html + snippet : html.slice(0, end) + snippet + html.slice(end)
 }
 
 export interface ChatwootTokenDb {

@@ -642,6 +642,10 @@ async function withHumanCheck(request: Request, response: Response, siteKey: str
   return new Response(addHumanCheck(await response.text(), siteKey), { status: response.status, headers })
 }
 
+/** Answers that are a page of the shop: its "not found" page is one too */
+const isPublishedPage = (request: Request, response: Response) =>
+  request.method === 'GET' && [200, 404].includes(response.status) && Boolean(response.headers.get('content-type')?.toLowerCase().includes('text/html'))
+
 // Chatwoot widget injection, per tenant at page-out time (no republish). Token lookups are cached briefly
 // per tenant, including misses, so ordinary page views do not each hit the database.
 const chatwootTokenCache = new Map<string, { token: string | null; expiresAt: number }>()
@@ -663,8 +667,7 @@ async function withChatSwitch(
   response: Response,
   opts: { resolveTenantId: (host: string) => Promise<string | null>; lookupOff: (tenantId: string) => Promise<boolean> },
 ): Promise<Response> {
-  // the "not found" page is a published page too
-  if (request.method !== 'GET' || ![200, 404].includes(response.status) || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+  if (!isPublishedPage(request, response)) {
     return response
   }
   const html = await response.clone().text()
@@ -688,7 +691,7 @@ async function withChatwootWidget(
   },
 ): Promise<Response> {
   const origin = chatwootOrigin(opts.baseUrl)
-  if (!origin || request.method !== 'GET' || response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+  if (!origin || !isPublishedPage(request, response)) {
     return response
   }
   const host = normalizeHostname(request.headers.get('host'))
