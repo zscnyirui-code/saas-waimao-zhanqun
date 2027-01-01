@@ -3,6 +3,7 @@
 import type { Data } from '@puckeditor/core'
 import type { JSONContent } from '@tiptap/react'
 import { createContext } from 'react'
+import { valueAt } from './inline-edit.ts'
 import type { RichTextProblem } from './rich-text-tiptap.ts'
 import { type AnyBlock, walkAll } from './tree.ts'
 
@@ -52,8 +53,9 @@ export function refusedAtEntry(
 }
 
 /**
- * What waits in the entries of a list after its editor changed it: it moves with its entry (the same object in `after`),
- * stays with an entry that was rewritten in place, and goes with one that was taken out.
+ * What waits in the entries of a list after its editor changed it: it moves with its entry (the same object in `after`) and
+ * goes with one that was taken out. An entry rewritten in place is left to `rewrittenEntries`: the editor of a list hears of
+ * the page late, so only the page itself says what an entry holds now.
  */
 export function followEntries(
   refused: ReadonlyMap<string, RefusedText>,
@@ -69,8 +71,7 @@ export function followEntries(
     if (was < 0) continue
     const now = after.indexOf(before[was])
     if (now >= 0) next.set(id, { ...one, entry: { ...one.entry, at: now } })
-    else if (after.length === before.length) next.set(id, { ...one, base: JSON.stringify(after[was]), entry: { ...one.entry, at: was } })
-    else next.delete(id)
+    else if (after.length !== before.length) next.delete(id)
   }
   return next
 }
@@ -86,6 +87,24 @@ function inPage(refused: ReadonlyMap<string, RefusedText>, data: Data): { block:
     const block = blocks.find((each) => each.props.id === text.blockId)
     if (!text.entry) return { block, stored: block && JSON.stringify(block.props[text.field]), text }
     return { block, stored: entryPlace(block?.props[text.entry.list], text) < 0 ? undefined : text.base, text }
+  })
+}
+
+/**
+ * What waits for an entry that this change of the page rewrote where it stands: a title typed, undone or redone. The others
+ * in the list are as they were, and so is the text that waits. It comes back with what the entry holds now.
+ */
+export function rewrittenEntries(refused: ReadonlyMap<string, RefusedText>, before: Data, after: Data): RefusedText[] {
+  const later = inPage(refused, after)
+  return inPage(refused, before).flatMap(({ block, text }, n) => {
+    const { entry } = text
+    const [old, now] = [entry && block?.props[entry.list], entry && later[n]?.block?.props[entry.list]]
+    if (!entry || !Array.isArray(old) || !Array.isArray(now) || old.length !== now.length) return []
+    const changed = old.flatMap((item, at) => (JSON.stringify(item) === JSON.stringify(now[at]) ? [] : [at]))
+    const [at] = changed
+    if (changed.length !== 1 || at === undefined || at !== entryPlace(old, text)) return []
+    const under = (item: unknown) => JSON.stringify(valueAt(item, entry.key.split('.')))
+    return under(old[at]) === under(now[at]) ? [{ ...text, base: JSON.stringify(now[at]), entry: { ...entry, at } }] : []
   })
 }
 

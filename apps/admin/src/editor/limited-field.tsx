@@ -156,12 +156,14 @@ export function LimitedField({ value, limit, locale, multiline, figures, waiting
           </span>
         </div>
       )}
-      {/* the words float over what follows, which therefore stays where it is */}
+      {/* the word about a cut is short and floats over what follows; a message that stays takes its own room */}
       <div aria-live="polite" className="relative">
         {note === null ? null : (
           <p
             role="status"
-            className="absolute inset-x-0 top-0 z-10 rounded-[var(--radius-control)] border border-line bg-surface px-2 py-1 text-xs font-medium text-ink shadow-[var(--shadow-card)]"
+            className={`rounded-[var(--radius-control)] border border-line bg-surface px-2 py-1 text-xs font-medium text-ink ${
+              note === 'cut' ? 'pointer-events-none absolute inset-x-0 top-0 z-10 shadow-[var(--shadow-card)]' : ''
+            }`}
           >
             {note === 'cut' ? cutNote(limit as number, locale) : note === 'full' ? fullNote(locale) : note.refused}
           </p>
