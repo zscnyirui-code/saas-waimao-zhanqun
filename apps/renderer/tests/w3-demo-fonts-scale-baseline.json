@@ -100,5 +100,185 @@
     "css": "c261fcfbd3853c12b7e7d84a",
     "html": "f39b96d1cf94bfaa2a052023",
     "rest": "999f44a720616f25a9632d60"
+  },
+  "lighting-studio, a block with its own font": {
+    "names": "6bf50595a145390d74f98349",
+    "css": "40646041cca16ebd66e6a130",
+    "html": "40196359330122f21de928cb",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "lighting-studio, a block with its own font, built on the last release": {
+    "names": "16fd37c0339957001f8c578b",
+    "css": "83caac5636d682cb176119dc",
+    "html": "8be74f374a1629025de03117",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "lighting-architectural, a block with its own font": {
+    "names": "67cc1688621003297696e4d5",
+    "css": "2e068c1ff613021d814a24e7",
+    "html": "036393a654b72295490d8263",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "lighting-architectural, a block with its own font, built on the last release": {
+    "names": "b2ca6ada8cffd3e0eddd31fe",
+    "css": "e45e37846de7853e079aac40",
+    "html": "3944f638488292efc2153c4f",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "lighting-industrial, a block with its own font": {
+    "names": "48a6e2a3e84efb329a1451a3",
+    "css": "bf374861a3030bdfdcb259a1",
+    "html": "2dfb370895775cf9c38b4ed0",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "lighting-industrial, a block with its own font, built on the last release": {
+    "names": "5ca49bd998d7c6ffc1d07d81",
+    "css": "6f8e0f869d07decf89198197",
+    "html": "4a301802d971318de47fe64d",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "appliance-minimal, a block with its own font": {
+    "names": "ac10e3ebf82406228c8af712",
+    "css": "b06241e693467adf72fd0aac",
+    "html": "202f9c8b1585a64220506e98",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "appliance-minimal, a block with its own font, built on the last release": {
+    "names": "1d64073cd68971c0ba0d22a9",
+    "css": "8c7b82ac7dc6cc9386073394",
+    "html": "032c63dc67f2941273b86937",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "appliance-warmhome, a block with its own font": {
+    "names": "3e9cb15f419cd02a5205ba87",
+    "css": "552b5f3be4ccef09e67d6f3d",
+    "html": "d46543ad802bc3f5e75f0f19",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "appliance-warmhome, a block with its own font, built on the last release": {
+    "names": "9c719a54df1772021709878f",
+    "css": "840bcc7310c5135bd2a302a3",
+    "html": "45990d32991f0a342852a41c",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "appliance-precision, a block with its own font": {
+    "names": "5a566ca32f8ccfb96e70be58",
+    "css": "37e9acf1f19dbe917cb4e6b3",
+    "html": "19532c07aa41d364b1181eca",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "appliance-precision, a block with its own font, built on the last release": {
+    "names": "cf2b61293fb02026f81eb674",
+    "css": "0cee2ffeb30ec77850ab6e63",
+    "html": "a0873ee57748c8f4cd3ccb89",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "machinery-midnight, a block with its own font": {
+    "names": "4f145d97b8d61505311052d1",
+    "css": "d7520999ac0bde70d7e004ef",
+    "html": "15eee148e2446bf8bcfe22e4",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "machinery-midnight, a block with its own font, built on the last release": {
+    "names": "9dda8d5e0adfbddf36af0389",
+    "css": "db3a750fde8475ab96bc4144",
+    "html": "b97a6bf34198c769c291c2da",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "furniture-warm, a block with its own font": {
+    "names": "bc2be3cea9a0d43563dfc665",
+    "css": "83ce6526fb5d8023766735ff",
+    "html": "e6478fdcd6e51c50a50fedad",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "furniture-warm, a block with its own font, built on the last release": {
+    "names": "211f84479bf8bd4f90c2a2c4",
+    "css": "30f4e44c7f917085d028cd3d",
+    "html": "2a6bbe991102917771d4c597",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "textiles-ruby, a block with its own font": {
+    "names": "fb861a088383b1a9e7cfe92a",
+    "css": "13e72a9e9f2e733ae8053827",
+    "html": "7422b2426df09ac75fb1b5b1",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "textiles-ruby, a block with its own font, built on the last release": {
+    "names": "dd094a37494c9436a99e7149",
+    "css": "c45d567f00d7bdbebd8db96a",
+    "html": "27c4690b5e29c872be9d88ea",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "auto-parts-studio, a block with its own font": {
+    "names": "3aafba731a76912e2fc1e922",
+    "css": "2ac0fa0493beec985a75180d",
+    "html": "43cff394ed93fa55ebab4b96",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "auto-parts-studio, a block with its own font, built on the last release": {
+    "names": "2a97c20cd3d75a89b9da9da5",
+    "css": "2c58d8c62e7331080d699e3f",
+    "html": "194734223dae2336c8b3e615",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "packaging-forest, a block with its own font": {
+    "names": "a983271f59cb6e35309257bf",
+    "css": "30eabdccf83301daee2ae4ef",
+    "html": "d2db6da534c759638b420ef2",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "packaging-forest, a block with its own font, built on the last release": {
+    "names": "026539e698a329feff46100f",
+    "css": "b8de941c01c146cad193511a",
+    "html": "da307ec66a5103a6285167a1",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "electronics-midnight, a block with its own font": {
+    "names": "4f145d97b8d61505311052d1",
+    "css": "d7520999ac0bde70d7e004ef",
+    "html": "1d67f0c885bff804b7d0c4e1",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "electronics-midnight, a block with its own font, built on the last release": {
+    "names": "9dda8d5e0adfbddf36af0389",
+    "css": "db3a750fde8475ab96bc4144",
+    "html": "50bf5f2ecba7a6974377350f",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "building-warm, a block with its own font": {
+    "names": "403610787c503a62d34013c4",
+    "css": "1554b8777f07078b3255dca8",
+    "html": "89d02b82ce7768f5c6bed79e",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "building-warm, a block with its own font, built on the last release": {
+    "names": "973dd119b0ab94419ce8e9a9",
+    "css": "82f1b18c95b33e98106bd7fa",
+    "html": "750aa26949bd0afcaafdcf35",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "beauty-ruby, a block with its own font": {
+    "names": "bce58fdef49f03809dd78588",
+    "css": "0891496f91895bf56d90d901",
+    "html": "8d4ed5dd2f91791190eda1d7",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "beauty-ruby, a block with its own font, built on the last release": {
+    "names": "50cbac23c1acd6907b88f22e",
+    "css": "288aa4600ea2c10d4712cadf",
+    "html": "eb1963f8bd4042cf2f99adf5",
+    "rest": "43f202903c1e80b14e30958a"
+  },
+  "my-own-theme, a block with its own font": {
+    "names": "5f523bd5d7d610a7cc6f1c72",
+    "css": "7181e93921c05ccdf34c7c89",
+    "html": "a20e57e0a70b17c1c64ce6a0",
+    "rest": "3c9e6c2c1515790cafd85fca"
+  },
+  "my-own-theme, a block with its own font, built on the last release": {
+    "names": "f5fc9a503348c6d530ac4595",
+    "css": "67c097b3346bbaa67e7aff31",
+    "html": "5b234a566c0e2a25e153b376",
+    "rest": "43f202903c1e80b14e30958a"
   }
 }

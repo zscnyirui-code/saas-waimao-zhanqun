@@ -12,11 +12,12 @@ import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from '../src/extended-blocks.ts'
 import { compileIncrementalSiteRelease } from '../src/incremental.ts'
 import { auditCompiledReleasePerformance, MAX_COMPRESSED_SCRIPT_BYTES, MAX_DEFERRED_MOTION_BYTES } from '../src/perf-audit.ts'
+import { buildEditorCss } from '../src/storefront-css.ts'
 import type { CompiledReleaseArtifact } from '../src/types.ts'
 import { type BuiltinDemo, buildBlocks, DEMO_IDS, DEMO_LOCALES, demoCompileInput, loadDemos, looksOf } from './w2-demos-rules.ts'
 import { CASES, content, LOCALES, publish, withLook } from './w2-styles-fixture.ts'
 import baseline from './w3-demo-fonts-scale-baseline.json' with { type: 'json' }
-import { parsePage, pixels, readRules, sizeReader, specificity } from './w3-font-sizes.ts'
+import { type El, parsePage, pixels, readRules, sizeReader, specificity } from './w3-font-sizes.ts'
 
 // ---------------------------------------------------------------- the sites
 
@@ -79,6 +80,19 @@ function siteOf(id: string, { overrides, locales, theme = themeOf(id), first = [
     for (const [locale, data] of Object.entries(document.locales)) document.locales[locale] = { ...data, content: [...first, ...data.content] }
   }
   return input
+}
+/** A section for which the merchant chose a font of its own */
+const ownFontBlock = {
+  type: 'Hero',
+  props: { ...structuredClone(FULL_BLOCK_REGISTRY.get('Hero')?.defaults), headline: 'Lamps', id: 'own', _v: 1, _style: { font: 'inter' } },
+}
+/** The same site after the merchant changed the title of its English home page */
+const retitled = (input: CompileInput, title = 'A new title'): CompileInput => {
+  const next = structuredClone(input)
+  const home = next.site.pages.find((page) => page.type === 'HOME')?.document as { locales: Record<string, PageData> }
+  const data = home.locales.en as PageData
+  home.locales.en = { ...data, root: { props: { ...data.root.props, title } } } as PageData
+  return next
 }
 const compile = (input: CompileInput) => compileStaticSiteRelease(input, FULL_BLOCK_REGISTRY)
 const sheetOf = (site: CompiledReleaseArtifact) => String(site.files[site.hashedCssPath]?.content ?? '')
@@ -211,11 +225,7 @@ describe('the fonts of a demo on its published site', () => {
   })
 
   it('stays when a block has a font of its own, and that one is not fetched early', () => {
-    const own = {
-      type: 'Hero',
-      props: { ...structuredClone(FULL_BLOCK_REGISTRY.get('Hero')?.defaults), headline: 'Lamps', id: 'own', _v: 1, _style: { font: 'inter' } },
-    }
-    const input = siteOf('demo3', { first: [own] as unknown as PageData['content'] })
+    const input = siteOf('demo3', { first: [ownFontBlock] as unknown as PageData['content'] })
     const site = compile(input)
     expect(familiesIn(sheetOf(site))).toEqual(['Inter', 'Noto Serif'])
     for (const [name, { content: html }] of pagesOf(site)) {
@@ -231,17 +241,10 @@ describe('an incremental build of a demo', () => {
     expect(next.files).toEqual(whole.files)
     expect(Object.keys(next.binaryFiles ?? {}).sort()).toEqual(Object.keys(whole.binaryFiles ?? {}).sort())
   }
-  const change = (input: CompileInput): CompileInput => {
-    const next = structuredClone(input)
-    const home = next.site.pages.find((page) => page.type === 'HOME')?.document as { locales: Record<string, PageData> }
-    const data = home.locales.en as PageData
-    home.locales.en = { ...data, root: { props: { ...data.root.props, title: 'A new title' } } } as PageData
-    return next
-  }
 
   it('has the same fonts after a page changed', () => {
     const input = siteOf('demo17')
-    const next = change(input)
+    const next = retitled(input)
     const { artifact, reusedPageIds } = compileIncrementalSiteRelease(compile(input), input, next, FULL_BLOCK_REGISTRY)
     expect(reusedPageIds.length).toBeGreaterThan(0)
     expectServed(artifact, FONTS.demo17 as string[], 'demo17')
@@ -316,6 +319,61 @@ async function drawn(id: string, options: Options = {}) {
 const wordWidth = (word: string) => [...word].length * ([...word].length < 10 ? 0.67 : 0.55)
 /** The window of a phone without the 16 px on both sides that every section keeps free */
 const ROOM = PHONE - 32
+
+/** Says where a browser may break a word of an element: `overflow-wrap` after cascade and inheritance. The reader of rules keeps
+ *  custom properties, so the property is handed to it under such a name. */
+function breakReader(css: string): (el: El) => string {
+  const name = '--overflow-wrap'
+  const rules = readRules(css.replace(/(?<![\w-])(?:overflow-wrap|word-wrap)(?=\s*:)/g, name)).flatMap(({ selector, weight, declarations }) =>
+    declarations.flatMap(([key, value, important]) => (key === name ? [{ selector, value, rank: weight + (important ? 1e12 : 0) }] : [])),
+  )
+  const read = (el: El): string => {
+    let [won, rank] = ['inherit', -1]
+    for (const rule of rules) if (rule.rank >= rank && el.matches(rule.selector)) [won, rank] = [rule.value, rule.rank]
+    if (won !== 'inherit' && won !== 'unset') return won
+    return el.parentElement ? read(el.parentElement) : 'normal'
+  }
+  return read
+}
+
+describe('a long word in a heading of a demo', () => {
+  it('is followed through rules and inheritance', async () => {
+    const page = await parsePage('<body><h1>A</h1><div class="c"><h2>B</h2><h3>C</h3></div></body>')
+    const read = breakReader(
+      '.c h3 { word-wrap: normal } .c { overflow-wrap: anywhere } h1, h3 { color: red; overflow-wrap: break-word } h2 { overflow-wrap: unset }',
+    )
+    expect([...page.querySelectorAll(HEADINGS)].map(read)).toEqual(['break-word', 'anywhere', 'normal'])
+  })
+
+  // `break-word` breaks a word too, but still counts its whole length when a card in a row is given its width: the page of a
+  // phone then scrolls sideways. Every page allows `anywhere` already, and so must every heading, whatever its size.
+  it.each(DEMO_IDS)('%s: may be broken anywhere, in every look of the chat launcher too, on the page and in the editor', async (id) => {
+    const looks = ['launchers', 'floating', 'inline-card']
+    const launchers = buildBlocks(
+      looks.map((look) => ({ type: 'ChatLauncher', look, props: { title: 'Beleuchtungslösungen' } })),
+      'en',
+      'chat',
+    )
+    const { site, page } = await drawn(id, { first: launchers as unknown as PageData['content'] })
+    const sheets = Object.entries(site.files).filter(([name]) => name.endsWith('.css'))
+    for (const [where, css] of [
+      ['page', sheets.map(([, { content: text }]) => text).join('\n')],
+      ['editor', buildEditorCss(themeOf(id), undefined, 'body')],
+    ] as const) {
+      const read = breakReader(css)
+      for (const [n, look] of looks.entries()) {
+        const title = page.querySelector(`[id="chat-${n + 1}"] h2`)
+        expect(title?.textContent, look).toBe('Beleuchtungslösungen')
+        expect(read(title as El), `${id} ${where}: ChatLauncher ${look}`).toBe('anywhere')
+      }
+      const weaker = [...page.querySelectorAll(HEADINGS)].filter((heading) => read(heading) !== 'anywhere')
+      expect(
+        weaker.map((heading) => `${heading.tagName} ${heading.textContent}`),
+        `${id} ${where}`,
+      ).toEqual([])
+    }
+  })
+})
 
 describe('the headings of a demo', () => {
   it.each(DEMO_IDS)(
@@ -529,19 +587,47 @@ const KEPT: Readonly<Record<string, () => Print>> = {
   'an industry template': () => printOf([compile(buildT01LightingCompileInput())]),
 }
 
+/**
+ * A section with its own font, in every style: these pages get no early fetch. Taken on the same main. The second print is of
+ * the two releases that follow when only the home page changed, with the other pages kept.
+ */
+const withOwnFont = (theme: Theme) => siteOf('demo2', { theme, first: [ownFontBlock] as unknown as PageData['content'] })
+const afterwards = (theme: Theme) => {
+  const sites = [withOwnFont(theme)]
+  const releases = [compile(sites[0] as CompileInput)]
+  for (const title of ['A new title', 'Another title']) {
+    const [before, last] = [sites.at(-1) as CompileInput, releases.at(-1) as CompiledReleaseArtifact]
+    const next = retitled(before, title)
+    const { artifact, reusedPageIds } = compileIncrementalSiteRelease(last, before, next, FULL_BLOCK_REGISTRY)
+    expect(reusedPageIds.length).toBeGreaterThan(0)
+    sites.push(next)
+    releases.push(artifact)
+  }
+  return releases.slice(1)
+}
+const KEPT_WITH_FONT: Readonly<Record<string, () => Print>> = Object.fromEntries(
+  [...ALL_BUILTIN_THEMES, ownTheme()].flatMap((theme) => [
+    [`${theme.id}, a block with its own font`, () => printOf([compile(withOwnFont(theme))])],
+    [`${theme.id}, a block with its own font, built on the last release`, () => printOf(afterwards(theme))],
+  ]),
+)
+
 describe('a shop without a demo', () => {
   it('is checked in all fourteen styles and in one of the merchant', () => {
     expect(ALL_BUILTIN_THEMES).toHaveLength(14)
-    expect(Object.keys(baseline)).toEqual(Object.keys(KEPT))
+    expect(Object.keys(KEPT_WITH_FONT)).toHaveLength(2 * 15)
+    expect(Object.keys(baseline)).toEqual([...Object.keys(KEPT), ...Object.keys(KEPT_WITH_FONT)])
     expect(LOCALES).toHaveLength(3)
     // the prints tell styles apart, so none of them is of an empty page (two trades share one dark style)
-    expect(new Set(Object.values(baseline).map(({ css }) => css)).size).toBe(Object.keys(KEPT).length - 1)
+    const styles = (kept: object) => new Set(Object.keys(kept).map((name) => (baseline as Record<string, Print>)[name]?.css)).size
+    expect(styles(KEPT)).toBe(Object.keys(KEPT).length - 1)
+    expect(styles(KEPT_WITH_FONT)).toBe(Object.keys(KEPT_WITH_FONT).length - 2)
   })
 
-  it.each(Object.keys(KEPT))(
+  it.each(Object.keys({ ...KEPT, ...KEPT_WITH_FONT }))(
     '%s: stylesheet, pages and list of files are byte for byte what they were',
     (name) => {
-      expect((KEPT[name] as () => Print)()).toEqual((baseline as Record<string, Print>)[name])
+      expect(({ ...KEPT, ...KEPT_WITH_FONT }[name] as () => Print)()).toEqual((baseline as Record<string, Print>)[name])
     },
     60_000,
   )
