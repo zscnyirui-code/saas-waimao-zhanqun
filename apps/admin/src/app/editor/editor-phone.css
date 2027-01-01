@@ -1,0 +1,83 @@
+/* The header of the full editor (Puck) on narrow screens. Nothing here applies from 1024px. */
+
+@media (max-width: 1023.98px) {
+  [data-editor-full] [class*="_PuckLayout-header_"] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  [data-editor-full] [class*="_MenuBar-history_"] button {
+    justify-content: center;
+  }
+}
+
+/* Below 638px Puck gives its header a row of height 0 while a panel is open, and hides Undo, Redo and our buttons in a
+   menu of its own. The header keeps its row and they stand in it. */
+@media (max-width: 637.98px) {
+  /* the repeated [class] outweighs Puck's rules for the open and the enlarged panel, whatever the order of the sheets */
+  [data-editor-full] [class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
+    grid-template-rows: min-content auto 30% 0 var(--puck-pluginbar-width);
+  }
+
+  [data-editor-full] [class*="_PuckLayout--isExpanded_"][class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
+    grid-template-rows: min-content auto 55% 0 var(--puck-pluginbar-width);
+  }
+
+  [data-editor-full]
+    [class*="_PuckLayout--mobilePanelHeightMinContent_"][class*="_PuckLayout--leftSideBarVisible_"]
+    [class*="_PuckLayout-inner_"][class][class] {
+    grid-template-rows: min-content auto min-content 0 var(--puck-pluginbar-width);
+  }
+
+  [data-editor-full] [class*="_PuckHeader-inner_"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  /* the sidebar switches are hidden by Puck at this width, and so is the chevron that opened its menu */
+  [data-editor-full] [class*="_PuckHeader-toggle_"],
+  [data-editor-full] [class*="_PuckHeader-menuButton_"] {
+    display: none;
+  }
+
+  /* read out, not drawn: the row is for the buttons */
+  [data-editor-full] [class*="_PuckHeader-title_"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-editor-full] [class*="_PuckHeader-tools_"] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  [data-editor-full] [class*="_MenuBar_"] {
+    display: block;
+    position: static;
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  [data-editor-full] [class*="_MenuBar-inner_"] {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  [data-editor-full] [class*="_MenuBar-history_"] {
+    gap: 4px;
+  }
+
+  /* clear of the home indicator */
+  [data-editor-full] [class*="_PuckLayout-nav_"] {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

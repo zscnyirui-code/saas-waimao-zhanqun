@@ -7,12 +7,14 @@ import { FixPlaceLink, type PublishNoticeView } from '@/components/publish-notic
 import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
+import { Ellipsis } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/components/ui/toast-viewport'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
@@ -41,7 +43,6 @@ import {
   findTooLong,
   type Jump,
   JumpContext,
-  JumpInside,
   type LongText,
   SaveProblem,
   stillThere,
@@ -61,6 +62,7 @@ import type { EditorLocale } from './demo-page'
 import { EditConflictCard } from './edit-conflict-card'
 import { useEditorFrame } from './editor-frame'
 import { EditorWindow, type PublishLine } from './editor-window'
+import { HeaderActionsContext, renderHeaderActions, usePhoneHeader } from './full-header'
 import {
   acquireLockAction,
   createPageAction,
@@ -314,6 +316,7 @@ export function EditorClient({
   }, [openedPageId, told])
 
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const phoneHeader = usePhoneHeader()
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
   // what the server holds: it judges the next save against this
@@ -1367,6 +1370,38 @@ export function EditorClient({
         ? { kind: 'saved', savedAt: autosaveState.savedAt, version: autosaveState.version }
         : undefined
 
+  const publishFrom = (d: Data) => (publishGuard ? setConfirmPublish(d) : void doPublish(d))
+  // the header of the full editor on a phone: one row, so Save draft and Preview are in a menu
+  const phoneActions = (d: Data) => (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline" size="icon" aria-label={windowCopy.moreActions}>
+            <Ellipsis aria-hidden="true" focusable="false" size={20} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" data-editor-portal="">
+          {persisted ? (
+            <DropdownMenuItem disabled={busy || isReadOnly} onSelect={() => void doSave()}>
+              {t('saveDraft')}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem disabled={busy} onSelect={() => void doPreview()}>
+            {t('preview')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button
+        type="button"
+        disabled={busy || isReadOnly || !canPublish}
+        aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
+        onClick={() => publishFrom(d)}
+      >
+        {t('publish')}
+      </Button>
+    </>
+  )
+
   const actions = (d: Data) => (
     <>
       {persisted ? (
@@ -1384,7 +1419,7 @@ export function EditorClient({
         className="min-h-10 max-sm:mt-3 max-sm:w-full"
         disabled={busy || isReadOnly || !canPublish}
         aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
-        onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
+        onClick={() => publishFrom(d)}
       >
         {t('publish')}
       </Button>
@@ -2061,30 +2096,29 @@ export function EditorClient({
         <div
           data-readonly-lock={isReadOnly ? 'true' : undefined}
           className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
-          style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
+          data-editor-full=""
+          // never taller than the screen, so the bar of tools at its foot can be reached
+          style={{ height: 'calc(100dvh - 12rem)', minHeight: 'min(520px, 100dvh)' }}
         >
           <RefusedContext value={refused}>
             <JumpContext value={jump}>
-              <Puck
-                key={puckKey}
-                config={config}
-                overrides={editorOverrides}
-                plugins={editorPlugins}
-                permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-                dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-                data={data}
-                viewports={viewports}
-                dnd={{ enableDragHandle: true, behavior: 'auto' }}
-                height="100%"
-                onChange={handleCanvasChange}
-                renderHeaderActions={({ state }) => (
-                  <div className="flex items-center gap-2">
-                    <JumpInside />
-                    {actions(state.data)}
-                  </div>
-                )}
-                headerTitle={t('title')}
-              />
+              <HeaderActionsContext value={phoneHeader ? phoneActions : actions}>
+                <Puck
+                  key={puckKey}
+                  config={config}
+                  overrides={editorOverrides}
+                  plugins={editorPlugins}
+                  permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+                  dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+                  data={data}
+                  viewports={viewports}
+                  dnd={{ enableDragHandle: true, behavior: 'auto' }}
+                  height="100%"
+                  onChange={handleCanvasChange}
+                  renderHeaderActions={renderHeaderActions}
+                  headerTitle={t('title')}
+                />
+              </HeaderActionsContext>
             </JumpContext>
           </RefusedContext>
         </div>
