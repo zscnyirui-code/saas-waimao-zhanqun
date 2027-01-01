@@ -56,6 +56,15 @@ export function textNow(data: unknown, to: LongText): string {
   return typeof text === 'string' ? text : ''
 }
 
+/** Those whose section, and whose place in it, the page still has */
+export function stillThere(data: unknown, long: readonly LongText[]): LongText[] {
+  const page = data as PageData
+  return long.filter((one) => {
+    if (one.blockId === null) return true
+    return typeof valueAt(findBlockById(page, one.blockId)?.props, one.path) === 'string'
+  })
+}
+
 /** A copy of the page with that text written anew */
 export function withText<T>(data: T, to: LongText, text: string): T {
   const page = data as { root: { props?: Record<string, unknown> }; content: unknown[] }
@@ -114,7 +123,10 @@ export function SaveProblem({
   locale,
   onGo,
   edit,
+  said = true,
 }: {
+  /** false: the words only name the field, and are not read out as news */
+  said?: boolean
   words: string
   locale: Locale
   onGo: () => void
@@ -122,12 +134,10 @@ export function SaveProblem({
 }): ReactElement {
   return (
     // red on white reads at 4.8:1; on the pink of `danger-soft` it would not reach 4.5:1
-    <div
-      data-save-problem=""
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2"
-    >
-      <p className="min-w-0 flex-1 text-sm font-medium text-danger">{words}</p>
+    <div data-save-problem="" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2">
+      <p role={said ? 'alert' : undefined} className="min-w-0 flex-1 text-sm font-medium text-danger">
+        {words}
+      </p>
       {edit ? (
         <div className="w-full">
           <LimitedField
@@ -165,8 +175,12 @@ const linesOf = (scope: Element): HTMLElement[] =>
     return !outer || outer === scope || !scope.contains(outer)
   })
 
-/** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
-export function focusText(to: LongText, tries = 40, opened = new Set<Element>()): void {
+/**
+ * Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way. `from` had
+ * the focus at the press: once the merchant has gone on to something else, nothing is taken from them.
+ */
+export function focusText(to: LongText, tries = 120, opened = new Set<Element>(), from = document.activeElement): void {
+  if (document.activeElement !== from && document.activeElement !== document.body) return
   const form = document.querySelector('form[class*="PuckFields"]')
   const name = String(to.path[0])
   // down the path: an entry of our own lists, a field of it, or a line of Puck's list
@@ -191,15 +205,17 @@ export function focusText(to: LongText, tries = 40, opened = new Set<Element>())
   if (field) {
     for (let fold = field.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     field.focus()
-    field.scrollIntoView?.({ block: 'center' })
-    return
-  }
-  // each folded line on the way is opened once
-  if (row && !opened.has(row)) {
+    // a panel that is still on its way in is not visible yet, and a browser then focuses nothing: asked again
+    if (document.activeElement === field) {
+      field.scrollIntoView?.({ block: 'center' })
+      return
+    }
+  } else if (row && !opened.has(row)) {
+    // each folded line on the way is opened once
     opened.add(row)
     ;(row.firstElementChild as HTMLElement | null)?.click()
   }
-  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened), 25)
+  if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened, from), 25)
 }
 
 /** Stands inside Puck: selects the section of the text and goes to its field */

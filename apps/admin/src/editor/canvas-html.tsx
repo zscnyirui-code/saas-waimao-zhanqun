@@ -17,7 +17,7 @@ import { type CanvasTarget, canvasTargets, type DrawWith, type PartTarget, partT
 import type { EditorLocale } from './fields.tsx'
 import { blockParts, type EditableValue, type PropPath, textLimit, valueAt } from './inline-edit.ts'
 import { limitNotes } from './limit-notes.ts'
-import { cutAt, keepWithin } from './text-limit.ts'
+import { cutAt, keepWithin, roomFor } from './text-limit.ts'
 
 /** A block on the canvas and the properties the page stores for it */
 export interface CanvasBlock {
@@ -152,12 +152,15 @@ function startTyping({
   const notes = limit === Number.POSITIVE_INFINITY ? null : limitNotes(doc, host, limit, locale)
   /** the text as it was when a keyboard for Chinese began to write */
   let composedOn = ''
+  /** what is said when words are not taken whole: a single key in a text that is over the limit already was not cut */
+  const why = (text: string): 'cut' | 'full' => (typed().length > limit && [...text].length === 1 ? 'full' : 'cut')
   const insert = (text: string): void => {
-    const room = limit - (typed().length - selected().length)
-    const kept = cutAt(text, room)
+    const removed = selected().length
+    const kept = cutAt(text, roomFor(text.length, removed, typed().length - removed, limit))
+    const word = kept.length < text.length ? why(text) : undefined
     // the browser's own undo keeps working with this one, and nothing has replaced it
     if (kept) doc.execCommand('insertText', false, kept)
-    notes?.show(typed(), kept.length < text.length)
+    notes?.show(typed(), word)
   }
   const putCaret = (at: number): void => {
     let left = Math.max(at, 0)
@@ -192,6 +195,7 @@ function startTyping({
       const length = typed().length
       const tooLong = !event.isComposing && event.data !== null && length - selected().length + event.data.length > Math.max(limit, length)
       if (tooLong || /^(?:format|insertParagraph|insertLineBreak)/.test(event.inputType)) event.preventDefault()
+      if (tooLong && length > limit) notes?.show(typed(), 'full')
     },
     compositionstart: () => {
       composedOn = typed()
@@ -205,7 +209,7 @@ function startTyping({
         host.replaceChildren(...kept.value.split('\n').flatMap((line, n) => [...(n ? [doc.createElement('br')] : []), doc.createTextNode(line)]))
         putCaret(kept.caret)
       }
-      notes?.show(typed(), kept.cut)
+      notes?.show(typed(), kept.cut ? 'cut' : undefined)
     },
     paste: (event) => {
       event.preventDefault()

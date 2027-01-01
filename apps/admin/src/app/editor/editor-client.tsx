@@ -26,7 +26,16 @@ import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
-import { overtakenRefusals, pendingRefusals, RefusedContext, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
+import {
+  followEntries,
+  overtakenRefusals,
+  pendingRefusals,
+  RefusedContext,
+  type RefusedText,
+  type RefusedTexts,
+  refusedAtEntry,
+  refusedKey,
+} from '@/editor/refused-text'
 import {
   findTooLong,
   type Jump,
@@ -34,6 +43,7 @@ import {
   JumpInside,
   type LongText,
   SaveProblem,
+  stillThere,
   textLabel,
   textNow,
   tooLongSentence,
@@ -324,11 +334,16 @@ export function EditorClient({
    * the place of the schema's own words about texts. Whatever else was refused stays as it came.
    */
   const refusedFor = useCallback((page: Data, issues: readonly string[]): string[] => {
-    const long = findTooLong(page, FULL_BLOCK_REGISTRY)
+    const tooBig = /Too big: expected string/
+    // a page can hold a text that is too long and yet be refused for something else only
+    const long = issues.some((issue) => tooBig.test(issue)) ? findTooLong(page, FULL_BLOCK_REGISTRY) : []
     setTooLong(long.length > 0 ? long : null)
     plainWords.current = long.length > 0 ? sayTooLong.current(long) : null
-    return plainWords.current === null ? [...issues] : [plainWords.current, ...issues.filter((issue) => !/Too big: expected string/.test(issue))]
+    return plainWords.current === null ? [...issues] : [plainWords.current, ...issues.filter((issue) => !tooBig.test(issue))]
   }, [])
+  /** What a reason holds besides that sentence, which the red box says */
+  const besides = (reason: string): string =>
+    plainWords.current !== null && reason.startsWith(plainWords.current) ? reason.slice(plainWords.current.length).replace(/^; /, '') : reason
   /** A reason inside a sentence of its own, unless it already says by itself that the page is not saved */
   const inWords = (reason: string, wrap: (reason: string) => string): string =>
     plainWords.current !== null && reason.startsWith(plainWords.current) ? reason : wrap(reason)
@@ -351,6 +366,8 @@ export function EditorClient({
   const refused = useMemo<RefusedTexts>(
     () => ({
       get: (blockId, field) => refusedByKey.get(refusedKey(blockId, field)),
+      atEntry: (blockId, list, items, at, key) => refusedAtEntry(refusedByKey, blockId, list, items, at, key),
+      follow: (blockId, list, before, after) => setRefusedByKey((now) => followEntries(now, blockId, list, before, after)),
       put: (text) => setRefusedByKey((now) => new Map(now).set(refusedKey(text.blockId, text.field), text)),
       drop: (blockId, field) =>
         setRefusedByKey((now) => {
@@ -370,7 +387,7 @@ export function EditorClient({
     if (before === data) return
     for (const { type, text } of overtakenRefusals(refusedByKey, before, data)) {
       // a number box shows the stored number again by itself
-      if (text.number !== undefined) continue
+      if (text.content.type === 'number') continue
       refused.drop(text.blockId, text.field)
       const name = sectionName(type, uiLocale)
       pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
@@ -843,7 +860,7 @@ export function EditorClient({
     const waiting = pendingRefusals(refusedByKey, d)[0]
     if (!waiting) return false
     // the advanced editor has no box for this text: the way back to the one that has is named
-    const why = (waiting.text.number !== undefined ? windowCopy.numberBlocked : easy ? windowCopy.rtBlocked : windowCopy.rtBlockedAdvanced)
+    const why = (waiting.text.content.type === 'number' ? windowCopy.numberBlocked : easy ? windowCopy.rtBlocked : windowCopy.rtBlockedAdvanced)
       .replace('{name}', () => sectionName(waiting.type, uiLocale))
       .replace('{simple}', windowCopy.simple)
     setPublishLine({ kind: 'failed', why, details: false })
@@ -855,11 +872,15 @@ export function EditorClient({
     tooLongSentence(long, uiLocale, (type) => (easy ? sectionName(type, uiLocale) : (FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type)))
   // the editor for phones has no field for a section inside a section, an entry of a list or the page itself
   const phone = !easy && mode === 'simple'
-  const first = phone && inHand && textNow(data, inHand).length >= counterFrom(inHand.max) ? inHand : tooLong?.[0]
+  // a section that has been deleted since is not spoken of any more
+  const long = tooLong ? stillThere(data, tooLong) : []
+  const held = phone && inHand && stillThere(data, [inHand]).length > 0 && textNow(data, inHand).length >= counterFrom(inHand.max)
+  const first = held ? inHand : long[0]
   const sectionLabel = (type: string): string => FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type
   const saveProblem = first ? (
     <SaveProblem
-      words={tooLong ? sayTooLong.current(tooLong) : textLabel(first, uiLocale, sectionLabel)}
+      words={long.length > 0 ? sayTooLong.current(long) : textLabel(first, uiLocale, sectionLabel)}
+      said={long.length > 0}
       locale={uiLocale}
       onGo={() => setJump({ to: { ...first, text: textNow(data, first) } })}
       {...(phone
@@ -984,7 +1005,10 @@ export function EditorClient({
           state?.kind === 'conflict'
             ? windowCopy.saveConflict
             : state?.kind === 'error'
-              ? inWords(state.message, (message) => windowCopy.saveRefused.replace('{reason}', () => message))
+              ? // the sentence stands in the red box already
+                besides(state.message) === state.message
+                ? windowCopy.saveRefused.replace('{reason}', () => state.message)
+                : besides(state.message) || undefined
               : undefined
         setPublishLine({ kind: 'failed', why, details: false })
         pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
@@ -1045,8 +1069,8 @@ export function EditorClient({
       // 读取真实版本记录，供冲突卡片做只读比较
       void loadVersions(pageId)
     } else {
-      const why = refusedFor(d, r.issues).join('; ')
-      setSaveNote({ kind: 'error', text: inWords(why, (message) => t('saveFailed', { message })) })
+      const rest = besides(refusedFor(d, r.issues).join('; '))
+      setSaveNote(rest ? { kind: 'error', text: t('saveFailed', { message: rest }) } : null)
     }
   }
 
@@ -1287,8 +1311,8 @@ export function EditorClient({
               : `Conflict: server is at v${autosaveState.currentVersion}`
             : autosaveState.kind === 'error'
               ? zh
-                ? `自动保存失败${tooLong ? '' : `：${autosaveState.message}`}`
-                : `Autosave failed${tooLong ? '' : `: ${autosaveState.message}`}`
+                ? `自动保存失败${besides(autosaveState.message) && `：${besides(autosaveState.message)}`}`
+                : `Autosave failed${besides(autosaveState.message) && `: ${besides(autosaveState.message)}`}`
               : zh
                 ? `草稿第 ${version} 版`
                 : `Draft v${version}`
@@ -1942,7 +1966,7 @@ export function EditorClient({
 
         {saveProblem}
 
-        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) && !(saveProblem && saveNote.kind === 'error') ? (
+        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
           <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
           </p>

@@ -22,6 +22,7 @@ import {
   fieldWith,
   insert,
   type Lang,
+  notTaken,
   panel,
   paste,
   seen,
@@ -139,6 +140,19 @@ describe.each(KINDS)('settings, %s', (place) => {
     expect(counter()).toBe('')
   })
 
+  it('says once why a letter is not taken while the text is too long, until it is made shorter', async () => {
+    const { limit, field, stored } = await open(place, a(PLACES[place].limit + 5))
+    const input = field()
+    await cursor(input, 2)
+    await notTaken({ key: () => insert(input, 'b'), words: () => input.value, within: () => [panel()], limit })
+    expect(stored()).toBe(a(limit + 5))
+    await cursor(input, 'end')
+    await backspace(input)
+    await settle()
+    expect(stored()).toBe(a(limit + 4))
+    expect(seen('[role="status"]', panel()).filter(Boolean)).toEqual([])
+  })
+
   it('counts near the limit only, and is read with the field, not after every key', async () => {
     const { limit: most } = PLACES[place]
     const from = Math.max(Math.ceil(most * 0.8), most - 10)
@@ -249,6 +263,28 @@ describe('settings', () => {
     await (how === 'paste' ? paste(input, 'LED') : insert(input, 'LED'))
     expect(stored()).toBe(`LED ${a(78)}`)
     expect(said(80)).toBe(0)
+  })
+
+  // what alone fits the field and makes the text shorter goes in whole; words that alone do not fit are cut so that the page fits
+  it.each([
+    [80, 130, 0],
+    [81, 80, 1],
+    [100, 80, 1],
+  ] as const)('%i characters over 250 of a text that is too long', async (count, length, messages) => {
+    for (const how of [paste, insert]) {
+      const { field, stored } = await open('line', `${'k'.repeat(50)}${a(250)}`)
+      const input = field()
+      await act(async () => {
+        input.focus()
+        input.setSelectionRange(50, 300)
+      })
+      await how(input, 'n'.repeat(count))
+      await settle()
+      expect(stored()).toBe('k'.repeat(50) + 'n'.repeat(length - 50))
+      expect(input.value).toBe(stored())
+      expect(said(80)).toBe(messages)
+      await closeEditor()
+    }
   })
 
   it('says that an address was cut, also when the spaces around it are not stored', async () => {
@@ -390,6 +426,57 @@ describe('on the page (Hero headline, 90)', () => {
     expect(cut()).toBe(1)
     await finish()
     expect(headline()).toBe(`${a(88)}你好`)
+  })
+
+  it('says once why a letter is not taken while the text is too long, until it is made shorter', async () => {
+    await start(a(95))
+    await notTaken({ key: () => write('b'), words: () => typing().textContent ?? '', within: () => [frame().body], limit: 90 })
+    typing().textContent = a(94)
+    await fire(typing(), 'input', { inputType: 'deleteContentBackward', isComposing: false })
+    expect(seen('[role="status"]', frame()).filter(Boolean)).toEqual([])
+    await finish()
+    expect(headline()).toBe(a(94))
+  })
+
+  /** Selects a part of the words, and lets the browser's own command put words in place of what is selected */
+  const choose = async (from: number, to: number) => {
+    const words = typing().textContent ?? ''
+    await act(async () => {
+      const text = frame().createTextNode(words)
+      typing().replaceChildren(text)
+      frame().getSelection()?.setBaseAndExtent(text, from, text, to)
+    })
+    expect(frame().getSelection()?.toString()).toBe(words.slice(from, to))
+    Object.assign(frame(), {
+      execCommand: (_name: string, _ui: boolean, more: string) => {
+        typing().textContent = words.slice(0, from) + more + words.slice(to)
+        return true
+      },
+    })
+  }
+
+  it('in a text that is too long and stays so, a shorter word goes over a longer one as it is', async () => {
+    await start(`${a(40)}industrial${a(60)}`)
+    await choose(40, 50)
+    await fire(typing(), 'paste', { clipboardData: clipboard('street') })
+    await settle()
+    expect(cut()).toBe(0)
+    await finish()
+    expect(headline()).toBe(`${a(40)}street${a(60)}`)
+  })
+
+  it.each([
+    [90, 140, 0],
+    [91, 90, 1],
+    [120, 90, 1],
+  ] as const)('%i characters over 250 of a text that is too long', async (count, length, messages) => {
+    await start(`${'k'.repeat(50)}${a(250)}`)
+    await choose(50, 300)
+    await fire(typing(), 'paste', { clipboardData: clipboard('n'.repeat(count)) })
+    await settle()
+    expect(cut()).toBe(messages)
+    await finish()
+    expect(headline()).toBe('k'.repeat(50) + 'n'.repeat(length - 50))
   })
 
   it('a text that is too long already is shown whole and can be made shorter step by step', async () => {

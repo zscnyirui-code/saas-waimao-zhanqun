@@ -70,6 +70,7 @@
   "colourResetRefused": "{name} was not reset: the text on it could not be read with the color of the look.",
   "textOverOne": "{count} character too long",
   "textOver": "{count} characters too long",
+  "textFull": "The text is too long. Make it shorter before adding to it.",
   "textCut": "The text was cut at {limit} characters.",
   "tooLongOne": "Not saved: “{field}” in “{section}” is too long.",
   "tooLongMore": "{count} more texts are too long.",

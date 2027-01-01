@@ -5,7 +5,7 @@
 import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, linkSchema, type RichTextDoc, richTextSchema } from '@platform/sitespec'
 import { AutoField, type CustomField, createUsePuck, type Field, FieldLabel } from '@puckeditor/core'
-import { type CSSProperties, type ReactElement, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactElement, type ReactNode, useContext, useEffect, useState } from 'react'
 import { z } from 'zod'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import windowEn from '@/app/editor/window-messages/en.json'
@@ -1505,31 +1505,29 @@ interface PartProps extends EditorProps {
   places?: boolean
   /** where the field stands: list, entry, key */
   where: readonly [string, number, string]
-  entry: Record<string, unknown>
+  items: readonly unknown[]
 }
 
 /** A list of texts inside an entry: the list editor of a block's own lists */
-function PartWords({ value, onChange, readOnly, locale, label, schema, factValues, places }: PartProps): ReactElement {
+function HeldWords({ refused, where, items, ...props }: Parameters<typeof WordsEditor>[0] & Pick<PartProps, 'where' | 'items'> & { refused: RefusedTexts }) {
+  return <WordsEditor {...props} held={useHeld(refused, where, items, 'lines')} />
+}
+
+function PartWords({ value, onChange, readOnly, locale, label, schema, factValues, places, where, items }: PartProps): ReactElement {
+  const refused = useContext(RefusedContext)
   const t = TEXT[locale]
   const facts = factIdsIn(value).length > 0
   const damaged = value !== undefined && !(Array.isArray(value) && value.every((one) => typeof one === 'string'))
   // over something that is not a list nothing is written before there is a word
   const min = value !== undefined && !Array.isArray(value) ? Math.max(1, schema.minItems ?? 0) : schema.minItems
+  const limits = { minItems: min, maxItems: schema.maxItems, maxLength: wordItem(schema)?.maxLength }
+  const editor = { value, onChange, readOnly, locale, places, limits }
   return (
     <fieldset style={partStyle}>
       <legend style={legendStyle}>{label}</legend>
       {facts ? <Stored note={t.readOnlyPart} value={value} locale={locale} factValues={factValues} /> : null}
       {!facts && damaged ? <Stored note={t.unreadable} value={value} locale={locale} factValues={factValues} /> : null}
-      {facts ? null : (
-        <WordsEditor
-          value={value}
-          onChange={onChange}
-          readOnly={readOnly}
-          locale={locale}
-          places={places}
-          limits={{ minItems: min, maxItems: schema.maxItems, maxLength: wordItem(schema)?.maxLength }}
-        />
-      )}
+      {facts ? null : refused ? <HeldWords refused={refused} where={where} items={items} {...editor} /> : <WordsEditor {...editor} />}
     </fieldset>
   )
 }
@@ -1545,36 +1543,41 @@ function PartLink({ value, onChange, readOnly, locale, label, factValues, id, al
   )
 }
 
-type Waiting = { store: RefusedTexts; blockId: string }
+interface Held {
+  /** what waits for this field of the entry, wherever the entry is now */
+  text: string | undefined
+  keep: (text: string) => void
+  drop: () => void
+}
 
-function useBlockId(): string {
-  const [usePuck] = useState(() => createUsePuck())
-  return usePuck((s) => String(s.selectedItem?.props.id ?? ''))
+/** The one way anything of an entry waits (refused-text.ts): it follows its entry, stops Publish and leaving asks first */
+function useHeld(refused: RefusedTexts, [list, at, key]: PartProps['where'], items: readonly unknown[], type: 'number' | 'lines'): Held {
+  const blockId = useSectionId()
+  const held = refused.atEntry(blockId, list, items, at, key)
+  return {
+    text: held?.content.text,
+    keep: (text) => {
+      if (!held) waitingTexts += 1
+      const field = held?.field ?? `${list}.${key}#${waitingTexts}`
+      refused.put({ blockId, field, base: JSON.stringify(items[at]), entry: { list, key, at }, content: { type, text }, problem: 'tooLong' })
+    },
+    drop: () => {
+      if (held) refused.drop(blockId, held.field)
+    },
+  }
 }
 
 /** A number: only one the schema takes is written. What is not one waits, and nothing says "saved" meanwhile. */
 function PartNumber(props: PartProps): ReactElement {
-  const store = useContext(RefusedContext)
-  return store ? <KeptNumber {...props} store={store} /> : <NumberBox {...props} />
+  const refused = useContext(RefusedContext)
+  return refused ? <HeldNumber {...props} refused={refused} /> : <NumberBox {...props} />
 }
 
-function KeptNumber({ store, ...props }: PartProps & { store: RefusedTexts }): ReactElement {
-  return <NumberBox {...props} waiting={{ store, blockId: useBlockId() }} />
+function HeldNumber({ refused, ...props }: PartProps & { refused: RefusedTexts }): ReactElement {
+  return <NumberBox {...props} held={useHeld(refused, props.where, props.items, 'number')} />
 }
 
-function NumberBox({
-  value,
-  onChange,
-  readOnly,
-  locale,
-  label,
-  schema,
-  factValues,
-  id,
-  where,
-  entry,
-  waiting,
-}: PartProps & { waiting?: Waiting }): ReactElement {
+function NumberBox({ value, onChange, readOnly, locale, label, schema, factValues, id, held }: PartProps & { held?: Held }): ReactElement {
   const t = TEXT[locale]
   const read = (stored: unknown): string => (typeof stored === 'number' ? String(stored) : '')
   const write = (text: string): number | typeof NOT_YET => {
@@ -1587,17 +1590,14 @@ function NumberBox({
     return fits ? number : NOT_YET
   }
   const { draft, change } = useDraft(value, onChange, read, write)
-  const field = where.join('.')
-  const kept = waiting?.store.get(waiting.blockId, field)
-  const typed = kept?.base === JSON.stringify(entry) ? kept.number : undefined
-  // without a kept one, a draft that is not stored belongs to an entry that has left this place
-  const shown = typed ?? (waiting && write(draft) === NOT_YET ? read(value) : draft)
+  // without a held one, a draft that is not stored belongs to an entry that has left this place
+  const shown = held?.text ?? (held && write(draft) === NOT_YET ? read(value) : draft)
   // another spelling of the stored number, such as 05 or 1e1, is stored and needs no word
   const unsaved = shown !== read(value) && write(shown) === NOT_YET
   const take = (text: string): void => {
+    if (text !== read(value) && write(text) === NOT_YET) held?.keep(text)
+    else held?.drop()
     change(text)
-    if (text !== read(value) && write(text) === NOT_YET) waiting?.store.put({ blockId: waiting.blockId, field, base: JSON.stringify(entry), number: text })
-    else waiting?.store.drop(waiting.blockId, field)
   }
   return (
     <div style={labelStyle}>
@@ -1671,296 +1671,269 @@ function entryPart(propKey: string, allowClear: boolean, props: Omit<PartProps, 
   return null
 }
 
-/** Keeps a waiting number with its entry when the entries of the list are moved, deleted or edited */
-function FollowEntries(props: { name: string; list: readonly unknown[]; keys: readonly string[] }): ReactElement | null {
-  const store = useContext(RefusedContext)
-  return store ? <Follow {...props} store={store} /> : null
-}
-
-function Follow({ name, list, keys, store }: { name: string; list: readonly unknown[]; keys: readonly string[]; store: RefusedTexts }): null {
-  const blockId = useBlockId()
-  const before = useRef({ blockId, entries: list.map((one) => JSON.stringify(one)) })
-  useEffect(() => {
-    const now = list.map((one) => JSON.stringify(one))
-    const was = before.current
-    before.current = { blockId, entries: now }
-    if (was.blockId !== blockId || same(was.entries, now)) return
-    const moved = was.entries.flatMap((entry, from) =>
-      keys.flatMap((key) => {
-        const kept = store.get(blockId, `${name}.${from}.${key}`)
-        if (kept?.base !== entry) return []
-        // the same entry elsewhere, or else, with as many entries as before, the one changed in its place
-        const found = now[from] === entry ? from : now.indexOf(entry)
-        const to = found >= 0 ? found : now.length === was.entries.length ? from : -1
-        return [{ kept, to, key }]
-      }),
-    )
-    for (const { kept } of moved) store.drop(blockId, kept.field)
-    for (const { kept, to, key } of moved) if (to >= 0) store.put({ ...kept, field: `${name}.${to}.${key}`, base: now[to] as string })
-  })
-  return null
-}
-
 export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHint, factValues: Readonly<Record<string, string>> = {}): PlatformField {
   const t = TEXT[locale]
   const minItems = schema.minItems ?? 0
   const maxItems = schema.maxItems
   const itemProps = schema.itemProperties ?? {}
   const itemIsDirectImage = Object.hasOwn(itemProps, 'assetId') && Object.hasOwn(itemProps, 'alt')
-  const numberKeys = Object.keys(itemProps).filter((key) => itemProps[key]?.type === 'number' || itemProps[key]?.type === 'integer')
   const hasRequiredFactOnly = Object.values(itemProps).some((s) => s.properties !== undefined && Object.hasOwn(s.properties, '$fact'))
 
   return {
     type: 'custom',
     platformKind: 'readonly-json',
     editorKind: 'list',
-    render: ({ value, onChange, name, readOnly }) => {
+    render: ({ value, onChange: write, name, readOnly }) => {
       const list = Array.isArray(value) ? value : []
       const canAdd = !readOnly && !hasRequiredFactOnly && (maxItems === undefined || list.length < maxItems)
 
       return (
-        <div data-field={name} data-kind="readonly-json" data-editor-kind="list" style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--color-ink-muted)' }}>
-            <span>{t.items(list.length)}</span>
-            {maxItems !== undefined ? <span style={{ color: 'var(--color-ink-subtle)' }}>max {maxItems}</span> : null}
-          </div>
-
-          <FollowEntries name={name} list={list} keys={numberKeys} />
-
-          {stableListEntries(list, 'row').map(({ item: raw, key: rowKey, pos: idx }) => {
-            const obj = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
-            return (
-              <div
-                key={rowKey}
-                data-entry={idx}
-                style={{
-                  border: '1px solid var(--color-line)',
-                  borderRadius: 8,
-                  padding: 8,
-                  background: 'var(--color-canvas)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontWeight: 500, color: 'var(--color-ink)' }}>#{idx + 1}</span>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    <button
-                      type="button"
-                      data-list-action="move-up"
-                      aria-label={`${t.moveUp} #${idx + 1}`}
-                      disabled={readOnly || idx === 0}
-                      style={btnStyle}
-                      onClick={() => onChange(moveListItem(list, idx, 'up'))}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      data-list-action="move-down"
-                      aria-label={`${t.moveDown} #${idx + 1}`}
-                      disabled={readOnly || idx === list.length - 1}
-                      style={btnStyle}
-                      onClick={() => onChange(moveListItem(list, idx, 'down'))}
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      data-list-action="remove"
-                      aria-label={`${t.remove} #${idx + 1}`}
-                      disabled={readOnly || list.length <= minItems}
-                      style={btnStyle}
-                      onClick={() => onChange(removeListItem(list, idx, minItems))}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-
-                {itemIsDirectImage && obj ? (
-                  <div data-factual-photo-slot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name }) ? 'true' : 'false'}>
-                    <ImageEditorBody
-                      value={obj}
-                      onChange={(nextImg) => onChange(updateListItem(list, idx, nextImg ?? { assetId: SAMPLE_ASSET_ID, alt: '' }))}
-                      locale={locale}
-                      allowClear={false}
-                      readOnly={readOnly}
-                      idPrefix={`${name}-item-${idx}`}
-                      factualPhotoSlot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name })}
-                      mediaAssets={schema.mediaAssets}
-                      contentLocale={schema.contentLocale}
-                    />
-                  </div>
-                ) : obj ? (
-                  Object.keys(Object.keys(itemProps).length > 0 ? itemProps : obj).map((propKey) => {
-                    const drawn = ((): ReactNode => {
-                      const propVal = obj[propKey]
-                      const propSchema = itemProps[propKey]
-                      const setProp = (next: unknown): void => {
-                        const nextObj = { ...obj }
-                        if (next === undefined) delete nextObj[propKey]
-                        else nextObj[propKey] = next
-                        onChange(updateListItem(list, idx, nextObj))
-                      }
-                      // 任何事实引用（或 factOnly 属性）一律只读，绝不提供输入框
-                      if (isFactRefObj(propVal) || (propSchema?.properties && Object.hasOwn(propSchema.properties, '$fact'))) {
-                        const fid = isFactRefObj(propVal) ? propVal.$fact : ''
-                        return (
-                          <div key={propKey}>
-                            <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
-                            <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
-                          </div>
-                        )
-                      }
-                      if (isImagePropSchema(propSchema)) {
-                        const nestedFactual = isFactualPhotoSlot({ blockType: schema.blockType, fieldName: `${name}.${propKey}` })
-                        return (
-                          <div key={propKey} style={labelStyle} data-factual-photo-slot={nestedFactual ? 'true' : 'false'}>
-                            <span>{propKey === 'image' ? t.image : propLabel(propKey, locale)}</span>
-                            <ImageEditorBody
-                              value={propVal}
-                              onChange={(nextImg) => {
-                                const nextObj = { ...obj }
-                                if (nextImg === null || nextImg === undefined) delete nextObj[propKey]
-                                else nextObj[propKey] = nextImg
-                                onChange(updateListItem(list, idx, nextObj))
-                              }}
-                              locale={locale}
-                              allowClear={!schema.itemRequired?.includes(propKey)}
-                              readOnly={readOnly}
-                              idPrefix={`${name}-${idx}-${propKey}`}
-                              factualPhotoSlot={nestedFactual}
-                              mediaAssets={schema.mediaAssets}
-                              contentLocale={schema.contentLocale}
-                            />
-                          </div>
-                        )
-                      }
-                      if (Array.isArray(propSchema?.enum)) {
-                        const opts = propSchema.enum.map(String)
-                        const odd = propVal !== undefined && !opts.includes(propVal as string)
-                        return (
-                          <label key={propKey} style={labelStyle}>
-                            <span>{propKey === 'icon' ? t.icon : propLabel(propKey, locale)}</span>
-                            {odd ? <Stored note={t.unreadable} value={propVal} locale={locale} factValues={factValues} /> : null}
-                            <select
-                              disabled={readOnly}
-                              style={inputStyle}
-                              value={odd ? '' : typeof propVal === 'string' ? propVal : (opts[0] ?? '')}
-                              onChange={(e) => onChange(updateListItem(list, idx, { ...obj, [propKey]: e.target.value }))}
-                            >
-                              {odd ? (
-                                <option value="" disabled>
-                                  {t.empty}
-                                </option>
-                              ) : null}
-                              {opts.map((o) => (
-                                <option key={o} value={o}>
-                                  {o}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )
-                      }
-                      if (isRichPart(propSchema)) {
-                        // a plain box would flatten marks, links, lists and facts: such a text is only read here
-                        if (!plainRich(propVal)) {
-                          return (
-                            <fieldset key={propKey} style={partStyle}>
-                              <legend style={legendStyle}>{propKey === 'answer' ? t.answer : propLabel(propKey, locale)}</legend>
-                              <Stored note={t.readOnlyPart} value={propVal} locale={locale} factValues={factValues} />
-                            </fieldset>
-                          )
-                        }
-                        return (
-                          <div key={propKey} style={labelStyle}>
-                            <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propLabel(propKey, locale)}</label>
-                            <LimitedField
-                              multiline
-                              limit={undefined}
-                              locale={locale}
-                              value={richTextToSimpleString(propVal)}
-                              onChange={(next) => writeLines(next, locale, (doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc })))}
-                              box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
-                            />
-                          </div>
-                        )
-                      }
-                      if (propSchema) {
-                        const part = entryPart(propKey, !schema.itemRequired?.includes(propKey), {
-                          value: propVal,
-                          onChange: setProp,
-                          readOnly,
-                          locale,
-                          schema: propSchema,
-                          factValues,
-                          id: `${name}-${idx}-${propKey}`,
-                          places: schema.columns,
-                          where: [name, idx, propKey],
-                          entry: obj,
-                        })
-                        if (part) return part
-                      }
-                      const labelText =
-                        propKey === 'title'
-                          ? t.title
-                          : propKey === 'text'
-                            ? t.text
-                            : propKey === 'question'
-                              ? t.question
-                              : propKey === 'label'
-                                ? t.label
-                                : propLabel(propKey, locale)
-                      const limit =
-                        (propSchema?.anyOf as { maxLength?: number }[] | undefined)?.find((one) => one.maxLength)?.maxLength ?? propSchema?.maxLength
-                      return (
-                        <div key={propKey} style={labelStyle}>
-                          <label htmlFor={`${name}-${idx}-${propKey}`}>{labelText}</label>
-                          {propVal !== undefined && propVal !== null && typeof propVal !== 'string' ? (
-                            <Stored note={t.unreadable} value={propVal} locale={locale} factValues={factValues} />
-                          ) : null}
-                          <LimitedField
-                            limit={limit}
-                            locale={locale}
-                            value={typeof propVal === 'string' ? propVal : ''}
-                            onChange={(next) => {
-                              const nextObj = { ...obj }
-                              if (next === '' && propKey === 'text') delete nextObj[propKey]
-                              else nextObj[propKey] = next
-                              onChange(updateListItem(list, idx, nextObj))
-                            }}
-                            box={{ id: `${name}-${idx}-${propKey}`, disabled: readOnly, style: inputStyle }}
-                          />
-                        </div>
-                      )
-                    })()
-                    return (
-                      <div key={propKey} data-prop={propKey}>
-                        {drawn}
-                      </div>
-                    )
-                  })
-                ) : (
-                  <span>{summarizeValue(raw, locale)}</span>
-                )}
+        <Following list={name} items={list} write={write}>
+          {(onChange) => (
+            <div data-field={name} data-kind="readonly-json" data-editor-kind="list" style={cardStyle}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--color-ink-muted)' }}>
+                <span>{t.items(list.length)}</span>
+                {maxItems !== undefined ? <span style={{ color: 'var(--color-ink-subtle)' }}>max {maxItems}</span> : null}
               </div>
-            )
-          })}
 
-          {canAdd ? (
-            <button
-              type="button"
-              data-list-action="add"
-              style={btnSoftStyle}
-              onClick={() => onChange(addListItem(list, defaultNewArrayItem(schema, list), maxItems))}
-            >
-              {t.addItem}
-            </button>
-          ) : null}
-        </div>
+              {stableListEntries(list, 'row').map(({ item: raw, key: rowKey, pos: idx }) => {
+                const obj = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
+                return (
+                  <div
+                    key={rowKey}
+                    data-entry={idx}
+                    style={{
+                      border: '1px solid var(--color-line)',
+                      borderRadius: 8,
+                      padding: 8,
+                      background: 'var(--color-canvas)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontWeight: 500, color: 'var(--color-ink)' }}>#{idx + 1}</span>
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        <button
+                          type="button"
+                          data-list-action="move-up"
+                          aria-label={`${t.moveUp} #${idx + 1}`}
+                          disabled={readOnly || idx === 0}
+                          style={btnStyle}
+                          onClick={() => onChange(moveListItem(list, idx, 'up'))}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          data-list-action="move-down"
+                          aria-label={`${t.moveDown} #${idx + 1}`}
+                          disabled={readOnly || idx === list.length - 1}
+                          style={btnStyle}
+                          onClick={() => onChange(moveListItem(list, idx, 'down'))}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          data-list-action="remove"
+                          aria-label={`${t.remove} #${idx + 1}`}
+                          disabled={readOnly || list.length <= minItems}
+                          style={btnStyle}
+                          onClick={() => onChange(removeListItem(list, idx, minItems))}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+
+                    {itemIsDirectImage && obj ? (
+                      <div data-factual-photo-slot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name }) ? 'true' : 'false'}>
+                        <ImageEditorBody
+                          value={obj}
+                          onChange={(nextImg) => onChange(updateListItem(list, idx, nextImg ?? { assetId: SAMPLE_ASSET_ID, alt: '' }))}
+                          locale={locale}
+                          allowClear={false}
+                          readOnly={readOnly}
+                          idPrefix={`${name}-item-${idx}`}
+                          factualPhotoSlot={isFactualPhotoSlot({ blockType: schema.blockType, fieldName: name })}
+                          mediaAssets={schema.mediaAssets}
+                          contentLocale={schema.contentLocale}
+                        />
+                      </div>
+                    ) : obj ? (
+                      Object.keys(Object.keys(itemProps).length > 0 ? itemProps : obj).map((propKey) => {
+                        const drawn = ((): ReactNode => {
+                          const propVal = obj[propKey]
+                          const propSchema = itemProps[propKey]
+                          const setProp = (next: unknown): void => {
+                            const nextObj = { ...obj }
+                            if (next === undefined) delete nextObj[propKey]
+                            else nextObj[propKey] = next
+                            onChange(updateListItem(list, idx, nextObj))
+                          }
+                          // 任何事实引用（或 factOnly 属性）一律只读，绝不提供输入框
+                          if (isFactRefObj(propVal) || (propSchema?.properties && Object.hasOwn(propSchema.properties, '$fact'))) {
+                            const fid = isFactRefObj(propVal) ? propVal.$fact : ''
+                            return (
+                              <div key={propKey}>
+                                <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
+                                <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
+                              </div>
+                            )
+                          }
+                          if (isImagePropSchema(propSchema)) {
+                            const nestedFactual = isFactualPhotoSlot({ blockType: schema.blockType, fieldName: `${name}.${propKey}` })
+                            return (
+                              <div key={propKey} style={labelStyle} data-factual-photo-slot={nestedFactual ? 'true' : 'false'}>
+                                <span>{propKey === 'image' ? t.image : propLabel(propKey, locale)}</span>
+                                <ImageEditorBody
+                                  value={propVal}
+                                  onChange={(nextImg) => {
+                                    const nextObj = { ...obj }
+                                    if (nextImg === null || nextImg === undefined) delete nextObj[propKey]
+                                    else nextObj[propKey] = nextImg
+                                    onChange(updateListItem(list, idx, nextObj))
+                                  }}
+                                  locale={locale}
+                                  allowClear={!schema.itemRequired?.includes(propKey)}
+                                  readOnly={readOnly}
+                                  idPrefix={`${name}-${idx}-${propKey}`}
+                                  factualPhotoSlot={nestedFactual}
+                                  mediaAssets={schema.mediaAssets}
+                                  contentLocale={schema.contentLocale}
+                                />
+                              </div>
+                            )
+                          }
+                          if (Array.isArray(propSchema?.enum)) {
+                            const opts = propSchema.enum.map(String)
+                            const odd = propVal !== undefined && !opts.includes(propVal as string)
+                            return (
+                              <label key={propKey} style={labelStyle}>
+                                <span>{propKey === 'icon' ? t.icon : propLabel(propKey, locale)}</span>
+                                {odd ? <Stored note={t.unreadable} value={propVal} locale={locale} factValues={factValues} /> : null}
+                                <select
+                                  disabled={readOnly}
+                                  style={inputStyle}
+                                  value={odd ? '' : typeof propVal === 'string' ? propVal : (opts[0] ?? '')}
+                                  onChange={(e) => onChange(updateListItem(list, idx, { ...obj, [propKey]: e.target.value }))}
+                                >
+                                  {odd ? (
+                                    <option value="" disabled>
+                                      {t.empty}
+                                    </option>
+                                  ) : null}
+                                  {opts.map((o) => (
+                                    <option key={o} value={o}>
+                                      {o}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )
+                          }
+                          if (isRichPart(propSchema)) {
+                            // a plain box would flatten marks, links, lists and facts: such a text is only read here
+                            if (!plainRich(propVal)) {
+                              return (
+                                <fieldset key={propKey} style={partStyle}>
+                                  <legend style={legendStyle}>{propKey === 'answer' ? t.answer : propLabel(propKey, locale)}</legend>
+                                  <Stored note={t.readOnlyPart} value={propVal} locale={locale} factValues={factValues} />
+                                </fieldset>
+                              )
+                            }
+                            return (
+                              <div key={propKey} style={labelStyle}>
+                                <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propLabel(propKey, locale)}</label>
+                                <AnswerBox
+                                  list={name}
+                                  items={list}
+                                  at={idx}
+                                  part={propKey}
+                                  doc={propVal}
+                                  locale={locale}
+                                  write={(doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc }))}
+                                  box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
+                                />
+                              </div>
+                            )
+                          }
+                          if (propSchema) {
+                            const part = entryPart(propKey, !schema.itemRequired?.includes(propKey), {
+                              value: propVal,
+                              onChange: setProp,
+                              readOnly,
+                              locale,
+                              schema: propSchema,
+                              factValues,
+                              id: `${name}-${idx}-${propKey}`,
+                              places: schema.columns,
+                              where: [name, idx, propKey],
+                              items: list,
+                            })
+                            if (part) return part
+                          }
+                          const labelText =
+                            propKey === 'title'
+                              ? t.title
+                              : propKey === 'text'
+                                ? t.text
+                                : propKey === 'question'
+                                  ? t.question
+                                  : propKey === 'label'
+                                    ? t.label
+                                    : propLabel(propKey, locale)
+                          const limit =
+                            (propSchema?.anyOf as { maxLength?: number }[] | undefined)?.find((one) => one.maxLength)?.maxLength ?? propSchema?.maxLength
+                          return (
+                            <div key={propKey} style={labelStyle}>
+                              <label htmlFor={`${name}-${idx}-${propKey}`}>{labelText}</label>
+                              {propVal !== undefined && propVal !== null && typeof propVal !== 'string' ? (
+                                <Stored note={t.unreadable} value={propVal} locale={locale} factValues={factValues} />
+                              ) : null}
+                              <LimitedField
+                                limit={limit}
+                                locale={locale}
+                                value={typeof propVal === 'string' ? propVal : ''}
+                                onChange={(next) => {
+                                  const nextObj = { ...obj }
+                                  if (next === '' && propKey === 'text') delete nextObj[propKey]
+                                  else nextObj[propKey] = next
+                                  onChange(updateListItem(list, idx, nextObj))
+                                }}
+                                box={{ id: `${name}-${idx}-${propKey}`, disabled: readOnly, style: inputStyle }}
+                              />
+                            </div>
+                          )
+                        })()
+                        return (
+                          <div key={propKey} data-prop={propKey}>
+                            {drawn}
+                          </div>
+                        )
+                      })
+                    ) : (
+                      <span>{summarizeValue(raw, locale)}</span>
+                    )}
+                  </div>
+                )
+              })}
+
+              {canAdd ? (
+                <button
+                  type="button"
+                  data-list-action="add"
+                  style={btnSoftStyle}
+                  onClick={() => onChange(addListItem(list, defaultNewArrayItem(schema, list), maxItems))}
+                >
+                  {t.addItem}
+                </button>
+              ) : null}
+            </div>
+          )}
+        </Following>
       )
     },
   }
@@ -1977,6 +1950,102 @@ export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Rec
       <RichTextFieldView locale={locale} factValues={factValues} blockType={blockType} value={value} onChange={onChange} name={name} readOnly={readOnly} />
     ),
   }
+}
+
+interface AnswerProps {
+  /** the list, the place of the entry in it, and the text of the entry this is */
+  list: string
+  items: readonly unknown[]
+  at: number
+  part: string
+  doc: unknown
+  locale: EditorLocale
+  write: (doc: unknown) => void
+  box: NonNullable<Parameters<typeof LimitedField>[0]['box']>
+}
+
+/** The plain field of a formatted answer. Lines the page cannot take stay in it, and the editor knows that they wait. */
+function AnswerBox(props: AnswerProps) {
+  const refused = useContext(RefusedContext)
+  return refused ? <HeldAnswer {...props} refused={refused} /> : <PlainAnswer {...props} />
+}
+
+function PlainAnswer({ doc, locale, write, box }: AnswerProps) {
+  return (
+    <LimitedField
+      multiline
+      limit={undefined}
+      locale={locale}
+      value={richTextToSimpleString(doc)}
+      onChange={(next) => writeLines(next, locale, write)}
+      box={box}
+    />
+  )
+}
+
+/** The id of the section whose settings are shown */
+function useSectionId(): string {
+  const [usePuck] = useState(() => createUsePuck())
+  return usePuck((s) => String(s.selectedItem?.props.id ?? ''))
+}
+
+let waitingTexts = 0
+
+function HeldAnswer({ refused, list, items, at, part, doc, locale, write, box }: AnswerProps & { refused: RefusedTexts }) {
+  const blockId = useSectionId()
+  const held = refused.atEntry(blockId, list, items, at, part)
+  return (
+    <LimitedField
+      multiline
+      limit={undefined}
+      locale={locale}
+      value={richTextToSimpleString(doc)}
+      waiting={held ? { text: held.content.text ?? '', refused: partsRefusal(locale) } : null}
+      onChange={(next) => {
+        const answer = writeLines(next, locale, (written) => {
+          if (held) refused.drop(blockId, held.field)
+          write(written)
+        })
+        if (typeof answer === 'object') {
+          waitingTexts += 1
+          const field = held?.field ?? `${list}.${part}#${waitingTexts}`
+          refused.put({ blockId, field, base: JSON.stringify(items[at]), entry: { list, key: part, at }, content: { text: next }, problem: 'tooLong' })
+        }
+        return answer
+      }}
+      box={box}
+    />
+  )
+}
+
+/**
+ * Stands around the editor of a list. Every change it writes (move, delete, add, an edit of an entry) is reported first, so
+ * that what is held for an entry stays with that entry.
+ */
+function Following({ list, items, write, children }: FollowingProps) {
+  const refused = useContext(RefusedContext)
+  return refused ? (
+    <Reporting refused={refused} list={list} items={items} write={write}>
+      {children}
+    </Reporting>
+  ) : (
+    children(write)
+  )
+}
+
+interface FollowingProps {
+  list: string
+  items: readonly unknown[]
+  write: (next: unknown) => void
+  children: (write: (next: unknown) => void) => ReactNode
+}
+
+function Reporting({ refused, list, items, write, children }: FollowingProps & { refused: RefusedTexts }) {
+  const blockId = useSectionId()
+  return children((next) => {
+    if (Array.isArray(next)) refused.follow(blockId, list, items, next)
+    write(next)
+  })
 }
 
 /** A box of its own for each section and field, so that neither its history nor a refused text crosses to another. */
@@ -2248,16 +2317,26 @@ function WordsEditor({
   locale,
   limits,
   places,
-}: EditorProps & { limits: Limits & { maxLength?: number }; places?: boolean }): ReactElement {
-  const { draft, change, unfinished } = useDraft(value, onChange, places ? toCells : toLines, (lines) => {
+  held,
+}: EditorProps & { limits: Limits & { maxLength?: number }; places?: boolean; held?: Held }): ReactElement {
+  const read = places ? toCells : toLines
+  const write = (lines: Line[]): string[] | typeof NOT_YET => {
     // over something that is not a list, empty cells alone are nothing to write
     const words = places && (Array.isArray(value) || toWords(lines).length > 0) ? cellWords(lines) : toWords(lines)
     return words.length < (limits.minItems ?? 0) ? NOT_YET : words
-  })
+  }
+  const { draft, change } = useDraft(value, onChange, read, write)
+  // as for a number: what cannot be stored yet goes with its entry
+  const shown = held?.text !== undefined ? (JSON.parse(held.text) as Line[]) : held && write(draft) === NOT_YET ? read(value) : draft
+  const take = (lines: Line[]): void => {
+    if (write(lines) === NOT_YET) held?.keep(JSON.stringify(lines))
+    else held?.drop()
+    change(lines)
+  }
   return (
     <>
-      <AutoField field={linesField(locale, limits)} value={draft} onChange={change} readOnly={readOnly} />
-      {unfinished ? <Unfinished>{TEXT[locale].unfinished}</Unfinished> : null}
+      <AutoField field={linesField(locale, limits)} value={shown} onChange={take} readOnly={readOnly} />
+      {write(shown) === NOT_YET ? <Unfinished>{TEXT[locale].unfinished}</Unfinished> : null}
     </>
   )
 }
