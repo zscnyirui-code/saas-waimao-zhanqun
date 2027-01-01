@@ -287,8 +287,8 @@ const EVERYWHERE = ['buyer-chat-fab', 'buyer-chat-dialog']
 const asToday = (shop: Shop, file: string, server: string) =>
   shop.token && server === 'with Chatwoot' ? addChatwootWidget(published(file), CHATWOOT, shop.token) : published(file)
 
-function expectNoChat(answer: Answer, file: string): void {
-  expect.soft(answer.status, file).toBe(200)
+function expectNoChat(answer: Answer, file: string, status = 200): void {
+  expect.soft(answer.status, file).toBe(status)
   expect.soft(visible(answer.body), file).toEqual([])
   // nor Chatwoot, nor leave to load it
   expect.soft(answer.body, file).not.toContain(CHATWOOT_BOOTSTRAP_PATH)
@@ -407,6 +407,47 @@ it.each(SERVERS)(
   async (server) => {
     const shop = await openShop(bench, 'none')
     for (const [address, file] of PAGES) expect((await send(bench.servers[server], shop, address)).body === published(file), file).toBe(true)
+    wait()
+    expect((await send(bench.servers[server], shop, '/')).body === published('index.html')).toBe(true)
+  },
+  60_000,
+)
+
+describe.each(SERVERS)('the page for an address that does not exist, on a server %s', (server) => {
+  const missing = (shop: Shop) => send(bench.servers[server], shop, '/no-such-page')
+
+  it.each(['built-in', 'inbox'] as const)(
+    'is still a 404 and shows no chat once it is off, in a shop with the %s chat',
+    async (kind) => {
+      expect(visible(published('404.html'))).toEqual(expect.arrayContaining(EVERYWHERE))
+      const shop = await openShop(bench, kind)
+      await turn(bench, shop, false)
+      expectNoChat(await missing(shop), '404.html', 404)
+    },
+    60_000,
+  )
+
+  it('is a 404 as published in a shop that never had a chat', async () => {
+    const answer = await missing(await openShop(bench, 'none'))
+    expect(answer.status).toBe(404)
+    expect(answer.body === published('404.html')).toBe(true)
+  }, 60_000)
+})
+
+it.each(SERVERS)(
+  'the chat stays hidden while a new inbox of a switched-off shop does not work yet, on a server %s',
+  async (server) => {
+    const shop = await openShop(bench, 'built-in')
+    await turn(bench, shop, false)
+    const id = randomUUID()
+    await as(bench)("INSERT INTO channel_account (id, tenant_id, channel, label, hub_inbox_id) VALUES ($1, $2, 'WEB_CHAT', 'Website chat', $3)", [
+      id,
+      shop.tenantId,
+      `inbox-${id}`,
+    ])
+    for (const [address, file] of PAGES) expectNoChat(await send(bench.servers[server], shop, address), file)
+    // once it works the shop has a chat again
+    await as(bench)("UPDATE channel_account SET status = 'ACTIVE' WHERE id = $1", [id])
     wait()
     expect((await send(bench.servers[server], shop, '/')).body === published('index.html')).toBe(true)
   },

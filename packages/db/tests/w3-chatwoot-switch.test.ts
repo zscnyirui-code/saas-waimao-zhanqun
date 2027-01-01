@@ -380,6 +380,27 @@ describe('whether a shop switched its chat off', () => {
     ['a hidden inbox that is not connected yet', [{ ...hidden(WITH_TOKEN), status: 'PENDING' }], true],
     ['an inbox with an error', [{ ...WITH_TOKEN, status: 'ERROR' }], false],
     ['a hidden inbox with an error', [{ ...hidden(WITH_TOKEN), status: 'ERROR' }], true],
+    // a chat that takes no message yet does not turn a switched-off shop on
+    ['the built-in chat off and an inbox that is not connected yet', [OFF, { ...WITH_TOKEN, status: 'PENDING' }], true],
+    ['the built-in chat off and an inbox with an error', [OFF, { ...NO_TOKEN, status: 'ERROR' }], true],
+    ['a hidden inbox and one that is not connected yet', [hidden(WITH_TOKEN), { ...NO_TOKEN, status: 'PENDING' }], true],
+    [
+      'an inbox that was disconnected and one that is not connected yet',
+      [
+        { ...WITH_TOKEN, status: 'DISCONNECTED' },
+        { ...WITH_TOKEN, status: 'PENDING' },
+      ],
+      true,
+    ],
+    ['the built-in chat off, one not connected yet and one that is on', [OFF, { ...NO_TOKEN, status: 'PENDING' }, WITH_TOKEN], false],
+    [
+      'one not connected yet and one with an error',
+      [
+        { ...WITH_TOKEN, status: 'PENDING' },
+        { ...NO_TOKEN, status: 'ERROR' },
+      ],
+      false,
+    ],
   ])('%s', async (_name, chats, off) => {
     const others = [await openShop([OFF]), await openShop([hidden(WITH_TOKEN)]), await openShop([BUILT_IN]), await openShop([])]
     const shop = await openShop(chats)
@@ -388,13 +409,22 @@ describe('whether a shop switched its chat off', () => {
     expect(await Promise.all(others.map(switchedOff))).toEqual([true, true, false, false])
   })
 
-  it.each(SHOPS)('follows the switch in a shop with %s', async (_name, chats) => {
+  const WAITING = [
+    'the built-in chat and an inbox that is not connected yet',
+    'the built-in chat and a token without an inbox yet',
+    'the built-in chat and an inbox with an error',
+  ]
+  it.each(SHOPS)('follows the switch in a shop with %s', async (name, chats) => {
     const shop = await openShop(chats)
     expect(await switchedOff(shop)).toBe(false)
     await turn(shop, false)
     expect(await switchedOff(shop)).toBe(true)
     await turn(shop, true)
-    expect(await switchedOff(shop)).toBe(false)
+    // On brings no built-in chat back: where that was the only one that worked, the shop has none until its inbox works
+    const rows = (await rowsOf(shop)).filter((row) => row.channel === 'WEB_CHAT')
+    const waiting = rows.some((row) => row.status === 'DISCONNECTED') && !rows.some((row) => row.status === 'ACTIVE')
+    expect(waiting).toBe(WAITING.includes(name))
+    expect(await switchedOff(shop)).toBe(waiting)
   })
 
   it('is about the website chat alone: another channel that was disconnected says nothing', async () => {
