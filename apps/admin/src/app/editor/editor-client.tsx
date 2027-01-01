@@ -26,7 +26,7 @@ import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
-import { overtakenRefusals, pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
+import { overtakenRefusals, pendingRefusals, RefusedContext, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
 import {
   findTooLong,
   type Jump,
@@ -369,6 +369,8 @@ export function EditorClient({
     dataBefore.current = data
     if (before === data) return
     for (const { type, text } of overtakenRefusals(refusedByKey, before, data)) {
+      // a number box shows the stored number again by itself
+      if (text.number !== undefined) continue
       refused.drop(text.blockId, text.field)
       const name = sectionName(type, uiLocale)
       pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
@@ -841,7 +843,7 @@ export function EditorClient({
     const waiting = pendingRefusals(refusedByKey, d)[0]
     if (!waiting) return false
     // the advanced editor has no box for this text: the way back to the one that has is named
-    const why = (easy ? windowCopy.rtBlocked : windowCopy.rtBlockedAdvanced)
+    const why = (waiting.text.number !== undefined ? windowCopy.numberBlocked : easy ? windowCopy.rtBlocked : windowCopy.rtBlockedAdvanced)
       .replace('{name}', () => sectionName(waiting.type, uiLocale))
       .replace('{simple}', windowCopy.simple)
     setPublishLine({ kind: 'failed', why, details: false })
@@ -1667,78 +1669,80 @@ export function EditorClient({
 
   if (easy && frame)
     return (
-      <JumpContext value={jump}>
-        <EditorWindow
-          place={place}
-          registry={FULL_BLOCK_REGISTRY}
-          depthByBlockId={depthByBlockId}
-          canvasKey={puckKey}
-          config={config}
-          data={data}
-          onChange={handleCanvasChange}
-          plugins={editorPlugins}
-          permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-          dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-          stylePanel={<ThemePanel simple colours={colours} overrides={overrides} onChange={setOverrides} />}
-          colours={colours}
-          refused={refused}
-          pages={pages}
-          onSelectPage={handleSelectPage}
-          notices={
-            <>
-              {standing}
-              {previewLine}
-              {guardLine}
-              {lifecycleNotice?.kind === 'error' ? (
-                <p role="alert" className="text-sm font-medium text-danger">
-                  {lifecycleNotice.text}
-                </p>
-              ) : null}
-              {conflictCard}
-              {saveProblem}
-            </>
-          }
-          draft={{
-            kind: !persisted
-              ? 'offline'
-              : conflict
-                ? 'conflict'
-                : autosaveState.kind === 'saving'
-                  ? 'saving'
-                  : autosaveState.kind === 'dirty'
-                    ? 'unsaved'
-                    : autosaveState.kind === 'error' || textWaits
-                      ? 'problem'
-                      : 'saved',
-          }}
-          busy={busy ? busyKind : null}
-          canSave={persisted !== undefined && !isReadOnly}
-          canPublish={!isReadOnly && canPublish}
-          // the draft is saved after the theme choices before it
-          onSave={async () => {
-            if (!colours.settled()) await colours.flush()
-            return saveNow()
-          }}
-          onPreview={() => void doPreview()}
-          onPublish={() => void saveAndPublish()}
-          onClose={() => {
-            if (colours.settled()) leaveGuard.requestNavigation('/site')
-            else leaveAfterColours(() => leaveGuard.requestNavigation('/site'))
-          }}
-          // the advanced panel reads the site: the colour is there first
-          onAdvanced={() => (colours.settled() ? frame.setView('advanced') : leaveAfterColours(() => frame.setView('advanced')))}
-          publishLine={publishLine}
-          onHidePublishLine={() => setPublishLine(null)}
-          onShowPublishDetails={() => {
-            if (publishResult) setPanel({ kind: 'publish', result: publishResult })
-          }}
-          onCheckAgain={() => void showWhatIsLive([])}
-          onApplied={() => window.location.reload()}
-          onSiteChange={setSiteRevision}
-          notify={notify}
-        />
-        {dialogs}
-      </JumpContext>
+      <RefusedContext value={refused}>
+        <JumpContext value={jump}>
+          <EditorWindow
+            place={place}
+            registry={FULL_BLOCK_REGISTRY}
+            depthByBlockId={depthByBlockId}
+            canvasKey={puckKey}
+            config={config}
+            data={data}
+            onChange={handleCanvasChange}
+            plugins={editorPlugins}
+            permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+            dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+            stylePanel={<ThemePanel simple colours={colours} overrides={overrides} onChange={setOverrides} />}
+            colours={colours}
+            refused={refused}
+            pages={pages}
+            onSelectPage={handleSelectPage}
+            notices={
+              <>
+                {standing}
+                {previewLine}
+                {guardLine}
+                {lifecycleNotice?.kind === 'error' ? (
+                  <p role="alert" className="text-sm font-medium text-danger">
+                    {lifecycleNotice.text}
+                  </p>
+                ) : null}
+                {conflictCard}
+                {saveProblem}
+              </>
+            }
+            draft={{
+              kind: !persisted
+                ? 'offline'
+                : conflict
+                  ? 'conflict'
+                  : autosaveState.kind === 'saving'
+                    ? 'saving'
+                    : autosaveState.kind === 'dirty'
+                      ? 'unsaved'
+                      : autosaveState.kind === 'error' || textWaits
+                        ? 'problem'
+                        : 'saved',
+            }}
+            busy={busy ? busyKind : null}
+            canSave={persisted !== undefined && !isReadOnly}
+            canPublish={!isReadOnly && canPublish}
+            // the draft is saved after the theme choices before it
+            onSave={async () => {
+              if (!colours.settled()) await colours.flush()
+              return saveNow()
+            }}
+            onPreview={() => void doPreview()}
+            onPublish={() => void saveAndPublish()}
+            onClose={() => {
+              if (colours.settled()) leaveGuard.requestNavigation('/site')
+              else leaveAfterColours(() => leaveGuard.requestNavigation('/site'))
+            }}
+            // the advanced panel reads the site: the colour is there first
+            onAdvanced={() => (colours.settled() ? frame.setView('advanced') : leaveAfterColours(() => frame.setView('advanced')))}
+            publishLine={publishLine}
+            onHidePublishLine={() => setPublishLine(null)}
+            onShowPublishDetails={() => {
+              if (publishResult) setPanel({ kind: 'publish', result: publishResult })
+            }}
+            onCheckAgain={() => void showWhatIsLive([])}
+            onApplied={() => window.location.reload()}
+            onSiteChange={setSiteRevision}
+            notify={notify}
+          />
+          {dialogs}
+        </JumpContext>
+      </RefusedContext>
     )
 
   return (
@@ -1822,7 +1826,7 @@ export function EditorClient({
             aria-live={autosaveIsAlert ? 'assertive' : autosaveState.kind === 'saved' ? 'polite' : 'off'}
             className={autosaveIsAlert ? 'text-xs font-medium text-danger' : 'text-xs font-normal text-ink-subtle'}
           >
-            {textWaits && autosaveState.kind === 'saved' ? (zh ? '有文字尚未保存' : 'Some text is not saved') : autosaveLabel}
+            {textWaits && autosaveState.kind === 'saved' ? (zh ? '有内容尚未保存' : 'Something is not saved') : autosaveLabel}
           </span>
           {autosaveState.kind === 'error' ? (
             <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void autosaveRef.current?.flush()}>
@@ -1997,28 +2001,30 @@ export function EditorClient({
           className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
           style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
         >
-          <JumpContext value={jump}>
-            <Puck
-              key={puckKey}
-              config={config}
-              overrides={editorOverrides}
-              plugins={editorPlugins}
-              permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
-              dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
-              data={data}
-              viewports={viewports}
-              dnd={{ enableDragHandle: true, behavior: 'auto' }}
-              height="100%"
-              onChange={handleCanvasChange}
-              renderHeaderActions={({ state }) => (
-                <div className="flex items-center gap-2">
-                  <JumpInside />
-                  {actions(state.data)}
-                </div>
-              )}
-              headerTitle={t('title')}
-            />
-          </JumpContext>
+          <RefusedContext value={refused}>
+            <JumpContext value={jump}>
+              <Puck
+                key={puckKey}
+                config={config}
+                overrides={editorOverrides}
+                plugins={editorPlugins}
+                permissions={canEdit ? undefined : READ_ONLY_PERMISSIONS}
+                dictionary={uiLocale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
+                data={data}
+                viewports={viewports}
+                dnd={{ enableDragHandle: true, behavior: 'auto' }}
+                height="100%"
+                onChange={handleCanvasChange}
+                renderHeaderActions={({ state }) => (
+                  <div className="flex items-center gap-2">
+                    <JumpInside />
+                    {actions(state.data)}
+                  </div>
+                )}
+                headerTitle={t('title')}
+              />
+            </JumpContext>
+          </RefusedContext>
         </div>
       ) : (
         // A disabled fieldset turns off every control of the simple editor at once.

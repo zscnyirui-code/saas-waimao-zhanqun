@@ -244,6 +244,7 @@ function fieldFor(
           mediaAssets,
           contentLocale,
           itemRequired: schema.items.required,
+          columns: Array.isArray((def.defaults as Record<string, unknown>).columns),
           itemProperties: schema.items.properties as Record<string, PartSchema>,
         },
         factValues,

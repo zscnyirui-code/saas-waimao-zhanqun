@@ -1,7 +1,8 @@
-// A formatted text the schema refuses is not written into the page. It is kept here, per section and field, for as long as
+// A formatted text or a number the schema refuses is not written into the page. It is kept here, per section and field, for as long as
 // the editor is open: it is shown again in its box, it stops Publish, and leaving the editor asks first.
 import type { Data } from '@puckeditor/core'
 import type { JSONContent } from '@tiptap/react'
+import { createContext } from 'react'
 import type { RichTextProblem } from './rich-text-tiptap.ts'
 import { type AnyBlock, walkAll } from './tree.ts'
 
@@ -10,8 +11,10 @@ export interface RefusedText {
   field: string
   /** the stored text it was typed over: once that is something else, or gone, this draft no longer counts */
   base: string
-  content: JSONContent
-  problem: RichTextProblem
+  content?: JSONContent
+  problem?: RichTextProblem
+  /** a number of an entry, as typed; `field` is then `list.index.key` and `base` the entry it was typed in */
+  number?: string
 }
 
 export interface RefusedTexts {
@@ -19,6 +22,9 @@ export interface RefusedTexts {
   put: (text: RefusedText) => void
   drop: (blockId: string, field: string) => void
 }
+
+/** For the number boxes, in either editor */
+export const RefusedContext = createContext<RefusedTexts | null>(null)
 
 export const refusedKey = (blockId: string, field: string): string => `${blockId}\n${field}`
 
@@ -29,7 +35,9 @@ function inPage(refused: ReadonlyMap<string, RefusedText>, data: Data): { block:
   walkAll([...data.content, ...Object.values(data.zones ?? {}).flat()], (block) => blocks.push(block))
   return [...refused.values()].map((text) => {
     const block = blocks.find((each) => each.props.id === text.blockId)
-    return { block, stored: block && JSON.stringify(block.props[text.field]), text }
+    const [name = '', index] = text.field.split('.')
+    const value = index === undefined ? block?.props[name] : (block?.props[name] as unknown[] | undefined)?.[Number(index)]
+    return { block, stored: block && JSON.stringify(value), text }
   })
 }
 

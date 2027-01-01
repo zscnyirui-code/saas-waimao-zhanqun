@@ -7,6 +7,7 @@ import { createContext, type ReactElement, useContext, useEffect, useState } fro
 import en from '@/app/editor/window-messages/en.json'
 import zhCN from '@/app/editor/window-messages/zh-CN.json'
 import { Button } from '@/components/ui/button'
+import { addressWord, buttonWord, partWords, planWords } from './fields.tsx'
 import { type PropPath, tooLongTexts, valueAt, withValueAt } from './inline-edit.ts'
 import { LimitedField } from './limited-field.tsx'
 import { propLabel, rootLimit } from './puck-config.ts'
@@ -69,7 +70,23 @@ export function withText<T>(data: T, to: LongText, text: string): T {
   return { ...page, content: walk(page.content) } as T
 }
 
-const fieldName = (path: PropPath, locale: Locale): string => path.map((key) => (typeof key === 'number' ? String(key + 1) : propLabel(key, locale))).join(' ')
+/** The words of the settings for each step of the way; never a name of the code */
+const fieldName = (path: PropPath, locale: Locale): string =>
+  path
+    .map((key, at) => {
+      if (typeof key === 'number') return String(key + 1)
+      // “Button label” already says which button
+      if (/action$/i.test(String(key)) && path[at + 1] === 'label') return ''
+      // a link's address
+      if (key === 'href' && /link$/i.test(String(path[at - 1]))) return addressWord(locale)
+      // the button of a block or of a plan
+      if (key === 'label' && /action$/i.test(String(path[at - 1]))) return buttonWord(locale)
+      if (path[at - 2] === 'tiers' && Object.hasOwn(planWords(locale), key)) return planWords(locale)[key]
+      if (key === 'alt' || (typeof path[at - 1] === 'number' && Object.hasOwn(partWords(locale), key))) return partWords(locale)[key]
+      return propLabel(key, locale)
+    })
+    .filter(Boolean)
+    .join(' ')
 
 const sectionOf = (long: LongText, locale: Locale, sectionName: (type: string) => string): string =>
   long.blockId === null ? (locale === 'en' ? en : zhCN).tooLongPage : sectionName(long.type)
@@ -140,6 +157,14 @@ export interface Jump {
 }
 export const JumpContext = createContext<Jump | null>(null)
 
+const LINE = '[data-dnd-container] > div'
+/** The lines of the list that stands in this part, not those of a list inside one of its lines */
+const linesOf = (scope: Element): HTMLElement[] =>
+  [...scope.querySelectorAll<HTMLElement>(LINE)].filter((line) => {
+    const outer = line.parentElement?.closest(LINE)
+    return !outer || outer === scope || !scope.contains(outer)
+  })
+
 /** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
 export function focusText(to: LongText, tries = 40, opened = new Set<Element>()): void {
   const form = document.querySelector('form[class*="PuckFields"]')
@@ -151,7 +176,7 @@ export function focusText(to: LongText, tries = 40, opened = new Set<Element>())
     if (typeof key !== 'number') scope = scope?.querySelector(`[data-prop="${key}"]`) ?? scope
     else {
       const own: HTMLElement | null | undefined = scope?.querySelector<HTMLElement>(`[data-entry="${key}"]`)
-      const line: HTMLElement | undefined = own ? undefined : scope?.querySelectorAll<HTMLElement>('[data-dnd-container] > div')[key]
+      const line: HTMLElement | undefined = own || !scope ? undefined : linesOf(scope)[key]
       // a line inside a folded line is not there yet: the outer one stays the one to open
       row = line ?? row
       scope = own ?? line ?? scope
