@@ -30,5 +30,6 @@
   "fromTeam": "Team",
   "replyLabel": "Your reply (the buyer sees it in the chat window)",
   "send": "Send reply",
-  "readOnly": "Your role can read conversations but not reply."
+  "readOnly": "Your role can read conversations but not reply.",
+  "openChatwoot": "Open Chatwoot inbox"
 }
