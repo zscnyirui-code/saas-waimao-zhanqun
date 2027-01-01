@@ -3,9 +3,13 @@
 // page could not be saved any more. The fields come from the schemas, so a new block is covered without touching this file.
 // Real easy editor, real Puck; the server is replaced.
 // For the implementer: no marks are needed. An inner list is role="group" (or a fieldset) with a plain name.
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { BlockDefinition } from '@platform/sitespec'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import windowEn from '@/app/editor/window-messages/en.json'
+import windowZh from '@/app/editor/window-messages/zh-CN.json'
 import { click, closeEditor, content, loadParts, openEditor, select, settle } from './c3-pr2299-window.ts'
+import { open, press, SAVE } from './w2-entries-hands.ts'
 import {
   at,
   branches,
@@ -14,11 +18,14 @@ import {
   FACT,
   FACT_WORDS,
   filled,
+  groupsAround,
   isLink,
   nameOf,
   offered,
   openRow,
+  type Path,
   pageOf,
+  put,
   readable,
   refused,
   restore,
@@ -28,7 +35,7 @@ import {
   tryEveryControl,
   WITH_ENTRIES,
 } from './w2-entries-kit.ts'
-import type { Lang, Props } from './w2-limits-kit.ts'
+import { fieldsIn, jsonOf, type Lang, limitAt, type Props, textsOf } from './w2-limits-kit.ts'
 
 /** Every value an entry holds at a field, over all examples; `items.*.results.*.label` looks into the inner entries too */
 const valuesAt = (props: Props, place: string): unknown[] =>
@@ -179,3 +186,83 @@ export function everyField(part: 0 | 1): void {
     expect(WITH_ENTRIES.length).toBeGreaterThan(30)
   })
 }
+
+// ---------------------------------------------------------------- the message of a refused save speaks as the settings do
+
+const TOLD = { en: windowEn.tooLongOne, 'zh-CN': windowZh.tooLongOne } as const
+/** The name of the field in the message, without the sentence around it */
+const fieldTold = (lang: Lang): string => {
+  const said = document.querySelector('[data-save-problem] p')?.textContent ?? ''
+  const pattern = TOLD[lang]
+    .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+    .replace('{field}', '(?<field>.+)')
+    .replace('{section}', '.+')
+  return new RegExp(pattern).exec(said)?.groups?.field ?? ''
+}
+/** Names in a path with no number between them, and the same parts of the message */
+const keyRuns = (place: string) => place.split(/\.\*(?:\.|$)/).filter((part) => part !== '')
+const wordRuns = (told: string) => told.split(/\s*\d+\s*/).filter((part) => part !== '')
+/** Keys of the code that the message shows. A word such as `rows` may stand in a name ("Table rows") but not for one. */
+const keysShown = (place: string, told: string): string[] => {
+  const runs = keyRuns(place)
+  return wordRuns(told.replaceAll('Table rows', 'Table')).flatMap((words, n) => {
+    const keys = (runs[n] ?? '').split('.')
+    return keys.filter((key, at) => {
+      if (/[A-Z]/.test(key)) return new RegExp(`\\b${key}\\b`).test(words)
+      if (keys.length === 1) return words.trim() === key
+      return words.split(/\s+/).some((word) => word === key) && (at === 0 ? words.startsWith(key) : at === keys.length - 1 ? words.endsWith(key) : true)
+    })
+  })
+}
+
+/** Every text with a limit that stands in a list, at any depth, by block */
+export const inLists = FULL_BLOCK_REGISTRY.list().flatMap((def) => {
+  const places = textsOf(def).filter((place) => place.split('.').includes('*') && limitAt(jsonOf(def.props), place.split('.')) !== undefined)
+  return places.length > 0 ? [[def.type, def, places] as const] : []
+})
+
+/** The tests of one language, each in a file of its own */
+export const wordsOfTheMessage = (lang: Lang) =>
+  describe(`the message of a refused save, ${lang}`, () => {
+    it.each(inLists)('%s: names a text in a list with the words of the settings, and shows no key', { timeout: 120_000 }, async (_type, def, places) => {
+      const faults: string[] = []
+      const keys = new Set(places.flatMap((place) => place.split('.')))
+      let opened = false
+      for (const place of places) {
+        const path: Path = place.split('.').map((key) => (key === '*' ? 0 : key))
+        const good = filled(def).find((props) => typeof at(props, path) === 'string')
+        if (!good) throw new Error(`no example of ${def.type}.${place}`)
+        const long = 'v'.repeat((limitAt(jsonOf(def.props), place.split('.')) as number) + 3)
+        const props = put(good, path, long)
+        if (opened) await restore({ ...props, id: 's0' })
+        else await open(def, props, lang)
+        opened = true
+        await press(SAVE[lang])
+        await settle(50)
+        const told = fieldTold(lang)
+        const fault = (what: string) => faults.push(`${place} is called “${told}”: ${what}`)
+        if (told === '') {
+          fault('the message names no field')
+          continue
+        }
+        if (lang === 'zh-CN') for (const words of wordRuns(told)) if (!/\p{Script=Han}|URL|Logo/u.test(words)) fault(`${words} is not Chinese`)
+
+        // what the settings call the box, and the lists and links around it
+        const box = () => fieldsIn(setting(String(path[0]))).find((one) => one.value === long)
+        for (let tries = 0; tries < 2 && !box(); tries++) {
+          const rows = setting(String(path[0])).querySelectorAll('[data-dnd-container] > div')
+          if (rows[tries]) await openRow(rows[tries] as Element)
+        }
+        const shown = box()
+        const line = place.endsWith('*')
+        const names = (shown ? [...(line ? [] : [nameOf(shown)]), ...groupsAround(shown).map(nameOf)] : [])
+          .map((name) => name.replace(/\s*\(.*\)$/, ''))
+          .filter((name) => name !== '' && !keys.has(name))
+        for (const name of names) if (!told.toLowerCase().includes(name.toLowerCase())) fault(`the settings say ${name}`)
+        // a name of the settings may hold a word that is also a key
+        const others = names.reduce((rest, name) => rest.replaceAll(name, '-'), told)
+        for (const key of keysShown(place, others)) fault(`shows the key ${key}`)
+      }
+      expect(faults).toEqual([])
+    })
+  })
