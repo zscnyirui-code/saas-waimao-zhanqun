@@ -17,6 +17,7 @@ import {
 } from '@/editor/factual-photo-guard'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
 import { applyBlockImageEdit, describeMobileSaveState, listBlocks, type MobileSaveStatus, moveBlock, toggleHidden } from '@/editor/mobile-simple'
+import { LimitedField } from '@/editor/limited-field'
 import { pictureAt, picturePaths } from '@/editor/picture-places'
 import { fieldsForBlock, propLabel } from '@/editor/puck-config'
 import type { EditorLocale } from './demo-page'
@@ -244,11 +245,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                     const value = String(block?.props[key] ?? '')
                     const common = {
                       id: inputId,
-                      value,
                       className: 'mt-1 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-base',
-                      onChange: (e: { currentTarget: { value: string } }) => {
-                        if (e.currentTarget.value !== value) run(() => applyInlineTextEdit(page, row.id, key, e.currentTarget.value))
-                      },
                     }
                     return (
                       <div key={key}>
@@ -256,7 +253,14 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                           {propLabel(key, locale)}
                           {example?.fields.includes(key) ? ` (${EXAMPLE_NOTE[locale]})` : null}
                         </label>
-                        {field.type === 'textarea' ? <textarea rows={3} {...common} /> : <input type="text" {...common} />}
+                        <LimitedField
+                          multiline={field.type === 'textarea'}
+                          limit={(field as { maxLength?: number }).maxLength}
+                          locale={locale}
+                          value={value}
+                          onChange={(next) => run(() => applyInlineTextEdit(page, row.id, key, next))}
+                          box={field.type === 'textarea' ? { ...common, rows: 3 } : common}
+                        />
                       </div>
                     )
                   })}

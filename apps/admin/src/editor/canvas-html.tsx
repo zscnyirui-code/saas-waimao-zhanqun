@@ -15,6 +15,8 @@ import {
 } from 'react'
 import { type CanvasTarget, canvasTargets, type DrawWith, type PartTarget, partTargets } from './canvas-targets.ts'
 import type { EditorLocale } from './fields.tsx'
+import { limitNotes } from './limit-notes.ts'
+import { cutAt, keepWithin } from './text-limit.ts'
 import { blockParts, type EditableValue, type PropPath, textLimit, valueAt } from './inline-edit.ts'
 
 /** A block on the canvas and the properties the page stores for it */
@@ -102,7 +104,9 @@ function startTyping({
   label,
   offset,
   done,
+  locale,
 }: {
+  locale: 'zh-CN' | 'en'
   target: TextTarget
   root: Element
   limit: number
@@ -145,10 +149,15 @@ function startTyping({
     return text.endsWith('\n\n') && !words.endsWith('\n\n') ? text.slice(0, -1) : text
   }
   const selected = (): string => doc.getSelection()?.toString() ?? ''
+  const notes = limit === Number.POSITIVE_INFINITY ? null : limitNotes(doc, host, limit, locale)
+  /** the text as it was when a keyboard for Chinese began to write */
+  let composedOn = ''
   const insert = (text: string): void => {
     const room = limit - (typed().length - selected().length)
+    const kept = cutAt(text, room)
     // the browser's own undo keeps working with this one, and nothing has replaced it
-    if (room > 0) doc.execCommand('insertText', false, text.slice(0, room))
+    if (kept) doc.execCommand('insertText', false, kept)
+    notes?.show(typed(), kept.length < text.length)
   }
   const putCaret = (at: number): void => {
     let left = Math.max(at, 0)
@@ -179,18 +188,24 @@ function startTyping({
       }
     },
     beforeinput: (event) => {
-      const tooLong = !event.isComposing && event.data !== null && typed().length - selected().length + event.data.length > limit
+      // a text that is too long already may be typed over, not made longer
+      const length = typed().length
+      const tooLong = !event.isComposing && event.data !== null && length - selected().length + event.data.length > Math.max(limit, length)
       if (tooLong || /^(?:format|insertParagraph|insertLineBreak)/.test(event.inputType)) event.preventDefault()
     },
+    compositionstart: () => {
+      composedOn = typed()
+    },
+    input: (event) => {
+      if (!(event as InputEvent).isComposing) notes?.show(typed())
+    },
     compositionend: () => {
-      if (typed().length <= limit) return
-      host.replaceChildren(
-        ...typed()
-          .slice(0, limit)
-          .split('\n')
-          .flatMap((line, n) => [...(n ? [doc.createElement('br')] : []), doc.createTextNode(line)]),
-      )
-      putCaret(limit)
+      const kept = keepWithin(composedOn, typed(), limit)
+      if (kept.cut) {
+        host.replaceChildren(...kept.value.split('\n').flatMap((line, n) => [...(n ? [doc.createElement('br')] : []), doc.createTextNode(line)]))
+        putCaret(kept.caret)
+      }
+      notes?.show(typed(), kept.cut)
     },
     paste: (event) => {
       event.preventDefault()
@@ -211,6 +226,7 @@ function startTyping({
     if (finished) return
     finished = true
     each('removeEventListener')
+    notes?.remove()
     let next = typed().replaceAll('\u00a0', ' ')
     // typed over and left at the end of its line: a last line that was emptied leaves no unseen break to be stored
     if (next !== words && !followed()) next = next.replace(/\n+$/, '')
@@ -230,6 +246,7 @@ function startTyping({
   host.setAttribute('aria-label', label)
   host.setAttribute('data-ec-typing', '')
   each('addEventListener')
+  notes?.show(typed())
   host.focus({ preventScroll: true })
   putCaret(offset ?? words.length)
   return { finish }
@@ -410,6 +427,7 @@ export function CanvasHtml({
       root: home,
       limit: textLimit(block.def, block.props, path) ?? Number.POSITIVE_INFINITY,
       label: LABEL[edit.locale],
+      locale: edit.locale,
       offset: offsetIn(target, caret),
       done: (words) => {
         typing.current = null

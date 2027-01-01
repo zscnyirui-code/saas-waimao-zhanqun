@@ -3,14 +3,16 @@
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
-import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, type RichTextDoc } from '@platform/sitespec'
+import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, linkSchema, type RichTextDoc } from '@platform/sitespec'
 import { AutoField, type CustomField, createUsePuck, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { z } from 'zod'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import windowEn from '@/app/editor/window-messages/en.json'
 import windowZhCN from '@/app/editor/window-messages/zh-CN.json'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { useEditorWindow } from './editor-window-context.tsx'
+import { LimitedField } from './limited-field.tsx'
 import {
   type EditorMediaAsset,
   evaluateFactualPhotoSelection,
@@ -21,6 +23,7 @@ import {
 } from './factual-photo-guard.ts'
 import { altAfterChange } from './picture-places.ts'
 import { RichTextBox } from './rich-text-box.tsx'
+import { PIECE, pieces } from './rich-text-tiptap.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -210,6 +213,11 @@ const TEXT = {
     videoInvalid: 'Not saved yet: paste the link of a YouTube or Vimeo video.',
   },
 } as const
+
+/** The longest address a link takes */
+const HREF_LIMIT = (z.toJSONSchema(linkSchema, { io: 'input', unrepresentable: 'any' }) as { oneOf?: { properties?: { href?: { maxLength?: number } } }[] }).oneOf?.find(
+  (one) => one.properties?.href,
+)?.properties?.href?.maxLength
 
 export const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
 
@@ -781,18 +789,16 @@ function ImageEditorBody({
           {t.uuidError}
         </span>
       ) : null}
-      <label htmlFor={`${idPrefix}-alt`} style={labelStyle}>
-        <span>{t.altText}</span>
-        <input
-          id={`${idPrefix}-alt`}
-          type="text"
-          maxLength={200}
-          disabled={readOnly}
-          style={inputStyle}
+      <div style={labelStyle}>
+        <label htmlFor={`${idPrefix}-alt`}>{t.altText}</label>
+        <LimitedField
+          limit={200}
+          locale={locale}
           value={alt}
-          onChange={(e) => onChange({ assetId: assetId || SAMPLE_ASSET_ID, alt: e.target.value })}
+          onChange={(next) => onChange({ assetId: assetId || SAMPLE_ASSET_ID, alt: next })}
+          box={{ id: `${idPrefix}-alt`, disabled: readOnly, style: inputStyle }}
         />
-      </label>
+      </div>
     </div>
   )
 }
@@ -885,20 +891,24 @@ export function LinkEditorBody({
       </label>
       {kind === 'url' ? (
         <>
-          <label htmlFor={`${idPrefix}-href`} style={labelStyle}>
-            <span>{t.hrefLabel}</span>
-            <input
-              id={`${idPrefix}-href`}
-              type="url"
-              spellCheck={false}
-              autoComplete="off"
-              disabled={readOnly}
-              aria-invalid={urlInvalid || undefined}
-              style={{ ...inputStyle, borderColor: urlInvalid ? 'var(--color-danger)' : 'var(--color-line)' }}
+          <div style={labelStyle}>
+            <label htmlFor={`${idPrefix}-href`}>{t.hrefLabel}</label>
+            <LimitedField
+              limit={HREF_LIMIT}
+              locale={locale}
               value={href}
-              onChange={(e) => onChange({ kind: 'url', href: e.target.value.trim(), ...(link?.newTab === true ? { newTab: true } : {}) })}
+              onChange={(next) => onChange({ kind: 'url', href: next.trim(), ...(link?.newTab === true ? { newTab: true } : {}) })}
+              box={{
+                id: `${idPrefix}-href`,
+                type: 'url',
+                spellCheck: false,
+                autoComplete: 'off',
+                disabled: readOnly,
+                'aria-invalid': urlInvalid || undefined,
+                style: { ...inputStyle, borderColor: urlInvalid ? 'var(--color-danger)' : 'var(--color-line)' },
+              }}
             />
-          </label>
+          </div>
           {urlInvalid ? (
             <span role="alert" style={{ color: 'var(--color-danger)', fontSize: 12 }}>
               {t.hrefError}
@@ -998,14 +1008,12 @@ export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boole
               </button>
             ) : null}
           </div>
-          <input
-            type="text"
-            maxLength={40}
-            disabled={readOnly}
-            aria-label={t.btnLabel}
-            style={inputStyle}
+          <LimitedField
+            limit={40}
+            locale={locale}
             value={label}
-            onChange={(e) => onChange({ label: e.target.value, link })}
+            onChange={(next) => onChange({ label: next, link })}
+            box={{ disabled: readOnly, 'aria-label': t.btnLabel, style: inputStyle }}
           />
           <LinkEditorBody
             value={link}
@@ -1280,6 +1288,9 @@ function defaultNewArrayItem(schema: ArrayFieldSchemaHint): Record<string, unkno
   return out
 }
 
+/** One piece of formatted text, as the schema takes it; a text that already has several is not held to one */
+const onePiece = (text: string): number | undefined => (text.length > PIECE ? undefined : PIECE)
+
 function richTextToSimpleString(doc: unknown): string {
   if (doc === null || typeof doc !== 'object') return ''
   const blocks = (doc as { blocks?: unknown }).blocks
@@ -1297,7 +1308,7 @@ function richTextToSimpleString(doc: unknown): string {
 function simpleStringToRichText(text: string): { blocks: { type: 'p'; children: { text: string }[] }[] } {
   const lines = text.split('\n').filter((l) => l.trim().length > 0)
   return {
-    blocks: (lines.length > 0 ? lines : [' ']).map((l) => ({ type: 'p', children: [{ text: l }] })),
+    blocks: (lines.length > 0 ? lines : [' ']).map((l) => ({ type: 'p', children: pieces(l).map((text) => ({ text })) })),
   }
 }
 
@@ -1451,12 +1462,13 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                       return (
                         <label key={propKey} style={labelStyle}>
                           <span>{propKey === 'answer' ? t.answer : propKey}</span>
-                          <textarea
-                            rows={2}
-                            disabled={readOnly}
-                            style={inputStyle}
+                          <LimitedField
+                            multiline
+                            limit={onePiece(richTextToSimpleString(propVal))}
+                            locale={locale}
                             value={richTextToSimpleString(propVal)}
-                            onChange={(e) => onChange(updateListItem(list, idx, { ...obj, [propKey]: simpleStringToRichText(e.target.value) }))}
+                            onChange={(next) => onChange(updateListItem(list, idx, { ...obj, [propKey]: simpleStringToRichText(next) }))}
+                            box={{ rows: 2, disabled: readOnly, style: inputStyle }}
                           />
                         </label>
                       )
@@ -1471,22 +1483,23 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                             : propKey === 'label'
                               ? t.label
                               : propKey
+                    const limit = (propSchema?.anyOf as { maxLength?: number }[] | undefined)?.find((one) => one.maxLength)?.maxLength ?? propSchema?.maxLength
                     return (
-                      <label key={propKey} style={labelStyle}>
-                        <span>{labelText}</span>
-                        <input
-                          type="text"
-                          disabled={readOnly}
-                          style={inputStyle}
+                      <div key={propKey} style={labelStyle}>
+                        <label htmlFor={`${name}-${idx}-${propKey}`}>{labelText}</label>
+                        <LimitedField
+                          limit={limit}
+                          locale={locale}
                           value={typeof propVal === 'string' ? propVal : ''}
-                          onChange={(e) => {
+                          onChange={(next) => {
                             const nextObj = { ...obj }
-                            if (e.target.value === '' && propKey === 'text') delete nextObj[propKey]
-                            else nextObj[propKey] = e.target.value
+                            if (next === '' && propKey === 'text') delete nextObj[propKey]
+                            else nextObj[propKey] = next
                             onChange(updateListItem(list, idx, nextObj))
                           }}
+                          box={{ id: `${name}-${idx}-${propKey}`, disabled: readOnly, style: inputStyle }}
                         />
-                      </label>
+                      </div>
                     )
                   })
                 ) : (
@@ -1620,18 +1633,18 @@ function RichTextFieldView({ locale, factValues, blockType, value, onChange, nam
                 </button>
               </div>
             </div>
-            <textarea
-              rows={2}
-              disabled={readOnly}
-              style={inputStyle}
+            <LimitedField
+              multiline
+              limit={onePiece(text)}
+              locale={locale}
               value={text}
-              onChange={(e) => {
+              box={{ rows: 2, disabled: readOnly, style: inputStyle }}
+              onChange={(written) => {
+                const children = pieces(written || ' ').map((piece) => ({ text: piece }))
                 const nextBlk =
                   type === 'h'
-                    ? { type: 'h', level: blk.level === 2 || blk.level === 4 ? blk.level : 3, children: [{ text: e.target.value || ' ' }] }
-                    : type === 'quote'
-                      ? { type: 'quote', children: [{ text: e.target.value || ' ' }] }
-                      : { type: 'p', children: [{ text: e.target.value || ' ' }] }
+                    ? { type: 'h', level: blk.level === 2 || blk.level === 4 ? blk.level : 3, children }
+                    : { type: type === 'quote' ? 'quote' : 'p', children }
                 onChange({ blocks: updateListItem(blocks, idx, nextBlk) })
               }}
             />
@@ -1735,24 +1748,22 @@ function Unfinished({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
-/** One line of text inside a Puck list; Puck's own text field has no length limit */
-function lineField(label: string, maxLength?: number): Field {
+/** One line of text inside a Puck list */
+function lineField(locale: EditorLocale, label: string, maxLength?: number): Field {
   return {
     type: 'custom',
     label,
     render: ({ value, onChange, id, readOnly }) => (
-      <label htmlFor={id} style={labelStyle}>
-        <span>{label}</span>
-        <input
-          id={id}
-          type="text"
-          maxLength={maxLength}
-          disabled={readOnly}
-          style={inputStyle}
+      <div style={labelStyle}>
+        <label htmlFor={id}>{label}</label>
+        <LimitedField
+          limit={maxLength}
+          locale={locale}
           value={asText(value)}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
+          box={{ id, disabled: readOnly, style: inputStyle }}
         />
-      </label>
+      </div>
     ),
   }
 }
@@ -1774,7 +1785,7 @@ function linesField(locale: EditorLocale, limits: Limits & { maxLength?: number 
     label,
     min: limits.minItems,
     max: limits.maxItems,
-    arrayFields: { text: lineField(t.entry, limits.maxLength) },
+    arrayFields: { text: lineField(locale, t.entry, limits.maxLength) },
     defaultItemProps: { text: '' },
     getItemSummary: (line: Line) => line.text || t.newEntry,
   } as Field
@@ -1822,7 +1833,7 @@ function TableRowsEditor({ value, onChange, readOnly, locale, limits, headers }:
         {
           type: 'array',
           max: limits.maxItems,
-          arrayFields: Object.fromEntries(Array.from({ length: width }, (_, i) => [`c${i}`, lineField(asText(headers[i]) || t.column(i + 1), 160)])),
+          arrayFields: Object.fromEntries(Array.from({ length: width }, (_, i) => [`c${i}`, lineField(locale, asText(headers[i]) || t.column(i + 1), 160)])),
           getItemSummary: (row: Cells) => cellsOf(row).filter(Boolean).join(' · ') || t.newEntry,
         } as Field
       }
@@ -1994,7 +2005,7 @@ function PlanEditor({ value, onChange, readOnly, locale }: EditorProps): ReactEl
             min: 1,
             max: 4,
             arrayFields: {
-              name: lineField(t.planName, 40),
+              name: lineField(locale, t.planName, 40),
               features: linesField(locale, { maxItems: 8, maxLength: 80 }, t.planFeatures),
               action: {
                 ...button,
