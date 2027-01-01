@@ -12,7 +12,7 @@ import windowZh from '@/app/editor/window-messages/zh-CN.json'
 import { fromPuckData } from '@/editor/puck-data'
 import { sectionName } from '@/editor/section-catalog'
 import { click, closeEditor, dispatch, editorWindow, loadParts, openEditor, ROOT_ZONE, select, settle, until } from './c3-pr2299-window.ts'
-import { type Def, lists, only, open, press, SAVE, withLines, write } from './w2-entries-hands.ts'
+import { type Def, HISTORY, lists, only, open, press, SAVE, undo, withLines, write } from './w2-entries-hands.ts'
 import {
   at,
   branches,
@@ -750,5 +750,273 @@ describe.each(numbers)('%s: a number that is not stored', (_name, def, list, key
     expect(messages(setting(list))).toHaveLength(open ? 1 : 0)
     if (open) waits()
     else normal()
+  })
+})
+
+// ---------------------------------------------------------------- equal entries do not mix up what waits
+
+describe.each(numbers)('%s: what waits with equal entries', (_name, def, list, key, schema) => {
+  const WRONG = String(Math.max(7, (schema.maximum ?? 0) + 2))
+  const SAME = 'Same words'
+  const example = exampleWith(def, list, key)
+  const text = Object.entries(at(example.props, example.entry) as Entry).find(([name, value]) => typeof value === 'string' && name !== key)?.[0] as string
+  const begin = async (count = 2) => {
+    const entry = { ...(at(example.props, example.entry) as Entry), [text]: SAME, [key]: 1 }
+    await open(def, { ...example.props, [list]: Array.from({ length: count }, () => structuredClone(entry)) })
+  }
+  const box = (n: number) => numberBoxes(list)[n] as HTMLInputElement
+  const wait = async (n: number) => {
+    await typeNumber(box(n), WRONG)
+    await settle()
+  }
+  /** The text boxes of that field, one for each entry */
+  const words = (n: number) => fieldsIn(partOf(n)).find((one) => [SAME, 'Changed'].includes(one.value)) as Field
+  /** The entry of a number: the largest part of the settings with no other number in it */
+  const partOf = (n: number): HTMLElement => {
+    let part: HTMLElement = box(n)
+    const top = setting(list)
+    while (part.parentElement && part.parentElement !== top && part.parentElement.querySelectorAll('input[type="number"]').length === 1)
+      part = part.parentElement
+    return part
+  }
+  /** Which boxes wait: each shows what was typed with a message, every other one the number of its entry without one */
+  const waiting = (...which: number[]) => {
+    const stands = entriesAt(list)
+    expect(numberBoxes(list).map((one) => one.value)).toEqual(stands.map((entry, n) => (which.includes(n) ? WRONG : String(entry[key]))))
+    for (const n of stands.keys()) expect(messages(partOf(n)), `entry ${n + 1}`).toHaveLength(which.includes(n) ? 1 : 0)
+    if (which.length > 0) {
+      expect(status()?.textContent).not.toBe(SAVED.en)
+      expect(warnsOnLeaving()).toBe(true)
+    }
+  }
+  const free = async () => {
+    waiting()
+    await settle(AUTOSAVE)
+    expect(status()?.textContent).toBe(SAVED.en)
+    expect(warnsOnLeaving()).toBe(false)
+    await publishNow()
+    await until(() => publish.mock.calls.length > 0, 'publishing')
+  }
+  const held = async () => {
+    await publishNow()
+    expect(publish).not.toHaveBeenCalled()
+  }
+
+  it.each([
+    ['the first', 0, 0],
+    ['the second', 1, 1],
+    ['the first, with the second changed', 0, 1],
+    ['the second, with the first changed', 1, 0],
+  ] as const)('a number waits in %s: another field is changed and the number stays there', async (_what, mine, changed) => {
+    await begin()
+    await wait(mine)
+    waiting(mine)
+    await write(words(changed), 'Changed')
+    await settle()
+    expect(entriesAt(list).map((entry) => entry[text])).toEqual(changed === 0 ? ['Changed', SAME] : [SAME, 'Changed'])
+    expect(entriesAt(list).map((entry) => entry[key])).toEqual([1, 1])
+    waiting(mine)
+    await settle(AUTOSAVE)
+    waiting(mine)
+    await held()
+    // put right, it is the number of that entry and of no other
+    await typeNumber(box(mine), '4')
+    await settle()
+    expect(entriesAt(list).map((entry) => entry[key])).toEqual(mine === 0 ? [4, 1] : [1, 4])
+    await free()
+  })
+
+  it.each([
+    ['the second is deleted with its number', 2, 1, 1, []],
+    ['the first is deleted with its number', 2, 0, 0, []],
+    ['the second is deleted, the number waits in the first', 2, 0, 1, [0]],
+    ['the first is deleted, the number waits in the second', 2, 1, 0, [0]],
+    ['the first of three is deleted, the number waits in the last', 3, 2, 0, [1]],
+    ['the last of three is deleted, the number waits in the one between', 3, 1, 2, [1]],
+    ['the one between is deleted with its number', 3, 1, 1, []],
+  ] as const)('%s', async (_what, count, mine, gone, left) => {
+    await begin(count)
+    await wait(mine)
+    await pressOn(() => entryButton(list, 'remove', gone))
+    await settle()
+    expect(entriesAt(list)).toHaveLength(count - 1)
+    waiting(...left)
+    if (left.length === 0) await free()
+    else await held()
+  })
+
+  const arrow = (kind: 'up' | 'down', n: number) => [...setting(list).querySelectorAll(`[data-list-action="move-${kind}"]`)][n]
+  it.each([
+    ['the first goes down with its number', 2, 0, 'down', 0, 1],
+    ['the second goes up with its number', 2, 1, 'up', 1, 0],
+    ['the second goes up past the one with the number', 2, 0, 'up', 1, 1],
+    ['the last two change places, the number waits in the first', 3, 0, 'down', 1, 0],
+  ] as const)('%s', async (_what, count, mine, way, moved, place) => {
+    await begin(count)
+    await wait(mine)
+    await pressOn(() => arrow(way, moved))
+    await settle()
+    waiting(place)
+    await held()
+    await typeNumber(box(place), '4')
+    await settle()
+    expect(entriesAt(list).map((entry) => entry[key])).toEqual(Array.from({ length: count }, (_, n) => (n === place ? 4 : 1)))
+  })
+
+  it('both wait: each keeps its own when one is changed or deleted', async () => {
+    await begin()
+    await wait(0)
+    await wait(1)
+    await write(words(0), 'Changed')
+    await settle()
+    waiting(0, 1)
+    await pressOn(() => entryButton(list, 'remove', 0))
+    await settle()
+    expect(entriesAt(list).map((entry) => entry[text])).toEqual([SAME])
+    waiting(0)
+    await held()
+  })
+
+  it('an entry that is added does not take the number of an equal one', async () => {
+    await begin()
+    await wait(1)
+    await pressOn(() => entryButton(list, 'add'))
+    await settle()
+    expect(entriesAt(list)).toHaveLength(3)
+    waiting(1)
+  })
+
+  describe.each([
+    ['equal entries', 2],
+    ['one entry', 1],
+  ] as const)('%s, another field undone', (_what, count) => {
+    /** The number still waits, seen and said, or the merchant is told that it is gone */
+    const notSilent = async (toldBefore: string) => {
+      const told = announced()
+      if (box(0).value === WRONG) {
+        waiting(0)
+        await settle(AUTOSAVE)
+        waiting(0)
+        await held()
+      } else {
+        expect(told, 'the number is gone without a word').not.toBe(toldBefore)
+        expect(told).toContain(sectionName(def.type, 'en'))
+        await free()
+      }
+    }
+
+    it('the field was changed before the number was typed', async () => {
+      await begin(count)
+      await settle(HISTORY)
+      await write(words(0), 'Changed')
+      await settle(HISTORY)
+      await wait(0)
+      const before = announced()
+      await undo('back')
+      expect(entriesAt(list)[0]?.[text]).toBe(SAME)
+      await notSilent(before)
+    })
+
+    it('the field was changed after the number was typed', async () => {
+      await begin(count)
+      await settle(HISTORY)
+      await wait(0)
+      await write(words(0), 'Changed')
+      const before = announced()
+      await undo('back')
+      expect(entriesAt(list)[0]?.[text]).toBe(SAME)
+      await notSilent(before)
+    })
+
+    it('the change was undone, and comes back by redo', async () => {
+      await begin(count)
+      await settle(HISTORY)
+      await write(words(0), 'Changed')
+      await undo('back')
+      await wait(0)
+      const before = announced()
+      await undo('forward')
+      expect(entriesAt(list)[0]?.[text]).toBe('Changed')
+      await notSilent(before)
+    })
+  })
+})
+
+it('two reviews added one after the other: a number that waits in the first stays there when its author is changed', async () => {
+  const def = defOf('Catalog')
+  await open(def, { ...exampleWith(def, 'reviews', 'rating').props, reviews: [] })
+  for (let n = 0; n < 2; n++) await pressOn(() => entryButton('reviews', 'add'))
+  const [first, second] = entriesAt('reviews')
+  expect(first).toEqual(second)
+  await typeNumber(numberBoxes('reviews')[0] as HTMLInputElement, '7')
+  // the author is the first text of a review
+  await write(fieldsIn(setting('reviews')).find((box) => box.value === first?.authorName) as Field, 'Ann')
+  await settle()
+  expect(entriesAt('reviews')).toEqual([{ ...first, authorName: 'Ann' }, second])
+  expect(numberBoxes('reviews').map((box) => box.value)).toEqual(['7', String(second?.rating)])
+  expect(messages(setting('reviews'))).toHaveLength(1)
+  expect(status()?.textContent).not.toBe(SAVED.en)
+})
+
+// The same for lists of texts: a cleared line waits where the list needs one, and a cleared cell of a table is stored
+describe.each(needOne)('%s: two equal entries, the only line of one cleared', (_name, field) => {
+  const { def, key } = field
+  const begin = async () => {
+    const made = withLines(field, ['Own words'])
+    const first = at(made.props, [made.top, 0]) as Entry
+    const text = Object.keys(first).find((name) => typeof first[name] === 'string') as string
+    const entry = { ...first, [text]: 'Same words' }
+    await open(def, put(made.props, [made.top], [structuredClone(entry), structuredClone(entry)]))
+    const name = nameOf(await innerList(made.top, ['Own words']))
+    const groups = () => [...setting(made.top).querySelectorAll<HTMLElement>('[role="group"], fieldset')].filter((one) => nameOf(one) === name)
+    const clear = async (n: number) => write(await lineBox(groups()[n] as HTMLElement, 0), '')
+    return { top: made.top, groups, clear }
+  }
+  /** One entry shows its cleared line, with a message unless it is stored as a blank; the other shows its own line */
+  const clearedAt = async (groups: () => HTMLElement[], n: number | null) => {
+    const stands = entriesAt(field.list)
+    expect(groups()).toHaveLength(stands.length)
+    for (const one of stands.keys()) {
+      const list = groups()[one] as HTMLElement
+      const shown = (await lineBox(list, 0)).value.trim()
+      const kept = String((stands[one]?.[key] as string[])[0]).trim()
+      expect(shown, `entry ${one + 1}`).toBe(one === n ? '' : 'Own words')
+      expect(messages(list), `entry ${one + 1}`).toHaveLength(shown === kept ? 0 : 1)
+    }
+    expect(refused(def, stored())).toEqual([])
+  }
+
+  it.each([0, 1])('and another field of entry %i changed: the line stays cleared there, the other entry shows its own', async (n) => {
+    const { top, groups, clear } = await begin()
+    await clear(n)
+    await clearedAt(groups, n)
+    await leave()
+    await write(fieldsIn(setting(top)).filter((box) => box.value === 'Same words')[n] as Field, 'Changed')
+    await leave()
+    await clearedAt(groups, n)
+  })
+
+  it.each([0, 1])('and entry %i deleted with it: the other shows its own line, without a message', async (n) => {
+    const { top, groups, clear } = await begin()
+    await clear(n)
+    await pressOn(() => entryButton(top, 'remove', n))
+    await settle()
+    await clearedAt(groups, null)
+  })
+
+  it.each([0, 1])('and the other entry deleted: it stays cleared in entry %i', async (n) => {
+    const { top, groups, clear } = await begin()
+    await clear(n)
+    await pressOn(() => entryButton(top, 'remove', 1 - n))
+    await settle()
+    await clearedAt(groups, 0)
+  })
+
+  it('and moved: the cleared line goes with its entry', async () => {
+    const { top, groups, clear } = await begin()
+    await clear(0)
+    await pressOn(() => entryButton(top, 'move-down'))
+    await settle()
+    await clearedAt(groups, 1)
   })
 })
