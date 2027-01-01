@@ -22,6 +22,7 @@ import {
   recordPublicStorefrontPageviewInDb,
 } from '../../../packages/db-repositories/src/tenant-webhook-dispatch.ts'
 import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, handleFirstPartyPageviewBeacon } from './buyer-pageview-beacon.ts'
+import { isChatSwitchedOff } from './chat-switch.ts'
 import { sendDsarAck } from './dsar-ack.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import { readInquiryWithFiles, screenInquiryFiles } from './inquiry-attachments.ts'
@@ -1995,7 +1996,9 @@ async function handleChat(
 
   const pagePath = optionalStringField(body, 'pagePath') ?? '/'
   if (pgEdge) {
-    if (!chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
+    // a page left open since before the switch: say so, rather than answer and keep nothing
+    const switchedOff = await isChatSwitchedOff(pgEdge.edgeDb, tenantId).catch(() => false)
+    if (switchedOff || !chatBotCheckReady(runtime, pgEdge)) return jsonResponse(503, CHAT_CLOSED, { noindex: true })
     // A new conversation takes a bot check: otherwise made-up visitor keys fill the workspace's hourly allowance
     if (keyHash && (await readChatHistory(pgEdge, tenantId, keyHash)).length === 0) {
       const answer = optionalStringField(body, 'cf-turnstile-response')
@@ -2031,15 +2034,17 @@ async function handleChat(
       ])
       return res.rows[0]?.outcome
     })
+    // no chat took the message: no answer that promises a reply
+    if (outcome === 'OFF') return jsonResponse(503, CHAT_CLOSED, { noindex: true })
     if (outcome === 'LIMIT') {
       return jsonResponse(429, { code: 'rate_limited', message: 'Too many chat messages, try again later' }, { noindex: true })
     }
     // A person has taken the conversation over: stored, and no automatic answer
     if (outcome === 'HUMAN') answer = { ...reply, mode: 'HANDOFF_TO_COLLEAGUE', replyText: '' }
-    if (outcome !== 'OFF') answer.stored = true
+    answer.stored = true
   }
 
-  // No stored conversation (chat switched off), no hand-off token
+  // No stored conversation, no hand-off token
   if ((!pgEdge || answer.stored === true) && (answer.mode === 'LEAD_CAPTURE_PROMPT' || answer.mode === 'BUDGET_DEGRADED_LEAVE_MESSAGE')) {
     const handoffProof = issueChatLeadHandoffToken(runtime, {
       tenantId,

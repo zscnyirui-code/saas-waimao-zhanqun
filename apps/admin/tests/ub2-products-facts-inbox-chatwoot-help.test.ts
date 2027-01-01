@@ -508,6 +508,7 @@ describe('Wave 2 Worker 3 · D-58, D-28, D-35, D-55, D-61, D-82 real PostgreSQL 
     delete process.env.TURNSTILE_SITE_KEY
     delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
     delete process.env.TURNSTILE_SECRET_KEY
+    delete process.env.TURNSTILE_GATE_READY
 
     await setWebChatEnabled(db, { tenantId: TENANT_A, userId: OWNER_A }, true)
 

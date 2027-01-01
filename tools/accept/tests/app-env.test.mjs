@@ -6,11 +6,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { buildAppEnv, DB_LOGINS, NEVER_TO_APPS } from '../../dev/app-env.mjs'
+import { applyChatwootBase, applyTurnstileKeys, buildAppEnv, DB_LOGINS, NEVER_TO_APPS } from '../../dev/app-env.mjs'
 
 // 假口令一律拼出来，不在源码里写成“键: 值”或带口令的连接串，免得密钥扫描把测试夹具当成真密钥
 /** stack.mjs 生成的 secrets.json 里的全部键 */
-const SECRET_KEYS = ['pg_superuser_password', 'pg_owner_password', 'pg_app_password', 'pg_edge_password', 'pg_admin_password', 'pg_ops_password', 'pg_worker_password', 'session_secret', 'field_encryption_key']
+const SECRET_KEYS = [
+  'pg_superuser_password',
+  'pg_owner_password',
+  'pg_app_password',
+  'pg_edge_password',
+  'pg_admin_password',
+  'pg_ops_password',
+  'pg_worker_password',
+  'session_secret',
+  'field_encryption_key',
+]
 /** 假值带空格和连接串里要转义的字符，顺带核对连接串的编码 */
 const SECRETS = Object.freeze(Object.fromEntries(SECRET_KEYS.map((k) => [k, `fake ${k} /?&#`])))
 const PW_VAR = ['PG', 'PASSWORD'].join('')
@@ -92,7 +102,13 @@ test('db 写法不对（含原型上的键名）或缺口令时报错，不给�
     assert.equal(r.code, 'bad_db', db)
     assert.equal(r.env, undefined)
   }
-  const missing = buildAppEnv({ baseEnv: BASE, def: { name: 'x', port: 1, db: 'ops' }, secrets: { ...SECRETS, pg_ops_password: '' }, pgPort: 54329, dbName: 'platform' })
+  const missing = buildAppEnv({
+    baseEnv: BASE,
+    def: { name: 'x', port: 1, db: 'ops' },
+    secrets: { ...SECRETS, pg_ops_password: '' },
+    pgPort: 54329,
+    dbName: 'platform',
+  })
   assert.equal(missing.ok, false)
   assert.equal(missing.code, 'missing_secret')
   assert.match(missing.message, /pg_ops_password/)
@@ -110,4 +126,36 @@ test('纯函数：不改传进来的对象；值一律是字符串，没有值�
   for (const [k, v] of Object.entries(r.env)) assert.equal(typeof v, 'string', k)
   // 同样的输入，同样的输出
   assert.deepEqual(buildAppEnv({ baseEnv: base, def, secrets, pgPort: '54329', dbName: 'platform' }), r)
+})
+
+test('Turnstile: pair complete sets TURNSTILE_GATE_READY even when the secret is withheld', () => {
+  const adminEnv = {}
+  applyTurnstileKeys(adminEnv, { turnstile_site_key: 'site', turnstile_secret_key: 'secret' }, { secret: false })
+  assert.equal(adminEnv.TURNSTILE_SITE_KEY, 'site')
+  assert.ok(!('TURNSTILE_SECRET_KEY' in adminEnv))
+  assert.equal(adminEnv.TURNSTILE_GATE_READY, '1')
+
+  const incomplete = { TURNSTILE_GATE_READY: '1' }
+  applyTurnstileKeys(incomplete, { turnstile_site_key: 'site' }, { secret: false })
+  assert.ok(!('TURNSTILE_GATE_READY' in incomplete))
+})
+
+test('Chatwoot: base URL from secrets reaches admin and edge env, not other apps', () => {
+  const secrets = { ...SECRETS, chatwoot_base_url: 'https://chat.example.test/' }
+  for (const db of ['admin', 'edge', 'all']) {
+    const r = buildAppEnv({ baseEnv: BASE, def: { name: db, port: 1, db }, secrets, pgPort: 54329, dbName: 'platform' })
+    assert.equal(r.env.CHATWOOT_BASE_URL, 'https://chat.example.test', db)
+  }
+  const ops = buildAppEnv({ baseEnv: BASE, def: { name: 'ops', port: 1, db: 'ops' }, secrets, pgPort: 54329, dbName: 'platform' })
+  assert.ok(!('CHATWOOT_BASE_URL' in ops.env))
+  const unset = build({ name: 'admin', port: 1, db: 'admin' })
+  assert.ok(!('CHATWOOT_BASE_URL' in unset.env))
+})
+
+test('Chatwoot: invalid or credentialed base URL is dropped', () => {
+  for (const bad of ['not a url', 'javascript:alert(1)', 'https://user:pass@chat.example.test']) {
+    const env = { CHATWOOT_BASE_URL: 'https://stale.example.test' }
+    applyChatwootBase(env, { chatwoot_base_url: bad })
+    assert.ok(!('CHATWOOT_BASE_URL' in env), bad)
+  }
 })
