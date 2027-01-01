@@ -1,0 +1,104 @@
+{
+  "lighting-studio": {
+    "names": "85e886b5757d754661ede5fb",
+    "css": "af87ba8355d8a37d4f2b9fdc",
+    "html": "872c06dcec41d48725ae0603",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "lighting-architectural": {
+    "names": "0794d9f818740757d8132231",
+    "css": "740bbb3d36712f879e4de8e0",
+    "html": "d25436f154690a2d928dbc60",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "lighting-industrial": {
+    "names": "4bb29acc94cbb9aa21c64bab",
+    "css": "9fcfd196ef43691386468bb9",
+    "html": "078e6cbacb6c78d15ca58489",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "appliance-minimal": {
+    "names": "e7bad7aab3775813b5816e89",
+    "css": "aa6fdaaae510836f5c7e8262",
+    "html": "023c5bbbf18908aa45be5ea3",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "appliance-warmhome": {
+    "names": "5ce2486cacaa13e2c87f0383",
+    "css": "b741ab5900a9454e4151f8e7",
+    "html": "1025b210c9ab786bce469efb",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "appliance-precision": {
+    "names": "aae58ed2f5440590280c9975",
+    "css": "e47a583a8a68128d90a12ace",
+    "html": "62ef987602fc4df3f4c3c5b1",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "machinery-midnight": {
+    "names": "547761f156532fd59c0a1e90",
+    "css": "df5a83cf7bb6e02d30876e7b",
+    "html": "425bc6fa2fbb986e3107eff8",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "furniture-warm": {
+    "names": "7e13f5ca79cbaf60d89908be",
+    "css": "9adb783cc454ee6ba63e0040",
+    "html": "aed123c9529281ab5b602b61",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "textiles-ruby": {
+    "names": "53c8ea69a7d4146a2d6d1b0a",
+    "css": "01c690244e2e84e3fa631d5b",
+    "html": "7682fc396935c9bddbcda0eb",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "auto-parts-studio": {
+    "names": "da21a60c3e3d8b633e6b8226",
+    "css": "7b7dd85f5e3253bddf665b58",
+    "html": "e504b6b4867bf3d1b1a8c30f",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "packaging-forest": {
+    "names": "7a90df62d03d4346b180ec30",
+    "css": "c21e4398c89bd2a3c012c075",
+    "html": "c793e522306a14d18831f3ce",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "electronics-midnight": {
+    "names": "547761f156532fd59c0a1e90",
+    "css": "df5a83cf7bb6e02d30876e7b",
+    "html": "7cdea933d118be172490f9ce",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "building-warm": {
+    "names": "068ba58e442f85fcd1af5be5",
+    "css": "c6256c4b1a385737c9263cfc",
+    "html": "26e75713c82400dd0a8ad344",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "beauty-ruby": {
+    "names": "f90b602cb055a4284edab4c4",
+    "css": "dd91302e9c862bea3d6c7970",
+    "html": "287defc5173fd607e8025a04",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "my-own-theme": {
+    "names": "ef2040d191be1bced2b4b0f2",
+    "css": "743de286a6c2720350c6a83a",
+    "html": "43b4f4c4174c7164907ba12f",
+    "rest": "a5275464cf8b2336d4d60e83"
+  },
+  "a colour of the merchant": {
+    "names": "7fef347daa84f2236705d6a8",
+    "css": "ece6505cce48d7f28d4291b7",
+    "html": "9efa71ab5e37745f096b7559",
+    "rest": "6d94489e1176048281591b27"
+  },
+  "an industry template": {
+    "names": "85b5b729d2b8da23d4467fda",
+    "css": "c261fcfbd3853c12b7e7d84a",
+    "html": "f39b96d1cf94bfaa2a052023",
+    "rest": "999f44a720616f25a9632d60"
+  }
+}
