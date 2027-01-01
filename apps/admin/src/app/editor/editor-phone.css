@@ -40,6 +40,7 @@
     display: block;
     position: static;
     flex: 1;
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
@@ -47,6 +48,7 @@
   }
 
   [data-editor-full] [class*="_MenuBar-inner_"] {
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 4px;
   }
@@ -55,8 +57,15 @@
     gap: 4px;
   }
 
+  /* with enlarged text or zoom the buttons take a second row rather than run off the edge */
   [data-editor-full] [class*="_MenuBar-inner_"] > div:last-child {
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 4px;
+  }
+
+  [data-editor-full] [class*="_MenuBar-inner_"] > div:last-child > button {
+    max-width: 100%;
   }
 }
 

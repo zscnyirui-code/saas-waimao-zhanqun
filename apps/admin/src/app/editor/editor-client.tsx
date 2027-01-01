@@ -1379,6 +1379,7 @@ export function EditorClient({
           type="button"
           variant="outline"
           className="min-w-11 px-3 max-[379.98px]:gap-0 max-[379.98px]:px-0"
+          title={t('saveDraft')}
           disabled={busy || isReadOnly}
           onClick={() => void doSave()}
         >
