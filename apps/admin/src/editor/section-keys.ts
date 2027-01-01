@@ -44,6 +44,16 @@ function putBack({ section, stored, from }: Held): void {
 
 const bringIntoView = (section: Element): void => section.scrollIntoView?.({ block: 'nearest' })
 
+/** Whether the focus is on nothing, or on this section: a place the user has gone to since is not taken from them */
+function mayTakeFocus(section: Element): boolean {
+  const doc = section.ownerDocument
+  const idle = (at: Element | null, also: Element | null): boolean => at === null || at === at.ownerDocument.body || at === also
+  // in the window, the frame of the canvas having the focus says only that it is somewhere in the canvas
+  const inWindow = document.activeElement
+  const canvasFrame = (inWindow as HTMLIFrameElement | null)?.contentDocument === doc ? inWindow : section
+  return idle(inWindow, canvasFrame) && idle(doc.activeElement, section)
+}
+
 export function useSectionKeys({ locale, editing, getPuck }: { locale: EditorLocale; editing: boolean; getPuck: ReturnType<typeof useGetPuck> }): {
   /** what a screen reader is told */
   said: string
@@ -55,6 +65,8 @@ export function useSectionKeys({ locale, editing, getPuck }: { locale: EditorLoc
   const [said, setSaid] = useState('')
   const held = useRef<Held | null>(null)
   const documents = useRef(new Map<Document, { count: number; stop: () => void }>())
+  /** the last press of Enter was on a section, so its repeats are for nothing that has the focus since */
+  const enterOnSection = useRef(false)
 
   const end = (drop: boolean): void => {
     const now = held.current
@@ -82,8 +94,9 @@ export function useSectionKeys({ locale, editing, getPuck }: { locale: EditorLoc
     const doc = section.ownerDocument
     setTimeout(() => {
       const moved = doc.querySelector<HTMLElement>(`[data-puck-component="${CSS.escape(id)}"]`)
-      moved?.focus({ preventScroll: true })
-      if (moved) bringIntoView(moved)
+      if (!moved || !mayTakeFocus(moved)) return
+      moved.focus({ preventScroll: true })
+      bringIntoView(moved)
     }, 120)
   }
 
@@ -141,6 +154,17 @@ export function useSectionKeys({ locale, editing, getPuck }: { locale: EditorLoc
     bringIntoView(now.section)
   }
 
+  /** A held Enter does nothing more: it opens no settings after a drop, and presses no button it has led to */
+  const onRepeat = (event: KeyboardEvent): void => {
+    if (event.key !== 'Enter') return
+    const onSection = (event.target as Element).matches?.(SECTION) === true
+    if (!event.repeat) enterOnSection.current = onSection
+    else if (onSection || enterOnSection.current) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+  }
+
   const onKey = (event: KeyboardEvent): void => {
     if (!latest.current.editing) return
     const target = event.target as HTMLElement
@@ -163,15 +187,25 @@ export function useSectionKeys({ locale, editing, getPuck }: { locale: EditorLoc
     if (event.repeat || pickUp(target)) take()
   }
 
-  const latest = useRef({ locale, editing, onKey, end })
-  latest.current = { locale, editing, onKey, end }
+  const latest = useRef({ locale, editing, onKey, onRepeat, end })
+  latest.current = { locale, editing, onKey, onRepeat, end }
+
+  // the settings that Enter leads to are in the window, outside the canvas
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent): void => latest.current.onRepeat(event)
+    window.addEventListener('keydown', keydown, true)
+    return () => window.removeEventListener('keydown', keydown, true)
+  }, [])
 
   const listen = useCallback((doc: Document) => {
     const view = doc.defaultView
     if (!view) return () => {}
     let entry = documents.current.get(doc)
     if (!entry) {
-      const keydown = (event: Event): void => latest.current.onKey(event as KeyboardEvent)
+      const keydown = (event: Event): void => {
+        if (view !== window) latest.current.onRepeat(event as KeyboardEvent)
+        if (!event.defaultPrevented) latest.current.onKey(event as KeyboardEvent)
+      }
       // on the window, so before Puck and before Enter opens the settings
       view.addEventListener('keydown', keydown, true)
       entry = { count: 0, stop: () => view.removeEventListener('keydown', keydown, true) }
