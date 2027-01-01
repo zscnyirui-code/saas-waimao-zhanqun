@@ -20,7 +20,7 @@ import {
 import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
-import { GRID_WORDS, gridColumnsOf, resizeGridItem, SizePicture, sizeId, sizeOptions } from './grid-resize.tsx'
+import { GRID_WORDS, type GridSize, gridColumnsOf, resizeGridItem, SizePicture, sizeId, sizeOptions, sizeWords } from './grid-resize.tsx'
 import { LookPictures, useHasLooks } from './look-pictures.tsx'
 import en from './motion-panel/en.json'
 import zhCN from './motion-panel/zh-CN.json'
@@ -296,7 +296,7 @@ function Buttons({
   const index = usePuck((s) => s.getSelectorForId(id)?.index)
   const count = usePuck((s) => (zone === undefined ? 0 : siblingsOf(s.appState.data, zone, s.getItemById)))
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [said, setSaid] = useState('')
+  const [said, setSaid] = useState<string | GridSize>('')
   const box = useRef<HTMLDivElement>(null)
   const panelId = useId()
 
@@ -325,9 +325,26 @@ function Buttons({
       if (screen) element.style.maxWidth = `${screen - 8}px`
       const rect = element.getBoundingClientRect()
       const by = rect.left < 4 ? 4 - rect.left : Math.min(0, view.innerWidth - 4 - rect.right)
-      if (by !== 0) element.style.translate = `${by / scale}px 0`
+      // at the top of the page the bar lies inside the section, and over the size handle of a low grid item: it then
+      // goes below the handle
+      const handle = view.document.querySelector('[data-grid-handle]')?.getBoundingClientRect()
+      const covers = handle && handle.right > rect.left + by && handle.left < rect.right + by && handle.bottom > rect.top && handle.top < rect.bottom
+      const down = covers ? handle.bottom + 4 - rect.top : 0
+      if (by !== 0 || down !== 0) element.style.translate = `${by / scale}px ${down / scale}px`
+      // a moved bar leaves its box behind, in this wrapper and in Puck's around it: they must not take the mouse there
+      // written only when it changes: Puck's own wrapper is watched below, so a write there brings place() back
+      for (const around of [element.parentElement, element.parentElement?.parentElement])
+        if (around && around.style.pointerEvents !== (down ? 'none' : '')) around.style.pointerEvents = down ? 'none' : ''
+      element.style.pointerEvents = down ? 'auto' : ''
     }
     place()
+    // Puck may move its outline, which the bar hangs from, or its own wrapper around the bar, after the bar is placed
+    const again = () => view.requestAnimationFrame(place)
+    again()
+    const overlay = element.closest('[data-puck-overlay]')
+    const moved = overlay ? new MutationObserver(again) : null
+    for (const hung of [overlay, element.parentElement?.parentElement])
+      if (overlay && hung) moved?.observe(hung, { attributes: true, attributeFilter: ['style'] })
     view.addEventListener('resize', place)
     // the canvas is scaled again when a panel beside it opens or closes: its frame's parent carries the scale
     const scaled = view.frameElement?.parentElement
@@ -336,6 +353,7 @@ function Buttons({
     return () => {
       view.removeEventListener('resize', place)
       watch?.disconnect()
+      moved?.disconnect()
     }
   }, [index, zone, hasLooks, columns === null, spaces.length === 0])
 
@@ -468,7 +486,7 @@ function Buttons({
         </ActionBar>
       </div>
       <p role="status" className="sr-only">
-        {said}
+        {typeof said === 'string' ? said : sizeWords(said, placeInGrid(props._place, gridColumns), uiLocale)}
       </p>
       {panel ? (
         <section
@@ -501,7 +519,7 @@ function Buttons({
                     size={option.id}
                     pressed={option.id === sizeId(placeInGrid(props._place, gridColumns))}
                     onPress={() => {
-                      if (resizeGridItem(getPuck, id, option)) setSaid(GRID_WORDS[uiLocale].now(option))
+                      if (resizeGridItem(getPuck, id, option)) setSaid(option)
                     }}
                   >
                     <SizePicture cols={option.cols} rows={option.rows} columns={gridColumns} />

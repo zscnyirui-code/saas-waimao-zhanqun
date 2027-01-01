@@ -42,6 +42,10 @@ export const GRID_WORDS = {
 
 export const sizeId = ({ cols, rows }: GridSize): string => `${cols}x${rows}`
 
+/** What is announced after a change: only while the item still has that size, so an undo leaves no old words */
+export const sizeWords = (said: GridSize | null, shown: GridSize, locale: EditorLocale): string =>
+  said && sizeId(said) === sizeId(shown) ? GRID_WORDS[locale].now(shown) : ''
+
 /** The sizes "Size" offers in a grid of `columns`. In a grid of two, a wide item is a whole row and is there once. */
 export function sizeOptions(columns: number, locale: EditorLocale): (GridSize & { id: string; label: string })[] {
   const w = GRID_WORDS[locale]
@@ -112,17 +116,17 @@ function keepFingerSize(handle: HTMLElement): () => void {
   const view = handle.ownerDocument.defaultView
   const frame = view?.frameElement
   if (!view || !frame) return () => {}
-  const fit = (): void => {
+  const refit = (): void => {
     const zoom = frame.getBoundingClientRect().width / view.innerWidth
     handle.style.scale = zoom > 0 && zoom < 1 ? String(1 / zoom) : ''
   }
-  fit()
-  view.addEventListener('resize', fit)
+  refit()
+  view.addEventListener('resize', refit)
   // the canvas is scaled again when a panel beside it opens or closes: its frame's parent carries the scale
-  const watch = new MutationObserver(() => view.requestAnimationFrame(fit))
+  const watch = new MutationObserver(() => view.requestAnimationFrame(refit))
   if (frame.parentElement) watch.observe(frame.parentElement, { attributes: true, attributeFilter: ['style'] })
   return () => {
-    view.removeEventListener('resize', fit)
+    view.removeEventListener('resize', refit)
     watch.disconnect()
   }
 }
@@ -140,13 +144,13 @@ function GridHandle({
   columns: number
   locale: EditorLocale
   onPreview: (size: GridSize | null) => void
-  onSaid: (words: string) => void
+  onSaid: (size: GridSize) => void
 }): ReactNode {
   const getPuck = useGetPuck()
   const ref = useRef<HTMLButtonElement>(null)
 
   const commit = (size: GridSize): void => {
-    if (resizeGridItem(getPuck, blockId, size)) onSaid(GRID_WORDS[locale].now(size))
+    if (resizeGridItem(getPuck, blockId, size)) onSaid(size)
   }
   // the listeners below are added once; they read the item as it is now
   const now = useRef({ shown, columns, commit, onPreview })
@@ -155,7 +159,7 @@ function GridHandle({
   useEffect(() => {
     const handle = ref.current
     if (!handle) return
-    const fit = keepFingerSize(handle)
+    const unscale = keepFingerSize(handle)
     // Puck's element of the item is the one that stands in the grid
     const item = () => handle.closest<HTMLElement>('[data-puck-component]')
     const styleOfGrid = () => {
@@ -203,7 +207,7 @@ function GridHandle({
     })
     return () => {
       release()
-      fit()
+      unscale()
     }
   }, [])
 
@@ -222,7 +226,7 @@ export function GridItemFrame({ blockId, place, locale, children }: { blockId: s
   const editable = usePuck((s) => s.getSelectorForId(blockId) !== undefined && s.getPermissions().edit !== false)
   const editor = useEditorWindow()
   const [preview, setPreview] = useState<GridSize | null>(null)
-  const [said, setSaid] = useState('')
+  const [said, setSaid] = useState<GridSize | null>(null)
 
   if (!columns) return children
   const shown = preview ?? placeInGrid(place, columns)
@@ -233,7 +237,7 @@ export function GridItemFrame({ blockId, place, locale, children }: { blockId: s
       {preview ? <div className="ec-grid-outline" data-grid-outline={sizeId(preview)} aria-hidden="true" /> : null}
       {handle ? <GridHandle blockId={blockId} shown={shown} columns={columns} locale={locale} onPreview={setPreview} onSaid={setSaid} /> : null}
       <p role="status" className="sr-only">
-        {selected ? said : ''}
+        {selected ? sizeWords(said, shown, locale) : ''}
       </p>
     </div>
   )
@@ -249,6 +253,8 @@ ${gridPlaceCss({
   sized: SIZED_GRID,
   cell: (mark) => [`.grid-items > [data-puck-component]:has(> [data-grid-item]${mark})`],
   block: BLOCK.map((block) => `[data-grid-item][data-place] > ${block}`),
+  wrap: ['.grid-items > [data-puck-component]:has(> [data-grid-item][data-place])'],
+  items: BLOCK.map((block) => `${SIZED_GRID} > [data-puck-component] > [data-grid-item] > ${block}`),
 }).join('\n')}
 /* every item of such a grid fills its row, as it does on the site */
 @media (min-width: 48rem) {
