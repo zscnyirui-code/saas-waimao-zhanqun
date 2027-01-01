@@ -2,7 +2,7 @@
 // 本文件的提议器是沙盒实现（确定性规则），不是真实模型集成。
 import { type ModelGateway, type ModelResponse, toAppError } from '@platform/core'
 import { applyGuardedPatch, applyPatch, type BlockRegistry, coreRegistry, type PageData, type PatchOp, patchSchema } from '@platform/sitespec'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from './puck-data.ts'
+import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, followFactEntries, fromPuckData } from './puck-data.ts'
 import { type AnyBlock, deepEqual, isBlockLike, walkAll } from './tree.ts'
 
 export type AiLocale = 'zh-CN' | 'en'
@@ -206,6 +206,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     // 顺序模拟：hidden 的操作只进模拟（带 hidden 的工作副本），其余操作进受保护补丁（在去掉 hidden 的页面上）
     let work: PageData = structuredClone(page)
     const guardOps: PatchOp[] = []
+    const factEntries = followFactEntries(page, opts.factBindings)
     for (const [i, op] of parsed.data.entries()) {
       const replaceIssue = replaceBlockIssue(op, work, i)
       if (replaceIssue) return { ok: false, issues: [replaceIssue] }
@@ -216,6 +217,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
         if (dup !== undefined) return { ok: false, issues: [`op ${i}: new block id ${dup} already exists in the page`] }
       }
       work = applyPatch(work, [op])
+      factEntries.step(op)
       const blocks = countBlocks(work)
       if (blocks > MAX_PAGE_BLOCKS) return { ok: false, issues: [`op ${i}: page would exceed ${MAX_PAGE_BLOCKS} blocks`] }
       if (JSON.stringify(work).length > MAX_PAGE_JSON_LENGTH) return { ok: false, issues: [`op ${i}: page would exceed ${MAX_PAGE_JSON_LENGTH} characters`] }
@@ -256,6 +258,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
 
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)
     assertFactBindingsUnchanged(page, preview, opts.factBindings, { ai: true })
+    factEntries.check()
 
     const lostFact = [...new Set(opts.factBindings.map((f) => f.blockId))].filter((id) => beforeById.has(id) && !afterById.has(id))
     if (lostFact.length > 0) return { ok: false, issues: [`blocks with facts cannot be removed or replaced: ${lostFact.join(', ')}`] }

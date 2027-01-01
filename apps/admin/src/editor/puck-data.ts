@@ -1,7 +1,7 @@
 // 编辑器数据进出（C3-01）：PageData 与 Puck 的 Data 同构；进出都经校验，不信任编辑器给的任何东西。
 import { AppError } from '@platform/core'
 import { blockDevices } from '@platform/renderer/block-devices'
-import { type BlockRegistry, componentSchema, coreRegistry, type PageData, pageDataSchema } from '@platform/sitespec'
+import { applyPatch, type BlockRegistry, componentSchema, coreRegistry, type PageData, type PatchOp, pageDataSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { type AnyBlock, deepEqual, findBlockById, isBlockLike, walkAll } from './tree.ts'
 
@@ -169,14 +169,20 @@ const normal = (text: string): string =>
 interface Read {
   /** free texts, normalised */
   words: Set<string>
+  /** the same texts as they are written */
+  exact: string[]
   /** what points at something: a picture, a link, an address, a product */
   things: Set<string>
 }
+const nothingRead = (): Read => ({ words: new Set(), exact: [], things: new Set() })
 /** A picture and a link are things as a whole, the alt text with them */
 function read(value: unknown, out: Read, thing = false): Read {
   if (typeof value === 'string') {
     if (thing || THING.test(value)) out.things.add(value)
-    else if (normal(value) !== '') out.words.add(normal(value))
+    else if (normal(value) !== '') {
+      out.words.add(normal(value))
+      out.exact.push(value)
+    }
   } else if (value !== null && typeof value === 'object') {
     const picture = Object.hasOwn(value, 'assetId')
     const link = Object.hasOwn(value, 'href')
@@ -197,15 +203,17 @@ interface Seen {
   signature: string
   read: Read
 }
+const factFieldsOf = (entry: Entry): string[] => Object.keys(entry).filter((key) => holdsFact(entry[key]))
+const signatureOf = (entry: Entry, factFields = factFieldsOf(entry)): string =>
+  factFields.length === 0 ? '' : canonical(Object.fromEntries(factFields.map((key) => [key, entry[key]])))
 const see = (list: readonly Entry[]): Seen[] =>
   list.map((entry) => {
-    const factFields = Object.keys(entry).filter((key) => holdsFact(entry[key]))
-    const signature = factFields.length === 0 ? '' : canonical(Object.fromEntries(factFields.map((key) => [key, entry[key]])))
-    return { entry, factFields, signature, read: read(entry, { words: new Set(), things: new Set() }) }
+    const factFields = factFieldsOf(entry)
+    return { entry, factFields, signature: signatureOf(entry, factFields), read: read(entry, nothingRead()) }
   })
 type Counts = Map<string, number>
 const add = (counts: Counts, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
-const signatureCounts = (list: readonly Seen[]): Counts => {
+const signatureCounts = (list: readonly { signature: string }[]): Counts => {
   const out: Counts = new Map()
   for (const one of list) add(out, one.signature)
   return out
@@ -221,19 +229,26 @@ function wordCounts(list: readonly Seen[]): Map<string, Counts> {
   return out
 }
 
-/** The field of a fact that the new list does not keep as it was, or null when every fact is where it belongs */
-function brokenFactField(before: readonly Entry[], after: readonly Entry[], earlier: readonly Entry[][], ai: boolean): string | null {
+interface Broken {
+  /** the field of a fact that the new list does not keep as it was */
+  field: string | null
+  /** a fact stands there more often than before: only then can an earlier version help */
+  extra?: boolean
+}
+
+/** What is wrong with the new list, or null when every fact is where it belongs */
+function brokenList(before: readonly Entry[], after: readonly Entry[], earlier: readonly Entry[][], ai: boolean): Broken | null {
   const [was, now] = [see(before), see(after)]
   const [had, has] = [signatureCounts(was), signatureCounts(now)]
   const gone = was.filter((one) => one.signature !== '' && (has.get(one.signature) ?? 0) < (had.get(one.signature) ?? 0))
   // name the field of a fact that is missing now, which is what the merchant has to put back
   const named = (other?: Seen) => gone[0]?.factFields[0] ?? other?.factFields[0] ?? null
-  if (ai && gone.length > 0) return named()
+  if (ai && gone.length > 0) return { field: named() }
   const allowed: Counts = new Map(had)
   for (const version of earlier)
     for (const [signature, count] of signatureCounts(see(version))) allowed.set(signature, Math.max(count, allowed.get(signature) ?? 0))
   const extra = now.find((one) => one.signature !== '' && (has.get(one.signature) ?? 0) > (allowed.get(one.signature) ?? 0))
-  if (extra) return named(extra)
+  if (extra) return { field: named(extra), extra: true }
 
   const fieldOf = new Map([...was, ...now].map((one) => [one.signature, one.factFields[0]]))
   const old = wordCounts(was)
@@ -243,7 +258,7 @@ function brokenFactField(before: readonly Entry[], after: readonly Entry[], earl
     const grown = [...counts].filter(([signature, count]) => (held.get(signature) ?? 0) < count).map(([signature]) => signature)
     if (rarer.length === 0 || grown.length === 0) continue
     const field = [...rarer, ...grown].map((signature) => fieldOf.get(signature)).find(Boolean)
-    if (field) return field
+    if (field) return { field }
   }
 
   // new words, where a fact that is gone stood, beside its picture, link or product
@@ -255,11 +270,11 @@ function brokenFactField(before: readonly Entry[], after: readonly Entry[], earl
     const claim = now.some(
       (one) =>
         one.signature === '' &&
-        read(one.entry[field], { words: new Set(), things: new Set() }).words.size > 0 &&
+        read(one.entry[field], nothingRead()).words.size > 0 &&
         !there.has(canonical(one.entry[field])) &&
         [...one.read.things].some((thing) => things.has(thing)),
     )
-    if (claim) return field
+    if (claim) return { field }
   }
   return null
 }
@@ -272,11 +287,52 @@ export function readFactRefusal(issue: string): { blockId: string; field: string
   return found ? { blockId: found[1] as string, field: found[3] ?? (found[2] as string) } : null
 }
 
-const refusal = (blockId: string, propKey: string, factId: string, field: string | null) =>
+/** A list whose refusal an earlier stored version of it could lift */
+export interface ListPlace {
+  blockId: string
+  propKey: string
+  type: string
+}
+
+const refusal = (blockId: string, propKey: string, factId: string, field: string | null, restorable?: ListPlace) =>
   new AppError(
     'validation_failed',
     `fact binding changed: block ${blockId} property ${propKey} must stay bound to fact ${factId}${field ? ` (field ${field})` : ''}`,
+    restorable ? { restorable } : undefined,
   )
+
+export const restorableListOf = (error: unknown): ListPlace | null =>
+  (error instanceof AppError ? (error.details as { restorable?: ListPlace } | undefined)?.restorable : undefined) ?? null
+
+/**
+ * Takes the stored versions of one list, newest first, and says when no older one is needed: the list is as it stood then, or
+ * the versions taken so far let it pass. `needed` holds those that matter.
+ */
+export function earlierLists(before: PageData, after: PageData, { blockId, propKey }: ListPlace) {
+  const old = findBlockById(before, blockId)?.props[propKey] as Entry[]
+  const next = findBlockById(after, blockId)?.props[propKey] as Entry[]
+  const target = canonical(next)
+  const has = signatureCounts(see(next))
+  const allowed = signatureCounts(see(old))
+  const needed: Entry[][] = []
+  const take = (list: unknown): boolean => {
+    if (!isEntryList(list)) return false
+    if (canonical(list) === target) {
+      needed.push(list)
+      return true
+    }
+    let raised = false
+    for (const [signature, count] of signatureCounts(list.map((entry) => ({ signature: signatureOf(entry) })))) {
+      if (signature === '' || count <= (allowed.get(signature) ?? 0) || !has.has(signature)) continue
+      allowed.set(signature, count)
+      raised = true
+    }
+    if (raised) needed.push(list)
+    const covered = [...has].every(([signature, count]) => signature === '' || count <= (allowed.get(signature) ?? 0))
+    return raised && covered && brokenList(old, next, needed, false) === null
+  }
+  return { needed, take }
+}
 
 /** The AI may not add a fact anywhere, also where the page had none before */
 function assertNoFactAdded(before: PageData, after: PageData): void {
@@ -297,11 +353,80 @@ function assertNoFactAdded(before: PageData, after: PageData): void {
   })
 }
 
+/**
+ * A list written anew as a whole cannot be followed, and nothing is guessed from how alike texts are: the entries with facts
+ * stand in the order they had, or each one that does not has its free texts exactly as before.
+ */
+function rewrittenInPlace(before: readonly Entry[], after: readonly Entry[]): Seen | undefined {
+  const [was, now] = [before, after].map((list) => see(list).filter((one) => one.signature !== '')) as [Seen[], Seen[]]
+  const full = (one: Seen) => canonical([one.signature, [...one.read.exact].sort()])
+  const left: Counts = new Map()
+  for (const one of was) add(left, full(one))
+  return now.find((one, n) => {
+    if (one.signature === was[n]?.signature) return false
+    const count = left.get(full(one)) ?? 0
+    left.set(full(one), count - 1)
+    return count <= 0
+  })
+}
+
+/**
+ * The AI's changes are operations, so each entry with a fact can be followed through them: it is marked on a copy of the page,
+ * the operations are applied to that copy, and wherever it ends up it must hold the facts it had. A list that was written
+ * anew as a whole has no marks left and is held by `rewrittenInPlace`.
+ */
+export function followFactEntries(page: PageData, bindings: readonly FactBinding[]) {
+  // a name nothing in a proposal can know
+  const mark = `entry ${globalThis.crypto.randomUUID()}`
+  let copy = structuredClone(page)
+  const lists = [...new Map(bindings.map((b) => [JSON.stringify([b.blockId, b.propKey]), b])).values()].flatMap((b) => {
+    const list = findBlockById(copy, b.blockId)?.props[b.propKey]
+    if (!isEntryList(list)) return []
+    Object.assign(list, { [mark]: true })
+    // a short mark, so that the copy stays within the size a patched page may have
+    const held = list.filter(holdsFact).map((entry, n) => {
+      ;(entry as Entry)[mark] = n
+      return { signature: signatureOf(entry as Entry), field: factFieldsOf(entry as Entry)[0] as string }
+    })
+    return [{ ...b, held, original: findBlockById(page, b.blockId)?.props[b.propKey] as Entry[] }]
+  })
+  const at = (path: string): unknown =>
+    path
+      .slice(1)
+      .split('/')
+      .reduce<unknown>((node, key) => (node as Entry | undefined)?.[key.replace(/~1/g, '/').replace(/~0/g, '~')], copy)
+  return {
+    step(op: PatchOp): void {
+      if (lists.length === 0 || op.op === 'test') return
+      // an entry written over in its place is still that entry
+      const had = op.op === 'replace' ? (at(op.path) as Entry | undefined)?.[mark] : undefined
+      copy = applyPatch(copy, [op])
+      const now = at(op.path)
+      if (typeof had === 'number' && now !== null && typeof now === 'object') (now as Entry)[mark] = had
+    },
+    check(): void {
+      for (const { blockId, propKey, factId, held, original } of lists) {
+        const list = findBlockById(copy, blockId)?.props[propKey] as (Entry[] & Entry) | undefined
+        if (!list) continue
+        if (!list[mark]) {
+          const moved = rewrittenInPlace(original, list)
+          if (moved) throw refusal(blockId, propKey, factId, moved.factFields[0] as string)
+          continue
+        }
+        // every entry that had facts is still there, and holds the same
+        const kept = new Set(list.flatMap(({ [mark]: n, ...entry }) => (typeof n === 'number' && signatureOf(entry) === held[n]?.signature ? [n] : [])))
+        const broken = held.find((_one, n) => !kept.has(n))
+        if (broken) throw refusal(blockId, propKey, factId, broken.field)
+      }
+    },
+  }
+}
+
 export interface FactCheck {
   /** a proposal of the AI, which may not lose a fact either */
   ai?: boolean
-  /** earlier stored versions of this page in this language, which the server has read itself */
-  history?: readonly PageData[]
+  /** what earlier stored versions of a list held (same page and language, block and setting), which the server has read itself */
+  history?: (blockId: string, propKey: string) => readonly unknown[]
 }
 
 export function assertFactBindingsUnchanged(before: PageData, after: PageData, bindings: readonly FactBinding[], check: FactCheck = {}): void {
@@ -315,15 +440,11 @@ export function assertFactBindingsUnchanged(before: PageData, after: PageData, b
     if (was.type !== now.type) throw refusal(blockId, propKey, factId, null)
     if (deepEqual(old, next)) continue
     if (!isEntryList(old) || !isEntryList(next)) throw refusal(blockId, propKey, factId, null)
-    const earlier = (check.history ?? []).flatMap((page) => {
-      const block = findBlockById(page, blockId)
-      const list = block?.type === was.type ? block.props[propKey] : undefined
-      return isEntryList(list) ? [list] : []
-    })
+    const earlier = (check.history?.(blockId, propKey) ?? []).filter(isEntryList)
     // the list as it stood once: plain restoring
     if (earlier.length > 0 && earlier.some((list) => canonical(list) === canonical(next))) continue
-    const field = brokenFactField(old, next, earlier, check.ai === true)
-    if (field !== null) throw refusal(blockId, propKey, factId, field)
+    const broken = brokenList(old, next, earlier, check.ai === true)
+    if (broken) throw refusal(blockId, propKey, factId, broken.field, broken.extra && !check.ai ? { blockId, propKey, type: was.type } : undefined)
   }
   if (check.ai) assertNoFactAdded(before, after)
 }
