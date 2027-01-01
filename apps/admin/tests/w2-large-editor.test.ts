@@ -5,6 +5,7 @@
 import { type PageData, walkBlocks } from '@platform/sitespec'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { countParts, largePage, marksIn, slotsOf } from '../../renderer/tests/w2-large-page.ts'
+import { leftUndrawn } from '../../renderer/tests/w2-large-styles.ts'
 import { closeEditor, content, dispatch, loadParts, openEditor, ROOT_ZONE, select, settle, until } from './c3-pr2299-window.ts'
 import { everywhere } from './w2-canvas-box.ts'
 
@@ -50,6 +51,11 @@ it('a page of 500 parts opens, and the keyboard reaches every part in the order 
   expect(drawn().map((part) => part.getAttribute('data-puck-component'))).toEqual(order)
   const lost = drawn().filter((part) => (part as HTMLElement).tabIndex !== 0 || part.closest('[hidden], [inert], [aria-hidden="true"]'))
   expect(lost.map((part) => part.getAttribute('data-puck-component'))).toEqual([])
+  // the canvas draws every part: none of its styles leaves one undrawn until it comes near
+  const sheets = everywhere('style').map((style) => style.textContent ?? '')
+  expect(sheets.filter((css) => css.includes('.ec-block')).length).toBeGreaterThan(0)
+  expect(sheets.flatMap(leftUndrawn)).toEqual([])
+  expect(drawn().flatMap((part) => leftUndrawn(part.getAttribute('style') ?? ''))).toEqual([])
   // opening alone changes nothing and stores nothing
   expect(countParts(shown()).total).toBe(500)
   expect(server.saveDraftAction).not.toHaveBeenCalled()

@@ -64,12 +64,14 @@ export function styled(element: Element, rules: readonly Rule[], property: RegEx
   return (found.findLast((value) => value.includes('!important')) ?? found.at(-1))?.replace(/\s*!important/, '')
 }
 
-const DRAWN_LATER = /^content-visibility$/
+/** Any way a stylesheet can leave a part undrawn, or give it a stand-in size for that; comments do not count */
+export const leftUndrawn = (css: string): string[] =>
+  css.replace(/\/\*[\s\S]*?\*\//g, '').match(/(content-visibility|contain-intrinsic-[a-z-]+|overflow-clip-margin)\s*:[^;}]*/gi) ?? []
 
-/** Whether the browser may leave this element undrawn until it comes near the window: itself or something around it */
+/** What may leave this element undrawn, itself or something around it up to the root; null when it is always drawn */
 export function drawnLater(element: Element, rules: readonly Rule[], on: 'screen' | 'print' = 'screen'): Element | null {
-  for (let each: Element | null = element; each && each.tagName !== 'MAIN' && each.tagName !== 'BODY'; each = each.parentElement) {
-    if (styled(each, rules, DRAWN_LATER, on) === 'auto') return each
+  for (let each: Element | null = element; each; each = each.parentElement) {
+    if ((styled(each, rules, /^content-visibility$/, on) ?? 'visible') !== 'visible') return each
   }
   return null
 }
