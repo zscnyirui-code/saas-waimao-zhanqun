@@ -5,7 +5,7 @@
 import { type ClipboardEvent, type ComponentProps, type CompositionEvent, type FormEvent, type ReactElement, useEffect, useId, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { countNote, cutNote, keepWithin } from './text-limit.ts'
+import { countNote, cutNote, fullNote, keepWithin } from './text-limit.ts'
 
 type Box = HTMLInputElement | HTMLTextAreaElement
 
@@ -16,6 +16,8 @@ export interface LimitedFieldProps {
   multiline?: boolean
   /** the count as figures only, where the words beside it already say what is wrong */
   figures?: boolean
+  /** what was typed here before and is not in the page, with why */
+  waiting?: { text: string; refused: string } | undefined
   /** may answer with the text as the page will give it back, when that is not the text as written, or with why it is not taken */
   onChange: (value: string) => unknown
   /** everything else goes to the input or textarea as it is */
@@ -27,7 +29,7 @@ interface Held {
   seen: string
   sent: readonly string[]
   text: string
-  note: 'cut' | { refused: string } | null
+  note: 'cut' | 'full' | { refused: string } | null
 }
 
 /** A new text from the page: one that was sent from here changes nothing; any other (undo, AI, another section) is shown */
@@ -38,7 +40,7 @@ function follow(held: Held, value: string): Held {
 
 const isRefusal = (answer: unknown): answer is { refused: string } => typeof answer === 'object' && answer !== null && 'refused' in answer
 
-export function LimitedField({ value, limit, locale, multiline, figures, onChange, box }: LimitedFieldProps): ReactElement {
+export function LimitedField({ value, limit, locale, multiline, figures, waiting, onChange, box }: LimitedFieldProps): ReactElement {
   const countId = useId()
   const ref = useRef<Box>(null)
   /** the field just before a change: its own text, which may show line breaks otherwise than the page stores them */
@@ -47,7 +49,7 @@ export function LimitedField({ value, limit, locale, multiline, figures, onChang
   /** the same, while a keyboard for Chinese writes */
   const composing = useRef<{ before: string; start: number | undefined } | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
-  const [held, setHeld] = useState<Held>({ seen: value, sent: [], text: value, note: null })
+  const [held, setHeld] = useState<Held>({ seen: value, sent: [], text: waiting?.text ?? value, note: waiting ? { refused: waiting.refused } : null })
   if (value !== held.seen) setHeld(follow(held, value))
   const shown = draft ?? held.text
 
@@ -57,6 +59,10 @@ export function LimitedField({ value, limit, locale, multiline, figures, onChang
       if (composing.current || !field) return
       was.current = { before: field.value, start: field.selectionStart ?? undefined }
       how.current = (event as InputEvent).inputType ?? ''
+      // where the browser has `maxlength` it does not even try to put a letter into a text over it
+      const { maxLength, value: text, selectionStart, selectionEnd } = field
+      if (maxLength > 0 && text.length > maxLength && selectionStart === selectionEnd && how.current === 'insertText')
+        setHeld((now) => ({ ...now, note: 'full' }))
     }
     field?.addEventListener('beforeinput', note)
     return () => field?.removeEventListener('beforeinput', note)
@@ -64,30 +70,33 @@ export function LimitedField({ value, limit, locale, multiline, figures, onChang
 
   const take = (field: Box, from: { before: string; start: number | undefined } | null, composed: boolean): void => {
     let next = field.value
-    let cut = false
+    let word: 'cut' | 'full' | null = null
     if (limit !== undefined) {
-      const kept = keepWithin(from?.before ?? held.text, next, limit, from?.start, field.selectionEnd ?? undefined)
+      const before = from?.before ?? held.text
+      const kept = keepWithin(before, next, limit, from?.start, field.selectionEnd ?? undefined)
       if (kept.cut) {
         next = kept.value
         field.value = next
         field.setSelectionRange?.(kept.caret, kept.caret)
-        // a single key that does nothing needs no words
-        cut = composed || how.current !== 'insertText' || [...kept.inserted].length > 1
+        // a single key that does nothing needs no words, unless the text is over its limit and it is not plain why
+        if (composed || how.current !== 'insertText' || [...kept.inserted].length > 1) word = 'cut'
+        else if (before.length > limit) word = 'full'
       }
     }
     was.current = null
     how.current = ''
     if (next === held.text) {
-      if (cut) setHeld((now) => ({ ...now, note: 'cut' }))
+      if (word) setHeld((now) => ({ ...now, note: word }))
       return
     }
     const answer = onChange(next)
     if (isRefusal(answer)) {
-      setHeld((now) => ({ ...now, note: answer }))
+      setHeld((now) => ({ ...now, text: next, note: answer }))
       return
     }
     const back = typeof answer === 'string' ? answer : next
-    setHeld((now) => ({ ...now, text: next, sent: [...now.sent, back], note: cut ? 'cut' : null }))
+    // the page's text as it stands brings no new value, so it is not waited for
+    setHeld((now) => ({ ...now, text: next, sent: back === now.seen && now.sent.length === 0 ? now.sent : [...now.sent, back], note: word }))
   }
 
   /** Where the browser has `maxlength` it would cut a paste without a word: a paste that does not fit is put in here */
@@ -150,7 +159,7 @@ export function LimitedField({ value, limit, locale, multiline, figures, onChang
             role="status"
             className="absolute inset-x-0 top-0 z-10 rounded-[var(--radius-control)] border border-line bg-surface px-2 py-1 text-xs font-medium text-ink shadow-[var(--shadow-card)]"
           >
-            {note === 'cut' ? cutNote(limit as number, locale) : note.refused}
+            {note === 'cut' ? cutNote(limit as number, locale) : note === 'full' ? fullNote(locale) : note.refused}
           </p>
         )}
       </div>

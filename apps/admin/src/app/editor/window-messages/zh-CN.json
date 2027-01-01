@@ -69,6 +69,7 @@
   "colourResetRefused": "{name}没有恢复默认：换回整体风格的颜色后，上面的文字会看不清。",
   "textOverOne": "超出 {count} 个字符",
   "textOver": "超出 {count} 个字符",
+  "textFull": "文字太长，请先缩短再添加。",
   "textCut": "文字已在第 {limit} 个字符处截断。",
   "tooLongOne": "未保存：“{section}”的“{field}”太长。",
   "tooLongMore": "另有 {count} 处文字太长。",

@@ -2,11 +2,14 @@
 // the editor is open: it is shown again in its box, it stops Publish, and leaving the editor asks first.
 import type { Data } from '@puckeditor/core'
 import type { JSONContent } from '@tiptap/react'
+import { createContext } from 'react'
+import { valueAt } from './inline-edit.ts'
 import type { RichTextProblem } from './rich-text-tiptap.ts'
 import { type AnyBlock, walkAll } from './tree.ts'
 
 export interface RefusedText {
   blockId: string
+  /** the property of the section, or the path to a text inside it, with dots */
   field: string
   /** the stored text it was typed over: once that is something else, or gone, this draft no longer counts */
   base: string
@@ -20,6 +23,9 @@ export interface RefusedTexts {
   drop: (blockId: string, field: string) => void
 }
 
+/** Where an editor keeps them, for the fields inside it */
+export const RefusedContext = createContext<RefusedTexts | null>(null)
+
 export const refusedKey = (blockId: string, field: string): string => `${blockId}\n${field}`
 
 /** Each refused text beside what its section holds in this page; a section may sit in another one, at any depth */
@@ -29,7 +35,7 @@ function inPage(refused: ReadonlyMap<string, RefusedText>, data: Data): { block:
   walkAll([...data.content, ...Object.values(data.zones ?? {}).flat()], (block) => blocks.push(block))
   return [...refused.values()].map((text) => {
     const block = blocks.find((each) => each.props.id === text.blockId)
-    return { block, stored: block && JSON.stringify(block.props[text.field]), text }
+    return { block, stored: block && JSON.stringify(valueAt(block.props, text.field.split('.'))), text }
   })
 }
 

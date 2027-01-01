@@ -16,6 +16,13 @@ export function cutAt(text: string, room: number): string {
   return text.slice(0, end)
 }
 
+/**
+ * How much of what is put in is taken, when `removed` characters make way for it and `outside` stay. Where the rest alone
+ * fills the field, as much may be put in as is taken out; words that alone do not fit the field are cut to it.
+ */
+export const roomFor = (inserted: number, removed: number, outside: number, limit: number): number =>
+  inserted > limit && outside < limit ? limit - outside : Math.max(removed, limit - outside)
+
 export interface Kept {
   value: string
   /** where the cursor goes when something was cut */
@@ -44,9 +51,7 @@ export function keepWithin(before: string, next: string, limit: number, start?: 
   const inserted = next.slice(from, next.length - tail)
   const removed = before.length - from - tail
   const outside = from + tail
-  // where the rest alone fills the field, as much may be put in as is taken out
-  // (but words that alone do not fit the field are cut to it)
-  const room = inserted.length > limit && outside < limit ? limit - outside : Math.max(removed, limit - outside)
+  const room = roomFor(inserted.length, removed, outside, limit)
   if (next.length <= limit || inserted.length <= room) return { value: next, caret: next.length - tail, inserted, cut: false }
   const kept = cutAt(inserted, room)
   return { value: before.slice(0, from) + kept + before.slice(before.length - tail), caret: from + kept.length, inserted, cut: true }
@@ -64,6 +69,9 @@ export function countNote(length: number, limit: number, locale: Locale): string
 }
 
 export const cutNote = (limit: number, locale: Locale): string => words(locale).textCut.replace('{limit}', String(limit))
+
+/** Why a letter is not taken by a text that is over its limit */
+export const fullNote = (locale: Locale): string => words(locale).textFull
 
 /** Why a formatted text with more paragraphs than the page takes is not taken over */
 export const partsRefusal = (locale: Locale): string => words(locale).rtTooLong

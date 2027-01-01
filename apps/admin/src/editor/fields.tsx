@@ -5,7 +5,7 @@
 import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, linkSchema, type RichTextDoc, richTextSchema } from '@platform/sitespec'
 import { AutoField, type CustomField, createUsePuck, type Field, FieldLabel } from '@puckeditor/core'
-import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactElement, type ReactNode, useContext, useEffect, useState } from 'react'
 import { z } from 'zod'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import windowEn from '@/app/editor/window-messages/en.json'
@@ -22,6 +22,7 @@ import {
 } from './factual-photo-guard.ts'
 import { LimitedField } from './limited-field.tsx'
 import { altAfterChange } from './picture-places.ts'
+import { RefusedContext, type RefusedTexts } from './refused-text.ts'
 import { RichTextBox } from './rich-text-box.tsx'
 import { pieces } from './rich-text-tiptap.ts'
 import { partsRefusal } from './text-limit.ts'
@@ -1475,12 +1476,11 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                       return (
                         <div key={propKey} style={labelStyle}>
                           <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propKey}</label>
-                          <LimitedField
-                            multiline
-                            limit={undefined}
+                          <AnswerBox
+                            field={`${name}.${idx}.${propKey}`}
+                            doc={propVal}
                             locale={locale}
-                            value={richTextToSimpleString(propVal)}
-                            onChange={(next) => writeLines(next, locale, (doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc })))}
+                            write={(doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc }))}
                             box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
                           />
                         </div>
@@ -1549,6 +1549,62 @@ export function makeRichTextField(locale: EditorLocale, factValues: Readonly<Rec
       <RichTextFieldView locale={locale} factValues={factValues} blockType={blockType} value={value} onChange={onChange} name={name} readOnly={readOnly} />
     ),
   }
+}
+
+interface AnswerProps {
+  /** where the answer sits in its section, with dots */
+  field: string
+  doc: unknown
+  locale: EditorLocale
+  write: (doc: unknown) => void
+  box: NonNullable<Parameters<typeof LimitedField>[0]['box']>
+}
+
+/** The plain field of a formatted answer. Lines the page cannot take stay in it, and the editor knows that they wait. */
+function AnswerBox(props: AnswerProps) {
+  const refused = useContext(RefusedContext)
+  return refused ? <HeldAnswer {...props} refused={refused} /> : <PlainAnswer {...props} />
+}
+
+function PlainAnswer({ doc, locale, write, box }: AnswerProps) {
+  return (
+    <LimitedField
+      multiline
+      limit={undefined}
+      locale={locale}
+      value={richTextToSimpleString(doc)}
+      onChange={(next) => writeLines(next, locale, write)}
+      box={box}
+    />
+  )
+}
+
+function HeldAnswer({ refused, ...props }: AnswerProps & { refused: RefusedTexts }) {
+  const [usePuck] = useState(() => createUsePuck())
+  const blockId = usePuck((s) => String(s.selectedItem?.props.id ?? ''))
+  const { field, doc, locale, write } = props
+  const base = JSON.stringify(doc)
+  const held = refused.get(blockId, field)
+  const words = held?.base === base ? held.content.text : undefined
+  return (
+    <LimitedField
+      key={blockId}
+      multiline
+      limit={undefined}
+      locale={locale}
+      value={richTextToSimpleString(doc)}
+      waiting={words === undefined ? undefined : { text: words, refused: partsRefusal(locale) }}
+      onChange={(next) => {
+        const answer = writeLines(next, locale, (written) => {
+          refused.drop(blockId, field)
+          write(written)
+        })
+        if (typeof answer === 'object') refused.put({ blockId, field, base, content: { text: next }, problem: 'tooLong' })
+        return answer
+      }}
+      box={props.box}
+    />
+  )
 }
 
 /** A box of its own for each section and field, so that neither its history nor a refused text crosses to another. */

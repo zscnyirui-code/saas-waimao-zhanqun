@@ -55,6 +55,15 @@ export function textNow(data: unknown, to: LongText): string {
   return typeof text === 'string' ? text : ''
 }
 
+/** Those whose section, and whose place in it, the page still has */
+export function stillThere(data: unknown, long: readonly LongText[]): LongText[] {
+  const page = data as PageData
+  return long.filter((one) => {
+    if (one.blockId === null) return true
+    return typeof valueAt(findBlockById(page, one.blockId)?.props, one.path) === 'string'
+  })
+}
+
 /** A copy of the page with that text written anew */
 export function withText<T>(data: T, to: LongText, text: string): T {
   const page = data as { root: { props?: Record<string, unknown> }; content: unknown[] }
@@ -97,7 +106,10 @@ export function SaveProblem({
   locale,
   onGo,
   edit,
+  said = true,
 }: {
+  /** false: the words only name the field, and are not read out as news */
+  said?: boolean
   words: string
   locale: Locale
   onGo: () => void
@@ -105,12 +117,10 @@ export function SaveProblem({
 }): ReactElement {
   return (
     // red on white reads at 4.8:1; on the pink of `danger-soft` it would not reach 4.5:1
-    <div
-      data-save-problem=""
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2"
-    >
-      <p className="min-w-0 flex-1 text-sm font-medium text-danger">{words}</p>
+    <div data-save-problem="" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2">
+      <p role={said ? 'alert' : undefined} className="min-w-0 flex-1 text-sm font-medium text-danger">
+        {words}
+      </p>
       {edit ? (
         <div className="w-full">
           <LimitedField
@@ -141,7 +151,7 @@ export interface Jump {
 export const JumpContext = createContext<Jump | null>(null)
 
 /** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
-export function focusText(to: LongText, tries = 40, opened = false): void {
+export function focusText(to: LongText, tries = 120, opened = false): void {
   const form = document.querySelector('form[class*="PuckFields"]')
   const name = String(to.path[0])
   const entry = to.path.find((key) => typeof key === 'number')
@@ -156,10 +166,12 @@ export function focusText(to: LongText, tries = 40, opened = false): void {
   if (field) {
     for (let fold = field.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     field.focus()
-    field.scrollIntoView?.({ block: 'center' })
-    return
-  }
-  if (!opened) (row?.firstElementChild as HTMLElement | undefined)?.click()
+    // a panel that is still on its way in is not visible yet, and a browser then focuses nothing: asked again
+    if (document.activeElement === field) {
+      field.scrollIntoView?.({ block: 'center' })
+      return
+    }
+  } else if (!opened) (row?.firstElementChild as HTMLElement | undefined)?.click()
   if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened || row !== undefined), 25)
 }
 
