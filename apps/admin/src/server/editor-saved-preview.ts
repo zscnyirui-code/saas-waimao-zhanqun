@@ -17,6 +17,7 @@ import {
 import type { AdminSession } from './session.ts'
 
 type File = { readonly content: string | Uint8Array; readonly contentType: string }
+type Carried = { readonly content: string | Uint8Array; readonly contentType?: string; readonly beyond?: boolean }
 
 /** What a stored version of a page holds in one language; null when it has no words in that language yet */
 export async function storedPageVersion(db: Db, session: AdminSession, pageId: string, version: number, locale: SiteLocale): Promise<PageData | null> {
@@ -50,11 +51,27 @@ export async function draftState(db: Db, session: AdminSession, pageId: string, 
 /**
  * The page with its styles, scripts and photos inside: the preview frame has no address of its own that could answer for
  * them. The motion script is named in a tag that the page's own script reads; here it runs from the page itself.
+ * Photos have a limit all together (PHOTO_CHARS): what goes beyond shows a plain gray picture, so no page is too large.
  */
-export function selfContained(
-  html: string,
-  file: (path: string) => { readonly content: string | Uint8Array; readonly contentType?: string } | undefined,
-): string {
+export function selfContained(html: string, file: (path: string) => Carried | undefined): string {
+  let used = 0
+  return withoutPhotos(html, file).replace(PICTURE, (address, before: string, path: string) => {
+    const found = file(path)
+    if (found?.beyond) return `${before}${NEUTRAL}`
+    if (!found?.contentType || typeof found.content === 'string') return address
+    const size = base64Length(found.content)
+    if (used + size > PHOTO_CHARS) return `${before}${NEUTRAL}`
+    used += size
+    return `${before}data:${found.contentType.split(';')[0]};base64,${Buffer.from(found.content).toString('base64')}`
+  })
+}
+// base64 characters of photos in one answer, each copy counted
+const PHOTO_CHARS = 60_000_000
+const base64Length = (bytes: string | Uint8Array): number => Math.ceil(bytes.length / 3) * 4
+const NEUTRAL = 'data:image/gif;base64,R0lGODlhAQABAIAAAMzMzAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=='
+
+/** Everything but the photos */
+function withoutPhotos(html: string, file: (path: string) => Carried | undefined): string {
   const words: Record<string, { content: string }> = {}
   for (const [, path = ''] of html.matchAll(/"\/(assets\/[^"]+\.(?:css|js))"/g)) {
     const found = file(path)?.content
@@ -66,12 +83,43 @@ export function selfContained(
     const script = /<meta name="site-motion-layer" content="([^"]+)">/.exec(html)?.[1]
     return `${script ? `<script src="${script}"></script>` : ''}</body>`
   })
-  return fontsInside(inlineAssets(oneCopy(moving, file), words), file).replace(PICTURE, (address, before: string, path: string) => {
-    const found = file(path)
-    if (!found?.contentType || typeof found.content === 'string') return address
-    return `${before}data:${found.contentType.split(';')[0]};base64,${Buffer.from(found.content).toString('base64')}`
-  })
+  return fontsInside(inlineAssets(sharedPhotos(oneCopy(moving, file), file), words), file)
 }
+
+// what stands inside these is not a picture of the page
+const IMAGES = /<(script|style|template|noscript|textarea|title)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<img\b[^>]*>/gi
+const PHOTO_SRC = /\ssrc="\/(assets\/[A-Za-z0-9._/-]+\.(?:avif|gif|jpe?g|png|svg|webp))"/
+
+/** A photo that several <img> show is written into the first only; one small script hands it on to the others */
+function sharedPhotos(html: string, file: (path: string) => Carried | undefined): string {
+  const photo = (tag: string): string | undefined => {
+    const path = tag.startsWith('<img') ? PHOTO_SRC.exec(tag)?.[1] : undefined
+    return path !== undefined && file(path) !== undefined ? path : undefined
+  }
+  const uses = new Map<string, number>()
+  for (const [tag] of html.matchAll(IMAGES)) {
+    const path = photo(tag)
+    if (path) uses.set(path, (uses.get(path) ?? 0) + 1)
+  }
+  const ids = new Map<string, number>()
+  const marked = html.replace(IMAGES, (tag) => {
+    const path = photo(tag)
+    if (!path || uses.get(path) === 1) return tag
+    const id = ids.get(path)
+    if (id !== undefined) return tag.replace(PHOTO_SRC, ` src="${NEUTRAL}" data-photo-of="${id}"`)
+    ids.set(path, ids.size)
+    return tag.replace('<img', `<img data-photo="${ids.size - 1}"`)
+  })
+  // merchant words are escaped, so these two finds meet only tags
+  const last = marked.lastIndexOf(' data-photo-of="')
+  if (last < 0) return marked
+  // before the page's own scripts, so that they find the photos in place
+  const own = marked.indexOf('<script src="', last)
+  const at = own >= 0 ? own : marked.indexOf('</body>', last)
+  const end = at >= 0 ? at : marked.length
+  return `${marked.slice(0, end)}${HAND_ON}${marked.slice(end)}`
+}
+const HAND_ON = `<script>for(const e of document.querySelectorAll('img[data-photo-of]'))e.src=document.querySelector('img[data-photo="'+e.dataset.photoOf+'"]').getAttribute('src')</script>`
 
 /** The font files of a stylesheet that now stands in the page: its addresses no longer lead anywhere */
 function fontsInside(html: string, file: (path: string) => { readonly content: string | Uint8Array } | undefined): string {
@@ -135,22 +183,40 @@ async function siteStamp(db: Db, session: AdminSession, pageId: string): Promise
 type OnRequest = Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
 
 /**
- * The page self-contained, with the photos that the compile only listed (filesOnRequest) read now: those the page names,
- * so that a compiled site that is kept holds no photo.
+ * The page self-contained, with the photos that the compile only listed (filesOnRequest) read now: those the answer will
+ * carry, a few at a time, so that a compiled site that is kept holds no photo.
  */
 export async function selfContainedWithPhotos(session: AdminSession, html: string, files: Site | StringFiles, onRequest: OnRequest = {}): Promise<string> {
   const publishing = resolveEffectiveStorefrontPublishTarget()
-  const read: Record<string, File> = {}
-  await Promise.all(
-    Object.entries(onRequest)
-      .filter(([name, wanted]) => wanted.contentType.startsWith('image/') && html.includes(name))
-      .map(async ([name, wanted]) => {
-        const input = { tenantId: session.tenantId, path: wanted.storageKey }
-        const stored = publishing?.storage ? await publishing.storage.getObject(input) : await publishing?.siteEngine.readObject?.(input)
-        if (stored) read[name] = { content: stored.body, contentType: wanted.contentType }
-      }),
-  )
-  return selfContained(html, (path) => (Object.hasOwn(files, path) ? files[path] : read[path]))
+  const listed = new Map(Object.entries(onRequest).filter(([name, wanted]) => wanted.contentType.startsWith('image/') && html.includes(name)))
+  const read = new Map<string, Carried | undefined>()
+  const load = async (name: string): Promise<void> => {
+    const wanted = listed.get(name)
+    if (!wanted) return
+    const input = { tenantId: session.tenantId, path: wanted.storageKey }
+    const stored = publishing?.storage ? await publishing.storage.getObject(input) : await publishing?.siteEngine.readObject?.(input)
+    read.set(name, stored ? { content: stored.body, contentType: wanted.contentType } : undefined)
+  }
+  const file = (path: string): Carried | undefined => (Object.hasOwn(files, path) ? files[path] : read.get(path))
+  // until they are read, the listed ones count as there
+  const page = withoutPhotos(html, (path) => (listed.has(path) ? { content: '' } : file(path)))
+  const shown = Array.from(page.matchAll(PICTURE), (match) => match[2] ?? '')
+  const unread = (path: string): boolean => listed.has(path) && !Object.hasOwn(files, path) && !read.has(path)
+  let used = 0
+  let size = 0
+  for (const [index, path] of shown.entries()) {
+    if (unread(path)) {
+      // four at a time, fewer near the limit
+      const few = size ? Math.max(1, Math.min(4, Math.floor((PHOTO_CHARS - used) / size))) : 4
+      await Promise.all([...new Set(shown.slice(index).filter(unread))].slice(0, few).map(load))
+    }
+    const found = file(path)
+    if (!found?.contentType || typeof found.content === 'string') continue
+    size = base64Length(found.content)
+    if (used + size > PHOTO_CHARS) break
+    used += size
+  }
+  return selfContained(html, (path) => (unread(path) ? { content: '', beyond: true } : file(path)))
 }
 type StringFiles = Readonly<Record<string, { readonly content: string | Uint8Array; readonly contentType?: string }>>
 
