@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-DUE-VIEW-REQUERY-DOT5",
+      "title": "锁定商户在跟进改期后按原截止日重查的真实清单",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34",
+        "ADM-UI"
+      ],
+      "module": "D4",
+      "accept": "挂载实际商户到期跟进视图，将显式查询接到真实服务端本地 GET 和全迁移数据库。另经现有 PUT 改期，原日期再查移除，切至新日显示同编号；重复查不加审计，仅改期一次。无真实网络、预取、通知或页面样式改动。"
+    },
+    {
+      "op": "task_note",
+      "id": "D4-DUE-VIEW-REQUERY-DOT5",
+      "text": "未完成。首次：实际 DueFollowUps 组件无预取，闰日查询通过 #577 GET 与全迁移 PGlite，首读无写入。独立改期 PUT 返回 403，未验证改期后重查。新测 0/1，#606 和 #603 回归 22/22，类型、Biome、五锁通过。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "environment",
+      "title": "D4-DUE-VIEW-REQUERY-DOT5：本地 DOM 请求与服务端同源请求语义不同",
+      "affects": [
+        "D4-DUE-VIEW-REQUERY-DOT5"
+      ],
+      "detail": "第二次为隔离对照，非再跑业务：同一合成 PUT 请求，Node 原生 Request 保留同源 Origin；happy-dom 即使设置同源地址也未保留，服务端因此拒绝。非生产故障结论，未改测试锁或服务端校验。",
+      "needs": "保留红测和原锁。独立验证服务端 Node 请求与组件 DOM 分离的本地测试适配，不改生产权限、校验或 CI。"
+    }
+  ]
+}
