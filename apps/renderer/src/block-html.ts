@@ -1460,9 +1460,10 @@ function blockHtml(block: ComponentData, ctx: BlockRenderContext): string {
     case 'OemProcess': {
       const title = asString(props.title)
       const steps = asArray(props.steps)
-        .map((raw) => {
+        // counted by where a step stands: the number it is stored with goes wrong as soon as one is moved or deleted
+        .map((raw, at) => {
           const s = asRecord(raw)
-          return `<li><strong>${escapeHtml(String(s.stepNumber ?? ''))}. ${escapeHtml(asString(s.title))}</strong><p>${escapeHtml(asString(s.description))}</p></li>`
+          return `<li><strong>${at + 1}. ${escapeHtml(asString(s.title))}</strong><p>${escapeHtml(asString(s.description))}</p></li>`
         })
         .join('')
       return `<section${idAttr} class="block-oem container${lookClass('oem', resolveVariant(block.type, props, ctx), 'numbered')}"><h2>${escapeHtml(title)}</h2><ol>${steps}</ol></section>`

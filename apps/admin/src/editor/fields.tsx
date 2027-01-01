@@ -101,6 +101,7 @@ const TEXT = {
     btnLabel: '按钮文字',
     addBtn: '添加按钮',
     addItem: '＋ 添加一项',
+    countedByOrder: '网页按这里的顺序编号：1、2、3。“步骤序号”里的数字不影响网页显示。',
     moveUp: '上移',
     moveDown: '下移',
     remove: '删除',
@@ -188,6 +189,7 @@ const TEXT = {
     btnLabel: 'Button label',
     addBtn: 'Add button',
     addItem: '+ Add item',
+    countedByOrder: 'The page numbers the steps by their order here: 1, 2, 3. The step number box does not change this.',
     moveUp: 'Move up',
     moveDown: 'Move down',
     remove: 'Delete',
@@ -1695,6 +1697,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                 <span>{t.items(list.length)}</span>
                 {maxItems !== undefined ? <span style={{ color: 'var(--color-ink-subtle)' }}>max {maxItems}</span> : null}
               </div>
+              {Object.hasOwn(itemProps, 'stepNumber') ? <p style={{ margin: 0, color: 'var(--color-ink-muted)' }}>{t.countedByOrder}</p> : null}
 
               {stableListEntries(list, 'row').map(({ item: raw, key: rowKey, pos: idx }) => {
                 const obj = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
