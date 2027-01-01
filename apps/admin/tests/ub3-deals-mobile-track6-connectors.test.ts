@@ -117,6 +117,8 @@ describe('UB-3 Wave 3 lane1 — D-33, D-63, D-60, D-62, D-98, D-106', () => {
     dealWithContactId = 'd3300000-0000-4000-8000-000000000101'
     dealWithInquiryOnlyId = 'd3300000-0000-4000-8000-000000000102'
 
+    // the events below may fall in last month; a new database only has partitions from the current month on
+    await tdb.admin.exec("SELECT analytics_event_create_partition((now() AT TIME ZONE 'UTC')::date - 15)")
     await tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
       await tx.query(
