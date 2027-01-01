@@ -55,8 +55,10 @@ VALUES ('chatwoot', 'Chatwoot', 'live chat inbox', 'SYSTEM', 'ADOPTED',
 ON CONFLICT (key) DO NOTHING;
 RESET ROLE;
 
--- Merchant switch, Chatwoot-aware: a provisioned row (real hub inbox or website token) is never disconnected by
--- the switch; off/on only flips web_chat_enabled. Builtin rows keep the 1392 behaviour exactly.
+-- Merchant switch, Chatwoot-aware. One press covers every live web chat row of the shop, because a shop may have the
+-- builtin chat and a provisioned inbox side by side. A provisioned row (real hub inbox or website token) is never
+-- disconnected: only web_chat_enabled flips. Every other row is disconnected by off, as in 1392. On brings the
+-- provisioned rows back and makes a builtin row only when the shop has no live row at all, as in 1392.
 GRANT CREATE ON SCHEMA public TO app_platform;
 SET LOCAL ROLE app_platform;
 
@@ -65,24 +67,23 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_tenant uuid := app_tenant_id();
   v_id uuid;
-  v_provisioned boolean;
 BEGIN
   IF NOT coalesce(app_member_can(v_tenant, 'site.publish', 'write'), false) THEN
     RAISE EXCEPTION '没有开关聊天窗的权限' USING ERRCODE = '42501';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('d5_web_chat:' || v_tenant, 0));
-  SELECT a.id, (a.chatwoot_website_token IS NOT NULL OR (a.hub_inbox_id IS NOT NULL AND a.hub_inbox_id NOT LIKE 'builtin:%'))
-    INTO v_id, v_provisioned
-    FROM channel_account a WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED'
-    ORDER BY (a.chatwoot_website_token IS NOT NULL) DESC LIMIT 1;
-  IF v_id IS NOT NULL AND v_provisioned THEN
-    UPDATE channel_account SET web_chat_enabled = p_enabled WHERE tenant_id = v_tenant AND id = v_id;
-  ELSIF p_enabled AND v_id IS NULL THEN
+  UPDATE channel_account a SET web_chat_enabled = p_enabled
+   WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED'
+     AND (a.chatwoot_website_token IS NOT NULL OR (a.hub_inbox_id IS NOT NULL AND a.hub_inbox_id NOT LIKE 'builtin:%'));
+  IF NOT p_enabled THEN
+    UPDATE channel_account a SET status = 'DISCONNECTED'
+     WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED'
+       AND a.chatwoot_website_token IS NULL AND (a.hub_inbox_id IS NULL OR a.hub_inbox_id LIKE 'builtin:%');
+  ELSIF NOT EXISTS (SELECT 1 FROM channel_account a
+                     WHERE a.tenant_id = v_tenant AND a.channel = 'WEB_CHAT' AND a.status <> 'DISCONNECTED') THEN
     v_id := gen_random_uuid();
     INSERT INTO channel_account (id, tenant_id, channel, label, connected_by) VALUES (v_id, v_tenant, 'WEB_CHAT', 'Website chat', app_user_id());
     UPDATE channel_account SET hub_inbox_id = 'builtin:' || v_id, status = 'ACTIVE' WHERE tenant_id = v_tenant AND id = v_id;
-  ELSIF NOT p_enabled AND v_id IS NOT NULL THEN
-    UPDATE channel_account SET status = 'DISCONNECTED' WHERE tenant_id = v_tenant AND id = v_id;
   END IF;
 END $$;
 
