@@ -9,7 +9,7 @@ const COPY = {
     accent: 'Accent',
     dark: 'Dark background: check that your logo can still be read.',
     own: 'Your own saved colours stay; the theme does not replace them.',
-    ownGo: "Your own saved colours would be hard to read with this design, so its colours replace them.",
+    ownGo: 'Your own saved colours would be hard to read with this design, so its colours replace them.',
   },
   'zh-CN': {
     page: '页面底色',

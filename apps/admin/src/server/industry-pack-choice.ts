@@ -92,9 +92,32 @@ export async function changeIndustryPack(db: Db, session: AdminSession, code: st
     )
     await tx.query('DELETE FROM product_category WHERE tenant_id = app_tenant_id() AND pack_category_code IS NOT NULL')
     await tx.query(`DELETE FROM glossary_term WHERE tenant_id = app_tenant_id() AND origin = 'PACK_SEED'`)
-    // what was chosen in the wizard belonged to the old industry
+    // what was chosen in the wizard belonged to the old industry; the mark needs a progress record, also for a shop that
+    // never opened the setup (another request may be making it: the insert then waits and does nothing)
+    const made = await tx.query<{ id: string }>(
+      `INSERT INTO onboarding_session (tenant_id, started_by) VALUES (app_tenant_id(), $1::uuid) ON CONFLICT (tenant_id) DO NOTHING RETURNING id`,
+      [session.userId],
+    )
+    if (made.rows[0]) {
+      await tx.query(
+        `INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step) VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'STEP_ENTERED', 'INDUSTRY')`,
+        [made.rows[0].id, session.userId],
+      )
+    }
     await tx.query(
       `UPDATE onboarding_session SET step_data = jsonb_set(step_data, '{WIZARD}', '{"tradeChanged": true}'::jsonb) WHERE tenant_id = app_tenant_id()`,
+    )
+    // and so did its draft: the style and preview steps are to be done again
+    await tx.query(
+      `WITH before AS (SELECT id, completed_steps FROM onboarding_session
+                        WHERE tenant_id = app_tenant_id() AND status = 'IN_PROGRESS' FOR UPDATE),
+            reopened AS (
+              UPDATE onboarding_session s SET completed_steps = array_remove(array_remove(s.completed_steps, 'STYLE'), 'PREVIEW')
+                FROM before WHERE s.id = before.id)
+       INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step)
+       SELECT app_tenant_id(), before.id, $1::uuid, 'STEP_REOPENED', done.step
+         FROM before, unnest(before.completed_steps) AS done(step) WHERE done.step IN ('STYLE', 'PREVIEW')`,
+      [session.userId],
     )
     // a saved style belongs to one industry: move it to the new industry's first style
     const themeId = (await tx.query<{ id: string | null }>(`SELECT settings #>> '{theme,id}' AS id FROM site WHERE tenant_id = app_tenant_id() FOR UPDATE`))

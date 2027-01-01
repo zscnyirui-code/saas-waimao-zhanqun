@@ -185,10 +185,9 @@ export async function readSavedWizardTheme(db: Db, session: AdminSession): Promi
 /** The demo design chosen instead of a style, if one is saved */
 export async function readSavedWizardDesign(db: Db, session: AdminSession): Promise<string | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ demoId: string | null }>(
-      `SELECT step_data #>> '{WIZARD,demoId}' AS "demoId" FROM onboarding_session WHERE tenant_id = $1`,
-      [session.tenantId],
-    )
+    const res = await tx.query<{ demoId: string | null }>(`SELECT step_data #>> '{WIZARD,demoId}' AS "demoId" FROM onboarding_session WHERE tenant_id = $1`, [
+      session.tenantId,
+    ])
     return res.rows[0]?.demoId ?? null
   })
 }

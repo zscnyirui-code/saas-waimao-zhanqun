@@ -111,6 +111,12 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     sources,
     pages,
     generated,
+    /** Another trade: the design and the draft shown so far were the old one's. */
+    resetDraft(next: SavedWizardState) {
+      setTheme(next.theme)
+      setDemoId(next.demoId ?? null)
+      setGenerated(next.session?.completedSteps.includes('PREVIEW') ?? false)
+    },
     showDraft(next: readonly string[]) {
       setPages(next)
       setGenerated(true)

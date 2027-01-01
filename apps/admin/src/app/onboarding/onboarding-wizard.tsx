@@ -107,6 +107,15 @@ export function OnboardingWizard({
 
   // undefined until a card or a style is pressed
   const [pickedDemo, setPickedDemo] = useState<string | null>()
+  // a change of trade draws the page again without loading it: only what belonged to the old trade is let go, so that
+  // what was typed on other steps stays
+  const [shownTrade, setShownTrade] = useState(saved?.industryCode)
+  if (saved && saved.industryCode !== shownTrade) {
+    setShownTrade(saved.industryCode)
+    setPickedDemo(undefined)
+    setSelectedTheme(saved.theme ?? 'technical')
+    store.resetDraft(saved)
+  }
   // a shop that has saved nothing starts with the first design of its trade
   const untouchedDemo = designs.find((d) => d.id === saved?.demoId)?.id ?? (saved && !saved.theme && !saved.hasStyle ? designs[0]?.id : undefined) ?? null
   const selectedDemo = pickedDemo === null ? null : (designs.find((d) => d.id === pickedDemo)?.id ?? untouchedDemo)

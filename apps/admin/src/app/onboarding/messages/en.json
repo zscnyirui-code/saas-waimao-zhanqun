@@ -176,7 +176,10 @@
     "designsNote": "A complete site with its own pages. Pages you have already written are kept.",
     "themesTitle": "Choose 1 of 3 Industry Themes (confirmed facts only)",
     "themesTitleOne": "Your industry's theme (confirmed facts only)",
-    "themesNeutral": {"technical": "Highlights models, specification tables, compliance evidence and datasheet downloads.", "architectural": "Editorial large-format project showcases for application photos and designer catalogs."},
+    "themesNeutral": {
+      "technical": "Highlights models, specification tables, compliance evidence and datasheet downloads.",
+      "architectural": "Editorial large-format project showcases for application photos and designer catalogs."
+    },
     "themes": {
       "technical": {
         "name": "Theme A: Midnight Technical",
