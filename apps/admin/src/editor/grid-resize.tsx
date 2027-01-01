@@ -7,6 +7,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { bindResizeHandle } from './columns-resize.tsx'
 import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { keepFingerSize } from './finger-size.ts'
+import { GRID_MORE_CSS, GridTools } from './grid-tiles.tsx'
 
 export interface GridSize {
   cols: number
@@ -111,25 +113,35 @@ export function SizePicture({ cols, rows, columns }: GridSize & { columns: numbe
 
 const clamp = (value: number, max: number): number => Math.min(max, Math.max(1, value))
 
-/** The canvas is shown smaller than it is; the handle is scaled back, so that a finger gets its 44 px. Returns the cleanup. */
-function keepFingerSize(handle: HTMLElement): () => void {
-  const view = handle.ownerDocument.defaultView
-  const frame = view?.frameElement
-  if (!view || !frame) return () => {}
-  const refit = (): void => {
-    const zoom = frame.getBoundingClientRect().width / view.innerWidth
-    handle.style.scale = zoom > 0 && zoom < 1 ? String(1 / zoom) : ''
-  }
-  refit()
-  view.addEventListener('resize', refit)
-  // the canvas is scaled again when a panel beside it opens or closes: its frame's parent carries the scale
-  const watch = new MutationObserver(() => view.requestAnimationFrame(refit))
-  if (frame.parentElement) watch.observe(frame.parentElement, { attributes: true, attributeFilter: ['style'] })
-  return () => {
-    view.removeEventListener('resize', refit)
-    watch.disconnect()
-  }
+const px = (length: string): number => Number.parseFloat(length) || 0
+
+/** The tracks a browser has laid out, in pixels; empty where it says none */
+const tracksOf = (template: string): number[] => {
+  const sizes = template.split(' ').map(Number.parseFloat)
+  return sizes.every(Number.isFinite) ? sizes : []
 }
+
+/**
+ * Where an item ends for each size, measured from its own start: the ends that can be seen, which differ from row to row.
+ * `offset` is where the item starts in the grid. Past the last track, further ones are taken to be as large as it is.
+ */
+function endsFrom(tracks: readonly number[], gap: number, offset: number, max: number): number[] {
+  let first = 0
+  for (let start = 0, n = 0, best = Number.POSITIVE_INFINITY; n < tracks.length; start += (tracks[n] ?? 0) + gap, n++) {
+    if (Math.abs(start - offset) < best) [first, best] = [n, Math.abs(start - offset)]
+  }
+  const ends: number[] = []
+  let end = -gap
+  for (let n = 0; n < max; n++) {
+    end += (tracks[first + n] ?? tracks[tracks.length - 1] ?? 0) + gap
+    ends.push(end)
+  }
+  return ends
+}
+
+/** The size whose end is closest to where the handle was let go */
+const sizeAt = (ends: readonly number[], at: number): number =>
+  ends.reduce((best, end, n) => (Math.abs(end - at) < Math.abs((ends[best] ?? 0) - at) ? n : best), 0) + 1
 
 function GridHandle({
   blockId,
@@ -169,22 +181,33 @@ function GridHandle({
     const release = bindResizeHandle(handle, {
       press: (down) => {
         const box = item()?.getBoundingClientRect()
+        const zone = item()?.closest<HTMLElement>('.grid-items')
         const style = styleOfGrid()
-        if (!box || !style) return null
+        if (!box || !zone || !style) return null
         const { shown: from, columns } = now.current
-        const px = (length: string): number => Number.parseFloat(length) || 0
         const gapX = px(style.columnGap)
         const gapY = px(style.rowGap)
         const cellX = (box.width - (from.cols - 1) * gapX) / from.cols
         const cellY = (box.height - (from.rows - 1) * gapY) / from.rows
-        const direction = style.direction === 'rtl' ? -1 : 1
+        const rtl = style.direction === 'rtl'
+        const around = zone.getBoundingClientRect()
+        // read at the press: the grid lays itself out anew while the handle is held
+        const across = tracksOf(style.gridTemplateColumns)
+        const high = tracksOf(style.gridTemplateRows)
+        const endsX = across.length ? endsFrom(across, gapX, rtl ? around.right - box.right : box.left - around.left, columns) : []
+        const endsY = high.length ? endsFrom(high, gapY, box.top - around.top, MAX_PLACE.rows) : []
+        const direction = rtl ? -1 : 1
         let next = from
         return {
           move: (e) => {
             if (cellX <= 0 || cellY <= 0) return
             next = {
-              cols: clamp(Math.round((box.width + (e.clientX - down.clientX) * direction + gapX) / (cellX + gapX)), columns),
-              rows: clamp(Math.round((box.height + e.clientY - down.clientY + gapY) / (cellY + gapY)), MAX_PLACE.rows),
+              cols: endsX.length
+                ? sizeAt(endsX, rtl ? box.right - e.clientX : e.clientX - box.left)
+                : clamp(Math.round((box.width + (e.clientX - down.clientX) * direction + gapX) / (cellX + gapX)), columns),
+              rows: endsY.length
+                ? sizeAt(endsY, e.clientY - box.top)
+                : clamp(Math.round((box.height + e.clientY - down.clientY + gapY) / (cellY + gapY)), MAX_PLACE.rows),
             }
             now.current.onPreview(next)
           },
@@ -228,12 +251,19 @@ export function GridItemFrame({ blockId, place, locale, children }: { blockId: s
   const [preview, setPreview] = useState<GridSize | null>(null)
   const [said, setSaid] = useState<GridSize | null>(null)
 
-  if (!columns) return children
+  // the same shape whether or not anything stands under a grid, so that selecting never draws its items anew
+  const framed = (
+    <>
+      {children}
+      <GridTools blockId={blockId} locale={locale} />
+    </>
+  )
+  if (!columns) return framed
   const shown = preview ?? placeInGrid(place, columns)
   const handle = selected && editable && editor?.canEdit !== false && editor?.device !== 'phone'
   return (
     <div data-grid-item="" data-place={shown.cols * shown.rows > 1 ? sizeId(shown) : undefined}>
-      {children}
+      {framed}
       {preview ? <div className="ec-grid-outline" data-grid-outline={sizeId(preview)} aria-hidden="true" /> : null}
       {handle ? <GridHandle blockId={blockId} shown={shown} columns={columns} locale={locale} onPreview={setPreview} onSaid={setSaid} /> : null}
       <p role="status" className="sr-only">
@@ -263,6 +293,7 @@ ${gridPlaceCss({
   ${SIZED_GRID} :is(${BLOCK.map((block) => `${ITEM} > ${block}`).join(', ')}):not(.block-spacer) { flex: 1 0 auto; }
 }
 [data-grid-item] { position: relative; }
+${GRID_MORE_CSS}
 .ec-grid-outline { position: absolute; inset: 0; z-index: 2; border: 2px dashed var(--color-brand); pointer-events: none; }
 .ec-grid-handle { position: absolute; inset-block-end: 0; inset-inline-end: 0; z-index: 3; inline-size: 44px; block-size: 44px; margin: 0; padding: 0; border: 0; background: transparent; cursor: nwse-resize; transform-origin: 100% 100%; touch-action: none; -webkit-user-select: none; user-select: none; pointer-events: auto; }
 .ec-grid-handle:dir(rtl) { cursor: nesw-resize; transform-origin: 0 100%; }

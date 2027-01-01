@@ -305,22 +305,30 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
           onClose={close}
         />
       ) : null}
-      {asking?.kind === 'picture' ? (
-        <PictureChoice
-          locale={uiLocale}
-          contentLocale={contentLocale}
-          current={String(valueAt(asking.block.props, [...asking.path, 'assetId']) ?? '')}
-          realPhotosOnly={isFactualPhotoSlot({
-            blockType: asking.block.def.type,
-            fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
-          })}
-          onPick={(photo, library) => takePicture(asking.block, asking.path, photo, library)}
-          onClose={() => setAsking(null)}
-        />
-      ) : null}
-      {asking?.kind === 'product' ? (
-        <ProductChoice locale={uiLocale} current={asking.shown[asking.index] ?? ''} onPick={(id) => takeProduct(asking, id)} onClose={() => setAsking(null)} />
-      ) : null}
+      {/* their presses are not presses beside the page, which Puck takes as the end of the selection */}
+      <div className="contents" {...KEEP}>
+        {asking?.kind === 'picture' ? (
+          <PictureChoice
+            locale={uiLocale}
+            contentLocale={contentLocale}
+            current={String(valueAt(asking.block.props, [...asking.path, 'assetId']) ?? '')}
+            realPhotosOnly={isFactualPhotoSlot({
+              blockType: asking.block.def.type,
+              fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
+            })}
+            onPick={(photo, library) => takePicture(asking.block, asking.path, photo, library)}
+            onClose={() => setAsking(null)}
+          />
+        ) : null}
+        {asking?.kind === 'product' ? (
+          <ProductChoice
+            locale={uiLocale}
+            current={asking.shown[asking.index] ?? ''}
+            onPick={(id) => takeProduct(asking, id)}
+            onClose={() => setAsking(null)}
+          />
+        ) : null}
+      </div>
     </CanvasEditContext.Provider>
   )
 }

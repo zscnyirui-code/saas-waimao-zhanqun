@@ -158,6 +158,7 @@ function WindowInside({ children }: { children: ReactNode }) {
   const dispatch = usePuck((s) => s.dispatch)
   const sidebarTool = usePuck((s) => (s.appState.ui.leftSideBarVisible ? s.appState.ui.plugin.current : null)) as Tool | null
   const selection = usePuck((s) => s.appState.ui.itemSelector)
+  const dragging = usePuck((s) => s.appState.ui.isDragging)
   const [sheetTool, setSheetTool] = useState<Tool | null>(null)
   const [insertPlace, setInsertPlace] = useState<InsertPlace>('sensible')
   const parts = usePuck((s) => s.appState.data.content.length)
@@ -169,13 +170,16 @@ function WindowInside({ children }: { children: ReactNode }) {
   const current = compactSheet ? sheetTool : sidebarTool
 
   useEffect(() => {
+    // Puck lets go of the selection while another section is dragged; a panel that closed then would move and rescale the
+    // canvas under the pointer, and the drop would go wrong
+    if (dragging) return
     if (compactSheet) {
       dispatch({ type: 'setUi', ui: { leftSideBarVisible: false, rightSideBarVisible: Boolean(selection) } })
       return
     }
     const both = window.matchMedia(ROOM_FOR_BOTH).matches
     dispatch({ type: 'setUi', ui: selection ? { rightSideBarVisible: true, ...(both ? {} : { leftSideBarVisible: false }) } : { rightSideBarVisible: false } })
-  }, [selection, dispatch, compactSheet])
+  }, [selection, dispatch, compactSheet, dragging])
 
   useEffect(() => {
     dispatch({
