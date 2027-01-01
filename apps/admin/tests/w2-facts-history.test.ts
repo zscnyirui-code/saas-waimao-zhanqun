@@ -1,0 +1,182 @@
+// @vitest-environment happy-dom
+// Two decisions about list entries with confirmed facts. A list that is the same as this very list in one stored version of this
+// page is taken, so that several steps of Undo in one save work. The AI may write a whole list anew while every fact stays in it,
+// and never profits from what an earlier version held. Real save on migrated tables (PGlite), real editor; only the model is replaced.
+import type { PageData } from '@platform/sitespec'
+import { act } from 'react'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const env = vi.hoisted(() => ({ session: { tenantId: '', userId: '' }, getDb: vi.fn(), propose: vi.fn() }))
+vi.mock('@/server/db', () => ({ getDb: env.getDb }))
+vi.mock('@/server/session', () => ({ currentSession: async () => env.session, requireSession: async () => env.session }))
+vi.mock('@/server/ai-proposer', async (original) => ({ ...(await original<object>()), proposeEditorAiEdit: env.propose }))
+vi.mock('next-intl/server', () => ({ getLocale: async () => 'en', getTranslations: async () => (key: string) => key }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('@/app/editor/publish-action', () => ({ publishReleaseAction: vi.fn() }))
+
+import { aiProposeAction, saveDraftAction } from '@/app/editor/actions'
+import { asPlatform, closeDb, eventually, openDb, openShop, type Shop, serveRoutes } from './c3-pr2299-review1-shop.ts'
+import { click, closeEditor, loadParts, select, settle, store } from './c3-pr2299-window.ts'
+import { HISTORY } from './w2-entries-hands.ts'
+import { leave, nameOf, setting } from './w2-entries-kit.ts'
+import { blockWith, type Entry, entry, FACT_LISTS, type FactList, reworded } from './w2-facts-kit.ts'
+import { type FactShop, factShop } from './w2-facts-shop.ts'
+import { cursor, fieldWith, insert } from './w2-limits-kit.ts'
+
+const LISTS = ['FeatureStrip.items', 'Faq.items'].map((name) => FACT_LISTS.find((list) => list.name === name) as FactList)
+const titleOf = (list: FactList) => (list.def.type === 'Faq' ? 'question' : 'title')
+
+beforeAll(async () => {
+  env.getDb.mockResolvedValue(await openDb())
+  await loadParts()
+}, 120_000)
+afterAll(closeDb)
+beforeEach(serveRoutes)
+afterEach(async () => {
+  await closeEditor()
+  vi.unstubAllGlobals()
+})
+
+/** Two entries with a fact, then one without */
+const start = (list: FactList, { facts }: FactShop): [Entry, Entry, Entry] => [
+  entry(list, 'Amber', facts[0] as string),
+  entry(list, 'Birch', facts[1] as string),
+  entry(list, 'Cedar'),
+]
+const draft = async (shop: Shop) => {
+  const [row] = await asPlatform<{ version: number; page: PageData }>(
+    "SELECT draft_version AS version, draft_data #> '{locales,en}' AS page FROM page WHERE id = $1",
+    [shop.pageId],
+  )
+  if (!row) throw new Error('no page')
+  return row
+}
+const itemsOf = (page: PageData, n: number) => (page.content[n] as unknown as { props: { items: Entry[] } }).props.items
+const withItems = (page: PageData, n: number, items: Entry[]) => {
+  const next = structuredClone(page)
+  ;(next.content[n] as unknown as { props: { items: Entry[] } }).props.items = items
+  return next
+}
+const save = async (shop: Shop, n: number, items: Entry[]) => {
+  const now = await draft(shop)
+  return saveDraftAction(shop.pageId, 'en', now.version, withItems(now.page, n, items))
+}
+let count = 0
+/** The two lists on the home page, stored once the way the editor stores them */
+async function newFactShop() {
+  const shop = await factShop(`history-${++count}`, ['Lit for 50 years', 'Made since 1987'] as const, (facts) =>
+    LISTS.map((list, n) => blockWith(list, start(list, { facts } as unknown as FactShop), `list-${n}`)),
+  )
+  env.session = shop.owner
+  expect(await save(shop, 0, start(LISTS[0] as FactList, shop))).toMatchObject({ ok: true })
+  return shop
+}
+/** The first entry is gone, and the one without a fact now has its title: both stored */
+async function goneAndRenamed(shop: FactShop, n: number) {
+  const list = LISTS[n] as FactList
+  const [a, b, c] = start(list, shop)
+  expect(await save(shop, n, [b, c])).toMatchObject({ ok: true })
+  expect(await save(shop, n, [b, { ...c, [titleOf(list)]: a[titleOf(list)] }])).toMatchObject({ ok: true })
+}
+
+describe('a list as it stood in one stored version', () => {
+  it('is taken as a whole, although a title goes from an entry without a fact to one with it', async () => {
+    const shop = await newFactShop()
+    for (const [n, list] of LISTS.entries()) {
+      await goneAndRenamed(shop, n)
+      expect(await save(shop, n, start(list, shop)), list.name).toMatchObject({ ok: true })
+      expect(itemsOf((await draft(shop)).page, n)).toEqual(start(list, shop))
+    }
+  })
+
+  it('is not taken with anything else in it, nor put together from two versions', async () => {
+    const shop = await newFactShop()
+    for (const [n, list] of LISTS.entries()) {
+      await goneAndRenamed(shop, n)
+      const before = await draft(shop)
+      const [a, b, c] = start(list, shop)
+      for (const items of [
+        [a, b, { ...c, [titleOf(list)]: 'Said anew' }],
+        [a, b],
+        [a, { ...b, [titleOf(list)]: 'Said anew' }, c],
+      ]) {
+        expect(await save(shop, n, items), list.name).toMatchObject({ ok: false, issues: [expect.stringMatching(/fact/i)] })
+        expect(await draft(shop)).toEqual(before)
+      }
+    }
+  })
+
+  it('the easy editor: two quick steps of Undo, stored in one save', async () => {
+    const shop = await newFactShop()
+    const list = LISTS[0] as FactList
+    const [a, b, c] = start(list, shop)
+    const stored = async (wanted: Entry[]) => {
+      const same = async () => {
+        const now = itemsOf((await draft(shop)).page, 0)
+        return now.length === wanted.length && now.every((one, at) => one.title === wanted[at]?.title)
+      }
+      await eventually(same, 'the save', 4_500).catch(() => {})
+      expect(itemsOf((await draft(shop)).page, 0)).toEqual(wanted)
+    }
+    await openShop(shop)
+    await select(0)
+    await click([...setting('items').querySelectorAll('[data-list-action="remove"]')].find((one) => nameOf(one).includes('#1')))
+    await stored([b, c])
+    const title = fieldWith('Cedartitle', setting('items'))
+    await cursor(title, 'all')
+    await insert(title, 'Ambertitle')
+    await settle(HISTORY)
+    await leave()
+    await stored([b, { ...c, title: 'Ambertitle' }])
+    const { version } = await draft(shop)
+    await settle(HISTORY)
+    for (let step = 0; step < 2; step++) {
+      await act(async () => store().history.back())
+      await settle()
+    }
+    expect(store().state.data.content[0]?.props.items).toEqual([a, b, c])
+    await stored([a, b, c])
+    expect((await draft(shop)).version).toBe(version + 1)
+  })
+})
+
+describe('the AI', () => {
+  const ask = async (shop: Shop, page: PageData, ops: object[]) => {
+    env.propose.mockResolvedValue({ ok: true, mode: 'sandbox', fallbackReason: 'missing_key', proposal: { ops, summary: 'Done' } })
+    return aiProposeAction(page, 'Make it better', 'en', shop.pageId)
+  }
+  const whole = (n: number, value: Entry[]) => [{ op: 'replace', path: `/content/${n}/props/items`, value }]
+  const REFUSED = { ok: false, issues: [expect.stringMatching(/fact/i)] }
+
+  it('may write a list anew while every fact stays with its entry, and not when one is dropped or handed on', async () => {
+    const shop = await newFactShop()
+    const before = await draft(shop)
+    for (const [n, list] of LISTS.entries()) {
+      const [a, b, c] = start(list, shop)
+      const [a2, b2, c2] = [reworded(a, 'Amber', 'Gold'), reworded(b, 'Birch', 'Hazel'), reworded(c, 'Cedar', 'Iris')]
+      const good = await ask(shop, before.page, whole(n, [b2, entry(list, 'Dune'), a2, c2]))
+      expect(good, list.name).toMatchObject({ ok: true })
+      if (good.ok) expect(itemsOf(good.data as unknown as PageData, n)).toEqual([b2, entry(list, 'Dune'), a2, c2])
+      const field = list.factFields[0] as string
+      expect(await ask(shop, before.page, whole(n, [a2, c2])), `${list.name}, dropped`).toMatchObject(REFUSED)
+      expect(await ask(shop, before.page, whole(n, [{ ...a, [field]: b[field] }, { ...b, [field]: a[field] }, c])), `${list.name}, handed on`).toMatchObject(
+        REFUSED,
+      )
+    }
+    expect(await draft(shop)).toEqual(before)
+  })
+
+  it('cannot bring back a fact that an earlier version held, not even with the very list of that version', async () => {
+    const shop = await newFactShop()
+    for (const [n, list] of LISTS.entries()) {
+      const [a, b, c] = start(list, shop)
+      expect(await save(shop, n, [b, c])).toMatchObject({ ok: true })
+      const before = await draft(shop)
+      expect(await ask(shop, before.page, [{ op: 'add', path: `/content/${n}/props/items/0`, value: a }]), list.name).toMatchObject(REFUSED)
+      expect(await ask(shop, before.page, whole(n, [a, b, c])), list.name).toMatchObject(REFUSED)
+      expect(await draft(shop)).toEqual(before)
+      // the merchant may
+      expect(await save(shop, n, [a, b, c]), list.name).toMatchObject({ ok: true })
+    }
+  })
+})
