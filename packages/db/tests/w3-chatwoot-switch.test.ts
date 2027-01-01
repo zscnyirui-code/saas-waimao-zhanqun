@@ -258,3 +258,97 @@ describe('neither on nor off', () => {
     expect(await rowsOf(shop)).toEqual(before)
   })
 })
+
+// Chatwoot makes the token itself: 24 characters of base58. It is printed into the pages of the shop, and the function that
+// hands it out must never give two shops the same one.
+describe('the widget token', () => {
+  const REAL = 'zX3vQ8mKpT5wN1rYbC7dHfJg'
+  const insert = (shop: Shop, token: string | null) =>
+    platform("INSERT INTO channel_account (tenant_id, channel, label, chatwoot_website_token) VALUES ($1, 'WEB_CHAT', 'Website chat', $2)", [
+      shop.tenantId,
+      token,
+    ])
+  const update = (shop: Shop, token: string | null) =>
+    platform("UPDATE channel_account SET chatwoot_website_token = $2 WHERE tenant_id = $1 AND channel = 'WEB_CHAT'", [shop.tenantId, token])
+  const storedTokens = async (shop: Shop) => (await rowsOf(shop)).filter((row) => row.channel === 'WEB_CHAT').map((row) => row.chatwoot_website_token)
+
+  it.each([
+    ['as Chatwoot makes it', REAL],
+    ['of the tests', 'test-website-token'],
+    ['of the upgrade test', 'upgrade-test-token'],
+    ['with an underscore', 'token_with_lines'],
+    ['of 8 characters', 'Abcdefg1'],
+    ['of 200 characters', 'a'.repeat(200)],
+  ])('%s is stored and handed out as it is', async (_name, token) => {
+    const shop = await openShop([NO_TOKEN])
+    await update(shop, token)
+    expect(await storedTokens(shop)).toEqual([token])
+    expect(await widgetToken(shop)).toBe(token)
+    await update(shop, null)
+    expect(await widgetToken(shop)).toBeNull()
+
+    const fresh = await openShop([])
+    await insert(fresh, token)
+    expect(await storedTokens(fresh)).toEqual([token])
+  })
+
+  const half = REAL.slice(0, 12)
+  const REFUSED: [string, string][] = [
+    ['a space before it', ` ${REAL}`],
+    ['a space after it', `${REAL} `],
+    ['a space inside', `${half} ${half}`],
+    ['only spaces', ' '.repeat(12)],
+    ['a tab before it', `\t${REAL}`],
+    ['a tab after it', `${REAL}\t`],
+    ['a newline before it', `\n${REAL}`],
+    ['a newline after it', `${REAL}\n`],
+    ['a newline inside', `${half}\n${half}`],
+    ['a carriage return and newline after it', `${REAL}\r\n`],
+    ['a second line that is wrong', `${REAL}\n<script>`],
+    ['a non-breaking space after it', `${REAL}\u00a0`],
+    ['an invisible space after it', `${REAL}\u200b`],
+    ['a double quote', `${REAL}"`],
+    ['a single quote', `${REAL}'`],
+    ['a tag', `${half}<b>${half}`],
+    ["$' (the text after a match, in a replacement)", `${REAL}$'`],
+    ['$& (the match itself, in a replacement)', `${REAL}$&`],
+    ['a Cyrillic letter that looks Latin', `${half}\u0430${half}`],
+    ['a full-width letter', `${half}\uff21${half}`],
+    ['a letter with an accent', `${half}\u00e9${half}`],
+    ['digits of another script', `${half}\u0661${half}`],
+    ['nothing in it', ''],
+    ['7 characters', 'Abcdefg'],
+    ['201 characters', 'a'.repeat(201)],
+  ]
+  it.each(REFUSED)('is refused with %s, for a new row and for a stored one', async (_name, token) => {
+    const shop = await openShop([NO_TOKEN])
+    await expect.soft(update(shop, token)).rejects.toMatchObject({ code: '23514' })
+    expect.soft(await storedTokens(shop)).toEqual([null])
+    const fresh = await openShop([])
+    await expect.soft(insert(fresh, token)).rejects.toMatchObject({ code: '23514' })
+    expect(await storedTokens(fresh)).toEqual([])
+  })
+
+  it('is never handed out to two shops, also when the second writes it a little differently', async () => {
+    const token = `Own${REAL.slice(3)}`
+    const first = await openShop([NO_TOKEN])
+    const second = await openShop([NO_TOKEN])
+    await update(first, token)
+    await expect(update(second, token)).rejects.toMatchObject({ code: '23505' })
+    await expect(insert(await openShop([]), token)).rejects.toMatchObject({ code: '23505' })
+    for (const written of [` ${token}`, `${token} `, `  ${token}  `]) {
+      await expect.soft(update(second, written), JSON.stringify(written)).rejects.toMatchObject({ code: '23514' })
+      expect.soft(await widgetToken(second), JSON.stringify(written)).toBeNull()
+    }
+    expect(await widgetToken(first)).toBe(token)
+  })
+
+  it('is another one when a letter is large instead of small', async () => {
+    const first = await openShop([NO_TOKEN])
+    const second = await openShop([NO_TOKEN])
+    await update(first, 'CaseMattersHere')
+    await update(second, 'casemattershere')
+    expect(await widgetToken(first)).toBe('CaseMattersHere')
+    expect(await widgetToken(second)).toBe('casemattershere')
+  })
+})
