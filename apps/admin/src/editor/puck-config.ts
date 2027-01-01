@@ -41,6 +41,8 @@ export interface PuckConfigOptions {
   /** Language of the content being edited, which decides what counts as an unchanged example */
   contentLocale?: EditorLocale
   requiredBlockIds?: readonly string[]
+  /** The types of those blocks; absent: any block may be one of them */
+  requiredTypes?: ReadonlySet<string>
   factValues?: Readonly<Record<string, string>>
   baseTheme?: Theme
   themeOverrides?: ThemeOverrides
@@ -473,7 +475,12 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         return next
       },
       render: opts.sampleContent ? (drawn: Record<string, unknown>) => createElement(AsStored, { slots: def.slots ?? [], draw, drawn }) : draw,
-      resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
+      // Puck asks every block that has this after every change, and each answer draws the editor once more
+      ...(!opts.requiredTypes || opts.requiredTypes.has(def.type)
+        ? {
+            resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
+          }
+        : {}),
     }
     groups.set(def.group, [...(groups.get(def.group) ?? []), def.type])
   }

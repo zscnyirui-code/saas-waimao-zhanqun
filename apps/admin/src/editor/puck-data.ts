@@ -1,7 +1,7 @@
 // 编辑器数据进出（C3-01）：PageData 与 Puck 的 Data 同构；进出都经校验，不信任编辑器给的任何东西。
 import { AppError } from '@platform/core'
 import { blockDevices } from '@platform/renderer/block-devices'
-import { type BlockRegistry, componentSchema, coreRegistry, type PageData, pageDataSchema } from '@platform/sitespec'
+import { type BlockRegistry, componentSchema, coreRegistry, MAX_BLOCKS_PER_PAGE, type PageData, pageDataSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { type AnyBlock, deepEqual, findBlockById, isBlockLike, walkAll } from './tree.ts'
 
@@ -47,13 +47,18 @@ function checkBlock(b: AnyBlock, pointer: string, registry: BlockRegistry, issue
 }
 
 const MAX_BLOCK_DEPTH = 4
-const MAX_BLOCK_COUNT = 500
+/** What a merchant reads when a page is over the limit: a sentence in their language, no path into the data */
+const TOO_MANY_BLOCKS = {
+  en: (max: number) => `A page can hold at most ${max} blocks, and this one has more. Remove some and try again.`,
+  'zh-CN': (max: number) => `单个页面最多 ${max} 个区块，本页超出了。请删掉一些后再试。`,
+}
+type UiLocale = keyof typeof TOO_MANY_BLOCKS
 const MAX_RAW_DEPTH = 100
 const MAX_OBJECT_VISITS = 200_000
 const FORBIDDEN_KEYS = ['__proto__', 'constructor', 'prototype'] as const
 
 /** 迭代式（显式栈）结构上限检查：块深度、总数、危险键、原始嵌套深度与真实环引用；允许 Puck 复制产生的非环共享子树（随后由 structuredClone 深拷贝解耦） */
-function structuralIssues(data: object): string[] {
+function structuralIssues(data: object, ui: UiLocale): string[] {
   type Frame = { v: unknown; blockDepth: number; rawDepth: number; path: string } | { leave: object }
   const stack: Frame[] = [{ v: data, blockDepth: 0, rawDepth: 0, path: '' }]
   const onPath = new Set<object>()
@@ -78,7 +83,7 @@ function structuralIssues(data: object): string[] {
         bd += 1
         count += 1
         if (bd > MAX_BLOCK_DEPTH) return [`${path || '/'}: blocks are nested deeper than ${MAX_BLOCK_DEPTH} levels`]
-        if (count > MAX_BLOCK_COUNT) return [`${path || '/'}: page has more than ${MAX_BLOCK_COUNT} blocks`]
+        if (count > MAX_BLOCKS_PER_PAGE) return [TOO_MANY_BLOCKS[ui](MAX_BLOCKS_PER_PAGE)]
       }
     }
     onPath.add(v)
@@ -98,9 +103,9 @@ function cloneAsTree(value: unknown): unknown {
   return out
 }
 
-export function fromPuckData(data: unknown, registry: BlockRegistry): FromPuckResult {
+export function fromPuckData(data: unknown, registry: BlockRegistry, ui: UiLocale = 'en'): FromPuckResult {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, issues: ['data must be an object'] }
-  const structural = structuralIssues(data)
+  const structural = structuralIssues(data, ui)
   if (structural.length > 0) return { ok: false, issues: structural }
   const copy = cloneAsTree(data) as Record<string, unknown>
   const issues: string[] = []
@@ -168,6 +173,12 @@ export function irreplaceableIds(page: PageData, ids: readonly string[]): string
     const block = findBlockById(page, id)
     return !block || !hasStandIn(block, others)
   })
+}
+
+/** The types of these blocks of the page; undefined when one of them is not on it */
+export function typesOfBlocks(page: PageData, ids: readonly string[]): ReadonlySet<string> | undefined {
+  const types = ids.map((id) => findBlockById(page, id)?.type)
+  return types.every((type) => type !== undefined) ? new Set(types) : undefined
 }
 
 /**

@@ -1111,6 +1111,62 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
+/**
+ * What one page loads of the site's script: the parts of the blocks on it, and with any of them the base every page of
+ * the site shares (forms and the links to them, search, language menu, consent), so that such pages share one file.
+ * A page that needs none of it takes none of it.
+ */
+function pageNeeds(site: InteractiveNeeds, html: string): InteractiveNeeds {
+  const has = (needed: boolean, found: RegExp) => needed && found.test(html)
+  const own = {
+    ...site,
+    hasForm: has(site.hasForm, /data-inquiry-form|href="#inquiry"/),
+    hasSubscribe: has(site.hasSubscribe, /data-subscribe-form/),
+    hasCatalogFilter: has(site.hasCatalogFilter, /data-catalog-filter/),
+    hasCarousel: has(site.hasCarousel, /data-carousel(?![\w-])/),
+    hasScrollingCarousel: has(site.hasScrollingCarousel, /data-carousel-scroll/),
+    hasCart: has(site.hasCart, /data-inquiry-cart/),
+    hasVideoTrigger: has(site.hasVideoTrigger, /data-video-trigger/),
+    hasDialogFallback: has(site.hasDialogFallback, /data-dialog-open/),
+    hasShowcaseControls: has(site.hasShowcaseControls, /showcase-logo-marquee|data-before-after-range|data-tab-list/),
+    hasSearch: has(site.hasSearch, /data-search-form/),
+  }
+  return hasAnyInteractiveNeed(own) ? { ...own, hasForm: site.hasForm, hasSearch: site.hasSearch } : own
+}
+
+/** The script tag of a page with this body; the file it names is kept in the plan until the release or preview is put together. */
+function pageScriptTag(plan: PreparedCompilePlan, body: string, motionChosen: boolean): string {
+  if (!plan.hashedInteractiveJsPath || plan.jsContent === null) return ''
+  let path = plan.hashedInteractiveJsPath
+  let content = plan.jsContent
+  if (plan.loaderOnly) {
+    if (!motionChosen) return ''
+  } else {
+    const needs = pageNeeds(plan.needs, body)
+    // a page that needs nothing keeps only the loader of the motion script, and none where motion is off
+    if (!hasAnyInteractiveNeed(needs) && plan.validatedSettings.motion?.enabled === false) return ''
+    content = buildInteractiveJs(needs)
+    path = `assets/site.${sha256Short(content)}.js`
+  }
+  plan.scripts.set(path, content)
+  return `\n<script src="/${escapeHtml(path)}" defer></script>`
+}
+
+/** Adds the script files the pages name: new ones from the plan, those of pages kept from the last release from there. */
+export function addPageScripts(
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+  plan: PreparedCompilePlan,
+  previous?: CompiledReleaseArtifact,
+): void {
+  for (const [name, page] of Object.entries(files)) {
+    if (!name.endsWith('.html')) continue
+    for (const [, path] of page.content.matchAll(/<script src="\/(assets\/site\.[0-9a-f]+\.js)"/g)) {
+      const content = plan.scripts.get(path as string) ?? previous?.files[path as string]?.content
+      if (content !== undefined) files[path as string] = { content, contentType: 'application/javascript; charset=utf-8' }
+    }
+  }
+}
+
 /** Whether any section of the site chose its motion, and whether any of those choices moves */
 function motionChoices(pages: readonly SitePageInput[]): { any: boolean; moving: boolean } {
   const chosen = new Set<unknown>()
@@ -1949,6 +2005,10 @@ export interface PreparedCompilePlan {
   readonly hashedInteractiveJsPath: string | null
   /** The script only loads the motion script, so only a page with a chosen motion names it */
   readonly loaderOnly: boolean
+  /** Everything some page of the site needs; each page takes its own part of it */
+  readonly needs: InteractiveNeeds
+  /** Path to text of the script files the pages compiled with this plan name */
+  readonly scripts: Map<string, string>
   readonly interactiveScriptGzipBytes: number
   readonly motionJsContent: string
   readonly hashedMotionJsPath: string
@@ -2038,6 +2098,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     jsContent,
     hashedInteractiveJsPath,
     loaderOnly,
+    needs,
+    scripts: new Map(),
     interactiveScriptGzipBytes,
     motionJsContent,
     hashedMotionJsPath,
@@ -2390,10 +2452,6 @@ export function compileSinglePageForLocale(
     : renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag =
-    plan.hashedInteractiveJsPath && (!plan.loaderOnly || ctx.motion?.chosen)
-      ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>`
-      : ''
 
   const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
   const shouldInjectChat = Boolean(plan.chatAssets && (input.enableStorefrontChat === true || chatBlockProps !== null))
@@ -2423,6 +2481,8 @@ export function compileSinglePageForLocale(
     ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
     : mainHtml
   const effectiveMainHtml = limitInquiryFields(placeInquiryAnchor(shownMainHtml))
+  const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml)
+  const scriptTag = pageScriptTag(plan, headerHtml + effectiveMainHtml + fallbackHtml + consentHtml + chatWidgetHtml + footerHtml, Boolean(ctx.motion?.chosen))
 
   const html = [
     '<!doctype html>',
@@ -2446,7 +2506,7 @@ export function compileSinglePageForLocale(
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${effectiveMainHtml}</main>`,
-    inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml),
+    fallbackHtml,
     consentHtml,
     chatWidgetHtml,
     footerHtml + scriptTag + chatScriptTag,
@@ -2594,7 +2654,8 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const headerHtml = renderHeader(ctx, route)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath && !plan.loaderOnly ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+  const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, mainHtml, footerHtml)
+  const scriptTag = pageScriptTag(plan, headerHtml + mainHtml + fallbackHtml + consentHtml + footerHtml, false)
   const extraEnd = extraBodyEndHtml ? `\n${extraBodyEndHtml}` : ''
 
   return [
@@ -2614,7 +2675,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main">${mainHtml}</main>`,
-    inquiryFallbackHtml(ctx, headerHtml, mainHtml, footerHtml),
+    fallbackHtml,
     consentHtml,
     footerHtml + scriptTag + extraEnd,
     '</body>',
@@ -2784,6 +2845,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
+  addPageScripts(files, plan)
   const binaryFiles = addFontFiles(files, plan)
 
   return {

@@ -1,12 +1,12 @@
 // 组件化嵌套拖拽排版守卫与页面树度量（C3-PUCK-DND-CANVAS）：
-// 纯函数、迭代式遍历，确保嵌套 ≤ 4 层、总区块 ≤ 500、必需区块不可删/不可隐藏，并提供分栏比例与大纲同步数据。
+// 纯函数、迭代式遍历，确保嵌套 ≤ 4 层、总区块不超过 sitespec 的上限、必需区块不可删/不可隐藏，并提供分栏比例与大纲同步数据。
 
-import { type BlockRegistry, columnShares, columnTracks, type PageData } from '@platform/sitespec'
+import { type BlockRegistry, columnShares, columnTracks, MAX_BLOCKS_PER_PAGE, type PageData } from '@platform/sitespec'
 import { assertRequiredBlocksKept, fromPuckData } from './puck-data.ts'
 import { isBlockLike } from './tree.ts'
 
 export const MAX_NESTING_DEPTH = 4
-export const MAX_TOTAL_BLOCKS = 500
+export const MAX_TOTAL_BLOCKS = MAX_BLOCKS_PER_PAGE
 
 export interface OutlineNode {
   id: string
