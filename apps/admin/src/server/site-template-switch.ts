@@ -1,6 +1,8 @@
 // /site/templates: switch the site's base template suite (materializing promised 8-page draft suite & rearranging draft blocks)
 // or update its inquiry accent preset. Writes draft tables (site.settings + draft page/page_version) only; never auto-publishes live.
+
 import { AppError, isSiteLocale, type SiteLocale, scanFactRefs } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
 import { BUILTIN_DEMOS, type BuiltinDemo, type DemoBlock, demoSection, getBuiltinDemo, lookProps, TRADE_HEADLINES } from '@platform/renderer/builtin-demos'
 import { type BuiltinSiteTemplate, FULL_BUILTIN_SITE_TEMPLATES, type SiteTemplateId, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
@@ -732,7 +734,7 @@ export async function previewSiteTemplates(
 // settings is switchable too.
 export function storedTheme(settings: unknown, industryPack: string) {
   const theme = (settings as { theme?: { id?: unknown; overrides?: unknown } } | null)?.theme
-  const industry = industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(industryPack) ?? 'lighting'
   const base = getBuiltinThemeById(String(theme?.id)) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]
   return { themeId: base?.id ?? '', overrides: themeOverridesSchema.safeParse(theme?.overrides ?? {}).data ?? {} }
 }

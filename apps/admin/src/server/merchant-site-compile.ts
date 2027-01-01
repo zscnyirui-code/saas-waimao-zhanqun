@@ -21,6 +21,7 @@ import {
   scanFactRefs,
   type TrustLevel,
 } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Queryable } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
@@ -894,7 +895,7 @@ function isDateUnexpiredUtc(validUntil: string | null | undefined, utcToday: str
 
 /** 将商户真实租户信息、三级分类树、人类已确认未过期的证书与事实、下载附件与 FAQ 组装为 @platform/renderer 的 BuyerPagesCompileInput */
 export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
-  const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(source.industryPack) ?? 'lighting'
   const locale: SiteLocale = source.defaultLocale && isSiteLocale(source.defaultLocale) ? source.defaultLocale : 'en'
   const utcToday = source.utcToday && ISO_DAY_RE.test(source.utcToday) ? source.utcToday : new Date().toISOString().slice(0, 10)
   const showMoq = source.showMoq !== false
@@ -2673,7 +2674,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
   const locales = [...localeSet]
 
-  const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(snapshot.tenant?.industry_pack) ?? 'lighting'
   const rawThemeObj = effectiveVisualSnapshot?.theme
     ? { id: effectiveVisualSnapshot.theme.id, overrides: effectiveVisualSnapshot.theme.overrides }
     : snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null

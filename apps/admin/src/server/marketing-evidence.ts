@@ -3,6 +3,7 @@
 
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
 import { coreRegistry, type PageData, safeUrl } from '@platform/sitespec'
 import { isClaimConfirmedByFacts } from '../app/seo/meta-persist/seo-claim-guard.ts'
@@ -146,7 +147,8 @@ export const INDUSTRY_KNOWLEDGE_BASE: readonly IndustryKbEntry[] = [
 
 export function listIndustryKnowledgeBase(packCode?: string | null): readonly IndustryKbEntry[] {
   const normalized = (packCode ?? '').trim().toLowerCase()
-  if (normalized === 'lighting' || normalized === 'small_appliance') {
+  // a trade without entries of its own gets the common ones, never another trade's
+  if (parseIndustry(normalized)) {
     return INDUSTRY_KNOWLEDGE_BASE.filter((entry) => entry.packCode === normalized || entry.packCode === 'common')
   }
   return INDUSTRY_KNOWLEDGE_BASE
