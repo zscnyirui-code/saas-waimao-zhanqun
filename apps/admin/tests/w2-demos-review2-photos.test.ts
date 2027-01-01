@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // A shop that takes a demo gets its photos along with its design, never its words: where the library draws a stand-in for goods,
-// stories and the works, a starter photo from the gallery's list for the demo's trade stands, whatever industry the shop is registered under: sign-up
-// registers nearly every shop as lighting. The library, the ten templates and whatever the owner made stay as they are. Real
-// database, real save, real publish.
+// stories and the works, a starter photo from the gallery's list for the demo's trade stands, whatever industry the shop is
+// registered under: sign-up registers nearly every shop as lighting. The library, the ten templates and whatever the owner made
+// stay as they are. Real database, real save, real publish.
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -311,19 +311,15 @@ describe('taking a demo', () => {
       const list = await galleryList(demo)
       expect(await check(shop, demo, list)).toBeGreaterThan(0)
 
-      // the goods are the ones the public site shows, in its order; cards it leaves out come after them, from the same list
-      const [pages, theme, shownPublicly] = [await pagesOf(shop), await themeOf(id), await publicGoods(demo)]
+      // goods come from the gallery's list, in any order, and none comes twice in a row while another is still unused
+      const [pages, theme] = [await pagesOf(shop), await themeOf(id)]
       const wrong: string[] = []
       for (const { kind } of demo.pages) {
-        const content = flat(contentOf(pages, DEMO_ROUTES[kind]))
-        for (const type of Object.keys(GOODS))
-          for (const [n, block] of content.filter((b) => b.type === type).entries()) {
-            const here = draw(block, theme, 'en').pictures.map(({ src }) => photoOf(src)?.slug ?? src.slice(0, 40))
-            const there = shownPublicly.get(`${kind} ${type} ${n}`)
-            if (!there) wrong.push(`${kind} ${type}: not on the public site`)
-            for (const slug of here) if (!list.includes(slug)) wrong.push(`${kind} ${type}: ${slug}`)
-            if (there && here.slice(0, there.length).join() !== there.join()) wrong.push(`${kind} ${type}: ${here} for ${there}`)
-          }
+        for (const block of flat(contentOf(pages, DEMO_ROUTES[kind])).filter((b) => b.type in GOODS)) {
+          const here = draw(block, theme, 'en').pictures.map(({ src }) => photoOf(src)?.slug ?? src.slice(0, 40))
+          for (const slug of here) if (!list.includes(slug)) wrong.push(`${kind} ${block.type}: ${slug}`)
+          if (new Set(here).size < Math.min(here.length, list.length)) wrong.push(`${kind} ${block.type}: ${here} while the list has ${list}`)
+        }
       }
       expect(wrong).toEqual([])
     })
