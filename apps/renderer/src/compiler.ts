@@ -1164,6 +1164,42 @@ export function addPageScripts(
   }
 }
 
+/** A page of more sections than this draws the later ones only when they come near the window */
+const LONG_PAGE_SECTIONS = 40
+/** On screen only, so print shows all. A skipped section clips its paint: the margin keeps focus outlines whole. */
+const LONG_PAGE_STYLE =
+  '<style>@media screen{main>[data-later]{content-visibility:auto;contain-intrinsic-block-size:auto 500px;overflow-clip-margin:8px}}</style>'
+/** What must be drawn at once: a form, a window or pop-up, `#inquiry`, and a part that sticks or stands fixed */
+const DRAWN_AT_ONCE = /<(form|dialog)\b|\spopover[\s=>]| id="inquiry"|purchase-sticky-bar|chat-launcher-floating/
+const VOID_TAG = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/
+
+/**
+ * Marks the direct children of a long page's <main> that may be drawn later: not the first four, none with what must be
+ * there at once, and none that a link of the merchant's own (a named section) can lead to. The HTML is the renderer's own.
+ */
+function markDrawnLater(mainHtml: string, content: PageData['content']): string {
+  const anchors = [...JSON.stringify(content).matchAll(/"anchor":"([a-z][a-z0-9-]*)"/g)].map(([, name]) => ` id="${name}"`)
+  let out = ''
+  let done = 0
+  let depth = 0
+  let child = 0
+  let start = 0
+  for (const tag of mainHtml.matchAll(/<(\/?)([a-z][a-z0-9-]*)\b[^>]*>/gi)) {
+    const [whole, closing, name] = tag as unknown as [string, string, string]
+    const alone = VOID_TAG.test(name) || whole.endsWith('/>')
+    if (!closing && depth === 0) start = tag.index
+    if (closing) depth--
+    else if (!alone) depth++
+    if (depth !== 0 || ++child <= 4) continue
+    const element = mainHtml.slice(start, tag.index + whole.length)
+    if (DRAWN_AT_ONCE.test(element) || anchors.some((id) => element.includes(id))) continue
+    const afterName = start + element.search(/[\s/>]/)
+    out += `${mainHtml.slice(done, afterName)} data-later`
+    done = afterName
+  }
+  return out + mainHtml.slice(done)
+}
+
 /** Whether any section of the site chose its motion, and whether any of those choices moves */
 function motionChoices(pages: readonly SitePageInput[]): { any: boolean; moving: boolean } {
   const chosen = new Set<unknown>()
@@ -2473,7 +2509,9 @@ export function compileSinglePageForLocale(
   const shownMainHtml = needsFallbackH1
     ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
     : mainHtml
-  const effectiveMainHtml = limitInquiryFields(placeInquiryAnchor(shownMainHtml))
+  const longPage = resolvedPage.content.length > LONG_PAGE_SECTIONS
+  const anchored = limitInquiryFields(placeInquiryAnchor(shownMainHtml))
+  const effectiveMainHtml = longPage ? markDrawnLater(anchored, resolvedPage.content) : anchored
   const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml)
   const scriptTag = pageScriptTag(plan, headerHtml + effectiveMainHtml + fallbackHtml + consentHtml + chatWidgetHtml + footerHtml, Boolean(ctx.motion?.chosen))
 
@@ -2491,6 +2529,7 @@ export function compileSinglePageForLocale(
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
     chatCssTag,
+    longPage ? LONG_PAGE_STYLE : '',
     !ctx.hasPageInquiryForm
       ? `<meta name="inquiry-fallback" content="${escapeHtml(ctx.siteInquiryHref() ?? localizedRoute('/inquiry', locale, resolvedSettings.defaultLocale))}">`
       : '',
