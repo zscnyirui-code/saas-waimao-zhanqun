@@ -105,8 +105,18 @@ export function inquiryLinkHref(ctx: BlockRenderContext): string {
   return ctx.siteInquiryHref() ?? localizedRoute('/inquiry', ctx.locale, ctx.settings.defaultLocale)
 }
 
-export function resolveLinkHref(link: Link | undefined, ctx: BlockRenderContext): { href: string; external: boolean } {
-  if (!link) return { href: inquiryLinkHref(ctx), external: false }
+/** What the editor stores until a product or category is chosen; no record has this id */
+const UNCHOSEN_ID = '00000000-0000-4000-8000-00000000a101'
+
+/** A link whose product or category was never chosen is read as an inquiry link; every other link as it is stored */
+export function chosenLink(link: Link): Link {
+  const id = link.kind === 'product' ? link.productId : link.kind === 'category' ? link.categoryId : undefined
+  return id?.toLowerCase() === UNCHOSEN_ID ? { kind: 'inquiry' } : link
+}
+
+export function resolveLinkHref(stored: Link | undefined, ctx: BlockRenderContext): { href: string; external: boolean } {
+  if (!stored) return { href: inquiryLinkHref(ctx), external: false }
+  const link = chosenLink(stored)
   switch (link.kind) {
     case 'page': {
       const target = ctx.pagesById.get(link.pageId)

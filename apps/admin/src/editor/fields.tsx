@@ -211,7 +211,7 @@ const TEXT = {
   },
 } as const
 
-const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
+export const SAMPLE_ASSET_ID = '00000000-0000-4000-8000-00000000a101'
 
 /** 一份只读值的摘要，如“3 项”“图片：<alt>” */
 export function summarizeValue(value: unknown, locale: EditorLocale): string {
@@ -833,7 +833,7 @@ export function makeImageField(
 
 // ---------------------------------------------------------------- 链接与按钮编辑器
 
-function LinkEditorBody({
+export function LinkEditorBody({
   value,
   onChange,
   locale,
@@ -941,6 +941,9 @@ function LinkEditorBody({
     </div>
   )
 }
+
+/** What the link control says when it refuses, for whoever asks before writing */
+export const linkRefusals = (locale: EditorLocale) => ({ href: TEXT[locale].hrefError, id: TEXT[locale].uuidError })
 
 export function makeLinkField(locale: EditorLocale, opts: { allowClear?: boolean } = {}): PlatformField {
   return {

@@ -584,6 +584,7 @@ export function EditorWindow(props: EditorWindowProps) {
   return (
     <WindowProps.Provider value={{ ...props, device, setDevice }}>
       <div data-editor-window="" aria-busy={props.busy !== null} className="editor-window fixed inset-0 z-40 flex flex-col bg-canvas text-ink">
+        <SkipToPage words={copy.skip} />
         <TopBar />
         <div className="min-h-0 empty:hidden [&>*]:m-2">{props.notices}</div>
         <PublishResultLine />
@@ -606,6 +607,26 @@ export function EditorWindow(props: EditorWindowProps) {
         </div>
       </div>
     </WindowProps.Provider>
+  )
+}
+
+/** For the keyboard: past the tools to the first section of the page. Out of sight until it has the focus. */
+function SkipToPage({ words }: { words: string }) {
+  const toPage = (): void => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe#preview-frame')
+    const section = (frame?.contentDocument ?? document).querySelector<HTMLElement>('[data-puck-component]')
+    frame?.focus()
+    section?.focus()
+  }
+  return (
+    <button
+      type="button"
+      data-editor-skip=""
+      onClick={toPage}
+      className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-[var(--radius-control)] focus:border focus:border-line focus:bg-surface focus:px-4 focus:text-sm focus:text-ink focus:shadow-[var(--shadow-floating)]"
+    >
+      {words}
+    </button>
   )
 }
 
