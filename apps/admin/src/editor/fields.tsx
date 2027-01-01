@@ -3,7 +3,7 @@
 // 2. 复杂结构字段（保留 platformKind: 'readonly-json' 兼容已锁旧测，附 editorKind 标记）：
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
-import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, linkSchema, type RichTextDoc } from '@platform/sitespec'
+import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, linkSchema, type RichTextDoc, richTextSchema } from '@platform/sitespec'
 import { AutoField, type CustomField, createUsePuck, type Field, FieldLabel } from '@puckeditor/core'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { z } from 'zod'
@@ -23,7 +23,8 @@ import {
 import { LimitedField } from './limited-field.tsx'
 import { altAfterChange } from './picture-places.ts'
 import { RichTextBox } from './rich-text-box.tsx'
-import { PIECE, pieces } from './rich-text-tiptap.ts'
+import { pieces } from './rich-text-tiptap.ts'
+import { partsRefusal } from './text-limit.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -897,7 +898,10 @@ export function LinkEditorBody({
               limit={HREF_LIMIT}
               locale={locale}
               value={href}
-              onChange={(next) => onChange({ kind: 'url', href: next.trim(), ...(link?.newTab === true ? { newTab: true } : {}) })}
+              onChange={(next) => {
+                onChange({ kind: 'url', href: next.trim(), ...(link?.newTab === true ? { newTab: true } : {}) })
+                return next.trim()
+              }}
               box={{
                 id: `${idPrefix}-href`,
                 type: 'url',
@@ -1288,8 +1292,9 @@ function defaultNewArrayItem(schema: ArrayFieldSchemaHint): Record<string, unkno
   return out
 }
 
-/** One piece of formatted text, as the schema takes it; a text that already has several is not held to one */
-const onePiece = (text: string): number | undefined => (text.length > PIECE ? undefined : PIECE)
+/** The most paragraphs a formatted text takes; its characters have no limit of their own, a long line is stored in pieces */
+const MOST_PARAGRAPHS = (z.toJSONSchema(richTextSchema, { io: 'input', unrepresentable: 'any' }) as { properties?: { blocks?: { maxItems?: number } } })
+  .properties?.blocks?.maxItems
 
 function richTextToSimpleString(doc: unknown): string {
   if (doc === null || typeof doc !== 'object') return ''
@@ -1310,6 +1315,14 @@ function simpleStringToRichText(text: string): { blocks: { type: 'p'; children: 
   return {
     blocks: (lines.length > 0 ? lines : [' ']).map((l) => ({ type: 'p', children: pieces(l).map((text) => ({ text })) })),
   }
+}
+
+/** Writes a plain text into a formatted one, and answers with the text as it will be shown for it */
+function writeLines(text: string, locale: EditorLocale, emit: (doc: unknown) => void): string | { refused: string } {
+  const doc = simpleStringToRichText(text)
+  if (doc.blocks.length > (MOST_PARAGRAPHS ?? Infinity)) return { refused: partsRefusal(locale) }
+  emit(doc)
+  return richTextToSimpleString(doc)
 }
 
 export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHint, factValues: Readonly<Record<string, string>> = {}): PlatformField {
@@ -1464,10 +1477,10 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                           <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propKey}</label>
                           <LimitedField
                             multiline
-                            limit={onePiece(richTextToSimpleString(propVal))}
+                            limit={undefined}
                             locale={locale}
                             value={richTextToSimpleString(propVal)}
-                            onChange={(next) => onChange(updateListItem(list, idx, { ...obj, [propKey]: simpleStringToRichText(next) }))}
+                            onChange={(next) => writeLines(next, locale, (doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc })))}
                             box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
                           />
                         </div>
@@ -1635,7 +1648,7 @@ function RichTextFieldView({ locale, factValues, blockType, value, onChange, nam
             </div>
             <LimitedField
               multiline
-              limit={onePiece(text)}
+              limit={undefined}
               locale={locale}
               value={text}
               box={{ rows: 2, disabled: readOnly, style: inputStyle }}
