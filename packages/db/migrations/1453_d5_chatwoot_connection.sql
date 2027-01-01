@@ -33,8 +33,17 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_t
    LIMIT 1
 $$;
 
-REVOKE ALL ON FUNCTION d5_chatwoot_widget_token() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION d5_chatwoot_widget_token() TO app_public;
+-- The storefront hides the chat on pages already published once the merchant has switched it off. A shop that never had a
+-- web chat row switched nothing off.
+CREATE FUNCTION d5_web_chat_switched_off()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT count(*) > 0 AND NOT coalesce(bool_or(a.status <> 'DISCONNECTED' AND a.web_chat_enabled), false)
+    FROM channel_account a
+   WHERE a.tenant_id = app_tenant_id() AND a.channel = 'WEB_CHAT'
+$$;
+
+REVOKE ALL ON FUNCTION d5_chatwoot_widget_token(), d5_web_chat_switched_off() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION d5_chatwoot_widget_token(), d5_web_chat_switched_off() TO app_public;
 
 RESET ROLE;
 REVOKE CREATE ON SCHEMA public FROM app_platform;

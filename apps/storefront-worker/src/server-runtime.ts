@@ -29,6 +29,7 @@ import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { inquiryUploadRateLimit } from './api.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
 import { BOT_USER_AGENT_PATTERN } from './buyer-pageview-beacon.ts'
+import { hasBuiltinChat, hideBuiltinChat, isChatSwitchedOff } from './chat-switch.ts'
 import { addChatwootWidget, CHATWOOT_BOOTSTRAP_PATH, CHATWOOT_BOOTSTRAP_SCRIPT, chatwootOrigin, lookupChatwootWebsiteToken } from './chatwoot-widget.ts'
 import { cspWithChatwoot, DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS, withPreservedRedirectHeaders } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
@@ -645,6 +646,38 @@ async function withHumanCheck(request: Request, response: Response, siteKey: str
 // per tenant, including misses, so ordinary page views do not each hit the database.
 const chatwootTokenCache = new Map<string, { token: string | null; expiresAt: number }>()
 
+const CHAT_SWITCH_TTL_MS = 30_000
+// Per tenant, like the tokens above. When the database cannot say, the last known answer stays.
+const chatOffCache = new Map<string, { off: boolean; expiresAt: number }>()
+
+async function chatSwitchedOff(tenantId: string, lookup: (tenantId: string) => Promise<boolean>): Promise<boolean> {
+  const cached = chatOffCache.get(tenantId)
+  if (cached && cached.expiresAt > Date.now()) return cached.off
+  const off = await lookup(tenantId).catch(() => cached?.off ?? false)
+  chatOffCache.set(tenantId, { off, expiresAt: Date.now() + CHAT_SWITCH_TTL_MS })
+  return off
+}
+
+async function withChatSwitch(
+  request: Request,
+  response: Response,
+  opts: { resolveTenantId: (host: string) => Promise<string | null>; lookupOff: (tenantId: string) => Promise<boolean> },
+): Promise<Response> {
+  // the "not found" page is a published page too
+  if (request.method !== 'GET' || ![200, 404].includes(response.status) || !response.headers.get('content-type')?.toLowerCase().includes('text/html')) {
+    return response
+  }
+  const html = await response.clone().text()
+  const host = normalizeHostname(request.headers.get('host'))
+  if (!host || !hasBuiltinChat(html)) return response
+  const tenantId = await opts.resolveTenantId(host).catch(() => null)
+  if (!tenantId || !(await chatSwitchedOff(tenantId, opts.lookupOff))) return response
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  headers.delete('etag')
+  return new Response(hideBuiltinChat(html), { status: response.status, headers })
+}
+
 async function withChatwootWidget(
   request: Request,
   response: Response,
@@ -969,14 +1002,20 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
         // turned away before a request was built: there is no page to add to
         if (!liveReq) return writeNodeResponse(res, response)
         const siteKey = env.TURNSTILE_SITE_KEY?.trim()
+        const shopOfHost = async (host: string) =>
+          host === normalizeHostname(adminControlPlaneDomain) ? null : ((await runtime.adapters.edgeKv.resolveHost(host))?.tenantId ?? null)
         return withBasketAdd(liveReq as Request, response)
           .then((page) => withHumanCheck(liveReq as Request, page, siteKey))
           .then((page) =>
             pgEdge
+              ? withChatSwitch(liveReq as Request, page, { resolveTenantId: shopOfHost, lookupOff: (tenantId) => isChatSwitchedOff(pgEdge.edgeDb, tenantId) })
+              : page,
+          )
+          .then((page) =>
+            pgEdge
               ? withChatwootWidget(liveReq as Request, page, {
                   baseUrl: env.CHATWOOT_BASE_URL,
-                  resolveTenantId: async (host) =>
-                    host === normalizeHostname(adminControlPlaneDomain) ? null : ((await runtime.adapters.edgeKv.resolveHost(host))?.tenantId ?? null),
+                  resolveTenantId: shopOfHost,
                   lookupToken: (tenantId) => lookupChatwootWebsiteToken(pgEdge.edgeDb, tenantId),
                 })
               : page,
