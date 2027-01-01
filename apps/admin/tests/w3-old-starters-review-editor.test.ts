@@ -191,6 +191,29 @@ describe('a colleague holds the page', () => {
     20_000,
   )
 
+  it.each(ALL)(
+    'samples that were saved before the answer stay on the screen: they are the stored page now, %s',
+    async (view) => {
+      const answer = await openWaiting(view)
+      const price = () => document.querySelector<HTMLInputElement>('#f-pricing-title')?.value
+      if (view === 'phone') await click(document.querySelector('[aria-controls="edit-pricing"]'))
+      const shown = () => (view === 'phone' ? price() : content())
+      const samples = view === 'phone' ? today('Pricing', 'en').props.title : blocksOf(CURRENT)
+      expect(shown()).toEqual(samples)
+      await click(button('Save draft'))
+      await until(() => server.save.mock.calls.length > 0, 'the save')
+      await settle(100)
+      expect(sent(0)).toEqual(blocksOf(CURRENT))
+      await answer(false)
+      expect(shown(), 'after the answer').toEqual(samples)
+      await settle(AUTOSAVE_DEBOUNCE_MS + 500)
+      expect(shown()).toEqual(samples)
+      expect(asksBeforeLeaving()).toBe(false)
+      expect(server.save).toHaveBeenCalledTimes(1)
+    },
+    20_000,
+  )
+
   it('the merchant has the lock: typing before the answer is stored with the samples, as ever', async () => {
     const answer = await openWaiting('easy')
     await typeHeadline('easy')
