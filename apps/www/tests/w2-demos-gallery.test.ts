@@ -147,9 +147,9 @@ describe('/templates/demoN', () => {
       for (const link of use) {
         const href = link.getAttribute('href') as string
         expect(href).toMatch(/^\/join(?:\?|$)/)
-        // sign-up knows two trades. The others arrive without one rather than with a wrong one.
-        const known: Record<string, string> = { lighting: 'lighting', small_appliance: 'appliances' }
-        expect(parseMarketingJoinHandoff(href.split('?')[1] ?? '').industry, href).toBe(known[demo.industry])
+        // every demo carries its own trade. Small appliances keep the value of the links shared before.
+        const trade = demo.industry === 'small_appliance' ? 'appliances' : demo.industry
+        expect(parseMarketingJoinHandoff(href.split('?')[1] ?? '').industry, href).toBe(trade)
       }
       if (locale === 'en') expect(page.querySelector('main')?.textContent).not.toMatch(CJK)
     }

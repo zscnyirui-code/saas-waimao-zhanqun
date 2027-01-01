@@ -36,7 +36,15 @@
     "lighting": "工程与建筑照明",
     "appliances": "智能厨电与小家电",
     "machinery": "工业机械与装备",
-    "hardware": "精密五金与工具"
+    "hardware": "精密五金与工具",
+    "furniture": "家居家具",
+    "textiles": "纺织服饰",
+    "electronics": "电子电气",
+    "beauty_personal_care": "美妆个护",
+    "building_materials": "建筑建材",
+    "auto_parts": "汽车配件",
+    "packaging": "包装制品",
+    "unknown": "未知行业"
   },
   "automationStatuses": {
     "ACTIVE": "排期正常运行",

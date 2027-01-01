@@ -1,3 +1,4 @@
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
 import { inquiryRate } from '@/app/analytics/inquiry-rate'
 import { readOverviewFigures } from './analytics-measurements'
@@ -18,6 +19,7 @@ export interface HomeRecentInquiryItem {
 
 export interface AdminHomeLiveSnapshot {
   readonly connected: true
+  readonly sampleFits: boolean
   readonly isZeroDataTenant: boolean
   readonly stats: {
     readonly inquiries7d: number
@@ -108,6 +110,15 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
           unreplied: Number(rows[0]?.unreplied ?? 0),
           newMessages: Number(rows[0]?.new_messages ?? 0),
         }),
+      )
+
+      // The sample product and inquiry are a downlight: offered to lighting shops only
+      const sampleFits = await safeQuery(
+        tx,
+        'SELECT industry_pack AS pack FROM tenant WHERE id = $1',
+        [session.tenantId],
+        false,
+        (rows) => parseIndustry(rows[0]?.pack) === 'lighting',
       )
 
       const factsDraft = await safeQuery(tx, "SELECT count(*)::int AS c FROM fact WHERE tenant_id = $1 AND status = 'DRAFT'", [session.tenantId], 0, (rows) =>
@@ -234,6 +245,7 @@ export async function loadAdminHomeLiveSnapshot(db: Db, session: AdminSession): 
 
       return {
         connected: true,
+        sampleFits,
         isZeroDataTenant: siteInfo.productCount === 0 && inquiryCounts.inqAll === 0 && factsDraft === 0,
         stats: {
           inquiries7d: inquiryCounts.inq7d,

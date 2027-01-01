@@ -1,11 +1,12 @@
 // A3-01 / B6: the owner may move the workspace to another industry pack while nothing has been built on the first one.
 import { AppError } from '@platform/core'
+import { SIGNUP_INDUSTRIES } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import type { AdminSession } from '@/server/session'
 
-/** The packs that have templates and wording of their own. Sign-up (migration 1220) accepts the same two. */
-export const OFFERED_INDUSTRY_PACKS = ['lighting', 'small_appliance'] as const
+/** Every trade of sign-up: each has templates, demos and product fields of its own. Migration 1452 accepts the same ten. */
+export const OFFERED_INDUSTRY_PACKS = SIGNUP_INDUSTRIES
 
 /** The code of a workspace's industry in `@platform/industry-packs`; the two differ for small appliances. */
 export const registryPackCode = (industryPack: string) => (industryPack === 'small_appliance' ? 'appliance' : industryPack)
@@ -91,6 +92,33 @@ export async function changeIndustryPack(db: Db, session: AdminSession, code: st
     )
     await tx.query('DELETE FROM product_category WHERE tenant_id = app_tenant_id() AND pack_category_code IS NOT NULL')
     await tx.query(`DELETE FROM glossary_term WHERE tenant_id = app_tenant_id() AND origin = 'PACK_SEED'`)
+    // what was chosen in the wizard belonged to the old industry; the mark needs a progress record, also for a shop that
+    // never opened the setup (another request may be making it: the insert then waits and does nothing)
+    const made = await tx.query<{ id: string }>(
+      `INSERT INTO onboarding_session (tenant_id, started_by) VALUES (app_tenant_id(), $1::uuid) ON CONFLICT (tenant_id) DO NOTHING RETURNING id`,
+      [session.userId],
+    )
+    if (made.rows[0]) {
+      await tx.query(
+        `INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step) VALUES (app_tenant_id(), $1::uuid, $2::uuid, 'STEP_ENTERED', 'INDUSTRY')`,
+        [made.rows[0].id, session.userId],
+      )
+    }
+    await tx.query(
+      `UPDATE onboarding_session SET step_data = jsonb_set(step_data, '{WIZARD}', '{"tradeChanged": true}'::jsonb) WHERE tenant_id = app_tenant_id()`,
+    )
+    // and so did its draft: the style and preview steps are to be done again
+    await tx.query(
+      `WITH before AS (SELECT id, completed_steps FROM onboarding_session
+                        WHERE tenant_id = app_tenant_id() AND status = 'IN_PROGRESS' FOR UPDATE),
+            reopened AS (
+              UPDATE onboarding_session s SET completed_steps = array_remove(array_remove(s.completed_steps, 'STYLE'), 'PREVIEW')
+                FROM before WHERE s.id = before.id)
+       INSERT INTO onboarding_event (tenant_id, session_id, actor_id, event, step)
+       SELECT app_tenant_id(), before.id, $1::uuid, 'STEP_REOPENED', done.step
+         FROM before, unnest(before.completed_steps) AS done(step) WHERE done.step IN ('STYLE', 'PREVIEW')`,
+      [session.userId],
+    )
     // a saved style belongs to one industry: move it to the new industry's first style
     const themeId = (await tx.query<{ id: string | null }>(`SELECT settings #>> '{theme,id}' AS id FROM site WHERE tenant_id = app_tenant_id() FOR UPDATE`))
       .rows[0]?.id

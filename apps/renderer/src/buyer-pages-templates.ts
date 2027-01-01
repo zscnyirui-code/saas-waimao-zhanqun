@@ -145,7 +145,8 @@ export interface FactoryCapabilitiesPageInput extends BuyerPageShellOptions {
 }
 
 export interface OemOdmEngineeringPageInput extends BuyerPageShellOptions {
-  readonly industry: 'lighting' | 'small_appliance'
+  /** a trade code; lighting and small appliances ask their own questions, any other trade neutral ones */
+  readonly industry: string
   readonly processSteps: readonly { readonly stepNumber: number; readonly title: string; readonly details: string }[]
   readonly customFields?: readonly { readonly name: string; readonly label: string; readonly placeholder: string; readonly required?: boolean }[]
   readonly formAction?: string
@@ -382,6 +383,11 @@ interface BuyerCopy {
   readonly oemApplianceCapacityPlaceholder: string
   readonly oemApplianceCertsLabel: string
   readonly oemApplianceCertsPlaceholder: string
+  readonly oemGeneralSpecLabel: string
+  readonly oemGeneralSpecPlaceholder: string
+  readonly oemGeneralMaterialLabel: string
+  readonly oemGeneralMaterialPlaceholder: string
+  readonly oemGeneralCertsPlaceholder: string
   readonly subProcColProvider: string
   readonly subProcColPurpose: string
   readonly subProcColResidency: string
@@ -582,6 +588,11 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemApplianceCapacityPlaceholder: 'e.g. 5.5L basket, LFGB / FDA coating',
     oemApplianceCertsLabel: 'Target Compliance Standards',
     oemApplianceCertsPlaceholder: 'e.g. CB / CE / ETL / UKCA',
+    oemGeneralSpecLabel: 'Specification & Dimensions',
+    oemGeneralSpecPlaceholder: 'e.g. size, colour, performance targets',
+    oemGeneralMaterialLabel: 'Material & Finish',
+    oemGeneralMaterialPlaceholder: 'e.g. preferred material, surface, packing',
+    oemGeneralCertsPlaceholder: 'e.g. CE / UKCA / FCC',
     subProcColProvider: 'Provider',
     subProcColPurpose: 'Purpose',
     subProcColResidency: 'Data Residency',
@@ -779,6 +790,11 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemApplianceCapacityPlaceholder: '例如 5.5L 炸篮、LFGB / FDA 涂层',
     oemApplianceCertsLabel: '目标合规标准',
     oemApplianceCertsPlaceholder: '例如 CB / CE / ETL / UKCA',
+    oemGeneralSpecLabel: '规格与尺寸',
+    oemGeneralSpecPlaceholder: '例如尺寸、颜色、性能要求',
+    oemGeneralMaterialLabel: '材质与表面处理',
+    oemGeneralMaterialPlaceholder: '例如指定材质、表面工艺、包装方式',
+    oemGeneralCertsPlaceholder: '例如 CE / UKCA / FCC',
     subProcColProvider: '服务商',
     subProcColPurpose: '用途',
     subProcColResidency: '数据驻留地',
@@ -977,6 +993,11 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemApplianceCapacityPlaceholder: '例如 5.5L 炸籃、LFGB / FDA 塗層',
     oemApplianceCertsLabel: '目標合規標準',
     oemApplianceCertsPlaceholder: '例如 CB / CE / ETL / UKCA',
+    oemGeneralSpecLabel: '規格與尺寸',
+    oemGeneralSpecPlaceholder: '例如尺寸、顏色、效能要求',
+    oemGeneralMaterialLabel: '材質與表面處理',
+    oemGeneralMaterialPlaceholder: '例如指定材質、表面工藝、包裝方式',
+    oemGeneralCertsPlaceholder: '例如 CE / UKCA / FCC',
     subProcColProvider: '服務商',
     subProcColPurpose: '用途',
     subProcColResidency: '資料駐留地',
@@ -1174,6 +1195,11 @@ const COPY: Readonly<Record<CopyLang, BuyerCopy>> = {
     oemApplianceCapacityPlaceholder: 'مثال: سلة 5.5 لتر، طلاء LFGB / FDA',
     oemApplianceCertsLabel: 'معايير الامتثال المستهدفة',
     oemApplianceCertsPlaceholder: 'مثال: CB / CE / ETL / UKCA',
+    oemGeneralSpecLabel: 'المواصفات والأبعاد',
+    oemGeneralSpecPlaceholder: 'مثال: المقاس واللون ومتطلبات الأداء',
+    oemGeneralMaterialLabel: 'المادة والتشطيب',
+    oemGeneralMaterialPlaceholder: 'مثال: المادة المفضلة والسطح والتغليف',
+    oemGeneralCertsPlaceholder: 'مثال: CE / UKCA / FCC',
     subProcColProvider: 'المزود',
     subProcColPurpose: 'الغرض',
     subProcColResidency: 'مقر البيانات',
@@ -1902,11 +1928,17 @@ export function renderOemOdmEngineeringPage(input: OemOdmEngineeringPageInput): 
           { name: 'driverProtocol', label: copy.oemLightingDriverLabel, placeholder: copy.oemLightingDriverPlaceholder, required: false },
           { name: 'targetCerts', label: copy.oemLightingCertsLabel, placeholder: copy.oemLightingCertsPlaceholder, required: true },
         ]
-      : [
-          { name: 'voltagePlug', label: copy.oemApplianceVoltageLabel, placeholder: copy.oemApplianceVoltagePlaceholder, required: true },
-          { name: 'capacityMaterial', label: copy.oemApplianceCapacityLabel, placeholder: copy.oemApplianceCapacityPlaceholder, required: false },
-          { name: 'targetCerts', label: copy.oemApplianceCertsLabel, placeholder: copy.oemApplianceCertsPlaceholder, required: true },
-        ]
+      : input.industry === 'small_appliance'
+        ? [
+            { name: 'voltagePlug', label: copy.oemApplianceVoltageLabel, placeholder: copy.oemApplianceVoltagePlaceholder, required: true },
+            { name: 'capacityMaterial', label: copy.oemApplianceCapacityLabel, placeholder: copy.oemApplianceCapacityPlaceholder, required: false },
+            { name: 'targetCerts', label: copy.oemApplianceCertsLabel, placeholder: copy.oemApplianceCertsPlaceholder, required: true },
+          ]
+        : [
+            { name: 'productSpec', label: copy.oemGeneralSpecLabel, placeholder: copy.oemGeneralSpecPlaceholder, required: true },
+            { name: 'materialFinish', label: copy.oemGeneralMaterialLabel, placeholder: copy.oemGeneralMaterialPlaceholder, required: false },
+            { name: 'targetCerts', label: copy.oemLightingCertsLabel, placeholder: copy.oemGeneralCertsPlaceholder, required: true },
+          ]
 
   const fields = input.customFields ?? defaultCustomFields
 

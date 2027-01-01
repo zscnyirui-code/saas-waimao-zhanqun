@@ -3,6 +3,7 @@
 // 全程不切换线上版本指针、不触发边缘部署、不提交任何询盘。
 
 import { AppError, isSiteLocale, type SiteLocale, type TrustLevel } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db } from '@platform/db'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
 import {
@@ -479,7 +480,7 @@ export async function compileHistoricalReleaseSnapshotFromDb(params: {
     throw new AppError('validation_failed', '历史发布版本快照缺少有效的 settings_snapshot')
   }
   const settings: SiteSettings = parsedFrozenSettings.data
-  const industry = rel.industry_pack === 'small_appliance' ? 'small_appliance' : (rel.industry_pack ?? 'lighting')
+  const industry = parseIndustry(rel.industry_pack) ?? 'lighting'
   const selectedTheme = getBuiltinThemeById(settings.theme.id) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]
   if (!selectedTheme) {
     throw new AppError('internal', '未找到可用的内置主题')

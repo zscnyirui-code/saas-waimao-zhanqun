@@ -149,6 +149,12 @@ export function resolveStyleSchemeProfiles(industryCode: string | null | undefin
   ]
 }
 
+/** The schemes to offer: a trade with one theme of its own has one, not the same theme three times */
+export function offeredStyleProfiles(industryCode: string | null | undefined): readonly StyleSchemeProfile[] {
+  const profiles = resolveStyleSchemeProfiles(industryCode)
+  return profiles.filter((p, at) => profiles.findIndex((q) => q.builtinThemeId === p.builtinThemeId) === at)
+}
+
 const onboardingMarketsSchema = z.object({
   session: z
     .object({

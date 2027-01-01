@@ -1,6 +1,8 @@
 // /site/templates: switch the site's base template suite (materializing promised 8-page draft suite & rearranging draft blocks)
 // or update its inquiry accent preset. Writes draft tables (site.settings + draft page/page_version) only; never auto-publishes live.
+
 import { AppError, isSiteLocale, type SiteLocale, scanFactRefs } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
 import { blockDevices } from '@platform/renderer/block-devices'
 import { BUILTIN_DEMOS, type BuiltinDemo, type DemoBlock, demoSection, getBuiltinDemo, lookProps, TRADE_HEADLINES } from '@platform/renderer/builtin-demos'
@@ -683,6 +685,8 @@ export interface DemoChoice extends DesignOutcome {
 }
 
 export interface TemplateChoices {
+  /** the shop's trade, whose designs the panel lists first */
+  readonly industry?: string | undefined
   readonly siteId: string
   readonly themeId: string
   readonly overrides: ThemeOverrides
@@ -768,6 +772,7 @@ export async function previewSiteTemplates(
       : { rows: [] }
     const theme = storedTheme(row.settings, row.pack)
     return {
+      industry: parseIndustry(row.pack),
       siteId,
       ...theme,
       updatedAt: row.revision,
@@ -785,7 +790,7 @@ export async function previewSiteTemplates(
 // settings is switchable too.
 export function storedTheme(settings: unknown, industryPack: string) {
   const theme = (settings as { theme?: { id?: unknown; overrides?: unknown } } | null)?.theme
-  const industry = industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(industryPack) ?? 'lighting'
   const base = getBuiltinThemeById(String(theme?.id)) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]
   return { themeId: base?.id ?? '', overrides: themeOverridesSchema.safeParse(theme?.overrides ?? {}).data ?? {} }
 }
