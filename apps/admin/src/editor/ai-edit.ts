@@ -62,7 +62,7 @@ function pathIssue(path: string, index: number): string | null {
     if (tokens[i] !== 'props') continue
     const key = tokens[i + 1]
     if (key === undefined) {
-      if (head === 'content') return `op ${index}: a block's props cannot be replaced as a whole`
+      if (head === 'content') return `op ${index}: a block's props cannot be replaced as a whole (settings such as look are not editable by AI)`
       continue
     }
     if (key === 'id' || key.startsWith('_')) return `op ${index}: ${key} is not editable by AI`
@@ -247,12 +247,12 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
       (id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden),
     )
     if (lockedHiddenChanged.length > 0) return { ok: false, issues: [`locked blocks cannot be hidden or shown: ${lockedHiddenChanged.join(', ')}`] }
-    // _v、_variant、_style、_devices、_place、_motion 只许原样保留（整块替换的写法也拦下）
+    // _v、_variant、look、_style、_devices、_place、_motion 只许原样保留（整块替换的写法也拦下）
     for (const [id, was] of beforeById) {
       const now = afterById.get(id)
       if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant)))
         return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
-      for (const key of ['_style', '_devices', '_place', '_motion'])
+      for (const key of ['look', '_style', '_devices', '_place', '_motion'])
         if (now && !deepEqual(was.props[key], now.props[key])) return { ok: false, issues: [`block ${id}: ${key} is not editable by AI`] }
     }
 

@@ -16,6 +16,7 @@ import {
   type InsertPlace,
   useEditorWindow,
 } from '@/editor/editor-window-context'
+import { readyStandIns } from '@/editor/ready-combinations'
 import type { RefusedTexts } from '@/editor/refused-text'
 import { JumpInside } from '@/editor/save-problem'
 import { sectionName } from '@/editor/section-catalog'
@@ -564,7 +565,11 @@ export function EditorWindow(props: EditorWindowProps) {
   const config = useMemo<Config>(
     () => ({
       ...props.config,
-      components: Object.fromEntries(Object.entries(props.config.components).map(([type, part]) => [type, { ...part, label: sectionName(type, uiLocale) }])),
+      components: {
+        ...Object.fromEntries(Object.entries(props.config.components).map(([type, part]) => [type, { ...part, label: sectionName(type, uiLocale) }])),
+        // what the library's ready-made cards are dragged as
+        ...readyStandIns(uiLocale),
+      },
     }),
     [props.config, uiLocale],
   )

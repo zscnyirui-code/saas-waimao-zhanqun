@@ -1,5 +1,6 @@
 'use client'
 
+import { INDUSTRY_NAMES, parseIndustry, type SignupIndustry } from '@platform/core/industries'
 import { type FormEvent, useRef, useState } from 'react'
 import {
   getInviteWireMessages,
@@ -10,6 +11,7 @@ import {
 import {
   buildSignupHandoffUrl,
   hasMarketingJoinHandoff,
+  MARKETING_INDUSTRY_IDS,
   type MarketingBillingCycle,
   type MarketingIndustryId,
   type MarketingJoinHandoffContext,
@@ -197,12 +199,8 @@ export function JoinFunnel({
   const billingLabel =
     selectedBilling === 'monthly' ? copy.prefillBillingMonthly : selectedBilling === 'annual' ? copy.prefillBillingAnnual : copy.prefillBillingUnset
 
-  const industryLabel =
-    selectedIndustry === 'lighting'
-      ? copy.prefillIndustryLighting
-      : selectedIndustry === 'appliances'
-        ? copy.prefillIndustryAppliances
-        : copy.prefillIndustryUnset
+  const industryName = (id: MarketingIndustryId) => INDUSTRY_NAMES[parseIndustry(id) as SignupIndustry][locale === 'en' ? 'en' : 'zh-CN']
+  const industryLabel = selectedIndustry ? industryName(selectedIndustry) : copy.prefillIndustryUnset
 
   const langLabel = selectedLang === 'en' ? copy.prefillLangEn : copy.prefillLangZh
 
@@ -280,8 +278,11 @@ export function JoinFunnel({
                   className={inputClass}
                 >
                   <option value="">{copy.prefillIndustryUnset}</option>
-                  <option value="lighting">{copy.prefillIndustryLighting}</option>
-                  <option value="appliances">{copy.prefillIndustryAppliances}</option>
+                  {MARKETING_INDUSTRY_IDS.map((id) => (
+                    <option key={id} value={id}>
+                      {industryName(id)}
+                    </option>
+                  ))}
                 </select>
               </div>
 

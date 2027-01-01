@@ -7,6 +7,7 @@ type Locale = 'zh-CN' | 'en'
 const OWN_LABELS: Record<Locale, Readonly<Record<string, string>>> = {
   'zh-CN': {
     productIds: '产品',
+    examplePictures: '示例产品的图片',
     headers: '列标题',
     rows: '表格内容',
     plan: '价格方案',
@@ -32,6 +33,7 @@ const OWN_LABELS: Record<Locale, Readonly<Record<string, string>>> = {
   },
   en: {
     productIds: 'Products',
+    examplePictures: 'Pictures of the sample products',
     headers: 'Column headings',
     rows: 'Table rows',
     plan: 'Price plans',

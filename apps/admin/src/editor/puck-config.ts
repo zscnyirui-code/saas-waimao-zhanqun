@@ -39,8 +39,10 @@ import {
   makeWordsField,
   type PartSchema,
 } from './fields.tsx'
+import { GridItemFrame } from './grid-resize.tsx'
 import { propLabel } from './prop-labels.ts'
 import { isExampleCategory, sampleProps, startingPictures } from './section-catalog.ts'
+import { SectionArrivals } from './section-motion.tsx'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 import { ShopListingContext, useShopListing } from './storefront-block.tsx'
 
@@ -49,6 +51,8 @@ export interface PuckConfigOptions {
   /** Language of the content being edited, which decides what counts as an unchanged example */
   contentLocale?: EditorLocale
   requiredBlockIds?: readonly string[]
+  /** The types of those blocks; absent: any block may be one of them */
+  requiredTypes?: ReadonlySet<string>
   factValues?: Readonly<Record<string, string>>
   baseTheme?: Theme
   themeOverrides?: ThemeOverrides
@@ -283,6 +287,16 @@ export function fieldsForBlock(
       metadata: { variantPicker: true, blockType: def.type },
     } as Field
   }
+  // the layout of sections without variants of their own: the same picture cards, and no slugs to read
+  if (out.look && props.look) {
+    const values = (props.look.enum ?? []) as string[]
+    out.look = {
+      ...out.look,
+      type: 'select',
+      options: values.map((v) => ({ label: v, value: v })),
+      metadata: { variantPicker: true, blockType: def.type },
+    } as Field
+  }
   out._style = blockStyleField(locale) as unknown as Field
   out._devices = blockDevicesField(locale) as unknown as Field
   return out
@@ -342,6 +356,16 @@ function AsStored({
   return filled ? createElement(ShopListingContext, { value: listing }, draw(own, true)) : draw(own)
 }
 
+const isEmptyList = (value: unknown): boolean => !Array.isArray(value) || value.length === 0
+
+/** Whether the block's own settings ask for sample product cards, whose pictures are then there to change */
+function drawsSamples(type: string, props: Record<string, unknown>): boolean {
+  if (props.examples !== true) return false
+  if (type === 'RelatedProducts') return isEmptyList(props.productIds)
+  if (type === 'ProductGrid' && (props.source as { kind?: unknown } | undefined)?.kind !== 'all') return false
+  return isEmptyList(props.items)
+}
+
 const STARTS_FROM_THE_SHOP = new Set(['CategoryGrid', 'RelatedProducts'])
 
 export const rootLimit = (key: 'title' | 'description'): number | undefined =>
@@ -380,7 +404,11 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         defaultTheme: opts.baseTheme,
       })
       const styled = withBlockStyle(drawn, renderProps._style, (opts.baseTheme ?? defaultBaseTheme()).tokens.font.baseSize)
-      const preview = withBlockDevices(styled, renderProps._devices, opts.locale)
+      const devices = withBlockDevices(styled, renderProps._devices, opts.locale)
+      // an item of a grid is drawn at its size, with its handle
+      const preview = (renderProps.puck as { isEditing?: boolean } | undefined)?.isEditing
+        ? createElement(GridItemFrame, { blockId: id, place: renderProps._place, locale: opts.locale }, devices)
+        : devices
       // the block note is for a block publishing leaves out; a field that alone is an example says so on its label
       if (filled || !exampleMarkOf(def.type, renderProps, contentLocale)?.left) return preview
       return createElement(
@@ -404,6 +432,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
       resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
         const next: Record<string, Field> = { ...fields }
         const curProps = data.props ?? {}
+        if (next.examplePictures) next.examplePictures = { ...next.examplePictures, visible: drawsSamples(def.type, curProps) } as Field
         if (required.has(String(curProps.id))) next._devices = blockDevicesField(opts.locale, true) as unknown as Field
         for (const [key, maxLength] of tofFields) {
           next[key] = {
@@ -422,7 +451,12 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         return next
       },
       render: opts.sampleContent ? (drawn: Record<string, unknown>) => createElement(AsStored, { slots: def.slots ?? [], draw, drawn }) : draw,
-      resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
+      // Puck asks every block that has this after every change, and each answer draws the editor once more
+      ...(!opts.requiredTypes || opts.requiredTypes.has(def.type)
+        ? {
+            resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
+          }
+        : {}),
     }
     groups.set(def.group, [...(groups.get(def.group) ?? []), def.type])
   }
@@ -441,8 +475,14 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
         title: { type: 'text', maxLength: rootLimit('title'), label: propLabel('title', opts.locale) },
         description: { type: 'textarea', maxLength: rootLimit('description'), label: propLabel('description', opts.locale) },
       },
-      render: ({ children }: { children?: ReactNode }) =>
-        createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+      render: ({ children, puck }: { children?: ReactNode; puck?: { isEditing?: boolean } }) =>
+        createElement(
+          Fragment,
+          null,
+          // inside the editor a section that arrives plays its motion once
+          puck?.isEditing ? createElement(SectionArrivals) : null,
+          createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+        ),
     },
   } as unknown as Config
 }

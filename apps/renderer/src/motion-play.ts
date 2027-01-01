@@ -2,7 +2,19 @@
 // picture in the library and on the editor canvas. It uses the browser's own animations on the storefront's markup, with the
 // movements and paces of motion-layer.ts, and leaves the markup as it found it. Browser code: no node modules here.
 import { DEFAULT_SITE_MOTION, type SiteMotion } from '@platform/sitespec'
-import { MOTION_KEYFRAMES, MOTION_PARTS, MARQUEE_REFERENCE_PX, motionPresetForBlock, motionValues } from './motion-layer.ts'
+import {
+  chosenMotionSteps,
+  MARQUEE_REFERENCE_PX,
+  MOTION_KEYFRAMES,
+  MOTION_PART_LIST,
+  MOTION_PARTS,
+  MOTION_ROW_LIST,
+  type MotionPresetId,
+  motionPresetForBlock,
+  motionTurn,
+  motionValues,
+  parallaxShare,
+} from './motion-layer.ts'
 
 export interface PlayMotionOptions {
   /** The section's type in the registry, and which of its looks */
@@ -11,6 +23,8 @@ export interface PlayMotionOptions {
   readonly motion?: SiteMotion | undefined
   /** Starts again after a pause until stopped */
   readonly repeat?: boolean
+  /** The motion the section has on the page, already resolved; without it, the one its kind has by itself */
+  readonly preset?: MotionPresetId | 'none' | undefined
 }
 
 const PAUSE = 1200
@@ -20,7 +34,7 @@ const nothing = (): void => {}
 /** Counts the figures up as the published page does; returns the way back to the exact text. */
 function countUp(root: Element, duration: number): () => void {
   const view = root.ownerDocument.defaultView
-  const figures = [...root.querySelectorAll('dd')].flatMap((dd) => {
+  const figures = [...root.querySelectorAll('dd, [data-figure]')].flatMap((dd) => {
     const raw = dd.textContent ?? ''
     const m = /^([^0-9-]*)([0-9][0-9,.]*)(.*)$/s.exec(raw)
     const target = Number(m?.[2]?.replace(/,/g, ''))
@@ -44,10 +58,10 @@ function countUp(root: Element, duration: number): () => void {
 }
 
 /** `host` holds the drawn section. Returns what stops it; calling that twice is fine. */
-export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_SITE_MOTION, repeat = false }: PlayMotionOptions): () => void {
+export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_SITE_MOTION, repeat = false, preset }: PlayMotionOptions): () => void {
   const view = host.ownerDocument.defaultView
   const root = host.matches(ROOT) ? host : host.querySelector<HTMLElement>(ROOT)
-  if (!view || !root || typeof root.animate !== 'function' || !motion.enabled) return nothing
+  if (!view || !root || typeof root.animate !== 'function' || !motion.enabled || preset === 'none') return nothing
   if (view.matchMedia('(prefers-reduced-motion: reduce)').matches) return nothing
 
   const v = motionValues(motion)
@@ -56,6 +70,10 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
   let timer = 0
   const animate = (el: Element, frames: Keyframe[], timing: KeyframeAnimationOptions): void => {
     const animation = el.animate(frames, timing)
+    // stopping one rejects its promise of having finished: that is what was asked for, anything else is still an error
+    animation.finished?.catch((error: unknown) => {
+      if ((error as { name?: string } | null)?.name !== 'AbortError') throw error
+    })
     running.add(animation)
     animation.onfinish = () => running.delete(animation)
   }
@@ -71,11 +89,13 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
   }))
   const comeIn = (el: Element, turn = 0) => animate(el, enter, { duration: v.reveal, delay: turn * v.step, easing: v.enter, fill: 'backwards' })
 
+  // On the canvas the section as a whole is Puck's box around it, which stays while the markup inside is drawn again
+  const whole = host.matches('[data-puck-component]') ? host : root
   const parts = [...root.querySelectorAll(MOTION_PARTS)]
   // the section as a whole keeps its size, as on the published page
   const rootComesIn = () =>
     animate(
-      root,
+      whole,
       [
         { opacity: '0', transform: `translateY(${v.distance}px)` },
         { opacity: '1', transform: 'none' },
@@ -93,26 +113,69 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
     })
   }
 
+  /** A motion the section was told to have: the movements of the published page. Returns how long they take. */
+  const chosenRound = (chosen: MotionPresetId): number => {
+    if (chosen === 'marquee') return scroll(root.querySelector<HTMLElement>(`.marquee-track, .announcement-inner, ${MOTION_ROW_LIST}`) ?? (root as HTMLElement))
+    if (chosen === 'parallax') return drift()
+    let length = 0
+    for (const { of, frames, duration, delay, step, easing, rise } of chosenMotionSteps(chosen, motion)) {
+      let list: Element[] = of === 'root' ? [whole] : [...root.querySelectorAll(of === 'cards' ? '.card' : MOTION_PART_LIST)]
+      if (list.length === 0 && of === 'parts') list = [whole]
+      list.forEach((el, i) => {
+        const after = delay + motionTurn(i, rise) * step
+        const timing: KeyframeAnimationOptions = rise
+          ? { duration, delay: after, easing, iterations: 2, direction: 'alternate' }
+          : { duration, delay: after, easing, fill: 'backwards' }
+        animate(el, frames, timing)
+        length = Math.max(length, after + duration * (rise ? 2 : 1))
+      })
+    }
+    if (chosen === 'count-up') {
+      undo.push(countUp(root, v.count))
+      length = Math.max(length, v.count)
+    }
+    return length
+  }
+
+  /** The pictures travel inside their frames, grown by as much as they travel so that no edge shows. */
+  const drift = (): number => {
+    const duration = Math.max(v.reveal * 4, 2400)
+    for (const picture of root.querySelectorAll<HTMLElement>('img')) {
+      const share = parallaxShare(motion)
+      const [far, scale] = [share * (picture.offsetHeight || 400), 1 + 2 * share]
+      if (picture.parentElement) style(picture.parentElement, { overflow: 'hidden' })
+      animate(picture, [{ transform: `translateY(${-far}px) scale(${scale})` }, { transform: `translateY(${far}px) scale(${scale})` }], {
+        duration,
+        easing: 'ease-in-out',
+      })
+    }
+    return duration
+  }
+
+  /** A line that runs once out on one side and in from the other */
+  const scroll = (line: HTMLElement): number => {
+    const width = line.scrollWidth || MARQUEE_REFERENCE_PX
+    const duration = ((v.marquee * 1000) / MARQUEE_REFERENCE_PX) * width * 2
+    if (line.parentElement instanceof view.HTMLElement) style(line.parentElement, { overflow: 'hidden' })
+    animate(
+      line,
+      [
+        { transform: 'none', offset: 0 },
+        { transform: 'translateX(-100%)', offset: 0.5 },
+        { transform: 'translateX(100%)', offset: 0.5 },
+        { transform: 'none', offset: 1 },
+      ],
+      { duration },
+    )
+    return duration
+  }
+
   /** One round; how long it takes in milliseconds. */
   const round = (): number => {
+    if (preset) return chosenRound(preset)
     switch (motionPresetForBlock(type, look)) {
-      case 'marquee': {
-        const line = root.querySelector<HTMLElement>('.marquee-track') ?? root.querySelector<HTMLElement>('.announcement-inner') ?? root
-        const width = line.scrollWidth || MARQUEE_REFERENCE_PX
-        const duration = ((v.marquee * 1000) / MARQUEE_REFERENCE_PX) * width * 2
-        if (line.parentElement instanceof view.HTMLElement) style(line.parentElement, { overflow: 'hidden' })
-        animate(
-          line,
-          [
-            { transform: 'none', offset: 0 },
-            { transform: 'translateX(-100%)', offset: 0.5 },
-            { transform: 'translateX(100%)', offset: 0.5 },
-            { transform: 'none', offset: 1 },
-          ],
-          { duration },
-        )
-        return duration
-      }
+      case 'marquee':
+        return scroll(root.querySelector<HTMLElement>('.marquee-track') ?? root.querySelector<HTMLElement>('.announcement-inner') ?? (root as HTMLElement))
       case 'count-up':
         partsComeIn()
         undo.push(countUp(root, v.count))
@@ -122,7 +185,7 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
         const [first, second] = slides
         if (!first || !second) {
           animate(
-            root,
+            whole,
             MOTION_KEYFRAMES['motion-reveal-mask'].map((frame) => ({ ...frame })),
             { duration: v.reveal, easing: 'ease-in-out' },
           )

@@ -5,7 +5,7 @@ import { type FactRefLocation, MAX_CONTENT_DEPTH, scanFactRefs, type SiteLocale 
 import type { z } from 'zod'
 import type { BlockRegistry } from './block.ts'
 import { type ComponentData, componentSchema, isValidRoute, PAGE_TYPES, type PageData, type PageType, pageDataSchema, pageDocumentSchema, REQUIRED_PAGE_TYPES, SINGLETON_PAGE_TYPES, walkBlocks } from './page.ts'
-import { idSchema } from './primitives.ts'
+import { idSchema, MAX_BLOCKS_PER_PAGE } from './primitives.ts'
 import { type SiteSettings, siteSettingsSchema } from './site.ts'
 
 export type IssueLevel = 'error' | 'warning'
@@ -21,7 +21,7 @@ export interface Issue {
 }
 
 export const MAX_BLOCK_DEPTH = 4
-export const MAX_BLOCKS_PER_PAGE = 200
+export { MAX_BLOCKS_PER_PAGE }
 
 const escapePointer = (segment: string): string => segment.replace(/~/g, '~0').replace(/\//g, '~1')
 const toPointer = (base: string, path: readonly PropertyKey[]): string => base + path.map((p) => `/${escapePointer(String(p))}`).join('')

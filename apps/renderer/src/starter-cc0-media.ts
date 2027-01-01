@@ -413,6 +413,29 @@ export const STARTER_CC0_MEDIA: readonly StarterCc0MediaItem[] = [
   },
 ] as const
 
+/** A toy locomotive and a telephone of 1876 stand for nothing their trades sell today: never shown as goods, a story or the works */
+export const STARTER_NOT_GOODS: readonly string[] = ['cc0-machinery-logistics', 'cc0-electronics-application']
+
+/**
+ * The three photos that stand for each trade's goods, by their number in STARTER_CC0_MEDIA. The public demo sites and a shop
+ * that takes a demo use this one list, so the shop gets what the gallery shows. Two trades have only two photos of their own
+ * goods: the third is the harbour crane (machinery) and the shelves (electronics).
+ */
+const GOODS: Readonly<Record<string, readonly [number, number, number]>> = {
+  lighting: [1, 2, 3],
+  small_appliance: [4, 5, 6],
+  machinery: [7, 8, 3],
+  furniture: [10, 11, 12],
+  textiles: [13, 14, 15],
+  auto_parts: [16, 17, 18],
+  electronics: [19, 21, 6],
+  building_materials: [22, 23, 24],
+  packaging: [25, 26, 27],
+  beauty_personal_care: [28, 29, 30],
+}
+export const starterGoodsPhotos = (trade: string): readonly StarterCc0MediaItem[] =>
+  (GOODS[trade] ?? []).map((n) => STARTER_CC0_MEDIA[n - 1] as StarterCc0MediaItem)
+
 const BY_COMPACT_ID = new Map<string, StarterCc0MediaItem>(STARTER_CC0_MEDIA.map((item) => [item.assetId.replaceAll('-', '').toLowerCase(), item]))
 
 export function starterCc0ById(assetId: string): StarterCc0MediaItem | undefined {

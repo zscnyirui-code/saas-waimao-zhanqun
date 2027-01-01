@@ -2,6 +2,8 @@
 // The bar on the selected section of the full-window editor: drag it, move it up or down, change its look, columns and
 // space, copy it or delete it. Puck draws the bar's place, moves the section and keeps the undo steps; every button here
 // goes through Puck's own actions. What can be chosen is in section-choices.ts.
+import { canChooseMotion } from '@platform/renderer/motion-layer'
+import { placeInGrid } from '@platform/sitespec'
 import { ActionBar, createUsePuck, type Overrides, useGetPuck } from '@puckeditor/core'
 import {
   type ComponentPropsWithRef,
@@ -18,9 +20,13 @@ import {
 import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { GRID_WORDS, type GridSize, gridColumnsOf, resizeGridItem, SizePicture, sizeId, sizeOptions, sizeWords } from './grid-resize.tsx'
 import { LookPictures, useHasLooks } from './look-pictures.tsx'
+import en from './motion-panel/en.json'
+import zhCN from './motion-panel/zh-CN.json'
 import { sectionName } from './section-catalog.ts'
 import { type Choice, type ColumnChoice, columnsOf, type SpaceChoice, type SpaceGroup, type SpaceSize, spacesOf } from './section-choices.ts'
+import { SectionMotion } from './section-motion.tsx'
 import type { ThumbnailSite } from './section-thumbnail.tsx'
 import { type AnyBlock, isBlockLike } from './tree.ts'
 
@@ -89,7 +95,7 @@ const COPY = {
   },
 } as const
 
-type Panel = 'look' | 'columns' | 'space'
+type Panel = 'look' | 'columns' | 'space' | 'size' | 'motion'
 type Icon = 'drag' | 'up' | 'down' | Panel | 'copy' | 'remove'
 
 const ICONS: Record<Icon, ReactElement> = {
@@ -99,6 +105,8 @@ const ICONS: Record<Icon, ReactElement> = {
   look: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   columns: <path d="M4 5h16v14H4zM9.3 5v14M14.7 5v14" />,
   space: <path d="M4 3h16M4 21h16M12 7v10M9 9.5L12 7l3 2.5M9 14.5l3 2.5 3-2.5" />,
+  size: <path d="M4 4h16v16H4zM12 12l5 5M17 12v5h-5" />,
+  motion: <path d="M12 8a6 6 0 1 0 6 6M18 14a6 6 0 1 0-6-6M3 8h5M2 12h3M3 16h2" />,
   copy: <path d="M9 9h11v11H9zM5 15H4V4h11v1" />,
   remove: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
 }
@@ -205,10 +213,11 @@ function SpacePicture({ size, about }: { size: SpaceSize; about: SpaceGroup['abo
   )
 }
 
-function ChoiceButton({ pressed, onPress, children }: { pressed: boolean; onPress: () => void; children: ReactNode }): ReactElement {
+function ChoiceButton({ pressed, onPress, size, children }: { pressed: boolean; onPress: () => void; size?: string; children: ReactNode }): ReactElement {
   return (
     <button
       type="button"
+      data-size-option={size}
       aria-pressed={pressed}
       onClick={onPress}
       className="flex min-h-11 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-[var(--radius-control)] border-2 border-line bg-surface p-2 text-center text-sm text-ink-muted hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-medium aria-pressed:text-brand"
@@ -278,6 +287,7 @@ function Buttons({
   dragHandleRef?: (element: Element | null) => void
 }): ReactElement | null {
   const c = COPY[uiLocale]
+  const motionCopy = (uiLocale === 'en' ? en : zhCN).section
   const editor = useEditorWindow()
   const getPuck = useGetPuck()
   const item = usePuck((s) => s.selectedItem) as AnyBlock | null
@@ -286,7 +296,7 @@ function Buttons({
   const index = usePuck((s) => s.getSelectorForId(id)?.index)
   const count = usePuck((s) => (zone === undefined ? 0 : siblingsOf(s.appState.data, zone, s.getItemById)))
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [said, setSaid] = useState('')
+  const [said, setSaid] = useState<string | GridSize>('')
   const box = useRef<HTMLDivElement>(null)
   const panelId = useId()
 
@@ -294,6 +304,7 @@ function Buttons({
   const type = item?.type ?? ''
   const props = item?.props
   const inside = zone !== undefined && !zone.startsWith('root:')
+  const gridColumns = usePuck((s) => gridColumnsOf(s.getSelectorForId(id)?.zone, s.getItemById))
   const hasLooks = useHasLooks(type, props)
   const columns = useMemo(() => (props ? columnsOf(type, props, site) : null), [type, props, site])
   const spaces = useMemo(() => (props ? spacesOf(type, props, inside) : []), [type, props, inside])
@@ -314,9 +325,26 @@ function Buttons({
       if (screen) element.style.maxWidth = `${screen - 8}px`
       const rect = element.getBoundingClientRect()
       const by = rect.left < 4 ? 4 - rect.left : Math.min(0, view.innerWidth - 4 - rect.right)
-      if (by !== 0) element.style.translate = `${by / scale}px 0`
+      // at the top of the page the bar lies inside the section, and over the size handle of a low grid item: it then
+      // goes below the handle
+      const handle = view.document.querySelector('[data-grid-handle]')?.getBoundingClientRect()
+      const covers = handle && handle.right > rect.left + by && handle.left < rect.right + by && handle.bottom > rect.top && handle.top < rect.bottom
+      const down = covers ? handle.bottom + 4 - rect.top : 0
+      if (by !== 0 || down !== 0) element.style.translate = `${by / scale}px ${down / scale}px`
+      // a moved bar leaves its box behind, in this wrapper and in Puck's around it: they must not take the mouse there
+      // written only when it changes: Puck's own wrapper is watched below, so a write there brings place() back
+      for (const around of [element.parentElement, element.parentElement?.parentElement])
+        if (around && around.style.pointerEvents !== (down ? 'none' : '')) around.style.pointerEvents = down ? 'none' : ''
+      element.style.pointerEvents = down ? 'auto' : ''
     }
     place()
+    // Puck may move its outline, which the bar hangs from, or its own wrapper around the bar, after the bar is placed
+    const again = () => view.requestAnimationFrame(place)
+    again()
+    const overlay = element.closest('[data-puck-overlay]')
+    const moved = overlay ? new MutationObserver(again) : null
+    for (const hung of [overlay, element.parentElement?.parentElement])
+      if (overlay && hung) moved?.observe(hung, { attributes: true, attributeFilter: ['style'] })
     view.addEventListener('resize', place)
     // the canvas is scaled again when a panel beside it opens or closes: its frame's parent carries the scale
     const scaled = view.frameElement?.parentElement
@@ -325,6 +353,7 @@ function Buttons({
     return () => {
       view.removeEventListener('resize', place)
       watch?.disconnect()
+      moved?.disconnect()
     }
   }, [index, zone, hasLooks, columns === null, spaces.length === 0])
 
@@ -446,6 +475,8 @@ function Buttons({
               {hasLooks ? opener('look', c.look, c.lookLong) : null}
               {columns ? opener('columns', c.columns, c.columnsLong) : null}
               {spaces.length > 0 ? opener('space', c.space, c.spaceLong) : null}
+              {gridColumns ? opener('size', GRID_WORDS[uiLocale].tool, GRID_WORDS[uiLocale].toolLong) : null}
+              {canChooseMotion(type) ? opener('motion', motionCopy.tool, motionCopy.toolLong) : null}
             </div>
             <div className={group}>
               <Tool icon="copy" name={c.copy} label={c.copyLong} off={needed} onPress={copy} />
@@ -455,16 +486,17 @@ function Buttons({
         </ActionBar>
       </div>
       <p role="status" className="sr-only">
-        {said}
+        {typeof said === 'string' ? said : sizeWords(said, placeInGrid(props._place, gridColumns), uiLocale)}
       </p>
       {panel ? (
         <section
           id={panelId}
-          aria-label={{ look: c.lookLong, columns: c.columnsLong, space: c.spaceLong }[panel]}
+          aria-label={{ look: c.lookLong, columns: c.columnsLong, space: c.spaceLong, size: GRID_WORDS[uiLocale].toolLong, motion: motionCopy.toolLong }[panel]}
           data-section-panel={panel}
           className="absolute end-0 top-full z-10 mt-2 flex max-h-[60vh] w-[min(26rem,calc(100vw-8px))] flex-col gap-4 overflow-y-auto rounded-[var(--radius-card)] border border-line bg-surface p-3 text-sm text-ink shadow-[var(--shadow-floating)]"
         >
           {panel === 'look' ? <LookPictures type={type} props={props} uiLocale={uiLocale} contentLocale={contentLocale} onChoose={choose} /> : null}
+          {panel === 'motion' ? <SectionMotion id={id} type={type} props={props} uiLocale={uiLocale} onChoose={choose} /> : null}
           {panel === 'columns' && columns ? (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -476,6 +508,26 @@ function Buttons({
                 ))}
               </div>
               {editor?.device === 'phone' ? <p className="text-ink-muted">{c.phone}</p> : null}
+            </>
+          ) : null}
+          {panel === 'size' && gridColumns ? (
+            <>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-2">
+                {sizeOptions(gridColumns, uiLocale).map((option) => (
+                  <ChoiceButton
+                    key={option.id}
+                    size={option.id}
+                    pressed={option.id === sizeId(placeInGrid(props._place, gridColumns))}
+                    onPress={() => {
+                      if (resizeGridItem(getPuck, id, option)) setSaid(option)
+                    }}
+                  >
+                    <SizePicture cols={option.cols} rows={option.rows} columns={gridColumns} />
+                    {option.label}
+                  </ChoiceButton>
+                ))}
+              </div>
+              {editor?.device === 'phone' ? <p className="text-ink-muted">{GRID_WORDS[uiLocale].phone}</p> : null}
             </>
           ) : null}
           {panel === 'space'

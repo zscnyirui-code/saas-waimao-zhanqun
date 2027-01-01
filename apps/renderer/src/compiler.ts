@@ -20,6 +20,7 @@ import {
   applyOverrides,
   type BlockRegistry,
   type ComponentData,
+  DEFAULT_SITE_MOTION,
   type Link,
   type PageData,
   type SitePageInput,
@@ -464,6 +465,7 @@ interface InteractiveNeeds {
   readonly hasSubscribe: boolean
   readonly hasCatalogFilter: boolean
   readonly hasCarousel: boolean
+  readonly hasScrollingCarousel: boolean
   readonly hasLangSwitcher: boolean
   readonly hasCart: boolean
   readonly hasVideoTrigger: boolean
@@ -510,6 +512,35 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '    var next = root.querySelector(".carousel-next");',
       '    if (prev) prev.addEventListener("click", function () { show(idx - 1); });',
       '    if (next) next.addEventListener("click", function () { show(idx + 1); });',
+      '  });',
+    )
+  }
+  if (flags.hasScrollingCarousel) {
+    // where the pictures stand says which one is shown, so a swipe and the buttons never disagree
+    parts.push(
+      '  document.querySelectorAll("[data-carousel-scroll]").forEach(function (root) {',
+      '    var track = root.querySelector(".carousel-track");',
+      '    var slides = root.querySelectorAll(".carousel-slide");',
+      '    if (!track || slides.length < 2) return;',
+      '    var target = null, idle;',
+      '    function step(by) {',
+      '      var rtl = getComputedStyle(track).direction === "rtl";',
+      '      var edge = rtl ? "right" : "left";',
+      '      var start = track.getBoundingClientRect()[edge];',
+      '      var away = Array.prototype.map.call(slides, function (s) { return Math.abs(s.getBoundingClientRect()[edge] - start); });',
+      // while the pictures are still on their way, the next click counts from where they are going
+      '      var at = target === null ? away.indexOf(Math.min.apply(null, away)) : target;',
+      '      target = (at + by + slides.length) % slides.length;',
+      '      var to = slides[target];',
+      '      track.scrollTo({ left: track.scrollLeft + to.getBoundingClientRect()[edge] - start });',
+      '    }',
+      '    function settled() { clearTimeout(idle); idle = setTimeout(function () { target = null; }, 200); }',
+      '    track.addEventListener("scroll", settled);',
+      '    ["pointerdown", "touchstart", "wheel", "keydown"].forEach(function (type) { track.addEventListener(type, function () { target = null; }, { passive: true }); });',
+      '    var prev = root.querySelector(".carousel-prev");',
+      '    var next = root.querySelector(".carousel-next");',
+      '    if (prev) prev.addEventListener("click", function () { step(-1); });',
+      '    if (next) next.addEventListener("click", function () { step(1); });',
       '  });',
     )
   }
@@ -1080,6 +1111,75 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   return parts.join('\n')
 }
 
+/**
+ * What one page loads of the site's script: the parts of the blocks on it, and with any of them the base every page of
+ * the site shares (forms and the links to them, search, language menu, consent), so that such pages share one file.
+ * A page that needs none of it takes none of it.
+ */
+function pageNeeds(site: InteractiveNeeds, html: string): InteractiveNeeds {
+  const has = (needed: boolean, found: RegExp) => needed && found.test(html)
+  const own = {
+    ...site,
+    hasForm: has(site.hasForm, /data-inquiry-form|href="#inquiry"/),
+    hasSubscribe: has(site.hasSubscribe, /data-subscribe-form/),
+    hasCatalogFilter: has(site.hasCatalogFilter, /data-catalog-filter/),
+    hasCarousel: has(site.hasCarousel, /data-carousel(?![\w-])/),
+    hasScrollingCarousel: has(site.hasScrollingCarousel, /data-carousel-scroll/),
+    hasCart: has(site.hasCart, /data-inquiry-cart/),
+    hasVideoTrigger: has(site.hasVideoTrigger, /data-video-trigger/),
+    hasDialogFallback: has(site.hasDialogFallback, /data-dialog-open/),
+    hasShowcaseControls: has(site.hasShowcaseControls, /showcase-logo-marquee|data-before-after-range|data-tab-list/),
+    hasSearch: has(site.hasSearch, /data-search-form/),
+  }
+  return hasAnyInteractiveNeed(own) ? { ...own, hasForm: site.hasForm, hasSearch: site.hasSearch } : own
+}
+
+/** The script tag of a page with this body; the file it names is kept in the plan until the release or preview is put together. */
+function pageScriptTag(plan: PreparedCompilePlan, body: string, motionChosen: boolean): string {
+  if (!plan.hashedInteractiveJsPath || plan.jsContent === null) return ''
+  let path = plan.hashedInteractiveJsPath
+  let content = plan.jsContent
+  if (plan.loaderOnly) {
+    if (!motionChosen) return ''
+  } else {
+    const needs = pageNeeds(plan.needs, body)
+    // a page that needs nothing keeps only the loader of the motion script, and none where motion is off
+    if (!hasAnyInteractiveNeed(needs) && plan.validatedSettings.motion?.enabled === false) return ''
+    content = buildInteractiveJs(needs)
+    path = `assets/site.${sha256Short(content)}.js`
+  }
+  plan.scripts.set(path, content)
+  return `\n<script src="/${escapeHtml(path)}" defer></script>`
+}
+
+/** Adds the script files the pages name: new ones from the plan, those of pages kept from the last release from there. */
+export function addPageScripts(
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+  plan: PreparedCompilePlan,
+  previous?: CompiledReleaseArtifact,
+): void {
+  for (const [name, page] of Object.entries(files)) {
+    if (!name.endsWith('.html')) continue
+    for (const [, path] of page.content.matchAll(/<script src="\/(assets\/site\.[0-9a-f]+\.js)"/g)) {
+      const content = plan.scripts.get(path as string) ?? previous?.files[path as string]?.content
+      if (content !== undefined) files[path as string] = { content, contentType: 'application/javascript; charset=utf-8' }
+    }
+  }
+}
+
+/** Whether any section of the site chose its motion, and whether any of those choices moves */
+function motionChoices(pages: readonly SitePageInput[]): { any: boolean; moving: boolean } {
+  const chosen = new Set<unknown>()
+  const walk = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return
+    const own = (value as { _motion?: unknown })._motion
+    if (own !== undefined) chosen.add(own)
+    for (const item of Object.values(value)) walk(item)
+  }
+  for (const page of pages) walk(page.document)
+  return { any: chosen.size > 0, moving: [...chosen].some((motion) => motion !== 'none') }
+}
+
 function detectInteractiveNeeds(
   settings: SiteSettings,
   pages: readonly SitePageInput[],
@@ -1091,6 +1191,7 @@ function detectInteractiveNeeds(
   let hasSubscribe = false
   let hasCatalogFilter = false
   let hasCarousel = false
+  let hasScrollingCarousel = false
   let hasCart = false
   let hasVideoTrigger = false
   let hasDialogFallback = false
@@ -1133,6 +1234,11 @@ function detectInteractiveNeeds(
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
       if ((blk.type === 'ProductGallery' || blk.type === 'FactoryGallery') && props.layout === 'carousel') hasCarousel = true
+      // the gallery's look `carousel`: the same script, and its pictures scroll into view
+      if (blk.type === 'FactoryGallery' && effectiveVariant('FactoryGallery', props, 'grid') === 'carousel') {
+        hasCarousel = true
+        hasScrollingCarousel = true
+      }
       const def = registry.get(blk.type)
       for (const s of def?.slots ?? []) {
         if (Array.isArray(props[s])) scanBlocks(props[s] as unknown[])
@@ -1156,6 +1262,7 @@ function detectInteractiveNeeds(
     hasSubscribe,
     hasCatalogFilter,
     hasCarousel,
+    hasScrollingCarousel,
     hasLangSwitcher,
     hasCart,
     hasVideoTrigger,
@@ -1614,7 +1721,13 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     ? `<a class="btn btn-secondary" href="${escapeHtml(basketPageHref(ctx))}">${escapeHtml(basketCopy(locale).nav)}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${basketBtnHtml}${inquiryBtnHtml}</div></header>`
+  const brandHtml = `<a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a>`
+  const menuHtml = `<nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>`
+  const actionsHtml = `${langHtml}${basketBtnHtml}${inquiryBtnHtml}`
+  // every layout writes the name first; split moves the menu before it on wide screens (stylesheet), buttons are one group there
+  const headerHtml = `${brandHtml}${menuHtml}${theme.layout.header === 'split' ? `<div class="header-actions">${actionsHtml}</div>` : actionsHtml}`
+
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner">${headerHtml}</div></header>`
 }
 
 interface FooterLegalCopy {
@@ -1890,6 +2003,12 @@ export interface PreparedCompilePlan {
   readonly hashedCssPath: string
   readonly jsContent: string | null
   readonly hashedInteractiveJsPath: string | null
+  /** The script only loads the motion script, so only a page with a chosen motion names it */
+  readonly loaderOnly: boolean
+  /** Everything some page of the site needs; each page takes its own part of it */
+  readonly needs: InteractiveNeeds
+  /** Path to text of the script files the pages compiled with this plan name */
+  readonly scripts: Map<string, string>
   readonly interactiveScriptGzipBytes: number
   readonly motionJsContent: string
   readonly hashedMotionJsPath: string
@@ -1938,7 +2057,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   const blockStyles = blockStylesInUse(input.site.pages, registry)
   const siteFont = chose ? applyOverrides(input.theme.tokens, validation.settings.theme.overrides).font : {}
   const fonts = siteFonts({ ...siteFont, blocks: blockStyles.fonts }, validation.settings.locales)
-  const themeCss = buildThemeCss(input.theme, validation.settings)
+  const choices = motionChoices(input.site.pages)
+  const themeCss = buildThemeCss(input.theme, validation.settings, choices.any)
   const cssContent = (blockStyles.sized ? scaleFontSizes(themeCss) : themeCss) + (blockStyles.devices ? `\n${DEVICE_CSS}\n` : '') + (fonts?.css ?? '')
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
 
@@ -1946,13 +2066,16 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
   let jsContent: string | null = null
   let hashedInteractiveJsPath: string | null = null
   let interactiveScriptGzipBytes = 0
-  if (hasAnyInteractiveNeed(needs)) {
+  // a section that chose a motion needs the script that loads the motion script, also where nothing else needs one
+  const interactive = hasAnyInteractiveNeed(needs)
+  const loaderOnly = !interactive && choices.moving && validation.settings.motion?.enabled !== false
+  if (interactive || loaderOnly) {
     jsContent = buildInteractiveJs(needs)
     hashedInteractiveJsPath = `assets/site.${sha256Short(jsContent)}.js`
     interactiveScriptGzipBytes = gzipSync(Buffer.from(jsContent, 'utf8')).byteLength
   }
 
-  const motionJsContent = buildDeferredMotionJs()
+  const motionJsContent = buildDeferredMotionJs(choices.any ? (validation.settings.motion ?? DEFAULT_SITE_MOTION) : undefined)
   const hashedMotionJsPath = `assets/motion.${sha256Short(motionJsContent)}.js`
   const motionScriptGzipBytes = gzipSync(Buffer.from(motionJsContent, 'utf8')).byteLength
 
@@ -1974,6 +2097,9 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     hashedCssPath,
     jsContent,
     hashedInteractiveJsPath,
+    loaderOnly,
+    needs,
+    scripts: new Map(),
     interactiveScriptGzipBytes,
     motionJsContent,
     hashedMotionJsPath,
@@ -2262,6 +2388,7 @@ export function compileSinglePageForLocale(
     inquiryForm: input.inquiryForm,
     turnstileSiteKey: input.turnstileSiteKey?.trim() || undefined,
     lcpAssigned: false,
+    motion: { mark: resolvedSettings.motion?.enabled !== false },
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
 
@@ -2325,7 +2452,6 @@ export function compileSinglePageForLocale(
     : renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
 
   const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
   const shouldInjectChat = Boolean(plan.chatAssets && (input.enableStorefrontChat === true || chatBlockProps !== null))
@@ -2355,6 +2481,8 @@ export function compileSinglePageForLocale(
     ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
     : mainHtml
   const effectiveMainHtml = limitInquiryFields(placeInquiryAnchor(shownMainHtml))
+  const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml)
+  const scriptTag = pageScriptTag(plan, headerHtml + effectiveMainHtml + fallbackHtml + consentHtml + chatWidgetHtml + footerHtml, Boolean(ctx.motion?.chosen))
 
   const html = [
     '<!doctype html>',
@@ -2378,7 +2506,7 @@ export function compileSinglePageForLocale(
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${effectiveMainHtml}</main>`,
-    inquiryFallbackHtml(ctx, headerHtml, effectiveMainHtml, footerHtml),
+    fallbackHtml,
     consentHtml,
     chatWidgetHtml,
     footerHtml + scriptTag + chatScriptTag,
@@ -2526,7 +2654,8 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const headerHtml = renderHeader(ctx, route)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
-  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+  const fallbackHtml = inquiryFallbackHtml(ctx, headerHtml, mainHtml, footerHtml)
+  const scriptTag = pageScriptTag(plan, headerHtml + mainHtml + fallbackHtml + consentHtml + footerHtml, false)
   const extraEnd = extraBodyEndHtml ? `\n${extraBodyEndHtml}` : ''
 
   return [
@@ -2546,7 +2675,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main">${mainHtml}</main>`,
-    inquiryFallbackHtml(ctx, headerHtml, mainHtml, footerHtml),
+    fallbackHtml,
     consentHtml,
     footerHtml + scriptTag + extraEnd,
     '</body>',
@@ -2716,6 +2845,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   }
   markCertificateOnlyPages(files, plan.baseUrl)
 
+  addPageScripts(files, plan)
   const binaryFiles = addFontFiles(files, plan)
 
   return {

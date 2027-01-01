@@ -1,7 +1,11 @@
 // /site/templates: switch the site's base template suite (materializing promised 8-page draft suite & rearranging draft blocks)
 // or update its inquiry accent preset. Writes draft tables (site.settings + draft page/page_version) only; never auto-publishes live.
+
 import { AppError, isSiteLocale, type SiteLocale, scanFactRefs } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
+import { blockDevices } from '@platform/renderer/block-devices'
+import { BUILTIN_DEMOS, type BuiltinDemo, type DemoBlock, demoSection, getBuiltinDemo, lookProps, TRADE_HEADLINES } from '@platform/renderer/builtin-demos'
 import { type BuiltinSiteTemplate, FULL_BUILTIN_SITE_TEMPLATES, type SiteTemplateId, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -9,6 +13,8 @@ import {
   applyOverrides,
   checkContrast,
   coreRegistry,
+  DEVICES,
+  type Device,
   normalizeStoredDocument,
   type PageData,
   type PageType,
@@ -20,8 +26,11 @@ import { z } from 'zod'
 import { fromPuckData } from '@/editor/puck-data'
 import { sampleProps } from '@/editor/section-catalog'
 import { walkAll } from '@/editor/tree'
+import { companyNameFor, loadCompanyNames } from './company-names.ts'
+import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
 import { starterProductList } from './onboarding-generate.ts'
 import { countInquiryEntries, displayFactValue, insertVersion } from './pages.ts'
+import { storedAtSetup } from './published-company-names.ts'
 import type { AdminSession } from './session.ts'
 
 // Each pair meets 4.5:1.
@@ -120,20 +129,6 @@ export function resolveTemplateBlockVariant(blockType: string, figmaStyle: strin
   return alias && declared.includes(alias) ? alias : undefined
 }
 
-// The first words of a new home page. They name the trade and claim nothing about the company.
-const HOME_HEADLINES: Readonly<Record<string, readonly [en: string, zh: string]>> = {
-  lighting: ['Lighting for your projects', '为您的项目选灯具'],
-  small_appliance: ['Home appliances for your market', '适合您市场的小家电'],
-  machinery: ['Machines for your production line', '适合您生产线的机械设备'],
-  building_materials: ['Building materials for your next project', '为您的下一个工程选建材'],
-  auto_parts: ['Auto parts for your customers', '为您的客户选汽车配件'],
-  electronics: ['Electronics for your product line', '适合您产品线的电子产品'],
-  packaging: ['Packaging for your products', '为您的产品选包装'],
-  furniture: ['Furniture for your spaces', '为您的空间选家具'],
-  beauty_personal_care: ['Beauty products for your brand', '适合您品牌的美妆个护'],
-  textiles: ['Textiles for your collection', '为您的系列选纺织品'],
-}
-
 type StarterParams = {
   readonly blockType: string
   readonly figmaStyle?: string
@@ -161,7 +156,7 @@ function starterContent(params: StarterParams): Record<string, unknown> | null {
   const pageName = isZh ? pageMeta.titleZh : pageMeta.titleEn
   if (blockType === 'PageHeader') content.title = pageName
   if (blockType === 'Hero') {
-    const opening = pageMeta.kind === 'home' && industry ? HOME_HEADLINES[industry] : undefined
+    const opening = pageMeta.kind === 'home' && industry ? TRADE_HEADLINES[industry] : undefined
     content.headline = opening ? opening[isZh ? 1 : 0] : pageName
   }
   if (blockType === 'CertificateWall') content.title ??= isZh ? '资质认证' : 'Certifications'
@@ -219,26 +214,156 @@ function sameContent(a: unknown, b: unknown): boolean {
 
 const looksOf = (type: string): readonly string[] => FULL_BLOCK_REGISTRY.get(type)?.variants ?? []
 
+type Section = PageData['content'][number]
+
+/** A section's content without what a design chooses anew: ids, versions and looks, also of the sections inside it */
+function bare(block: Section): Record<string, unknown> {
+  const { id: _id, _v, _variant, look: _look, ...own } = block.props as Record<string, unknown>
+  for (const slot of FULL_BLOCK_REGISTRY.get(block.type)?.slots ?? []) {
+    const inside = own[slot]
+    if (Array.isArray(inside)) own[slot] = (inside as Section[]).map((child) => ({ type: child.type, props: bare(child) }))
+  }
+  return own
+}
+
+const demoStarters = new Map<string, readonly Record<string, unknown>[]>()
+/** What any demo puts on this page as a section of this type */
+function demoStartersOf(type: string, kind: TemplateSuitePageKind, locale: SiteLocale): readonly Record<string, unknown>[] {
+  const key = `${type}|${kind}|${locale}`
+  const known = demoStarters.get(key)
+  if (known) return known
+  const made = BUILTIN_DEMOS.flatMap((demo) =>
+    (demo.pages.find((p) => p.kind === kind)?.blocks ?? [])
+      .filter((block) => block.type === type)
+      .map((block) => bare(demoSection(block, { locale, industry: demo.industry, kind, demo: demo.id, photos: true }, 'tpl'))),
+  )
+  demoStarters.set(key, made)
+  return made
+}
+
+const SEED_LOCALES = ['en', 'zh-CN', 'zh-TW'] as const satisfies readonly SiteLocale[]
+
+/** The headings sign-up and the setup wizard may have written: the company's name in each language */
+async function seedHeadlines(tx: Tx): Promise<ReadonlySet<string>> {
+  const source = await loadCompanyNames(tx)
+  if (!source) return new Set()
+  return new Set([storedAtSetup(source.legal_name), ...SEED_LOCALES.map((locale) => companyNameFor(source, locale))])
+}
+
 /**
- * A section an earlier template, or the shop's set-up, put on the page and nobody has touched since. Anything the merchant wrote, styled or hid
+ * The opening or form of sign-up and of the wizard, as they left it. A demo brings its own, often inside a grid where these
+ * cannot take its place. A look, a setting or a word of the merchant's makes the section theirs.
+ */
+function isUntouchedSeed(block: Section, seeded: ReadonlySet<string>): boolean {
+  const { id, _variant, look } = block.props as Record<string, unknown>
+  if (_variant !== undefined || look !== undefined) return false
+  const own = bare(block)
+  if (id === 'company-hero' && block.type === 'Hero')
+    return seeded.has(String(own.headline)) && sameContent(own, { headline: own.headline, media: { kind: 'none' }, align: 'start' })
+  return (
+    block.type === 'InquiryForm' &&
+    (['HOME', 'CONTACT'] as const).some((page) =>
+      SEED_LOCALES.some((l) => buildDefaultCompliancePage(page, l).content.some((seed) => seed.props.id === id && sameContent(own, bare(seed)))),
+    )
+  )
+}
+
+/**
+ * A section an earlier template or demo, or the shop's set-up, put on the page and nobody has touched since. Anything the merchant wrote, styled or hid
  * makes it theirs, and theirs is never taken away.
  */
-function isUntouchedStarter(block: PageData['content'][number], pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale): boolean {
-  const { id, _v, _variant, ...own } = block.props as Record<string, unknown>
+function isUntouchedStarter(block: Section, pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale): boolean {
+  const { id, _variant } = block.props as Record<string, unknown>
+  const own = bare(block)
   // the set-up's product list is left off the site while nothing is on sale; the template's own lists the same products
   if (id === 'home-products' && block.type === 'ProductGrid')
-    return (['en', 'zh-CN', 'zh-TW'] as const).some((l) => {
-      const { id: _id, _v: _version, ...list } = starterProductList(l).props
-      return sameContent(own, list)
-    })
+    return (['en', 'zh-CN', 'zh-TW'] as const).some((l) => sameContent(own, bare(starterProductList(l) as Section)))
   if (typeof id !== 'string' || !id.startsWith('tpl-')) return false
   // every template opens the home page with its own headline, so any of them may be the one that wrote it
-  const industries = block.type === 'Hero' && pageMeta.kind === 'home' ? Object.keys(HOME_HEADLINES) : [undefined]
+  const industries = block.type === 'Hero' && pageMeta.kind === 'home' ? Object.keys(TRADE_HEADLINES) : [undefined]
   const styles = block.type === 'Announcement' ? [undefined, 'Notice', 'Promo'] : [undefined, looksOf(block.type).find((l) => l === _variant)]
-  return styles.some((figmaStyle) => {
+  const fromTemplate = styles.some((figmaStyle) => {
     const params = { blockType: block.type, figmaStyle, baseId: '', usedIds: new Set<string>(), pageMeta, locale }
     return sameContent(own, exampleContent(params)) || industries.some((industry) => sameContent(own, starterContent({ ...params, industry })))
   })
+  return fromTemplate || demoStartersOf(block.type, pageMeta.kind, locale).some((content) => sameContent(own, content))
+}
+
+/** The sections a demo may put where the shop already asks visitors to write */
+const FORM_TYPES: ReadonlySet<string> = new Set(['InquiryForm', 'ContactForm', 'Consult', 'InquiryCart'])
+const slotsOf = (type: string): readonly string[] => FULL_BLOCK_REGISTRY.get(type)?.slots ?? []
+/** The kinds of device this section is still on, out of those its containers are on; none once it is hidden */
+const devicesOf = (block: Section, around: readonly Device[] = DEVICES): readonly Device[] => {
+  const props = block.props as Record<string, unknown>
+  if (props.hidden === true) return []
+  const own = blockDevices(props._devices)
+  return around.filter((device) => !own[device]?.hide)
+}
+/** Whether a buyer sees a form here on some device: a hidden section takes everything inside it along */
+const asks = (content: readonly Section[], around: readonly Device[] = DEVICES): boolean =>
+  content.some((block) => {
+    const on = devicesOf(block, around)
+    if (on.length === 0) return false
+    const props = block.props as Record<string, unknown>
+    return FORM_TYPES.has(block.type) || slotsOf(block.type).some((slot) => asks((props[slot] ?? []) as Section[], on))
+  })
+
+/** Whether a buyer sees an opening here on some device, the section itself or one inside it */
+const opens = (block: Section, around: readonly Device[] = DEVICES): boolean => {
+  const on = devicesOf(block, around)
+  if (on.length === 0) return false
+  const props = block.props as Record<string, unknown>
+  return block.type === 'Hero' || slotsOf(block.type).some((slot) => ((props[slot] ?? []) as Section[]).some((child) => opens(child, on)))
+}
+/** The opening in a demo's section, which may stand inside a grid */
+const heroOf = (block: DemoBlock): DemoBlock | undefined =>
+  block.type === 'Hero'
+    ? block
+    : Object.values(block.children ?? {})
+        .flat()
+        .map(heroOf)
+        .find((found) => found !== undefined)
+
+/** A new section of a demo without its forms, for a page whose owner already asks */
+function withoutForms(section: Section): Section {
+  const props = { ...(section.props as Record<string, unknown>) }
+  for (const slot of slotsOf(section.type)) {
+    const inside = (props[slot] ?? []) as Section[]
+    props[slot] = inside.filter((child) => !FORM_TYPES.has(child.type)).map(withoutForms)
+  }
+  return { ...section, props: props as Section['props'] }
+}
+
+/** A section a design wants on a page: how a section of the merchant's takes its look, and how a new one is made */
+interface WantedSection {
+  readonly type: string
+  readonly look: Record<string, string>
+  /** set on a demo's section that opens the page: the look it gives its opening */
+  readonly opening?: Record<string, string>
+  readonly create: (baseId: string, usedIds: Set<string>) => Section | null
+}
+
+function demoWanted(demo: BuiltinDemo, block: DemoBlock, pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale): WantedSection {
+  const hero = heroOf(block)
+  return {
+    type: block.type,
+    look: lookProps(block),
+    ...(hero ? { opening: lookProps(hero) } : {}),
+    create: (baseId, usedIds) => {
+      const section = demoSection(
+        block,
+        { locale, industry: demo.industry, kind: pageMeta.kind, demo: demo.id, photos: true },
+        nextUniqueBlockId(baseId, usedIds),
+      )
+      // the sections inside must not repeat an id the merchant's own carry
+      for (const slot of FULL_BLOCK_REGISTRY.get(block.type)?.slots ?? []) {
+        walkAll(((section.props as Record<string, unknown>)[slot] ?? []) as unknown[], (child) => {
+          child.props.id = nextUniqueBlockId(String(child.props.id), usedIds)
+        })
+      }
+      return section
+    },
+  }
 }
 
 export function buildTemplateLocalePageData(params: {
@@ -248,15 +373,14 @@ export function buildTemplateLocalePageData(params: {
   readonly existingPage: PageData | undefined
   readonly locale: SiteLocale
   readonly rearrangeBlocks: boolean
+  /** the page is built from this demo instead of from the template's blocks */
+  readonly demo?: BuiltinDemo
+  /** the company's names, by which a demo knows the opening that set-up wrote */
+  readonly seeded?: ReadonlySet<string>
 }): PageData {
-  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks } = params
+  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks, demo, seeded = new Set<string>() } = params
   const isZh = locale.startsWith('zh')
   const industrySlug = industry.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'suite'
-  const effectiveBlocks = templateBlocks.filter(
-    (b): b is TemplateBlockRef & { blockType: string } =>
-      typeof b.blockType === 'string' && b.blockType !== 'Header' && b.blockType !== 'Footer' && FULL_BLOCK_REGISTRY.has(b.blockType),
-  )
-
   if (existingPage && !rearrangeBlocks) {
     return existingPage
   }
@@ -264,7 +388,7 @@ export function buildTemplateLocalePageData(params: {
   const usedIds = new Set<string>()
   const existingByType = new Map<string, PageData['content'][number][]>()
   const existingTopLevel = (existingPage && Array.isArray(existingPage.content) ? existingPage.content : []).filter(
-    (blk) => !isUntouchedStarter(blk, pageMeta, locale),
+    (blk) => !isUntouchedStarter(blk, pageMeta, locale) && !(demo && isUntouchedSeed(blk, seeded)),
   )
 
   if (existingPage) {
@@ -278,36 +402,76 @@ export function buildTemplateLocalePageData(params: {
     }
   }
 
-  const consumedRefs = new Set<PageData['content'][number]>()
-  const content: PageData['content'][number][] = []
+  const wanted: readonly WantedSection[] = demo
+    ? (demo.pages.find((p) => p.kind === pageMeta.kind)?.blocks ?? []).map((block) => demoWanted(demo, block, pageMeta, locale))
+    : templateBlocks
+        .filter(
+          (b): b is TemplateBlockRef & { blockType: string } =>
+            typeof b.blockType === 'string' && b.blockType !== 'Header' && b.blockType !== 'Footer' && FULL_BLOCK_REGISTRY.has(b.blockType),
+        )
+        .map((ref): WantedSection => {
+          const variant = resolveTemplateBlockVariant(ref.blockType, ref.figmaStyle)
+          return {
+            type: ref.blockType,
+            look: variant ? { _variant: variant } : {},
+            create: (baseId, ids) =>
+              buildStarterTemplateBlock({
+                blockType: ref.blockType,
+                figmaStyle: ref.figmaStyle,
+                baseId,
+                usedIds: ids,
+                pageMeta,
+                locale,
+                industry,
+              }),
+          }
+        })
 
-  effectiveBlocks.forEach((ref, idx) => {
-    const bType = ref.blockType
-    const bucket = existingByType.get(bType)
-    const reused = bucket?.shift()
-    if (reused) {
-      consumedRefs.add(reused)
-      // Merchant content stays; the template's style is what a switch changes.
-      const variant = resolveTemplateBlockVariant(bType, ref.figmaStyle)
-      content.push(
-        variant && (reused.props as Record<string, unknown>)._variant !== variant
-          ? { ...reused, props: { ...reused.props, _variant: variant } as PageData['content'][number]['props'] }
-          : reused,
-      )
+  const consumedRefs = new Set<Section>()
+  const content: Section[] = []
+  const merchantAsks = asks(existingTopLevel)
+
+  // The merchant's own opening stands where the demo's would, also where that one sits in a grid; one of theirs that
+  // holds their opening comes whole. A grid of theirs without one is never taken for the demo's opening.
+  // A template opens with a plain Hero and finds one of the merchant's by itself, but not one that a demo put in a grid.
+  const first = existingTopLevel.find((blk) => opens(blk))
+  const fromDemo = first !== undefined && first.type !== 'Hero' && String(first.props.id).startsWith('tpl-')
+  const openingIdx = wanted.findIndex((ref) => (demo ? ref.opening : fromDemo && ref.type === 'Hero'))
+  const mine = openingIdx < 0 ? undefined : first
+  if (mine) {
+    const bucket = existingByType.get(mine.type) as Section[]
+    bucket.splice(bucket.indexOf(mine), 1)
+  }
+  /** A section of the merchant's in the design's look: what it says stays */
+  const dressed = (block: Section, look: Record<string, string>): Section =>
+    Object.entries(look).some(([key, value]) => (block.props as Record<string, unknown>)[key] !== value)
+      ? { ...block, props: { ...block.props, ...look } as Section['props'] }
+      : block
+
+  wanted.forEach((ref, idx) => {
+    const bType = ref.type
+    const opening = idx === openingIdx
+    if (opening && mine) {
+      consumedRefs.add(mine)
+      content.push(mine.type === 'Hero' ? dressed(mine, ref.opening ?? {}) : mine)
       return
     }
+    const bucket = opening ? undefined : existingByType.get(bType)
+    // for a demo, what the merchant hid stays hidden at the end and does not stand in for the demo's own section
+    const at = bucket?.findIndex((blk) => !demo || devicesOf(blk).length > 0) ?? -1
+    const reused = at < 0 ? undefined : bucket?.splice(at, 1)[0]
+    if (reused) {
+      consumedRefs.add(reused)
+      // Merchant content stays; the design's look is what a switch changes.
+      content.push(dressed(reused, ref.look))
+      return
+    }
+    // a demo's page asks through its one form, unless the merchant's own already does
+    if (demo && merchantAsks && FORM_TYPES.has(bType)) return
     // the contact page asks through one form; more of them stay only where the merchant already has them
-    if (pageMeta.kind === 'contact' && (bType === 'ContactForm' || bType === 'Consult')) return
-    const created = buildStarterTemplateBlock({
-      blockType: bType,
-      figmaStyle: ref.figmaStyle,
-      baseId: `tpl-${industrySlug}-${pageMeta.kind}-${idx + 1}`,
-      usedIds,
-      pageMeta,
-      locale,
-      industry,
-    })
-    if (created) content.push(created)
+    if (!demo && pageMeta.kind === 'contact' && (bType === 'ContactForm' || bType === 'Consult')) return
+    const created = ref.create(`tpl-${industrySlug}-${pageMeta.kind}-${idx + 1}`, usedIds)
+    if (created) content.push(demo && merchantAsks ? withoutForms(created) : created)
   })
 
   for (const blk of existingTopLevel) {
@@ -316,8 +480,8 @@ export function buildTemplateLocalePageData(params: {
     }
   }
 
-  // certificates have a place on the home page under every template
-  if (pageMeta.kind === 'home' && !content.some((b) => b.type === 'CertificateWall')) {
+  // certificates have a place on the home page under every template; a demo's page is exactly its own list
+  if (!demo && pageMeta.kind === 'home' && !content.some((b) => b.type === 'CertificateWall')) {
     const wall = buildStarterTemplateBlock({
       blockType: 'CertificateWall',
       baseId: `tpl-${industrySlug}-${pageMeta.kind}-certificates`,
@@ -333,7 +497,10 @@ export function buildTemplateLocalePageData(params: {
     return props.hidden !== true && Boolean(coreRegistry.get(b.type)?.inquiryEntry)
   })
   const neededInquiry = pageMeta.requiresInquiryForm || (existingPage ? countInquiryEntries({ ...existingPage, content: existingTopLevel }) > 0 : false)
-  if (neededInquiry && (!hasCoreInquiryEntry || countInquiryEntries({ root: { props: { title: pageMeta.titleEn } }, content } as PageData) === 0)) {
+  const lacksInquiry = demo
+    ? !asks(content)
+    : !hasCoreInquiryEntry || countInquiryEntries({ root: { props: { title: pageMeta.titleEn } }, content } as PageData) === 0
+  if (neededInquiry && lacksInquiry) {
     const inquiryBlk = buildStarterTemplateBlock({
       blockType: 'InquiryForm',
       baseId: `tpl-${industrySlug}-${pageMeta.kind}-inquiry`,
@@ -386,17 +553,21 @@ const suitePageRows = async (tx: Tx, session: AdminSession, siteId: string, lock
     )
   ).rows
 
-/** What a template makes of a site's pages. Nothing is written: the picture shown before the choice and the save share it. */
+/** A template, or a demo with its own list of sections for every page */
+type SiteDesign = { readonly industry: string; readonly template?: BuiltinSiteTemplate; readonly demo?: BuiltinDemo }
+
+/** What a template or demo makes of a site's pages. Nothing is written: the picture shown before the choice and the save share it. */
 function planTemplateSuite(params: {
-  readonly template: BuiltinSiteTemplate
+  readonly design: SiteDesign
   readonly rows: readonly SuitePageRow[]
   readonly siteLocales: readonly SiteLocale[]
   readonly rearrangeBlocks: boolean
+  readonly seeded: ReadonlySet<string>
 }): PlannedPage[] {
-  const { template, rows, siteLocales, rearrangeBlocks } = params
+  const { design, rows, siteLocales, rearrangeBlocks, seeded } = params
   const taken = new Set<string>()
   return TEMPLATE_SUITE_PAGES.map((meta) => {
-    const templateBlocks = template.pages.find((p) => p.kind === meta.kind)?.blocks ?? []
+    const templateBlocks = design.template?.pages.find((p) => p.kind === meta.kind)?.blocks ?? []
     const existing =
       rows.find((r) => r.route === meta.route) ??
       ((SINGLETON_PAGE_TYPES as readonly string[]).includes(meta.pageType) ? rows.find((r) => r.page_type === meta.pageType && !taken.has(r.id)) : undefined)
@@ -408,7 +579,9 @@ function planTemplateSuite(params: {
       const own = before?.locales[locale]
       if (own && !rearrangeBlocks) continue
       const next = buildTemplateLocalePageData({
-        industry: template.industry,
+        industry: design.industry,
+        demo: design.demo,
+        seeded,
         pageMeta: meta,
         templateBlocks,
         existingPage: own,
@@ -443,15 +616,18 @@ async function materializeTemplateSuitePagesInTx(params: {
   readonly tx: Tx
   readonly session: AdminSession
   readonly siteId: string
-  readonly industry: string
+  readonly theme: { readonly id: string; readonly industry: string }
   readonly siteLocales: readonly SiteLocale[]
   readonly rearrangeBlocks: boolean
 }): Promise<void> {
-  const { tx, session, siteId, industry, siteLocales, rearrangeBlocks } = params
-  const template = FULL_BUILTIN_SITE_TEMPLATES.find((tpl) => tpl.industry === industry) ?? FULL_BUILTIN_SITE_TEMPLATES[0]
-  if (!template) return
+  const { tx, session, siteId, theme, siteLocales, rearrangeBlocks } = params
+  // the theme of a demo stands for its pages; any other theme for the template of its trade
+  const demo = getBuiltinDemo(theme.id)
+  const template = demo ? undefined : (FULL_BUILTIN_SITE_TEMPLATES.find((tpl) => tpl.industry === theme.industry) ?? FULL_BUILTIN_SITE_TEMPLATES[0])
+  const design: SiteDesign | undefined = demo ? { industry: demo.industry, demo } : template && { industry: template.industry, template }
+  if (!design) return
   const rows = await suitePageRows(tx, session, siteId, true)
-  const changes = planTemplateSuite({ template, rows, siteLocales, rearrangeBlocks }).filter((p) => p.changed)
+  const changes = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks, seeded: await seedHeadlines(tx) }).filter((p) => p.changed)
 
   // their next save would be refused, and what they are typing lost with it
   const others = await editorsAtWork(
@@ -484,8 +660,8 @@ async function materializeTemplateSuitePagesInTx(params: {
   }
 }
 
-export interface TemplateChoice {
-  readonly templateId: SiteTemplateId
+/** What choosing a template or a demo would do to the shop's pages */
+export interface DesignOutcome {
   readonly industry: string
   readonly themeId: string
   /** the home page as this template would leave it, the merchant's own sections included */
@@ -500,7 +676,17 @@ export interface TemplateChoice {
   readonly addedPages: number
 }
 
+export interface TemplateChoice extends DesignOutcome {
+  readonly templateId: SiteTemplateId
+}
+
+export interface DemoChoice extends DesignOutcome {
+  readonly demoId: string
+}
+
 export interface TemplateChoices {
+  /** the shop's trade, whose designs the panel lists first */
+  readonly industry?: string | undefined
   readonly siteId: string
   readonly themeId: string
   readonly overrides: ThemeOverrides
@@ -511,6 +697,7 @@ export interface TemplateChoices {
   readonly editing: readonly { readonly name: string; readonly route: string }[]
   readonly factValues: Readonly<Record<string, string>>
   readonly choices: readonly TemplateChoice[]
+  readonly demos: readonly DemoChoice[]
 }
 
 const siteLocalesOf = (row: { locales?: unknown; default_locale?: unknown }): SiteLocale[] => {
@@ -518,11 +705,20 @@ const siteLocalesOf = (row: { locales?: unknown; default_locale?: unknown }): Si
   return enabled.length > 0 ? [...new Set(enabled)] : [isSiteLocale(row.default_locale) ? row.default_locale : 'en']
 }
 
-type Section = PageData['content'][number]
-const lookOf = (block: Section) => (block.props as Record<string, unknown>)._variant
+const lookOf = (block: Section) => {
+  const props = block.props as Record<string, unknown>
+  return props._variant ?? props.look
+}
 
-/** Every template drawn over the merchant's own site, and what choosing it would do. Read only. */
-export async function previewSiteTemplates(db: Db, session: AdminSession, siteId: string, locale: string): Promise<TemplateChoices> {
+/** Every template and demo drawn over the merchant's own site, and what choosing it would do. Read only. */
+export async function previewSiteTemplates(
+  db: Db,
+  session: AdminSession,
+  siteId: string,
+  locale: string,
+  /** the panel asks for the two lists one after the other; without this both are worked out */
+  only?: 'templates' | 'demos',
+): Promise<TemplateChoices> {
   return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const row = (
       await tx.query<{ settings: unknown; revision: string; pack: string; writable: boolean; default_locale?: string; locales?: string[] }>(
@@ -537,9 +733,10 @@ export async function previewSiteTemplates(db: Db, session: AdminSession, siteId
     const shown = siteLocales.find((l) => l === locale) ?? (siteLocales[0] as SiteLocale)
     const rows = await suitePageRows(tx, session, siteId, false)
     const touched = new Set<string>()
+    const seeded = await seedHeadlines(tx)
 
-    const choices = FULL_BUILTIN_SITE_TEMPLATES.map((template): TemplateChoice => {
-      const pages = planTemplateSuite({ template, rows, siteLocales, rearrangeBlocks: true })
+    const outcome = (design: SiteDesign, themeId: string): DesignOutcome => {
+      const pages = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks: true, seeded })
       const count = { kept: 0, restyled: 0, replaced: 0, addedSections: 0, addedPages: 0 }
       for (const { meta, existing, before, doc, changed } of pages) {
         if (!existing) {
@@ -549,23 +746,23 @@ export async function previewSiteTemplates(db: Db, session: AdminSession, siteId
         if (changed) touched.add(existing.id)
         const next = doc.locales[shown]?.content ?? []
         const was = before?.locales[shown]?.content ?? []
-        const own = was.filter((block) => !isUntouchedStarter(block, meta, shown))
+        const own = was.filter((block) => !isUntouchedStarter(block, meta, shown) && !(design.demo && isUntouchedSeed(block, seeded)))
         const looks = new Map(next.map((block) => [block.props.id, lookOf(block)]))
         count.kept += own.length
         count.restyled += own.filter((block) => looks.get(block.props.id) !== lookOf(block)).length
         count.replaced += was.length - own.length
         count.addedSections += next.length - own.length
       }
-      return {
-        templateId: template.id,
-        industry: template.industry,
-        themeId: template.themeId,
-        home: pages[0]?.doc.locales[shown] as PageData,
-        ...count,
-      }
-    })
+      return { industry: design.industry, themeId, home: pages[0]?.doc.locales[shown] as PageData, ...count }
+    }
+    const choices = (only === 'demos' ? [] : FULL_BUILTIN_SITE_TEMPLATES).map(
+      (template): TemplateChoice => ({ templateId: template.id, ...outcome({ industry: template.industry, template }, template.themeId) }),
+    )
+    const demos = (only === 'templates' ? [] : BUILTIN_DEMOS).map(
+      (demo): DemoChoice => ({ demoId: demo.id, ...outcome({ industry: demo.industry, demo }, demo.themeId) }),
+    )
 
-    const factIds = [...new Set(choices.flatMap((c) => scanFactRefs(c.home).refs.map((r) => r.factId)))]
+    const factIds = [...new Set([...choices, ...demos].flatMap((c) => scanFactRefs(c.home).refs.map((r) => r.factId)))]
     const facts = factIds.length
       ? await tx.query<{ id: string; value: unknown }>(
           `SELECT id, value FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED'
@@ -575,6 +772,7 @@ export async function previewSiteTemplates(db: Db, session: AdminSession, siteId
       : { rows: [] }
     const theme = storedTheme(row.settings, row.pack)
     return {
+      industry: parseIndustry(row.pack),
       siteId,
       ...theme,
       updatedAt: row.revision,
@@ -583,6 +781,7 @@ export async function previewSiteTemplates(db: Db, session: AdminSession, siteId
       editing: await editorsAtWork(tx, session, [...touched]),
       factValues: Object.fromEntries(facts.rows.map((f) => [f.id, displayFactValue(f.value, shown)])),
       choices,
+      demos,
     }
   })
 }
@@ -591,7 +790,7 @@ export async function previewSiteTemplates(db: Db, session: AdminSession, siteId
 // settings is switchable too.
 export function storedTheme(settings: unknown, industryPack: string) {
   const theme = (settings as { theme?: { id?: unknown; overrides?: unknown } } | null)?.theme
-  const industry = industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(industryPack) ?? 'lighting'
   const base = getBuiltinThemeById(String(theme?.id)) ?? ALL_BUILTIN_THEMES.find((t) => t.industry === industry) ?? ALL_BUILTIN_THEMES[0]
   return { themeId: base?.id ?? '', overrides: themeOverridesSchema.safeParse(theme?.overrides ?? {}).data ?? {} }
 }
@@ -641,7 +840,7 @@ export async function saveSiteTemplate(db: Db, session: AdminSession, siteId: st
         tx,
         session,
         siteId,
-        industry: theme.industry,
+        theme,
         siteLocales: siteLocalesOf(row),
         rearrangeBlocks: input.rearrangeBlocks,
       })

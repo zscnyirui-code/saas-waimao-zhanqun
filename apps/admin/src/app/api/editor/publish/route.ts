@@ -24,7 +24,7 @@ const editorPublishRequestSchema = z
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const auth = await requireJsonMutationSession(request, { maxBytes: 512 * 1024 })
+    const auth = await requireJsonMutationSession(request, { maxBytes: 1024 * 1024 })
     if (auth instanceof Response) return auth
 
     const parsed = editorPublishRequestSchema.safeParse(auth.body)

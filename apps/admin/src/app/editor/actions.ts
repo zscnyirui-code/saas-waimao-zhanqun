@@ -22,7 +22,7 @@ import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer
 import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
-import { draftState, selfContained, selfContainedWithPhotos, storedPageVersion } from '@/server/editor-saved-preview'
+import { draftState, fontsInside, selfContained, selfContainedWithPhotos, storedPageVersion } from '@/server/editor-saved-preview'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import {
   assembleMerchantSiteSpecFromDb,
@@ -171,7 +171,7 @@ export async function previewAction(
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
 
     let hasExplicitOverrides = false
@@ -313,7 +313,7 @@ export async function previewAction(
       const out = compileSinglePageForLocale(compileInput, plan, plan.validatedSettings, locale, targetPage)
       if (!out) return { ok: false, message: 'page not compiled' }
       const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
-      if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
+      for (const [path, content] of plan.scripts) files[path] = { content }
       files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
       if (plan.chatAssets) {
         files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
@@ -357,14 +357,15 @@ export async function previewAction(
     if (!page) return { ok: false, message: 'demo home page missing' }
     const out = compileSinglePageForLocale(next, plan, plan.validatedSettings, locale, page)
     if (!out) return { ok: false, message: 'page not compiled' }
-    const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
-    if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
+    const fonts = plan.fonts?.binaryFiles ?? {}
+    const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: fontsInside(plan.cssContent, (path) => fonts[path]) } }
+    for (const [path, content] of plan.scripts) files[path] = { content }
     files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
     if (plan.chatAssets) {
       files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
       files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
     }
-    const carried = { ...files, ...plan.fonts?.binaryFiles }
+    const carried = { ...files, ...fonts }
     return { ok: true, html: selfContained(inlineAssets(out.html, files), (path) => carried[path]) }
   } catch (e) {
     return { ok: false, message: toAppError(e).message }
@@ -544,7 +545,7 @@ export async function aiProposeAction(
   const instruction = validateInstruction(instructionInput)
   if (!instruction.ok) return instruction
   try {
-    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
     let baseline = demoHomePage(locale)
     let bindings: FactBinding[] = []

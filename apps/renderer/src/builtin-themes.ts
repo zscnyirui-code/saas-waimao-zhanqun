@@ -2,6 +2,7 @@
 // C1-TPL-T03-T10-THEMES：另加 Figma 模板 T03–T10 的 8 个行业各 1 套（machinery、furniture、textiles、auto_parts、packaging、electronics、building_materials、beauty_personal_care）。
 
 import { type Theme, themeSchema } from '@platform/sitespec'
+import { DEMO_THEMES } from './builtin-demo-themes.ts'
 
 const RAW_THEMES: readonly Theme[] = [
   {
@@ -430,6 +431,7 @@ export function getThemesForIndustry(industry: string): readonly Theme[] {
   return ALL_BUILTIN_THEMES.filter((t) => t.industry === industry)
 }
 
+/** A theme a site can carry: one of the fourteen, or that of a demo (demo1 to demo20). */
 export function getBuiltinThemeById(id: string): Theme | undefined {
-  return ALL_BUILTIN_THEMES.find((t) => t.id === id)
+  return ALL_BUILTIN_THEMES.find((t) => t.id === id) ?? DEMO_THEMES.find((t) => t.id === id)
 }

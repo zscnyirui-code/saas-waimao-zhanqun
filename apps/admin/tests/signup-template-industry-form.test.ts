@@ -40,7 +40,15 @@ const type = (name: string, value: string) => {
 }
 const click = async (action: string) => act(async () => host.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`)?.click())
 
-async function submittedBody(params: Record<string, string>) {
+const radios = () => [...host.querySelectorAll<HTMLInputElement>('[data-signup-industry] input[type="radio"][name="industry"]')]
+const chosen = () =>
+  radios()
+    .filter((r) => r.checked)
+    .map((r) => r.value)
+const requests = () => fetcher.mock.calls.map(([url]) => url)
+
+/** Fills in everything but the industry and presses the button */
+async function submit(params: Record<string, string>) {
   fetcher.mockResolvedValueOnce(json({ challengeId: 'chg_template_1', devCode: '135790', mailSent: true, expiresInSec: 600, cooldownSec: 60 }))
   fetcher.mockResolvedValueOnce(json({ code: 'slug_conflict' }, 409))
   const page = (await SignupPage({ searchParams: Promise.resolve(params) })) as ReactElement
@@ -54,14 +62,31 @@ async function submittedBody(params: Record<string, string>) {
     for (const box of host.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-legal-checkbox]')) if (!box.checked) box.click()
   })
   await click('complete-signup')
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/signup/email-code', '/api/signup/complete'])
+}
+function sentBody() {
+  expect(requests()).toEqual(['/api/signup/email-code', '/api/signup/complete'])
   return JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)) as Record<string, unknown>
 }
 
-it.each(['lighting', 'appliances'])('sends the %s template the visitor picked', async (industry) => {
-  expect(await submittedBody({ industry })).toMatchObject({ workspaceSlug: 'oak-kettles', industry })
+it.each([
+  ['lighting', 'lighting'],
+  ['appliances', 'small_appliance'],
+])('sends the %s template the visitor picked, shown as the chosen industry', async (industry, code) => {
+  await submit({ industry })
+  expect(chosen()).toEqual([code])
+  expect(sentBody()).toMatchObject({ workspaceSlug: 'oak-kettles', industry: code })
 })
 
-it('sends no industry for an unknown value', async () => {
-  expect(await submittedBody({ industry: 'chemicals' })).not.toHaveProperty('industry')
+it.each([{ industry: 'chemicals' }, {}])('chooses nothing for %j and sends nothing until the visitor has chosen', async (params) => {
+  await submit(params as Record<string, string>)
+  expect(radios()).toHaveLength(10)
+  expect(chosen()).toEqual([])
+  expect(requests()).toEqual(['/api/signup/email-code'])
+  await act(async () =>
+    radios()
+      .find((r) => r.value === 'textiles')
+      ?.click(),
+  )
+  await click('complete-signup')
+  expect(sentBody()).toMatchObject({ workspaceSlug: 'oak-kettles', industry: 'textiles' })
 })

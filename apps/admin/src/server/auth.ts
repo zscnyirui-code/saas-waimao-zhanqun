@@ -312,7 +312,7 @@ export async function completeEmailLogin(
         tx.query('SELECT * FROM a1_self_service_provision_workspace($1, $2, NULL, $3, $4, NULL)', [
           rec.email,
           rec.email.split('@')[0] ?? 'Merchant Workspace',
-          'lighting',
+          null,
           'zh-CN',
         ]),
       )

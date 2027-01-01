@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { readPublishedTextPrice, type TextPrice } from '@/server/onboarding-text-price'
-import { readSavedWizardTheme } from '@/server/onboarding-wizard'
+import { readSavedWizardDesign, readSavedWizardTheme } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
@@ -36,8 +36,10 @@ async function publishedPrice(session: AdminSession): Promise<TextPrice | null> 
   }
 }
 
+/** 'design': a demo design is saved, and it is none of the three styles */
 async function savedTheme(session: AdminSession): Promise<string | null> {
   try {
+    if (await readSavedWizardDesign(await getDb(), session)) return 'design'
     return await readSavedWizardTheme(await getDb(), session)
   } catch {
     return null
@@ -53,7 +55,8 @@ export default async function OnboardingPlanEstimatePage(props?: { searchParams?
   ])
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
-  const initialTheme = normalizeSelectedTheme(resolvedSearch?.theme ?? (unprovisionedDemo ? null : await savedTheme(session)))
+  const stored = resolvedSearch?.theme ?? (unprovisionedDemo ? null : await savedTheme(session))
+  const initialTheme = stored === 'design' ? null : normalizeSelectedTheme(stored)
   const price = unprovisionedDemo ? null : await publishedPrice(session)
 
   return (

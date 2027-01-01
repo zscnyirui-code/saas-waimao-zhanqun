@@ -424,7 +424,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
       }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
-      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY)
+      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY, input.uiLocale)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
       const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
       if (factIssues.length > 0) return { ok: false, issues: factIssues }

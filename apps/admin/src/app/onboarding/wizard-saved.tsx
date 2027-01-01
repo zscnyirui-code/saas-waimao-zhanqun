@@ -66,6 +66,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
   const [sources, setSources] = useState<readonly Source[]>(saved?.sources ?? [])
   const [pages, setPages] = useState<readonly string[]>(saved?.pages ?? [])
   const [theme, setTheme] = useState(saved?.theme ?? null)
+  const [demoId, setDemoId] = useState(saved?.demoId ?? null)
   // sign-up leaves a starter home page, so a stored page alone does not mean this step was done
   const [generated, setGenerated] = useState(saved?.session?.completedSteps.includes('PREVIEW') ?? false)
   const [busy, setBusy] = useState(false)
@@ -89,7 +90,7 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     industry: completed.includes('INDUSTRY') && completed.includes('MARKETS'),
     upload: sources.length > 0,
     capture: facts.confirmed > 0,
-    theme: theme !== null,
+    theme: theme !== null || demoId !== null,
     generate: generated,
     launch: saved?.published === true || completed.includes('PUBLISH'),
   }
@@ -110,6 +111,12 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     sources,
     pages,
     generated,
+    /** Another trade: the design and the draft shown so far were the old one's. */
+    resetDraft(next: SavedWizardState) {
+      setTheme(next.theme)
+      setDemoId(next.demoId ?? null)
+      setGenerated(next.session?.completedSteps.includes('PREVIEW') ?? false)
+    },
     showDraft(next: readonly string[]) {
       setPages(next)
       setGenerated(true)
@@ -122,7 +129,13 @@ export function useWizardStore(saved: SavedWizardState | undefined) {
     initialStep,
     async chooseTheme(next: NonNullable<SavedWizardState['theme']>) {
       setTheme(next)
+      setDemoId(null)
       setSaveFailed((await post('/api/onboarding/wizard', { theme: next })) === null)
+    },
+    async chooseDemo(next: string) {
+      setDemoId(next)
+      setTheme(null)
+      setSaveFailed((await post('/api/onboarding/wizard', { demoId: next })) === null)
     },
     /** Photos are kept as source material and also as photo assets, through the asset library's own upload */
     async addFiles(files: readonly File[], { photos = false } = {}) {
@@ -348,38 +361,50 @@ export function MissingMaterials({ locale, materials }: { readonly locale: Local
 export function SavedDraft({
   locale,
   profile,
+  demoId,
   pages,
   generated,
   onGenerated,
 }: {
   readonly locale: Locale
   readonly profile: StyleSchemeProfile | undefined
+  /** a demo design chosen on the style step, instead of the profile's plain style */
+  readonly demoId?: string | null
   readonly pages: readonly string[]
   readonly generated: boolean
   readonly onGenerated: (pages: readonly string[]) => void
 }) {
   const t = copyFor(locale).saved
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle')
+  const [colorsRemoved, setColorsRemoved] = useState(false)
 
   async function generate() {
     if (!profile) return
     setState('busy')
+    setColorsRemoved(false)
     // saving the style first creates the progress record that generation then marks as done
-    if (!(await post('/api/onboarding/wizard', { theme: profile.themeSlug }))) return setState('error')
+    if (!(await post('/api/onboarding/wizard', demoId ? { demoId } : { theme: profile.themeSlug }))) return setState('error')
     const res = await post('/api/onboarding/generate', {
       scheme: profile.scheme,
       theme: profile.themeSlug,
       builtinThemeId: profile.builtinThemeId,
       locale,
+      ...(demoId ? { demoId } : {}),
     })
     if (!res) return setState('error')
-    const { routes } = (await res.json()) as { routes: readonly string[] }
+    const { routes, colorsRemoved: removed } = (await res.json()) as { routes: readonly string[]; colorsRemoved?: boolean }
+    setColorsRemoved(removed === true)
     onGenerated(routes)
     setState('idle')
   }
 
   return (
     <div className="space-y-3">
+      {colorsRemoved ? (
+        <p data-onboarding-status="colors-removed" role="status" className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-2.5 text-sm text-ink">
+          {t.colorsRemoved}
+        </p>
+      ) : null}
       {generated ? (
         <div data-onboarding-status="draft-ready" role="status" className="rounded-[var(--radius-control)] bg-ok-soft px-3.5 py-2.5 text-sm text-ok">
           <p>{t.generated}</p>

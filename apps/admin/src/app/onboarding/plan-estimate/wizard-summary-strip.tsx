@@ -12,7 +12,7 @@ export interface WizardSummaryStripProps {
   readonly copy: Messages
   readonly phase: PanelPhase
   readonly summary: WizardSummaryViewModel | null
-  readonly selectedTheme: OnboardingThemeKey
+  readonly selectedTheme: OnboardingThemeKey | null
   readonly onSelectTheme: (theme: OnboardingThemeKey) => void
   readonly onRetry: () => void
 }
@@ -118,7 +118,7 @@ export function WizardSummaryStrip({ copy, phase, summary, selectedTheme, onSele
             <dt className="text-xs font-medium text-ink-muted">{s.checkpointLabel}</dt>
             <dd className="space-y-1">
               <p className="text-sm font-semibold text-ink">{s.checkpoints[summary.checkpoint]}</p>
-              <p className="text-xs text-ink-muted">{s.themes[selectedTheme].name}</p>
+              {selectedTheme ? <p className="text-xs text-ink-muted">{s.themes[selectedTheme].name}</p> : null}
             </dd>
           </div>
         </dl>

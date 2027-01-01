@@ -101,6 +101,7 @@ const NON_PROSE_PROP_KEYS = new Set([
   '_devices',
   '_place',
   '_motion',
+  'look',
   'hidden',
   'align',
   'width',

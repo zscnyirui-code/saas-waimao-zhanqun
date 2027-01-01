@@ -26,7 +26,7 @@
         "fact": "a confirmed fact",
         "site": "a published site"
       },
-      "noFit": "Lighting and small appliances are the only two industry catalogues today. If neither fits your products, your workspace still uses the one selected here, so its category suggestions, product fields and templates are written for that industry. You can edit all page text yourself.",
+      "noFit": "Each industry has its own categories, product fields, designs and suggested wording. Pick the closest one; you can edit all page text yourself.",
       "save": "Change industry",
       "saving": "Changing…",
       "errors": {
@@ -172,7 +172,14 @@
     "costNotice": "This step only reads the layout of your files and is free. Every paid AI action shows its price first and charges only after you confirm. The currency cannot be changed after the first top-up; during the beta a transfer counts once we have matched it by hand.",
     "costEstimatedLabel": "Current Estimate / Wallet Balance",
     "costEstimatedValue": "— · Calculated after files connect",
+    "designsTitle": "Designs for your industry",
+    "designsNote": "A complete site with its own pages. Pages you have already written are kept.",
     "themesTitle": "Choose 1 of 3 Industry Themes (confirmed facts only)",
+    "themesTitleOne": "Your industry's theme (confirmed facts only)",
+    "themesNeutral": {
+      "technical": "Highlights models, specification tables, compliance evidence and datasheet downloads.",
+      "architectural": "Editorial large-format project showcases for application photos and designer catalogs."
+    },
     "themes": {
       "technical": {
         "name": "Theme A: Midnight Technical",
@@ -289,6 +296,7 @@
     "regenerate": "Apply the chosen style",
     "generating": "Generating…",
     "generated": "Your site draft is saved. It is built from a standard layout and your confirmed company facts; nothing is published.",
+    "colorsRemoved": "Your own colours were hard to read with this design, so the design's colours are used now.",
     "pages": "Draft pages",
     "openEditor": "Open in the editor",
     "preview": "Compare styles",

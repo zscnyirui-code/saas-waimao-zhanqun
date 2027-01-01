@@ -17,6 +17,8 @@
     "@platform/design-tokens": "workspace:*",
     "@platform/i18n": "workspace:*",
     "@platform/migration-auditor": "workspace:*",
+    "@platform/renderer": "workspace:*",
+    "@platform/sitespec": "workspace:*",
     "next": "^16.4.6",
     "next-intl": "^4.15.0",
     "react": "^19.1.0",

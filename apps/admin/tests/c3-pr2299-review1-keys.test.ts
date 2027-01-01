@@ -2,7 +2,7 @@
 // PR #2299, review round 1, R1: a key pressed in the box for formatted text is for the text in it. Puck listens for the same
 // keys on the whole page, so it would take back a step of the page, or remove the section, behind the text.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { box, boxText, element, enter, hero, PAUSE, pageOf, press, section, stored, text, type } from './c3-pr2299-review1-box.ts'
+import { box, boxText, element, enter, hero, PAUSE, pageOf, press, section, stored, text, type, typeAtOnce } from './c3-pr2299-review1-box.ts'
 import { type Block, click, closeEditor, content, dispatch, editorWindow, loadParts, openEditor, ROOT_ZONE, select, settle, store } from './c3-pr2299-window.ts'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
@@ -188,8 +188,8 @@ describe('after leaving the box', () => {
   it('the shortcut and the button of the page take back what was typed, and bring it again', async () => {
     await open()
     await enter()
-    await type(' for')
-    await type(' ships')
+    await typeAtOnce(' for')
+    await typeAtOnce(' ships')
     element().blur()
     await press(document.body, 'z', { ctrl: true })
     await settle(400)

@@ -1,6 +1,7 @@
 {
   "pageTitle": "风格选型与生成预览",
   "pageSubtitle": "在工业专业、现代展厅与简约目录三套独立站版式间实时切换核对桌面与手机排版，查看开通预览水印状态并生成站点草稿。",
+  "pageSubtitleOne": "切换核对您行业站点版式的桌面与手机排版，查看开通预览水印状态并生成站点草稿。",
   "nav": {
     "backToFactReview": "返回事实核对",
     "backToWizard": "返回开通向导",
@@ -24,8 +25,11 @@
   "selector": {
     "badge": "步骤一 · 视觉与版式选型",
     "heading": "选择站点视觉方案（A / B / C）",
+    "headingOne": "您的站点视觉方案",
     "description": "三套方案均关联内置行业主题库并通过无障碍对比度校验，可在桌面宽屏与 390px 手机单栏视口下实时比对首屏、产品卡片与底栏结构。",
+    "descriptionOne": "该方案使用您所在行业的内置主题，已通过无障碍对比度校验，可在桌面宽屏与 390px 手机单栏视口下比对版式。",
     "schemeGroupLegend": "三套站点风格方案",
+    "schemeGroupLegendOne": "您行业的站点风格方案",
     "viewportGroupLabel": "预览视口宽度",
     "viewportDesktop": "桌面视口（1440px）",
     "viewportMobile": "手机视口（390px）",

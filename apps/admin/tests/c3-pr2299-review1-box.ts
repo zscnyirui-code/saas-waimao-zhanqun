@@ -88,6 +88,17 @@ export async function type(words: string, pause = PAUSE) {
   }
   await settle(pause)
 }
+/** The same letters in one go, with no pause between them on a machine of any speed: the page keeps them as one step */
+export async function typeAtOnce(words: string, pause = PAUSE) {
+  await act(async () => {
+    for (const letter of words) {
+      const key = { key: letter, bubbles: true, cancelable: true, composed: true }
+      if (element().dispatchEvent(new KeyboardEvent('keydown', key))) box().view.dispatch(box().state.tr.insertText(letter))
+      element().dispatchEvent(new KeyboardEvent('keyup', key))
+    }
+  })
+  await settle(pause)
+}
 export async function paste(html: string, plain = '') {
   const event = new Event('paste', { bubbles: true, cancelable: true })
   const parts: Record<string, string> = { 'text/html': html, 'text/plain': plain }

@@ -19,6 +19,8 @@ export const INQUIRY_PRODUCT_FIELDS: Readonly<Record<string, string>> = {
   targetCerts: 'Target certificates',
   voltagePlug: 'Voltage and plug',
   capacityMaterial: 'Capacity and material',
+  productSpec: 'Specification and dimensions',
+  materialFinish: 'Material and finish',
 }
 
 /** Characters each text field of an inquiry may hold. */

@@ -7,6 +7,7 @@ import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadc
 import { markCertificateOnlyPages } from './certificate-marks.ts'
 import {
   addFontFiles,
+  addPageScripts,
   appendBuyerPagesToRelease,
   buildProductGridDependencySnapshot,
   type CompileInput,
@@ -588,6 +589,7 @@ export function compileIncrementalSiteRelease(
   }
   markCertificateOnlyPages(files, nextPlan.baseUrl)
 
+  addPageScripts(files, nextPlan, previousArtifact)
   const binaryFiles = addFontFiles(files, nextPlan)
 
   return {
